@@ -17,6 +17,11 @@ export default defineConfig({
         find: "@ckd/mnemocode-wasm/mnemocode.wasm",
         replacement: `${root}test/support/mnemocode-wasm.ts`,
       },
+      // The same for the Zcash Orchard WebAssembly, so that no test needs a mock of its bytes.
+      {
+        find: "@ckd/zcash-orchard-wasm/zcash_orchard_wasm_bg.wasm",
+        replacement: `${root}test/support/zcash-orchard-wasm.ts`,
+      },
       ...Object.entries(tsconfig.compilerOptions.paths).map(([name, targets]) => {
         const target = targets[0]!;
         const wildcard = name.includes("*");

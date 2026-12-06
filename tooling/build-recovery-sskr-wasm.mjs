@@ -1,5 +1,5 @@
 import { isMainScript } from "./run-script.mjs";
-import { buildRecoveryWasm } from "./wasm-build.mjs";
+import { buildOfflineWasm } from "./wasm-build.mjs";
 
 // MnemoCode's SSKR engine, built here from the same crate as its producer builds it, so that both
 // canonical containers give the same bytes, which the intake pins. The erasures below are a copy of
@@ -64,7 +64,7 @@ export function wipedSskrGlue(glue) {
 }
 
 if (isMainScript(import.meta.url))
-  await buildRecoveryWasm("recovery-sskr-wasm", {
+  await buildOfflineWasm("recovery-sskr-wasm", {
     wasiHeaders: true,
     description: "Blockchain Commons sskr",
     glue: wipedSskrGlue,

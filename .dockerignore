@@ -12,6 +12,9 @@ test-results
 docs/audits/*-evidence/
 playwright-report
 **/target
+packages/zcash-orchard-wasm/fuzz/corpus
+packages/zcash-orchard-wasm/fuzz/artifacts
+packages/zcash-orchard-wasm/fuzz/coverage
 *.log
 *.swp
 *.swo

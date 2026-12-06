@@ -56,6 +56,13 @@ describe("upstream version checker", () => {
     const commitOf = (id) => GITHUB_SOURCES.find((source) => source.id === id)?.commit;
     expect(pins.slip39Commit).toBe(commitOf("slip39-reference"));
     expect(pins.seedqrCommit).toBe(commitOf("seedsigner-seedqr"));
+    // Zcash's crates, read from the module's manifest, are the versions its lock holds.
+    const zcashLock = readFileSync("packages/zcash-orchard-wasm/rust/Cargo.lock", "utf8");
+    for (const [name, pin] of [
+      ["orchard", pins.zcashOrchard],
+      ["zip32", pins.zcashZip32],
+    ])
+      expect(zcashLock).toContain(`name = "${name}"\nversion = "${pin}"\n`);
     for (const value of Object.values(pins)) expect(value).toMatch(/^\S+$/u);
   });
 

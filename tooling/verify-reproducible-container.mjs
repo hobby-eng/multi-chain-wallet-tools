@@ -6,6 +6,7 @@ import { pinnedPnpm } from "./project-metadata.mjs";
 import {
   canonicalBuildProblem,
   dockerfilePinProblem,
+  dockerignoreProblem,
   ignoreFileProblem,
 } from "./reproducible-container.mjs";
 import { readFileSync } from "node:fs";
@@ -199,14 +200,7 @@ if (!read(".github/workflows/release.yml").includes("needs: browser")) {
   throw new Error("The release job must wait for the browser gate.");
 }
 
-const ignored = read(".dockerignore").split(/\r?\n/u);
-for (const expected of [".git", "node_modules", ".pnpm-store", "dist", "**/target"]) {
-  if (!ignored.includes(expected)) throw new Error(`.dockerignore must exclude ${expected}`);
-}
-if (ignored.includes(".github") || ignored.includes(".github/**")) {
-  throw new Error(
-    ".dockerignore must include the GitHub workflows verified inside the canonical container.",
-  );
-}
+const contextProblem = dockerignoreProblem(read(".dockerignore"));
+if (contextProblem !== undefined) throw new Error(contextProblem);
 
 console.log("Canonical reproducible-container configuration verified.");

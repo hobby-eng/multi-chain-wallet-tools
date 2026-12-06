@@ -59,6 +59,12 @@ afterEach(() => {
 });
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const text = (value) => Buffer.concat([Buffer.of(Buffer.byteLength(value)), Buffer.from(value)]);
+/**
+ * What an install writes: the four generated files of each of the catalog's five modules, and the
+ * manifest. Counted here rather than derived from the catalog as the importer derives it, so that a
+ * module the catalog loses is noticed (CORE-28).
+ */
+const INSTALLED_FILES = 5 * 4 + 1;
 // A literal public empty WebAssembly 1.0 module, with one specification-encoded producers section.
 function moduleBytes(version = "0.2.129") {
   const producer = Buffer.concat([
@@ -138,7 +144,7 @@ function fixture() {
 
 it("installs every checked payload and the manifest while preserving destination directories", () => {
   const f = fixture();
-  expect(f.importer.install(f.exported, f.source)).toBe(17);
+  expect(f.importer.install(f.exported, f.source)).toBe(INSTALLED_FILES);
   for (const module of WASM_MODULES)
     for (const name of module.generatedFiles)
       expect(
@@ -261,7 +267,7 @@ it("normalizes reordered manifest fields into the same canonical integrity recor
     join(f.exported, "wasm-canonical-manifest.json"),
     JSON.stringify(reversedFields(f.candidate)),
   );
-  expect(f.importer.install(f.exported, f.source)).toBe(17);
+  expect(f.importer.install(f.exported, f.source)).toBe(INSTALLED_FILES);
   expect(readFileSync(join(f.root, "tooling/wasm-canonical-manifest.json"), "utf8")).toBe(
     JSON.stringify(f.candidate, null, 2) + "\n",
   );

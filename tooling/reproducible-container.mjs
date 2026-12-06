@@ -18,6 +18,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { resolve } from "node:path";
+import { FUZZ_OUTPUT_FOLDERS } from "./build-metadata.mjs";
 import {
   entry,
   parseWorkflowYaml,
@@ -58,6 +59,34 @@ export function ignoreFileProblem(root) {
     throw cause;
   }
   return `${DOCKERFILE_IGNORE} would replace the checked .dockerignore.`;
+}
+
+/**
+ * What .dockerignore keeps out of the build context: git's data, installed packages, the build's
+ * outputs, and the fuzz target's outputs, which the source fingerprint leaves out too
+ * (build-metadata.mjs).
+ */
+const CONTEXT_EXCLUSIONS = Object.freeze([
+  ".git",
+  "node_modules",
+  ".pnpm-store",
+  "dist",
+  "**/target",
+  ...FUZZ_OUTPUT_FOLDERS,
+]);
+
+/**
+ * Why `text`, the contents of .dockerignore, lets one of those folders into the build context, or
+ * keeps out the GitHub workflows that the canonical container verifies, or undefined. Each entry is
+ * read as a whole line.
+ */
+export function dockerignoreProblem(text) {
+  const ignored = text.split(/\r?\n/u);
+  const missing = CONTEXT_EXCLUSIONS.find((excluded) => !ignored.includes(excluded));
+  if (missing !== undefined) return `.dockerignore must exclude ${missing}`;
+  if (ignored.includes(".github") || ignored.includes(".github/**"))
+    return ".dockerignore must include the GitHub workflows verified inside the canonical container.";
+  return undefined;
 }
 
 // The one step with which a workflow builds Dockerfile.reproducible: the orchestrator, which runs

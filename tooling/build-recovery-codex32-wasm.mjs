@@ -1,3 +1,3 @@
-import { buildRecoveryWasm } from "./wasm-build.mjs";
+import { buildOfflineWasm } from "./wasm-build.mjs";
 
-await buildRecoveryWasm("recovery-codex32-wasm", { description: "rust-codex32" });
+await buildOfflineWasm("recovery-codex32-wasm", { description: "rust-codex32" });

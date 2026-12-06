@@ -50,6 +50,11 @@ export const RELEASE_LEGAL_DOCUMENTS = Object.freeze(
       name: "dash-shielded-wasm-LINKED_LICENSES.txt",
       source: "packages/dash-shielded-wasm/LINKED_LICENSES.txt",
     },
+    // Both editions carry it, as they carry the root notices, which name Zcash too.
+    {
+      name: "zcash-orchard-wasm-LINKED_LICENSES.txt",
+      source: "packages/zcash-orchard-wasm/LINKED_LICENSES.txt",
+    },
     {
       name: "key-derivation-launcher-LINKED_LICENSES.txt",
       source: "apps/key-derivation/launcher/LINKED_LICENSES.txt",

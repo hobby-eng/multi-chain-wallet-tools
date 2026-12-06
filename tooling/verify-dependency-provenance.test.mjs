@@ -161,6 +161,7 @@ function fixtureRoot() {
     "packages/recovery-codex32-wasm/rust/Cargo.lock",
     "packages/recovery-sskr-wasm/rust/Cargo.lock",
     "packages/recovery-envelope-wasm/rust/Cargo.lock",
+    "packages/zcash-orchard-wasm/rust/Cargo.lock",
     "apps/key-derivation/launcher/Cargo.lock",
   ]) {
     mkdirSync(join(root, path, ".."), { recursive: true });

@@ -29,6 +29,13 @@ const FIRST_PARTY_MODULES = [
     stem: "recovery_envelope_wasm",
     buildScript: "tooling/build-recovery-envelope-wasm.mjs",
   }),
+  Object.freeze({
+    label: "Zcash Orchard WASM",
+    archiveDirectory: "zcash-orchard",
+    packageDirectory: "zcash-orchard-wasm",
+    stem: "zcash_orchard_wasm",
+    buildScript: "tooling/build-zcash-orchard-wasm.mjs",
+  }),
 ];
 
 /** Catalog roles distinguish locally built WASM from native crates and vendored MHFE. */

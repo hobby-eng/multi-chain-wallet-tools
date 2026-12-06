@@ -1,6 +1,6 @@
-import { buildRecoveryWasm } from "./wasm-build.mjs";
+import { buildOfflineWasm } from "./wasm-build.mjs";
 
-await buildRecoveryWasm("recovery-envelope-wasm", {
+await buildOfflineWasm("recovery-envelope-wasm", {
   wasiHeaders: true,
   description: "Blockchain Commons envelope",
 });

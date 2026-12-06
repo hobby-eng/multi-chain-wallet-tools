@@ -70,6 +70,13 @@ export const LINKED_LICENSE_PRODUCTS = Object.freeze(
       targets: ["wasm32-unknown-unknown"],
     },
     {
+      id: "zcash-orchard-wasm",
+      title: "the Zcash Orchard WebAssembly (zcash-orchard-wasm)",
+      crate: "packages/zcash-orchard-wasm/rust",
+      output: "packages/zcash-orchard-wasm/LINKED_LICENSES.txt",
+      targets: ["wasm32-unknown-unknown"],
+    },
+    {
       id: "key-derivation-launcher",
       title: "the executable Key Derivation Tool (apps/key-derivation/launcher)",
       crate: "apps/key-derivation/launcher",
@@ -118,6 +125,12 @@ const SUPPLIED = Object.freeze({
     repository: "github.com/zcash/halo2",
     commit: "f066ace1f234d7fe1908851ed86b1801e0b1ffea",
     folder: "zcash-halo2-f066ace",
+    files: ["COPYING.md", "LICENSE-MIT"],
+  },
+  "halo2_poseidon 0.2.1": {
+    repository: "github.com/zcash/halo2",
+    commit: "020bb1812b34888ea51f8f2fdd6d194d3c747dc9",
+    folder: "zcash-halo2-020bb18",
     files: ["COPYING.md", "LICENSE-MIT"],
   },
 });

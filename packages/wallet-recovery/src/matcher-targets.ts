@@ -14,7 +14,10 @@ const MAX_TARGET_LENGTH = 512;
 /**
  * The most target lines read, so that a plan's checks and its searches stay bounded (CORE-50): each
  * line is compared in every structure searched, and some cost a check of their own. The page's
- * address field says it (apps/key-derivation/src/index.html, pinned by matcher-limits.test.ts).
+ * address field says it (apps/key-derivation/src/index.html, pinned by matcher-limits.test.ts). The
+ * Zcash Orchard WebAssembly keeps a deliberate copy, MAX_RECEIVERS in
+ * packages/zcash-orchard-wasm/rust/src/lib.rs, which tooling/verify-zcash-orchard-wasm.test.mjs
+ * holds equal to this one: a change here needs that module's canonical rebuild.
  */
 export const MAX_MATCHER_TARGETS = 1_000;
 

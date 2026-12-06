@@ -1,0 +1,39 @@
+[package]
+name = "zcash-orchard-wasm-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+zcash-orchard-wasm = { path = "../rust" }
+
+# Any bytes as the receivers of a unified address: they are refused as a whole or taken, checked
+# and tested for ownership, and nothing panics.
+[[bin]]
+name = "receivers"
+path = "fuzz_targets/receivers.rs"
+test = false
+doc = false
+bench = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The table of every crate (RUST-01). A fuzz target answers by stopping the run: it expects its
+# unwraps at its top, with the reason (RUST-05).
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+too_many_lines = "deny"
+mod_module_files = "deny"
+undocumented_unsafe_blocks = "deny"
+
+# Its own workspace, outside rust/: it is no input of the WebAssembly build, and it builds with the
+# nightly toolchain that cargo-fuzz needs.
+[workspace]

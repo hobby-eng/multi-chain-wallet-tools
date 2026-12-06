@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalBuildProblem,
   dockerfilePinProblem,
+  dockerignoreProblem,
   ignoreFileProblem,
 } from "./reproducible-container.mjs";
 
@@ -67,6 +68,44 @@ describe("the ignore file that Docker reads for Dockerfile.reproducible", () => 
         rmSync(tree, { recursive: true, force: true });
       }
     }
+  });
+});
+
+describe("the .dockerignore of the build context", () => {
+  const ignore = readFileSync(new URL("../.dockerignore", import.meta.url), "utf8");
+  // What cargo-fuzz writes from the repository's root, named here independently of the list.
+  const FUZZ_OUTPUTS = ["corpus", "artifacts", "coverage"].map(
+    (name) => `packages/zcash-orchard-wasm/fuzz/${name}`,
+  );
+  const without = (entry) =>
+    ignore
+      .split("\n")
+      .filter((line) => line !== entry)
+      .join("\n");
+
+  it("admits this tree's .dockerignore", () => {
+    expect(dockerignoreProblem(ignore)).toBeUndefined();
+  });
+
+  it("refuses a file that lets a fuzz run's outputs or another required folder into the context", () => {
+    for (const entry of [
+      ".git",
+      "node_modules",
+      ".pnpm-store",
+      "dist",
+      "**/target",
+      ...FUZZ_OUTPUTS,
+    ])
+      expect(dockerignoreProblem(without(entry)), entry).toBe(
+        `.dockerignore must exclude ${entry}`,
+      );
+  });
+
+  it("refuses a file that keeps the GitHub workflows out", () => {
+    for (const entry of [".github", ".github/**"])
+      expect(dockerignoreProblem(`${ignore}${entry}\n`), entry).toBe(
+        ".dockerignore must include the GitHub workflows verified inside the canonical container.",
+      );
   });
 });
 

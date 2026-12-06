@@ -10,6 +10,7 @@
       "@ckd/export/*": ["./packages/export-core/src/*"],
       "@ckd/dash-network/*": ["./packages/dash-network/src/*"],
       "@ckd/dash-wasm/*": ["./packages/dash-shielded-wasm/generated/*"],
+      "@ckd/zcash-orchard-wasm/*": ["./packages/zcash-orchard-wasm/generated/*"],
       "@ckd/public-data-providers/*": ["./packages/public-data-providers/src/*"],
       "@ckd/secret-boundary/*": ["./packages/secret-boundary/src/*"],
       "@ckd/network-boundary/*": ["./packages/network-boundary/src/*"],

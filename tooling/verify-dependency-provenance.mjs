@@ -90,6 +90,18 @@ export const GITHUB_SOURCES = [
     reference: "crates.io 0.31.1 VCS revision",
     commit: "d843f5d8f66330eaa4471662d57f5c1bebfd0c7c",
   },
+  {
+    id: "zcash-orchard-0.16.0",
+    repository: "zcash/orchard",
+    reference: "crates.io 0.16.0 VCS revision",
+    commit: "8190e4d9b7e9c0140964e88b71f95276d2b50470",
+  },
+  {
+    id: "zcash-zip32-0.3.0",
+    repository: "zcash/zip32",
+    reference: "crates.io 0.3.0 VCS revision",
+    commit: "83f2b2726bb81eede83c9bbfd9875225b6c23bff",
+  },
 ];
 
 /** The same MHFE integration modules that composition gates own. */
@@ -205,6 +217,17 @@ export const LOCAL_IMPLEMENTATIONS = [
       "packages/recovery-envelope-wasm/rust/src/lib.rs",
       "packages/recovery-backup/src/gordian-envelope.ts",
       "packages/recovery-backup/src/self-test-gordian-envelope.ts",
+    ],
+  },
+  {
+    id: "zcash-orchard-keys",
+    upstream: "zcash-orchard-0.16.0",
+    files: [
+      "packages/zcash-orchard-wasm/rust/src/lib.rs",
+      "packages/zcash-orchard-wasm/rust/src/account.rs",
+      "packages/zcash-orchard-wasm/rust/src/error.rs",
+      "packages/zcash-orchard-wasm/rust/src/receivers.rs",
+      "packages/zcash-orchard-wasm/rust/tests/vectors.rs",
     ],
   },
   {

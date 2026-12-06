@@ -22,6 +22,8 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "packages/recovery-sskr-wasm/rust/Cargo.lock",
       "packages/recovery-envelope-wasm/rust/Cargo.toml",
       "packages/recovery-envelope-wasm/rust/Cargo.lock",
+      "packages/zcash-orchard-wasm/rust/Cargo.toml",
+      "packages/zcash-orchard-wasm/rust/Cargo.lock",
       "apps/key-derivation/launcher/Cargo.toml",
       "apps/key-derivation/launcher/Cargo.lock",
       "THIRD_PARTY_NOTICES.md",
@@ -64,6 +66,7 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "recovery-codex32-wasm",
       "recovery-sskr-wasm",
       "recovery-envelope-wasm",
+      "zcash-orchard-wasm",
     ]) {
       expect(
         readFileSync(resolve(root, `packages/${rustPackage}/rust/Cargo.toml`), "utf8"),

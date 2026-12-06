@@ -137,11 +137,12 @@ export function wasmModule(packageDirectory) {
 }
 
 /**
- * Builds one of the recovery codec modules into its generated/ folder: the module, its offline
- * glue and its declarations. `wasiHeaders` gives C dependencies the wasm32 WASI headers and the
- * getrandom backend of a browser; `glue` finishes the offline glue where its producer does more.
+ * Builds a module into its generated/ folder: the module, its offline glue and the declarations of
+ * that glue. Every module but Dash's, whose build script writes its own declarations, is built so.
+ * `wasiHeaders` gives C dependencies the wasm32 WASI headers and the getrandom backend of a
+ * browser; `glue` finishes the offline glue where its producer does more.
  */
-export async function buildRecoveryWasm(
+export async function buildOfflineWasm(
   packageDirectory,
   { wasiHeaders = false, description, glue: finishGlue = (glue) => glue },
 ) {

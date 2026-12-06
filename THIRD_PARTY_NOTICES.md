@@ -49,6 +49,8 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | `bc-components`         | 0.31.1                                                                            | `BlockchainCommons/bc-components-rust` | BSD-2-Clause-Patent | X25519 recipient keys, symmetric content keys, SSKR specs, and standard Blockchain Commons key derivation |
 | `zeroize`               | 1.9.0                                                                             | `RustCrypto/utils` / crates.io         | MIT OR Apache-2.0   | Rust recovery-boundary secret-buffer clearing                                                             |
 | `zip32`                 | 0.2.1                                                                             | `zcash/librustzcash` / crates.io       | MIT OR Apache-2.0   | ZIP32 account identifier/types                                                                            |
+| `orchard` (Zcash)       | 0.16.0, VCS revision `8190e4d9b7e9c0140964e88b71f95276d2b50470`                   | `zcash/orchard` / crates.io            | MIT OR Apache-2.0   | Zcash Orchard ZIP-32 keys, receivers and viewing key items (use_qsk = false), no proving circuit          |
+| `zip32` (Zcash)         | 0.3.0, VCS revision `83f2b2726bb81eede83c9bbfd9875225b6c23bff`                    | `zcash/zip32` / crates.io              | MIT OR Apache-2.0   | ZIP-32 account identifiers of the Zcash Orchard module                                                    |
 | `hex`                   | 0.4.3                                                                             | `KokaKiwi/rust-hex` / crates.io        | MIT OR Apache-2.0   | Raw boundary serialization                                                                                |
 | `serde`                 | 1.0.229                                                                           | `serde-rs/serde` / crates.io           | MIT OR Apache-2.0   | Typed Rust boundary serialization                                                                         |
 | `serde_json`            | 1.0.154                                                                           | `serde-rs/json` / crates.io            | MIT OR Apache-2.0   | Escaped JSON boundary encoding and fixture parsing                                                        |
@@ -57,6 +59,8 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | `sha2` (executable)     | 0.11.0                                                                            | `RustCrypto/hashes` / crates.io        | MIT OR Apache-2.0   | SHA-256 check of the page embedded in the executable Key Derivation Tool                                  |
 
 The TypeScript SLIP-39 implementation is a project-local port of the current MIT-licensed Trezor `python-shamir-mnemonic` reference implementation and includes its official recovery vectors and 1024-word list. The Codex32 tests use vectors published in BIP93 and the CC0 Rust reference implementation. No Python interpreter or Python package is bundled into a browser artifact or required at runtime.
+
+Zcash's own `orchard` and `zip32` were added for Zcash Orchard: no TypeScript library implements Pallas and Sinsemilla (`@noble/curves` 2.x has no Pasta curves), and Dash's Orchard fork is kept for Dash alone, so that Dash Community holds no Zcash code. They are built into a WebAssembly module of their own, `packages/zcash-orchard-wasm`, without orchard's default features, so without the proving circuit and its halo2 crates; its lock holds no `getrandom`, `halo2_proofs`, `halo2_gadgets` or `tracing`, which `tooling/verify-zcash-orchard-wasm.mjs` checks before every build of it.
 
 The fixed scanner fixture is output from the MIT-licensed official stable `dashpay/platform` v4.1.1 wallet source at commit `69b85c81af8e000e8506edaa13406d1f6274af5a`; no upstream source code is copied into the fixture. The Orchard MIT notice identifies The Electric Coin Company (2020–2025) and Zcash Open Development Lab (2026). wasm-bindgen's MIT notice identifies Alex Crichton (2014). Their upstream distributions also contain Apache-2.0 texts where dual licensed.
 
@@ -292,6 +296,54 @@ zerovec 0.11.8                                   Unicode-3.0
 zerovec-derive 0.11.6                            Unicode-3.0
 ```
 
+### Zcash Orchard WASM dependency closure
+
+The Zcash Orchard module (`packages/zcash-orchard-wasm`) adds the following exact locked package/version/license entries beyond the closures listed above. Cargo archive SHA-256 values remain authoritative in its checked-in lockfile.
+
+```text
+zcash-orchard-wasm 0.1.5                         MIT
+addchain 0.3.1                                   MIT OR Apache-2.0
+aead 0.6.1                                       MIT OR Apache-2.0
+aes 0.9.4                                        MIT OR Apache-2.0
+arrayvec 0.7.9                                   MIT OR Apache-2.0
+block-buffer 0.12.1                              MIT OR Apache-2.0
+bls12_381 0.9.2                                  MIT/Apache-2.0
+cbc 0.2.1                                        MIT OR Apache-2.0
+chacha20 0.10.2                                  MIT OR Apache-2.0
+chacha20poly1305 0.11.0                          Apache-2.0 OR MIT
+cipher 0.5.2                                     MIT OR Apache-2.0
+cmov 0.5.4                                       Apache-2.0 OR MIT
+cpubits 0.1.1                                    MIT OR Apache-2.0
+cpufeatures 0.3.1                                MIT OR Apache-2.0
+crypto-common 0.2.2                              MIT OR Apache-2.0
+ctutils 0.4.8                                    Apache-2.0 OR MIT
+ff 0.14.0                                        MIT/Apache-2.0
+ff_derive 0.14.0                                 MIT/Apache-2.0
+fpe 0.7.0                                        MIT OR Apache-2.0
+group 0.14.0                                     MIT/Apache-2.0
+halo2_poseidon 0.2.1                             MIT OR Apache-2.0
+hybrid-array 0.4.15                              MIT OR Apache-2.0
+incrementalmerkletree 0.9.1                      MIT OR Apache-2.0
+inout 0.2.6                                      MIT OR Apache-2.0
+itoa 1.0.19                                      MIT OR Apache-2.0
+jubjub 0.11.1                                    MIT/Apache-2.0
+libc 0.2.191                                     MIT OR Apache-2.0
+num-bigint 0.5.1                                 MIT OR Apache-2.0
+orchard 0.16.0                                   MIT OR Apache-2.0
+pasta_curves 0.6.4                               MIT OR Apache-2.0
+poly1305 0.9.1                                   Apache-2.0 OR MIT
+rand 0.10.4                                      MIT OR Apache-2.0
+rand_core 0.10.1                                 MIT OR Apache-2.0
+reddsa 0.6.1                                     MIT OR Apache-2.0
+sinsemilla 0.2.1                                 MIT OR Apache-2.0
+syn 3.0.10                                       MIT OR Apache-2.0
+unicode-ident 1.0.27                             (MIT OR Apache-2.0) AND Unicode-3.0
+universal-hash 0.6.1                             MIT OR Apache-2.0
+zcash_note_encryption 0.5.1                      MIT OR Apache-2.0
+zeroize 1.9.2                                    Apache-2.0 OR MIT
+zip32 0.3.0                                      MIT OR Apache-2.0
+```
+
 ### Executable Key Derivation Tool
 
 The executable versions of the Deriver compile exactly the crates of `apps/key-derivation/launcher/Cargo.lock`, all licensed MIT OR Apache-2.0:
@@ -368,11 +420,12 @@ The SSKR WebAssembly (`recovery-sskr-wasm`, MnemoCode's SSKR engine) also links 
 
 ### Licence texts of the linked Rust crates
 
-MIT, the BSD licences and Blue Oak ask for their copyright and permission texts to travel with the binary. `tooling/linked-licenses.mjs` writes the licence texts of every crate that each of this project's Rust products links, read from the crates' own sources: the crates that `cargo metadata` gives for the product's targets through normal dependencies, procedural macros left out. Of a crate offered under several licences, MIT is taken where it is one of them; a crate under CC0-1.0 is only listed. Four crates were published without their licence files (`blake2b_simd`, `frost-core`, `frost-rerandomized`, `halo2_poseidon`); their texts are kept in `tooling/linked-license-texts/` as they are at the commit each package was published from.
+MIT, the BSD licences and Blue Oak ask for their copyright and permission texts to travel with the binary. `tooling/linked-licenses.mjs` writes the licence texts of every crate that each of this project's Rust products links, read from the crates' own sources: the crates that `cargo metadata` gives for the product's targets through normal dependencies, procedural macros left out. Of a crate offered under several licences, MIT is taken where it is one of them; a crate under CC0-1.0 is only listed. Four crates were published without their licence files (`blake2b_simd`, `frost-core`, `frost-rerandomized`, and `halo2_poseidon` in its versions 0.1.0 and 0.2.1); their texts are kept in `tooling/linked-license-texts/` as they are at the commit each package was published from.
 
 - Gordian Envelope WebAssembly: `packages/recovery-envelope-wasm/LINKED_LICENSES.txt`, released as `recovery-envelope-wasm-LINKED_LICENSES.txt`.
 - Codex32 WebAssembly: `packages/recovery-codex32-wasm/LINKED_LICENSES.txt`, released as `recovery-codex32-wasm-LINKED_LICENSES.txt`.
 - Dash Shielded WebAssembly: `packages/dash-shielded-wasm/LINKED_LICENSES.txt`, released as `dash-shielded-wasm-LINKED_LICENSES.txt`.
+- Zcash Orchard WebAssembly: `packages/zcash-orchard-wasm/LINKED_LICENSES.txt`, released as `zcash-orchard-wasm-LINKED_LICENSES.txt`.
 - Executable Key Derivation Tool, for the crates of its five platforms: `apps/key-derivation/launcher/LINKED_LICENSES.txt`, released as `key-derivation-launcher-LINKED_LICENSES.txt`.
 
 Each of these products, and the MHFE, MnemoCode and SSKR WebAssembly too, also links the Rust standard library of Rust 1.99.1. Its own notices, which the toolchain writes for binaries that link it, are kept byte for byte as `notices/rust-1.99.1-library-NOTICE.html`, released as `Rust-library-NOTICE.html`.
@@ -405,19 +458,25 @@ Copyright (c) 2023 Paul Miller (https://paulmillr.com)
 qr — QR decoder; distributed here under its MIT option
 
 Copyright (c) 2018-2021 The Electric Coin Company
-zcash-test-vectors — ZIP-32 and ZIP-316 test vectors (test/fixtures/zcash-test-vectors, values in
-the Sapling unit tests, and values in the Zcash self-tests of the Key Derivation Tool); used here
-under its MIT option
+zcash-test-vectors — Sapling, Orchard, ZIP-32 and ZIP-316 test vectors
+(test/fixtures/zcash-test-vectors, values in the Sapling unit tests, the Zcash Orchard module's
+tests, and values in the Zcash self-tests of the Key Derivation Tool); used here under its MIT
+option
 
 Copyright (c) 2020 Zcash
 zcash-swift-wallet-sdk — the unified full viewing key and the zxviews key of its test seed
-(commit 01eb750bae6b108f134a4d56d6ccfafd45bad967), in the Sapling unit tests and the Zcash
-Sapling full self-test
+(commit 01eb750bae6b108f134a4d56d6ccfafd45bad967), in the Sapling unit tests, the Zcash Orchard
+module's tests and the Zcash Sapling full self-test
 
 Copyright (c) 2017-2024 Electric Coin Company
 zcash-android-wallet-sdk — the unified address of its test phrase (commit
-1aaf2c4cca83a8a64cf3b8ccb714437e0155b4c8), in the Sapling unit tests and the Zcash Sapling full
-self-test
+1aaf2c4cca83a8a64cf3b8ccb714437e0155b4c8), in the Sapling unit tests, the Zcash Orchard module's
+tests and the Zcash Sapling full self-test
+
+zingo-testvectors 0.0.1 (crates.io, from zingolabs/zingolib at commit
+e80c6668df1c0d50940ff5804eceba502541a803), MIT licensed by its authors, Zingolabs, whose manifest
+states no copyright line — the Orchard receiver of its regtest unified address of the public
+"abandon" x 23 "art" phrase (REG_O_ADDR_FROM_ABANDONART), in the Zcash Orchard module's Rust tests
 
 Copyright (c) 2021 blockfrost.io
 blockfrost/openapi — an excerpt of its OpenAPI document (commit
@@ -452,8 +511,8 @@ SOFTWARE.
 - `package.json` uses exact dependency versions; pnpm's lockfile pins the npm closure and integrity hashes.
 - `Cargo.toml` uses exact registry versions and one exact audited Orchard tag; `Cargo.lock` pins all transitive versions and git commits.
 - Every supported build validates SHA-512 integrity entries for the complete pnpm package closure, SHA-256 checksums for every crates.io package, and full commit pins for Cargo git sources before compiling.
-- Exact GitHub revisions are recorded for Orchard, note encryption, rust-codex32, the SLIP-39 reference, SeedSigner SeedQR, MHFE 0.8.0, Blockchain Commons SSKR, Gordian Envelope, and bc-components. If GitHub is reachable, a differing revision fails the build. If it is unavailable, the build prints a conspicuous warning while the mandatory local/package-manager hash checks still apply. The registry-published `blahaj` source is bound by its Cargo SHA-256 checksum.
-- The verification record also carries SHA-256 hashes for the local SeedQR, MnemoCode, MHFE, SLIP-39, Codex32, SSKR, Gordian Seed Envelope, QR rendering, and QR decoding sources. The vendored MHFE package files are checked against the package's `modules.json`, whose own SHA-256 is pinned, before every supported build. The package's Argon2 builds contain the reference C implementation of Argon2 (`P-H-C/phc-winner-argon2`, commit `f57e61e19229e23c4445b85494dbf7c07de721cb`), which is dual licensed CC0-1.0 or Apache-2.0; MHFE uses it under Apache-2.0, whose text is in `packages/recovery-mhfe-wasm/LICENSE-ARGON2`, released as `MHFE-LICENSE-ARGON2`.
+- Exact GitHub revisions are recorded for Orchard, note encryption, rust-codex32, the SLIP-39 reference, SeedSigner SeedQR, MHFE 0.8.0, Blockchain Commons SSKR, Gordian Envelope, bc-components, and Zcash's orchard 0.16.0 (`8190e4d9b7e9c0140964e88b71f95276d2b50470`) and zip32 0.3.0 (`83f2b2726bb81eede83c9bbfd9875225b6c23bff`), the commits their crates.io packages were published from. If GitHub is reachable, a differing revision fails the build. If it is unavailable, the build prints a conspicuous warning while the mandatory local/package-manager hash checks still apply. The registry-published `blahaj` source is bound by its Cargo SHA-256 checksum.
+- The verification record also carries SHA-256 hashes for the local SeedQR, MnemoCode, MHFE, SLIP-39, Codex32, SSKR, Gordian Seed Envelope, Zcash Orchard key, QR rendering, and QR decoding sources. The vendored MHFE package files are checked against the package's `modules.json`, whose own SHA-256 is pinned, before every supported build. The package's Argon2 builds contain the reference C implementation of Argon2 (`P-H-C/phc-winner-argon2`, commit `f57e61e19229e23c4445b85494dbf7c07de721cb`), which is dual licensed CC0-1.0 or Apache-2.0; MHFE uses it under Apache-2.0, whose text is in `packages/recovery-mhfe-wasm/LICENSE-ARGON2`, released as `MHFE-LICENSE-ARGON2`.
 - `apps/key-derivation/src/index.html` contains a human-readable embedded production-dependency notice so the standalone artifact retains provenance when copied alone.
 - `apps/activity-viewer/src/index.html` identifies its embedded Evo SDK/Orchard versions and online security boundary; the current Bitcoin, EVM network, account coin, and Dash runtime providers are documented in its application README and the root security audit.
 - `apps/discovery-scanner/src/index.html` identifies its embedded Evo SDK/Orchard versions and mnemonic-bearing online boundary; its current Bitcoin, EVM network, account coin, and Dash providers are documented in its application README and the root security audit.
@@ -467,9 +526,9 @@ The Deriver's NFKD tables (`packages/crypto-core/src/unicode-nfkd-data.ts`), emb
 
 ## Zcash test vectors
 
-The unit tests of Zcash's Sapling keys, rows and unified encodings (`packages/coin-protocols/tests/zip32-sapling.test.ts`, `zcash-sapling.test.ts`, `zcash-unified.test.ts`) use the published vectors of `zcash/zcash-test-vectors` at commit `78321beacb0e0477e33cd002b56585a107c2708c`; eight of its files are kept byte for byte in `test/fixtures/zcash-test-vectors/`. The Zcash self-tests of the Key Derivation Tool include values copied from those files: the startup self-test of every build with Zcash (`packages/verification/src/derivation-self-test-zcash.ts`) and the full self-test (`apps/key-derivation/src/workers/zcash-sapling-key-self-test.ts`), so these values are part of those artifacts. Copyright (c) 2018-2021 The Electric Coin Company, under the MIT license or the Apache License 2.0; used here under the MIT license (MIT notices above).
+The unit tests of Zcash's Sapling keys, rows and unified encodings (`packages/coin-protocols/tests/zip32-sapling.test.ts`, `zcash-sapling.test.ts`, `zcash-unified.test.ts`), and the Rust tests and the verifier of the Zcash Orchard module (`packages/zcash-orchard-wasm/rust/tests/vectors.rs`, `tooling/verify-zcash-orchard-wasm.mjs`), use the published vectors of `zcash/zcash-test-vectors` at commit `78321beacb0e0477e33cd002b56585a107c2708c`; nine of its files are kept byte for byte in `test/fixtures/zcash-test-vectors/`. The Zcash self-tests of the Key Derivation Tool include values copied from those files: the startup self-test of every build with Zcash (`packages/verification/src/derivation-self-test-zcash.ts`) and the full self-test (`apps/key-derivation/src/workers/zcash-sapling-key-self-test.ts`), so these values are part of those artifacts. Copyright (c) 2018-2021 The Electric Coin Company, under the MIT license or the Apache License 2.0; used here under the MIT license (MIT notices above).
 
-The Sapling unit tests and the full self-test also include values that the tests of two Zcash wallet SDKs give: the unified full viewing key and the zxviews key of the test seed of `zcash/zcash-swift-wallet-sdk` (commit `01eb750bae6b108f134a4d56d6ccfafd45bad967`), and the unified address of the test phrase of `zcash/zcash-android-wallet-sdk` (commit `1aaf2c4cca83a8a64cf3b8ccb714437e0155b4c8`). Both are MIT licensed (MIT notices above).
+The Sapling unit tests and the full self-test also include values that the tests of two Zcash wallet SDKs give: the unified full viewing key and the zxviews key of the test seed of `zcash/zcash-swift-wallet-sdk` (commit `01eb750bae6b108f134a4d56d6ccfafd45bad967`), and the unified address of the test phrase of `zcash/zcash-android-wallet-sdk` (commit `1aaf2c4cca83a8a64cf3b8ccb714437e0155b4c8`). Both are MIT licensed (MIT notices above). The Zcash Orchard module's tests compare the Orchard items of the same two values, and its Rust tests also the Orchard receiver of Zingo's regtest unified address of the public "abandon" x 23 "art" phrase (`REG_O_ADDR_FROM_ABANDONART` of `zingo-testvectors` 0.0.1 on crates.io, from `zingolabs/zingolib` at commit `e80c6668df1c0d50940ff5804eceba502541a803`), MIT licensed (MIT notices above).
 
 ## Blockfrost OpenAPI excerpt
 

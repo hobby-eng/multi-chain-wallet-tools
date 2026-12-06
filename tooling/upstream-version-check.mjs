@@ -177,6 +177,10 @@ export function readPinnedVersions(root) {
     resolve(root, "packages/recovery-envelope-wasm/rust/Cargo.toml"),
     "utf8",
   );
+  const zcashOrchardManifest = readFileSync(
+    resolve(root, "packages/zcash-orchard-wasm/rust/Cargo.toml"),
+    "utf8",
+  );
 
   const node = capture(dockerfile, /^ARG NODE_VERSION=(\S+)$/mu, "Node version");
   // The Docker build installs package.json's packageManager and the shared toolchain pins, so
@@ -218,6 +222,17 @@ export function readPinnedVersions(root) {
     /bc-components = \{ version = "=(\d+\.\d+\.\d+)"/u,
     "Blockchain Commons components version",
   );
+  // Zcash's own crates; the pin `orchard` above is the tag of Dash's fork.
+  const zcashOrchard = capture(
+    zcashOrchardManifest,
+    /^orchard = \{ version = "=(\d+\.\d+\.\d+)"/mu,
+    "Zcash orchard version",
+  );
+  const zcashZip32 = capture(
+    zcashOrchardManifest,
+    /^zip32 = \{ version = "=(\d+\.\d+\.\d+)"/mu,
+    "Zcash zip32 version",
+  );
   const qr = requiredString(manifest.dependencies?.qr, "pinned qr version");
   const uqr = requiredString(manifest.dependencies?.uqr, "pinned uqr version");
   const playwright = requiredString(
@@ -241,6 +256,8 @@ export function readPinnedVersions(root) {
     sskr,
     envelope,
     components,
+    zcashOrchard,
+    zcashZip32,
     qr,
     uqr,
     playwright,
@@ -264,6 +281,8 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     sskr,
     envelope,
     components,
+    zcashOrchard,
+    zcashZip32,
     qr,
     uqr,
     playwright,
@@ -284,6 +303,8 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     latestSskr,
     latestEnvelope,
     latestComponents,
+    latestZcashOrchard,
+    latestZcashZip32,
     latestQr,
     latestUqr,
     latestPlaywright,
@@ -302,6 +323,8 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     fetchCrateVersion(fetchImpl, "sskr"),
     fetchCrateVersion(fetchImpl, "bc-envelope"),
     fetchCrateVersion(fetchImpl, "bc-components"),
+    fetchCrateVersion(fetchImpl, "orchard"),
+    fetchCrateVersion(fetchImpl, "zip32"),
     fetchNpmVersion(fetchImpl, "qr"),
     fetchNpmVersion(fetchImpl, "uqr"),
     fetchNpmVersion(fetchImpl, "playwright"),
@@ -397,6 +420,18 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
       current: components,
       latest: latestComponents,
       matches: components === latestComponents,
+    },
+    {
+      label: "[Zcash orchard](https://github.com/zcash/orchard)",
+      current: zcashOrchard,
+      latest: latestZcashOrchard,
+      matches: zcashOrchard === latestZcashOrchard,
+    },
+    {
+      label: "[Zcash zip32](https://github.com/zcash/zip32)",
+      current: zcashZip32,
+      latest: latestZcashZip32,
+      matches: zcashZip32 === latestZcashZip32,
     },
     {
       label: "[qr](https://github.com/paulmillr/qr)",

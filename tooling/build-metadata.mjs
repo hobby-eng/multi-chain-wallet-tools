@@ -6,6 +6,20 @@ import { readReleaseMetadata } from "./project-metadata.mjs";
 
 const ignoredDirectoryNames = new Set([".git", ".pnpm-store", "node_modules", "target"]);
 
+/**
+ * The folders in which a local run of the Zcash Orchard fuzz target leaves its corpus, its crash
+ * artifacts and its coverage, as cargo-fuzz names them. Git ignores them, so a tree that holds them
+ * still counts as clean. The source fingerprint leaves them out, and so must .dockerignore, which
+ * the container check holds to this list (reproducible-container.mjs): a fuzz run then changes
+ * neither a page nor the canonical build's context.
+ */
+export const FUZZ_OUTPUT_FOLDERS = Object.freeze([
+  "packages/zcash-orchard-wasm/fuzz/corpus",
+  "packages/zcash-orchard-wasm/fuzz/artifacts",
+  "packages/zcash-orchard-wasm/fuzz/coverage",
+]);
+const ignoredFolders = new Set(FUZZ_OUTPUT_FOLDERS);
+
 function collectFiles(root, relativePath, output) {
   const absolute = resolve(root, relativePath);
   if (statSync(absolute).isFile()) {
@@ -13,8 +27,10 @@ function collectFiles(root, relativePath, output) {
     return;
   }
   for (const entry of readdirSync(absolute).sort()) {
-    if (ignoredDirectoryNames.has(entry)) continue;
-    collectFiles(root, join(relativePath, entry), output);
+    const path = join(relativePath, entry);
+    if (ignoredDirectoryNames.has(entry) || ignoredFolders.has(path.replaceAll("\\", "/")))
+      continue;
+    collectFiles(root, path, output);
   }
 }
 

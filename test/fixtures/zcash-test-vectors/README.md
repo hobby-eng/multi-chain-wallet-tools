@@ -1,8 +1,8 @@
 # Zcash test vectors
 
-Published test vectors of Zcash's Sapling keys and ZIP-316's unified encodings, byte for byte as
-zcash/zcash-test-vectors publishes them at commit `78321beacb0e0477e33cd002b56585a107c2708c`, in its
-folder `test-vectors/json/`. Each file is made by the generator of the same name in
+Published test vectors of Zcash's Sapling and Orchard keys and ZIP-316's unified encodings, byte for
+byte as zcash/zcash-test-vectors publishes them at commit `78321beacb0e0477e33cd002b56585a107c2708c`,
+in its folder `test-vectors/json/`. Each file is made by the generator that its first row names, in
 `zcash_test_vectors/`.
 
 | File                                 | What it holds                                                         |
@@ -15,10 +15,13 @@ folder `test-vectors/json/`. Each file is made by the generator of the same name
 | `sapling_generators.json`            | Sapling's group generators, among them G and H of ak and nk           |
 | `sapling_key_components.json`        | The key components of ten Sapling spending keys                       |
 | `sapling_zip32_hard.json`            | ZIP-32 Sapling keys of four hardened paths, with their diversifiers   |
+| `orchard_key_components.json`        | The key components of ten Orchard spending keys                       |
 
 `SHA256SUMS` holds the SHA-256 of each file. `packages/coin-protocols/tests/zcash-unified.test.ts`,
-`packages/coin-protocols/tests/zcash-sapling.test.ts`, `test/oracles/zcash_unified_oracle.py` and
-`test/oracles/zcash_sapling_oracle.py` read them. The Zcash self-tests of the Key Derivation Tool
+`packages/coin-protocols/tests/zcash-sapling.test.ts`, `test/oracles/zcash_unified_oracle.py`,
+`test/oracles/zcash_sapling_oracle.py`, the Zcash Orchard module's Rust tests
+(`packages/zcash-orchard-wasm/rust/tests/vectors.rs`) and its verifier
+(`tooling/verify-zcash-orchard-wasm.mjs`) read them. The Zcash self-tests of the Key Derivation Tool
 embed some of their values (`THIRD_PARTY_NOTICES.md`, "Zcash test vectors").
 
 Copyright (c) 2018-2021 The Electric Coin Company. The files are published under the MIT license or

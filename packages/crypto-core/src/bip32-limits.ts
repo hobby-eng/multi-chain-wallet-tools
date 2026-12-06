@@ -13,7 +13,12 @@ export const MAX_BIP32_DEPTH = 255;
 /** How many ordinary indices one branch has: the most addresses a scan of one branch can ask. */
 export const BIP32_BRANCH_SIZE = BIP32_HARDENED_OFFSET;
 
-/** The most results one worker call derives; a longer request goes in batches of this size. */
+/**
+ * The most results one worker call derives; a longer request goes in batches of this size. The
+ * Zcash Orchard WebAssembly keeps a deliberate copy, MAX_ROWS in
+ * packages/zcash-orchard-wasm/rust/src/lib.rs, which tooling/verify-zcash-orchard-wasm.test.mjs
+ * holds equal to this one: a change here needs that module's canonical rebuild.
+ */
 export const MAX_BATCH_SIZE = 50;
 
 /** Refuses an index that is not a whole number from 0 to `max`, `name` naming it. */
