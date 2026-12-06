@@ -10,7 +10,8 @@ export const PROVIDER_SIGNED_DECIMAL = new RegExp(
 );
 export const MAX_PROVIDER_INTEGER = 10n ** BigInt(MAX_PROVIDER_DECIMAL_DIGITS) - 1n;
 export const EVM_RPC_QUANTITY = /^0x[0-9a-f]{1,64}$/u;
-const MAX_UINT256 = (1n << 256n) - 1n;
+/** The largest provider amount read as an unsigned integer: 2^256 − 1. */
+export const MAX_UINT256 = (1n << 256n) - 1n;
 
 export function isUint256Decimal(value: unknown): value is string {
   return (

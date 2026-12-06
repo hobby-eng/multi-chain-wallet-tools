@@ -48,6 +48,7 @@
     "test:activity-viewer:core-testnet": "node apps/activity-viewer/scripts/smoke-core-address.mjs testnet",
     "test:activity-viewer:platform-mainnet": "node apps/activity-viewer/scripts/smoke-platform-address.mjs mainnet",
     "test:activity-viewer:platform-testnet": "node apps/activity-viewer/scripts/smoke-platform-address.mjs testnet",
+    "test:cardano:blockfrost-mainnet": "node apps/activity-viewer/scripts/smoke-cardano-blockfrost.mjs",
     "test:discovery:mainnet": "node apps/discovery-scanner/scripts/smoke-discovery-network.mjs mainnet",
     "test:discovery:testnet": "node apps/discovery-scanner/scripts/smoke-discovery-network.mjs testnet",
     "test:discovery:batch-mainnet": "node apps/discovery-scanner/scripts/smoke-discovery-batch.mjs mainnet 2",

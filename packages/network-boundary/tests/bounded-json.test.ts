@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readBoundedJson } from "../src/bounded-json.js";
+import { BoundedJsonError, readBoundedJson } from "../src/bounded-json.js";
 
 const encoder = new TextEncoder();
 
@@ -87,6 +87,27 @@ describe("bounded JSON reader", () => {
     await expect(readBoundedJson(new Response(null), undefined, 100)).rejects.toThrow(
       "empty JSON response",
     );
+  });
+
+  it("names each refusal of a provider's body by a stable code", async () => {
+    const refusals = [
+      [streamedResponse([encoder.encode("{}  ")]).response, 2, "bounded-json.too-large"],
+      [
+        streamedResponse([encoder.encode("{}")], { "content-length": "100" }).response,
+        10,
+        "bounded-json.too-large",
+      ],
+      [new Response(null), 100, "bounded-json.empty"],
+      [streamedResponse([encoder.encode('{"a":')]).response, 100, "bounded-json.malformed"],
+    ] as const;
+    for (const [response, limit, code] of refusals) {
+      const refusal: unknown = await readBoundedJson(response, undefined, limit).then(
+        () => null,
+        (cause: unknown) => cause,
+      );
+      expect(refusal).toBeInstanceOf(BoundedJsonError);
+      expect(refusal).toMatchObject({ name: "BoundedJsonError", code });
+    }
   });
 
   it("rejects an invalid limit", async () => {

@@ -16,6 +16,7 @@ import {
   cardanoSigningAddress,
   isCardanoMainnetAddress,
   isCardanoScriptOrPointerAddress,
+  readCardanoMainnetAddress,
 } from "@ckd/coins/cardano/address.js";
 import { cardanoDerivation } from "@ckd/coins/cardano/index.js";
 import type { CardanoMaster } from "@ckd/coins/cardano/profiles.js";
@@ -216,6 +217,22 @@ function addressText(prefix: string, header: number, ...bytes: number[][]): stri
   return bech32.encode(prefix, bech32.toWords(body), false);
 }
 const HASH = Array.from({ length: 28 }, (_, index) => index);
+/** Mainnet bech32 texts in the shape of no CIP-19 address, which every reader here refuses. */
+const MALFORMED_ADDRESSES = [
+  // A base address's bytes under stake, a reward header under addr, a base header with 39 bytes
+  // after it, and a reserved type (9).
+  addressText("stake", 0x01, HASH, HASH),
+  addressText("addr", 0xe1, HASH),
+  addressText("addr", 0x01, HASH, HASH.slice(0, 11)),
+  addressText("addr", 0x91, HASH),
+  // A script's reward header under addr, and a script's enterprise address one byte too long.
+  addressText("addr", 0xf1, HASH),
+  addressText("addr", 0x71, HASH, [0]),
+  // Pointers of two naturals, of three whose last byte says more follow, and of four.
+  addressText("addr", 0x41, HASH, [1, 2]),
+  addressText("addr", 0x41, HASH, [1, 2, 3, 0x80]),
+  addressText("addr", 0x41, HASH, [1, 2, 3, 4]),
+];
 
 describe("Cardano's address texts", () => {
   it("reads an address in one case only, as BIP-173 says: mixed case is refused", () => {
@@ -242,24 +259,91 @@ describe("Cardano's address texts", () => {
   });
 
   it("finds a malformed address neither of keys nor of a script or a pointer", () => {
-    for (const malformed of [
-      // A base address's bytes under stake, a reward header under addr, a base header with 39
-      // bytes after it, and a reserved type (9).
-      addressText("stake", 0x01, HASH, HASH),
-      addressText("addr", 0xe1, HASH),
-      addressText("addr", 0x01, HASH, HASH.slice(0, 11)),
-      addressText("addr", 0x91, HASH),
-      // A script's reward header under addr, and a script's enterprise address one byte too long.
-      addressText("addr", 0xf1, HASH),
-      addressText("addr", 0x71, HASH, [0]),
-      // Pointers of two naturals, and of three whose last byte says more follow.
-      addressText("addr", 0x41, HASH, [1, 2]),
-      addressText("addr", 0x41, HASH, [1, 2, 3, 0x80]),
-    ]) {
+    for (const malformed of MALFORMED_ADDRESSES) {
       expect(isCardanoMainnetAddress(malformed)).toBe(true);
       expect([malformed, cardanoSigningAddress(malformed)]).toEqual([malformed, undefined]);
       expect([malformed, isCardanoScriptOrPointerAddress(malformed)]).toEqual([malformed, false]);
     }
+  });
+});
+
+describe("Cardano's address readings", () => {
+  // The stake addresses CIP-19's vectors name: its test stake key's and its test script's.
+  const KEY_STAKE = CIP19.keys[2];
+  const SCRIPT_STAKE = CIP19.scriptsAndPointers[6];
+
+  it("reads each kind of CIP-19's mainnet vectors, with the stake address its credential names", () => {
+    const [base, enterprise, reward] = CIP19.keys;
+    const [
+      scriptKey,
+      keyScript,
+      scriptScript,
+      pointer,
+      scriptPointer,
+      scriptEnterprise,
+      scriptReward,
+    ] = CIP19.scriptsAndPointers;
+    expect(
+      [
+        base,
+        scriptKey,
+        keyScript,
+        scriptScript,
+        pointer,
+        scriptPointer,
+        enterprise,
+        scriptEnterprise,
+        reward,
+        scriptReward,
+      ].map((text) => readCardanoMainnetAddress(text ?? "")),
+    ).toEqual([
+      { kind: "base", script: false, stakeAddress: KEY_STAKE },
+      { kind: "base", script: true, stakeAddress: KEY_STAKE },
+      { kind: "base", script: false, stakeAddress: SCRIPT_STAKE },
+      { kind: "base", script: true, stakeAddress: SCRIPT_STAKE },
+      { kind: "pointer", script: false, stakeAddress: null },
+      { kind: "pointer", script: true, stakeAddress: null },
+      { kind: "enterprise", script: false, stakeAddress: null },
+      { kind: "enterprise", script: true, stakeAddress: null },
+      { kind: "reward", script: false, stakeAddress: KEY_STAKE },
+      { kind: "reward", script: true, stakeAddress: SCRIPT_STAKE },
+    ]);
+  });
+
+  it("names the stake address of the public phrase's first change address under each root", () => {
+    // m/1852'/1815'/0'/1/0 (this file's change rows) and the reward address of the stake key /2/0:
+    // Icarus's from the Wallet Matcher's tests, Ledger's as Koios's public tier listed that stake
+    // key's addresses on 2026-11-14.
+    expect(
+      readCardanoMainnetAddress(
+        "addr1qykhadtnvjpkxh76xgr0mu4huc9tg800x2sxsqemn9uz8jh927ysx5sftuw0dlft05dz3c7revpf7jx0xnlcjz3g69mq28kufu",
+      )?.stakeAddress,
+    ).toBe("stake1u8j40zgr2gy4788kl54h6x3gu0pukq5lfr8nflufpg5dzaskqlx2l");
+    expect(
+      readCardanoMainnetAddress(
+        "addr1qx666n5qs5c8gjqjfr2v4c3ny209ng5s0rsthnuels0el0sayfawlf9hwv2fzuygt2km5v92kvf8e3s3mk7ynxw77cwq6avqke",
+      )?.stakeAddress,
+    ).toBe("stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29");
+  });
+
+  it("reads only the canonical lower-case text of a mainnet address", () => {
+    const [base] = CIP19.keys;
+    for (const refused of [
+      base?.toUpperCase(),
+      `${base?.slice(0, 20)}${base?.slice(20).toUpperCase()}`,
+      ` ${base}`,
+      // The same hashes under a test network's header (network id 0).
+      addressText("addr", 0x00, HASH, HASH),
+      "acct_xvk1",
+      // A Byron address, base58 and never bech32.
+      "Ae2tdPwUPEZFRbyhz3cpfC2CumGzNkFBN2L42rcUc2yjQpEkxDbkPodpMAi",
+    ])
+      expect([refused, readCardanoMainnetAddress(refused ?? "")]).toEqual([refused, undefined]);
+  });
+
+  it("refuses every malformed address that the other readers refuse", () => {
+    for (const malformed of MALFORMED_ADDRESSES)
+      expect([malformed, readCardanoMainnetAddress(malformed)]).toEqual([malformed, undefined]);
   });
 });
 

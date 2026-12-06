@@ -141,11 +141,7 @@ const ADDRESS_BYTES: Readonly<Record<number, number>> = Object.freeze({
 export function cardanoSigningAddress(text: string): CardanoSigningAddress | undefined {
   if (text.trim() !== text) return undefined;
   const address = mainnetAddress(text);
-  if (
-    address === undefined ||
-    ADDRESS_BYTES[address.type] !== address.bytes.length ||
-    address.prefix !== prefixOf(address.type)
-  )
+  if (address === undefined || ADDRESS_BYTES[address.type] === undefined || !isWellFormed(address))
     return undefined;
   const { type, bytes } = address;
   const kind =
@@ -167,6 +163,12 @@ const SCRIPT_ADDRESS_BYTES: Readonly<Record<number, number>> = Object.freeze({
 });
 /** CIP-19's header types of pointer addresses: a key's (4) and a script's (5) payment hash. */
 const POINTER_TYPES: readonly number[] = Object.freeze([0b0100, 0b0101]);
+/** CIP-19's highest header type of a base address (3: a script's hash for both credentials). */
+const LAST_BASE_TYPE = 0b0011;
+/** The header type's bit that marks the first credential as a script's hash (types 1, 3, 5, 7, 15). */
+const SCRIPT_BIT = 0b0001;
+/** The header type's bit that marks a base address's stake credential as a script's hash (2, 3). */
+const STAKE_SCRIPT_BIT = 0b0010;
 
 /**
  * Whether `bytes` are exactly CIP-19's pointer: three variable-length naturals, seven bits in each
@@ -178,16 +180,66 @@ function isPointer(bytes: Uint8Array): boolean {
 }
 
 /**
+ * Whether `address` is well formed by CIP-19: its prefix is its header type's, and its length is
+ * that type's, or for a pointer address, one hash followed by exactly one pointer.
+ */
+function isWellFormed({ prefix, type, bytes }: MainnetAddress): boolean {
+  if (prefix !== prefixOf(type)) return false;
+  if (POINTER_TYPES.includes(type)) return isPointer(bytes.subarray(1 + KEY_HASH_BYTES));
+  return (ADDRESS_BYTES[type] ?? SCRIPT_ADDRESS_BYTES[type]) === bytes.length;
+}
+
+/**
  * Whether `text` is a well-formed Cardano mainnet address of a script or a pointer (CIP-19): its
  * header's type, its prefix and its length fit one, which no key's row shows.
  */
 export function isCardanoScriptOrPointerAddress(text: string): boolean {
   const address = mainnetAddress(text.trim());
-  if (address === undefined || address.prefix !== prefixOf(address.type)) return false;
+  return (
+    address !== undefined && ADDRESS_BYTES[address.type] === undefined && isWellFormed(address)
+  );
+}
+
+/** CIP-19's kinds of Shelley addresses, as the public-data reads tell them apart. */
+export type CardanoAddressKind = "base" | "pointer" | "enterprise" | "reward";
+
+/** What the public-data reads need to know of a Cardano mainnet address in its canonical form. */
+export interface CardanoAddressReading {
+  readonly kind: CardanoAddressKind;
+  /** Whether its first credential (a reward address's only one) is a script's hash. */
+  readonly script: boolean;
+  /**
+   * The reward address (stake1…) of its stake credential: a base address's second credential, or a
+   * reward address itself; null for an enterprise address, which has none, and for a pointer
+   * address, whose pointer only the chain resolves to a stake credential.
+   */
+  readonly stakeAddress: string | null;
+}
+
+/**
+ * `text` read as a well-formed Cardano mainnet address of CIP-19 in its canonical form: lower case,
+ * of any Shelley kind and either credential type; undefined for any other text, such as the same
+ * address in upper case, another network's, a Byron address or a key text.
+ */
+export function readCardanoMainnetAddress(text: string): CardanoAddressReading | undefined {
+  // Only lower case is canonical: wallets and providers show it, and Blockfrost reads texts as given.
+  if (text !== text.toLowerCase()) return undefined;
+  const address = mainnetAddress(text);
+  if (address === undefined || !isWellFormed(address)) return undefined;
   const { type, bytes } = address;
-  return POINTER_TYPES.includes(type)
-    ? isPointer(bytes.subarray(1 + KEY_HASH_BYTES))
-    : SCRIPT_ADDRESS_BYTES[type] === bytes.length;
+  const script = (type & SCRIPT_BIT) === SCRIPT_BIT;
+  if (POINTER_TYPES.includes(type)) return { kind: "pointer", script, stakeAddress: null };
+  if (type <= LAST_BASE_TYPE) {
+    const rewardType = ADDRESS_TYPE.reward | ((type & STAKE_SCRIPT_BIT) === 0 ? 0 : SCRIPT_BIT);
+    const header = Uint8Array.of((rewardType << 4) | MAINNET);
+    const stakeAddress = bech32Text(
+      ADDRESS_PREFIX.reward,
+      concatBytes(header, bytes.subarray(1 + KEY_HASH_BYTES)),
+    );
+    return { kind: "base", script, stakeAddress };
+  }
+  if (type >= ADDRESS_TYPE.reward) return { kind: "reward", script, stakeAddress: text };
+  return { kind: "enterprise", script, stakeAddress: null };
 }
 
 /** The CIP-5 bech32 text of a key, such as acct_xvk1…, from its bytes. */

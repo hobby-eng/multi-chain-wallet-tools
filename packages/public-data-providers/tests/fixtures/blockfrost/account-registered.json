@@ -1,0 +1,14 @@
+{
+  "stake_address": "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29",
+  "active": true,
+  "registered": true,
+  "active_epoch": 412,
+  "controlled_amount": "1004500083",
+  "rewards_sum": "4500083",
+  "withdrawals_sum": "4000000",
+  "reserves_sum": "0",
+  "treasury_sum": "0",
+  "withdrawable_amount": "500083",
+  "pool_id": "pool1pu5jlj4q9w9jlxeu370a3c9myx47md5j5m2str0naunn2q3lkdy",
+  "drep_id": "drep15cfxz9exyn5rx0807zvxfrvslrjqfchrd4d47kv9e0f46uedqtc"
+}

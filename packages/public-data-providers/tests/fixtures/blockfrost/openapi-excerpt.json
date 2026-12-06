@@ -1,0 +1,3052 @@
+{
+  "source": {
+    "repository": "https://github.com/blockfrost/openapi",
+    "commit": "1d4d5d8bac8f0c641eea5c6f7b1f3fbbed8d1505",
+    "file": "openapi.json",
+    "sha256": "64e4bd641e9da8959fa36f67c18c25d9ad03c1ac7dce116b36303425f0166011",
+    "version": "0.1.93",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "termsOfService": "https://blockfrost.io/terms"
+  },
+  "servers": [
+    {
+      "url": "https://cardano-mainnet.blockfrost.io/api/v0",
+      "description": "Cardano Mainnet network"
+    },
+    {
+      "url": "https://cardano-preprod.blockfrost.io/api/v0",
+      "description": "Cardano Preprod network"
+    },
+    {
+      "url": "https://cardano-preview.blockfrost.io/api/v0",
+      "description": "Cardano Preview network"
+    },
+    {
+      "url": "https://localhost:3000",
+      "description": "local"
+    }
+  ],
+  "securitySchemes": {
+    "project_id": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "project_id",
+      "description": "There are multiple token types available based on network you choose\nwhen creating a Blockfrost a project, for a list of token types\nsee available networks.\n"
+    }
+  },
+  "paths": {
+    "/blocks/latest": {
+      "summary": "Latest block",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "Return the contents of the block",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "block_content",
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "type": "integer",
+                    "description": "Block creation time in UNIX time"
+                  },
+                  "height": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Block number"
+                  },
+                  "hash": {
+                    "type": "string",
+                    "description": "Hash of the block"
+                  },
+                  "slot": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Slot number"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Epoch number"
+                  },
+                  "epoch_slot": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Slot within the epoch"
+                  },
+                  "slot_leader": {
+                    "type": "string",
+                    "description": "Bech32 ID of the slot leader or specific block description in case there is no slot leader"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "description": "Block size in Bytes"
+                  },
+                  "tx_count": {
+                    "type": "integer",
+                    "description": "Number of transactions in the block"
+                  },
+                  "output": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Total output within the block in Lovelaces"
+                  },
+                  "fees": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Total fees within the block in Lovelaces"
+                  },
+                  "block_vrf": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "VRF key of the block",
+                    "minLength": 65,
+                    "maxLength": 65
+                  },
+                  "op_cert": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "The hash of the operational certificate of the block producer"
+                  },
+                  "op_cert_counter": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "The value of the counter used to produce the operational certificate"
+                  },
+                  "previous_block": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Hash of the previous block"
+                  },
+                  "next_block": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Hash of the next block"
+                  },
+                  "confirmations": {
+                    "type": "integer",
+                    "description": "Number of block confirmations"
+                  }
+                },
+                "required": [
+                  "time",
+                  "height",
+                  "hash",
+                  "slot",
+                  "epoch",
+                  "epoch_slot",
+                  "slot_leader",
+                  "size",
+                  "tx_count",
+                  "output",
+                  "fees",
+                  "block_vrf",
+                  "op_cert",
+                  "op_cert_counter",
+                  "previous_block",
+                  "next_block",
+                  "confirmations"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{stake_address}": {
+      "summary": "Specific account address",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "stake_address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 stake address."
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the account content.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "account_content",
+                "type": "object",
+                "properties": {
+                  "stake_address": {
+                    "type": "string",
+                    "description": "Bech32 stake address"
+                  },
+                  "active": {
+                    "type": "boolean",
+                    "description": "Delegation state of the account. **Note:** For registration state, use the `registered` field instead."
+                  },
+                  "registered": {
+                    "type": "boolean",
+                    "description": "Registration state of an account"
+                  },
+                  "active_epoch": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "Epoch of the most recent action - registration or deregistration"
+                  },
+                  "controlled_amount": {
+                    "type": "string",
+                    "description": "Balance of the account in Lovelaces"
+                  },
+                  "rewards_sum": {
+                    "type": "string",
+                    "description": "Sum of all rewards for the account in the Lovelaces"
+                  },
+                  "withdrawals_sum": {
+                    "type": "string",
+                    "description": "Sum of all the withdrawals for the account in Lovelaces"
+                  },
+                  "reserves_sum": {
+                    "type": "string",
+                    "description": "Sum of all  funds from reserves for the account in the Lovelaces"
+                  },
+                  "treasury_sum": {
+                    "type": "string",
+                    "description": "Sum of all funds from treasury for the account in the Lovelaces"
+                  },
+                  "withdrawable_amount": {
+                    "type": "string",
+                    "description": "Sum of available rewards that haven't been withdrawn yet for the account in the Lovelaces"
+                  },
+                  "pool_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Bech32 pool ID to which this account is delegated"
+                  },
+                  "drep_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Bech32 drep ID to which this account is delegated"
+                  }
+                },
+                "required": [
+                  "stake_address",
+                  "active",
+                  "registered",
+                  "active_epoch",
+                  "controlled_amount",
+                  "rewards_sum",
+                  "withdrawals_sum",
+                  "reserves_sum",
+                  "treasury_sum",
+                  "withdrawable_amount",
+                  "pool_id",
+                  "drep_id"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{stake_address}/addresses": {
+      "summary": "Account associated addresses",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "stake_address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 stake address."
+        },
+        {
+          "in": "query",
+          "name": "count",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100
+          },
+          "description": "The number of results displayed on one page."
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 21474836,
+            "default": 1
+          },
+          "description": "The page number for listing the results."
+        },
+        {
+          "in": "query",
+          "name": "order",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "default": "asc"
+          },
+          "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the account addresses content",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "account_addresses_content",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "description": "Address associated with the stake key"
+                    }
+                  },
+                  "required": [
+                    "address"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{stake_address}/addresses/assets": {
+      "summary": "Assets associated with the account addresses",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "stake_address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 stake address."
+        },
+        {
+          "in": "query",
+          "name": "count",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100
+          },
+          "description": "The number of results displayed on one page."
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 21474836,
+            "default": 1
+          },
+          "description": "The page number for listing the results."
+        },
+        {
+          "in": "query",
+          "name": "order",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "default": "asc"
+          },
+          "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the account addresses content",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "account_addresses_assets",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "The sum of all assets of all addresses associated with a given account",
+                  "properties": {
+                    "unit": {
+                      "type": "string",
+                      "format": "Concatenation of asset policy_id and hex-encoded asset_name",
+                      "description": "The unit of the value"
+                    },
+                    "quantity": {
+                      "type": "string",
+                      "description": "The quantity of the unit"
+                    }
+                  },
+                  "required": [
+                    "unit",
+                    "quantity"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{stake_address}/addresses/total": {
+      "summary": "Detailed information about account associated addresses",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "stake_address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 address."
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the Address details.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "account_addresses_total",
+                "type": "object",
+                "properties": {
+                  "stake_address": {
+                    "type": "string",
+                    "description": "Bech32 encoded stake address"
+                  },
+                  "received_sum": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset for all addresses associated with the account",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "sent_sum": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset for all addresses associated with the account",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "tx_count": {
+                    "type": "integer",
+                    "description": "Count of all transactions for all addresses associated with the account"
+                  }
+                },
+                "required": [
+                  "stake_address",
+                  "received_sum",
+                  "sent_sum",
+                  "tx_count"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{stake_address}/utxos": {
+      "summary": "Account UTXOs",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "stake_address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 stake address."
+        },
+        {
+          "in": "query",
+          "name": "count",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100
+          },
+          "description": "The number of results displayed on one page."
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 21474836,
+            "default": 1
+          },
+          "description": "The page number for listing the results."
+        },
+        {
+          "in": "query",
+          "name": "order",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "default": "asc"
+          },
+          "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the account UTXOs content",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "account_utxo_content",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "description": "Bech32 encoded addresses"
+                    },
+                    "tx_hash": {
+                      "type": "string",
+                      "description": "Transaction hash of the UTXO"
+                    },
+                    "tx_index": {
+                      "type": "integer",
+                      "deprecated": true,
+                      "description": "UTXO index in the transaction"
+                    },
+                    "output_index": {
+                      "type": "integer",
+                      "description": "UTXO index in the transaction"
+                    },
+                    "amount": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "The sum of all the UTXO per asset",
+                        "properties": {
+                          "unit": {
+                            "type": "string",
+                            "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                            "description": "The unit of the value"
+                          },
+                          "quantity": {
+                            "type": "string",
+                            "description": "The quantity of the unit"
+                          }
+                        },
+                        "required": [
+                          "unit",
+                          "quantity"
+                        ]
+                      }
+                    },
+                    "block": {
+                      "type": "string",
+                      "description": "Block hash of the UTXO"
+                    },
+                    "data_hash": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The hash of the transaction output datum"
+                    },
+                    "inline_datum": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "CBOR encoded inline datum"
+                    },
+                    "reference_script_hash": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The hash of the reference script of the output"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "tx_hash",
+                    "tx_index",
+                    "output_index",
+                    "amount",
+                    "block",
+                    "data_hash",
+                    "inline_datum",
+                    "reference_script_hash"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses/{address}": {
+      "summary": "Specific address",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 address."
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the address content.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "address_content",
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "description": "Bech32 encoded addresses"
+                  },
+                  "amount": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "stake_address": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Stake address that controls the key"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "byron",
+                      "shelley"
+                    ],
+                    "description": "Address era"
+                  },
+                  "script": {
+                    "type": "boolean",
+                    "description": "True if this is a script address"
+                  }
+                },
+                "required": [
+                  "address",
+                  "amount",
+                  "stake_address",
+                  "type",
+                  "script"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses/{address}/total": {
+      "summary": "Address details",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 address."
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the Address details.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "address_content_total",
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "description": "Bech32 encoded address"
+                  },
+                  "received_sum": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "sent_sum": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "tx_count": {
+                    "type": "integer",
+                    "description": "Count of all transactions on the address"
+                  }
+                },
+                "required": [
+                  "address",
+                  "received_sum",
+                  "sent_sum",
+                  "tx_count"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses/{address}/transactions": {
+      "summary": "Address transactions",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "address",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Bech32 address."
+        },
+        {
+          "in": "query",
+          "name": "count",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100
+          },
+          "description": "The number of transactions per page."
+        },
+        {
+          "in": "query",
+          "name": "page",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 21474836,
+            "default": 1
+          },
+          "description": "The page number for listing the results."
+        },
+        {
+          "in": "query",
+          "name": "order",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "default": "asc"
+          },
+          "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
+        },
+        {
+          "in": "query",
+          "name": "from",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "The block number and optionally also index from which (inclusive) to start search for results, concatenated using colon.\nHas to be lower than or equal to `to` parameter.\n"
+        },
+        {
+          "in": "query",
+          "name": "to",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "The block number and optionally also index where (inclusive) to end the search for results, concatenated using colon.\nHas to be higher than or equal to `from` parameter.\n"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the address content",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "address_transactions_content",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tx_hash": {
+                      "type": "string",
+                      "description": "Hash of the transaction"
+                    },
+                    "tx_index": {
+                      "type": "integer",
+                      "description": "Transaction index within the block"
+                    },
+                    "block_height": {
+                      "type": "integer",
+                      "description": "Block height"
+                    },
+                    "block_time": {
+                      "type": "integer",
+                      "description": "Block creation time in UNIX time"
+                    }
+                  },
+                  "required": [
+                    "tx_hash",
+                    "tx_index",
+                    "block_height",
+                    "block_time"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/txs/{hash}": {
+      "summary": "Specific transaction",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "hash",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "64-character case-sensitive hexadecimal string."
+          },
+          "description": "Hash of the requested transaction"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the contents of the transaction.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "tx_content",
+                "type": "object",
+                "properties": {
+                  "hash": {
+                    "type": "string",
+                    "description": "Transaction hash"
+                  },
+                  "block": {
+                    "type": "string",
+                    "description": "Block hash"
+                  },
+                  "block_height": {
+                    "type": "integer",
+                    "description": "Block number"
+                  },
+                  "block_time": {
+                    "type": "integer",
+                    "description": "Block creation time in UNIX time"
+                  },
+                  "slot": {
+                    "type": "integer",
+                    "description": "Slot number"
+                  },
+                  "index": {
+                    "type": "integer",
+                    "description": "Transaction index within the block"
+                  },
+                  "output_amount": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "The sum of all the UTXO per asset",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                          "description": "The unit of the value"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "The quantity of the unit"
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "fees": {
+                    "type": "string",
+                    "description": "Fees of the transaction in Lovelaces"
+                  },
+                  "deposit": {
+                    "type": "string",
+                    "description": "Deposit within the transaction in Lovelaces"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "description": "Size of the transaction in Bytes"
+                  },
+                  "invalid_before": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Left (included) endpoint of the timelock validity intervals"
+                  },
+                  "invalid_hereafter": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Right (excluded) endpoint of the timelock validity intervals"
+                  },
+                  "utxo_count": {
+                    "type": "integer",
+                    "description": "Count of UTXOs within the transaction"
+                  },
+                  "withdrawal_count": {
+                    "type": "integer",
+                    "description": "Count of the withdrawals within the transaction"
+                  },
+                  "mir_cert_count": {
+                    "type": "integer",
+                    "description": "Count of the MIR certificates within the transaction"
+                  },
+                  "delegation_count": {
+                    "type": "integer",
+                    "description": "Count of the delegations within the transaction"
+                  },
+                  "stake_cert_count": {
+                    "type": "integer",
+                    "description": "Count of the stake keys (de)registration within the transaction"
+                  },
+                  "pool_update_count": {
+                    "type": "integer",
+                    "description": "Count of the stake pool registration and update certificates within the transaction"
+                  },
+                  "pool_retire_count": {
+                    "type": "integer",
+                    "description": "Count of the stake pool retirement certificates within the transaction"
+                  },
+                  "asset_mint_or_burn_count": {
+                    "type": "integer",
+                    "description": "Count of asset mints and burns within the transaction"
+                  },
+                  "redeemer_count": {
+                    "type": "integer",
+                    "description": "Count of redeemers within the transaction"
+                  },
+                  "valid_contract": {
+                    "type": "boolean",
+                    "description": "True if contract script passed validation"
+                  },
+                  "treasury_donation": {
+                    "type": "string",
+                    "description": "Treasury donation in Lovelaces"
+                  }
+                },
+                "required": [
+                  "hash",
+                  "block",
+                  "block_height",
+                  "block_time",
+                  "slot",
+                  "index",
+                  "output_amount",
+                  "fees",
+                  "deposit",
+                  "size",
+                  "invalid_before",
+                  "invalid_hereafter",
+                  "utxo_count",
+                  "withdrawal_count",
+                  "mir_cert_count",
+                  "delegation_count",
+                  "stake_cert_count",
+                  "pool_update_count",
+                  "pool_retire_count",
+                  "asset_mint_or_burn_count",
+                  "redeemer_count",
+                  "valid_contract",
+                  "treasury_donation"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/txs/{hash}/utxos": {
+      "summary": "Transaction UTXOs",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "hash",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "64-character case-sensitive hexadecimal string"
+          },
+          "description": "Hash of the requested transaction"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Return the contents of the transaction.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "x-schema-name": "tx_content_utxo",
+                "type": "object",
+                "properties": {
+                  "hash": {
+                    "type": "string",
+                    "description": "Transaction hash"
+                  },
+                  "inputs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "description": "Input address"
+                        },
+                        "amount": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "The sum of all the UTXO per asset",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                                "description": "The unit of the value"
+                              },
+                              "quantity": {
+                                "type": "string",
+                                "description": "The quantity of the unit"
+                              }
+                            },
+                            "required": [
+                              "unit",
+                              "quantity"
+                            ]
+                          }
+                        },
+                        "tx_hash": {
+                          "type": "string",
+                          "description": "Hash of the UTXO transaction"
+                        },
+                        "output_index": {
+                          "type": "integer",
+                          "description": "UTXO index in the transaction"
+                        },
+                        "data_hash": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The hash of the transaction output datum"
+                        },
+                        "inline_datum": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "CBOR encoded inline datum"
+                        },
+                        "reference_script_hash": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The hash of the reference script of the input"
+                        },
+                        "collateral": {
+                          "type": "boolean",
+                          "description": "Whether the input is a collateral consumed on script validation failure"
+                        },
+                        "reference": {
+                          "type": "boolean",
+                          "description": "Whether the input is a reference transaction input"
+                        }
+                      },
+                      "required": [
+                        "address",
+                        "amount",
+                        "tx_hash",
+                        "output_index",
+                        "data_hash",
+                        "inline_datum",
+                        "reference_script_hash",
+                        "collateral"
+                      ]
+                    }
+                  },
+                  "outputs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "description": "Output address"
+                        },
+                        "amount": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "description": "The sum of all the UTXO per asset",
+                            "properties": {
+                              "unit": {
+                                "type": "string",
+                                "format": "Lovelace or concatenation of asset policy_id and hex-encoded asset_name",
+                                "description": "The unit of the value"
+                              },
+                              "quantity": {
+                                "type": "string",
+                                "description": "The quantity of the unit"
+                              }
+                            },
+                            "required": [
+                              "unit",
+                              "quantity"
+                            ]
+                          }
+                        },
+                        "output_index": {
+                          "type": "integer",
+                          "description": "UTXO index in the transaction"
+                        },
+                        "data_hash": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The hash of the transaction output datum"
+                        },
+                        "inline_datum": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "CBOR encoded inline datum"
+                        },
+                        "collateral": {
+                          "type": "boolean",
+                          "description": "Whether the output is a collateral output"
+                        },
+                        "reference_script_hash": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The hash of the reference script of the output"
+                        },
+                        "consumed_by_tx": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Transaction hash that consumed the UTXO or null for unconsumed UTXOs. Always null for collateral outputs."
+                        }
+                      },
+                      "required": [
+                        "address",
+                        "amount",
+                        "output_index",
+                        "data_hash",
+                        "inline_datum",
+                        "collateral",
+                        "reference_script_hash"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "hash",
+                  "inputs",
+                  "outputs"
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "x-schema-name": "400",
+          "description": "Bad request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "403": {
+          "x-schema-name": "403",
+          "description": "Authentication secret is missing or invalid",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "x-schema-name": "404",
+          "description": "Component not found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "418": {
+          "x-schema-name": "418",
+          "description": "IP has been auto-banned for extensive sending of requests after usage limit has been reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "429": {
+          "x-schema-name": "429",
+          "description": "Usage limit reached",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        },
+        "500": {
+          "x-schema-name": "500",
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status_code": {
+                    "type": "integer"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "error",
+                  "message",
+                  "status_code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

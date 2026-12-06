@@ -1,0 +1,14 @@
+{
+  "stake_address": "stake1u8j40zgr2gy4788kl54h6x3gu0pukq5lfr8nflufpg5dzaskqlx2l",
+  "active": false,
+  "registered": false,
+  "active_epoch": null,
+  "controlled_amount": "0",
+  "rewards_sum": "0",
+  "withdrawals_sum": "0",
+  "reserves_sum": "0",
+  "treasury_sum": "0",
+  "withdrawable_amount": "0",
+  "pool_id": null,
+  "drep_id": null
+}
