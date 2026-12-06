@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,8 @@ import {
   ACCOUNT_COIN_GROUP,
   ACCOUNT_COINS,
   accountArtifactMarkers,
+  accountFormFiles,
+  accountFormModule,
   accountProviderModule,
   assertSelectedAccountEndpoints,
 } from "./account-coins.mjs";
@@ -67,15 +70,31 @@ describe("account coin tooling", () => {
     );
   });
 
-  it("names each api's provider and each coin's addresses as their modules export them", async () => {
+  it("names each api's provider, its typed form and each coin's addresses as their modules export them", async () => {
     for (const row of ACCOUNT_COINS) {
       const provider = accountProviderModule(row.api);
       const providers = await import(resolve(root, provider.file));
       const { addressVectors, canonical } = providers[provider.symbol];
       expect(canonical(addressVectors.canonical)).toBe(addressVectors.canonical);
+      // The provider reads with its api's typed form, the one the Viewer's Orchard boundary checks.
+      const form = accountFormModule(row.api);
+      const forms = await import(resolve(root, form.file));
+      expect(forms[form.symbol].canonical).toBe(canonical);
+      expect(forms[form.symbol].addressVectors).toBe(addressVectors);
       const addresses = singleKeyAddressesModule(row.id);
       const derivation = await import(resolve(root, addresses.file));
       expect(derivation[addresses.symbol].layouts.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("names every form module that an api's form imports from account-forms/", () => {
+    for (const api of new Set(ACCOUNT_COINS.map((row) => row.api))) {
+      const own = accountFormModule(api).file;
+      const source = readFileSync(resolve(root, own), "utf8");
+      const helpers = [...source.matchAll(/from "\.\/([a-z0-9-]+)\.js"/gu)].map(
+        ([, name]) => `packages/public-data-providers/src/account-forms/${name}.ts`,
+      );
+      expect(accountFormFiles(api)).toEqual([own, ...helpers]);
     }
   });
 
@@ -91,6 +110,7 @@ describe("account coin tooling", () => {
     expect(() => assertDiscoveryComposition(xrp, XRP_SCANNER_GRAPH)).not.toThrow();
     for (const leaked of [
       "packages/public-data-providers/src/account-coins/horizon.ts",
+      "packages/public-data-providers/src/account-forms/horizon.ts",
       "packages/coin-protocols/src/coins/stellar/strkey.ts",
     ])
       expect(() => assertDiscoveryComposition(xrp, [...XRP_SCANNER_GRAPH, leaked])).toThrow(

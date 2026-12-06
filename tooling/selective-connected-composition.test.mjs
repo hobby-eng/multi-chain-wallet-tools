@@ -1,11 +1,15 @@
 // The selective builds of the connected tools (the Activity Viewer, the Discovery Scanner) and of
 // the PSBT Inspector: their endpoints, templates, EVM networks and engines.
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 import {
   activityProviderSummary,
   applyActivityCoinTemplate,
   assertActivityViewerComposition,
+  assertOrchardBoundaryComposition,
   createActivityViewerCompositionPlugin,
+  orchardBoundaryEntry,
 } from "./activity-viewer-composition.mjs";
 import {
   applyDiscoveryFeatureTemplate,
@@ -65,7 +69,7 @@ describe("connected tools' endpoints and Activity templates", () => {
       "apps/activity-viewer/src/dash-core-activity.ts",
       "apps/activity-viewer/src/dash-platform-activity.ts",
       "apps/activity-viewer/src/dash-identity-activity.ts",
-      "apps/activity-viewer/src/dash-orchard-activity.ts",
+      "apps/activity-viewer/src/orchard-boundary-client.ts",
     ];
     expect(() => assertActivityViewerComposition(options(["dash"]), dashInputs)).not.toThrow();
     expect(() => assertActivityViewerComposition(options(["dash"]), dashInputs.slice(1))).toThrow(
@@ -79,6 +83,129 @@ describe("connected tools' endpoints and Activity templates", () => {
     ).toThrow(/excluded dash/u);
   });
 
+  it("keeps Orchard key code in the Viewer's boundary and network code out of it", () => {
+    const dash = options(["dash"]);
+    const page = [
+      "apps/activity-viewer/src/start.ts",
+      "apps/activity-viewer/src/orchard-boundary-client.ts",
+      "packages/dash-network/src/dash-source.ts",
+    ];
+    const boundary = [
+      "apps/activity-viewer/src/orchard-boundary-frame.ts",
+      "apps/activity-viewer/src/orchard-input.ts",
+      "apps/activity-viewer/src/field-values.ts",
+      "apps/activity-viewer/src/dash-orchard-activity.ts",
+      "packages/dash-network/src/orchard-scanner.ts",
+      "packages/dash-network/src/address-forms.ts",
+      "packages/dash-network/src/identity-lookup-input.ts",
+      "packages/dash-shielded-wasm/generated/dash_shielded_wasm_bg.wasm",
+    ];
+    expect(() => assertOrchardBoundaryComposition(dash, page, boundary)).not.toThrow();
+    expect(() =>
+      assertOrchardBoundaryComposition(
+        dash,
+        [...page, "packages/dash-network/src/viewing-key.ts"],
+        boundary,
+      ),
+    ).toThrow(/page bundle holds Orchard key code/u);
+    // Network code never enters, a selected coin's provider included.
+    for (const network of [
+      "packages/dash-network/src/evo-sdk.ts",
+      "packages/dash-network/src/public-address.ts",
+      "packages/dash-network/src/platform-identity-source.ts",
+      "packages/public-data-providers/src/http.ts",
+      "packages/public-data-providers/src/account-coins/xrpl.ts",
+    ])
+      expect(() =>
+        assertOrchardBoundaryComposition(options(["dash", "xrp"]), page, [...boundary, network]),
+      ).toThrow(/boundary bundle holds network code/u);
+    expect(() => assertOrchardBoundaryComposition(dash, page, boundary.slice(0, 2))).toThrow(
+      /lacks \/orchard-scanner.ts/u,
+    );
+    // A boundary without the check of what the page may see is refused as well.
+    const unchecked = boundary.filter((input) => !input.endsWith("/field-values.ts"));
+    expect(() => assertOrchardBoundaryComposition(dash, page, unchecked)).toThrow(
+      /lacks \/field-values.ts/u,
+    );
+    // The lookup checks of the coins besides Dash make no request and enter the boundary; an
+    // account coin's check enters only with its coin, and only the composed form files do.
+    const xrp = options(["dash", "bitcoin", "xrp"]);
+    const forms = [
+      ...boundary,
+      "apps/activity-viewer/src/bitcoin-lookup-form.ts",
+      "packages/public-data-providers/src/address-normalization.ts",
+      "packages/public-data-providers/src/account-form.ts",
+      "packages/public-data-providers/src/account-forms/xrpl.ts",
+    ];
+    expect(() => assertOrchardBoundaryComposition(xrp, page, forms)).not.toThrow();
+    expect(() =>
+      assertOrchardBoundaryComposition(xrp, page, [
+        ...forms,
+        "packages/public-data-providers/src/account-forms/horizon.ts",
+      ]),
+    ).toThrow(/unselected account coins/u);
+    for (const stray of [
+      "packages/public-data-providers/src/account-forms/network-probe.ts",
+      "packages/public-data-providers/src/account-states-service.ts",
+    ])
+      expect(() => assertOrchardBoundaryComposition(xrp, page, [...forms, stray])).toThrow(
+        /boundary bundle holds network code/u,
+      );
+    // Without Bitcoin or an EVM network the address checks are no form of the build.
+    expect(() => assertOrchardBoundaryComposition(options(["dash", "xrp"]), page, forms)).toThrow(
+      /address-normalization/u,
+    );
+    // Cosmos's and Injective's forms bring the shared Cosmos SDK form.
+    expect(() =>
+      assertOrchardBoundaryComposition(options(["dash", "cosmos"]), page, [
+        ...boundary,
+        "packages/public-data-providers/src/account-form.ts",
+        "packages/public-data-providers/src/account-forms/cosmos-rest.ts",
+        "packages/public-data-providers/src/account-forms/cosmos-sdk.ts",
+      ]),
+    ).not.toThrow();
+  });
+
+  it("composes the Orchard boundary with the lookup checks of exactly the selected coins", () => {
+    const forms = (coins) =>
+      composedSource(
+        createActivityViewerCompositionPlugin("/repo", options(coins)),
+        "ckd:selected-lookup-forms",
+      );
+    // Dash's own types need no composed check: its boundary takes none of another coin.
+    expect(forms(["dash"])).toBe("\nexport const SELECTED_LOOKUP_FORMS = [];");
+    const multi = forms(["dash", "bitcoin", "ethereum", "xrp", "cosmos", "injective"]);
+    expect(multi).toContain(
+      'export const SELECTED_LOOKUP_FORMS = [BITCOIN_LOOKUP_FORM, evmLookupForm("ethereum"), ',
+    );
+    expect(multi).toContain(
+      'import { BITCOIN_LOOKUP_FORM } from "/repo/apps/activity-viewer/src/bitcoin-lookup-form.ts";',
+    );
+    expect(multi).toContain(
+      'import { evmLookupForm } from "/repo/apps/activity-viewer/src/evm-lookup-form.ts";',
+    );
+    expect(multi).toContain(
+      'import { accountLookupForm } from "/repo/packages/public-data-providers/src/account-form.ts";',
+    );
+    expect(multi).toContain('accountLookupForm({"id":"xrp","label":"XRP"}, XRPL_FORM)');
+    expect(multi).toContain("/repo/packages/public-data-providers/src/account-forms/xrpl.ts");
+    expect(multi).toContain(
+      "/repo/packages/public-data-providers/src/account-forms/cosmos-rest.ts",
+    );
+    expect(multi).not.toMatch(/account-coins\/|horizon|solana/u);
+    // Each family's checks enter only with its coins.
+    expect(forms(["dash", "solana"])).not.toMatch(/lookup-form\.ts/u);
+    expect(forms(["dash", "ethereum"])).not.toContain("bitcoin-lookup-form.ts");
+    expect(forms(["dash", "bitcoin"])).not.toMatch(/evm-lookup-form|account-form/u);
+    expect(orchardBoundaryEntry("/repo")).toBe(
+      [
+        "import { SELECTED_LOOKUP_FORMS } from 'ckd:selected-lookup-forms';",
+        'import { startOrchardBoundary } from "/repo/apps/activity-viewer/src/orchard-boundary-frame.ts";',
+        "startOrchardBoundary(SELECTED_LOOKUP_FORMS);",
+      ].join("\n"),
+    );
+  });
+
   it("removes Dash-only controls and copy from public-address Activity templates", () => {
     const template = `
       <select><option value="bitcoin">Bitcoin</option><option value="dash">Dash</option></select>
@@ -89,11 +216,12 @@ describe("connected tools' endpoints and Activity templates", () => {
       <div id="viewer-capability-controls"><div>Orchard</div></div>
       <div id="viewer-history-field"><input></div>
       <div id="viewer-batch-controls"><div>Orchard pages</div></div>
-      <label id="viewer-input-label" for="full-viewing-key">Any supported Dash lookup</label>
-      <input placeholder="Core, Platform, Identity, or Orchard viewing key">
-      <textarea placeholder="One Core, Platform, Identity, or Orchard input per line"></textarea>
+      <label id="viewer-input-label">Any supported Dash lookup</label>
+      <div class="viewer-key-row">
+        <iframe id="viewer-orchard-boundary" title="Orchard boundary" srcdoc="__ORCHARD_BOUNDARY_SRCDOC__"></iframe>
+        <button id="reveal-viewing-key">Show key</button><button id="reveal-batch-input">Show keys</button>
+      </div>
       <p id="viewer-input-help" class="field-note">Mixed batches may contain Dash and Orchard.</p>
-      <button id="reveal-viewing-key">Show key</button><button id="reveal-batch-input">Show keys</button>
       <code id="viewer-runtime">Core, Platform, Identity &amp; Orchard network reads</code
       >
       <span id="viewer-crypto-self-test-status">Cryptographic self-test running…</span
@@ -107,6 +235,10 @@ describe("connected tools' endpoints and Activity templates", () => {
     expect(rendered).not.toMatch(/\b(?:Dash|Orchard)\b/u);
     expect(rendered).not.toContain("data-viewer-mode");
     expect(rendered).not.toContain("reveal-viewing-key");
+    // Without Dash the fields are the page's own: no Orchard boundary is carried.
+    expect(rendered).not.toContain("viewer-orchard-boundary");
+    expect(rendered).toContain('id="full-viewing-key"');
+    expect(rendered).toContain('id="viewer-batch-input"');
     expect(rendered).toContain('id="viewer-advanced-modes" hidden');
     expect(rendered).toContain('id="viewer-capability-controls" hidden');
     expect(rendered).toContain('id="viewer-build-fingerprint"');
@@ -291,7 +423,7 @@ describe("EVM network tables in the Viewer and the Discovery Scanner", () => {
         "/workspace",
         options(["ethereum", "ethereum-classic"]),
       ),
-      "selection",
+      "ckd:selected-activity-adapters",
     );
     expect(source).toMatch(
       /new EvmHistoryService\(\[\{"id":"ethereum",.*\{"id":"ethereum-classic",/u,
@@ -432,5 +564,37 @@ describe("Discovery inputs and PSBT engines", () => {
     expect(() => assertPsbtComposition(options(["bitcoin"]), psbtInputs)).toThrow(
       /excluded psbt-decoder/u,
     );
+  });
+});
+
+describe("the lookup checks' bundles", () => {
+  it("bundles no Bitcoin address facts with the EVM check alone, and no EVM check with Bitcoin's", async () => {
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const bundle = async (contents) =>
+      (
+        await build({
+          absWorkingDir: root,
+          stdin: { contents, resolveDir: root, loader: "ts" },
+          bundle: true,
+          format: "esm",
+          minify: true,
+          platform: "browser",
+          write: false,
+          logLevel: "silent",
+        })
+      ).outputFiles[0].text;
+    // The two forms share address-normalization.ts; a Dash + Ethereum boundary takes the EVM one.
+    const evm = await bundle(
+      'import { evmLookupForm } from "./apps/activity-viewer/src/evm-lookup-form.ts"; export const form = evmLookupForm("ethereum");',
+    );
+    for (const marker of ["bech32Hrp", "p2pkh", "p2sh", "Bitcoin"])
+      expect(evm).not.toContain(marker);
+    const bitcoin = await bundle(
+      'import { BITCOIN_LOOKUP_FORM } from "./apps/activity-viewer/src/bitcoin-lookup-form.ts"; export const form = BITCOIN_LOOKUP_FORM;',
+    );
+    // Each marker is in the bundle of its own family.
+    expect(bitcoin).toContain("bech32Hrp");
+    expect(evm).toContain("Ethereum");
+    expect(bitcoin).not.toContain("Ethereum");
   });
 });

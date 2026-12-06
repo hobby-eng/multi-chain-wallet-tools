@@ -117,6 +117,14 @@ async function boundaries(context, profile, tool, run) {
     );
     scopes.push(page.frameLocator("#recovery-secret-vault"));
   }
+  // A Viewer with Dash keeps its lookup fields and Orchard keys in a boundary of the same kind.
+  if (tool === "activity-viewer" && (await page.locator("#viewer-orchard-boundary").count()) > 0) {
+    assert.equal(
+      await page.locator("#viewer-orchard-boundary").getAttribute("sandbox"),
+      "allow-scripts",
+    );
+    scopes.push(page.frameLocator("#viewer-orchard-boundary"));
+  }
   for (const [index, scope] of scopes.entries()) {
     const networked = index === 0 && ["discovery-scanner", "activity-viewer"].includes(tool);
     const csp = await scope
@@ -163,7 +171,12 @@ async function boundaries(context, profile, tool, run) {
     if (index === 1) assert.equal(result.parentBlocked, true);
     assert.deepEqual(await storageSnapshot(scope, run), before);
     run.checks.push({
-      scope: index === 0 ? "top-level" : "opaque-vault",
+      scope:
+        index === 0
+          ? "top-level"
+          : tool === "activity-viewer"
+            ? "orchard-boundary"
+            : "opaque-vault",
       csp,
       storage: before,
       probes: result,

@@ -3,6 +3,7 @@ import {
   ACCOUNT_COIN_ERRORS,
   accountAmountUnit,
 } from "@ckd/public-data-providers/account-coin-facts.js";
+import { accountLookupOf } from "@ckd/public-data-providers/account-form.js";
 import type {
   AccountStatesReader,
   AccountStatesService,
@@ -49,12 +50,7 @@ export function createAccountActivityAdapter(
     ...(inputNote === undefined ? {} : { privateMaterialHint: inputNote }),
     singlePlaceholder: `Paste one ${label} ${typed} (${addressForm})`,
     batchPlaceholder: `One ${label} ${typed} (${addressForm}) per line`,
-    normalize: (value) => {
-      const account = reader.account(value);
-      if (account === null)
-        throw new Error(`Enter ${label} ${typed}s only (${addressForm}, with a valid form).`);
-      return account;
-    },
+    normalize: (value) => accountLookupOf(reader, label, value),
     selfTest: () => addressFormSelfTest(reader),
     // The canonical form names one account.
     dedupeKey: (value) => value,

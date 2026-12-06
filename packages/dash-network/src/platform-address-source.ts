@@ -1,7 +1,7 @@
 import { trustedEvoSdk } from "./evo-sdk.js";
 import { EvoSDK } from "@dashevo/evo-sdk";
 import type { ViewerNetwork } from "./types.js";
-import { validatePlatformAddress } from "./public-address.js";
+import { validatePlatformAddress } from "./address-forms.js";
 
 export interface PlatformAddressSnapshot {
   kind: "platform";

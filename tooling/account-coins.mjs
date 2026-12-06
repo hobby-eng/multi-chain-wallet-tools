@@ -39,6 +39,32 @@ export function accountProviderModule(api) {
 }
 
 /**
+ * The typed address form of an api, without a request: account-forms/<api>.ts of the providers,
+ * exporting the api's name in upper case with "_FORM" (solana-rpc: SOLANA_RPC_FORM), which its
+ * provider spreads and the Activity Viewer's Orchard boundary checks typed values with.
+ */
+export function accountFormModule(api) {
+  return {
+    api,
+    symbol: `${api.toUpperCase().replaceAll("-", "_")}_FORM`,
+    file: `packages/public-data-providers/src/account-forms/${api}.ts`,
+  };
+}
+
+/** The shared forms that an api's form imports from account-forms/: the Cosmos SDK's bech32 form. */
+const ACCOUNT_FORM_HELPERS = Object.freeze({
+  "cosmos-rest": Object.freeze(["cosmos-sdk"]),
+  "injective-rest": Object.freeze(["cosmos-sdk"]),
+});
+
+/** Every account-forms file that the form of `api` brings into a bundle: its own and its helpers. */
+export function accountFormFiles(api) {
+  return [api, ...(ACCOUNT_FORM_HELPERS[api] ?? [])].map(
+    (name) => `packages/public-data-providers/src/account-forms/${name}.ts`,
+  );
+}
+
+/**
  * The source of the readers of `rows` against the providers' modules (`module` resolves a file):
  * their imports and the expression of an array of readers, each row inlined.
  */
@@ -86,13 +112,13 @@ export const ACCOUNT_SHARED_MARKERS = Object.freeze({
 
 /**
  * The graph markers of the account coins a build did not select: each coin's own modules (its
- * Deriver derivation) and its provider, unless a selected coin shares that provider.
+ * Deriver derivation) and its provider and typed form, unless a selected coin shares that api.
  */
 export function unselectedAccountMarkers(options) {
   const apis = new Set(selectedAccountCoins(options).map(({ api }) => api));
   return ACCOUNT_COINS.filter(({ id }) => !options.hasCoin(id)).flatMap(({ id, api }) => [
     `/coins/${id}/`,
-    ...(apis.has(api) ? [] : [`/account-coins/${api}.ts`]),
+    ...(apis.has(api) ? [] : [`/account-coins/${api}.ts`, `/account-forms/${api}.ts`]),
   ]);
 }
 

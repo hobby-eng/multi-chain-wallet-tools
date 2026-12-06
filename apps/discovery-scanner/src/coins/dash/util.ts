@@ -1,4 +1,3 @@
-import { PROVIDER_UNSIGNED_DECIMAL, MAX_PROVIDER_INTEGER } from "@ckd/core/numeric-limits.js";
 import type {
   RecoveryField,
   RecoveryMetric,
@@ -10,6 +9,8 @@ import { requireRecord } from "@ckd/core/records.js";
 import { describeUnknownError } from "@ckd/core/error-handling.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 
+import { exactSafeInteger, exactUnsigned } from "@ckd/core/numeric-limits.js";
+export { exactSafeInteger, exactUnsigned };
 export {
   formatDashCredits as formatDashFromCredits,
   formatDashDuffs as formatDashFromDuffs,
@@ -22,21 +23,6 @@ export {
 
 export function object(value: unknown, context: string): Record<string, unknown> {
   return requireRecord(value, `${context} returned malformed data.`);
-}
-
-export function exactUnsigned(value: unknown, context: string): bigint {
-  if (typeof value === "bigint" && value >= 0n && value <= MAX_PROVIDER_INTEGER) return value;
-  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
-  if (typeof value === "string" && PROVIDER_UNSIGNED_DECIMAL.test(value)) return BigInt(value);
-  throw new Error(`${context} is not an exact non-negative integer.`);
-}
-
-export function exactSafeInteger(value: unknown, context: string): number {
-  const number = typeof value === "string" && /^\d+$/u.test(value) ? Number(value) : value;
-  if (typeof number !== "number" || !Number.isSafeInteger(number) || number < 0) {
-    throw new Error(`${context} is not a safe non-negative integer.`);
-  }
-  return number;
 }
 
 /**

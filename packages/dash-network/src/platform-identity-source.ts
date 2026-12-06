@@ -2,44 +2,15 @@ import { IDENTITY_CREATION_KINDS } from "./identity-transition-types.js";
 import { PlatformIdentifier } from "./platform-identifier.js";
 import { trustedEvoSdk } from "./evo-sdk.js";
 import { PLATFORM_EXPLORER_ENDPOINTS, PLATFORM_EXPLORER_HTTP } from "./platform-explorer.js";
-import { BLS_KEY_HEX, COMPRESSED_KEY_HEX, HASH160_HEX, normalizedHex } from "@ckd/core/key-text.js";
-import { base58 } from "@scure/base";
 import { EvoSDK, StateTransition, type Identity, type IdentityPublicKey } from "@dashevo/evo-sdk";
-import { bytesToHex, hash160, hexToBytes, secp256k1, wipe } from "@ckd/core/crypto.js";
-import {
-  assertPublicLookupInput,
-  PrivateMaterialError,
-} from "@ckd/secret-boundary/public-input-guard.js";
+import { hexToBytes, wipe } from "@ckd/core/crypto.js";
 import { ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
+import type { IdentityLookupKind, NormalizedIdentityLookup } from "./identity-lookup-input.js";
 
-const HEX_IDENTIFIER_PATTERN = /^[0-9a-f]{64}$/u;
-const EXPLICIT_BLS_PUBLIC_KEY_PATTERN = /^bls:\s*(?:0x)?([0-9a-f]{96})$/iu;
-const DPNS_NAME_PATTERN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.dash)?$/u;
-const EXPLICIT_HEX_ID_PATTERN = /^idhex:\s*(?:0x)?([0-9a-f]{64})$/iu;
-const EXPLICIT_REGISTRATION_TRANSACTION_PATTERN = /^(?:tx|transition):\s*(?:0x)?([0-9a-f]{64})$/iu;
 const MAX_NON_UNIQUE_IDENTITIES = 100;
 const MAX_DPNS_NAMES = 100;
 const IDENTITY_NONCE_VALUE_FILTER = 0xffffffffffn;
-
-type IdentityLookupKind =
-  | "identity-id"
-  | "identity-id-hex"
-  | "registration-transaction"
-  | "public-key-hash"
-  | "ecdsa-public-key"
-  | "bls-public-key"
-  | "dpns-name";
-
-interface NormalizedIdentityLookup {
-  kind: IdentityLookupKind;
-  label: string;
-  identityId?: string;
-  publicKeyHashHex?: string;
-  publicKeyHex?: string;
-  dpnsName?: string;
-  registrationTransactionHash?: string;
-}
 
 interface IdentityProofMetadata {
   height: bigint;
@@ -106,104 +77,6 @@ interface MetadataLike {
 type RegistrationTransactionDecoder = (encodedTransition: string, expectedHash: string) => string;
 
 const { object: explorerObject, fetchJson: fetchExplorerJson } = PLATFORM_EXPLORER_HTTP;
-
-export function normalizeIdentityLookupInput(value: string): NormalizedIdentityLookup {
-  const trimmed = value.trim();
-  const hex = normalizedHex(trimmed);
-  if (HEX_IDENTIFIER_PATTERN.test(hex)) {
-    throw new PrivateMaterialError(
-      "A bare 64-character hex value could be a private key and was erased without a network request. " +
-        "For a public hex Identity ID use idhex:<hex>; for a registration transition use tx:<hash>.",
-    );
-  }
-  assertPublicLookupInput(value);
-  const explicitHexIdentifier = trimmed.match(EXPLICIT_HEX_ID_PATTERN)?.[1]?.toLowerCase();
-  if (explicitHexIdentifier !== undefined) {
-    const bytes = hexToBytes(explicitHexIdentifier);
-    try {
-      return {
-        kind: "identity-id-hex",
-        label: "Hex Identity ID",
-        identityId: base58.encode(bytes),
-      };
-    } finally {
-      wipe(bytes);
-    }
-  }
-  const registrationTransactionHash = trimmed
-    .match(EXPLICIT_REGISTRATION_TRANSACTION_PATTERN)?.[1]
-    ?.toUpperCase();
-  if (registrationTransactionHash !== undefined) {
-    return {
-      kind: "registration-transaction",
-      label: "Identity registration transition hash",
-      registrationTransactionHash,
-    };
-  }
-  const explicitBlsPublicKey = trimmed.match(EXPLICIT_BLS_PUBLIC_KEY_PATTERN)?.[1]?.toLowerCase();
-  if (explicitBlsPublicKey !== undefined) {
-    const bytes = hexToBytes(explicitBlsPublicKey);
-    try {
-      return {
-        kind: "bls-public-key",
-        label: "BLS12_381 public key",
-        publicKeyHashHex: bytesToHex(hash160(bytes)),
-        publicKeyHex: explicitBlsPublicKey,
-      };
-    } finally {
-      wipe(bytes);
-    }
-  }
-  if (HASH160_HEX.test(hex)) {
-    return {
-      kind: "public-key-hash",
-      label: "Public-key HASH160",
-      publicKeyHashHex: hex,
-    };
-  }
-  if (COMPRESSED_KEY_HEX.test(hex)) {
-    try {
-      secp256k1.Point.fromHex(hex);
-    } catch {
-      throw new Error("The compressed secp256k1 public key is invalid.");
-    }
-    const bytes = hexToBytes(hex);
-    try {
-      return {
-        kind: "ecdsa-public-key",
-        label: "ECDSA_SECP256K1 public key",
-        publicKeyHashHex: bytesToHex(hash160(bytes)),
-        publicKeyHex: hex,
-      };
-    } finally {
-      wipe(bytes);
-    }
-  }
-  if (BLS_KEY_HEX.test(hex)) {
-    throw new PrivateMaterialError(
-      "A bare 96-character hex value is ambiguous with truncated viewing-key material and was erased " +
-        "without a network request. For a BLS12_381 public key use bls:<hex>.",
-    );
-  }
-  if (PlatformIdentifier.is(trimmed)) {
-    return {
-      kind: "identity-id",
-      label: "Base58 Identity ID",
-      identityId: trimmed,
-    };
-  }
-  const name = trimmed.toLowerCase();
-  if (DPNS_NAME_PATTERN.test(name)) {
-    return {
-      kind: "dpns-name",
-      label: "DPNS name",
-      dpnsName: name.endsWith(".dash") ? name : `${name}.dash`,
-    };
-  }
-  throw new Error(
-    "Enter a Base58 Identity ID, idhex:<hex ID>, tx:<registration hash>, 40-character HASH160, compressed ECDSA key, BLS key, or DPNS name.",
-  );
-}
 
 function decodeRegistrationTransaction(encodedTransition: string, expectedHash: string): string {
   let transition: StateTransition | null = null;

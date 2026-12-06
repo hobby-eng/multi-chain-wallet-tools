@@ -4,12 +4,11 @@
 // native denomination. An account exists once it received coins, since the bank module creates it
 // then; the auth module answers 404 with gRPC's NotFound (code 5), naming the address, for one it
 // does not hold, and such an address holds no balance. Staked (delegated) coins are not read.
-import { bech32 } from "@scure/base";
+import type { AccountAddressForm } from "../account-form.js";
 import {
   NO_ACCOUNT,
   readOneByOne,
   type AccountProvider,
-  type AddressFormVectors,
   type AddressRead,
   type ProviderRead,
 } from "../account-states-service.js";
@@ -19,24 +18,6 @@ import { fetchJson, fetchJsonAnswer } from "../http.js";
 /** The gateway's HTTP status and gRPC code of an account the auth module does not hold. */
 const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_CODE = 5;
-/** The account bytes of a key's account (20) and of a module or contract account (32). */
-const ACCOUNT_BYTE_LENGTHS = [20, 32];
-/** The longest bech32 text a decoder reads (BIP-173's limit). */
-const BECH32_LIMIT = 90;
-
-/** The bytes of a bech32 account address of `prefix` in either letter case, or null. */
-export function cosmosAccountBytes(value: string, prefix: string): Uint8Array | null {
-  if (value.length > BECH32_LIMIT) return null;
-  const decoded = bech32.decodeUnsafe(value, BECH32_LIMIT);
-  if (decoded === undefined || decoded.prefix !== prefix) return null;
-  const bytes = bech32.fromWordsUnsafe(decoded.words);
-  return bytes !== undefined && ACCOUNT_BYTE_LENGTHS.includes(bytes.length) ? bytes : null;
-}
-
-/** A bech32 account address of `prefix` in its canonical lower-case form, or null. */
-export function canonicalCosmosAddress(value: string, prefix: string): string | null {
-  return cosmosAccountBytes(value, prefix) === null ? null : value.toLowerCase();
-}
 
 /**
  * The base account inside an auth module account: a BaseAccount itself, or the base_account of an
@@ -99,31 +80,15 @@ async function readAccount(
   };
 }
 
-/** What sets one Cosmos SDK chain's provider apart: its address prefix, denomination and forms. */
-export interface CosmosSdkChain {
-  /** The bech32 prefix of its accounts, such as "cosmos". */
-  readonly prefix: string;
-  /** The bank denomination of its native asset, such as "uatom". */
-  readonly denom: string;
-  readonly addressForm: string;
-  readonly addressVectors: AddressFormVectors;
-  /** A typed form besides the bech32 address that names the same account, or none. */
-  account?(value: string): string | null;
-}
-
-/** The provider of the Cosmos SDK chain `chain`. */
-export function cosmosSdkProvider(chain: CosmosSdkChain): AccountProvider {
-  const canonical = (value: string): string | null =>
-    canonicalCosmosAddress(value, chain.prefix) === value ? value : null;
-  const other = chain.account;
+/**
+ * The provider of a Cosmos SDK chain with the typed address form `form` (account-forms/
+ * cosmos-sdk.ts) and the bank denomination of its native asset `denom`, such as "uatom".
+ */
+export function cosmosSdkProvider(form: AccountAddressForm, denom: string): AccountProvider {
   return {
-    addressForm: chain.addressForm,
+    ...form,
     sequence: true,
-    addressVectors: chain.addressVectors,
-    canonical,
-    account: (value) =>
-      canonicalCosmosAddress(value, chain.prefix) ?? (other === undefined ? null : other(value)),
     read: (addresses, read) =>
-      readOneByOne(addresses, read, (address, each) => readAccount(address, each, chain.denom)),
+      readOneByOne(addresses, read, (address, each) => readAccount(address, each, denom)),
   };
 }

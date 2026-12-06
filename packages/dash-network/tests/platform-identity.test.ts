@@ -1,11 +1,12 @@
-import { base58 } from "@scure/base";
+import { base58, bech32m, createBase58check } from "@scure/base";
 import type { EvoSDK } from "@dashevo/evo-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { bytesToHex, encodeWif, hash160, secp256k1 } from "@ckd/core/crypto.js";
+import { bytesToHex, encodeWif, hash160, secp256k1, sha256 } from "@ckd/core/crypto.js";
+import { DashPlatformIdentitySource } from "../src/platform-identity-source.js";
 import {
-  DashPlatformIdentitySource,
+  normalizeBatchIdentityLookupInput,
   normalizeIdentityLookupInput,
-} from "../src/platform-identity-source.js";
+} from "../src/identity-lookup-input.js";
 import {
   assertPublicBatchLookupInput,
   assertPublicLookupInput,
@@ -124,7 +125,9 @@ describe("Platform Identity public input boundary", () => {
       "compressed secp256k1 public key is invalid",
     );
   });
+});
 
+describe("Platform Identity lookups by DPNS name and registration transition", () => {
   it("resolves a DPNS name and reverse-confirms it with proof-verified usernames", async () => {
     const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));
     const metadata = () => ({
@@ -248,7 +251,9 @@ describe("Platform Identity public input boundary", () => {
     );
     expect(decoder).toHaveBeenCalledWith("encoded-registration-transition", transactionHash);
   });
+});
 
+describe("Platform Identity lookups by public-key HASH160", () => {
   it("paginates non-unique HASH160 matches and enriches every Identity with proof data", async () => {
     const hash = "ab".repeat(20);
     const ids = [
@@ -338,5 +343,69 @@ describe("Platform Identity public input boundary", () => {
     expect(result.requests).toBe(8);
     expect(byNonUnique).toHaveBeenCalledTimes(3);
     expect(byNonUnique.mock.calls.map((call) => call[1])).toEqual([undefined, ids[0], ids[1]]);
+  });
+});
+
+describe("bare hex as an Identity lookup", () => {
+  // BIP32's first test-vector master key, a public test secret: a part of 32 hex digits or more,
+  // cut short, written in groups or with 0x, is never a DPNS name or an Identity ID.
+  const MASTER_KEY = "e8f32e723decf4051aefac8e2c93c9c5b214313817cdb01a1494b917c8436b35";
+
+  it("refuses a bare run of 32 hex digits or more, hyphens aside, as possible key material", () => {
+    for (const value of [
+      MASTER_KEY.slice(0, 32),
+      MASTER_KEY.slice(0, -1),
+      `0x${MASTER_KEY.slice(0, 41).toUpperCase()}`,
+      (MASTER_KEY.slice(0, 32).match(/.{4}/gu) ?? []).join("-"),
+    ]) {
+      expect(() => normalizeIdentityLookupInput(value), value).toThrow(PrivateMaterialError);
+      expect(() => normalizeIdentityLookupInput(value), value).toThrow("use name.dash");
+    }
+  });
+
+  it("takes fewer hex digits, and any hex run as name.dash, as a DPNS name", () => {
+    expect(normalizeIdentityLookupInput(MASTER_KEY.slice(0, 31))).toMatchObject({
+      kind: "dpns-name",
+    });
+    expect(normalizeIdentityLookupInput(`${MASTER_KEY.slice(0, 32)}.dash`)).toMatchObject({
+      kind: "dpns-name",
+      dpnsName: `${MASTER_KEY.slice(0, 32)}.dash`,
+    });
+  });
+});
+
+describe("an Identity lookup on a line of a batch", () => {
+  it("takes a DPNS name only with .dash, and every other lookup as the single field does", () => {
+    for (const bare of ["alice", "1234", "dead-beef", "Alice"])
+      expect(() => normalizeBatchIdentityLookupInput(bare), bare).toThrow(
+        "In a batch, write each DPNS name as name.dash.",
+      );
+    expect(normalizeBatchIdentityLookupInput("Alice.DASH")).toMatchObject({
+      kind: "dpns-name",
+      dpnsName: "alice.dash",
+    });
+    const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));
+    expect(normalizeBatchIdentityLookupInput(identifier)).toMatchObject({ kind: "identity-id" });
+    expect(normalizeBatchIdentityLookupInput("ab".repeat(20))).toMatchObject({
+      kind: "public-key-hash",
+    });
+  });
+
+  it("refuses a Dash address, which would read as a bare name, as no Identity lookup", () => {
+    // Addresses of a synthetic 20-byte hash: Core P2PKH on Mainnet (0x4c) and Testnet (0x8c), and
+    // Platform P2PKH (DIP18's 0xb0) on both networks.
+    const hash = new Uint8Array(20).fill(7);
+    const core = createBase58check(sha256);
+    const platform = (prefix: string): string =>
+      bech32m.encode(prefix, bech32m.toWords(Uint8Array.of(0xb0, ...hash)));
+    for (const address of [
+      core.encode(Uint8Array.of(0x4c, ...hash)),
+      core.encode(Uint8Array.of(0x8c, ...hash)),
+      platform("dash"),
+      platform("tdash"),
+    ])
+      expect(() => normalizeBatchIdentityLookupInput(address), address).toThrow(
+        "A Dash address is no Identity lookup, so it was not looked up. Look it up with Auto detection or the Core or Platform type.",
+      );
   });
 });

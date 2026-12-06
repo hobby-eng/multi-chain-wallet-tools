@@ -1,6 +1,8 @@
 import { orderCoins } from "../packages/coin-protocols/src/coins/coin-order.ts";
 import {
   ACCOUNT_SHARED_MARKERS,
+  accountFormFiles,
+  accountFormModule,
   accountReadersSource,
   selectedAccountCoins,
   unselectedAccountMarkers,
@@ -42,6 +44,56 @@ export function activityViewerEntry(root, options) {
     lines.push("installExternalActivity(document, view, SELECTED_EXTERNAL_ACTIVITY_ADAPTERS);");
   }
   return lines.join("\n");
+}
+
+/**
+ * The entry of the Orchard boundary's bundle: it starts the boundary with the lookup checks of the
+ * build's coins besides Dash (`ckd:selected-lookup-forms`).
+ */
+export function orchardBoundaryEntry(root) {
+  const module = (file) => JSON.stringify(resolve(root, file));
+  return [
+    "import { SELECTED_LOOKUP_FORMS } from 'ckd:selected-lookup-forms';",
+    `import { startOrchardBoundary } from ${module("apps/activity-viewer/src/orchard-boundary-frame.ts")};`,
+    "startOrchardBoundary(SELECTED_LOOKUP_FORMS);",
+  ].join("\n");
+}
+
+/**
+ * The lookup checks of the selected coins besides Dash, for the Orchard boundary, which runs each
+ * on every typed value before the page may see it: the checks their activity adapters take
+ * (bitcoin-lookup-form.ts, evm-lookup-form.ts; each account coin's typed form, with its inlined
+ * row). They come from modules that make no request, one per family, and nothing else of a coin
+ * enters the boundary.
+ */
+function selectedLookupFormsSource(root, options) {
+  const module = (file) => JSON.stringify(resolve(root, file));
+  const forms = [];
+  const evm = selectedEvmNetworks(options);
+  const accounts = selectedAccountCoins(options);
+  if (options.hasCoin("bitcoin")) forms.push("BITCOIN_LOOKUP_FORM");
+  for (const { id } of evm) forms.push(`evmLookupForm(${JSON.stringify(id)})`);
+  const apis = [...new Set(accounts.map(({ api }) => api))].map(accountFormModule);
+  const formOf = new Map(apis.map((form) => [form.api, form.symbol]));
+  for (const { id, label, api } of accounts)
+    forms.push(`accountLookupForm(${JSON.stringify({ id, label })}, ${formOf.get(api)})`);
+  const lines = [
+    ...(options.hasCoin("bitcoin")
+      ? [
+          `import { BITCOIN_LOOKUP_FORM } from ${module("apps/activity-viewer/src/bitcoin-lookup-form.ts")};`,
+        ]
+      : []),
+    ...(evm.length > 0
+      ? [`import { evmLookupForm } from ${module("apps/activity-viewer/src/evm-lookup-form.ts")};`]
+      : []),
+    ...(apis.length === 0
+      ? []
+      : [
+          `import { accountLookupForm } from ${module("packages/public-data-providers/src/account-form.ts")};`,
+          ...apis.map(({ symbol, file }) => `import { ${symbol} } from ${module(file)};`),
+        ]),
+  ];
+  return `${lines.join("\n")}\nexport const SELECTED_LOOKUP_FORMS = [${forms.join(", ")}];`;
 }
 
 /**
@@ -95,23 +147,44 @@ function selectedAdaptersSource(root, options) {
   return `${lines.join("\n")}\nexport const SELECTED_EXTERNAL_ACTIVITY_ADAPTERS = [${adapters.join(", ")}];`;
 }
 
+/**
+ * The virtual modules of a Viewer build: the page's adapters (`ckd:selected-activity-adapters`)
+ * and the Orchard boundary's lookup checks (`ckd:selected-lookup-forms`) of the selected coins.
+ */
 export function createActivityViewerCompositionPlugin(root, options) {
-  const source = selectedAdaptersSource(root, options);
+  const sources = new Map([
+    ["ckd:selected-activity-adapters", selectedAdaptersSource(root, options)],
+    ["ckd:selected-lookup-forms", selectedLookupFormsSource(root, options)],
+  ]);
   return {
     name: "activity-viewer-composition",
     setup(build) {
-      build.onResolve({ filter: /^ckd:selected-activity-adapters$/ }, () => ({
-        path: "selection",
-        namespace: "ckd-activity-selection",
-      }));
-      build.onLoad({ filter: /.*/, namespace: "ckd-activity-selection" }, () => ({
-        contents: source,
+      build.onResolve(
+        { filter: /^ckd:selected-(?:activity-adapters|lookup-forms)$/ },
+        ({ path }) => ({
+          path,
+          namespace: "ckd-activity-selection",
+        }),
+      );
+      build.onLoad({ filter: /.*/, namespace: "ckd-activity-selection" }, ({ path }) => ({
+        contents: sources.get(path),
         loader: "ts",
         resolveDir: root,
       }));
     },
   };
 }
+
+/** The lookup fields of a build without Dash, in the page: one address, or one per line. */
+const PUBLIC_ADDRESS_FIELDS = `<div id="viewer-single-input-panel" class="viewer-key-row">
+                <div class="viewer-secret-input">
+                  <span class="viewer-key-icon" aria-hidden="true">◇</span>
+                  <input id="full-viewing-key" type="text" autocomplete="off" autocapitalize="none" data-1p-ignore="true" data-lpignore="true" data-form-type="other" placeholder="Paste a public address" />
+                </div>
+              </div>
+              <div id="viewer-batch-input-panel" class="viewer-batch-input-panel" hidden>
+                <textarea id="viewer-batch-input" rows="7" autocomplete="off" autocapitalize="none" data-1p-ignore="true" data-lpignore="true" data-form-type="other" placeholder="One public address per line"></textarea>
+              </div>`;
 
 const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Activity Viewer template");
@@ -189,15 +262,11 @@ export function applyActivityCoinTemplate(template, options) {
       /<label\b[^>]*id=["']viewer-input-label["'][^>]*>/iu,
       '<label id="viewer-input-label" for="full-viewing-key">Public address</label>',
     );
+    // Without Dash there is no Orchard input to keep apart: the fields are the page's own.
     rendered = replaceBalancedElement(
       rendered,
-      /<button\b[^>]*id=["']reveal-viewing-key["'][^>]*>/iu,
-      "",
-    );
-    rendered = replaceBalancedElement(
-      rendered,
-      /<button\b[^>]*id=["']reveal-batch-input["'][^>]*>/iu,
-      "",
+      /<div\b[^>]*class=["']viewer-key-row["'][^>]*>/iu,
+      PUBLIC_ADDRESS_FIELDS,
     );
     rendered = rendered
       .replace(
@@ -236,14 +305,6 @@ export function applyActivityCoinTemplate(template, options) {
       .replace(
         /<label id="viewer-input-label"[\s\S]*?<\/label>/u,
         '<label id="viewer-input-label" for="full-viewing-key">Public address</label>',
-      )
-      .replace(
-        'placeholder="Core, Platform, Identity, or Orchard viewing key"',
-        'placeholder="Paste a public address"',
-      )
-      .replace(
-        'placeholder="One Core, Platform, Identity, or Orchard input per line"',
-        'placeholder="One public address per line"',
       )
       .replace(
         /<p id="viewer-input-help" class="field-note">[\s\S]*?<\/p>/u,
@@ -307,6 +368,7 @@ export function assertActivityViewerComposition(options, inputs) {
       "/dash-platform-activity.ts",
       "/dash-identity-activity.ts",
       "/dash-orchard-activity.ts",
+      "/orchard-boundary-client.ts",
     ],
   };
   for (const [coin, forbidden] of Object.entries(markers)) {
@@ -367,8 +429,89 @@ export function assertActivityViewerComposition(options, inputs) {
       "/dash-core-activity.ts",
       "/dash-platform-activity.ts",
       "/dash-identity-activity.ts",
-      "/dash-orchard-activity.ts",
+      "/orchard-boundary-client.ts",
     ])
       requireInput("the complete Dash activity suite", marker);
   }
+}
+
+/** The modules that hold or derive from an Orchard viewing key, and run only in the boundary. */
+const ORCHARD_KEY_MODULES = [
+  "/orchard-scanner.ts",
+  "/dash-shielded-wasm/",
+  "/viewing-key.ts",
+  "/viewing-capability.ts",
+  "/dash-orchard-activity.ts",
+  "/orchard-boundary-runtime.ts",
+  "/orchard-input.ts",
+  "/orchard-boundary-frame.ts",
+];
+/** The modules that reach the network, which the boundary never holds. */
+const NETWORK_MODULES = [
+  "@dashevo/evo-sdk",
+  "/evo-sdk.ts",
+  "/dash-source.ts",
+  "/provider-http.ts",
+  "/public-address.ts",
+  "/platform-explorer.ts",
+  "/platform-identity-source.ts",
+  "/public-data-providers/",
+  "/export-core/src/download.ts",
+];
+/**
+ * The modules of the providers' package that make no request and that the boundary of a build with
+ * `options` takes, by exact path: the address checks of Bitcoin and the EVM networks, and the typed
+ * forms of the selected account coins. Every other module of that package stays out.
+ */
+function lookupFormFiles(options) {
+  const apis = [...new Set(selectedAccountCoins(options).map(({ api }) => api))];
+  return [
+    ...(options.hasCoin("bitcoin") || selectedEvmNetworks(options).length > 0
+      ? ["packages/public-data-providers/src/address-normalization.ts"]
+      : []),
+    ...(apis.length > 0 ? ["packages/public-data-providers/src/account-form.ts"] : []),
+    ...apis.flatMap(accountFormFiles),
+  ].map((file) => `/${file.replace(/^packages\//u, "")}`);
+}
+
+/**
+ * Refuses a Dash Viewer whose page bundle holds Orchard key code, or whose boundary bundle holds
+ * network code, the typed form of an account coin the build (`options`) did not select, or lacks
+ * the Orchard scan and the check of what the page may see.
+ */
+export function assertOrchardBoundaryComposition(options, pageInputs, boundaryInputs) {
+  const normalize = (inputs) => inputs.map((input) => input.replaceAll("\\", "/"));
+  const page = normalize(pageInputs);
+  const boundary = normalize(boundaryInputs);
+  const matching = (inputs, markers) =>
+    inputs.filter((input) => markers.some((marker) => input.includes(marker)));
+  const keyCodeInPage = matching(page, ORCHARD_KEY_MODULES);
+  if (keyCodeInPage.length > 0)
+    throw new Error(
+      `The Viewer page bundle holds Orchard key code outside its boundary:\n${keyCodeInPage.join("\n")}`,
+    );
+  const unselected = matching(boundary, unselectedAccountMarkers(options));
+  if (unselected.length > 0)
+    throw new Error(
+      `The Orchard boundary bundle holds modules of unselected account coins:\n${unselected.join("\n")}`,
+    );
+  const formFiles = lookupFormFiles(options);
+  const lookupForms = new Set(
+    boundary.filter((input) => formFiles.some((file) => input.endsWith(file))),
+  );
+  const networkInBoundary = matching(boundary, NETWORK_MODULES).filter(
+    (input) => !lookupForms.has(input),
+  );
+  if (networkInBoundary.length > 0)
+    throw new Error(
+      `The Orchard boundary bundle holds network code:\n${networkInBoundary.join("\n")}`,
+    );
+  for (const marker of [
+    "/orchard-scanner.ts",
+    "/dash-orchard-activity.ts",
+    "/orchard-input.ts",
+    "/field-values.ts",
+  ])
+    if (!boundary.some((input) => input.includes(marker)))
+      throw new Error(`The Orchard boundary bundle lacks ${marker}.`);
 }

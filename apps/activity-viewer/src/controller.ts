@@ -6,9 +6,10 @@ import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
 import { runDashCoreActivity } from "./dash-core-activity.js";
 import { runDashPlatformActivity } from "./dash-platform-activity.js";
 import { runDashIdentityActivity } from "./dash-identity-activity.js";
-import { runDashOrchardActivity } from "./dash-orchard-activity.js";
+import type { DashLookupType, OrchardKeyMode } from "./orchard-boundary-protocol.js";
 import { createActivityBatchController } from "./batch-controller.js";
 import { createViewerExportController } from "./export-controller.js";
+import { scopeText } from "./orchard-boundary-client.js";
 import type { ViewerExportState } from "./export.js";
 import type {
   ActivityViewerView,
@@ -18,323 +19,428 @@ import type {
 } from "./view.js";
 
 import type { ActivityViewerDependencies } from "./dependencies.js";
-export function createActivityViewerController(
-  view: ActivityViewerView,
-  dependencies: ActivityViewerDependencies,
-) {
-  let started = false;
-  let cancellationRequested = false;
-  let resetRevision = 0;
-  let running = false;
-  let viewerMode: ViewerMode = "core";
-  let queryMode: ViewerQueryMode = "single";
-  let detectionMode: ViewerDetectionMode = "auto";
-  let currentAbort: AbortController | null = null;
-  let currentExport: ViewerExportState | null = null;
-  const exportSession = PublicExportSession.forHost(view);
-  let viewerSelfTestPassed = false;
 
-  function checkCancellation(): void {
-    if (cancellationRequested) throw new DOMException("Viewer query cancelled.", "AbortError");
+/** What a single lookup needs of the running query: its cancellation and its export. */
+interface SingleLookupHost {
+  cancelled(): boolean;
+  checkCancellation(): void;
+  setExportState(state: ViewerExportState | null): void;
+}
+
+/** The source line the diagnostics show for a query of `mode` until the query names its own. */
+const DIAGNOSTIC_SOURCES: Record<ViewerMode, string> = {
+  core: "DashScan Core API · synchronization checked",
+  platform: "Dash Platform DAPI proof + Platform Explorer history",
+  identity: "Dash Platform Identity proof + Platform Explorer history",
+  shielded: "Dash Platform DAPI · trusted quorum discovery",
+};
+
+/**
+ * The single lookups of each Dash type: the boundary screens the single field when one starts, and
+ * a public value crosses for the lookup; an Orchard key stays in the boundary, which scans with it.
+ */
+class SingleLookups {
+  readonly #view: ActivityViewerView;
+  readonly #dependencies: ActivityViewerDependencies;
+  readonly #host: SingleLookupHost;
+  #abort: AbortController | null = null;
+
+  constructor(
+    view: ActivityViewerView,
+    dependencies: ActivityViewerDependencies,
+    host: SingleLookupHost,
+  ) {
+    this.#view = view;
+    this.#dependencies = dependencies;
+    this.#host = host;
   }
 
-  function setRunning(value: boolean): void {
-    running = value;
-    view.setRunning(value, viewerSelfTestPassed, viewerMode);
+  /** Stops the running lookup's requests. */
+  abort(): void {
+    this.#abort?.abort();
   }
 
-  function setExportState(state: ViewerExportState | null): void {
-    currentExport = state;
-    exportSession.replace(state);
-    view.setExportBusy(false);
-    view.setExportAvailable(state !== null);
+  /** Forgets the abort controller of a lookup that ended. */
+  forget(): void {
+    this.#abort = null;
   }
 
   /**
-   * requestAnimationFrame stops firing in a background tab, which would stall a
-   * full-pool scan when the user switches away to wait.
+   * Scans the pool with the single field's key, which stays in the Orchard boundary: the page
+   * shows the scan's progress and offers each snapshot for export.
    */
-  async function yieldToBrowser(): Promise<void> {
-    await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 0);
+  async shielded(
+    network: ViewerNetwork,
+    mode: OrchardKeyMode = this.#view.keyCapabilityInput.value as ViewingKeyInputMode,
+  ): Promise<void> {
+    try {
+      await this.#view.fields.prepare(network, mode, "single");
+      await this.#scan(network);
+    } finally {
+      this.#view.fields.release();
+    }
+  }
+
+  async core(network: ViewerNetwork, typed?: string): Promise<void> {
+    const value = typed ?? (await this.#publicValue(network));
+    const signal = this.#start();
+    const state = await runDashCoreActivity(
+      {
+        view: this.#view,
+        assertPublicLookupInput: this.#dependencies.assertPublicLookupInput,
+        queryCoreAddress: this.#dependencies.queryCoreAddress,
+        cancelled: () => this.#host.cancelled(),
+      },
+      network,
+      value,
+      signal,
+    );
+    if (!this.#host.cancelled()) this.#host.setExportState(state);
+  }
+
+  async platform(network: ViewerNetwork, typed?: string): Promise<void> {
+    const value = typed ?? (await this.#publicValue(network));
+    const signal = this.#start();
+    const state = await runDashPlatformActivity(
+      {
+        view: this.#view,
+        AddressSource: this.#dependencies.DashPlatformAddressSource,
+        assertPublicLookupInput: this.#dependencies.assertPublicLookupInput,
+        queryHistory: this.#dependencies.queryPlatformAddressHistory,
+        checkCancellation: () => this.#host.checkCancellation(),
+      },
+      network,
+      value,
+      signal,
+    );
+    this.#host.setExportState(state);
+  }
+
+  async identity(network: ViewerNetwork, typed?: string): Promise<void> {
+    const value = typed ?? (await this.#publicValue(network));
+    const signal = this.#start();
+    const state = await runDashIdentityActivity(
+      {
+        view: this.#view,
+        IdentitySource: this.#dependencies.DashPlatformIdentitySource,
+        normalizeInput: this.#dependencies.normalizeIdentityLookupInput,
+        queryHistory: this.#dependencies.queryPlatformIdentityHistory,
+        checkCancellation: () => this.#host.checkCancellation(),
+      },
+      network,
+      value,
+      signal,
+    );
+    this.#host.setExportState(state);
+  }
+
+  /**
+   * Starts the single lookup of Auto detection: the boundary screens the field, opens it as a key
+   * when it is Orchard input, and otherwise lets its public value cross for detection here.
+   */
+  async auto(network: ViewerNetwork): Promise<void> {
+    try {
+      const preparation = await this.#view.fields.prepare(network, "detected", "single");
+      if (preparation.single?.kind === "orchard") {
+        this.#view.setDiagnosticMode("shielded", network);
+        await this.#scan(network);
+        return;
+      }
+      const detected = this.#dependencies.detectViewerInput(
+        scopeText(preparation, "single"),
+        network,
+      );
+      this.#view.setDiagnosticMode(detected.mode, network);
+      if (detected.mode === "core") await this.core(network, detected.value);
+      else if (detected.mode === "platform") await this.platform(network, detected.value);
+      else await this.identity(network, detected.value);
+    } finally {
+      this.#view.fields.release();
+    }
+  }
+
+  /** A new abort controller for the lookup that starts; its signal. */
+  #start(): AbortSignal {
+    this.#abort = new AbortController();
+    return this.#abort.signal;
+  }
+
+  /** Scans with the single key the boundary prepared, offering each snapshot for export. */
+  async #scan(network: ViewerNetwork): Promise<void> {
+    await this.#view.fields.scanSingle(network, {
+      ...this.#view,
+      renderShielded: (snapshot) => {
+        this.#host.setExportState({ mode: "shielded", network, snapshot });
+        this.#view.renderShielded(snapshot);
+      },
     });
   }
 
-  const batchController = createActivityBatchController(view, dependencies, {
-    isCancellationRequested: () => cancellationRequested,
-    checkCancellation,
-    setExportState,
-    yieldToBrowser,
-  });
+  /**
+   * The single field's public value, which crosses once the boundary screened the field; throws
+   * the refusal of a value the boundary keeps.
+   */
+  #publicValue(network: ViewerNetwork): Promise<string> {
+    return this.#view.fields.lookupText(network, "single");
+  }
+}
 
-  async function runShielded(
-    network: ViewerNetwork,
-    value = view.viewingKeyInput.value,
-    inputMode = view.keyCapabilityInput.value as ViewingKeyInputMode,
-  ): Promise<void> {
-    await runDashOrchardActivity(
-      {
-        view,
-        ShieldedActivityLedger: dependencies.ShieldedActivityLedger,
-        Source: dependencies.DashEvoShieldedSource,
-        assertCanonicalViewingKey: dependencies.assertCanonicalViewingKey,
-        normalizeViewingKey: dependencies.normalizeViewingKey,
-        streamPages: dependencies.streamShieldedPages,
-        scanEncryptedPage: dependencies.scanEncryptedPage,
-        emptyConfirmations: dependencies.shieldedEmptyConfirmations,
-        maxPagesPerScan: dependencies.shieldedMaxPagesPerScan,
-        pageSize: dependencies.shieldedPageSize,
-        cancelled: () => cancellationRequested,
-        checkCancellation,
-        setExportState,
-        yieldTurn: yieldToBrowser,
-      },
-      network,
-      value,
-      inputMode,
+/** The Viewer's Dash queries: the modes, the running query and its export. */
+class ActivityViewerController {
+  readonly #view: ActivityViewerView;
+  readonly #dependencies: ActivityViewerDependencies;
+  readonly #exportSession: PublicExportSession;
+  readonly #batch: ReturnType<typeof createActivityBatchController>;
+  readonly #single: SingleLookups;
+  #started = false;
+  #cancellationRequested = false;
+  #resetRevision = 0;
+  #running = false;
+  #selfTestPassed = false;
+  #viewerMode: ViewerMode = "core";
+  #queryMode: ViewerQueryMode = "single";
+  #detectionMode: ViewerDetectionMode = "auto";
+  #currentExport: ViewerExportState | null = null;
+
+  constructor(view: ActivityViewerView, dependencies: ActivityViewerDependencies) {
+    this.#view = view;
+    this.#dependencies = dependencies;
+    this.#exportSession = PublicExportSession.forHost(view);
+    const host = {
+      cancelled: () => this.#cancellationRequested,
+      checkCancellation: () => this.#checkCancellation(),
+      setExportState: (state: ViewerExportState | null) => this.#setExportState(state),
+    };
+    this.#batch = createActivityBatchController(view, dependencies, {
+      isCancellationRequested: host.cancelled,
+      checkCancellation: host.checkCancellation,
+      setExportState: host.setExportState,
+    });
+    this.#single = new SingleLookups(view, dependencies, host);
+  }
+
+  /** Installs the page's handlers once and runs the startup checks. */
+  start(): void {
+    if (this.#started) return;
+    this.#started = true;
+    const view = this.#view;
+    createViewerExportController({
+      view,
+      state: () => (this.#exportSession.contains(this.#currentExport) ? this.#currentExport : null),
+      session: this.#exportSession,
+      createTextExport: this.#dependencies.createViewerExport,
+      createWorkbookExport: this.#dependencies.createViewerWorkbookExport,
+      downloadBlob: this.#dependencies.downloadBlob,
+      downloadText: this.#dependencies.downloadText,
+    }).install();
+    view.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void this.#submit();
+    });
+    view.cancelButton.addEventListener("click", () => this.#cancel());
+    view.clearButton.addEventListener("click", () => this.#reset());
+    for (const button of [view.revealButton, view.revealBatchButton])
+      button.addEventListener("click", () => view.toggleViewingKeyReveal(this.#viewerMode));
+    for (const button of view.modeButtons)
+      button.addEventListener("click", () =>
+        this.#setViewerMode(button.dataset.viewerMode as ViewerMode),
+      );
+    for (const button of view.queryModeButtons)
+      button.addEventListener("click", () =>
+        this.#setQueryMode(button.dataset.queryMode as ViewerQueryMode),
+      );
+    for (const button of view.detectionModeButtons)
+      button.addEventListener("click", () =>
+        this.#setDetectionMode(button.dataset.detectionMode as ViewerDetectionMode),
+      );
+    this.#installFields();
+    this.#setRunning(false);
+    void this.#initializeRuntime();
+  }
+
+  /** Routes the fields, follows what is typed into them, and shows the modes. */
+  #installFields(): void {
+    const view = this.#view;
+    this.#routeFields();
+    view.fields.onInput(() => view.updateInputMode(this.#viewerMode));
+    view.fields.onSubmit(() => view.form.requestSubmit());
+    view.keyCapabilityInput.addEventListener("change", () =>
+      view.updateInputMode(this.#viewerMode),
     );
+    view.networkInput.addEventListener("change", () => {
+      this.#routeFields();
+      view.updateInputMode(this.#viewerMode);
+    });
+    view.setDetectionMode(this.#detectionMode, this.#viewerMode);
+    view.setQueryMode(this.#queryMode, this.#viewerMode);
+    view.updateInputMode(this.#viewerMode);
   }
 
-  async function runCore(
-    network: ViewerNetwork,
-    value = view.viewingKeyInput.value,
-  ): Promise<void> {
-    currentAbort = new AbortController();
-    const state = await runDashCoreActivity(
-      {
-        view,
-        assertPublicLookupInput: dependencies.assertPublicLookupInput,
-        queryCoreAddress: dependencies.queryCoreAddress,
-        cancelled: () => cancellationRequested,
-      },
-      network,
-      value,
-      currentAbort.signal,
-    );
-    if (!cancellationRequested) setExportState(state);
+  #checkCancellation(): void {
+    if (this.#cancellationRequested)
+      throw new DOMException("Viewer query cancelled.", "AbortError");
   }
 
-  async function runPlatform(
-    network: ViewerNetwork,
-    value = view.viewingKeyInput.value,
-  ): Promise<void> {
-    currentAbort = new AbortController();
-    const state = await runDashPlatformActivity(
-      {
-        view,
-        AddressSource: dependencies.DashPlatformAddressSource,
-        assertPublicLookupInput: dependencies.assertPublicLookupInput,
-        queryHistory: dependencies.queryPlatformAddressHistory,
-        checkCancellation,
-      },
-      network,
-      value,
-      currentAbort.signal,
-    );
-    setExportState(state);
+  #setRunning(value: boolean): void {
+    this.#running = value;
+    this.#view.setRunning(value, this.#selfTestPassed, this.#viewerMode);
   }
 
-  async function runIdentity(
-    network: ViewerNetwork,
-    value = view.viewingKeyInput.value,
-  ): Promise<void> {
-    currentAbort = new AbortController();
-    const state = await runDashIdentityActivity(
-      {
-        view,
-        IdentitySource: dependencies.DashPlatformIdentitySource,
-        normalizeInput: dependencies.normalizeIdentityLookupInput,
-        queryHistory: dependencies.queryPlatformIdentityHistory,
-        checkCancellation,
-      },
-      network,
-      value,
-      currentAbort.signal,
-    );
-    setExportState(state);
+  #setExportState(state: ViewerExportState | null): void {
+    this.#currentExport = state;
+    this.#exportSession.replace(state);
+    this.#view.setExportBusy(false);
+    this.#view.setExportAvailable(state !== null);
   }
 
-  async function runAutoSingle(network: ViewerNetwork): Promise<void> {
-    const detected = dependencies.detectViewerInput(view.viewingKeyInput.value, network);
-    view.setDiagnosticMode(detected.mode, network);
-    if (detected.mode === "shielded") {
-      await runShielded(network, detected.value, detected.viewingKeyMode);
-    } else if (detected.mode === "core") {
-      await runCore(network, detected.value);
-    } else if (detected.mode === "platform") {
-      await runPlatform(network, detected.value);
-    } else {
-      await runIdentity(network, detected.value);
-    }
-  }
-
-  async function submitQuery(): Promise<void> {
-    if (running) return;
-    if (!viewerSelfTestPassed) {
+  async #submit(): Promise<void> {
+    if (this.#running) return;
+    const view = this.#view;
+    if (!this.#selfTestPassed) {
       view.showError("Cryptographic startup self-test has not passed. Queries remain disabled.");
       return;
     }
-    const submittedRevision = resetRevision;
+    const submittedRevision = this.#resetRevision;
     view.clearMessages();
     view.clearResults();
-    setExportState(null);
-    cancellationRequested = false;
-    currentAbort = null;
-    setRunning(true);
+    this.#setExportState(null);
+    this.#cancellationRequested = false;
+    this.#single.forget();
+    this.#setRunning(true);
     const network = view.networkInput.value as ViewerNetwork;
-    view.startDiagnostics(
-      viewerMode,
-      network,
-      viewerMode === "core"
-        ? "DashScan Core API · synchronization checked"
-        : viewerMode === "platform"
-          ? "Dash Platform DAPI proof + Platform Explorer history"
-          : viewerMode === "identity"
-            ? "Dash Platform Identity proof + Platform Explorer history"
-            : "Dash Platform DAPI · trusted quorum discovery",
-    );
+    view.startDiagnostics(this.#viewerMode, network, DIAGNOSTIC_SOURCES[this.#viewerMode]);
     try {
-      if (queryMode === "batch" && detectionMode === "auto")
-        await batchController.runAutoBatch(network);
-      else if (queryMode === "batch") await batchController.runBatch(network, viewerMode);
-      else if (detectionMode === "auto") await runAutoSingle(network);
-      else if (viewerMode === "shielded") await runShielded(network);
-      else if (viewerMode === "core") await runCore(network);
-      else if (viewerMode === "platform") await runPlatform(network);
-      else await runIdentity(network);
+      // Each run starts its lookup in the boundary, which screens the fields as they are now.
+      await this.#run(network);
     } catch (cause) {
-      if (submittedRevision !== resetRevision) return;
-      if (cancellationRequested) {
-        view.setStatus("Query cancelled.");
-        view.failDiagnostics("Cancelled by the user. No additional results were applied.");
-      } else {
-        const message = cause instanceof Error ? cause.message : String(cause);
-        if (isPrivateMaterialError(cause)) view.clearQueryInput();
-        view.showError(message);
-        view.setStatus("");
-        view.failDiagnostics(`Stopped during the current stage. Error: ${message}`);
-      }
+      if (submittedRevision === this.#resetRevision) this.#showFailure(cause);
     } finally {
-      currentAbort = null;
-      setRunning(false);
+      this.#single.forget();
+      this.#setRunning(false);
     }
   }
 
-  function cancelQuery(): void {
-    cancellationRequested = true;
-    currentAbort?.abort();
-    batchController.abort();
-    view.showCancellationRequested(viewerMode);
+  /** Runs the lookup that the modes name. */
+  async #run(network: ViewerNetwork): Promise<void> {
+    const batch = this.#queryMode === "batch";
+    const auto = this.#detectionMode === "auto";
+    if (batch && auto) await this.#batch.runAutoBatch(network);
+    else if (batch) await this.#batch.runBatch(network, this.#viewerMode);
+    else if (auto) await this.#single.auto(network);
+    else if (this.#viewerMode === "shielded") await this.#single.shielded(network);
+    else if (this.#viewerMode === "core") await this.#single.core(network);
+    else if (this.#viewerMode === "platform") await this.#single.platform(network);
+    else await this.#single.identity(network);
   }
 
-  function resetViewer(): void {
-    resetRevision++;
-    cancellationRequested = true;
-    currentAbort?.abort();
-    setExportState(null);
-    batchController.reset();
-    view.resetViewer(viewerMode);
+  /** Shows why a query stopped; private material is erased from the fields. */
+  #showFailure(cause: unknown): void {
+    const view = this.#view;
+    if (this.#cancellationRequested) {
+      view.setStatus("Query cancelled.");
+      view.failDiagnostics("Cancelled by the user. No additional results were applied.");
+      return;
+    }
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (isPrivateMaterialError(cause)) view.clearQueryInput();
+    view.showError(message);
+    view.setStatus("");
+    view.failDiagnostics(`Stopped during the current stage. Error: ${message}`);
   }
 
-  function setViewerMode(mode: ViewerMode): void {
-    if (running || mode === viewerMode) return;
-    detectionMode = "advanced";
-    viewerMode = mode;
-    view.setDetectionMode(detectionMode, viewerMode);
-    view.setViewerMode(mode);
-    resetViewer();
-    setRunning(false);
+  #cancel(): void {
+    this.#cancellationRequested = true;
+    this.#single.abort();
+    this.#view.fields.cancel();
+    this.#batch.abort();
+    this.#view.showCancellationRequested(this.#viewerMode);
   }
 
-  function setQueryMode(mode: ViewerQueryMode): void {
-    if (running || mode === queryMode) return;
-    queryMode = mode;
-    view.setQueryMode(mode, viewerMode);
-    resetViewer();
-    setRunning(false);
+  #reset(): void {
+    this.#resetRevision++;
+    this.#cancellationRequested = true;
+    this.#single.abort();
+    this.#setExportState(null);
+    this.#batch.reset();
+    this.#view.resetViewer(this.#viewerMode);
   }
 
-  function setDetectionMode(mode: ViewerDetectionMode): void {
-    if (running || mode === detectionMode) return;
-    detectionMode = mode;
-    view.setDetectionMode(mode, viewerMode);
-    resetViewer();
-    setRunning(false);
+  /**
+   * Tells the boundary which type the fields are read as, and on which network: it lets the page
+   * see only values that pass that type's check. In the advanced Orchard type every value is a
+   * viewing key, so the boundary keeps whatever is typed, an OVK's 64 hex included.
+   */
+  #routeFields(): void {
+    const type: DashLookupType =
+      this.#detectionMode === "auto"
+        ? "auto"
+        : this.#viewerMode === "shielded"
+          ? "orchard"
+          : this.#viewerMode;
+    this.#view.fields.selectDashType(type, this.#view.networkInput.value as ViewerNetwork);
   }
 
-  async function initializeViewerRuntime(): Promise<void> {
+  #setViewerMode(mode: ViewerMode): void {
+    if (this.#running || mode === this.#viewerMode) return;
+    this.#detectionMode = "advanced";
+    this.#viewerMode = mode;
+    this.#routeFields();
+    this.#view.setDetectionMode(this.#detectionMode, this.#viewerMode);
+    this.#view.setViewerMode(mode);
+    this.#reset();
+    this.#setRunning(false);
+  }
+
+  #setQueryMode(mode: ViewerQueryMode): void {
+    if (this.#running || mode === this.#queryMode) return;
+    this.#queryMode = mode;
+    this.#view.setQueryMode(mode, this.#viewerMode);
+    this.#reset();
+    this.#setRunning(false);
+  }
+
+  #setDetectionMode(mode: ViewerDetectionMode): void {
+    if (this.#running || mode === this.#detectionMode) return;
+    this.#detectionMode = mode;
+    this.#routeFields();
+    this.#view.setDetectionMode(mode, this.#viewerMode);
+    this.#reset();
+    this.#setRunning(false);
+  }
+
+  async #initializeRuntime(): Promise<void> {
+    const view = this.#view;
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     try {
-      const blobWorkerDurationMs = await dependencies.runBlobWorkerSelfTest();
+      const blobWorkerDurationMs = await this.#dependencies.runBlobWorkerSelfTest();
       // Secret material is refused before any lookup can be sent.
-      const guard = dependencies.runPublicInputGuardSelfTest();
+      const guard = this.#dependencies.runPublicInputGuardSelfTest();
       const activityChecks = ActivityStateSelfTest.run();
-      const report = dependencies.runOrchardRuntimeSelfTest();
-      viewerSelfTestPassed = report.passed;
+      // The Orchard WASM runs, and is checked, inside the boundary only.
+      const report = await view.fields.selfTest();
+      if (!report.passed) throw new Error(report.message);
+      this.#selfTestPassed = report.passed;
       view.showSelfTestPassed(
         [...guard, ...activityChecks, ...report.checks],
         blobWorkerDurationMs,
       );
-      setRunning(false);
+      this.#setRunning(false);
     } catch (cause) {
-      viewerSelfTestPassed = false;
+      this.#selfTestPassed = false;
       view.showSelfTestFailed(cause instanceof Error ? cause.message : String(cause));
-      setRunning(false);
+      this.#setRunning(false);
       view.showError(
         "Cryptographic startup self-test failed. This build will not query or scan wallet activity.",
       );
     }
   }
+}
 
-  const exportController = createViewerExportController({
-    view,
-    state: () => (exportSession.contains(currentExport) ? currentExport : null),
-    session: exportSession,
-    createTextExport: dependencies.createViewerExport,
-    createWorkbookExport: dependencies.createViewerWorkbookExport,
-    downloadBlob: dependencies.downloadBlob,
-    downloadText: dependencies.downloadText,
-  });
-
-  return {
-    start(): void {
-      if (started) return;
-      started = true;
-      exportController.install();
-      view.form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        void submitQuery();
-      });
-      view.cancelButton.addEventListener("click", cancelQuery);
-      view.clearButton.addEventListener("click", resetViewer);
-      view.revealButton.addEventListener("click", () => view.toggleViewingKeyReveal(viewerMode));
-      view.revealBatchButton.addEventListener("click", () =>
-        view.toggleViewingKeyReveal(viewerMode),
-      );
-      for (const button of view.modeButtons) {
-        button.addEventListener("click", () =>
-          setViewerMode(button.dataset.viewerMode as ViewerMode),
-        );
-      }
-      for (const button of view.queryModeButtons) {
-        button.addEventListener("click", () =>
-          setQueryMode(button.dataset.queryMode as ViewerQueryMode),
-        );
-      }
-      for (const button of view.detectionModeButtons) {
-        button.addEventListener("click", () =>
-          setDetectionMode(button.dataset.detectionMode as ViewerDetectionMode),
-        );
-      }
-      view.viewingKeyInput.addEventListener("input", () => view.updateInputMode(viewerMode));
-      view.batchInput.addEventListener("input", () => view.updateInputMode(viewerMode));
-      view.keyCapabilityInput.addEventListener("change", () => view.updateInputMode(viewerMode));
-      view.networkInput.addEventListener("change", () => view.updateInputMode(viewerMode));
-      view.setDetectionMode(detectionMode, viewerMode);
-      view.setQueryMode(queryMode, viewerMode);
-      view.updateInputMode(viewerMode);
-      setRunning(false);
-      void initializeViewerRuntime();
-    },
-  };
+/** The Viewer's Dash queries over `view`, with the library code `dependencies`. */
+export function createActivityViewerController(
+  view: ActivityViewerView,
+  dependencies: ActivityViewerDependencies,
+): { start(): void } {
+  const controller = new ActivityViewerController(view, dependencies);
+  return { start: () => controller.start() };
 }

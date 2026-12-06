@@ -10,6 +10,7 @@ import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { browserSuiteProfiles, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 import { readReleaseMetadata } from "./project-metadata.mjs";
 import { launchForReport, loadPlaywright } from "./playwright-loader.mjs";
+import { viewerField } from "./browser-cases/viewer-fields.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const release = readReleaseMetadata(root);
@@ -468,7 +469,7 @@ for (const browserName of selectedBrowsers) {
                 ["ethereum", eth],
               ]) {
                 await page.locator("#viewer-coin").selectOption(coin);
-                await page.locator("#full-viewing-key").fill(address);
+                await (await viewerField(page)).fill(address);
                 await page.locator("#scan-button").click();
                 await page.locator("#viewer-results").waitFor({ state: "visible" });
                 assert.match(
@@ -479,7 +480,7 @@ for (const browserName of selectedBrowsers) {
               }
               await page.locator("#viewer-coin").selectOption("dash");
             } else assert.equal(await page.locator("#viewer-coin").count(), 0);
-            await page.locator("#full-viewing-key").fill(dash);
+            await (await viewerField(page)).fill(dash);
             await page.locator("#viewer-history-limit").fill("150");
             await page.locator("#scan-button").click();
             await page.locator("#viewer-results").waitFor({ state: "visible" });

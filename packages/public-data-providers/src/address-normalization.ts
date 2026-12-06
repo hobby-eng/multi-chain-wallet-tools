@@ -5,7 +5,8 @@ import { BITCOIN_ADDRESS_FACTS, getBitcoinAddressFacts } from "@ckd/core/bitcoin
 import { HASH_ADDRESS_PAYLOAD_BYTES } from "@ckd/core/address-parameters.js";
 import type { NetworkName } from "@ckd/core/types.js";
 
-const base58check = createBase58check(sha256);
+// Pure, so that a bundle that takes only the EVM check carries no Bitcoin code.
+const base58check = /* @__PURE__ */ createBase58check(sha256);
 
 export function normalizeBitcoinAddress(value: unknown, network: NetworkName): string {
   const invalid = () => new Error(`Invalid Bitcoin ${network} address or checksum.`);

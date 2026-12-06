@@ -1,6 +1,8 @@
+import { base58 } from "@scure/base";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { bytesToHex } from "@ckd/core/crypto.js";
 import { DashPlatformNetworkService } from "../src/dash-platform-network.js";
-import { normalizeIdentityLookupInput } from "@ckd/dash-network/platform-identity-source.js";
+import { normalizeIdentityLookupInput } from "@ckd/dash-network/identity-lookup-input.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -8,10 +10,12 @@ describe("Platform history identifier admission", () => {
   it.each(["1".repeat(32), "1".repeat(31) + "2"])(
     "admits a canonical 32-byte identifier %s on each network",
     async (identifier) => {
-      expect(normalizeIdentityLookupInput(identifier)).toMatchObject({
-        kind: "identity-id",
-        identityId: identifier,
-      });
+      // Typed into the Viewer, a bare run of hex digits could be a part of a key; the Identity
+      // lookup takes the same identifier as its bytes in hex after idhex:.
+      expect(() => normalizeIdentityLookupInput(identifier)).toThrow("idhex:<hex>");
+      expect(
+        normalizeIdentityLookupInput(`idhex:${bytesToHex(base58.decode(identifier))}`),
+      ).toMatchObject({ kind: "identity-id-hex", identityId: identifier });
       for (const network of ["mainnet", "testnet"] as const) {
         const calls: string[] = [];
         vi.stubGlobal("fetch", async (url: string) => {
@@ -44,6 +48,14 @@ describe("Platform history identifier admission", () => {
       }
     },
   );
+
+  it("takes a canonical identifier with a base58 letter as a typed Identity ID", () => {
+    const identifier = `${"1".repeat(31)}z`;
+    expect(normalizeIdentityLookupInput(identifier)).toMatchObject({
+      kind: "identity-id",
+      identityId: identifier,
+    });
+  });
 
   it.each([
     "1".repeat(44),

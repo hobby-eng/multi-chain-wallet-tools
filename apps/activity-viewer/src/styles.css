@@ -497,6 +497,21 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 9px;
 }
+/* The Orchard boundary holds the lookup fields: as tall as the field it shows. */
+.viewer-orchard-boundary {
+  display: block;
+  width: 100%;
+  height: 47px;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+}
+.viewer-orchard-boundary.batch {
+  height: 148px;
+}
+.viewer-reveal-buttons {
+  display: contents;
+}
 .viewer-batch-input-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { DashScanCoreFixture } from "../../test/support/dashscan-core-fixture.ts";
+import { viewerField } from "./viewer-fields.mjs";
 
 /** Runs the real Core query against synthetic HTTP; no live provider is contacted. */
 export class CoreFlowAdmissionCase {
@@ -36,7 +37,7 @@ export class CoreFlowAdmissionCase {
       await page.locator('[data-detection-mode="advanced"]').click();
       await page.locator('[data-viewer-mode="core"]').click();
       await page.locator("#viewer-network").selectOption("mainnet");
-      await page.locator("#full-viewing-key").fill(DashScanCoreFixture.address);
+      await (await viewerField(page)).fill(DashScanCoreFixture.address);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results").waitFor({ state: "visible" });
       assert.match(await page.locator("#viewer-activity").innerText(), /Received/u);

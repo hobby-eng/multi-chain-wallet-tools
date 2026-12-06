@@ -16,7 +16,7 @@ import { assertPlatformExplorerNetwork } from "@ckd/dash-network/provider-json.j
 import { IdentityPageIntegrity } from "@ckd/dash-network/identity-pagination.js";
 import { EvoSDK, type Identity, type ShieldedEncryptedNote } from "@dashevo/evo-sdk";
 import { copyAndFreeEvoShieldedNote } from "@ckd/dash-network/evo-shielded-note.js";
-import { validatePlatformP2pkhAddress } from "@ckd/dash-network/public-address.js";
+import { validatePlatformP2pkhAddress } from "@ckd/dash-network/address-forms.js";
 import type {
   IdentityLookupView,
   PlatformAddressBatchView,

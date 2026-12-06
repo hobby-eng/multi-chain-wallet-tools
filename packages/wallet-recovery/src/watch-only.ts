@@ -5,7 +5,12 @@ import { assertAddressCount } from "@ckd/core/bip32-limits.js";
 import { HDKey } from "@scure/bip32";
 import { secp256k1 } from "@ckd/core/crypto.js";
 import { bip32VersionsFor } from "@ckd/core/networks.js";
-import { assertPublicBatchLookupInput } from "@ckd/secret-boundary/public-input-guard.js";
+import {
+  assertPublicBatchLookupInput,
+  exceedsScreenedText,
+  SCREENED_TEXT_MAX_CHARACTERS,
+  SCREENED_TEXT_MAX_LINES,
+} from "@ckd/secret-boundary/public-input-guard.js";
 import type {
   DetectedWatchOnlyMaterial,
   ResolvedWatchOnlyTarget,
@@ -45,9 +50,9 @@ const EXPLICIT_PREFIX_PATTERN = /^([a-z][a-z0-9-]*)\s*:\s*([\s\S]*)$/iu;
 export function matchExplicitPrefix(raw: string): ExplicitPrefixMatch | null {
   const trimmed = raw.trim();
   if (trimmed.startsWith("{")) return null;
-  const match = EXPLICIT_PREFIX_PATTERN.exec(trimmed);
-  if (match === null) return null;
-  return { prefix: match[1]!.toLowerCase(), value: match[2]!.trim() };
+  const [, prefix, value] = EXPLICIT_PREFIX_PATTERN.exec(trimmed) ?? [];
+  if (prefix === undefined || value === undefined) return null;
+  return { prefix: prefix.toLowerCase(), value: value.trim() };
 }
 
 export function foreignPrefixCoin(
@@ -153,7 +158,7 @@ export function refuseOtherPrefix(
   throw new Error(
     prefixCoins === undefined
       ? `"${matched.prefix}:" belongs to another coin, not ${coin.label}. Remove the prefix or select the matching edition.`
-      : `"${matched.prefix}:" belongs to ${conflict}, not ${coin.label}. Remove the prefix or select ${conflict[0]!.toUpperCase()}${conflict.slice(1)}.`,
+      : `"${matched.prefix}:" belongs to ${conflict}, not ${coin.label}. Remove the prefix or select ${conflict.charAt(0).toUpperCase()}${conflict.slice(1)}.`,
   );
 }
 
@@ -169,18 +174,31 @@ export function parseWatchOnlyLines(raw: string): string[] {
   return nonEmptyLines(raw);
 }
 
+/**
+ * Refuses watch-only input that holds private material anywhere (PrivateMaterialError). The values
+ * behind explicit prefixes are screened again without them; an input without a prefix is screened
+ * once, since that text is the same. First, since the page screens the field at every keystroke,
+ * input longer than the screen reads (exceedsScreenedText) is refused with a message that repeats
+ * none of it.
+ */
 export function assertWatchOnlyBatchInput(raw: string): void {
+  if (exceedsScreenedText(raw))
+    throw new Error(
+      `The public-key field takes at most ${SCREENED_TEXT_MAX_LINES} lines and ${SCREENED_TEXT_MAX_CHARACTERS.toLocaleString("en-US")} characters. Scan the keys in several parts.`,
+    );
   assertPublicBatchLookupInput(raw);
+  let prefixed = false;
   const effective = parseWatchOnlyLines(raw)
     .map((line) => {
       const matched = matchExplicitPrefix(line);
       if (matched === null) return line;
+      prefixed = true;
       if (matched.prefix === "orchard-ovk" && /^(?:0x)?[0-9a-f]{64}$/iu.test(matched.value))
         return "explicit-orchard-viewing-capability";
       return matched.value;
     })
     .join("\n");
-  assertPublicBatchLookupInput(effective);
+  if (prefixed) assertPublicBatchLookupInput(effective);
 }
 
 export function resolveWatchOnlyTargets(
@@ -265,7 +283,7 @@ export function resolveWatchOnlyTargets(
       "No supported scan matches this public key format or derivation depth. Enter a public key, account/branch xpub, descriptor, or Orchard viewing key.",
     );
   }
-  if (owner === undefined && candidates.length > 1 && /^pkh\(/u.test(value))
+  if (owner === undefined && candidates.length > 1 && value.startsWith("pkh("))
     for (const candidate of candidates) candidate.ambiguity = { kind: "bip32" };
   return candidates;
 }

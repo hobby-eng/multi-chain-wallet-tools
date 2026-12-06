@@ -217,11 +217,11 @@ function deriverEtcAccount(account: number, index: number): { address: string; p
   }
 }
 
-describe("Ethereum Classic's layouts", () => {
-  const etc = () => adapter("ethereum-classic");
-  const queried = (accounts: ReturnType<typeof evmAccounts>) =>
-    accounts.mock.calls.flatMap(([, , addresses]) => addresses);
+const etc = () => adapter("ethereum-classic");
+const queried = (accounts: ReturnType<typeof evmAccounts>) =>
+  accounts.mock.calls.flatMap(([, , addresses]) => addresses);
 
+describe("Ethereum Classic's layouts", () => {
   it("checks its own wallets' layouts first, from its Deriver coin, then Ethereum's three at 60", () => {
     const layouts = evmLayouts(ETHEREUM_CLASSIC_ADDRESSES);
     expect(layouts.map(({ id, label }) => [id, label])).toEqual([
@@ -306,7 +306,9 @@ describe("Ethereum Classic's layouts", () => {
         "A finding at a legacy Ledger path or at a custom path cannot be opened in the Deriver, which takes no custom paths; recover it with Ledger Live, MEW or another wallet that takes the path.",
       );
   });
+});
 
+describe("Ethereum Classic's scans of its layouts", () => {
   it("finds the Deriver's BIP44 account at 61, Ledger's legacy account and MetaMask's account at 60", async () => {
     expect(deriverEtcAccount(0, 0)).toEqual({
       address: ETC_FIRST_ACCOUNT,

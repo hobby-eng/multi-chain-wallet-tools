@@ -1,7 +1,7 @@
 import { DashHistoryBudget } from "./history-budget.js";
 import { PlatformAddressHistoryAdmission } from "./platform-address-history-admission.js";
 import { validateAddressHistoryPage } from "./provider-json.js";
-import { validatePlatformAddress } from "./public-address.js";
+import { validatePlatformAddress } from "./address-forms.js";
 import { ProviderHttpError, type FetchLike } from "./provider-http.js";
 import {
   PLATFORM_EXPLORER_ENDPOINTS,

@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { dashDecimalToDuffs, queryCoreAddress } from "../src/public-address.js";
 import {
-  dashDecimalToDuffs,
-  queryCoreAddress,
   validateCoreAddress,
   validateCoreP2pkhAddress,
   validatePlatformAddress,
   validatePlatformP2pkhAddress,
-} from "../src/public-address.js";
+} from "../src/address-forms.js";
 import { bech32m } from "@scure/base";
 import { concatBytes, encodeP2sh } from "@ckd/core/crypto.js";
 

@@ -23,6 +23,7 @@ const orchardWasmPath = resolve(
   root,
   "packages/dash-shielded-wasm/generated/dash_shielded_wasm_bg.wasm",
 );
+const ORCHARD_SCAN_EXPORT = "scan_shielded_batch_json";
 
 assertSingleDocument(html, "viewer");
 assertReviewedDynamicCode(html, "activity-viewer");
@@ -33,12 +34,15 @@ if (scriptStart < 0 || scriptEnd <= scriptStart) {
   throw new Error("Viewer artifact has no inline application script.");
 }
 const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
-const inlineScriptHash = `'sha256-${createHash("sha256").update(inlineScript).digest("base64")}'`;
-const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src https:; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+const scriptHash = (script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
+const inlineScriptHash = scriptHash(inlineScript);
+const normalizeCsp = (value) => value?.replace(/\s+/gu, " ").trim();
+const boundary = orchardBoundaryOf(html);
+// A srcdoc document inherits the page's policy too, so the page authorizes the boundary's script.
+const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} ${boundary.scriptHash} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src https:; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
 const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/su.exec(
   html,
 )?.[1];
-const normalizeCsp = (value) => value?.replace(/\s+/gu, " ").trim();
 if (normalizeCsp(csp) !== normalizeCsp(expectedCsp))
   throw new Error("Viewer artifact CSP changed from the reviewed connected policy.");
 if (/script-src[^;]*'unsafe-inline'/u.test(csp)) {
@@ -89,8 +93,7 @@ for (const requiredId of [
   "viewer-network",
   "viewer-key-capability",
   "viewer-privacy-chip",
-  "full-viewing-key",
-  "viewer-batch-input",
+  "viewer-orchard-boundary",
   "viewer-batch-concurrency",
   "viewer-batch-results",
   "viewer-advanced-modes",
@@ -131,6 +134,13 @@ for (const requiredId of [
 for (const match of html.matchAll(/<label\b[^>]*\bfor="([^"]+)"/gu)) {
   if (!ids.includes(match[1]))
     throw new Error(`Viewer label references missing control #${match[1]}.`);
+}
+// The fields an Orchard viewing key can be typed into exist in the boundary only.
+for (const fieldId of ["full-viewing-key", "viewer-batch-input"]) {
+  if (ids.includes(fieldId) || inlineScript.includes(fieldId))
+    throw new Error(`Viewer page holds the lookup field #${fieldId} outside its Orchard boundary.`);
+  if (!boundary.ids.includes(fieldId))
+    throw new Error(`Orchard boundary is missing its lookup field #${fieldId}.`);
 }
 
 for (const marker of [
@@ -266,17 +276,27 @@ for (const [pattern, label] of [
   [/<script\b[^>]+src=/iu, "external script"],
   [/<link\b[^>]+href=/iu, "external stylesheet"],
 ]) {
-  if (pattern.test(inlineScript)) throw new Error(`Viewer JavaScript contains forbidden ${label}.`);
+  for (const script of [inlineScript, boundary.script])
+    if (pattern.test(script)) throw new Error(`Viewer JavaScript contains forbidden ${label}.`);
 }
 if (!html.includes("AGFzbQ") && !html.includes("AGFzbQE")) {
   throw new Error("Embedded WebAssembly was not found in the viewer artifact.");
 }
-if (html.includes("worker-src 'none'"))
+// The page's own policy; the Orchard boundary refuses workers in its own.
+if (csp.includes("worker-src 'none'"))
   throw new Error("Viewer blocks the official Evo SDK Blob compilation worker.");
 const expectedOrchardWasm = readFileSync(orchardWasmPath).toString("base64");
-if (occurrences(html, expectedOrchardWasm) !== 1) {
-  throw new Error("Viewer does not embed exactly one byte-identical pinned Orchard WASM module.");
+if (
+  occurrences(boundary.script, expectedOrchardWasm) !== 1 ||
+  occurrences(inlineScript, expectedOrchardWasm) !== 0
+) {
+  throw new Error(
+    "Viewer must embed exactly one byte-identical pinned Orchard WASM module, in its Orchard boundary only.",
+  );
 }
+// The trial decryption, by the name of the WASM export that runs it.
+if (!boundary.script.includes(ORCHARD_SCAN_EXPORT) || inlineScript.includes(ORCHARD_SCAN_EXPORT))
+  throw new Error("Viewer must run the Orchard trial decryption in its Orchard boundary only.");
 assertEvoSdkReadOnly(
   [
     ...sourceFiles(resolve(root, "apps/activity-viewer/src")),
@@ -285,6 +305,55 @@ assertEvoSdkReadOnly(
   "Viewer source",
   root,
 );
+
+/**
+ * The Orchard boundary frame of the page: sandboxed with scripts as its only capability, and its
+ * srcdoc document with its own policy that opens no connection, worker or frame.
+ */
+function orchardBoundaryOf(page) {
+  const frame = /<iframe\b[^>]*\bid="viewer-orchard-boundary"[^>]*>/u.exec(page)?.[0];
+  if (frame === undefined) throw new Error("Viewer artifact has no Orchard boundary frame.");
+  if (!/\bsandbox="allow-scripts"/u.test(frame))
+    throw new Error("Orchard boundary must be sandboxed with scripts as its only capability.");
+  for (const forbidden of [
+    "allow-same-origin",
+    "allow-downloads",
+    "allow-forms",
+    "allow-modals",
+    "allow-popups",
+    "allow-top-navigation",
+  ])
+    if (frame.includes(forbidden)) throw new Error(`Orchard boundary grants ${forbidden}.`);
+  const escaped = /\bsrcdoc="([^"]*)"/u.exec(frame)?.[1];
+  if (escaped === undefined) throw new Error("Orchard boundary frame has no srcdoc document.");
+  const document = escaped
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
+  assertSingleDocument(document, "Orchard boundary");
+  const script = document.slice(
+    document.indexOf("<script>") + "<script>".length,
+    document.lastIndexOf("</script>"),
+  );
+  // A browser applies a <meta> policy only in <head>: one outside it would leave the frame
+  // without its own policy while a check of the whole text still found it.
+  const policy = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/su;
+  const head = /^<!doctype html>\s*<html lang="en">\s*<head>([\s\S]*?)<\/head>\s*<body\b/u.exec(
+    document,
+  )?.[1];
+  const ownCsp = head === undefined ? undefined : policy.exec(head)?.[1];
+  if (ownCsp === undefined || occurrences(document, 'http-equiv="Content-Security-Policy"') !== 1)
+    throw new Error("Orchard boundary must state its one CSP in its <head>, before its <body>.");
+  const expected = `default-src 'none'; script-src ${scriptHash(script)} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+  if (normalizeCsp(ownCsp) !== normalizeCsp(expected))
+    throw new Error("Orchard boundary CSP changed from the reviewed policy without network.");
+  return {
+    script,
+    scriptHash: scriptHash(script),
+    ids: uniqueIds(document, "Orchard boundary"),
+  };
+}
 
 const actual = assertRecordedChecksum(html, pagePath, tool.artifactName, "Viewer");
 console.log(`Verified separate network-enabled viewer artifact: ${actual}`);

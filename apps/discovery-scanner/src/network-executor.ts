@@ -13,15 +13,14 @@ import {
   type RecoveryNetworkRequest,
 } from "@ckd/network-boundary/protocol.js";
 import {
-  assertDecimal,
   assertHex,
-  assertIntegerRange,
   assertOneOf,
   assertPublicToken,
   assertPublicTokenBatch,
   assertRecoveryNetwork,
   exactNetworkPayload,
   validateNetworkRequest,
+  validateShieldedPagePayload,
   type NetworkOperationValidators,
 } from "@ckd/network-boundary/request-validation.js";
 
@@ -68,12 +67,7 @@ const ALL_OPERATION_VALIDATORS: NetworkOperationValidators = {
     assertHex(body.publicKeyHashHex, 20, "Platform public-key hash");
   },
   "platform.identity-history": publicField("identifier"),
-  "shielded.page": (value) => {
-    const body = exactNetworkPayload(value, ["network", "startPosition", "count"]);
-    assertRecoveryNetwork(body.network);
-    assertDecimal(body.startPosition, "Shielded page start position");
-    assertIntegerRange(body.count, 1, 8192, "Shielded page count");
-  },
+  "shielded.page": validateShieldedPagePayload,
   "address.history": (value) => {
     const body = exactNetworkPayload(value, ["coin", "network", "address"]);
     assertOneOf(body.coin, HISTORY_COINS, "Public history coin");

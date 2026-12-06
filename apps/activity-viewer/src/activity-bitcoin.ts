@@ -1,14 +1,15 @@
-import { normalizeBitcoinAddress } from "@ckd/public-data-providers/address-normalization.js";
 import { BitcoinPublicDataService } from "@ckd/public-data-providers/bitcoin-service.js";
 import type { ExternalActivityAdapter } from "./external-activity.js";
+import { BITCOIN_LOOKUP_FORM } from "./bitcoin-lookup-form.js";
 
 type BitcoinActivityService = Pick<BitcoinPublicDataService, "addressHistory" | "utxoAddresses">;
 
 export function createBitcoinActivityAdapter(
   service: BitcoinActivityService = new BitcoinPublicDataService(),
 ): ExternalActivityAdapter {
+  const { normalize } = BITCOIN_LOOKUP_FORM;
   return {
-    id: "bitcoin",
+    ...BITCOIN_LOOKUP_FORM,
     label: "Bitcoin",
     asset: "BTC",
     decimals: 8,
@@ -16,11 +17,10 @@ export function createBitcoinActivityAdapter(
     readsHistory: true,
     singlePlaceholder: "Paste a Bitcoin address",
     batchPlaceholder: "One Bitcoin address per line",
-    normalize: normalizeBitcoinAddress,
     // BIP173's and BIP350's valid addresses pass in their canonical lower case, and BIP173's
     // address with one changed checksum character is refused.
     selfTest() {
-      const vectors = [
+      const vectors: ReadonlyArray<readonly [string, string]> = [
         [
           "BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4",
           "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
@@ -31,11 +31,11 @@ export function createBitcoinActivityAdapter(
         ],
       ];
       for (const [typed, canonical] of vectors)
-        if (normalizeBitcoinAddress(typed, "mainnet") !== canonical)
+        if (normalize(typed, "mainnet") !== canonical)
           throw new Error("Self-test failed: Bitcoin address normalization.");
       let refused = false;
       try {
-        normalizeBitcoinAddress("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5", "mainnet");
+        normalize("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5", "mainnet");
       } catch {
         refused = true;
       }

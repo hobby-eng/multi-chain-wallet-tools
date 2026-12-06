@@ -33,6 +33,7 @@ import { ResultExportLifecycleCase } from "./browser-cases/result-export-lifecyc
 import { ChildWalletLifecycleCase } from "./browser-cases/child-wallet-lifecycle.mjs";
 import { SourceClipboardLifecycleCase } from "./browser-cases/source-clipboard-lifecycle.mjs";
 import { CoreFlowAdmissionCase } from "./browser-cases/core-flow-admission.mjs";
+import { OrchardBoundaryCase } from "./browser-cases/orchard-boundary.mjs";
 import { MnemoCodeDisclosureCase } from "./browser-cases/mnemocode-disclosure.mjs";
 import { RecoveryDiagnosticRetirementCase } from "./browser-cases/recovery-diagnostic-retirement.mjs";
 import { MnemoCodeCapabilityCatalogsCase } from "./browser-cases/mnemocode-capability-catalogs.mjs";
@@ -141,6 +142,12 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       cases.push({
         name: "verifier-revision",
         execute: (context, run) => verifierRevision(context, profile, run),
+      });
+      cases.push({
+        name: "orchard-boundary",
+        execute: async (context, run) => {
+          run.checks.push(await OrchardBoundaryCase.run(context, profile, run));
+        },
       });
       cases.push({
         name: "core-flow-admission",

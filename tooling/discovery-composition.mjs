@@ -237,7 +237,7 @@ export function discoveryNetworkRuntimeSource(root, options) {
       `'platform.address-history': publicField('address')`,
       `'platform.identity-by-public-key-hash': (value) => { const body = exactNetworkPayload(value, ['network', 'publicKeyHashHex']); assertRecoveryNetwork(body.network); assertHex(body.publicKeyHashHex, 20, 'Platform public-key hash'); }`,
       `'platform.identity-history': publicField('identifier')`,
-      `'shielded.page': (value) => { const body = exactNetworkPayload(value, ['network', 'startPosition', 'count']); assertRecoveryNetwork(body.network); assertDecimal(body.startPosition, 'Shielded page start position'); assertIntegerRange(body.count, 1, 8192, 'Shielded page count'); }`,
+      `'shielded.page': validateShieldedPagePayload`,
     );
     cases.push(
       `case 'core.status': return service.coreStatus(request.payload.network, signal);`,
@@ -302,7 +302,7 @@ export function discoveryNetworkRuntimeSource(root, options) {
   return `import { selectedRecoveryNetworkService as service } from 'ckd:selected-discovery-network-service';
 ${evmImport.join("\n")}
 import { RECOVERY_CORE_ADDRESS_BATCH, RECOVERY_PLATFORM_ADDRESS_BATCH, RECOVERY_UTXO_ADDRESS_BATCH } from ${protocol};
-import { assertDecimal, assertHex, assertIntegerRange, assertOneOf, assertPublicToken, assertPublicTokenBatch, assertRecoveryNetwork, exactNetworkPayload, validateNetworkRequest } from ${validation};
+import { assertHex, assertOneOf, assertPublicToken, assertPublicTokenBatch, assertRecoveryNetwork, exactNetworkPayload, validateNetworkRequest, validateShieldedPagePayload } from ${validation};
 const networkOnly = (value) => { const body = exactNetworkPayload(value, ['network']); assertRecoveryNetwork(body.network); };
 const publicField = (field) => (value) => { const body = exactNetworkPayload(value, ['network', field]); assertRecoveryNetwork(body.network); assertPublicToken(body[field], field); };
 const addressBatch = (maximum) => (value) => { const body = exactNetworkPayload(value, ['network', 'addresses']); assertRecoveryNetwork(body.network); assertPublicTokenBatch(body.addresses, maximum); };

@@ -3,10 +3,10 @@
 // each address, which tells an emptied, used address from an unused one as far as the node keeps
 // signatures. PublicNode's endpoint admits 10 accounts per getMultipleAccounts (probed 2026-11-10),
 // the row's batch.
-import { solanaPublicKeyOf } from "@ckd/coins/solana/address.js";
 import type { AccountStatesView } from "@ckd/network-boundary/data-types.js";
 import type { AccountAnswerChecks } from "../account-coin-facts.js";
 import type { AccountProvider, ProviderRead } from "../account-states-service.js";
+import { SOLANA_RPC_FORM } from "../account-forms/solana-rpc.js";
 import { jsonRpcBatch, jsonRpcCall } from "../json-rpc.js";
 
 /** Every read is at finalized commitment, so that no answer rolls back. */
@@ -79,16 +79,7 @@ async function readAccounts(
 
 /** Solana's provider (api "solana-rpc"). */
 export const SOLANA_RPC_PROVIDER: AccountProvider = {
-  addressForm: "base58",
+  ...SOLANA_RPC_FORM,
   sequence: false,
-  // Solana's first address of the public phrase (m/44'/501'/0'/0'); "0" is outside base58.
-  addressVectors: {
-    name: "Solana base58 address form",
-    typed: "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
-    canonical: "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
-    refused: "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpq0",
-  },
-  // A base58 address of 32 bytes is canonical as written; Solana's addresses have no checksum.
-  canonical: (value) => (solanaPublicKeyOf(value) === null ? null : value),
   read: readAccounts,
 };

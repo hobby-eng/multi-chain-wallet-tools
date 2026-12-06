@@ -231,6 +231,14 @@ class NetworkBoundaryClient implements RecoveryNetworkApi {
   }
 }
 
+/**
+ * The network API over `port`, for a boundary that receives its network channel in its own way
+ * (the Activity Viewer's Orchard boundary). Requests carry public values only.
+ */
+export function networkBoundaryClient(port: MessagePort): RecoveryNetworkApi {
+  return new NetworkBoundaryClient(port);
+}
+
 let activeClient: NetworkBoundaryClient | undefined;
 let resolveClient: ((client: NetworkBoundaryClient) => void) | undefined;
 let rejectClient: ((cause: Error) => void) | undefined;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { viewerField } from "./viewer-fields.mjs";
 
 // BIP39's published zero-entropy phrase, its first MetaMask account (m/44'/60'/0'/0/0) and its first
 // Ethereum Classic account at coin type 61 (m/44'/61'/0'/0/0, the Deriver's startup vector); this
@@ -197,7 +198,7 @@ export class EvmNetworkCandidatesCase {
         () => document.querySelector('#viewer-network option[value="testnet"]').disabled,
       );
       assert.equal(await page.locator("#viewer-network").inputValue(), "mainnet");
-      await page.locator("#full-viewing-key").fill(FIRST_ACCOUNT);
+      await (await viewerField(page)).fill(FIRST_ACCOUNT);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results").waitFor({ state: "visible" });
       assert.match(await page.locator("#viewer-summary").textContent(), /1 xDAI/u);
@@ -214,7 +215,7 @@ export class EvmNetworkCandidatesCase {
       await page.waitForFunction(
         () => document.querySelector('#viewer-network option[value="testnet"]').disabled,
       );
-      await page.locator("#full-viewing-key").fill(ETC_FIRST_ACCOUNT);
+      await (await viewerField(page)).fill(ETC_FIRST_ACCOUNT);
       await page.locator("#scan-button").click();
       await page.waitForFunction(() =>
         /ETC/u.test(document.getElementById("viewer-summary")?.textContent ?? ""),

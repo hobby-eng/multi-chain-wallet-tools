@@ -6,7 +6,7 @@ import type { ActivityViewerView } from "./view.js";
 interface DashIdentityActivityOptions {
   view: ActivityViewerView;
   IdentitySource: typeof import("@ckd/dash-network/platform-identity-source.js").DashPlatformIdentitySource;
-  normalizeInput: typeof import("@ckd/dash-network/platform-identity-source.js").normalizeIdentityLookupInput;
+  normalizeInput: typeof import("@ckd/dash-network/identity-lookup-input.js").normalizeIdentityLookupInput;
   queryHistory: typeof import("@ckd/dash-network/platform-identity-history.js").queryPlatformIdentityHistory;
   checkCancellation(): void;
 }

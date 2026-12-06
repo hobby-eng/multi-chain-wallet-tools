@@ -251,55 +251,41 @@
               </div>
             </div>
             <div class="viewer-key-field">
-              <label id="viewer-input-label" for="full-viewing-key"
+              <label id="viewer-input-label"
                 >Any supported Dash lookup <span id="viewer-key-mode" class="viewer-key-mode">Auto detect</span></label
               >
-              <div id="viewer-single-input-panel" class="viewer-key-row">
-                <div class="viewer-secret-input">
-                  <span class="viewer-key-icon" aria-hidden="true">◇</span>
-                  <input
-                    id="full-viewing-key"
-                    type="text"
-                    autocomplete="off"
-                    autocapitalize="none"
-                    data-1p-ignore="true"
-                    data-lpignore="true"
-                    data-form-type="other"
-                    placeholder="Core, Platform, Identity, or Orchard viewing key"
-                  />
+              <div class="viewer-key-row">
+                <iframe
+                  id="viewer-orchard-boundary"
+                  class="viewer-orchard-boundary"
+                  title="Lookup field, kept apart from the network so that Orchard viewing keys stay local"
+                  aria-labelledby="viewer-input-label"
+                  sandbox="allow-scripts"
+                  referrerpolicy="no-referrer"
+                  srcdoc="__ORCHARD_BOUNDARY_SRCDOC__"
+                ></iframe>
+                <div class="viewer-reveal-buttons">
+                  <button
+                    id="reveal-viewing-key"
+                    class="secondary"
+                    type="button"
+                    aria-pressed="false"
+                    aria-label="Show viewing key"
+                    hidden
+                  >
+                    Show
+                  </button>
+                  <button
+                    id="reveal-batch-input"
+                    class="secondary"
+                    type="button"
+                    aria-pressed="false"
+                    aria-label="Show batch input"
+                    hidden
+                  >
+                    Show
+                  </button>
                 </div>
-                <button
-                  id="reveal-viewing-key"
-                  class="secondary"
-                  type="button"
-                  aria-pressed="false"
-                  aria-label="Show viewing key"
-                  hidden
-                >
-                  Show
-                </button>
-              </div>
-              <div id="viewer-batch-input-panel" class="viewer-batch-input-panel" hidden>
-                <textarea
-                  id="viewer-batch-input"
-                  rows="7"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  data-1p-ignore="true"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  placeholder="One Core, Platform, Identity, or Orchard input per line"
-                ></textarea>
-                <button
-                  id="reveal-batch-input"
-                  class="secondary"
-                  type="button"
-                  aria-pressed="false"
-                  aria-label="Show batch input"
-                  hidden
-                >
-                  Show
-                </button>
               </div>
               <p id="viewer-input-help" class="field-note">
                 The type is detected locally before any request. Mixed batches may contain Core addresses, Platform

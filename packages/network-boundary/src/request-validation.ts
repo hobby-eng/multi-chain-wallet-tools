@@ -93,6 +93,17 @@ export function assertIntegerRange(
   }
 }
 
+/** The largest Orchard pool page a `shielded.page` request may ask for. */
+const SHIELDED_PAGE_MAX_COUNT = 8192;
+
+/** The payload of `shielded.page`: a network, a decimal pool position and a bounded count. */
+export function validateShieldedPagePayload(value: unknown): void {
+  const body = exactNetworkPayload(value, ["network", "startPosition", "count"]);
+  assertRecoveryNetwork(body.network);
+  assertDecimal(body.startPosition, "Shielded page start position");
+  assertIntegerRange(body.count, 1, SHIELDED_PAGE_MAX_COUNT, "Shielded page count");
+}
+
 /**
  * Validates the untrusted MessagePort envelope and delegates its payload to the
  * exact operation allowlist supplied by the concrete build. Coin and provider

@@ -1,5 +1,6 @@
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ExternalActivityHostView } from "./external-activity.js";
+import { DomQueryFields } from "./query-fields.js";
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -18,8 +19,10 @@ export function createPublicAddressActivityView(
   const clear = required<HTMLButtonElement>(document, "#clear-viewer");
   const coin = required<HTMLSelectElement>(document, "#viewer-coin");
   const network = required<HTMLSelectElement>(document, "#viewer-network");
-  const single = required<HTMLInputElement>(document, "#full-viewing-key");
-  const batch = required<HTMLTextAreaElement>(document, "#viewer-batch-input");
+  const fields = new DomQueryFields(
+    required<HTMLInputElement>(document, "#full-viewing-key"),
+    required<HTMLTextAreaElement>(document, "#viewer-batch-input"),
+  );
   const singlePanel = required<HTMLElement>(document, "#viewer-single-input-panel");
   const batchPanel = required<HTMLElement>(document, "#viewer-batch-input-panel");
   const queryButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-query-mode]")];
@@ -51,6 +54,7 @@ export function createPublicAddressActivityView(
     `v${buildInfo.version} · ${buildInfo.fingerprint.slice(0, 16)}…`;
 
   return {
+    fields,
     canStartQuery: () => !running,
     isQueryRunning: () => running,
     setExternalRunning(value: boolean): void {
@@ -61,8 +65,7 @@ export function createPublicAddressActivityView(
       clear.disabled = value;
       coin.disabled = value;
       network.disabled = value;
-      single.disabled = value;
-      batch.disabled = value;
+      fields.setDisabled(value);
       for (const button of queryButtons) button.disabled = value;
     },
   };

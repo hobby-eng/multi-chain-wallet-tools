@@ -9,25 +9,19 @@
 // "uninitialized" with no transaction (last_transaction_lt 0) and no balance, so a status alone
 // does not tell a used address. An active wallet's seqno is its sequence. Jettons (tokens) and
 // staked TON are not read.
-import { tonAccountId, tonFriendlyAddress } from "@ckd/coins/ton/address.js";
 import {
   readOneByOne,
   type AccountProvider,
   type AddressRead,
   type ProviderRead,
 } from "../account-states-service.js";
+import { TONCENTER_FORM } from "../account-forms/toncenter.js";
 import { fetchJson, fetchJsonAnswer } from "../http.js";
 
 /** The account statuses TON Center reports from a liteserver. */
 const STATUSES = new Set(["active", "uninitialized", "frozen"]);
 /** TON Center's HTTP status of a request past its rate limit. */
 const RATE_LIMITED = 429;
-
-/** The canonical form of a mainnet basechain address: user-friendly, non-bounceable (UQ…). */
-function canonicalTonAddress(value: string): string | null {
-  const accountId = tonAccountId(value);
-  return accountId === null ? null : tonFriendlyAddress(accountId);
-}
 
 /** TON Center's answer for `url`, asked again once after one more pace if it was rate limited. */
 async function walletInformation(url: string, { signal, rest }: ProviderRead): Promise<unknown> {
@@ -73,19 +67,7 @@ async function readAccount(address: string, read: ProviderRead): Promise<Address
 
 /** TON's provider (api "toncenter"). */
 export const TONCENTER_PROVIDER: AccountProvider = {
-  addressForm: "UQ…, EQ… or 0:…",
+  ...TONCENTER_FORM,
   sequence: true,
-  // Trust Wallet's first v4R2 address of the public phrase (m/44'/607'/0') in its raw form, its
-  // canonical non-bounceable form, and that form with its last character changed.
-  addressVectors: {
-    name: "TON address forms and checksum",
-    typed: "0:335996ba9cce6625ebfdd7019ced50927c1a08b1846a289a55efc37c01d77df9",
-    canonical: "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY",
-    refused: "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKZ",
-  },
-  // A user-friendly address (UQ… or EQ…, either base64 alphabet) or a raw one (0:…) of a mainnet
-  // basechain account names the account; its canonical form is UQ… in the URL-safe alphabet.
-  canonical: (value) => (canonicalTonAddress(value) === value ? value : null),
-  account: canonicalTonAddress,
   read: (addresses, read) => readOneByOne(addresses, read, readAccount),
 };

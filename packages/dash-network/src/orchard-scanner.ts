@@ -13,6 +13,7 @@ import {
   validate_outgoing_viewing_key as validateOfficialOutgoingViewingKey,
 } from "@ckd/dash-wasm/dash_shielded_wasm.js";
 import { decodeDashShieldedMemo } from "./memo.js";
+import { ORCHARD_NOTE_FIELD_WIDTHS } from "./shielded-page-wire.js";
 import type { NormalizedViewingKey } from "./viewing-key.js";
 import type {
   DecryptedNoteView,
@@ -23,12 +24,7 @@ import type {
 
 const MAX_U64 = (1n << 64n) - 1n;
 // Fixed Dash Orchard action geometry at the committed WASM scanner boundary.
-const NOTE_FIELD_WIDTHS: Readonly<Record<keyof ShieldedEncryptedNote, number>> = Object.freeze({
-  cmx: 32,
-  nullifier: 32,
-  cvNet: 32,
-  encryptedNote: 216,
-});
+const NOTE_FIELD_WIDTHS = ORCHARD_NOTE_FIELD_WIDTHS;
 let wasmInitialized = false;
 
 const SELF_TEST_INCOMING_VIEWING_KEY =

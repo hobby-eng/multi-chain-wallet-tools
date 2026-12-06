@@ -12,6 +12,7 @@ import {
 import type { EvmAccountService } from "@ckd/public-data-providers/evm-service.js";
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import type { ExternalActivityAdapter } from "./external-activity.js";
+import { evmLookupForm } from "./evm-lookup-form.js";
 
 type EvmAccountReader = Pick<EvmAccountService, "accounts">;
 type EvmHistoryReader = Pick<EvmHistoryService, "addressHistory">;
@@ -59,7 +60,7 @@ export function createEvmActivityAdapter(
 ): ExternalActivityAdapter {
   const { label } = facts;
   return {
-    id: facts.id,
+    ...evmLookupForm(facts.id),
     label,
     asset: facts.asset,
     decimals: EVM_DECIMALS,
@@ -68,7 +69,6 @@ export function createEvmActivityAdapter(
     nonceLabel: "Account nonce",
     singlePlaceholder: `Paste a ${label} 0x address`,
     batchPlaceholder: `One ${label} 0x address per line`,
-    normalize: (value) => normalizeEthereumAddress(value),
     selfTest: eip55SelfTest,
     dedupeKey: (value) => value.toLowerCase(),
     async query(address, network, signal) {

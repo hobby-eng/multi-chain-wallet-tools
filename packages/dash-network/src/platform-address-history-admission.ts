@@ -1,6 +1,6 @@
 import { PLATFORM_EXPLORER_HTTP } from "./platform-explorer.js";
 import { assertPlatformExplorerNetwork } from "./provider-json.js";
-import { validatePlatformAddress } from "./public-address.js";
+import { validatePlatformAddress } from "./address-forms.js";
 import type { ViewerNetwork } from "./types.js";
 
 /** Binds auxiliary indexed history to the locally admitted DIP18 resource and network. */

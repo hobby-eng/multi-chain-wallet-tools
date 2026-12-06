@@ -1,21 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertBatchSize,
+  distinctViewerBatchInputs,
   mapViewerBatchTasks,
-  parseViewerBatchInputs,
   parseViewerConcurrency,
 } from "../src/batch.js";
 
 describe("Activity Viewer batch helpers", () => {
   it("keeps source lines, removes blank lines, and de-duplicates exact inputs", () => {
-    expect(parseViewerBatchInputs(" first\n\nsecond\r\nfirst\n third ")).toEqual([
+    expect(distinctViewerBatchInputs(" first\n\nsecond\r\nfirst\n third ")).toEqual([
       { id: "query-1", line: 1, value: "first" },
       { id: "query-2", line: 3, value: "second" },
       { id: "query-3", line: 5, value: "third" },
     ]);
   });
 
-  it("rejects empty batches and invalid concurrency", () => {
-    expect(() => parseViewerBatchInputs("\n  \n")).toThrow("at least one lookup value");
+  it("rejects empty batches, batches over their limit and invalid concurrency", () => {
+    expect(() => assertBatchSize(distinctViewerBatchInputs("\n  \n"))).toThrow(
+      "at least one lookup value",
+    );
+    const lines = (count: number): string =>
+      Array.from({ length: count }, (_, at) => `line-${at}`).join("\n");
+    expect(assertBatchSize(distinctViewerBatchInputs(lines(100)))).toHaveLength(100);
+    // Repeated lines count once.
+    expect(() => assertBatchSize(distinctViewerBatchInputs(`${lines(100)}\nline-0`))).not.toThrow();
+    expect(() => assertBatchSize(distinctViewerBatchInputs(lines(101)))).toThrow(
+      "A batch takes at most 100 distinct lines.",
+    );
     expect(() => parseViewerConcurrency("0")).toThrow("1 to 5");
     expect(() => parseViewerConcurrency("6")).toThrow("1 to 5");
     expect(parseViewerConcurrency("3")).toBe(3);

@@ -12,6 +12,7 @@ import {
   type AccountCoinFacts,
 } from "./account-coin-facts.js";
 import type { PublicDataNetwork } from "./types.js";
+import { accountOf, type AccountAddressForm, type AddressFormVectors } from "./account-form.js";
 
 /**
  * The longest value read as an address before its coin's own check: well above every account
@@ -19,18 +20,6 @@ import type { PublicDataNetwork } from "./types.js";
  * characters, is the longest), so that a decoder never sees an unbounded string.
  */
 const MAX_ADDRESS_LENGTH = 128;
-
-/**
- * The startup known answers of a coin's address form: the public "abandon … about" phrase's first
- * address as a person types it and the account it names, and a typed value the form refuses.
- */
-export interface AddressFormVectors {
-  /** The check's name, such as "XRP classic address checksum". */
-  readonly name: string;
-  readonly typed: string;
-  readonly canonical: string;
-  readonly refused: string;
-}
 
 /**
  * What a provider reads with: the coin's row, its answer checks, the caller's abort signal, and
@@ -135,30 +124,16 @@ class Pacer {
   }
 }
 
-/** What one api's module brings (account-coins/<api>.ts): its coin's address form and its reads. */
-export interface AccountProvider {
-  /** The typed form's short name in placeholders, such as "r…". */
-  readonly addressForm: string;
-  readonly addressVectors: AddressFormVectors;
+/**
+ * What one api's module brings (account-coins/<api>.ts): its coin's address form (account-forms/
+ * <api>.ts) and its reads.
+ */
+export interface AccountProvider extends AccountAddressForm {
   /**
    * Whether the coin's accounts have a sequence number (XRP, Stellar, the Cosmos SDK chains, TON's
    * wallets), which a read returns.
    */
   readonly sequence: boolean;
-  /** What a person types where it is not the account's address, such as "account public key". */
-  readonly typedName?: string;
-  /**
-   * Where a person types something else than the address (NEAR's public key): the sentence that a
-   * refusal of private-looking input adds, saying what to enter instead.
-   */
-  readonly inputNote?: string;
-  /** `value` in the coin's canonical address form, or null when it is not an address of the coin. */
-  canonical(value: string): string | null;
-  /**
-   * The canonical account that a typed `value` names, or null; the canonical form itself where the
-   * coin has no other typed form.
-   */
-  account?(value: string): string | null;
   /**
    * The states of `addresses` (canonical, 1 to the row's batch) from the row's endpoint; a
    * malformed or failed answer fails through the read's checks.
@@ -217,8 +192,7 @@ export class AccountStatesReader {
 
   /** The canonical account that a typed `value` names, or null when it names none. */
   account(value: string): string | null {
-    const { account } = this.#provider;
-    return account === undefined ? this.#provider.canonical(value) : account(value);
+    return accountOf(this.#provider, value);
   }
 
   /** The states of `addresses` from the coin's endpoint; a malformed or failed answer fails. */

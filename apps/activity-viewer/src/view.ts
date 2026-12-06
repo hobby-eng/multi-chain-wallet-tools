@@ -1,151 +1,221 @@
 import { DashHistoryBudget } from "@ckd/dash-network/history-budget.js";
-import { nonEmptyLines } from "@ckd/core/text-lines.js";
-import { BLS_KEY_HEX, COMPRESSED_KEY_HEX, HASH160_HEX } from "@ckd/core/key-text.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
 import { createActivityResultsView } from "./activity-results-view.js";
-import { looksLikeAutoOrchardInput } from "./detection.js";
+import type { OrchardBoundaryFields } from "./orchard-boundary-client.js";
+import {
+  ADVANCED_PRESENTATIONS,
+  autoPresentation,
+  type InputState,
+  type ModePresentation,
+} from "./input-mode-presentation.js";
+import type {
+  ViewerBatchResultOption,
+  ViewerDetectionMode,
+  ViewerMode,
+  ViewerQueryMode,
+} from "./view-types.js";
 
-export type ViewerMode = "shielded" | "core" | "platform" | "identity";
-export type ViewerQueryMode = "single" | "batch";
-export type ViewerDetectionMode = "auto" | "advanced";
+export type {
+  ViewerBatchResultOption,
+  ViewerDetectionMode,
+  ViewerMode,
+  ViewerQueryMode,
+} from "./view-types.js";
 
-export interface ViewerBatchResultOption {
-  id: string;
-  label: string;
-  status: "complete" | "failed";
-  error?: string;
-}
-
-export function createActivityViewerView(document: Document, buildInfo: typeof BUILD_INFO) {
+/** The elements of the Viewer's page that its view reads and writes. */
+function viewerElements(document: Document) {
   const required = <T extends HTMLElement>(id: string): T =>
     requireIdElement<T>(document, id, "Activity Viewer template");
-  const form = required<HTMLFormElement>("viewer-form");
-  const networkInput = required<HTMLSelectElement>("viewer-network");
-  const keyCapabilityInput = required<HTMLSelectElement>("viewer-key-capability");
-  const capabilityControls = required<HTMLDivElement>("viewer-capability-controls");
-  const historyField = required<HTMLDivElement>("viewer-history-field");
-  const historyLimitInput = required<HTMLInputElement>("viewer-history-limit");
-  historyLimitInput.min = String(DashHistoryBudget.minimum);
-  historyLimitInput.max = String(DashHistoryBudget.maximum);
-  historyLimitInput.value = String(DashHistoryBudget.defaultLimit);
-  const batchControls = required<HTMLDivElement>("viewer-batch-controls");
-  const batchConcurrencyInput = required<HTMLSelectElement>("viewer-batch-concurrency");
-  const singleInputPanel = required<HTMLDivElement>("viewer-single-input-panel");
-  const batchInputPanel = required<HTMLDivElement>("viewer-batch-input-panel");
-  const viewingKeyInput = required<HTMLInputElement>("full-viewing-key");
-  const batchInput = required<HTMLTextAreaElement>("viewer-batch-input");
-  const advancedModes = required<HTMLDivElement>("viewer-advanced-modes");
-  const inputLabel = required<HTMLLabelElement>("viewer-input-label");
-  const inputHelp = required<HTMLParagraphElement>("viewer-input-help");
-  const keyMode = required<HTMLSpanElement>("viewer-key-mode");
-  const privacyChip = required<HTMLElement>("viewer-privacy-chip");
-  const revealButton = required<HTMLButtonElement>("reveal-viewing-key");
-  const revealBatchButton = required<HTMLButtonElement>("reveal-batch-input");
-  const scanButton = required<HTMLButtonElement>("scan-button");
-  const scanButtonLabel = required<HTMLSpanElement>("scan-button-label");
-  const cancelButton = required<HTMLButtonElement>("cancel-button");
-  const clearButton = required<HTMLButtonElement>("clear-viewer");
-  const errorBox = required<HTMLDivElement>("viewer-error");
-  const statusBox = required<HTMLDivElement>("viewer-status");
-  const results = required<HTMLElement>("viewer-results");
-  const resultsHeading = required<HTMLHeadingElement>("viewer-results-heading");
-  const resultsDescription = required<HTMLParagraphElement>("viewer-results-description");
-  const batchResults = required<HTMLDivElement>("viewer-batch-results");
-  const resultHelp = required<HTMLElement>("viewer-result-help");
-  const summary = required<HTMLDivElement>("viewer-summary");
-  const activityList = required<HTMLDivElement>("viewer-activity");
-  const completeness = required<HTMLParagraphElement>("viewer-completeness");
-  const ledgerTitle = required<HTMLElement>("viewer-ledger-title");
-  const ledgerOrder = required<HTMLElement>("viewer-ledger-order");
-  const exportActions = required<HTMLElement>("viewer-export-actions");
-  const exportCsvButton = required<HTMLButtonElement>("viewer-export-csv");
-  const exportXlsxButton = required<HTMLButtonElement>("viewer-export-xlsx");
-  const exportJsonButton = required<HTMLButtonElement>("viewer-export-json");
-  const diagnosticState = required<HTMLElement>("diagnostic-state");
-  const diagnosticMode = required<HTMLElement>("diagnostic-mode");
-  const diagnosticSource = required<HTMLElement>("diagnostic-source");
-  const diagnosticRequests = required<HTMLElement>("diagnostic-requests");
-  const diagnosticProof = required<HTMLElement>("diagnostic-proof");
-  const diagnosticRemoteTime = required<HTMLElement>("diagnostic-remote-time");
-  const diagnosticTiming = required<HTMLElement>("diagnostic-timing");
-  const diagnosticDetail = required<HTMLElement>("diagnostic-detail");
-  const selfTestStatus = required<HTMLElement>("viewer-crypto-self-test-status");
-  const selfTestDetails = required<HTMLElement>("viewer-crypto-self-test-details");
-  const runtimeStatus = required<HTMLElement>("viewer-runtime");
-  const modeButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-viewer-mode]")];
-  const queryModeButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-query-mode]")];
-  const detectionModeButtons = [
-    ...document.querySelectorAll<HTMLButtonElement>("[data-detection-mode]"),
+  const all = (selector: string): HTMLButtonElement[] => [
+    ...document.querySelectorAll<HTMLButtonElement>(selector),
   ];
-  let queryRunning = false;
-  let cryptoReady = false;
-  let activeMode: ViewerMode = "shielded";
+  return {
+    form: required<HTMLFormElement>("viewer-form"),
+    networkInput: required<HTMLSelectElement>("viewer-network"),
+    keyCapabilityInput: required<HTMLSelectElement>("viewer-key-capability"),
+    capabilityControls: required<HTMLDivElement>("viewer-capability-controls"),
+    historyField: required<HTMLDivElement>("viewer-history-field"),
+    historyLimitInput: required<HTMLInputElement>("viewer-history-limit"),
+    batchControls: required<HTMLDivElement>("viewer-batch-controls"),
+    batchConcurrencyInput: required<HTMLSelectElement>("viewer-batch-concurrency"),
+    boundaryFrame: required<HTMLIFrameElement>("viewer-orchard-boundary"),
+    advancedModes: required<HTMLDivElement>("viewer-advanced-modes"),
+    inputLabel: required<HTMLLabelElement>("viewer-input-label"),
+    inputHelp: required<HTMLParagraphElement>("viewer-input-help"),
+    keyMode: required<HTMLSpanElement>("viewer-key-mode"),
+    privacyChip: required<HTMLElement>("viewer-privacy-chip"),
+    revealButton: required<HTMLButtonElement>("reveal-viewing-key"),
+    revealBatchButton: required<HTMLButtonElement>("reveal-batch-input"),
+    scanButton: required<HTMLButtonElement>("scan-button"),
+    scanButtonLabel: required<HTMLSpanElement>("scan-button-label"),
+    cancelButton: required<HTMLButtonElement>("cancel-button"),
+    clearButton: required<HTMLButtonElement>("clear-viewer"),
+    errorBox: required<HTMLDivElement>("viewer-error"),
+    statusBox: required<HTMLDivElement>("viewer-status"),
+    results: required<HTMLElement>("viewer-results"),
+    resultsHeading: required<HTMLHeadingElement>("viewer-results-heading"),
+    resultsDescription: required<HTMLParagraphElement>("viewer-results-description"),
+    batchResults: required<HTMLDivElement>("viewer-batch-results"),
+    resultHelp: required<HTMLElement>("viewer-result-help"),
+    summary: required<HTMLDivElement>("viewer-summary"),
+    activityList: required<HTMLDivElement>("viewer-activity"),
+    completeness: required<HTMLParagraphElement>("viewer-completeness"),
+    ledgerTitle: required<HTMLElement>("viewer-ledger-title"),
+    ledgerOrder: required<HTMLElement>("viewer-ledger-order"),
+    exportActions: required<HTMLElement>("viewer-export-actions"),
+    exportCsvButton: required<HTMLButtonElement>("viewer-export-csv"),
+    exportXlsxButton: required<HTMLButtonElement>("viewer-export-xlsx"),
+    exportJsonButton: required<HTMLButtonElement>("viewer-export-json"),
+    diagnosticState: required<HTMLElement>("diagnostic-state"),
+    diagnosticMode: required<HTMLElement>("diagnostic-mode"),
+    diagnosticSource: required<HTMLElement>("diagnostic-source"),
+    diagnosticRequests: required<HTMLElement>("diagnostic-requests"),
+    diagnosticProof: required<HTMLElement>("diagnostic-proof"),
+    diagnosticRemoteTime: required<HTMLElement>("diagnostic-remote-time"),
+    diagnosticTiming: required<HTMLElement>("diagnostic-timing"),
+    diagnosticDetail: required<HTMLElement>("diagnostic-detail"),
+    selfTestStatus: required<HTMLElement>("viewer-crypto-self-test-status"),
+    selfTestDetails: required<HTMLElement>("viewer-crypto-self-test-details"),
+    runtimeStatus: required<HTMLElement>("viewer-runtime"),
+    modeButtons: all("[data-viewer-mode]"),
+    queryModeButtons: all("[data-query-mode]"),
+    detectionModeButtons: all("[data-detection-mode]"),
+  };
+}
+
+type ViewerElements = ReturnType<typeof viewerElements>;
+
+/** Shows the build's version, date, edition, profile, fingerprint and checksum file. */
+function showBuildInfo(document: Document, buildInfo: typeof BUILD_INFO): void {
+  const text = (id: string, value: string): void => {
+    requireIdElement<HTMLElement>(document, id, "Activity Viewer template").textContent = value;
+  };
+  text("viewer-build-version", buildInfo.version);
+  text("viewer-build-date", buildInfo.releaseDate);
+  text("viewer-build-edition", buildInfo.edition);
+  text("viewer-build-profile", buildInfo.profile);
+  text("viewer-build-fingerprint", buildInfo.fingerprint);
+  text("viewer-artifact-checksum-file", buildInfo.checksumFile);
+  text(
+    "viewer-build-footer",
+    `Build ${buildInfo.version} · ${buildInfo.releaseDate} · ${buildInfo.fingerprint.slice(0, 16)}…`,
+  );
+}
+
+/**
+ * The diagnostics panel: a query's state, mode, source, requests, proof, remote time and timing.
+ * `methods` are the view's; `reset` shows no query, for the mode `label` names.
+ */
+function createDiagnostics(elements: ViewerElements) {
   let queryStarted = 0;
   let requestCount = 0;
   let remoteDuration = 0;
   let localDuration = 0;
-  let queryMode: ViewerQueryMode = "single";
-  let detectionMode: ViewerDetectionMode = "auto";
-  const renderers = createActivityRenderers(document);
-  const activityResults = createActivityResultsView({
-    document,
-    results,
-    resultsHeading,
-    resultsDescription,
-    resultHelp,
-    summary,
-    activityList,
-    completeness,
-    ledgerTitle,
-    ledgerOrder,
-    renderers,
-  });
-
-  function setDiagnosticState(
-    state: "idle" | "running" | "passed" | "failed",
-    label: string,
-  ): void {
-    diagnosticState.className = `diagnostic-state ${state}`;
-    diagnosticState.textContent = label;
-  }
-
-  function updateTiming(): void {
+  const setState = (state: "idle" | "running" | "passed" | "failed", label: string): void => {
+    elements.diagnosticState.className = `diagnostic-state ${state}`;
+    elements.diagnosticState.textContent = label;
+  };
+  const showRequests = (): void => {
+    elements.diagnosticRequests.textContent = requestCount.toLocaleString();
+  };
+  const updateTiming = (): void => {
     const total = Math.round(performance.now() - queryStarted);
-    diagnosticTiming.textContent = `remote ${Math.round(remoteDuration)} ms · local ${Math.round(localDuration)} ms · total ${total} ms`;
-  }
+    elements.diagnosticTiming.textContent = `remote ${Math.round(remoteDuration)} ms · local ${Math.round(localDuration)} ms · total ${total} ms`;
+  };
+  const end = (state: "passed" | "failed", label: string, detail: string): void => {
+    updateTiming();
+    showRequests();
+    elements.diagnosticDetail.textContent = detail;
+    setState(state, label);
+  };
+  const methods = {
+    setDiagnosticMode(mode: ViewerMode | "auto" | "mixed", network: ViewerNetwork | string): void {
+      elements.diagnosticMode.textContent = `${mode} · ${network}`;
+    },
+    startDiagnostics(
+      mode: ViewerMode | "auto" | "mixed",
+      network: ViewerNetwork,
+      source: string,
+    ): void {
+      queryStarted = performance.now();
+      requestCount = 0;
+      remoteDuration = 0;
+      localDuration = 0;
+      setState("running", "Running");
+      methods.setDiagnosticMode(mode, network);
+      elements.diagnosticSource.textContent = source;
+      elements.diagnosticRequests.textContent = "0";
+      elements.diagnosticProof.textContent = "Pending";
+      elements.diagnosticRemoteTime.textContent = "—";
+      elements.diagnosticTiming.textContent = "Running…";
+      elements.diagnosticDetail.textContent = "Input validation started.";
+    },
+    addRemoteDuration(duration: number): void {
+      remoteDuration += duration;
+    },
+    addLocalDuration(duration: number): void {
+      localDuration += duration;
+    },
+    recordRequest(): void {
+      requestCount += 1;
+      showRequests();
+    },
+    recordRequests(count: number): void {
+      requestCount += count;
+      showRequests();
+    },
+    setRequestCount(count: number): void {
+      requestCount = count;
+      showRequests();
+    },
+    setDiagnosticProof(value: string): void {
+      elements.diagnosticProof.textContent = value;
+    },
+    setDiagnosticRemoteTime(timestampMs: number | bigint | null): void {
+      elements.diagnosticRemoteTime.textContent = formatDate(timestampMs);
+    },
+    setDiagnosticSource(value: string): void {
+      elements.diagnosticSource.textContent = value;
+    },
+    setDiagnosticDetail(value: string): void {
+      elements.diagnosticDetail.textContent = value;
+    },
+    updateTiming,
+    finishDiagnostics(detail: string): void {
+      end("passed", "Complete", detail);
+    },
+    failDiagnostics(detail: string): void {
+      end("failed", "Stopped", detail);
+    },
+  };
+  const reset = (label: ViewerMode | "auto"): void => {
+    setState("idle", "Idle");
+    methods.setDiagnosticMode(label, elements.networkInput.value);
+    elements.diagnosticSource.textContent = "Not connected";
+    elements.diagnosticRequests.textContent = "0";
+    elements.diagnosticProof.textContent = "—";
+    elements.diagnosticRemoteTime.textContent = "—";
+    elements.diagnosticTiming.textContent = "—";
+    elements.diagnosticDetail.textContent =
+      "Enter an input and start a query. Failures are reported at the exact stage that stopped.";
+  };
+  return { methods, reset };
+}
 
-  required<HTMLElement>("viewer-build-version").textContent = buildInfo.version;
-  required<HTMLElement>("viewer-build-date").textContent = buildInfo.releaseDate;
-  required<HTMLElement>("viewer-build-edition").textContent = buildInfo.edition;
-  required<HTMLElement>("viewer-build-profile").textContent = buildInfo.profile;
-  required<HTMLElement>("viewer-build-fingerprint").textContent = buildInfo.fingerprint;
-  required<HTMLElement>("viewer-artifact-checksum-file").textContent = buildInfo.checksumFile;
-  required<HTMLElement>("viewer-build-footer").textContent =
-    `Build ${buildInfo.version} · ${buildInfo.releaseDate} · ${buildInfo.fingerprint.slice(0, 16)}…`;
+type ViewerDiagnostics = ReturnType<typeof createDiagnostics>;
 
+/** The page's error and status messages, its batch result buttons and its export buttons. */
+function createMessagesView(document: Document, elements: ViewerElements) {
+  const { errorBox, statusBox, results, batchResults, exportActions } = elements;
+  const exportButtons = [
+    elements.exportCsvButton,
+    elements.exportXlsxButton,
+    elements.exportJsonButton,
+  ];
   return {
-    document,
-    form,
-    networkInput,
-    keyCapabilityInput,
-    historyLimitInput,
-    viewingKeyInput,
-    batchInput,
-    batchConcurrencyInput,
-    revealButton,
-    revealBatchButton,
-    cancelButton,
-    clearButton,
-    exportCsvButton,
-    exportXlsxButton,
-    exportJsonButton,
-    modeButtons,
-    queryModeButtons,
-    detectionModeButtons,
-    ...activityResults,
     showError(message: string): void {
       errorBox.textContent = message;
       errorBox.hidden = false;
@@ -164,18 +234,8 @@ export function createActivityViewerView(document: Document, buildInfo: typeof B
       results.hidden = true;
       batchResults.hidden = true;
       batchResults.replaceChildren();
-      summary.replaceChildren();
-      activityList.replaceChildren();
-    },
-    clearQueryInput(): void {
-      viewingKeyInput.value = "";
-      batchInput.value = "";
-      viewingKeyInput.type = "text";
-      batchInput.classList.remove("concealed");
-      revealButton.textContent = "Show";
-      revealButton.setAttribute("aria-pressed", "false");
-      revealBatchButton.textContent = "Show";
-      revealBatchButton.setAttribute("aria-pressed", "false");
+      elements.summary.replaceChildren();
+      elements.activityList.replaceChildren();
     },
     renderBatchResults(
       options: readonly ViewerBatchResultOption[],
@@ -204,365 +264,19 @@ export function createActivityViewerView(document: Document, buildInfo: typeof B
     },
     setExportAvailable(available: boolean): void {
       exportActions.hidden = !available;
-      exportCsvButton.disabled = !available;
-      exportXlsxButton.disabled = !available;
-      exportJsonButton.disabled = !available;
+      for (const button of exportButtons) button.disabled = !available;
     },
     setExportBusy(busy: boolean): void {
       exportActions.setAttribute("aria-busy", String(busy));
-      exportCsvButton.disabled = busy;
-      exportXlsxButton.disabled = busy;
-      exportJsonButton.disabled = busy;
+      for (const button of exportButtons) button.disabled = busy;
     },
-    setDetectionMode(mode: ViewerDetectionMode, viewerMode: ViewerMode): void {
-      detectionMode = mode;
-      advancedModes.hidden = mode !== "advanced";
-      for (const button of detectionModeButtons) {
-        const active = button.dataset.detectionMode === mode;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
-      }
-      this.updateInputMode(viewerMode);
-    },
-    setDiagnosticMode(mode: ViewerMode | "auto" | "mixed", network: ViewerNetwork): void {
-      diagnosticMode.textContent = `${mode} · ${network}`;
-    },
-    startDiagnostics(
-      mode: ViewerMode | "auto" | "mixed",
-      network: ViewerNetwork,
-      source: string,
-    ): void {
-      queryStarted = performance.now();
-      requestCount = 0;
-      remoteDuration = 0;
-      localDuration = 0;
-      setDiagnosticState("running", "Running");
-      diagnosticMode.textContent = `${mode} · ${network}`;
-      diagnosticSource.textContent = source;
-      diagnosticRequests.textContent = "0";
-      diagnosticProof.textContent = "Pending";
-      diagnosticRemoteTime.textContent = "—";
-      diagnosticTiming.textContent = "Running…";
-      diagnosticDetail.textContent = "Input validation started.";
-    },
-    addRemoteDuration(duration: number): void {
-      remoteDuration += duration;
-    },
-    addLocalDuration(duration: number): void {
-      localDuration += duration;
-    },
-    recordRequest(): void {
-      requestCount += 1;
-      diagnosticRequests.textContent = requestCount.toLocaleString();
-    },
-    recordRequests(count: number): void {
-      requestCount += count;
-      diagnosticRequests.textContent = requestCount.toLocaleString();
-    },
-    setRequestCount(count: number): void {
-      requestCount = count;
-      diagnosticRequests.textContent = count.toLocaleString();
-    },
-    setDiagnosticProof(value: string): void {
-      diagnosticProof.textContent = value;
-    },
-    setDiagnosticRemoteTime(timestampMs: number | bigint | null): void {
-      diagnosticRemoteTime.textContent = formatDate(timestampMs);
-    },
-    setDiagnosticSource(value: string): void {
-      diagnosticSource.textContent = value;
-    },
-    setDiagnosticDetail(value: string): void {
-      diagnosticDetail.textContent = value;
-    },
-    updateTiming,
-    finishDiagnostics(detail: string): void {
-      updateTiming();
-      diagnosticRequests.textContent = requestCount.toLocaleString();
-      diagnosticDetail.textContent = detail;
-      setDiagnosticState("passed", "Complete");
-    },
-    failDiagnostics(detail: string): void {
-      updateTiming();
-      diagnosticRequests.textContent = requestCount.toLocaleString();
-      diagnosticDetail.textContent = detail;
-      setDiagnosticState("failed", "Stopped");
-    },
-    canStartQuery(): boolean {
-      return cryptoReady && !queryRunning;
-    },
-    isQueryRunning(): boolean {
-      return queryRunning;
-    },
-    setExternalRunning(value: boolean): void {
-      this.setRunning(value, cryptoReady, activeMode);
-    },
-    setRunning(value: boolean, selfTestPassed: boolean, mode: ViewerMode): void {
-      queryRunning = value;
-      cryptoReady = selfTestPassed;
-      activeMode = mode;
-      const coinInput = document.querySelector<HTMLSelectElement>("#viewer-coin");
-      if (coinInput !== null) coinInput.disabled = value;
-      document.body.classList.toggle("viewer-is-scanning", value);
-      scanButton.disabled = value || !selfTestPassed;
-      networkInput.disabled = value;
-      keyCapabilityInput.disabled = value || detectionMode !== "advanced" || mode !== "shielded";
-      historyLimitInput.disabled = value || (detectionMode === "advanced" && mode === "shielded");
-      batchConcurrencyInput.disabled = value || queryMode !== "batch";
-      viewingKeyInput.disabled = value;
-      batchInput.disabled = value;
-      revealButton.disabled = value;
-      revealBatchButton.disabled = value;
-      for (const button of modeButtons) button.disabled = value;
-      for (const button of queryModeButtons) button.disabled = value;
-      for (const button of detectionModeButtons) button.disabled = value;
-      cancelButton.disabled = !value;
-    },
-    showCancellationRequested(mode: ViewerMode): void {
-      cancelButton.disabled = true;
-      statusBox.textContent =
-        mode === "shielded" && detectionMode === "advanced"
-          ? "Cancellation requested; waiting for the current verified DAPI page…"
-          : "Cancellation requested; waiting for the current network operation…";
-      statusBox.hidden = false;
-    },
-    toggleViewingKeyReveal(mode: ViewerMode): void {
-      if (mode !== "shielded" && detectionMode !== "auto") return;
-      if (queryMode === "batch") {
-        const revealing = batchInput.classList.contains("concealed");
-        batchInput.classList.toggle("concealed", !revealing);
-        revealBatchButton.textContent = revealing ? "Hide" : "Show";
-        revealBatchButton.setAttribute("aria-pressed", String(revealing));
-      } else {
-        const revealing = viewingKeyInput.type === "password";
-        viewingKeyInput.type = revealing ? "text" : "password";
-        revealButton.textContent = revealing ? "Hide" : "Show";
-        revealButton.setAttribute("aria-pressed", String(revealing));
-      }
-    },
-    resetViewer(mode: ViewerMode): void {
-      viewingKeyInput.value = "";
-      batchInput.value = "";
-      viewingKeyInput.type =
-        detectionMode === "advanced" && mode === "shielded" ? "password" : "text";
-      batchInput.classList.toggle("concealed", detectionMode === "advanced" && mode === "shielded");
-      revealButton.textContent = "Show";
-      revealButton.setAttribute("aria-pressed", "false");
-      revealBatchButton.textContent = "Show";
-      revealBatchButton.setAttribute("aria-pressed", "false");
-      summary.replaceChildren();
-      activityList.replaceChildren();
-      batchResults.replaceChildren();
-      batchResults.hidden = true;
-      results.hidden = true;
-      errorBox.textContent = "";
-      errorBox.hidden = true;
-      statusBox.textContent = "";
-      statusBox.hidden = true;
-      setDiagnosticState("idle", "Idle");
-      diagnosticMode.textContent = `${detectionMode === "auto" ? "auto" : mode} · ${networkInput.value}`;
-      diagnosticSource.textContent = "Not connected";
-      diagnosticRequests.textContent = "0";
-      diagnosticProof.textContent = "—";
-      diagnosticRemoteTime.textContent = "—";
-      diagnosticTiming.textContent = "—";
-      diagnosticDetail.textContent =
-        "Enter an input and start a query. Failures are reported at the exact stage that stopped.";
-      this.updateInputMode(mode);
-    },
-    setViewerMode(mode: ViewerMode): void {
-      for (const button of modeButtons) {
-        const active = button.dataset.viewerMode === mode;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
-      }
-    },
-    setQueryMode(mode: ViewerQueryMode, viewerMode: ViewerMode): void {
-      queryMode = mode;
-      singleInputPanel.hidden = mode !== "single";
-      batchInputPanel.hidden = mode !== "batch";
-      batchControls.hidden = mode !== "batch";
-      inputLabel.htmlFor = mode === "batch" ? "viewer-batch-input" : "full-viewing-key";
-      for (const button of queryModeButtons) {
-        const active = button.dataset.queryMode === mode;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
-      }
-      this.updateInputMode(viewerMode);
-    },
-    updateInputMode(mode: ViewerMode): void {
-      const activeInput = queryMode === "batch" ? batchInput.value : viewingKeyInput.value;
-      const trimmed = activeInput.trim();
-      const batchCount = queryMode === "batch" ? new Set(nonEmptyLines(batchInput.value)).size : 1;
-      const length = trimmed.replace(/^0x/iu, "").replace(/\s+/gu, "").length;
-      const outgoingMode = keyCapabilityInput.value === "outgoing";
-      if (detectionMode === "auto") {
-        const values = queryMode === "batch" ? nonEmptyLines(batchInput.value) : [trimmed];
-        const containsOrchard = values.some(looksLikeAutoOrchardInput);
-        privacyChip.lastChild!.textContent = containsOrchard
-          ? " Auto detection · viewing keys stay local"
-          : " Automatic local detection";
-        capabilityControls.hidden = true;
-        historyField.hidden = false;
-        revealButton.hidden = queryMode !== "single" || !containsOrchard;
-        revealBatchButton.hidden = queryMode !== "batch" || !containsOrchard;
-        viewingKeyInput.type =
-          containsOrchard && revealButton.getAttribute("aria-pressed") !== "true"
-            ? "password"
-            : "text";
-        batchInput.classList.toggle(
-          "concealed",
-          containsOrchard && revealBatchButton.getAttribute("aria-pressed") !== "true",
-        );
-        viewingKeyInput.placeholder = "Core, Platform, Identity, or Orchard viewing key";
-        batchInput.placeholder = "One Core, Platform, Identity, or Orchard input per line";
-        inputLabel.replaceChildren(document.createTextNode("Any supported Dash lookup "), keyMode);
-        keyMode.textContent =
-          queryMode === "batch"
-            ? `${batchCount.toLocaleString()} input${batchCount === 1 ? "" : "s"} · mixed types allowed`
-            : containsOrchard
-              ? "Orchard viewing key · local scan"
-              : "Auto detect";
-        inputHelp.textContent =
-          queryMode === "batch"
-            ? "Enter one value per line. Core, Platform, Identity, and Orchard inputs may be mixed. Detection happens locally before networking; Orchard pages are fetched once for every detected viewing key."
-            : "The type is detected locally before any request. Use Advanced to force a type, or prefixes such as core:, platform:, identity:, orchard-fvk:, orchard-ivk:, and orchard-ovk: for ambiguous values.";
-        scanButtonLabel.textContent =
-          queryMode === "batch" ? "Detect & load mixed batch" : "Detect type & load activity";
-        diagnosticMode.textContent = `auto · ${networkInput.value}`;
-        return;
-      }
-      if (mode !== "shielded") {
-        batchInput.classList.remove("concealed");
-        revealBatchButton.textContent = "Show";
-        revealBatchButton.setAttribute("aria-pressed", "false");
-      }
-      if (mode === "shielded") {
-        privacyChip.lastChild!.textContent = " Key processed locally";
-        capabilityControls.hidden = false;
-        historyField.hidden = true;
-        revealButton.hidden = queryMode !== "single";
-        revealBatchButton.hidden = queryMode !== "batch";
-        viewingKeyInput.type =
-          revealButton.getAttribute("aria-pressed") === "true" ? "text" : "password";
-        viewingKeyInput.placeholder = outgoingMode
-          ? "Paste OVK explicitly labeled Outgoing Viewing Key (64 hex)"
-          : "Paste viewing bundle, FVK (192), or IVK (128 hex)";
-        batchInput.placeholder = outgoingMode
-          ? "One 64-hex OVK per line"
-          : "One viewing bundle, FVK, or IVK per line";
-        batchInput.classList.toggle(
-          "concealed",
-          revealBatchButton.getAttribute("aria-pressed") !== "true",
-        );
-        inputLabel.replaceChildren(document.createTextNode("Raw Orchard Viewing Key "), keyMode);
-        inputHelp.replaceChildren(
-          Object.assign(document.createElement("strong"), {
-            textContent: "96-byte Full Viewing Key (FVK) is recommended: ",
-          }),
-          document.createTextNode(
-            `it finds received and sent activity, derives note nullifiers, and identifies spent notes. IVK shows received notes only; OVK shows sent outputs only.${queryMode === "batch" ? " Enter one key or one-line viewing bundle per line; each verified pool page is reused across the batch." : ""}`,
-          ),
-        );
-        scanButtonLabel.textContent =
-          queryMode === "batch" ? "Scan batch across shielded pool" : "Scan complete shielded pool";
-        if (queryMode === "batch")
-          keyMode.textContent = `${batchCount.toLocaleString()} viewing key${batchCount === 1 ? "" : "s"}`;
-        else if (!outgoingMode && trimmed.startsWith("{"))
-          keyMode.textContent = "Viewing bundle · FVK";
-        else if (outgoingMode && length === 64) keyMode.textContent = "OVK · outgoing only";
-        else if (outgoingMode) keyMode.textContent = "Explicit OVK mode";
-        else if (length === 192) keyMode.textContent = "FVK · complete view";
-        else if (length === 128) keyMode.textContent = "IVK · incoming only";
-        else if (length === 64) keyMode.textContent = "32-byte input · select OVK mode";
-        else keyMode.textContent = "Auto-detected by length";
-      } else if (mode === "core") {
-        privacyChip.lastChild!.textContent = " Public address lookup";
-        capabilityControls.hidden = true;
-        historyField.hidden = false;
-        revealButton.hidden = true;
-        revealBatchButton.hidden = true;
-        viewingKeyInput.type = "text";
-        viewingKeyInput.placeholder =
-          networkInput.value === "mainnet"
-            ? "Paste X… or 7… Dash Core address"
-            : "Paste y… or 8… testnet address";
-        batchInput.placeholder =
-          networkInput.value === "mainnet"
-            ? "One X… or 7… Dash Core address per line"
-            : "One y… or 8… testnet address per line";
-        inputLabel.replaceChildren(document.createTextNode("Dash Core public address "), keyMode);
-        keyMode.textContent =
-          queryMode === "batch"
-            ? `${batchCount.toLocaleString()} public addresses`
-            : "Public L1 lookup";
-        inputHelp.textContent = `Queries the Dash-specific DashScan index for Mainnet or Testnet. Its synchronization status and latest indexed block are checked first. ${queryMode === "batch" ? "Enter one address per line. " : ""}Public addresses are sent to DashScan; no private or viewing key is used.`;
-        scanButtonLabel.textContent =
-          queryMode === "batch" ? "Load Core address batch" : "Load Core address activity";
-      } else if (mode === "platform") {
-        privacyChip.lastChild!.textContent = " Proof + public history";
-        capabilityControls.hidden = true;
-        historyField.hidden = false;
-        revealButton.hidden = true;
-        revealBatchButton.hidden = true;
-        viewingKeyInput.type = "text";
-        viewingKeyInput.placeholder =
-          networkInput.value === "mainnet"
-            ? "Paste dash1k… Platform address"
-            : "Paste tdash1k… Platform address";
-        batchInput.placeholder =
-          networkInput.value === "mainnet"
-            ? "One dash1k… Platform address per line"
-            : "One tdash1k… Platform address per line";
-        inputLabel.replaceChildren(
-          document.createTextNode("Dash Platform payment address "),
-          keyMode,
-        );
-        keyMode.textContent =
-          queryMode === "batch"
-            ? `${batchCount.toLocaleString()} Platform addresses`
-            : "DIP18 · proof verified";
-        inputHelp.textContent = `Verifies current balance and outgoing nonce with a GroveDB proof, then loads synchronized address totals and transitions from Dash Platform Explorer. ${queryMode === "batch" ? "Enter one address per line. " : ""}Public addresses are sent to both network services.`;
-        scanButtonLabel.textContent =
-          queryMode === "batch"
-            ? "Verify Platform address batch"
-            : "Verify state & load Platform history";
-      } else {
-        privacyChip.lastChild!.textContent = " Public Identity proof + history";
-        capabilityControls.hidden = true;
-        historyField.hidden = false;
-        revealButton.hidden = true;
-        revealBatchButton.hidden = true;
-        viewingKeyInput.type = "text";
-        viewingKeyInput.placeholder =
-          "Identity ID, idhex:<hex>, tx:<registration hash>, key, or name";
-        batchInput.placeholder =
-          "One Identity ID, name, HASH160, public key, or prefixed hash per line";
-        inputLabel.replaceChildren(
-          document.createTextNode("Dash Platform Identity lookup "),
-          keyMode,
-        );
-        if (queryMode === "batch")
-          keyMode.textContent = `${batchCount.toLocaleString()} Identity lookups`;
-        else if (/^idhex:/iu.test(trimmed))
-          keyMode.textContent = "Hex Identity ID · explicit public input";
-        else if (/^(?:tx|transition):/iu.test(trimmed))
-          keyMode.textContent = "Registration transition · local owner verification";
-        else if (HASH160_HEX.test(trimmed))
-          keyMode.textContent = "Registered public-key HASH160 · auto-detected";
-        else if (COMPRESSED_KEY_HEX.test(trimmed))
-          keyMode.textContent = "ECDSA public key · local HASH160";
-        else if (BLS_KEY_HEX.test(trimmed)) keyMode.textContent = "BLS public key · local HASH160";
-        else if (/\.dash$/iu.test(trimmed)) keyMode.textContent = "DPNS name · proof resolved";
-        else keyMode.textContent = "Identity ID / public key";
-        inputHelp.textContent = `Accepts ${queryMode === "batch" ? "one value per line: " : ""}a public Base58 Identity ID, idhex:<64-hex Identity ID>, tx:<64-hex registration transition>, the 40-hex HASH160 fingerprint of a registered public key, a compressed ECDSA/BLS public key, or a DPNS name with or without .dash. Bare 64-hex input remains blocked because it could be a private key.`;
-        scanButtonLabel.textContent =
-          queryMode === "batch"
-            ? "Verify Identity batch & load activity"
-            : "Verify Identity & load activity";
-      }
-      diagnosticMode.textContent = `${mode} · ${networkInput.value}`;
-    },
+  };
+}
+
+/** The startup self-test's result, as the page shows it. */
+function createSelfTestView(elements: ViewerElements) {
+  const { selfTestStatus, selfTestDetails, runtimeStatus } = elements;
+  return {
     showSelfTestPassed(checks: readonly string[], blobWorkerDurationMs: number): void {
       selfTestStatus.classList.remove("checking", "failed");
       selfTestStatus.classList.add("passed");
@@ -578,6 +292,325 @@ export function createActivityViewerView(document: Document, buildInfo: typeof B
       selfTestDetails.textContent = message;
       runtimeStatus.textContent = "Blocked · self-test failure";
     },
+  };
+}
+
+/**
+ * Whether each field shows dots, applied to the boundary's own fields, and the Show/Hide buttons
+ * that reveal them.
+ */
+function createConcealment(elements: ViewerElements, fields: OrchardBoundaryFields) {
+  const { revealButton, revealBatchButton } = elements;
+  const state = { single: false, batch: false };
+  const conceal = (single: boolean, batch: boolean): void => {
+    state.single = single;
+    state.batch = batch;
+    fields.setConcealed(single, batch);
+  };
+  const setButton = (button: HTMLButtonElement, revealed: boolean): void => {
+    button.textContent = revealed ? "Hide" : "Show";
+    button.setAttribute("aria-pressed", String(revealed));
+  };
+  return {
+    state,
+    conceal,
+    /** Whether the person pressed `button` to show what its field holds. */
+    revealed: (button: HTMLButtonElement): boolean =>
+      button.getAttribute("aria-pressed") === "true",
+    /** Puts the batch field's button back to Show. */
+    resetBatchButton: (): void => setButton(revealBatchButton, false),
+    /** Puts both buttons back to Show. */
+    resetButtons(): void {
+      setButton(revealButton, false);
+      setButton(revealBatchButton, false);
+    },
+    /** Shows or hides what the field of `queryMode` holds. */
+    toggle(queryMode: ViewerQueryMode): void {
+      if (queryMode === "batch") {
+        const revealing = state.batch;
+        conceal(state.single, !revealing);
+        setButton(revealBatchButton, revealing);
+      } else {
+        const revealing = state.single;
+        conceal(!revealing, state.batch);
+        setButton(revealButton, revealing);
+      }
+    },
+  };
+}
+
+type Concealment = ReturnType<typeof createConcealment>;
+
+/** Applies `presentation` to the fields, their label, help, Show buttons and scan button. */
+function applyPresentation(
+  document: Document,
+  elements: ViewerElements,
+  fields: OrchardBoundaryFields,
+  concealment: Concealment,
+  presentation: ModePresentation,
+): void {
+  const privacyText = elements.privacyChip.lastChild;
+  if (privacyText === null) throw new Error("The Viewer page lost the privacy chip text.");
+  privacyText.textContent = presentation.privacy;
+  elements.capabilityControls.hidden = !presentation.capability;
+  elements.historyField.hidden = !presentation.history;
+  elements.revealButton.hidden = !presentation.reveal.single;
+  elements.revealBatchButton.hidden = !presentation.reveal.batch;
+  concealment.conceal(presentation.concealed.single, presentation.concealed.batch);
+  fields.setPlaceholders(presentation.placeholders.single, presentation.placeholders.batch);
+  // The label above the fields, and the boundary's fields for assistive technology.
+  elements.inputLabel.replaceChildren(
+    document.createTextNode(`${presentation.label} `),
+    elements.keyMode,
+  );
+  fields.setLabel(presentation.label);
+  elements.keyMode.textContent = presentation.keyMode;
+  const { help } = presentation;
+  if (typeof help === "string") elements.inputHelp.textContent = help;
+  else
+    elements.inputHelp.replaceChildren(
+      Object.assign(document.createElement("strong"), { textContent: help.lead }),
+      document.createTextNode(help.text),
+    );
+  elements.scanButtonLabel.textContent = presentation.scanLabel;
+}
+
+/** Marks the one button of `buttons` that `active` names as pressed. */
+function pressOnly(
+  buttons: readonly HTMLButtonElement[],
+  active: (button: HTMLButtonElement) => boolean,
+): void {
+  for (const button of buttons) {
+    button.classList.toggle("active", active(button));
+    button.setAttribute("aria-pressed", String(active(button)));
+  }
+}
+
+/**
+ * What the page knows of the fields in `queryMode` and of its controls. While a person types, the
+ * page knows the fields' kinds and shapes only, never a value.
+ */
+function inputState(
+  elements: ViewerElements,
+  fields: OrchardBoundaryFields,
+  concealment: Concealment,
+  queryMode: ViewerQueryMode,
+): InputState {
+  const single = fields.singleSummary();
+  const batch = fields.batchSummary();
+  return {
+    queryMode,
+    network: elements.networkInput.value,
+    batchCount: queryMode === "batch" ? batch.lines : 1,
+    orchard: queryMode === "batch" ? batch.orchard : single?.kind === "orchard",
+    lookup: single?.kind === "public" ? single.lookup : null,
+    shape: single?.kind === "orchard" ? single.shape : undefined,
+    outgoing: elements.keyCapabilityInput.value === "outgoing",
+    revealed: {
+      single: concealment.revealed(elements.revealButton),
+      batch: concealment.revealed(elements.revealBatchButton),
+    },
+  };
+}
+
+/** Whether a query runs, and the modes the page's controls follow while none does. */
+interface RunState {
+  readonly running: boolean;
+  readonly selfTestPassed: boolean;
+  readonly mode: ViewerMode;
+  readonly detectionMode: ViewerDetectionMode;
+  readonly queryMode: ViewerQueryMode;
+}
+
+/**
+ * Disables the page's controls and fields while a query runs, and enables those of the modes when
+ * none does; the scan button stays closed until the startup self-test passed.
+ */
+function applyRunning(
+  document: Document,
+  elements: ViewerElements,
+  fields: OrchardBoundaryFields,
+  state: RunState,
+): void {
+  const { running, mode, detectionMode } = state;
+  const coinInput = document.querySelector<HTMLSelectElement>("#viewer-coin");
+  if (coinInput !== null) coinInput.disabled = running;
+  document.body.classList.toggle("viewer-is-scanning", running);
+  elements.scanButton.disabled = running || !state.selfTestPassed;
+  elements.networkInput.disabled = running;
+  elements.keyCapabilityInput.disabled =
+    running || detectionMode !== "advanced" || mode !== "shielded";
+  elements.historyLimitInput.disabled =
+    running || (detectionMode === "advanced" && mode === "shielded");
+  elements.batchConcurrencyInput.disabled = running || state.queryMode !== "batch";
+  fields.setDisabled(running);
+  for (const button of [
+    elements.revealButton,
+    elements.revealBatchButton,
+    ...elements.modeButtons,
+    ...elements.queryModeButtons,
+    ...elements.detectionModeButtons,
+  ])
+    button.disabled = running;
+  elements.cancelButton.disabled = !running;
+}
+
+/** Empties the page's results, batch list and messages. */
+function clearPage(elements: ViewerElements): void {
+  for (const element of [elements.summary, elements.activityList, elements.batchResults])
+    element.replaceChildren();
+  for (const element of [elements.batchResults, elements.results, elements.errorBox])
+    element.hidden = true;
+  elements.errorBox.textContent = "";
+  elements.statusBox.textContent = "";
+  elements.statusBox.hidden = true;
+}
+
+/**
+ * The page's modes and controls: Auto detection or an advanced type, a single lookup or a batch,
+ * whether a query runs, and how the fields are presented in each of them.
+ */
+function createModeView(
+  document: Document,
+  elements: ViewerElements,
+  fields: OrchardBoundaryFields,
+  diagnostics: ViewerDiagnostics,
+) {
+  let queryRunning = false;
+  let cryptoReady = false;
+  let activeMode: ViewerMode = "shielded";
+  let queryMode: ViewerQueryMode = "single";
+  let detectionMode: ViewerDetectionMode = "auto";
+  const concealment = createConcealment(elements, fields);
+  const updateInputMode = (mode: ViewerMode): void => {
+    const auto = detectionMode === "auto";
+    if (!auto && mode !== "shielded") concealment.resetBatchButton();
+    const presentation = auto ? autoPresentation : ADVANCED_PRESENTATIONS[mode];
+    applyPresentation(
+      document,
+      elements,
+      fields,
+      concealment,
+      presentation(inputState(elements, fields, concealment, queryMode)),
+    );
+    diagnostics.methods.setDiagnosticMode(auto ? "auto" : mode, elements.networkInput.value);
+  };
+  const setRunning = (value: boolean, selfTestPassed: boolean, mode: ViewerMode): void => {
+    queryRunning = value;
+    cryptoReady = selfTestPassed;
+    activeMode = mode;
+    applyRunning(document, elements, fields, {
+      running: value,
+      selfTestPassed,
+      mode,
+      detectionMode,
+      queryMode,
+    });
+  };
+  return {
+    setDetectionMode(mode: ViewerDetectionMode, viewerMode: ViewerMode): void {
+      detectionMode = mode;
+      elements.advancedModes.hidden = mode !== "advanced";
+      pressOnly(elements.detectionModeButtons, (button) => button.dataset.detectionMode === mode);
+      updateInputMode(viewerMode);
+    },
+    setQueryMode(mode: ViewerQueryMode, viewerMode: ViewerMode): void {
+      queryMode = mode;
+      fields.setQueryMode(mode);
+      elements.boundaryFrame.classList.toggle("batch", mode === "batch");
+      elements.batchControls.hidden = mode !== "batch";
+      pressOnly(elements.queryModeButtons, (button) => button.dataset.queryMode === mode);
+      updateInputMode(viewerMode);
+    },
+    setViewerMode(mode: ViewerMode): void {
+      pressOnly(elements.modeButtons, (button) => button.dataset.viewerMode === mode);
+    },
+    updateInputMode,
+    canStartQuery: (): boolean => cryptoReady && !queryRunning,
+    isQueryRunning: (): boolean => queryRunning,
+    setExternalRunning: (value: boolean): void => setRunning(value, cryptoReady, activeMode),
+    setRunning,
+    showCancellationRequested(mode: ViewerMode): void {
+      elements.cancelButton.disabled = true;
+      elements.statusBox.textContent =
+        mode === "shielded" && detectionMode === "advanced"
+          ? "Cancellation requested; waiting for the current verified DAPI page…"
+          : "Cancellation requested; waiting for the current network operation…";
+      elements.statusBox.hidden = false;
+    },
+    toggleViewingKeyReveal(mode: ViewerMode): void {
+      if (mode !== "shielded" && detectionMode !== "auto") return;
+      concealment.toggle(queryMode);
+    },
+    resetViewer(mode: ViewerMode): void {
+      fields.clear();
+      const keysOnly = detectionMode === "advanced" && mode === "shielded";
+      concealment.conceal(keysOnly, keysOnly);
+      concealment.resetButtons();
+      clearPage(elements);
+      diagnostics.reset(detectionMode === "auto" ? "auto" : mode);
+      updateInputMode(mode);
+    },
+    clearQueryInput(): void {
+      fields.clear();
+      concealment.conceal(false, false);
+      concealment.resetButtons();
+    },
+  };
+}
+
+/**
+ * The Viewer's page view. `fields` are the lookup fields, kept in the Orchard boundary: the view
+ * presents them and reads only their public values and the shapes of kept ones.
+ */
+export function createActivityViewerView(
+  document: Document,
+  buildInfo: typeof BUILD_INFO,
+  fields: OrchardBoundaryFields,
+) {
+  const elements = viewerElements(document);
+  const { historyLimitInput } = elements;
+  historyLimitInput.min = String(DashHistoryBudget.minimum);
+  historyLimitInput.max = String(DashHistoryBudget.maximum);
+  historyLimitInput.value = String(DashHistoryBudget.defaultLimit);
+  const activityResults = createActivityResultsView({
+    document,
+    results: elements.results,
+    resultsHeading: elements.resultsHeading,
+    resultsDescription: elements.resultsDescription,
+    resultHelp: elements.resultHelp,
+    summary: elements.summary,
+    activityList: elements.activityList,
+    completeness: elements.completeness,
+    ledgerTitle: elements.ledgerTitle,
+    ledgerOrder: elements.ledgerOrder,
+    renderers: createActivityRenderers(document),
+  });
+  showBuildInfo(document, buildInfo);
+  const diagnostics = createDiagnostics(elements);
+  return {
+    document,
+    form: elements.form,
+    networkInput: elements.networkInput,
+    keyCapabilityInput: elements.keyCapabilityInput,
+    historyLimitInput,
+    fields,
+    batchConcurrencyInput: elements.batchConcurrencyInput,
+    revealButton: elements.revealButton,
+    revealBatchButton: elements.revealBatchButton,
+    cancelButton: elements.cancelButton,
+    clearButton: elements.clearButton,
+    exportCsvButton: elements.exportCsvButton,
+    exportXlsxButton: elements.exportXlsxButton,
+    exportJsonButton: elements.exportJsonButton,
+    modeButtons: elements.modeButtons,
+    queryModeButtons: elements.queryModeButtons,
+    detectionModeButtons: elements.detectionModeButtons,
+    ...activityResults,
+    ...createMessagesView(document, elements),
+    ...diagnostics.methods,
+    ...createModeView(document, elements, fields, diagnostics),
+    ...createSelfTestView(elements),
   };
 }
 

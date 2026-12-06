@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
+import { detectViewerInput } from "../src/detection.js";
 import {
   assertAutoViewerBatchInput,
-  detectViewerInput,
   looksLikeAutoOrchardInput,
-} from "../src/detection.js";
+  openOrchardInput,
+  orchardInputShape,
+} from "../src/orchard-input.js";
 
 describe("Activity Viewer input detection", () => {
   // Addresses of the public test phrase "abandon … about" (m/44'/5'/0'/0/0, m/44'/1'/0'/0/0,
@@ -15,19 +18,11 @@ describe("Activity Viewer input detection", () => {
     ["tdash1kzfj6fvrpza60u6m9u2nhzkthey68v7cqg2u9ymk", "testnet", "platform"],
     ["example.dash", "mainnet", "identity"],
     ["29d2S7vB453rNYFdR5Ycwt7y9haRT5fwVwL9zTmBhfV2", "mainnet", "identity"],
-    ["ab".repeat(64), "mainnet", "shielded"],
-    ["cd".repeat(96), "testnet", "shielded"],
   ] as const)("detects %s as %s input", (value, network, mode) => {
     expect(detectViewerInput(value, network)).toMatchObject({ mode, value });
   });
 
   it("supports explicit type prefixes for otherwise ambiguous input", () => {
-    expect(detectViewerInput(`orchard-ovk:${"ab".repeat(32)}`, "mainnet")).toMatchObject({
-      mode: "shielded",
-      value: "ab".repeat(32),
-      viewingKeyMode: "outgoing",
-      explicit: true,
-    });
     expect(detectViewerInput(`identity:idhex:${"ab".repeat(32)}`, "mainnet")).toMatchObject({
       mode: "identity",
       value: `idhex:${"ab".repeat(32)}`,
@@ -47,10 +42,37 @@ describe("Activity Viewer input detection", () => {
     ).toThrow("testnet");
   });
 
-  it("recognizes inputs that should be concealed in Auto mode", () => {
+  it("keeps Auto mode's Orchard input in the boundary, and names only its shape", () => {
     expect(looksLikeAutoOrchardInput("ab".repeat(64))).toBe(true);
+    expect(looksLikeAutoOrchardInput("cd".repeat(96))).toBe(true);
     expect(looksLikeAutoOrchardInput(`orchard-ovk:${"ab".repeat(32)}`)).toBe(true);
+    expect(looksLikeAutoOrchardInput('{"format":"dash-shielded-viewing-bundle"}')).toBe(true);
     expect(looksLikeAutoOrchardInput("example.dash")).toBe(false);
+    expect(looksLikeAutoOrchardInput("ab".repeat(32))).toBe(false);
+    expect(orchardInputShape("cd".repeat(96))).toBe("full");
+    expect(orchardInputShape(`0x${"ab".repeat(64)}`)).toBe("incoming");
+    expect(orchardInputShape("ab".repeat(32))).toBe("32-byte");
+    expect(orchardInputShape("{}")).toBe("bundle");
+    expect(orchardInputShape("abc")).toBe("other");
+  });
+
+  it("opens an explicitly prefixed key in its mode and refuses the wrong kind", () => {
+    const validation = { normalize: normalizeViewingKey, canonical: () => {} };
+    const outgoing = openOrchardInput(
+      `orchard-ovk:${"ab".repeat(32)}`,
+      "detected",
+      "mainnet",
+      validation,
+    );
+    expect(outgoing.kind).toBe("outgoing");
+    outgoing.dispose();
+    expect(outgoing.normalized.hex).toBe("");
+    expect(() =>
+      openOrchardInput(`orchard-fvk:${"ab".repeat(64)}`, "detected", "mainnet", validation),
+    ).toThrow("orchard-fvk: requires a 96-byte Full Viewing Key.");
+    expect(() => openOrchardInput("orchard-ivk:", "detected", "mainnet", validation)).toThrow(
+      "orchard-ivk: requires a value.",
+    );
   });
 
   it.each([

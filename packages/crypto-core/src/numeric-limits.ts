@@ -20,3 +20,20 @@ export function isUint256Decimal(value: unknown): value is string {
     BigInt(value) <= MAX_UINT256
   );
 }
+
+/** A provider's non-negative integer as a bigint: a bigint, a safe integer or a bounded decimal. */
+export function exactUnsigned(value: unknown, context: string): bigint {
+  if (typeof value === "bigint" && value >= 0n && value <= MAX_PROVIDER_INTEGER) return value;
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
+  if (typeof value === "string" && PROVIDER_UNSIGNED_DECIMAL.test(value)) return BigInt(value);
+  throw new Error(`${context} is not an exact non-negative integer.`);
+}
+
+/** A provider's non-negative safe integer, given as a number or as decimal digits. */
+export function exactSafeInteger(value: unknown, context: string): number {
+  const number = typeof value === "string" && /^\d+$/u.test(value) ? Number(value) : value;
+  if (typeof number !== "number" || !Number.isSafeInteger(number) || number < 0) {
+    throw new Error(`${context} is not a safe non-negative integer.`);
+  }
+  return number;
+}

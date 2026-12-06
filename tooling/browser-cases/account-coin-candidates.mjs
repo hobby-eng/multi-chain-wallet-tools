@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { viewerField } from "./viewer-fields.mjs";
 
 // BIP39's published zero-entropy phrase and each account coin's first address of it (the Deriver's
 // startup vectors); this exercises the account coins' scans and boundaries, not a derivation oracle.
@@ -333,7 +334,7 @@ export class AccountCoinCandidatesCase {
         () => document.querySelector('#viewer-network option[value="testnet"]').disabled,
       );
       assert.equal(await page.locator("#viewer-network").inputValue(), "mainnet");
-      await page.locator("#full-viewing-key").fill(FIRST.tron);
+      await (await viewerField(page)).fill(FIRST.tron);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results").waitFor({ state: "visible" });
       assert.match(await page.locator("#viewer-summary").textContent(), /5 TRX/u);
@@ -344,7 +345,7 @@ export class AccountCoinCandidatesCase {
       );
       await page.locator("#clear-viewer").click();
       await page.locator("#viewer-coin").selectOption("near");
-      await page.locator("#full-viewing-key").fill(NEAR_PUBLIC_KEY);
+      await (await viewerField(page)).fill(NEAR_PUBLIC_KEY);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results-description").filter({ hasText: FIRST.near }).waitFor();
       assert.match(await page.locator("#viewer-summary").textContent(), /3 NEAR/u);
@@ -354,20 +355,20 @@ export class AccountCoinCandidatesCase {
         [FIRST.near],
       );
       await page.locator("#clear-viewer").click();
-      await page.locator("#full-viewing-key").fill(NEAR_SECRET_KEY);
+      await (await viewerField(page)).fill(NEAR_SECRET_KEY);
       await page.locator("#scan-button").click();
       await page
         .locator("#viewer-error")
         .filter({ hasText: "Private key-like material" })
         .waitFor();
       assert.match(await page.locator("#viewer-error").textContent(), /public key \(ed25519:…\)/u);
-      assert.equal(await page.locator("#full-viewing-key").inputValue(), "");
+      assert.equal(await (await viewerField(page)).inputValue(), "");
       assert.equal(requests.filter(({ url }) => new URL(url).hostname === hosts[1]).length, 1);
       // Hedera: a DER private key refused before any request, then an account ID with its
       // mainnet checksum read as its number, its account named on the card.
       await page.locator("#clear-viewer").click();
       await page.locator("#viewer-coin").selectOption("hedera");
-      await page.locator("#full-viewing-key").fill(HEDERA_PRIVATE_DER);
+      await (await viewerField(page)).fill(HEDERA_PRIVATE_DER);
       await page.locator("#scan-button").click();
       await page
         .locator("#viewer-error")
@@ -377,9 +378,9 @@ export class AccountCoinCandidatesCase {
         await page.locator("#viewer-error").textContent(),
         /DER form \(302a… or 302d…\)/u,
       );
-      assert.equal(await page.locator("#full-viewing-key").inputValue(), "");
+      assert.equal(await (await viewerField(page)).inputValue(), "");
       assert.equal(requests.filter(({ url }) => new URL(url).hostname === hosts[2]).length, 0);
-      await page.locator("#full-viewing-key").fill("0.0.163372-giukq");
+      await (await viewerField(page)).fill("0.0.163372-giukq");
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results-description").filter({ hasText: "0.0.163372" }).waitFor();
       assert.match(await page.locator("#viewer-summary").textContent(), /3 HBAR/u);
@@ -396,7 +397,7 @@ export class AccountCoinCandidatesCase {
       // TON: the raw form read as the canonical non-bounceable address, its seqno shown.
       await page.locator("#clear-viewer").click();
       await page.locator("#viewer-coin").selectOption("ton");
-      await page.locator("#full-viewing-key").fill(TON_RAW);
+      await (await viewerField(page)).fill(TON_RAW);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results-description").filter({ hasText: FIRST.ton }).waitFor();
       assert.match(await page.locator("#viewer-summary").textContent(), /2 TON/u);

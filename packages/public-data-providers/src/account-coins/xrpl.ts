@@ -1,7 +1,6 @@
 // The XRP Ledger's account states from a rippled JSON-RPC server: account_info of each address in
 // the latest validated ledger, one request at a time (rippled has no batch). An account exists once
 // it received the reserve; actNotFound in a validated ledger is an account that does not exist.
-import { xrpAccountIdOf } from "@ckd/coins/xrp/address.js";
 import {
   NO_ACCOUNT,
   readOneByOne,
@@ -9,6 +8,7 @@ import {
   type AddressRead,
   type ProviderRead,
 } from "../account-states-service.js";
+import { XRPL_FORM } from "../account-forms/xrpl.js";
 import { fetchJson } from "../http.js";
 
 /** rippled's error code of an account that the validated ledger does not hold. */
@@ -51,16 +51,7 @@ async function readAccount(
 
 /** XRP's provider (api "xrpl"). */
 export const XRPL_PROVIDER: AccountProvider = {
-  addressForm: "r…",
+  ...XRPL_FORM,
   sequence: true,
-  // XRP's first address of the public phrase (m/44'/144'/0'/0/0), and its last character changed.
-  addressVectors: {
-    name: "XRP classic address checksum",
-    typed: "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3",
-    canonical: "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3",
-    refused: "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v4",
-  },
-  // A classic address (r…) with a valid checksum is canonical as written.
-  canonical: (value) => (xrpAccountIdOf(value) === null ? null : value),
   read: (addresses, read) => readOneByOne(addresses, read, readAccount),
 };

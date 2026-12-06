@@ -1,18 +1,33 @@
-import { OrchardViewingCapability } from "@ckd/dash-network/viewing-capability.js";
+import type { OrchardViewingCapability } from "@ckd/dash-network/viewing-capability.js";
 import type { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
-import type { ViewerNetwork } from "@ckd/dash-network/types.js";
-import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
-import type { ViewerSingleExportState } from "./export.js";
-import type { ActivityViewerView } from "./view.js";
+import type {
+  ActivitySnapshot,
+  ShieldedPageSource,
+  ViewerNetwork,
+} from "@ckd/dash-network/types.js";
 
 const PAINT_INTERVAL_MS = 500;
 
-interface DashOrchardActivityOptions {
-  view: ActivityViewerView;
+/** The progress a scan shows: the page's view, reached from the Orchard boundary by messages. */
+export interface OrchardScanView {
+  setStatus(text: string): void;
+  setDiagnosticDetail(text: string): void;
+  setDiagnosticProof(text: string): void;
+  setDiagnosticRemoteTime(value: bigint): void;
+  addRemoteDuration(ms: number): void;
+  addLocalDuration(ms: number): void;
+  recordRequest(): void;
+  updateTiming(): void;
+  renderShielded(snapshot: ActivitySnapshot): void;
+  finishDiagnostics(text: string): void;
+  failDiagnostics(text: string): void;
+}
+
+export interface DashOrchardActivityOptions {
+  view: OrchardScanView;
   ShieldedActivityLedger: typeof import("@ckd/dash-network/activity.js").ShieldedActivityLedger;
-  Source: typeof import("@ckd/dash-network/dash-source.js").DashEvoShieldedSource;
-  assertCanonicalViewingKey: typeof import("@ckd/dash-network/orchard-scanner.js").assertCanonicalViewingKey;
-  normalizeViewingKey: typeof import("@ckd/dash-network/viewing-key.js").normalizeViewingKey;
+  /** The pool pages, which the page fetches for the boundary; it connects on the first one. */
+  source: Pick<ShieldedPageSource, "fetchPage">;
   streamPages: typeof import("@ckd/dash-network/shielded-stream-policy.js").streamShieldedPages;
   scanEncryptedPage: typeof import("@ckd/dash-network/orchard-scanner.js").scanEncryptedPage;
   emptyConfirmations: number;
@@ -20,21 +35,15 @@ interface DashOrchardActivityOptions {
   pageSize: number;
   cancelled(): boolean;
   checkCancellation(): void;
-  setExportState(state: Extract<ViewerSingleExportState, { mode: "shielded" }>): void;
   yieldTurn(): Promise<void>;
 }
 
-/** Keeps viewing-key material and Orchard page disposal inside the Orchard module. */
+/** Scans the pool with one opened viewing capability inside the boundary, and disposes it. */
 export async function runDashOrchardActivity(
   options: DashOrchardActivityOptions,
   network: ViewerNetwork,
-  value: string,
-  inputMode: ViewingKeyInputMode,
+  capability: OrchardViewingCapability,
 ): Promise<void> {
-  const capability = OrchardViewingCapability.open(value, inputMode, network, {
-    normalize: options.normalizeViewingKey,
-    canonical: options.assertCanonicalViewingKey,
-  });
   const viewingKey = capability.normalized;
   let lastPaintAt = 0;
   const renderProgress = (
@@ -45,26 +54,19 @@ export async function runDashOrchardActivity(
     const now = performance.now();
     if (!force && now - lastPaintAt < PAINT_INTERVAL_MS) return;
     lastPaintAt = now;
-    const snapshot = ledger.snapshot(complete);
-    options.setExportState({ mode: "shielded", network, snapshot });
-    options.view.renderShielded(snapshot);
+    options.view.renderShielded(ledger.snapshot(complete));
   };
   try {
     options.view.setDiagnosticDetail(
       `Validated canonical ${viewingKey.kind} viewing capability locally.`,
     );
     const ledger = new options.ShieldedActivityLedger(viewingKey.kind);
-    const source = new options.Source(network);
+    const source = options.source;
     options.view.setStatus(
       `Connecting to Dash Platform ${network} with trusted proof verification…`,
     );
-    const connectStarted = performance.now();
-    await source.connect();
-    options.checkCancellation();
-    options.view.addRemoteDuration(performance.now() - connectStarted);
-    options.view.setDiagnosticDetail(
-      "Connected through trusted quorum discovery. Fetching proof-verified encrypted notes.",
-    );
+    // The page connects when it fetches the first pool page: only then is the scan connected.
+    let connected = false;
     const outcome = await options.streamPages({
       fetchPage: async (position) => {
         options.view.setStatus(
@@ -80,6 +82,12 @@ export async function runDashOrchardActivity(
       },
       onPage: (page, visit) => {
         options.checkCancellation();
+        if (!connected) {
+          connected = true;
+          options.view.setDiagnosticDetail(
+            "Connected through trusted quorum discovery. Fetching proof-verified encrypted notes.",
+          );
+        }
         options.view.setDiagnosticProof(`${page.proofHeight} · protocol ${page.protocolVersion}`);
         options.view.setDiagnosticRemoteTime(page.timeMs);
         if (page.notes.length > 0) {

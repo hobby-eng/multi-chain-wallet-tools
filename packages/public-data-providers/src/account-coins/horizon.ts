@@ -3,7 +3,6 @@
 // not_found problem for an account the ledger does not hold. Its native balance is written in XLM
 // with seven decimals, read here exactly into stroops.
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
-import { isStellarAccountId } from "@ckd/coins/stellar/strkey.js";
 import type { AccountAnswerChecks } from "../account-coin-facts.js";
 import {
   NO_ACCOUNT,
@@ -12,6 +11,7 @@ import {
   type AddressRead,
   type ProviderRead,
 } from "../account-states-service.js";
+import { HORIZON_FORM } from "../account-forms/horizon.js";
 import { fetchJsonAnswer } from "../http.js";
 
 /** Horizon's HTTP status and problem type of an account the ledger does not hold. */
@@ -68,16 +68,7 @@ async function readAccount(
 
 /** Stellar's provider (api "horizon"). */
 export const HORIZON_PROVIDER: AccountProvider = {
-  addressForm: "G…",
+  ...HORIZON_FORM,
   sequence: true,
-  // SEP-0005's first account ID of the public phrase (m/44'/148'/0'), its last character changed.
-  addressVectors: {
-    name: "Stellar StrKey account ID checksum",
-    typed: "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX",
-    canonical: "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX",
-    refused: "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYY",
-  },
-  // An account ID (G…) with a valid checksum is canonical as written.
-  canonical: (value) => (isStellarAccountId(value) ? value : null),
   read: (addresses, read) => readOneByOne(addresses, read, readAccount),
 };

@@ -3,12 +3,15 @@ import { createActivityViewerController } from "../src/controller.js";
 import { ActivityStateSelfTest } from "../src/activity-state-self-test.js";
 import type { ActivityViewerView } from "../src/view.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
-import {
-  assertPublicBatchLookupInput,
-  PrivateMaterialError,
-} from "@ckd/secret-boundary/public-input-guard.js";
-import { assertAutoViewerBatchInput, detectViewerInput } from "../src/detection.js";
+import type { ShieldedPageSource, ViewerNetwork } from "@ckd/dash-network/types.js";
+import { PrivateMaterialError } from "@ckd/secret-boundary/public-input-guard.js";
+import { detectViewerInput } from "../src/detection.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
+import {
+  orchardLoopback,
+  type LoopbackFieldText,
+  type OrchardLoopback,
+} from "./orchard-boundary-loopback.js";
 
 class TestControl extends EventTarget {
   disabled = false;
@@ -31,11 +34,45 @@ async function settle(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
+/** Resolves once the startup checks, the boundary's self-test message among them, have ended. */
+async function started(view: ActivityViewerView): Promise<void> {
+  await vi.waitFor(() => {
+    const ended =
+      vi.mocked(view.showSelfTestPassed).mock.calls.length +
+      vi.mocked(view.showSelfTestFailed).mock.calls.length;
+    if (ended === 0) throw new Error("The startup checks are still running.");
+  });
+}
+
 function testWindow() {
   return {
     addEventListener: vi.fn(),
     setTimeout(callback: () => void): number {
       return globalThis.setTimeout(callback, 0) as unknown as number;
+    },
+  };
+}
+
+/** The boundary's field text of each test view, and its loopback once the controller starts. */
+const boundaryFields = new WeakMap<
+  object,
+  { text: LoopbackFieldText; loopback?: OrchardLoopback }
+>();
+const loopbacks: OrchardLoopback[] = [];
+
+/**
+ * A control whose value a test types into the boundary's field `field`. A test awaits the fields'
+ * settle first, as a person types only once a mode change has reached the boundary.
+ */
+function boundaryField(view: object, field: keyof LoopbackFieldText) {
+  return {
+    get value(): string {
+      return boundaryFields.get(view)!.text[field];
+    },
+    set value(text: string) {
+      const state = boundaryFields.get(view)!;
+      if (state.loopback === undefined) state.text[field] = text;
+      else state.loopback.type(field, text);
     },
   };
 }
@@ -63,13 +100,10 @@ function testView() {
   autoDetectionMode.dataset.detectionMode = "auto";
   const advancedDetectionMode = new TestControl();
   advancedDetectionMode.dataset.detectionMode = "advanced";
-  const viewingKeyInput = new TestControl();
-  viewingKeyInput.value = "viewing-key";
-  const batchInput = new TestControl();
   const batchConcurrencyInput = new TestControl();
   batchConcurrencyInput.value = "2";
   const keyCapabilityInput = new TestControl();
-  keyCapabilityInput.value = "full";
+  keyCapabilityInput.value = "automatic";
   const networkInput = new TestControl();
   networkInput.value = "mainnet";
   const historyLimitInput = new TestControl();
@@ -86,8 +120,6 @@ function testView() {
     modeButtons: [coreMode, identityMode, shieldedMode],
     queryModeButtons: [singleQueryMode, batchQueryMode],
     detectionModeButtons: [autoDetectionMode, advancedDetectionMode],
-    viewingKeyInput,
-    batchInput,
     batchConcurrencyInput,
     keyCapabilityInput,
     networkInput,
@@ -119,7 +151,7 @@ function testView() {
     setDiagnosticSource: vi.fn(),
     startDiagnostics: vi.fn(),
     showCancellationRequested: vi.fn(),
-    resetViewer: vi.fn(),
+    resetViewer: vi.fn(() => view.fields.clear()),
     setViewerMode: vi.fn(),
     setDetectionMode: vi.fn(),
     setDiagnosticMode: vi.fn(),
@@ -128,10 +160,9 @@ function testView() {
     showSelfTestFailed: vi.fn(),
     toggleViewingKeyReveal: vi.fn(),
     updateInputMode: vi.fn(),
-    clearQueryInput: vi.fn(() => {
-      viewingKeyInput.value = "";
-    }),
+    clearQueryInput: vi.fn(() => view.fields.clear()),
   } as unknown as ActivityViewerView;
+  boundaryFields.set(view, { text: { single: "viewing-key", batch: "" } });
   return {
     view,
     controls: {
@@ -143,8 +174,8 @@ function testView() {
       batchQueryMode,
       autoDetectionMode,
       advancedDetectionMode,
-      viewingKeyInput,
-      batchInput,
+      viewingKeyInput: boundaryField(view, "single"),
+      batchInput: boundaryField(view, "batch"),
       exportXlsxButton,
       exportJsonButton,
     },
@@ -197,18 +228,10 @@ function testDependencies(
     DashPlatformAddressSource: class {},
     DashPlatformIdentitySource: class {},
     assertCanonicalViewingKey: vi.fn(),
-    assertAutoViewerBatchInput: vi.fn(),
-    assertPublicBatchLookupInput: vi.fn(),
     assertPublicLookupInput: vi.fn(),
     createViewerExport: vi.fn(),
     createViewerWorkbookExport: vi.fn(),
-    detectViewerInput: vi.fn((value) => ({
-      mode: "core",
-      value,
-      viewingKeyMode: "automatic",
-      explicit: false,
-    })),
-    looksLikeAutoOrchardInput: vi.fn(() => false),
+    detectViewerInput: vi.fn((value) => ({ mode: "core", value, explicit: false })),
     downloadBlob: vi.fn(),
     downloadText: vi.fn(),
     normalizeViewingKey: vi.fn(() => viewingKey),
@@ -217,21 +240,54 @@ function testDependencies(
     queryPlatformAddressHistory: vi.fn(),
     queryPlatformIdentityHistory: vi.fn(),
     runBlobWorkerSelfTest: vi.fn(async () => 1),
-    runOrchardRuntimeSelfTest: vi.fn(() => ({ passed: true, checks: ["fixture"], durationMs: 1 })),
     runPublicInputGuardSelfTest: vi.fn(() => ["guard fixture"]),
     streamShieldedPages: vi.fn(stream),
     scanEncryptedPage: vi.fn(),
-    shieldedEmptyConfirmations: 2,
-    shieldedMaxPagesPerScan: 4096,
-    shieldedPageSize: 2048,
     ...overrides,
-  } as unknown as Parameters<typeof createActivityViewerController>[1];
+  } as unknown as TestDependencies;
+}
+
+/** The page's dependencies and, for the boundary in the loopback, its Orchard library code. */
+type TestDependencies = Parameters<typeof createActivityViewerController>[1] &
+  Omit<
+    Parameters<typeof orchardLoopback>[1],
+    "pageSize" | "emptyConfirmations" | "maxPagesPerScan" | "yieldTurn"
+  > & {
+    DashEvoShieldedSource: new (network: ViewerNetwork) => ShieldedPageSource;
+  };
+
+/** The controller over the view, with the view's boundary in a loopback of the test's code. */
+function createController(
+  view: ActivityViewerView,
+  dependencies: TestDependencies,
+): ReturnType<typeof createActivityViewerController> {
+  const state = boundaryFields.get(view)!;
+  const loopback = orchardLoopback(
+    state.text,
+    {
+      ShieldedActivityLedger: dependencies.ShieldedActivityLedger,
+      normalizeViewingKey: dependencies.normalizeViewingKey,
+      assertCanonicalViewingKey: dependencies.assertCanonicalViewingKey,
+      scanEncryptedPage: dependencies.scanEncryptedPage,
+      streamShieldedPages: dependencies.streamShieldedPages,
+      pageSize: 2048,
+      emptyConfirmations: 2,
+      maxPagesPerScan: 4096,
+      yieldTurn: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    },
+    (network) => new dependencies.DashEvoShieldedSource(network),
+  );
+  state.loopback = loopback;
+  loopbacks.push(loopback);
+  (view as { fields: unknown }).fields = loopback.client;
+  return createActivityViewerController(view, dependencies);
 }
 
 describe("Activity Viewer controller", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
   });
 
   it("keeps queries closed when activity state startup checks fail", async () => {
@@ -244,9 +300,9 @@ describe("Activity Viewer controller", () => {
     vi.spyOn(ActivityStateSelfTest, "run").mockImplementation(() => {
       throw new Error("Synthetic activity state failure.");
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     expect(view.showSelfTestFailed).toHaveBeenCalledWith("Synthetic activity state failure.");
     controls.form.submit();
     await settle();
@@ -259,7 +315,13 @@ describe("Activity Viewer controller", () => {
       vi.stubGlobal("window", testWindow());
       const { view, controls } = testView();
       const key: NormalizedViewingKey = { kind: "full", hex: "ab".repeat(96) };
-      const page = () => ({ notes: [], proofHeight: 100n, protocolVersion: 1, timeMs: 0n });
+      const page = () => ({
+        notes: [],
+        proofHeight: 100n,
+        coreChainLockedHeight: 0,
+        protocolVersion: 1,
+        timeMs: 0n,
+      });
       let release!: (value: ReturnType<typeof page>) => void;
       const terminal = new Promise<ReturnType<typeof page>>((resolve) => {
         release = resolve;
@@ -280,8 +342,8 @@ describe("Activity Viewer controller", () => {
           },
         },
       );
-      createActivityViewerController(view, dependencies).start();
-      await settle();
+      createController(view, dependencies).start();
+      await started(view);
       controls.shieldedMode.click();
       controls.form.submit();
       await vi.waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
@@ -308,8 +370,8 @@ describe("Activity Viewer controller", () => {
       controls.clearButton.click();
       return { complete: true, terminalPosition: 0n };
     });
-    createActivityViewerController(view, dependencies).start();
-    await settle();
+    createController(view, dependencies).start();
+    await started(view);
     controls.shieldedMode.click();
     controls.form.submit();
     await vi.waitFor(() => expect(key.hex).toBe(""));
@@ -333,7 +395,7 @@ describe("Activity Viewer controller", () => {
       await selfTest;
       return 1;
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
 
     controller.start();
     controller.start();
@@ -345,7 +407,7 @@ describe("Activity Viewer controller", () => {
     expect(dependencies.runBlobWorkerSelfTest).toHaveBeenCalledOnce();
 
     releaseSelfTest();
-    await settle();
+    await started(view);
     controls.shieldedMode.click();
     controls.form.submit();
     await vi.waitFor(() => expect(dependencies.streamShieldedPages).toHaveBeenCalledOnce());
@@ -360,15 +422,16 @@ describe("Activity Viewer controller", () => {
       const dependencies = testDependencies(key, async ({ isCancelled }) => {
         if (outcome === "cancel") {
           controls.cancelButton.click();
-          expect(isCancelled()).toBe(true);
+          // The boundary sees Cancel when its message arrives.
+          await vi.waitFor(() => expect(isCancelled()).toBe(true));
           throw new DOMException("cancelled", "AbortError");
         }
         if (outcome === "failure") throw new Error("fixture scan failure");
         return { complete: true, terminalPosition: 0n };
       });
-      const controller = createActivityViewerController(view, dependencies);
+      const controller = createController(view, dependencies);
       controller.start();
-      await settle();
+      await started(view);
       controls.shieldedMode.click();
       controls.form.submit();
 
@@ -393,10 +456,11 @@ describe("Activity Viewer controller", () => {
     vi.mocked(dependencies.normalizeIdentityLookupInput).mockImplementation(() => {
       throw new PrivateMaterialError();
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.identityMode.click();
+    await view.fields.settle();
     controls.viewingKeyInput.value = "11".repeat(32);
     controls.form.submit();
 
@@ -417,7 +481,7 @@ describe("Activity Viewer controller", () => {
     }));
     view.networkInput.value = "testnet";
     vi.mocked(dependencies.queryCoreAddress).mockImplementation(async (address) => {
-      if (address === "Xbad") throw new Error("Invalid fixture address.");
+      if (address === "xbad.dash") throw new Error("Invalid fixture address.");
       return {
         kind: "core",
         provider: "DashScan",
@@ -437,17 +501,19 @@ describe("Activity Viewer controller", () => {
         requests: 2,
       };
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.batchQueryMode.click();
-    controls.batchInput.value = "Xgood\nXbad";
+    await view.fields.settle();
+    // Placeholders that cross the boundary as DPNS names; the page's fake reads them as Core.
+    controls.batchInput.value = "xgood.dash\nxbad.dash";
     controls.form.submit();
 
     await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
     expect(dependencies.queryCoreAddress).toHaveBeenCalledTimes(2);
     expect(dependencies.queryCoreAddress).toHaveBeenCalledWith(
-      "Xgood",
+      "xgood.dash",
       "testnet",
       10,
       expect.any(AbortSignal),
@@ -476,15 +542,16 @@ describe("Activity Viewer controller", () => {
       terminalPosition: 0n,
     }));
     vi.mocked(dependencies.normalizeIdentityLookupInput).mockImplementation((value) => {
-      if (value === "secret") throw new PrivateMaterialError();
+      if (value === "secret.dash") throw new PrivateMaterialError();
       return { kind: "dpns-name", label: "DPNS name", dpnsName: value };
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.identityMode.click();
     controls.batchQueryMode.click();
-    controls.batchInput.value = "alice.dash\nsecret";
+    await view.fields.settle();
+    controls.batchInput.value = "alice.dash\nsecret.dash";
     controls.form.submit();
 
     await vi.waitFor(() => expect(view.clearQueryInput).toHaveBeenCalledOnce());
@@ -502,9 +569,6 @@ describe("Activity Viewer controller", () => {
       complete: true,
       terminalPosition: 0n,
     }));
-    vi.mocked(dependencies.assertPublicBatchLookupInput).mockImplementation(
-      assertPublicBatchLookupInput,
-    );
     const mnemonic = [
       "abandon",
       "abandon",
@@ -520,17 +584,17 @@ describe("Activity Viewer controller", () => {
       "about",
       "alice.dash",
     ].join("\n");
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.identityMode.click();
     controls.batchQueryMode.click();
+    await view.fields.settle();
     controls.batchInput.value = mnemonic;
     controls.form.submit();
 
+    // The boundary checks the whole batch text and refuses it before the page parses a line.
     await vi.waitFor(() => expect(view.clearQueryInput).toHaveBeenCalledOnce());
-    expect(dependencies.assertPublicBatchLookupInput).toHaveBeenCalledOnce();
-    expect(dependencies.assertPublicBatchLookupInput).toHaveBeenCalledWith(mnemonic);
     expect(dependencies.normalizeIdentityLookupInput).not.toHaveBeenCalled();
     expect(dependencies.queryPlatformIdentityHistory).not.toHaveBeenCalled();
     expect(view.showError).toHaveBeenCalledWith(
@@ -548,9 +612,6 @@ describe("Activity Viewer controller", () => {
         complete: true,
         terminalPosition: 0n,
       }));
-      vi.mocked(dependencies.assertAutoViewerBatchInput).mockImplementation(
-        assertAutoViewerBatchInput,
-      );
       vi.mocked(dependencies.detectViewerInput).mockImplementation(detectViewerInput);
       const mnemonic = [
         `${prefix}:abandon`,
@@ -558,10 +619,11 @@ describe("Activity Viewer controller", () => {
         "about",
         "alice.dash",
       ].join("\n");
-      const controller = createActivityViewerController(view, dependencies);
+      const controller = createController(view, dependencies);
       controller.start();
-      await settle();
+      await started(view);
       controls.batchQueryMode.click();
+      await view.fields.settle();
       controls.batchInput.value = mnemonic;
       controls.form.submit();
 
@@ -580,28 +642,38 @@ describe("Activity Viewer controller", () => {
       vi.stubGlobal("window", testWindow());
       const { view, controls } = testView();
       const key: NormalizedViewingKey = { kind: "full", hex: "ab".repeat(96) };
+      // The page connects its pool source on the boundary's first page request.
       const dependencies = testDependencies(
         key,
         async () => ({ complete: true, terminalPosition: 0n }),
         async () => {
           if (failureStage === "source connection") throw new Error("fixture connection failure");
         },
+        failureStage === "source connection" ? { streamShieldedPages } : {},
       );
       if (failureStage === "canonical validation") {
         vi.mocked(dependencies.assertCanonicalViewingKey).mockImplementation(() => {
           throw new Error("fixture canonical validation failure");
         });
       }
-      const controller = createActivityViewerController(view, dependencies);
+      const controller = createController(view, dependencies);
       controller.start();
-      await settle();
+      await started(view);
       controls.shieldedMode.click();
       controls.batchQueryMode.click();
+      await view.fields.settle();
       controls.batchInput.value = "viewing-key";
       controls.form.submit();
 
       await vi.waitFor(() => expect(key.hex).toBe(""));
-      expect(dependencies.streamShieldedPages).not.toHaveBeenCalled();
+      if (failureStage === "canonical validation")
+        expect(dependencies.streamShieldedPages).not.toHaveBeenCalled();
+      else
+        await vi.waitFor(() =>
+          expect(view.showError).toHaveBeenCalledWith(
+            expect.stringContaining("fixture connection failure"),
+          ),
+        );
     },
   );
 
@@ -617,11 +689,12 @@ describe("Activity Viewer controller", () => {
     vi.mocked(dependencies.normalizeViewingKey)
       .mockReturnValueOnce(firstKey)
       .mockReturnValueOnce(secondKey);
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.shieldedMode.click();
     controls.batchQueryMode.click();
+    await view.fields.settle();
     controls.batchInput.value = "first-viewing-key\nsecond-viewing-key";
     controls.form.submit();
 
@@ -678,9 +751,8 @@ describe("Activity Viewer controller", () => {
       },
     );
     vi.mocked(dependencies.detectViewerInput).mockImplementation((value) => ({
-      mode: value.replace("-value", "") as "core" | "platform" | "identity" | "shielded",
+      mode: value.replace("-value.dash", "") as "core" | "platform" | "identity",
       value,
-      viewingKeyMode: "automatic",
       explicit: false,
     }));
     vi.mocked(dependencies.normalizeIdentityLookupInput).mockReturnValue({
@@ -726,11 +798,14 @@ describe("Activity Viewer controller", () => {
       requests: 3,
     });
 
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.batchQueryMode.click();
-    controls.batchInput.value = "core-value\nplatform-value\nidentity-value\nshielded-value";
+    // The fourth line looks like an FVK: the boundary keeps it and scans it.
+    await view.fields.settle();
+    // Placeholders that cross the boundary as DPNS names; the page's fake reads each as its type.
+    controls.batchInput.value = `core-value.dash\nplatform-value.dash\nidentity-value.dash\n${"ef".repeat(96)}`;
     controls.form.submit();
 
     await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
@@ -760,15 +835,6 @@ describe("Activity Viewer controller", () => {
       complete: true,
       terminalPosition: 0n,
     }));
-    vi.mocked(dependencies.detectViewerInput).mockImplementation((value) => ({
-      mode: value === viewingKeyValue ? "shielded" : "core",
-      value,
-      viewingKeyMode: "automatic",
-      explicit: false,
-    }));
-    vi.mocked(dependencies.looksLikeAutoOrchardInput).mockImplementation(
-      (value) => value === viewingKeyValue,
-    );
     vi.mocked(dependencies.assertCanonicalViewingKey).mockImplementation(() => {
       throw new Error("fixture canonical validation failure");
     });
@@ -800,11 +866,12 @@ describe("Activity Viewer controller", () => {
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       blob: new Blob(["fixture"]),
     });
-    const controller = createActivityViewerController(view, dependencies);
+    const controller = createController(view, dependencies);
     controller.start();
-    await settle();
+    await started(view);
     controls.batchQueryMode.click();
-    controls.batchInput.value = `core-value\n${viewingKeyValue}`;
+    await view.fields.settle();
+    controls.batchInput.value = `core-value.dash\n${viewingKeyValue}`;
     controls.form.submit();
 
     await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
@@ -838,5 +905,12 @@ describe("Activity Viewer controller", () => {
       expect(dependencies.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "fixture.xlsx"),
     );
     expect(key.hex).toBe("");
+    // The key stayed in the boundary: no message between it and the page carried it.
+    const messages = boundaryFields.get(view)!.loopback!.messages;
+    expect(
+      JSON.stringify(messages, (_key, value: unknown) =>
+        typeof value === "bigint" ? value.toString() : value,
+      ),
+    ).not.toContain(viewingKeyValue);
   });
 });

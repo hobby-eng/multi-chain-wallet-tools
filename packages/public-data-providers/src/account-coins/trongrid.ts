@@ -2,8 +2,6 @@
 // time. An account exists once it was activated; TronGrid answers an empty data list for one that
 // was not, and leaves the balance out of an activated account that holds no TRX. Frozen (staked)
 // TRX is not read.
-import { TRON_ADDRESS_PREFIX } from "@ckd/coins/tron/profiles.js";
-import { base58Hash, bytesToHex } from "@ckd/core/crypto.js";
 import {
   NO_ACCOUNT,
   readOneByOne,
@@ -11,13 +9,8 @@ import {
   type AddressRead,
   type ProviderRead,
 } from "../account-states-service.js";
+import { TRONGRID_FORM, tronHexAddress } from "../account-forms/trongrid.js";
 import { fetchJson } from "../http.js";
-
-/** The hex form TronGrid names an account by: the prefix byte 0x41 and the 20-byte hash. */
-function hexAddress(address: string): string | null {
-  const hash = base58Hash(address, [TRON_ADDRESS_PREFIX]);
-  return hash === null ? null : bytesToHex(Uint8Array.of(TRON_ADDRESS_PREFIX, ...hash));
-}
 
 /** The state of `address`; TronGrid reports no block with an account. */
 async function readAccount(
@@ -34,7 +27,7 @@ async function readAccount(
   const [found] = answer.data;
   if (found === undefined) return { state: NO_ACCOUNT(address), height: null };
   const account = checks.record(found, "malformed account data");
-  if (typeof account.address !== "string" || account.address !== hexAddress(address))
+  if (typeof account.address !== "string" || account.address !== tronHexAddress(address))
     throw checks.fail("the state of another account");
   return {
     state: {
@@ -50,16 +43,7 @@ async function readAccount(
 
 /** Tron's provider (api "trongrid"). */
 export const TRONGRID_PROVIDER: AccountProvider = {
-  addressForm: "T…",
+  ...TRONGRID_FORM,
   sequence: false,
-  // Tron's first address of the public phrase (m/44'/195'/0'/0/0), and its last character changed.
-  addressVectors: {
-    name: "Tron base58check address checksum",
-    typed: "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH",
-    canonical: "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH",
-    refused: "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdJ",
-  },
-  // A T… address with a valid checksum is canonical as written.
-  canonical: (value) => (hexAddress(value) === null ? null : value),
   read: (addresses, read) => readOneByOne(addresses, read, readAccount),
 };

@@ -1,15 +1,11 @@
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { DashHistoryBudget } from "./history-budget.js";
-import { bech32m, createBase58check } from "@scure/base";
-import { sha256 } from "@ckd/core/crypto.js";
-import { getDashNetwork } from "@ckd/core/networks.js";
 import { createProviderHttp, ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
 import type { CoreAddressTransaction } from "./core-transaction.js";
 import { CoreAddressHistory } from "./core-address-history.js";
+import { validateCoreAddress } from "./address-forms.js";
 export type { CoreAddressTransaction } from "./core-transaction.js";
-
-const base58check = createBase58check(sha256);
 
 export interface CoreAddressSnapshot {
   kind: "core";
@@ -69,70 +65,6 @@ export function dashDecimalToDuffs(value: unknown): bigint {
   if (text.length > 110) throw new Error("Decimal DASH amount exceeds the safety limit.");
   if (!/^(-?)(\d{1,100})(?:\.(\d{0,8}))?$/u.test(text)) return 0n;
   return AtomicAmount.parseDecimal(text, 8) ?? 0n;
-}
-
-function decodeCoreAddress(
-  addressInput: string,
-  network: ViewerNetwork,
-): { address: string; version: number } {
-  const address = addressInput.trim();
-  let payload: Uint8Array;
-  try {
-    payload = base58check.decode(address);
-  } catch {
-    throw new Error("Invalid Dash Core Base58Check address.");
-  }
-  const expected = getDashNetwork(network);
-  if (payload.length !== 21 || (payload[0] !== expected.p2pkh && payload[0] !== expected.p2sh)) {
-    throw new Error(`This is not a Dash Core ${network} P2PKH/P2SH address.`);
-  }
-  return { address, version: payload[0] };
-}
-
-export function validateCoreAddress(addressInput: string, network: ViewerNetwork): string {
-  return decodeCoreAddress(addressInput, network).address;
-}
-
-/** Recovery derives only BIP44 P2PKH children, so its broker rejects P2SH. */
-export function validateCoreP2pkhAddress(addressInput: string, network: ViewerNetwork): string {
-  const decoded = decodeCoreAddress(addressInput, network);
-  if (decoded.version !== getDashNetwork(network).p2pkh) {
-    throw new Error(`This is not a Dash Core ${network} P2PKH address.`);
-  }
-  return decoded.address;
-}
-
-function decodePlatformAddress(
-  addressInput: string,
-  network: ViewerNetwork,
-): { address: string; type: number } {
-  const address = addressInput.trim();
-  let decoded: ReturnType<typeof bech32m.decode>;
-  try {
-    decoded = bech32m.decode(address as `${string}1${string}`, 200);
-  } catch {
-    throw new Error("Invalid Dash Platform Bech32m address.");
-  }
-  const expectedHrp = network === "mainnet" ? "dash" : "tdash";
-  if (decoded.prefix !== expectedHrp)
-    throw new Error(`This Platform address is not for ${network}.`);
-  const payload = bech32m.fromWords(decoded.words);
-  if (payload.length !== 21 || (payload[0] !== 0xb0 && payload[0] !== 0x80)) {
-    throw new Error("The value is not a DIP18 Platform P2PKH/P2SH payment address.");
-  }
-  return { address: address.toLowerCase(), type: payload[0] };
-}
-
-export function validatePlatformAddress(addressInput: string, network: ViewerNetwork): string {
-  return decodePlatformAddress(addressInput, network).address;
-}
-
-/** Recovery derives only DIP17/DIP18 P2PKH children, so its broker rejects P2SH. */
-export function validatePlatformP2pkhAddress(addressInput: string, network: ViewerNetwork): string {
-  const decoded = decodePlatformAddress(addressInput, network);
-  if (decoded.type !== 0xb0)
-    throw new Error("The value is not a DIP18 Platform P2PKH payment address.");
-  return decoded.address;
 }
 
 async function queryDashScan(

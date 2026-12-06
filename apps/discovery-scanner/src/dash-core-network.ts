@@ -1,6 +1,7 @@
 import { fetchRecoveryJson } from "./recovery-http.js";
 import { platformDecimal, platformRecord, platformTimestamp } from "./platform-explorer-values.js";
-import { DASHSCAN_ENDPOINTS, validateCoreP2pkhAddress } from "@ckd/dash-network/public-address.js";
+import { validateCoreP2pkhAddress } from "@ckd/dash-network/address-forms.js";
+import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import type { DashCoreTransactionView, RecoveryNetwork } from "@ckd/network-boundary/protocol.js";
 import {
