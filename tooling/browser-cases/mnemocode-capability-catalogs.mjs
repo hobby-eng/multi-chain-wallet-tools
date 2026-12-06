@@ -2,12 +2,21 @@ import assert from "node:assert/strict";
 
 // Independent expected choices of the current MnemoCode release, not recomputed by the UI builder.
 const CATALOGS = {
-  "mnemocode-encode-mode": ["direct", "seedshift", "seedshift-legacy", "seedshift-legacy-valid"],
+  "mnemocode-encode-mode": ["direct", "seedshift", "seedshift-legacy"],
   "mnemocode-encode-format": ["english", "indexes", "unicode", "colors-unicode", "colors"],
   "mnemocode-split-form": ["ur", "words", "indexes", "unicode", "colors", "colors-unicode"],
   "mnemocode-card-page-size": ["a6", "a5", "a4", "business"],
   "mnemocode-card-orientation": ["landscape", "portrait", ""],
   "mnemocode-card-file-format": ["pdf", "png", "jpg"],
+  "mnemocode-card-qr": [
+    "none",
+    "cards",
+    "cards-png",
+    "png",
+    "hidden-cards",
+    "hidden-cards-png",
+    "hidden-png",
+  ],
   "mnemocode-card-sample-words": ["12", "15", "18", "21", "24"],
   "mnemocode-card-template": [
     "business-architect",
@@ -49,6 +58,11 @@ export class MnemoCodeCapabilityCatalogsCase {
     for (const field of ["studio", "slogan", "subtitle", "footer", "reference-label"])
       assert.equal(await page.locator(`#mnemocode-card-${field}`).count(), 1);
     await page.locator('[data-operation-tab][aria-controls="mnemocode-reencode-panel"]').click();
+    // The last word is asked only for the Original Seedshift.
+    const lastWordField = page.locator("#mnemocode-reencode-last-word-field");
+    assert.equal(await lastWordField.isVisible(), false);
+    await page.locator("#mnemocode-reencode-mode").selectOption("seedshift-legacy");
+    assert.equal(await lastWordField.isVisible(), true);
     const lastWord = page.locator("#mnemocode-reencode-last-word");
     const chooser = page.locator("#mnemocode-reencode-last-word + .file-choice input[type=file]");
     assert.equal(await chooser.count(), 1);
@@ -63,7 +77,7 @@ export class MnemoCodeCapabilityCatalogsCase {
     assert.equal(await lastWord.inputValue(), "about");
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "All ten MnemoCode choice catalogues, twelve card text fields and final-word file input.",
+      "All eleven MnemoCode choice catalogues, twelve card text fields and the Original Seedshift's last-word file input.",
     );
   }
 }

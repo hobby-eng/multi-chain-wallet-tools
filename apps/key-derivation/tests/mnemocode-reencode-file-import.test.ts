@@ -14,7 +14,10 @@ it("offers the CLI final-word file input beside the concealed Re-encode field", 
     const help = page.require(`mnemocode-reencode-${name}-help`);
     page.add(`mnemocode-reencode-${name}-popover`, "div", help).className = "recovery-help-popover";
   }
+  // The last word is asked for the Original Seedshift alone.
+  page.require("mnemocode-reencode-mode").value = "seedshift-legacy";
   new MnemoCodeReEncodeTab(context);
+  expect(page.require("mnemocode-reencode-last-word-field").hidden).toBe(false);
   const field = page.require("mnemocode-reencode-last-word");
   const parent = field.parentElement;
   if (parent === null) throw new Error("The native final-word field needs its parent.");

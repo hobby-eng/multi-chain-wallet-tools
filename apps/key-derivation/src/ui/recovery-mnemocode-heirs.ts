@@ -26,6 +26,7 @@ import { chosenPhraseWords, installPhraseWordCounts } from "./recovery-mnemocode
 import { chosenShareForm, chosenShareSet } from "./recovery-mnemocode-share-choice.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { typedStitchShareSet } from "@ckd/recovery-backup/mnemocode-stitch.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
 const STALE_SHEET =
@@ -77,10 +78,6 @@ class MnemoCodeHeirsSection {
   /** What the sheet says of the backup: its kind and form, its mode and how many dates. */
   #facts(): HeirSheetFacts {
     const mode = this.#mode.value as MnemoCodeMode;
-    if (!MnemoCodeHeirSheets.supports(mode))
-      throw new Error(
-        "A backup whose last word was replaced has no sheet for heirs: only a search restores it.",
-      );
     // The sheet says how many dates there are, never which: they are counted as MnemoCode reads them.
     const typed = mnemoCodeDatesFor(mode, this.#dates.value);
     const dates =
@@ -90,23 +87,29 @@ class MnemoCodeHeirsSection {
             .trim()
             .split(/[\s,;]+/u)
             .filter(Boolean).length;
-    const shares =
-      document.querySelector<HTMLInputElement>('input[name="mnemocode-heirs-backup"]:checked')
-        ?.value === "shares";
-    if (!shares)
+    const kind = document.querySelector<HTMLInputElement>(
+      'input[name="mnemocode-heirs-backup"]:checked',
+    )?.value;
+    if (kind === "pattern") return { backup: { kind, words: this.#phraseWords() }, mode, dates };
+    if (kind === "pattern-shares") {
+      const set = typedStitchShareSet(
+        required<HTMLInputElement>("#mnemocode-stitch-threshold").value,
+        required<HTMLInputElement>("#mnemocode-stitch-count").value,
+      );
+      return { backup: { kind, ...set }, mode, dates };
+    }
+    if (kind !== "shares")
       return {
         backup: {
           kind: "encoded",
           format: this.#format.value as EncodedFormat,
           words: this.#phraseWords(),
         },
-        mode: mode as HeirSheetFacts["mode"],
+        mode,
         dates,
       };
     const set = chosenShareSet();
     const form = chosenShareForm();
-    if (!Masking.of(mode).capabilities.split)
-      throw new Error("Shares are made without Seedshift or with MnemoCode Seedshift.");
     let codes: number | undefined;
     if (shareFormatHasCards(form)) {
       const held = latestShares.shares;
@@ -131,7 +134,7 @@ class MnemoCodeHeirsSection {
         count: set.count,
         ...(codes === undefined ? {} : { codes }),
       },
-      mode: mode as HeirSheetFacts["mode"],
+      mode,
       dates,
     };
   }

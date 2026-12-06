@@ -1,6 +1,6 @@
-// The run of a MnemoCode section whose work is one heavy job at a time (a cross-stitch pattern, a
-// photo or MP3 hidden or opened): the job gate runs it, a failure of a run that is still current
-// is said on the section's status line, and clearing takes back the result shown.
+// The run of a MnemoCode section whose work is one heavy job at a time (a cross-stitch pattern):
+// the job gate runs it, a failure of a run that is still current is said on the section's status
+// line, and clearing takes back the result shown.
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import { RenderedSecrets } from "./secrets.js";

@@ -2,12 +2,7 @@ import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js"
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { fingerprintWithoutPassphrase } from "@ckd/recovery-backup/fingerprint.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import type {
-  RepairOutcome,
-  RestoreOutcome,
-  Stop,
-  ShareMode,
-} from "@ckd/recovery-backup/mnemocode-shares.js";
+import type { RepairOutcome, RestoreOutcome, Stop } from "@ckd/recovery-backup/mnemocode-shares.js";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import {
   alwaysMasked,
@@ -15,8 +10,10 @@ import {
   isShareFormat,
   Masking,
   PHRASE_WORDS,
+  phrasesWithoutLastWord,
   RESTORED_FORM,
   type EncodedFormat,
+  type MaskingMode,
   type ShareFormat,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { formatLabel } from "./recovery-mnemocode-results.js";
@@ -46,10 +43,11 @@ import {
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import { takeHandedOverShares, type FirstShare } from "./recovery-mnemocode-share-handover.js";
-import { DatesField } from "./recovery-mnemocode-fields.js";
+import { DatesField, LastWordField } from "./recovery-mnemocode-fields.js";
 import { ShareActions } from "./recovery-mnemocode-share-actions.js";
 import { ShareResultView } from "./recovery-mnemocode-share-result-view.js";
 import { MnemoCodeSplitSection } from "./recovery-mnemocode-split.js";
+import { BackupFilePick } from "./recovery-mnemocode-file-pick.js";
 
 // The MnemoCode worker's script, bundled and embedded by build-key-derivation-html.mjs.
 declare const __MNEMOCODE_SEARCH_WORKER_SOURCE__: string;
@@ -65,10 +63,17 @@ function installShareImports(input: HTMLTextAreaElement, status: HTMLElement): v
   });
 }
 
-/** The encoded fingerprint of `phrase` masked with `dates`; none where MnemoCode cannot give it. */
-function maskedFingerprint(phrase: string, dates: string | undefined): string | undefined {
+/**
+ * The encoded fingerprint of `phrase` masked in `mode` with `dates`; none where MnemoCode cannot
+ * give it.
+ */
+function maskedFingerprint(
+  phrase: string,
+  mode: MaskingMode,
+  dates: string | undefined,
+): string | undefined {
   try {
-    using backup = mnemocode().EncodedBackup.encode(phrase, dates, "unicode", "seedshift", false);
+    using backup = mnemocode().EncodedBackup.encode(phrase, dates, "unicode", mode);
     return backup.encodedFingerprint();
   } catch {
     return undefined;
@@ -83,7 +88,7 @@ function maskedFingerprint(phrase: string, dates: string | undefined): string | 
 function splitBackup(
   answer: string,
   phrase: string,
-  mode: ShareMode,
+  mode: MaskingMode,
   dates: string | undefined,
 ): { readonly form: EncodedFormat; readonly text: string } | undefined {
   // The backup is shown beside the phrase; where MnemoCode cannot give it, the phrase stands alone.
@@ -100,7 +105,7 @@ function splitBackup(
       if (form !== undefined) break;
     }
     if (form === undefined || (mode === "direct" && alwaysMasked(form))) return undefined;
-    using backup = binding.EncodedBackup.encode(phrase, dates, form, mode, false);
+    using backup = binding.EncodedBackup.encode(phrase, dates, form, mode);
     return { form, text: backup.codes() };
   } catch {
     return undefined;
@@ -165,6 +170,7 @@ class MnemoCodeRestoreTab {
   readonly #context: RecoveryFeatureContext;
   readonly #input = required<HTMLTextAreaElement>("#mnemocode-restore-shares");
   readonly #dates = new DatesField("restore");
+  readonly #lastWord = new LastWordField("restore");
   readonly #status = required<HTMLElement>("#mnemocode-restore-status");
   readonly #result = required<HTMLElement>("#mnemocode-restore-result");
   readonly #evidence = new WalletEvidenceField("mnemocode-restore");
@@ -200,6 +206,13 @@ class MnemoCodeRestoreTab {
       "shares",
     );
     installShareImports(this.#input, this.#status);
+    installSecretToggle(
+      "#toggle-mnemocode-restore-last-word",
+      "#mnemocode-restore-last-word",
+      "Show",
+      "Hide",
+      "last word",
+    );
     this.#list.onChange((wanted) => {
       this.#evidence.listWanted = wanted;
     });
@@ -207,22 +220,28 @@ class MnemoCodeRestoreTab {
     this.#result.dataset.resultInteraction = "";
     this.#inputs = ShareActions.inputs(panel, context, () => this.#changed());
     takeHandedOverShares((share) => this.#takeFirstShare(share));
+    new BackupFilePick(context, "restore", "shares", (chosen) => {
+      if (chosen.kind !== "shares") return;
+      this.#input.value = chosen.shares.join("\n");
+      this.#input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     required<HTMLButtonElement>("#mnemocode-restore").addEventListener("click", () =>
       this.#start(),
     );
     this.#changed();
   }
 
-  #mode(): ShareMode {
-    return (chosenRadio("mnemocode-restore-mode") ?? "direct") as ShareMode;
+  #mode(): MaskingMode {
+    return (chosenRadio("mnemocode-restore-mode") ?? "direct") as MaskingMode;
   }
 
-  /** Each guessed date gives a valid phrase: only the wallet tells which is yours. */
+  /** A search of forgotten date digits needs the wallet to tell which phrase is yours. */
   #walletNeeded(): boolean {
-    return this.#mode() === "seedshift" && this.#dates.input.value.includes("?");
+    return Masking.of(this.#mode()).dateSearchNeedsWallet && this.#dates.input.value.includes("?");
   }
 
   #changed(): void {
+    this.#lastWord.showFor(this.#mode());
     if (!this.#actions.changed()) return;
     this.#evidence.optional = !this.#walletNeeded();
     // A phrase shown for other inputs would be mistaken for theirs.
@@ -256,7 +275,9 @@ class MnemoCodeRestoreTab {
       this.#evidence.choice === undefined && !this.#walletNeeded()
         ? undefined
         : this.#evidence.request();
-    const dates = mode === "seedshift" ? this.#dates.input.value : undefined;
+    const masking = Masking.of(mode);
+    const dates = masking.masked ? this.#dates.input.value : undefined;
+    const lastWord = this.#lastWord.value(mode);
     const list = this.#list.request();
     const limits = this.#settings.limits;
     // A list stores the BIP39 passphrase typed for it, also when no wallet is compared.
@@ -266,6 +287,7 @@ class MnemoCodeRestoreTab {
       this.#input.value,
       mode,
       dates,
+      lastWord,
       wallet,
       list,
       passphrase,
@@ -279,6 +301,7 @@ class MnemoCodeRestoreTab {
         mode,
         dates,
         limits,
+        ...(lastWord === undefined ? {} : { lastWord }),
         ...(wallet === undefined ? {} : { wallet }),
         ...(list === undefined ? {} : { list, listPassphrase: passphrase }),
       },
@@ -292,6 +315,8 @@ class MnemoCodeRestoreTab {
       count === 1 ? "The phrase is restored." : `${count} phrases fit.`
     }`;
     this.#result.append(...ShareResultView.notes(outcome.notes));
+    if (masking.namesLastWord && lastWord === undefined && count > 1)
+      this.#result.append(paragraph(phrasesWithoutLastWord(count), "warning-callout"));
     const seed = this.#context.mnemonicToSeed;
     for (const [index, phrase] of outcome.phrases.entries()) {
       if (count > 1) {
@@ -305,11 +330,11 @@ class MnemoCodeRestoreTab {
         ...(phrase.matchedAt === undefined ? [] : [`Matches the wallet at ${phrase.matchedAt}.`]),
       ];
       this.#result.append(...ShareResultView.notes(facts));
-      // MnemoCode Seedshift gives a valid phrase for any dates: only the wallet confirms it.
-      if (mode === "seedshift" && wallet === undefined)
+      // Either Seedshift gives a valid phrase for most dates: only the wallet confirms it.
+      if (masking.masked && wallet === undefined)
         this.#result.append(
           paragraph(
-            "Not verified: any dates give a valid phrase, so a wrong date is not detected. Compare the " +
+            "Not verified: a wrong date can give a valid phrase, so it is not detected. Compare the " +
               "original fingerprint with your wallet's.",
             "warning-callout",
           ),
@@ -317,9 +342,10 @@ class MnemoCodeRestoreTab {
       // Each fingerprint stands directly under its own phrase, as MnemoCode's command line shows
       // them, so that the decoy's is never taken for the wallet's: the masked phrase is the
       // phrase masked again with the dates that restored it.
-      const restoredDates = mode === "seedshift" ? (phrase.dates ?? dates) : undefined;
-      const masked =
-        mode === "seedshift" ? maskedFingerprint(phrase.mnemonic, restoredDates) : undefined;
+      const restoredDates = masking.masked ? (phrase.dates ?? dates) : undefined;
+      const masked = masking.masked
+        ? maskedFingerprint(phrase.mnemonic, mode, restoredDates)
+        : undefined;
       // The backup that was split, in its shares' form; the dates turn it into the phrase below.
       // It has a Show button of its own: the panel's buttons show input fields, not results.
       const backup = splitBackup(this.#input.value, phrase.mnemonic, mode, restoredDates);
@@ -362,7 +388,7 @@ class MnemoCodeRestoreTab {
       this.#result.append(
         paragraph(
           `${PHRASE_WORDS.originalFingerprint} ${fingerprintWithoutPassphrase(phrase.mnemonic, seed)}.` +
-            (mode === "seedshift" ? ` ${PHRASE_WORDS.fingerprintRoles}` : "") +
+            (masking.masked ? ` ${PHRASE_WORDS.fingerprintRoles}` : "") +
             ` ${ShareResultView.FINGERPRINT_NOTE}`,
           "field-note",
         ),
@@ -454,9 +480,9 @@ class MnemoCodeShareRepair {
   }
 
   /** Seedshift matters here only for the wallet check, which unmasks with the dates. */
-  #mode(): ShareMode {
+  #mode(): MaskingMode {
     return this.#walletGiven()
-      ? ((chosenRadio("mnemocode-forgotten-shares-mode") ?? "direct") as ShareMode)
+      ? ((chosenRadio("mnemocode-forgotten-shares-mode") ?? "direct") as MaskingMode)
       : "direct";
   }
 
@@ -496,7 +522,8 @@ class MnemoCodeShareRepair {
   async #repair(current: () => boolean): Promise<void> {
     const wallet = this.#walletGiven() ? this.#evidence.request() : undefined;
     const mode = this.#mode();
-    const dates = mode === "seedshift" ? this.#dates.input.value : undefined;
+    const masked = Masking.of(mode).masked;
+    const dates = masked ? this.#dates.input.value : undefined;
     const form = this.#form.value === "" ? undefined : (this.#form.value as ShareFormat);
     const limits = this.#settings.limits;
     const inputs = JSON.stringify([this.#input.value, mode, dates, wallet, form, limits]);
@@ -547,22 +574,15 @@ class MnemoCodeShareRepair {
     // The shares are the backup as written: with Seedshift they hold the decoy, whatever was typed.
     // Without a wallet the Seedshift question is not asked, so what they hold is not known here.
     this.#result.append(
-      paragraph(
-        mode === "seedshift" ? PHRASE_WORDS.repairedMasked : PHRASE_WORDS.repairedUnknown,
-        "field-note",
-      ),
+      paragraph(masked ? PHRASE_WORDS.repairedMasked : PHRASE_WORDS.repairedUnknown, "field-note"),
     );
-    this.#renderShares(
-      outcome.shares,
-      current,
-      mode === "seedshift" ? `, holds ${PHRASE_WORDS.masked}` : "",
-    );
+    this.#renderShares(outcome.shares, current, masked ? `, holds ${PHRASE_WORDS.masked}` : "");
     this.#result.append(...ShareResultView.notes(outcome.notes));
     // What the wallet check said of the match that chose these shares, such as a fingerprint's.
     this.#result.append(
       ...ShareResultView.notes(outcome.warning === undefined ? [] : [outcome.warning]),
     );
-    this.#offerShares(outcome.shares, outcome.form, mode === "seedshift", current);
+    this.#offerShares(outcome.shares, outcome.form, masked, current);
     ShareActions.guard(this.#result, current);
   }
 

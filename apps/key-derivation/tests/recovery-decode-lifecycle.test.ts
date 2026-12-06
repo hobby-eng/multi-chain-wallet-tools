@@ -10,9 +10,8 @@ import { InputRevision } from "../src/ui/recovery-input-revision.js";
 import {
   renderFoundCodes,
   renderInvalidMnemonic,
-  renderLegacyCandidates,
+  renderLastWordCandidates,
   renderMissingCodesList,
-  renderMissingWordCandidates,
 } from "../src/ui/recovery-mnemocode-results.js";
 import { RecoveryTestPage, edit, settlePromises } from "./fake-recovery-page.js";
 
@@ -449,7 +448,7 @@ describe("AUD-028-SEC005 alternative MnemoCode output concealment", () => {
       show: "Show candidates",
       copy: "Copy all",
       render: (host, copy, current) =>
-        renderLegacyCandidates(host, [fixture.phrase], [fixture.fingerprint], copy, current),
+        renderLastWordCandidates(host, [fixture.phrase], [fixture.fingerprint], copy, current),
     },
     {
       name: "found codes",
@@ -474,26 +473,6 @@ describe("AUD-028-SEC005 alternative MnemoCode output concealment", () => {
           [{ codes: fixture.phrase, phrase: fixture.phrase, fingerprint: fixture.fingerprint }],
           "Synthetic list",
           copy,
-          current,
-        ),
-    },
-    {
-      name: "missing-word phrases",
-      show: "Show phrases",
-      copy: "Copy all",
-      render: (host, copy, current) =>
-        renderMissingWordCandidates(
-          host,
-          [
-            {
-              position: 12,
-              word: "about",
-              wordIndex: 3,
-              mnemonic: fixture.phrase,
-            },
-          ],
-          copy,
-          false,
           current,
         ),
     },
@@ -559,14 +538,18 @@ describe("MnemoCode Decode of a SeedStitch legend line", () => {
     "37:2496 40:1945 3:882 58:7130 41:180 59:336 22:1634 36:778 64:1147 10:3804 24:1214 69:479 " +
     "56:931 30:2066 23:3224 29:797";
 
-  it("decodes the record the legend holds with the dates, and names the row it corrected", () => {
-    const harness = decodeHarness("direct");
+  it("decodes the word numbers the legend holds in the Seedshift chosen, and names the row it corrected", () => {
+    const direct = decodeHarness("direct");
+    edit(direct.page.require("mnemocode-input"), LEGEND);
+    // The legend does not say whether Seedshift was used: the mode chosen says it.
+    expect(direct.page.require("mnemocode-decode-dates-field").hidden).toBe(true);
+    const harness = decodeHarness("seedshift");
     const note = harness.page.require("mnemocode-decode-record-note");
     edit(harness.page.require("mnemocode-input"), LEGEND);
     expect(note.textContent).toContain("SeedStitch legend");
+    expect(note.textContent).toContain("does not say whether Seedshift was used");
     expect(note.textContent).toContain("Row 1 of the legend did not fit");
     expect(note.classList.contains("warning")).toBe(true);
-    // The legend holds a Seedshift record whatever mode is selected.
     expect(harness.page.require("mnemocode-decode-dates-field").hidden).toBe(false);
     trace.decode.mockReturnValueOnce({
       mode: "seedshift",
@@ -576,8 +559,13 @@ describe("MnemoCode Decode of a SeedStitch legend line", () => {
     });
     harness.page.require("decode-mnemocode").click();
     expect(trace.decode).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^MNC1:seedshift:indexes:1965 369 /u),
-      expect.objectContaining({ dates: fixture.date, words: undefined }),
+      expect.stringMatching(/^1965 369 /u),
+      expect.objectContaining({
+        mode: "seedshift",
+        format: "indexes",
+        dates: fixture.date,
+        words: undefined,
+      }),
     );
     expect(
       harness.result
@@ -587,11 +575,12 @@ describe("MnemoCode Decode of a SeedStitch legend line", () => {
   });
 
   it("says in MnemoCode's words why a legend line does not read, and decodes nothing", () => {
-    const harness = decodeHarness("direct");
+    const harness = decodeHarness("seedshift");
     const partial = LEGEND.split(" ").slice(0, 20).join(" ");
     edit(harness.page.require("mnemocode-input"), partial);
     const note = harness.page.require("mnemocode-decode-record-note");
     expect(note.textContent).toContain("The legend does not read");
+    expect(note.textContent).toContain("before MnemoCode 0.2.0");
     expect(note.classList.contains("warning")).toBe(false);
     expect(harness.page.require("mnemocode-decode-dates-field").hidden).toBe(false);
     harness.page.require("decode-mnemocode").click();

@@ -89,20 +89,6 @@ describe("a forgotten word, searched by MnemoCode in the worker", () => {
     expect(opened.passphrases).toBe("list");
     expect(opened.passphrase(0)).toBe("TREZOR");
   });
-
-  it("lists a legacy last word's replacements, the one that keeps its entropy marked", () => {
-    const legacy =
-      "mosquito dust hotel maximum rich kitten hair mother salute dream flush hospital";
-    const result = searches.words({ text: legacy, kind: "legacy-replacements" }, onProgress);
-    expect(result.count).toBe(128);
-    expect(result.shown.filter((row) => row.found.endsWith("preserved"))).toHaveLength(1);
-    expect(() =>
-      searches.words(
-        { text: legacy, kind: "legacy-replacements", list: { kind: "none" } },
-        onProgress,
-      ),
-    ).toThrow(/no candidate list/u);
-  });
 });
 
 describe("a forgotten digit of a date", () => {

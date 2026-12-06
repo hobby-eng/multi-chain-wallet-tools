@@ -55,10 +55,19 @@ export class RecoveryWorkerProtocol {
   }
 
   /**
-   * Retires owned entropy, candidate-list wire bytes, a pattern's PDF, which holds its legend, or
-   * the bytes opened from a photo or MP3, that cannot be handed to the caller.
+   * Retires owned entropy, candidate-list wire bytes or a pattern's PDF, which holds its legend,
+   * that cannot be handed to the caller; the PDFs of share patterns each.
    */
   static discard(this: void, value: unknown): void {
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "pdfs" in value &&
+      Array.isArray(value.pdfs)
+    ) {
+      for (const pdf of value.pdfs as unknown[]) if (pdf instanceof Uint8Array) pdf.fill(0);
+      return;
+    }
     const bytes =
       value instanceof Uint8Array
         ? value

@@ -176,6 +176,18 @@ const VENDORED_UPSTREAM_MARKDOWN = new Set([
  * binds its bytes by hash, so its links to files since moved or removed are kept as they were.
  */
 const HISTORICAL_AUDIT_REPORT = /^AUD-\d+-\d{4}-\d{2}-\d{2}\.md$/u;
+/**
+ * Links of a hash-bound audit record into a sibling repository's file that the sibling's current
+ * history no longer holds, each kept as it was: AUD-030 and AUD-034 record the bytes of the AUD-030
+ * parity matrix, whose source was MnemoCode's AUD-021 harness notes (MnemoCode's audits now run
+ * from AUD-001 again). Every other link of these files is still checked.
+ */
+const FROZEN_SIBLING_LINKS = new Map([
+  [
+    resolve(root, "docs/audits/AUD-030-harnesses/parity-matrix.md"),
+    new Set(["../../../../mnemocode/docs/audits/AUD-021-harnesses/parity-notes.md"]),
+  ],
+]);
 for (const path of markdownFiles(root)) {
   if (VENDORED_UPSTREAM_MARKDOWN.has(path)) continue;
   if (
@@ -187,6 +199,7 @@ for (const path of markdownFiles(root)) {
   for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)) {
     const target = match[1].split("#")[0];
     if (target === "" || /^[a-z]+:/iu.test(target)) continue;
+    if (FROZEN_SIBLING_LINKS.get(path)?.has(target)) continue;
     if (!existsSync(resolve(dirname(path), target)))
       throw new Error(`Broken relative Markdown link in ${path}: ${target}`);
   }

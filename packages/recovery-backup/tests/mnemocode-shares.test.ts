@@ -1,12 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
-import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
+import { mnemocodeCode, type MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import {
   MnemoCodeShareJobs,
   splitShares,
   typedShares,
   type RestoreOutcome,
 } from "../src/mnemocode-shares.js";
+import { LAST_WORD_REFUSALS, sharesGiveNoPhrase } from "../src/mnemocode-facts.js";
 
 // Public BIP39 test phrases, MnemoCode's published date example and synthetic passphrases only.
 const PHRASE =
@@ -171,5 +172,126 @@ describe("MnemoCode shares in the Deriver", () => {
       ignore,
     );
     expect(outcome.kind).toBe("trouble");
+  });
+});
+
+describe("Original Seedshift shares in the Deriver", () => {
+  // MnemoCode TS 0.1.0's recovery vectors end the Original Seedshift codes of PHRASE and DATES with
+  // "addict", the word Encode names to remember.
+  const split = () =>
+    splitShares({
+      phrase: PHRASE,
+      mode: "seedshift-legacy",
+      dates: DATES,
+      threshold: 2,
+      count: 3,
+      form: "words",
+    });
+
+  it("names the word to remember when the phrase is split", () => {
+    expect(split().originalLastWord).toBe("addict");
+    expect(
+      splitShares({
+        phrase: PHRASE,
+        mode: "seedshift",
+        dates: DATES,
+        threshold: 2,
+        count: 3,
+        form: "words",
+      }).originalLastWord,
+    ).toBeUndefined();
+  });
+
+  it("restores the phrase exactly with the word, and one or two phrases with it among them without", () => {
+    const { shares } = split();
+    const request = {
+      answer: `${shares[0]}\n${shares[1]}`,
+      mode: "seedshift-legacy",
+      dates: DATES,
+      confirmed: false,
+    } as const;
+    expect(phrases(jobs.restore({ ...request, lastWord: "addict" }, ignore))).toEqual([PHRASE]);
+    const without = phrases(jobs.restore(request, ignore));
+    expect(without.length).toBeLessThanOrEqual(2);
+    expect(without).toContain(PHRASE);
+    // A word that does not fit rules out every phrase; one that is no single word is refused.
+    expect(jobs.restore({ ...request, lastWord: "zoo" }, ignore)).toMatchObject({
+      kind: "trouble",
+      code: "core.share-restore.last-word-fits-no-phrase",
+      message: sharesGiveNoPhrase(
+        "core.share-restore.last-word-fits-no-phrase",
+        "seedshift-legacy",
+      ),
+    });
+    // With a wallet, MnemoCode's message that no phrase matches it stays.
+    const withWallet = jobs.restore(
+      {
+        ...request,
+        lastWord: "zoo",
+        wallet: {
+          evidence: { kind: "master-fingerprint", value: FINGERPRINT, network: "mainnet" },
+          passphrase: "",
+        },
+      },
+      ignore,
+    );
+    expect(withWallet).toMatchObject({ kind: "trouble", message: /wallet given/u });
+    expect(withWallet).not.toHaveProperty("code");
+    let refusal: unknown;
+    try {
+      jobs.restore({ ...request, lastWord: "two words" }, ignore);
+    } catch (cause) {
+      refusal = cause;
+    }
+    expect(mnemocodeCode(refusal)).toBe("core.re-encoding.no-such-last-word");
+    expect((refusal as Error).message).toBe(
+      LAST_WORD_REFUSALS["core.re-encoding.no-such-last-word"],
+    );
+    // A mode that names no last word leaves a word given aside.
+    const masked = splitShares({
+      phrase: PHRASE,
+      mode: "seedshift",
+      dates: DATES,
+      threshold: 2,
+      count: 3,
+      form: "words",
+    }).shares;
+    const seedshift = {
+      answer: `${masked[0]}\n${masked[1]}`,
+      mode: "seedshift",
+      dates: DATES,
+      confirmed: false,
+      lastWord: "zoo",
+    } as const;
+    expect(phrases(jobs.restore(seedshift, ignore))).toEqual([PHRASE]);
+  });
+
+  it("names the fields to check where the shares and dates give no valid phrase", () => {
+    const { shares } = split();
+    // Other dates than the shares were masked with: neither phrase of the codes has a valid checksum.
+    const request = {
+      answer: `${shares[0]}\n${shares[1]}`,
+      mode: "seedshift-legacy",
+      dates: "11-11-2011",
+      confirmed: false,
+    } as const;
+    const message = sharesGiveNoPhrase("core.share-restore.no-valid-phrase", "seedshift-legacy");
+    expect(jobs.restore(request, ignore)).toMatchObject({
+      kind: "trouble",
+      code: "core.share-restore.no-valid-phrase",
+      message,
+    });
+    expect(message).toBe(
+      "These shares and dates give no seed phrase with a valid checksum: check the Seedshift dates, the shares (change one, or add more) and whether Seedshift was used.",
+    );
+    expect(sharesGiveNoPhrase("core.share-restore.no-valid-phrase", "direct")).toBe(
+      "These shares give no seed phrase with a valid checksum: check the shares (change one, or add more) and whether Seedshift was used.",
+    );
+    expect(
+      sharesGiveNoPhrase("core.share-restore.last-word-fits-no-phrase", "seedshift-legacy"),
+    ).toBe(
+      "That last word fits no seed phrase of these shares and dates: check it against the word Encode named, then the Seedshift dates, the shares (change one, or add more) and whether Seedshift was used.",
+    );
+    expect(sharesGiveNoPhrase(undefined, "seedshift-legacy")).toBeUndefined();
   });
 });

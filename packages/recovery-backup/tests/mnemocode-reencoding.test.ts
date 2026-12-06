@@ -8,6 +8,7 @@ import {
   type ReEncodingInput,
 } from "../src/mnemocode-reencoding.js";
 import { ENCODED_FORMATS, encodeMnemoCode } from "../src/mnemocode.js";
+import { matchedBy } from "../src/mnemocode-wallet.js";
 
 const PUBLIC_PHRASE = `${"abandon ".repeat(11)}about`;
 const DATE = "23-09-2026";
@@ -78,5 +79,32 @@ describe("MnemoCode re-encoding confirmation", () => {
     expect(again.phrase).toBe(PUBLIC_PHRASE);
     draft.wipe();
     expect(() => draft.open()).toThrow();
+  });
+});
+
+describe("the words MnemoCode says of a confirmation", () => {
+  it("names every kind of wallet evidence by one of the three ways MnemoCode takes", () => {
+    const kinds = [
+      "address",
+      "compressed-public-key",
+      "wif",
+      "master-xpub",
+      "account-xpub",
+      "master-fingerprint",
+    ] as const;
+    expect(kinds.map(matchedBy)).toEqual(["address", "key", "key", "key", "key", "fingerprint"]);
+  });
+
+  it("gives the Original Seedshift's phrase of the word Encode named, and refuses another word", () => {
+    const encoded = encodeMnemoCode(PUBLIC_PHRASE, "seedshift-legacy", "english", DATE);
+    const old = {
+      input: encoded.payload,
+      mode: "seedshift-legacy",
+      format: "english",
+      dates: DATE,
+    } as const;
+    using session = MnemoCodeReEncoding.of({ ...old, lastWord: encoded.originalLastWord ?? "" });
+    expect(session.phrase).toBe(PUBLIC_PHRASE);
+    expect(() => MnemoCodeReEncoding.of({ ...old, lastWord: "zoo" })).toThrow();
   });
 });

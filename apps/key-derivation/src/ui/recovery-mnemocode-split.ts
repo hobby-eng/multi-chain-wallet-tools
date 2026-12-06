@@ -2,7 +2,7 @@ import { RenderedSecrets } from "./secrets.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
-import { splitShares, type ShareMode } from "@ckd/recovery-backup/mnemocode-shares.js";
+import { splitShares } from "@ckd/recovery-backup/mnemocode-shares.js";
 import {
   encodeMnemoCode,
   mnemoCodeDatesFor,
@@ -14,10 +14,11 @@ import {
   Masking,
   PHRASE_WORDS,
   SHARE_FORMAT_NAMES,
-  type MaskingMode,
   type ShareFormat,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
+import { selectedMode } from "./recovery-mnemocode-fields.js";
+import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
 import {
   OTHER_SET,
@@ -165,24 +166,13 @@ export class MnemoCodeSplitSection {
     this.#backupCheck.offer(undefined);
   }
 
-  /** Direct or MnemoCode Seedshift: SSKR splits a valid BIP39 phrase, which the others are not. */
-  #shareMode(): ShareMode {
-    const mode = this.#mode.value as MaskingMode;
-    // MnemoCode's Masking says which modes split: no Original Seedshift.
-    if (!Masking.of(mode).capabilities.split)
-      throw new Error(
-        "The Original Seedshift cannot be split into shares: choose Direct or Seedshift · checksum-valid.",
-      );
-    return mode as ShareMode;
-  }
-
   async #split(): Promise<void> {
     if (!ShareActions.available(this.#context)) return;
     this.#inputs.revise();
     const current = ShareActions.capture(this.#inputs, this.#context);
     this.#current = current;
     try {
-      const mode = this.#shareMode();
+      const mode = selectedMode(this.#mode);
       const set = chosenShareSet();
       const form = this.#form.value as ShareFormat;
       const dates = this.#dates.value;
@@ -208,7 +198,8 @@ export class MnemoCodeSplitSection {
       // that every mode writes.
       const held = encodeMnemoCode(outcome.original, mode, "unicode", request.dates);
       const clipboard = ShareActions.clipboard(this.#context, current);
-      const holds = Masking.of(mode).holds;
+      const masking = Masking.of(mode);
+      const holds = masking.holds;
       renderSensitiveShares(
         this.#result,
         outcome.shares,
@@ -220,7 +211,7 @@ export class MnemoCodeSplitSection {
       // MnemoCode's words for what the shares hold and for both fingerprints (PHRASE_WORDS).
       const fingerprints =
         `${PHRASE_WORDS.originalFingerprint} ${held.originalFingerprint}` +
-        (mode === "seedshift"
+        (masking.masked
           ? ` · ${PHRASE_WORDS.encodedFingerprint} ${held.encodedFingerprint ?? ""}. ${PHRASE_WORDS.fingerprintRoles}`
           : ".");
       this.#result.append(
@@ -228,7 +219,7 @@ export class MnemoCodeSplitSection {
           `The shares hold ${holds}. ${set.note}. ${SHARE_FORMAT_NAMES[form]}; each share was checked: together they restore it.`,
           `${fingerprints} ${ShareResultView.FINGERPRINT_NOTE}`,
         ]),
-        ...(mode === "seedshift"
+        ...(masking.masked
           ? ShareResultView.notes(
               [
                 "Only the same dates turn the masked phrase back into the original seed phrase. Keep the dates: the shares do not store them.",
@@ -237,6 +228,8 @@ export class MnemoCodeSplitSection {
             )
           : []),
       );
+      // The Original Seedshift's last word, which the restore asks for.
+      appendRememberedWord(this.#result, outcome.originalLastWord, clipboard, current);
       // The whole phrase in Encode's representation, as MnemoCode's encode --sskr --format shows it.
       let alreadyShown: string | undefined;
       if (wholeCopy) {
@@ -246,7 +239,7 @@ export class MnemoCodeSplitSection {
           [copy.payload],
           clipboard,
           [
-            mode === "seedshift"
+            masking.masked
               ? "Complete masked/decoy backup after Seedshift"
               : "Complete original wallet backup",
           ],

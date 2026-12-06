@@ -1,9 +1,9 @@
 {
-  "buildId": "efe2d7a6c5676cf7",
+  "buildId": "05c67b5cdb840f28",
   "files": {
-    "mnemocode.d.ts": "7c2ce6da20ec4f7f37a8558d15bc2522407b50d1cbcfc118b282c81d2dc5663c",
-    "mnemocode.js": "f1b59f9b03dd12e395e289c56c1f90762811e80cf17566d21bb2744bf8bf3db1",
-    "mnemocode.wasm": "721f5199c4b17343eb97fe00c1a93ffcd8276f7c3607a33c2e6bd950f9dd5caf"
+    "mnemocode.d.ts": "3cf186491ac9195cf46a8fb18ae62f197c57d09f8ae0c19b7cf70bbd74d6fe6e",
+    "mnemocode.js": "b9a5b5c60e5848ae2d31b483a2df490ec7af8229c86b054a79e6894df7477e07",
+    "mnemocode.wasm": "d9134100bd3a9f092a46d424f379be7431d17c3d2c8679d33296b1f44c1e29b3"
   },
   "modules": [
     "phrase",
@@ -14,7 +14,7 @@
     "recovery",
     "cards",
     "embroidery",
-    "stego"
+    "files"
   ],
   "profile": "dash-community/key-derivation",
   "units": [

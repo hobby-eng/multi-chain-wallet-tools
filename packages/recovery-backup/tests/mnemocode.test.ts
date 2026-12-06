@@ -1,4 +1,4 @@
-import { entropyToMnemonic } from "@scure/bip39";
+import { entropyToMnemonic, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
@@ -14,9 +14,9 @@ import {
   mnemoCodeRecordHeader,
   readMnemoCodeBackup,
 } from "../src/mnemocode.js";
-import { alwaysMasked } from "../src/mnemocode-facts.js";
+import { alwaysMasked, LAST_WORD_REFUSALS } from "../src/mnemocode-facts.js";
 
-// Public BIP39 test phrases and MnemoCode's published date-shift example only.
+// Public BIP39 test phrases and MnemoCode's published date-shift examples only.
 const zeroMnemonic =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const dates = "23-09-2026";
@@ -62,27 +62,12 @@ describe("MnemoCode through its WebAssembly", () => {
     expect(encoded.payload).toBe(
       "wool abuse actual wool abuse actual wool abuse actual wool abuse congress",
     );
-    expect(encoded.checksumValid).toBe(true);
+    expect(validateMnemonic(encoded.payload, wordlist)).toBe(true);
+    expect(encoded.originalLastWord).toBeUndefined();
     expect(encoded.originalFingerprint).toBe("73c5da0a");
     expect(
       decodeMnemoCode(encoded.record, { mode: "direct", format: "auto", dates }).mnemonic,
     ).toBe(zeroMnemonic);
-  });
-
-  it("matches the documented legacy Seedshift vector", () => {
-    const source = "oppose duck hello neglect reveal key humor mosquito road evoke flock hedgehog";
-    const legacyDates = "10-07-1963 27-04-1956 31-01-1994";
-    const encoded = encodeMnemoCode(source, "seedshift-legacy", "english", legacyDates);
-    expect(encoded.payload).toBe(
-      "mosquito dust hotel maximum rich kitten hair mother salute dream flush hospital",
-    );
-    expect(encoded.validLastWord?.phrase.split(" ").slice(0, -1)).toEqual(
-      encoded.payload.split(" ").slice(0, -1),
-    );
-    expect(
-      decodeMnemoCode(encoded.record, { mode: "direct", format: "auto", dates: legacyDates })
-        .mnemonic,
-    ).toBe(source);
   });
 
   it.each([16, 20, 24, 28, 32])(
@@ -98,28 +83,17 @@ describe("MnemoCode through its WebAssembly", () => {
           const given = mode === "direct" ? undefined : dates;
           const encoded = encodeMnemoCode(mnemonic, mode, format, given);
           expect(
-            decodeMnemoCode(encoded.record, { mode: "direct", format: "auto", dates: given })
-              .mnemonic,
+            decodeMnemoCode(encoded.record, {
+              mode: "direct",
+              format: "auto",
+              dates: given,
+              lastWord: encoded.originalLastWord,
+            }).mnemonic,
           ).toBe(mnemonic);
         }
       }
     },
   );
-
-  it.each([
-    [16, 128],
-    [32, 8],
-  ])("lists the legacy valid-last-word set for %i entropy bytes", (size, count) => {
-    const mnemonic = entropyToMnemonic(
-      Uint8Array.from({ length: size }, (_, index) => index),
-      wordlist,
-    );
-    const encoded = encodeMnemoCode(mnemonic, "seedshift-legacy-valid", "colors", dates);
-    const decoded = decodeMnemoCode(encoded.record, { mode: "direct", format: "auto", dates });
-    expect(decoded.mode).toBe("seedshift-legacy-valid");
-    expect(decoded.candidates).toHaveLength(count);
-    expect(decoded.candidates).toContain(mnemonic);
-  });
 
   it("detects raw forms and refuses ambiguous input", () => {
     for (const format of ["unicode", "colors", "colors-unicode"] as const) {
@@ -167,16 +141,6 @@ describe("MnemoCode through its WebAssembly", () => {
     expect(mnemoCodeEncodedFingerprint("wool abuse", "seedshift", "english")).toBeUndefined();
   });
 
-  it("gives no encoded fingerprint for the Original Seedshift, whose codes are a phrase by chance", () => {
-    const encoded = encodeMnemoCode(zeroMnemonic, "seedshift-legacy", "english", dates);
-    expect(encoded.payload).toBe(
-      "wool abuse actual wool abuse actual wool abuse actual wool abuse addict",
-    );
-    expect(encoded.checksumValid).toBe(false);
-    expect(encoded.encodedFingerprint).toBeUndefined();
-    expect(mnemoCodeEncodedFingerprint(encoded.record, "direct", "auto")).toBeUndefined();
-  });
-
   it("names the shorter phrases that codes ending with decoys give", () => {
     const encoded = encodeMnemoCode(zeroMnemonic, "direct", "unicode", undefined);
     // Three more codes after the twelve, as printed cards end with decoys.
@@ -184,5 +148,127 @@ describe("MnemoCode through its WebAssembly", () => {
     const decoded = decodeMnemoCode(withDecoys, { mode: "direct", format: "unicode" });
     expect(decoded.checksumValid).toBe(false);
     expect(decoded.shorter).toContainEqual({ words: 12, mnemonic: zeroMnemonic });
+  });
+});
+
+describe("the Original Seedshift through MnemoCode's WebAssembly", () => {
+  // MnemoCode's vectors/mnemocode-v1.json, "legacy-seedshift-12": the original Seedshift program's
+  // codes, whose last word happens to keep the checksum.
+  const ORIGINAL_SOURCE =
+    "oppose duck hello neglect reveal key humor mosquito road evoke flock hedgehog";
+  const ORIGINAL_DATES = "10-07-1963 27-04-1956 31-01-1994";
+  const ORIGINAL_PROGRAM_CODES =
+    "mosquito dust hotel maximum rich kitten hair mother salute dream flush hospital";
+  const original = { mode: "seedshift-legacy", format: "english", dates: ORIGINAL_DATES } as const;
+  // MnemoCode TS 0.1.0's recovery vectors: the original program's codes of the zero phrase, whose
+  // last word fails the checksum.
+  const FAILING_CODES = "wool abuse actual wool abuse actual wool abuse actual wool abuse addict";
+  const zeroOriginal = { mode: "seedshift-legacy", format: "english", dates } as const;
+
+  it("writes the Original Seedshift with a last word that keeps the checksum, and names the word it gave", () => {
+    const encoded = encodeMnemoCode(ORIGINAL_SOURCE, "seedshift-legacy", "english", ORIGINAL_DATES);
+    // These codes keep the checksum as the program wrote them: the backup is the same.
+    expect(encoded.payload).toBe(ORIGINAL_PROGRAM_CODES);
+    expect(validateMnemonic(encoded.payload, wordlist)).toBe(true);
+    expect(encoded.originalLastWord).toBe("hospital");
+    expect(encoded.encodedFingerprint).toMatch(/^[0-9a-f]{8}$/u);
+    expect(mnemoCodeEncodedFingerprint(encoded.record, "direct", "auto")).toBe(
+      encoded.encodedFingerprint,
+    );
+  });
+
+  it("decodes Original Seedshift codes exactly with the word Encode named, and to two phrases at most without it", () => {
+    const encoded = encodeMnemoCode(ORIGINAL_SOURCE, "seedshift-legacy", "english", ORIGINAL_DATES);
+    expect(decodeMnemoCode(encoded.payload, { ...original, lastWord: "hospital" }).mnemonic).toBe(
+      ORIGINAL_SOURCE,
+    );
+    const without = decodeMnemoCode(encoded.payload, original);
+    const phrases = without.candidates ?? [without.mnemonic ?? ""];
+    expect(phrases.length).toBeLessThanOrEqual(2);
+    expect(phrases).toContain(ORIGINAL_SOURCE);
+    // The original program's codes whose last word fails the checksum decode exactly.
+    expect(decodeMnemoCode(FAILING_CODES, zeroOriginal).mnemonic).toBe(zeroMnemonic);
+  });
+
+  it("refuses a last word that does not fit, and one for codes that need none, in the page's words", () => {
+    const encoded = encodeMnemoCode(ORIGINAL_SOURCE, "seedshift-legacy", "english", ORIGINAL_DATES);
+    const refusal = (run: () => unknown): unknown => {
+      try {
+        run();
+      } catch (cause) {
+        return cause;
+      }
+      return undefined;
+    };
+    for (const [word, code] of [
+      ["zoo", "core.re-encoding.no-such-last-word"],
+      ["not-a-word", "core.re-encoding.no-such-last-word"],
+    ] as const) {
+      const cause = refusal(() =>
+        decodeMnemoCode(encoded.payload, { ...original, lastWord: word }),
+      );
+      expect(mnemocodeCode(cause)).toBe(code);
+      expect((cause as Error).message).toBe(LAST_WORD_REFUSALS[code]);
+    }
+    const notTaken = refusal(() =>
+      decodeMnemoCode(FAILING_CODES, { ...zeroOriginal, lastWord: "addict" }),
+    );
+    expect(mnemocodeCode(notTaken)).toBe("core.re-encoding.last-word-not-taken");
+    expect((notTaken as Error).message).toBe(
+      LAST_WORD_REFUSALS["core.re-encoding.last-word-not-taken"],
+    );
+    // A mode that names no last word leaves a word typed aside.
+    const seedshift = encodeMnemoCode(zeroMnemonic, "seedshift", "english", dates);
+    expect(
+      decodeMnemoCode(seedshift.payload, {
+        mode: "seedshift",
+        format: "english",
+        dates,
+        lastWord: "zoo",
+      }).mnemonic,
+    ).toBe(zeroMnemonic);
+  });
+
+  it("gives every refusal of a last word a page text of its own", () => {
+    expect(Object.keys(LAST_WORD_REFUSALS).sort()).toEqual([
+      "core.encoded-backup.codes-give-several-phrases",
+      "core.encoded-backup.last-word-does-not-fit",
+      "core.re-encoding.last-word-not-taken",
+      "core.re-encoding.no-such-last-word",
+    ]);
+    expect(new Set(Object.values(LAST_WORD_REFUSALS)).size).toBe(4);
+  });
+
+  it("reads a 0.1.0 record of the removed valid-last-word mode as the Original Seedshift", () => {
+    const encoded = encodeMnemoCode(ORIGINAL_SOURCE, "seedshift-legacy", "english", ORIGINAL_DATES);
+    const record = `MNC1:seedshift-legacy-valid:english:${encoded.payload}`;
+    const decoded = decodeMnemoCode(record, {
+      mode: "direct",
+      format: "auto",
+      dates: ORIGINAL_DATES,
+      lastWord: "hospital",
+    });
+    expect(decoded.mode).toBe("seedshift-legacy");
+    expect(decoded.mnemonic).toBe(ORIGINAL_SOURCE);
+    expect(mnemoCodeRecordHeader(record)).toEqual({ mode: "seedshift-legacy", format: "english" });
+  });
+
+  it("keeps the word count with the last word", () => {
+    const encoded = encodeMnemoCode(ORIGINAL_SOURCE, "seedshift-legacy", "english", ORIGINAL_DATES);
+    // Codes typed from cards end with decoys: the word count reads only the phrase's codes.
+    const withDecoys = `${encoded.payload} abandon zoo`;
+    expect(
+      decodeMnemoCode(withDecoys, { ...original, lastWord: "hospital", words: 12 }).mnemonic,
+    ).toBe(ORIGINAL_SOURCE);
+  });
+
+  it("names the last word of the published Original Seedshift example of the zero phrase", () => {
+    // MnemoCode TS 0.1.0's recovery vectors: its Original Seedshift codes end with "addict".
+    const encoded = encodeMnemoCode(zeroMnemonic, "seedshift-legacy", "english", dates);
+    expect(encoded.payload).toMatch(
+      /^wool abuse actual wool abuse actual wool abuse actual wool abuse \w+$/u,
+    );
+    expect(encoded.originalLastWord).toBe("addict");
+    expect(validateMnemonic(encoded.payload, wordlist)).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 // Controls that the MnemoCode tabs share: the mode and representation selects with their "How it
-// works" popovers, the Seedshift dates, and the words of the seed phrase.
+// works" popovers, the Seedshift dates, the Original Seedshift's last word, and the words of the
+// seed phrase.
 import {
   mnemoCodeDatesFor,
   mnemoCodeTakesDates,
@@ -20,7 +21,12 @@ import {
 import { PHRASE_FILE_IMPORT, required } from "./recovery-workspace-shared.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { FieldImportRevision } from "@ckd/ui/field-import-revision.js";
-import { isMaskingMode, isEncodedFormat } from "@ckd/recovery-backup/mnemocode-facts.js";
+import {
+  isMaskingMode,
+  isEncodedFormat,
+  LAST_WORD_TEXTS,
+  Masking,
+} from "@ckd/recovery-backup/mnemocode-facts.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 
 const ERRORS = new ErrorCatalog("wallet.mnemocode-fields", {
@@ -101,6 +107,46 @@ export class DatesField {
   /** The dates for `mode` as typed; Direct has none, and text left in the hidden field is ignored. */
   values(mode: MnemoCodeMode): MnemoCodeDates {
     return mnemoCodeDatesFor(mode, this.#input.value);
+  }
+}
+
+/**
+ * The last word that Encode named for the Original Seedshift, shown only for that mode, as
+ * MnemoCode's Decode and Restore ask it: empty gives the one or two phrases its codes allow.
+ */
+export class LastWordField {
+  readonly #input: HTMLInputElement;
+  readonly #field: HTMLElement;
+
+  /**
+   * `prefix` names the tab, as in `#mnemocode-{prefix}-last-word`; the field's label and note are
+   * MnemoCode's words, set here once for every tab.
+   */
+  constructor(prefix: string) {
+    this.#input = required<HTMLInputElement>(`#mnemocode-${prefix}-last-word`);
+    this.#field = required<HTMLElement>(`#mnemocode-${prefix}-last-word-field`);
+    required<HTMLElement>(`#mnemocode-${prefix}-last-word-label`).textContent =
+      LAST_WORD_TEXTS.question;
+    required<HTMLElement>(`#mnemocode-${prefix}-last-word-note`).textContent =
+      LAST_WORD_TEXTS.questionNote;
+  }
+
+  /** The editable native field. */
+  get input(): HTMLInputElement {
+    return this.#input;
+  }
+
+  /** Shows the field for a mode whose Encode names a last word; a hidden field is not read. */
+  showFor(mode: MnemoCodeMode): void {
+    const shown = Masking.of(mode).namesLastWord;
+    this.#field.hidden = !shown;
+    this.#input.disabled = !shown;
+  }
+
+  /** The word typed for `mode`; none when it is empty or the mode names no word. */
+  value(mode: MnemoCodeMode): string | undefined {
+    const word = this.#input.value.trim();
+    return Masking.of(mode).namesLastWord && word !== "" ? word : undefined;
   }
 }
 

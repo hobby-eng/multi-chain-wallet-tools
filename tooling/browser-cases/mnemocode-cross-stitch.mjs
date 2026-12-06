@@ -84,7 +84,8 @@ export class MnemoCodeCrossStitchCase {
     await page.locator("#mnemocode-encode-dates").fill("24-09-2026");
     assert.equal(await page.locator("#mnemocode-stitch-result article").count(), 0);
 
-    // Decode reads the legend back, one row mistyped, with the dates; the mode selected is not used.
+    // Decode reads the legend back, one row mistyped; the legend does not say the Seedshift, so the
+    // mode chosen says it: without Seedshift the masked phrase comes back, with it the phrase.
     const typed = mistyped(line);
     await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
     await page.locator("#mnemocode-decode-mode").selectOption("direct");
@@ -92,11 +93,19 @@ export class MnemoCodeCrossStitchCase {
     await waitText(
       page,
       "#mnemocode-decode-record-note",
-      new RegExp(`^SeedStitch legend · .* Row ${typed.row} of the legend did not fit;`, "u"),
+      new RegExp(
+        `^SeedStitch legend · the word numbers of a seed phrase\\. .* Row ${typed.row} of the legend did not fit;`,
+        "u",
+      ),
     );
+    assert.equal(await page.locator("#mnemocode-decode-dates-field").isVisible(), false);
+    await page.locator("#decode-mnemocode").click();
+    const output = page.locator("#mnemocode-decode-result textarea").first();
+    await output.waitFor();
+    assert.notEqual(await output.inputValue(), BrowserFixtures.mnemonic);
+    await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
     await page.locator("#mnemocode-decode-dates").fill(DATES);
     await page.locator("#decode-mnemocode").click();
-    const output = page.locator("#mnemocode-decode-result textarea");
     await output.waitFor();
     assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
 
@@ -113,15 +122,37 @@ export class MnemoCodeCrossStitchCase {
     await waitText(
       page,
       "#mnemocode-decode-result",
-      /The legend line was read from the pattern\./u,
+      /The legend line was read from the pattern: the field holds the word numbers of its phrase\./u,
     );
-    assert.match(await page.locator("#mnemocode-input").inputValue(), /^MNC1:seedshift:indexes:/u);
+    assert.match(await page.locator("#mnemocode-input").inputValue(), /^\d+(?: \d+){11}$/u);
+    await page.locator("#mnemocode-decode-format").selectOption("indexes");
+    await page.locator("#decode-mnemocode").click();
+    await output.waitFor();
+    assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+
+    // With the Original Seedshift the pattern names the word to remember, which Decode asks for.
+    await page.locator('[data-operation-tab][aria-controls="mnemocode-create-panel"]').click();
+    await page.locator("#mnemocode-encode-mode").selectOption("seedshift-legacy");
+    await page.locator("#mnemocode-encode-dates").fill(DATES);
+    await make.click();
+    await waitText(page, status, /^Pattern made in /u);
+    const word = page.locator("#mnemocode-stitch-result article", {
+      has: page.locator("strong", { hasText: "Word to remember" }),
+    });
+    // MnemoCode TS 0.1.0's vectors end the Original Seedshift codes of this phrase with "addict".
+    assert.equal(await word.locator(".share-secret").textContent(), "addict");
+    const original = ((await legend.first().textContent()) ?? "").trim();
+    await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
+    await page.locator("#mnemocode-decode-mode").selectOption("seedshift-legacy");
+    await page.locator("#mnemocode-input").fill(original);
+    await page.locator("#mnemocode-decode-dates").fill(DATES);
+    await page.locator("#mnemocode-decode-last-word").fill("addict");
     await page.locator("#decode-mnemocode").click();
     await output.waitFor();
     assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Encode's cross-stitch pattern is made in MnemoCode's worker from a synthetic picture on the sizes MnemoCode offers, asks for another picture where one cannot hold the phrase, saves its PDF, and Decode reads its legend back from the PDF and as typed with one row corrected and named.",
+      "Encode's cross-stitch pattern is made in MnemoCode's worker from a synthetic picture on the sizes MnemoCode offers, asks for another picture where one cannot hold the phrase, saves its PDF, and Decode reads its legend back from the PDF and as typed with one row corrected and named, in the Seedshift chosen; an Original Seedshift pattern names its word to remember and decodes exactly with it.",
     );
   }
 }

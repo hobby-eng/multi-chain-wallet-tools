@@ -1,13 +1,19 @@
 // MnemoCode's Shamir shares as the Deriver offers them: a split of a seed phrase, plain or masked
-// with MnemoCode Seedshift, into one group of SSKR shares written in the form chosen; the restore
+// with MnemoCode Seedshift or the Original Seedshift, into one group of SSKR shares written in the form chosen; the restore
 // of a phrase from shares, with unreadable elements marked ? repaired by the shares together and
 // forgotten date digits searched, and on request the candidate list of its phrases for the
 // Discovery Scanner; and the repair of damaged shares, which come back whole without the phrase
 // being shown. MnemoCode's WebAssembly does each (SplitShares, Recovery.restoreShares and
 // repairShares); a restore and a repair run in a worker, stepped as a search is.
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
-import { MNEMOCODE_DECODE_ENTRY } from "./mnemocode.js";
-import type { ShareFormat } from "./mnemocode-facts.js";
+import { lastWordOf, MNEMOCODE_DECODE_ENTRY, withLastWordRefusals } from "./mnemocode.js";
+import {
+  Masking,
+  sharesGiveNoPhrase,
+  type MaskingMode,
+  type ShareFormat,
+} from "./mnemocode-facts.js";
+import { legendCorrectionWarning, readStitchShareLegendLine } from "./mnemocode-stitch.js";
 import {
   NO_CANDIDATE_TO_SAVE,
   pacedSeconds,
@@ -20,11 +26,9 @@ import {
 } from "./mnemocode-search.js";
 import { walletRecovery, type WalletEvidenceRequest } from "./mnemocode-wallet.js";
 
-export type ShareMode = "direct" | "seedshift";
-
 export interface SplitRequest {
   readonly phrase: string;
-  readonly mode: ShareMode;
+  readonly mode: MaskingMode;
   /** The Seedshift dates as typed; none without Seedshift. */
   readonly dates: string | undefined;
   readonly threshold: number;
@@ -39,6 +43,8 @@ export interface SplitOutcome {
   readonly records: readonly string[];
   /** The phrase that was split. */
   readonly original: string;
+  /** The Original Seedshift's word to remember, which the restore asks for; none in another mode. */
+  readonly originalLastWord?: string;
   /** The note the shares are kept with, saved as each packaging says. */
   readonly keepingNote: (packaging: "file" | "folder" | "files" | "folders" | "pages") => string;
 }
@@ -55,7 +61,7 @@ export interface SearchLimits {
 export interface ShareRequest {
   /** The shares, one per line or separated by ;, with ? for each unreadable element. */
   readonly answer: string;
-  readonly mode: ShareMode;
+  readonly mode: MaskingMode;
   /** The Seedshift dates, with ? for a forgotten digit; none without Seedshift. */
   readonly dates: string | undefined;
   /** Compares each phrase with the wallet; without it every phrase is kept. */
@@ -70,6 +76,8 @@ export interface RestoreRequest extends ShareRequest {
   readonly list?: ListProtectionRequest;
   /** The BIP39 passphrase that the list stores, also when no wallet is compared. */
   readonly listPassphrase?: string;
+  /** The last word that Encode named for Original Seedshift shares: it gives the one phrase. */
+  readonly lastWord?: string;
 }
 
 /** A phrase that shares restored, with what a repair filled in. */
@@ -106,7 +114,12 @@ interface Shown {
 /** An outcome that ends a job without a result: a trouble to say, or a question to ask first. */
 export type Stop =
   | (Shown & { readonly kind: "stopped" })
-  | (Shown & { readonly kind: "trouble"; readonly message: string })
+  | (Shown & {
+      readonly kind: "trouble";
+      readonly message: string;
+      /** MnemoCode's refusal code, where the trouble has one. */
+      readonly code?: string;
+    })
   | (Shown & { readonly kind: "question"; readonly question: string });
 
 export type RestoreOutcome =
@@ -157,22 +170,49 @@ export function typedShares(answer: string): string[] {
     .filter((share) => share !== "");
 }
 
-/** Splits a phrase, masked first with MnemoCode Seedshift if chosen, into checked shares. */
+/**
+ * The shares of an answer as the restore reads them: a share pattern's legend line is read into the
+ * share it holds, with a note where a row of it was read as misread.
+ */
+export function sharesOfAnswer(
+  binding: MnemoCodeBinding,
+  answer: string,
+): { readonly shares: string[]; readonly notes: string[] } {
+  const notes: string[] = [];
+  const shares = typedShares(answer).map((line) => {
+    const legend = readStitchShareLegendLine(line, binding);
+    if (legend === undefined) return line;
+    const correction = legendCorrectionWarning(legend);
+    if (correction !== undefined)
+      notes.push(`Share ${legend.member}, from its legend: ${correction}`);
+    return legend.share;
+  });
+  return { shares, notes };
+}
+
+/** The dates that `mode` masks with: none without Seedshift. */
+function datesOf(mode: MaskingMode, dates: string | undefined): string | undefined {
+  return Masking.of(mode).masked ? dates : undefined;
+}
+
+/** Splits a phrase, masked first with a Seedshift if chosen, into checked shares. */
 export function splitShares(request: SplitRequest): SplitOutcome {
   const binding = mnemocode();
   const split = binding.SplitShares.split(
     request.phrase,
-    request.mode === "seedshift" ? request.dates : undefined,
+    datesOf(request.mode, request.dates),
     request.mode,
     request.threshold,
     request.count,
     request.form,
   );
   const shares = split.shares();
+  const originalLastWord = split.originalLastWord();
   return {
     shares,
     records: shares.map((share) => binding.writeShare(share, "ur")),
     original: request.phrase,
+    ...(originalLastWord === undefined ? {} : { originalLastWord }),
     keepingNote: (packaging) => split.keepingNote(packaging),
   };
 }
@@ -196,7 +236,12 @@ function stopOf(result: Result): Stop | undefined {
     case "trouble":
     case "few":
     case "none":
-      return { kind: "trouble", message: result.message ?? "", lines };
+      return {
+        kind: "trouble",
+        message: result.message ?? "",
+        ...(result.code === undefined ? {} : { code: result.code }),
+        lines,
+      };
     default:
       return undefined;
   }
@@ -239,35 +284,46 @@ export class MnemoCodeShareJobs {
    */
   restore(request: RestoreRequest, onProgress: (progress: SearchProgress) => void): RestoreOutcome {
     using recovery = this.#recovery(request, request.list === undefined ? Number.NaN : LIST_KEEP);
-    using result = run(
-      recovery.restoreShares(
-        typedShares(request.answer),
-        request.mode,
-        request.mode === "seedshift" ? request.dates : undefined,
-        MNEMOCODE_DECODE_ENTRY,
+    const typed = sharesOfAnswer(this.#binding, request.answer);
+    using result = withLastWordRefusals(() =>
+      run(
+        recovery.restoreShares(
+          typed.shares,
+          request.mode,
+          datesOf(request.mode, request.dates),
+          MNEMOCODE_DECODE_ENTRY,
+          lastWordOf(request.mode, request.lastWord),
+        ),
+        onProgress,
       ),
-      onProgress,
     );
     const stop = stopOf(result);
+    if (stop?.kind === "trouble") {
+      // Shares that give no phrase without a wallet: the page names the fields to check.
+      const noPhrase = sharesGiveNoPhrase(stop.code, request.mode);
+      return noPhrase === undefined ? stop : { ...stop, message: noPhrase };
+    }
     if (stop !== undefined) return stop;
     const listed = this.#listed(result, request);
     const notes = [
+      ...typed.notes,
       ...result.notes,
       ...(listed.listFull ? [TOO_MANY_FOR_LIST] : listed.listEmpty ? [NO_CANDIDATE_TO_SAVE] : []),
     ];
+    const phrases = Array.from({ length: result.rows }, (_, at) => {
+      const dates = result.dates(at);
+      const matchedAt = result.matchedAt(at) || undefined;
+      return {
+        mnemonic: result.phrase(at) ?? "",
+        ...(dates === undefined || dates === "" ? {} : { dates }),
+        ...(matchedAt === undefined ? {} : { matchedAt }),
+        repairs: result.repairs(at) ?? [],
+      };
+    });
     return {
       ...listed,
       kind: "phrases",
-      phrases: Array.from({ length: result.rows }, (_, at) => {
-        const dates = result.dates(at);
-        const matchedAt = result.matchedAt(at) || undefined;
-        return {
-          mnemonic: result.phrase(at) ?? "",
-          ...(dates === undefined || dates === "" ? {} : { dates }),
-          ...(matchedAt === undefined ? {} : { matchedAt }),
-          repairs: result.repairs(at) ?? [],
-        };
-      }),
+      phrases,
       notes,
       warnings: result.warning === undefined ? [] : [result.warning],
       lines: result.lines,
@@ -317,11 +373,12 @@ export class MnemoCodeShareJobs {
     onProgress: (progress: SearchProgress) => void,
   ): RepairOutcome {
     using recovery = this.#recovery(request, Number.NaN);
+    const typed = sharesOfAnswer(this.#binding, request.answer);
     using result = run(
       recovery.repairShares(
-        typedShares(request.answer),
+        typed.shares,
         request.mode,
-        request.mode === "seedshift" ? request.dates : undefined,
+        datesOf(request.mode, request.dates),
         MNEMOCODE_DECODE_ENTRY,
         request.form,
       ),
@@ -354,7 +411,7 @@ export class MnemoCodeShareJobs {
       shares,
       form: forms.size === 1 ? shares[0]?.format : undefined,
       repairs: rows.flatMap((at) => result.repairs(at) ?? []),
-      notes: result.notes,
+      notes: [...typed.notes, ...result.notes],
       warning: result.warning,
       lines: result.lines,
     };

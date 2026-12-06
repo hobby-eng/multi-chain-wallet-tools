@@ -12,6 +12,11 @@ const ROUTE: HeirRoute = {
     "Type the backup{dates}.",
   ],
   restore: (mode, threshold) => [`Open Restore for ${mode}.`, `Type ${threshold} shares{dates}.`],
+  pattern: (mode) => [`Open Decode for ${mode}.`, "Type the legend{dates}."],
+  patternShares: (mode, threshold) => [
+    `Open Restore for ${mode}.`,
+    `Type ${threshold} legends{dates}.`,
+  ],
   dateDigitHelp: "If a digit of a date is unclear, the Forgotten tab tries each.",
 };
 
@@ -44,8 +49,31 @@ describe("MnemoCode's sheet for heirs in the Deriver", () => {
     }
   });
 
-  it("makes no sheet for a backup whose last word was replaced", () => {
-    expect(MnemoCodeHeirSheets.supports("seedshift-legacy-valid")).toBe(false);
-    expect(MnemoCodeHeirSheets.supports("seedshift-legacy")).toBe(true);
+  it("makes the sheet of an Original Seedshift backup and of its shares, with the route of each", () => {
+    const asked: string[] = [];
+    const sheets = new MnemoCodeHeirSheets({
+      ...ROUTE,
+      decode: (mode, words) => (asked.push(`decode ${mode}`), ROUTE.decode(mode, words)),
+      restore: (mode, threshold) => (asked.push(`restore ${mode}`), ROUTE.restore(mode, threshold)),
+    });
+    const encoded = sheets.render(
+      {
+        backup: { kind: "encoded", format: "colors", words: 12 },
+        mode: "seedshift-legacy",
+        dates: 1,
+      },
+      "a6",
+    );
+    const shares = sheets.render(
+      {
+        backup: { kind: "shares", format: "colors", threshold: 2, count: 3, codes: 10 },
+        mode: "seedshift-legacy",
+        dates: 1,
+      },
+      "a6",
+    );
+    expect(isPdf(encoded.bytes)).toBe(true);
+    expect(isPdf(shares.bytes)).toBe(true);
+    expect(asked).toEqual(["decode seedshift-legacy", "restore seedshift-legacy"]);
   });
 });

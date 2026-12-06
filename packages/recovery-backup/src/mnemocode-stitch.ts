@@ -1,12 +1,15 @@
-// SeedStitch in the Deriver (MnemoCode docs/SEEDSTITCH.md): a phrase masked with MnemoCode's
-// Seedshift, or with Direct the phrase itself, hidden in the legend of a cross-stitch pattern made
-// from a picture on a chosen fabric and size, and a legend line, typed or kept in the pattern's
-// PDF, read back into the record of the phrase. MnemoCode's WebAssembly makes and reads both and
-// refuses what it does not take, in its own words; this module adds the page's input limits and
-// the shapes its results take on the page.
+// SeedStitch in the Deriver (MnemoCode docs/SEEDSTITCH.md): a phrase masked with MnemoCode
+// Seedshift or the Original Seedshift, or with Direct the phrase itself, hidden in the legend of a
+// cross-stitch pattern made from a picture on a chosen fabric and size, and a legend line, typed or
+// kept in the pattern's PDF, read back into the word numbers of the phrase it holds. The legend
+// does not say whether or how the phrase was masked: the page asks, as MnemoCode's Decode does.
+// MnemoCode's WebAssembly makes and reads both and refuses what it does not take, in its own words;
+// this module adds the page's input limits and the shapes its results take on the page.
 import { errorCode } from "@ckd/core/refusal.js";
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
 import { MnemoCodeInputAdmission } from "./mnemocode-input.js";
+import { mnemoCodeCodesText } from "./mnemocode.js";
+import type { MaskingMode } from "./mnemocode-facts.js";
 
 /** The stitches across that a pattern may have, and MnemoCode's own when none is given. */
 export const STITCHES_ACROSS = Object.freeze({ min: 40, max: 500, default: 200 });
@@ -14,10 +17,6 @@ export const STITCHES_ACROSS = Object.freeze({ min: 40, max: 500, default: 200 }
 export const STITCH_PICTURE_BYTES = 40 * 1024 * 1024;
 /** What MnemoCode says of a larger file, said by the page before it reads one. */
 export const STITCH_PICTURE_TOO_LARGE = "The picture file is larger than 40 MiB.";
-
-/** The modes a pattern takes: the phrase masked with MnemoCode Seedshift, or the phrase itself. */
-export const STITCH_MODES = Object.freeze(["seedshift", "direct"] as const);
-export type StitchMode = (typeof STITCH_MODES)[number];
 
 /** A fabric as MnemoCode's menu offers it, the usual one first. */
 export interface StitchFabric {
@@ -58,7 +57,8 @@ export interface StitchRequest {
   /** A PNG, JPEG or WebP file; no secret. */
   readonly picture: Uint8Array;
   readonly stitchesAcross: number;
-  readonly mode: StitchMode;
+  /** Every mode: either Seedshift, or Direct for the phrase itself. */
+  readonly mode: MaskingMode;
   /** As `stitch --fabric` takes it; the PDF gives the skeins and sizes for it. */
   readonly fabric: string;
 }
@@ -76,14 +76,35 @@ export interface StitchedPattern {
   readonly moved: number;
   /** How far the pattern is from the picture, seen from a little distance (CIELAB). */
   readonly seenDifference: number;
+  /** The Original Seedshift's last word, which Decode asks for; none in another mode. */
+  readonly originalLastWord?: string;
 }
 
-/** A legend line read back: the record of the phrase, and the row taken as misread. */
+/** The form of the codes a legend line holds: the word numbers of its phrase. */
+export const STITCH_LEGEND_FORM = "indexes";
+
+/** A legend line read back: the word numbers of the phrase it holds, and a row taken as misread. */
 export interface StitchLegendReading {
-  /** `MNC1:seedshift:indexes:…`, which Decode reads with the dates, or `MNC1:direct:indexes:…`. */
-  readonly record: string;
+  /**
+   * The phrase's word numbers, counted from 1: the codes of a backup whose mode the person names,
+   * since the legend does not say whether or how the phrase was masked.
+   */
+  readonly codes: string;
   /** The row, from 1, read as the only change of it that gives a phrase. */
   readonly correctedRow: number | undefined;
+  /** Whether a row was read as misread, also where several rows could be the one. */
+  readonly corrected: boolean;
+}
+
+/** A legend MnemoCode read, as the page keeps it: the record's codes, without its header. */
+function legendReading(
+  legend: NonNullable<ReturnType<MnemoCodeBinding["readStitchLegend"]>>,
+): StitchLegendReading {
+  return {
+    codes: mnemoCodeCodesText(legend.record()),
+    correctedRow: legend.correctedRow,
+    corrected: legend.corrected,
+  };
 }
 
 /**
@@ -121,6 +142,7 @@ export function makeStitchPattern(
     request.stitchesAcross,
     request.mode,
   );
+  const originalLastWord = pattern.originalLastWord();
   return {
     legend: pattern.legend(),
     pdf: pattern.pdf(request.fabric),
@@ -129,6 +151,86 @@ export function makeStitchPattern(
     height: pattern.height,
     moved: pattern.moved,
     seenDifference: pattern.seenDifference,
+    ...(originalLastWord === undefined ? {} : { originalLastWord }),
+  };
+}
+
+/** A pattern split into Shamir shares: how many, and how many of them restore the phrase. */
+export interface StitchShareSet {
+  readonly threshold: number;
+  readonly count: number;
+}
+
+/** The share set typed, each a whole number from 2 to 16, the threshold no more than the shares. */
+export function typedStitchShareSet(threshold: string, count: string): StitchShareSet {
+  const set = { threshold: Number(threshold), count: Number(count) };
+  if (
+    !Number.isInteger(set.threshold) ||
+    !Number.isInteger(set.count) ||
+    set.threshold < 2 ||
+    set.count > 16 ||
+    set.threshold > set.count
+  )
+    throw new Error(
+      "Choose from 2 to 16 shares, of which 2 or more, and no more than all of them, restore the phrase.",
+    );
+  return set;
+}
+
+/** The patterns of a phrase split into shares, one for each share, all of the same picture. */
+export interface StitchedShares {
+  /** Each share's legend, share 1 first, as a person types it back. */
+  readonly legends: readonly string[];
+  /** Each share's PDF, share 1 first. */
+  readonly pdfs: readonly Uint8Array[];
+  /** The rows of each share's legend, share 1 first. */
+  readonly rows: readonly number[];
+  /** How far each share's pattern is from the picture, seen from a little distance (CIELAB). */
+  readonly seenDifferences: readonly number[];
+  readonly width: number;
+  readonly height: number;
+  /** The Original Seedshift's last word, which the restore asks for; none in another mode. */
+  readonly originalLastWord?: string;
+}
+
+/**
+ * Makes the patterns of `request` split into `set` (MnemoCode's StitchShares), in a worker: each
+ * share hidden in a pattern of the same picture, with its PDF for the fabric.
+ */
+export function makeStitchShares(
+  binding: MnemoCodeBinding,
+  request: StitchRequest & { readonly set: StitchShareSet },
+): StitchedShares {
+  MnemoCodeInputAdmission.assertSize(request.phrase, "Mnemonic input");
+  MnemoCodeInputAdmission.assertSize(request.dates, "Date input");
+  using patterns = new binding.StitchShares(
+    request.phrase,
+    request.dates,
+    request.picture,
+    request.stitchesAcross,
+    request.mode,
+    request.set.threshold,
+    request.set.count,
+  );
+  const legends: string[] = [];
+  const pdfs: Uint8Array[] = [];
+  const rows: number[] = [];
+  const seenDifferences: number[] = [];
+  for (let at = 0; at < patterns.count; at += 1) {
+    legends.push(patterns.legend(at) ?? "");
+    pdfs.push(patterns.pdf(at, request.fabric) ?? new Uint8Array());
+    rows.push(patterns.rows(at) ?? 0);
+    seenDifferences.push(patterns.seenDifference(at) ?? 0);
+  }
+  const originalLastWord = patterns.originalLastWord();
+  return {
+    legends,
+    pdfs,
+    rows,
+    seenDifferences,
+    width: patterns.width,
+    height: patterns.height,
+    ...(originalLastWord === undefined ? {} : { originalLastWord }),
   };
 }
 
@@ -139,8 +241,43 @@ export function makeStitchPattern(
 export function readStitchLegendLine(text: string): StitchLegendReading | undefined {
   MnemoCodeInputAdmission.assertSize(text, "MnemoCode input");
   using legend = mnemocode().readStitchLegend(text);
+  return legend === undefined ? undefined : legendReading(legend);
+}
+
+/** A share pattern's legend line read back: the share it holds, and a row taken as misread. */
+export interface StitchShareReading {
+  /** The share as SSKR writes it, ur:sskr/…, which the restore from shares reads. */
+  readonly share: string;
+  readonly member: number;
+  readonly correctedRow: number | undefined;
+  readonly corrected: boolean;
+}
+
+/**
+ * The legend line `text` of a share's pattern read back; undefined where it is no legend line of
+ * a share. Refused, in MnemoCode's words, for a line that does not read.
+ */
+export function readStitchShareLegendLine(
+  text: string,
+  binding: MnemoCodeBinding = mnemocode(),
+): StitchShareReading | undefined {
+  MnemoCodeInputAdmission.assertSize(text, "MnemoCode input");
+  using legend = binding.readStitchShareLegend(text);
   if (legend === undefined) return undefined;
-  return { record: legend.record(), correctedRow: legend.correctedRow };
+  return {
+    share: legend.share(),
+    member: legend.member,
+    correctedRow: legend.correctedRow,
+    corrected: legend.corrected,
+  };
+}
+
+/**
+ * The most bytes of a pattern's PDF that MnemoCode reads. The page compares a file's size with it
+ * before it reads the file: the bytes are copied into MnemoCode's memory before it can refuse them.
+ */
+export function stitchPdfMaxBytes(): number {
+  return mnemocode().stitchPdfMaxBytes();
 }
 
 /**
@@ -149,8 +286,7 @@ export function readStitchLegendLine(text: string): StitchLegendReading | undefi
  */
 export function readStitchPdfLegend(pdf: Uint8Array): StitchLegendReading | undefined {
   using legend = mnemocode().readStitchPdf(pdf);
-  if (legend === undefined) return undefined;
-  return { record: legend.record(), correctedRow: legend.correctedRow };
+  return legend === undefined ? undefined : legendReading(legend);
 }
 
 /** A paper size a picture may be fitted into on a fabric, as MnemoCode's menu offers it. */
@@ -201,9 +337,15 @@ export class StitchSizeOffer implements Disposable {
     return `More stitches give more detail: a photograph looks real from about ${this.#sizes.detailedFrom} across.`;
   }
 
-  /** "18.2 to 91.4": the centimetres across a typed width may have. */
-  get centimetreRange(): string {
-    return `${this.#sizes.fewestCentimetres.toFixed(1)} to ${this.#sizes.mostCentimetres.toFixed(1)}`;
+  /**
+   * "18.2 to 91.4": the centimetres across a typed width may have; none where no width in
+   * millimetres gives the stitches allowed, as for a few on fine linen: then stitches are typed.
+   */
+  get centimetreRange(): string | undefined {
+    const fewest = this.#sizes.fewestCentimetres;
+    const most = this.#sizes.mostCentimetres;
+    if (fewest === undefined || most === undefined) return undefined;
+    return `${fewest.toFixed(1)} to ${most.toFixed(1)}`;
   }
 
   /** "40 to 500": the stitches across the picture may have. */
@@ -233,10 +375,28 @@ export class StitchSizeOffer implements Disposable {
   }
 }
 
-/** What the page says of a row read as misread, as MnemoCode's command line says it. */
-export function correctedRowWarning(row: number): string {
-  return `Row ${row} of the legend did not fit; it was read as the only change of it that gives a phrase. Check that row on the paper.`;
+/**
+ * What the page says of a legend read with a row taken as misread, as MnemoCode's command line
+ * says it: the row where only it explains the change, else that every row is checked; none where
+ * the line read as typed.
+ */
+export function legendCorrectionWarning(
+  reading: Pick<StitchLegendReading, "correctedRow" | "corrected">,
+): string | undefined {
+  if (reading.correctedRow !== undefined)
+    return `Row ${reading.correctedRow} of the legend did not fit; it was read as the only change of it that gives a phrase. Check that row on the paper.`;
+  return reading.corrected
+    ? "A row of the legend did not fit, and a change of more than one row gives the phrase: check all rows on the paper."
+    : undefined;
 }
+
+/** What the page says of a legend read: the person names the Seedshift, which the legend does not. */
+export const LEGEND_READ_NOTE =
+  "SeedStitch legend · the word numbers of a seed phrase. The legend does not say whether Seedshift was used, or which: choose it as the transformation mode, then type its dates.";
+
+/** Which legends of patterns made before MnemoCode 0.2.0 no longer read (its docs/SEEDSTITCH.md). */
+export const EARLIER_LEGENDS_NOTE =
+  "Legends of patterns made before MnemoCode 0.2.0 without Seedshift or with the Original Seedshift no longer read; those made with MnemoCode Seedshift still do.";
 
 /** Whether `cause` is MnemoCode's refusal of a legend line, or of the phrase it should hold. */
 export function isStitchLegendRefusal(cause: unknown): boolean {

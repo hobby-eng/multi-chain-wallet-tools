@@ -1,9 +1,9 @@
 {
-  "buildId": "5e10f42dd66a84dd",
+  "buildId": "9201becb1fc54271",
   "files": {
-    "mnemocode.d.ts": "ceaeeed58caa2f627f9b5dd2762b6c5890c5aacd22a0fee18b0dc4d21bb41f4f",
-    "mnemocode.js": "79b1061d2df7e1a7b21a3cdc92013cd017dbba0965fbdc4c27ad6be97f7f30f2",
-    "mnemocode.wasm": "e2f5df7ccdd3b0c0ee62794df43991c70a54880104db1c6a5f35e186e70d237a"
+    "mnemocode.d.ts": "f12a04c2c2068e757824888bd5873a5f720afa0cc9714c879f351cf275c90fc5",
+    "mnemocode.js": "66525c507ab93f7c9c6e95a4bd0338b1f798d7fc937bbec0191ae3cdae927496",
+    "mnemocode.wasm": "20b044232c86202dce097d3a6cb45f082d072363f62e0aaade05f19f3ac5914d"
   },
   "modules": [
     "phrase",
@@ -14,7 +14,7 @@
     "recovery",
     "cards",
     "embroidery",
-    "stego"
+    "files"
   ],
   "profile": "multi-chain/key-derivation",
   "units": [

@@ -2,17 +2,7 @@
 // words and the A5 or A6 layout are MnemoCode's (HeirPage of its WebAssembly); the Deriver supplies
 // its route, the way through its own page to the seed phrase. The sheet holds no secret.
 import { mnemocode } from "./mnemocode-engine.js";
-import {
-  Masking,
-  type EncodedFormat,
-  type MaskingMode,
-  type ShareFormat,
-} from "./mnemocode-facts.js";
-
-/** The modes a sheet is made for: not the Original Seedshift with a valid last word. */
-export type HeirMode = Exclude<MaskingMode, "seedshift-legacy-valid">;
-/** The modes shares are split in. */
-export type HeirShareMode = "direct" | "seedshift";
+import type { EncodedFormat, MaskingMode, ShareFormat } from "./mnemocode-facts.js";
 
 /**
  * The way through a page, as an heir finds it. Each step that is followed by the dates writes
@@ -27,9 +17,13 @@ export interface HeirRoute {
   /** The steps that get the program and start it offline. */
   readonly start: readonly string[];
   /** The steps that open the restore of an encoded backup of `words` words made in `mode`. */
-  decode(mode: HeirMode, words: number): readonly string[];
+  decode(mode: MaskingMode, words: number): readonly string[];
   /** The steps that open the restore from shares and type `threshold` of them. */
-  restore(mode: HeirShareMode, threshold: number): readonly string[];
+  restore(mode: MaskingMode, threshold: number): readonly string[];
+  /** The steps that read a cross-stitch pattern's legend in Decode. */
+  pattern(mode: MaskingMode): readonly string[];
+  /** The steps that read `threshold` share patterns' legends in the restore from shares. */
+  patternShares(mode: MaskingMode, threshold: number): readonly string[];
   /** What to do when a digit of a date cannot be read. */
   readonly dateDigitHelp: string | undefined;
 }
@@ -45,8 +39,10 @@ export interface HeirSheetFacts {
         readonly count: number;
         /** The codes of one share on its cards, before the decoys, where its form has cards. */
         readonly codes?: number;
-      };
-  readonly mode: HeirMode;
+      }
+    | { readonly kind: "pattern"; readonly words: number }
+    | { readonly kind: "pattern-shares"; readonly threshold: number; readonly count: number };
+  readonly mode: MaskingMode;
   readonly dates: number;
 }
 
@@ -62,9 +58,18 @@ export class MnemoCodeHeirSheets {
     this.#route = route;
   }
 
-  /** Whether a backup made in `mode` can have a sheet: not one whose last word was replaced. */
-  static supports(mode: MaskingMode): mode is HeirMode {
-    return Masking.of(mode).capabilities.heirSheet;
+  /** The route's steps to the phrase of the backup of `facts`. */
+  #steps({ backup, mode }: HeirSheetFacts): readonly string[] {
+    switch (backup.kind) {
+      case "encoded":
+        return this.#route.decode(mode, backup.words);
+      case "shares":
+        return this.#route.restore(mode, backup.threshold);
+      case "pattern":
+        return this.#route.pattern(mode);
+      default:
+        return this.#route.patternShares(mode, backup.threshold);
+    }
   }
 
   /** The sheet for `facts`, two pages of `size`, as a PDF file. */
@@ -73,29 +78,29 @@ export class MnemoCodeHeirSheets {
     size: HeirSheetSize,
   ): { readonly fileName: string; readonly bytes: Uint8Array } {
     const { backup, mode, dates } = facts;
-    const steps =
-      backup.kind === "encoded"
-        ? this.#route.decode(mode, backup.words)
-        : this.#route.restore(mode === "seedshift" ? "seedshift" : "direct", backup.threshold);
     using page = new (mnemocode().HeirPage)(
       this.#route.subtitle,
       this.#route.address,
       [...this.#route.start],
-      [...steps],
+      [...this.#steps(facts)],
       this.#route.dateDigitHelp,
       size,
     );
     const bytes =
       backup.kind === "encoded"
         ? page.encodedSheet(backup.format, backup.words, mode, dates)
-        : page.sharesSheet(
-            backup.format,
-            backup.threshold,
-            backup.count,
-            backup.codes ?? Number.NaN,
-            mode,
-            dates,
-          );
+        : backup.kind === "shares"
+          ? page.sharesSheet(
+              backup.format,
+              backup.threshold,
+              backup.count,
+              backup.codes ?? Number.NaN,
+              mode,
+              dates,
+            )
+          : backup.kind === "pattern"
+            ? page.patternSheet(backup.words, mode, dates)
+            : page.patternSharesSheet(backup.threshold, backup.count, mode, dates);
     return { fileName: HEIR_SHEET_FILE, bytes };
   }
 }

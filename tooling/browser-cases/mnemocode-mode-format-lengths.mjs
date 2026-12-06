@@ -9,7 +9,7 @@ const PHRASES = [
   [21, "admit"],
   [24, "art"],
 ];
-const MODES = ["direct", "seedshift", "seedshift-legacy", "seedshift-legacy-valid"];
+const MODES = ["direct", "seedshift", "seedshift-legacy"];
 const FORMATS = ["english", "indexes", "unicode", "colors-unicode", "colors"];
 const DATES = "23-09-2026";
 
@@ -46,6 +46,17 @@ export class MnemoCodeModeFormatLengthsCase {
             await payload.waitFor({ state: "attached" });
             const text = await payload.textContent();
             assert.ok(typeof text === "string" && text.length > 0, label);
+            // The Original Seedshift names the word to remember, which Decode asks for.
+            const word =
+              mode === "seedshift-legacy"
+                ? await page
+                    .locator("#mnemocode-encode-result article", {
+                      has: page.locator("strong", { hasText: "Word to remember" }),
+                    })
+                    .locator(".share-secret")
+                    .textContent()
+                : undefined;
+            if (mode === "seedshift-legacy") assert.match(word ?? "", /^[a-z]{3,8}$/u, label);
             await page
               .locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]')
               .click();
@@ -53,27 +64,27 @@ export class MnemoCodeModeFormatLengthsCase {
             await page.locator("#mnemocode-decode-format").selectOption(format);
             if (mode !== "direct") await page.locator("#mnemocode-decode-dates").fill(DATES);
             await page.locator("#mnemocode-input").fill(text);
+            assert.equal(
+              await page.locator("#mnemocode-decode-last-word-field").isVisible(),
+              mode === "seedshift-legacy",
+              label,
+            );
+            if (word !== undefined) await page.locator("#mnemocode-decode-last-word").fill(word);
             await page.locator("#decode-mnemocode").click();
             const result = page.locator("#mnemocode-decode-result textarea");
             await result.first().waitFor({ state: "attached" });
-            const recovered = await result.first().inputValue();
-            if (mode === "seedshift-legacy-valid")
-              assert.ok(
-                recovered.split(/\r?\n/u).some((row) => row.split("\t")[1] === phrase),
-                label,
-              );
-            else assert.equal(recovered, phrase, label);
+            assert.equal(await result.first().inputValue(), phrase, label);
             checked += 1;
           }
       } finally {
         await page.close();
       }
     }
-    assert.equal(checked, 90);
+    assert.equal(checked, 65);
     assert.equal(unoffered, 10);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "90 actual UI mode/form/length paths, and Direct offers no English words or word numbers; legacy-valid retains the original among candidates.",
+      "65 actual UI mode/form/length paths, and Direct offers no English words or word numbers; the Original Seedshift's word to remember gives the phrase back exactly.",
     );
   }
 }

@@ -2,6 +2,87 @@
 /* eslint-disable */
 
 /**
+ * What one file holds: printed cards, a backup, or a share.
+ */
+export class BackupFile {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * The codes it holds as a person types them: a backup's codes or record, a legend line, a
+     * share's text; for cards, the codes of this file alone in the order of their numbers, decoys
+     * included. Undefined for cards whose file holds only part of a set's numbers.
+     */
+    codes(): string | undefined;
+    /**
+     * The kind of its codes: "words", "word numbers", "Unicode", "colors as text", "colors" or
+     * "legend"; undefined for cards.
+     */
+    readonly codesKind: string | undefined;
+    /**
+     * The document ID (`xmpMM:DocumentID`) of the cards' set, the same in every file of one
+     * backup or share; undefined for anything but cards.
+     */
+    readonly documentId: string | undefined;
+    /**
+     * The `--format` name of its codes: english, indexes, unicode, colors-unicode or colors for a
+     * backup, a share's own form (ur, words, …), or legend; undefined where it is not told, as
+     * for cards that hold only part of a set's numbers.
+     */
+    readonly form: string | undefined;
+    /**
+     * Whether it holds one share of a set.
+     */
+    readonly isShare: boolean;
+    /**
+     * What kind of file it is: "cards", "qr" or "pattern".
+     */
+    readonly kind: string;
+    /**
+     * The member number of a share, from 1; undefined for a backup and for cards.
+     */
+    readonly shareMember: number | undefined;
+    /**
+     * The identifier of the set of a share, four hexadecimal digits; undefined for a backup.
+     */
+    readonly shareSet: string | undefined;
+    /**
+     * How many shares of its set restore it; undefined for a backup and for cards.
+     */
+    readonly shareThreshold: number | undefined;
+    /**
+     * The words of the phrase of a backup's codes, record or legend; undefined for cards, whose
+     * last codes are decoys, and for a share.
+     */
+    readonly words: number | undefined;
+}
+
+/**
+ * The files a person picked, taken in one by one, then listed as the backups and sets of shares
+ * they hold ([`BackupFiles::finish`]).
+ */
+export class BackupFiles {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Takes in the file of `bytes` named `name`, its path below the folder picked where the page
+     * knows it ("cards/card-designs.pdf"), which the notes name. What kind it is: "cards", "qr" or
+     * "pattern"; undefined where it holds nothing MnemoCode reads, which [`FoundBackups::other`]
+     * counts. Refused above [`backup_file_max_bytes`] (code ending `files.too-large`).
+     */
+    add(bytes: Uint8Array, name: string): string | undefined;
+    /**
+     * Everything taken in, each backup or set once: the sets of shares first, then the backups.
+     * The notes name the files by their place below `root`, the folder picked; none: as given.
+     */
+    finish(root?: string | null): FoundBackups;
+    /**
+     * No file taken yet.
+     */
+    constructor();
+}
+
+/**
  * What a written backup was found to be.
  */
 export class BackupFinding {
@@ -93,6 +174,11 @@ export class CardExport {
      */
     backup(codes: any, form: any, mode: any): CardPlan;
     /**
+     * A QR code image of `record` with hidden data alone, without cards: behind the contact this
+     * export's cards print, the one its session keeps, or one invented where none is kept yet.
+     */
+    hiddenQrPng(record: any): Uint8Array;
+    /**
      * The cards of the design `template`, on the page `page_size` turned to `orientation`, each
      * the default where it is left out, with a QR code on a sheet where `card_qr` says so. A size
      * or a turn of none is refused here.
@@ -109,7 +195,8 @@ export class CardExport {
      */
     setDetail(field: string, value: string): void;
     /**
-     * Choose a contact in the sheet QR and the exact backup record in its filler bytes.
+     * Choose a contact in the sheet QR and the exact backup record in its filler bytes. The
+     * ordinary QR choice of the constructor stays as it was, so turning this off brings it back.
      */
     setHiddenQr(enabled: boolean): void;
     /**
@@ -139,6 +226,11 @@ export class CardPlan {
     private constructor();
     free(): void;
     [Symbol.dispose](): void;
+    /**
+     * The QR code that the sheets print, as a PNG exactly as printed: a contact over the hidden
+     * backup, or the backup's codes; undefined where the sheets print none.
+     */
+    qrPng(): Uint8Array | undefined;
     /**
      * The separate cards: a document for each.
      */
@@ -178,7 +270,7 @@ export class DecodedBackup {
      */
     phrase(at: number): string | undefined;
     /**
-     * How many phrases: more than one only for a record with a replaced last word.
+     * How many phrases: two at most, only for Original Seedshift codes without the last word.
      */
     readonly count: number;
     /**
@@ -201,28 +293,116 @@ export class EncodedBackup {
     codes(): string;
     /**
      * `phrase` encoded in `form` (its name, as `--format` takes it) with `mode` and `dates`, the
-     * dates typed as a line of them (undefined: none); with `validLastWord`, the Original
-     * Seedshift's checksum-valid last word. Refused as the library refuses the phrase, the dates,
-     * the form and the mode, and for a phrase or dates that are not text.
+     * dates typed as a line of them (undefined: none); the Original Seedshift's codes end with a
+     * last word that keeps the checksum. Refused as the library refuses the phrase, the dates, the
+     * form and the mode, and for a phrase or dates that are not text.
      */
-    static encode(phrase: any, dates: any, form: any, mode: any, valid_last_word: boolean): EncodedBackup;
+    static encode(phrase: any, dates: any, form: any, mode: any): EncodedBackup;
     /**
-     * The master fingerprint of the codes read as a phrase, where they are a valid BIP39 phrase;
-     * undefined for the Original Seedshift's, which are one only by chance.
+     * The master fingerprint of the codes read as a phrase.
      */
     encodedFingerprint(): string | undefined;
+    /**
+     * The Original Seedshift's own last word, which Decode asks for to give the phrase back
+     * exactly; undefined in any other mode.
+     */
+    originalLastWord(): string | undefined;
     /**
      * The MNC1 record, which names the mode and the form.
      */
     record(): string;
     /**
-     * Whether the Original Seedshift's valid last word differs from the mode's own.
-     */
-    readonly lastWordChanged: boolean;
-    /**
      * The master fingerprint of the original phrase, with an empty BIP39 passphrase.
      */
     readonly originalFingerprint: string;
+}
+
+/**
+ * The backups and sets of shares that the files picked hold, as Decode lists a folder: each with
+ * what it is, a note of what it holds and where, and why it cannot be read where it is not
+ * complete.
+ */
+export class FoundBackups {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * How many cards a backup's cards are, decoys included, which tells that the page asks for the
+     * phrase's words; undefined for anything else.
+     */
+    cards(at: number): number | undefined;
+    /**
+     * The kind of its codes, as [`BackupFile::codes_kind`] names it.
+     */
+    codesKind(at: number): string | undefined;
+    /**
+     * The names of its files, as they were given.
+     */
+    files(at: number): string[];
+    /**
+     * The `--format` name of its codes, as [`BackupFile::form`] gives it; undefined where its
+     * files hold several.
+     */
+    form(at: number): string | undefined;
+    /**
+     * The group of each member found, from 1, in the order of [`FoundBackups::members`].
+     */
+    groups(at: number): Uint32Array;
+    /**
+     * Whether it is a set of shares.
+     */
+    isShares(at: number): boolean;
+    /**
+     * The kinds of file it was read from: "cards", "qr" or "pattern", each once.
+     */
+    kinds(at: number): string[];
+    /**
+     * What the item at `at` is, such as "Cards of a backup"; none past the last.
+     */
+    label(at: number): string | undefined;
+    /**
+     * The members of its set that were found, from 1; a copy of one counts once.
+     */
+    members(at: number): Uint32Array;
+    /**
+     * How many shares of its group restore it, for a set of one group; undefined for a backup and
+     * for a set of several groups, whose note says how many groups.
+     */
+    needed(at: number): number | undefined;
+    /**
+     * What it holds and where, such as "18 cards, colors, card-designs.pdf".
+     */
+    note(at: number): string | undefined;
+    /**
+     * The identifier of its set of shares; undefined for a backup.
+     */
+    set(at: number): string | undefined;
+    /**
+     * Its shares in the standard form, ur:sskr/…, one for each member found; empty for a backup.
+     */
+    shares(at: number): string[];
+    /**
+     * Its text as a person types it: a backup's codes, record or legend line, or its shares a line
+     * each, which Decode and the restore read; none past the last.
+     */
+    text(at: number): string | undefined;
+    /**
+     * Why it cannot be read, such as "1 share, 2 needed"; undefined where it is complete.
+     */
+    trouble(at: number): string | undefined;
+    /**
+     * What is wrong with files of it that are not needed, such as a damaged share beyond the
+     * threshold; undefined where nothing is.
+     */
+    warning(at: number): string | undefined;
+    /**
+     * How many there are.
+     */
+    readonly count: number;
+    /**
+     * How many files held nothing MnemoCode reads.
+     */
+    readonly other: number;
 }
 
 /**
@@ -244,31 +424,20 @@ export class HeirPage {
      */
     constructor(subtitle: string, address: string, start: string[], steps: string[], date_digit_help?: string | null, size?: string | null);
     /**
+     * The sheet for `count` cross-stitch patterns, a Shamir share in the legend of each, of which
+     * `threshold` restore the phrase, masked in `mode` with `dates` dates.
+     */
+    patternSharesSheet(threshold: number, count: number, mode: string, dates: number): Uint8Array;
+    /**
+     * The sheet for a cross-stitch pattern whose legend holds a phrase of `words` words, masked in
+     * `mode` with `dates` dates.
+     */
+    patternSheet(words: number, mode: string, dates: number): Uint8Array;
+    /**
      * The sheet for `count` shares in `format` of which `threshold` restore the phrase, each with
      * `codes` codes on its cards (NaN: not said).
      */
     sharesSheet(format: string, threshold: number, count: number, codes: number, mode: string, dates: number): Uint8Array;
-}
-
-/**
- * The checksum-valid phrases that an exact legacy Seedshift phrase gives, one for each last word.
- */
-export class LegacyLastWords {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Whether the phrase at `at` keeps the entropy of the old last word.
-     */
-    keepsEntropy(at: number): boolean;
-    /**
-     * The phrase at `at`; none past the last.
-     */
-    phrase(at: number): string | undefined;
-    /**
-     * How many there are.
-     */
-    readonly count: number;
 }
 
 /**
@@ -397,7 +566,8 @@ export class ReEncoding {
      */
     confirmByWallet(recovery: Recovery): boolean;
     /**
-     * What is said of the confirmation, by the way it came: fingerprint, key or address.
+     * What is said of the confirmation, by the way it came: "address", "key" or "fingerprint";
+     * any other value, or none, is refused.
      */
     confirmationLine(by: any): string;
     /**
@@ -405,8 +575,8 @@ export class ReEncoding {
      */
     confirmedPhrase(): string;
     /**
-     * The phrase that `codes`, written in `form` and masked in `mode`, give with `dates`; for the
-     * Original Seedshift with a valid last word, the one that ends with `last_word`.
+     * The phrase that `codes`, written in `form` and masked in `mode`, give with `dates`; where
+     * Original Seedshift codes give two, the one that `last_word`, the word Encode named, gives.
      */
     constructor(codes: any, form: any, mode: any, dates: any, last_word: any);
     /**
@@ -424,9 +594,10 @@ export class ReadBackup {
     [Symbol.dispose](): void;
     /**
      * The codes in `form`, read as `mode` holds them, with their master fingerprint where they
-     * are a valid phrase, and decoded under `dates`.
+     * are a valid phrase, and decoded under `dates`. With Original Seedshift codes that give two
+     * phrases, `last_word`, the English word Encode named, picks the one; undefined lists both.
      */
-    decode(form: any, mode: any, dates: any): DecodedBackup;
+    decode(form: any, mode: any, dates: any, last_word: any): DecodedBackup;
     /**
      * What the record says against `given`.
      */
@@ -497,10 +668,11 @@ export class Recovery {
     repairShares(shares: any[], mode: any, dates: any, decode_entry: any, format: any): RecoverySearch;
     /**
      * The restore of `shares` as typed, each in any form, in `mode` with `dates`, which may hold
-     * ?, by the limits set. `decode_entry` names where the page reads an encoded phrase. The page
-     * calls `begin`, then steps it.
+     * ?, by the limits set. `decode_entry` names where the page reads an encoded phrase. With
+     * Original Seedshift shares, `last_word`, the English word Encode named, picks the one phrase
+     * of complete dates; undefined gives both. The page calls `begin`, then steps it.
      */
-    restoreShares(shares: any[], mode: any, dates: any, decode_entry: any): RecoverySearch;
+    restoreShares(shares: any[], mode: any, dates: any, decode_entry: any, last_word: any): RecoverySearch;
     /**
      * What a restore of shares goes by: `keep` date matches for a list, the share combinations and
      * the date combinations it tries without a question (NaN: the defaults), and whether the
@@ -733,6 +905,11 @@ export class SearchResult {
      */
     share(at: number): string | undefined;
     /**
+     * The stable code of a trouble that has one, such as
+     * core.share-restore.last-word-fits-no-phrase; undefined for the rest.
+     */
+    readonly code: string | undefined;
+    /**
      * How many candidates a search counted.
      */
     readonly count: number;
@@ -823,6 +1000,11 @@ export class ShareCards {
      */
     qrPayload(at: number): string | undefined;
     /**
+     * The QR code that the sheets of the share at `at` print, as a PNG exactly as printed: a
+     * contact over the hidden share, or the share itself; undefined on separate cards.
+     */
+    qrPng(at: number): Uint8Array | undefined;
+    /**
      * How many shares the set holds.
      */
     readonly count: number;
@@ -841,6 +1023,11 @@ export class SplitShares {
      */
     keepingNote(packaging: any): string;
     /**
+     * With the Original Seedshift, the English word the page shows the person to remember: the
+     * restore asks for it to give the phrase back exactly. Undefined in any other mode.
+     */
+    originalLastWord(): string | undefined;
+    /**
      * The shares, each written in the form chosen, in member order.
      */
     shares(): string[];
@@ -853,290 +1040,6 @@ export class SplitShares {
 }
 
 /**
- * Clean input owners for one new threshold generation; incomplete groups export no files.
- */
-export class StegoCarrierSet {
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Moves a completed analysis into the group without another file copy or
-     * password stretch. Admission failure retains the analysis for the host.
-     */
-    addAnalyzed(job: StegoJob): void;
-    /**
-     * Admits aggregate source bytes before copying this input into Rust.
-     * Each member holds its share as the original message of its file.
-     */
-    add(file: Uint8Array, password: any): void;
-    /**
-     * Common guaranteed payload bytes after envelope overhead. No value means
-     * at least one input was not analyzed; it does not mean zero capacity.
-     */
-    capacityBytes(selected_density: any): number | undefined;
-    /**
-     * Starts an empty selection of original carriers.
-     */
-    constructor(selected_density: any);
-    /**
-     * Changes the requested profile without discarding admitted analyses. The
-     * exact contents are checked against common capacity when `start` is called.
-     */
-    selectDensity(selected_density: any): void;
-    /**
-     * Consumes the inputs and contents; the core validates the requested quorum.
-     */
-    start(content: StegoContent, needed: any): StegoJob;
-}
-
-/**
- * A typed hidden message in an owning wiped buffer; `free()` releases it.
- */
-export class StegoContent {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * MNC1 text for a compact backup; the host must promptly clear its JS copy.
-     */
-    backupRecord(): string | undefined;
-    /**
-     * Packs an existing MNC1 backup without changing any legacy checksum bits.
-     */
-    static backup(record: any): StegoContent;
-    /**
-     * Required files for a threshold envelope, or zero for ordinary contents.
-     */
-    filesNeeded(): number;
-    /**
-     * Opaque bytes, or no value for a compact backup or a threshold envelope.
-     */
-    opaqueBytes(): Uint8Array | undefined;
-    /**
-     * Nonempty exact bytes, including arbitrary binary files; never normalized.
-     */
-    static opaque(bytes: Uint8Array): StegoContent;
-    /**
-     * Releases the contents now; subsequent uses are refused.
-     */
-    wipe(): void;
-}
-
-/**
- * One carrier and normalized password: the original message's, or a decoy's or set
- * member's where the call says so. Opening finds the password's record by itself.
- */
-export class StegoInput {
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Checks a proposed decoy password without consuming the input or changing either password.
-     * Use only on the private creation screen. hideWithDecoy repeats core admission before
-     * consuming inputs; this method is feedback, not an authorization token.
-     */
-    compareDecoyPassword(decoy: any): StegoPasswordComparison;
-    /**
-     * Metadata condition codes from the admitted input, before a job takes it.
-     */
-    metadataNotices(): string[];
-    /**
-     * The host checks aggregate file sizes before constructing a group. Its
-     * other JS/Blob copies are outside the library's 512MiB managed budget.
-     */
-    constructor(file: Uint8Array, password: any);
-}
-
-/**
- * An owned stepped operation. Use a worker: Argon2 is one blocking 128MiB step.
- * `free()` or `cancel()` drops all passwords and incomplete results.
- */
-export class StegoJob {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Analyzes a new password for a record of `role` without searching old records:
-     * undefined or "original" for the original message alone, "decoy", or
-     * "original-behind-decoy". For a decoy pair, analyze both roles with their own
-     * passwords and take the smaller space. On completion `status` is "analyzed" and
-     * capacities become available; only an "original" analysis can `encodeAnalyzed`.
-     */
-    static analyze(input: StegoInput, role: any): StegoJob;
-    /**
-     * Copies one candidate to JS for a Blob. This alone does not verify the Blob.
-     */
-    bytes(file_index: any): Uint8Array;
-    /**
-     * Drops unfinished state and results; subsequent steps return "cancelled".
-     */
-    cancel(): void;
-    /**
-     * Guaranteed ordinary-message bytes for this exact file, password and role.
-     * Zero means no supported bucket; an unfinished or consumed analysis throws.
-     */
-    capacityBytes(selected_density: any): number;
-    /**
-     * Reuses the analyzed key and source. A decoy-pair analysis, an invalid density or
-     * insufficient space retains both owners; success consumes this analysis and the contents.
-     */
-    encodeAnalyzed(content: StegoContent, selected_density: any): StegoJob;
-    /**
-     * Metadata outcomes for one verified candidate; this does not verify a saved Blob.
-     */
-    fileMetadataNotices(file_index: any): string[];
-    /**
-     * Creates the original message and a decoy together in a clean source, at one
-     * density. Passwords must pass pair admission; the decoy opens what looks like a file with
-     * one record. Verify the saved bytes with each password.
-     */
-    static hideWithDecoy(input: StegoInput, content: StegoContent, decoy_password: any, decoy: StegoContent, selected_density: any): StegoJob;
-    /**
-     * Creates the original message alone in a clean source; old records are not
-     * searched. The smallest fitting bucket is automatic.
-     */
-    static hide(input: StegoInput, content: StegoContent, selected_density: any): StegoJob;
-    /**
-     * Opens the record of this password, the original message or a decoy, without
-     * telling which. No-record never means empty.
-     */
-    static open(input: StegoInput): StegoJob;
-    /**
-     * Performs one bounded step; a refusal drops the working job immediately.
-     */
-    step(): string;
-    /**
-     * Takes an authenticated content owner, including a threshold envelope.
-     */
-    takeContent(): StegoContent;
-    /**
-     * Guaranteed ordinary-message bytes after threshold-envelope overhead.
-     */
-    thresholdCapacityBytes(selected_density: any): number;
-    /**
-     * Reopens the exact final Blob bytes with their password. Other retained
-     * candidate files are counted before the ordinary saved-byte verifier starts.
-     */
-    verifySaved(file_index: any, saved: Uint8Array, password: any): StegoJob;
-    /**
-     * Number of fully verified candidates; none leave an incomplete group.
-     */
-    readonly fileCount: number;
-    /**
-     * Stable outcome or "working". Stage strings from `step()` are progress only.
-     */
-    readonly status: string;
-}
-
-/**
- * Public bounds for admission before a page reads large file buffers.
- */
-export class StegoParameters {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Names of available embedding densities, least to most dense. Higher is
-     * not a security guarantee; callers must request a profile explicitly.
-     */
-    readonly densities: string[];
-    /**
-     * Largest single input file, in bytes.
-     */
-    readonly inputBytes: number;
-    /**
-     * Fixed Argon2 workspace size, in bytes.
-     */
-    readonly kdfMemoryBytes: number;
-    /**
-     * The browser-managed buffer budget, excluding JS copies.
-     */
-    readonly memoryBytes: number;
-    /**
-     * Largest ordinary payload, in bytes; a carrier may hold less.
-     */
-    readonly messageBytes: number;
-    /**
-     * Payload input bytes admitted before the browser creates large buffers.
-     * This is a host-memory bound, not a limit on the record representation.
-     */
-    readonly messageInputBytes: number;
-    /**
-     * Heuristic minimum OSA difference for new decoy pairs; not password strength.
-     */
-    readonly passwordDifferencePercent: number;
-    /**
-     * Largest raw UTF-8 password input before NFKD.
-     */
-    readonly passwordInputBytes: number;
-    /**
-     * Minimum normalized UTF-8 password length, not an entropy estimate.
-     */
-    readonly passwordMinBytes: number;
-    /**
-     * Largest primary image area, in pixels, subject to memory admission.
-     */
-    readonly pixels: number;
-}
-
-/**
- * Private admission feedback, not strength. Hosts must not log or persist its fields.
- */
-export class StegoPasswordComparison {
-    private constructor();
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Whether the full creation policy accepts the pair, including derivation checks.
-     */
-    readonly accepted: boolean;
-    /**
-     * Scalar count of the longer normalized input, the percentage denominator.
-     */
-    readonly comparedCharacters: number;
-    /**
-     * OSA difference rounded down to a whole percentage, not an entropy estimate.
-     */
-    readonly differencePercent: number;
-    /**
-     * Unicode-scalar OSA edits between the normalized inputs.
-     */
-    readonly editDistance: number;
-    /**
-     * Stable refusal code for this pair, or undefined when accepted.
-     */
-    readonly refusalCode: string | undefined;
-}
-
-/**
- * Authenticated records opened from separate files. Recovery rejects duplicate
- * members and mixed generations through the established threshold validator.
- */
-export class StegoRecoverySet {
-    free(): void;
-    [Symbol.dispose](): void;
-    /**
-     * Consumes one opened threshold record in a wiped owner.
-     */
-    add(content: StegoContent): void;
-    /**
-     * Required count from the authenticated first member; zero before any input.
-     */
-    filesNeeded(): number;
-    /**
-     * Starts an empty recovery selection; add authenticated envelopes only.
-     */
-    constructor();
-    /**
-     * Compatible but insufficient inputs return no value; malformed or mixed
-     * inputs and an empty selection throw a refusal. A recovered content owner must be freed promptly.
-     */
-    recover(): StegoContent | undefined;
-    /**
-     * Drops every owned share and its encrypted payload.
-     */
-    wipe(): void;
-}
-
-/**
  * A legend line read back.
  */
 export class StitchLegend {
@@ -1144,15 +1047,21 @@ export class StitchLegend {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * The record of the phrase: `MNC1:seedshift:indexes:…`, which the recovery part decodes with
-     * the dates, or `MNC1:direct:indexes:…` for a legend made with `--mode direct`.
+     * The word numbers of the phrase the legend holds, which the recovery part decodes with the
+     * mode and the dates the page asks for: the legend does not say whether or how it was masked.
      */
     record(): string;
     /**
      * The row, from 1, that did not fit and was read as the only change of it that gives a phrase,
-     * for the page to ask the person to check it; undefined where the line read as it is.
+     * for the page to ask the person to check it; undefined where the line read as it is, or where
+     * changes of several rows give the phrase (see `corrected`).
      */
     readonly correctedRow: number | undefined;
+    /**
+     * Whether a row did not fit and was read as changed; true with no correctedRow where changes of
+     * several rows give the same phrase, and the page asks for all the rows to be checked.
+     */
+    readonly corrected: boolean;
 }
 
 /**
@@ -1166,14 +1075,19 @@ export class StitchPattern {
      */
     legend(): string;
     /**
-     * `phrase`, masked with `dates` (a typed line of them) by MnemoCode Seedshift, hidden in the
-     * legend of a pattern of `picture`, a PNG, JPEG or WebP file, `stitchesAcross` wide (0: 200).
-     * `mode`, which a page may leave out, is "seedshift" or "direct" for the phrase itself, with
-     * no dates: anyone who knows the public format reads it from the legend. Refused as the
-     * library refuses the mode, the phrase, the dates, the picture and the width, and where the
-     * picture has too few colors to hold the phrase.
+     * `phrase`, masked with `dates` (a typed line) by Seedshift, hidden in the legend of a pattern
+     * of `picture` (PNG, JPEG or WebP), `stitchesAcross` wide (0: 200). `mode` may be left out, or
+     * is "seedshift", "direct" (the phrase itself, no dates, readable by anyone) or
+     * "seedshift-legacy", the Original Seedshift, with the last word Encode writes.
+     * Refused as the library refuses its inputs, and where the picture has too few colors to hold
+     * the phrase.
      */
     constructor(phrase: any, dates: any, picture: Uint8Array, stitches_across: number, mode?: string | null);
+    /**
+     * With the Original Seedshift, the English word the page shows the person to remember: Decode
+     * asks for it to give the phrase back exactly. Undefined in any other mode.
+     */
+    originalLastWord(): string | undefined;
     /**
      * The pattern as a PDF dressed as a bought one: a cover, the floss key and the chart in colour,
      * for `fabric`, as `stitch --fabric` names it ("14" or "linen-28"), 14-count Aida where a page
@@ -1199,6 +1113,93 @@ export class StitchPattern {
     readonly seenDifference: number;
     /**
      * The stitches across.
+     */
+    readonly width: number;
+}
+
+/**
+ * One share read back from the legend line of its pattern, with whether a row was read as
+ * misread.
+ */
+export class StitchShareLegend {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * The share in the standard form, ur:sskr/…, which the restore from shares reads.
+     */
+    share(): string;
+    /**
+     * The row, from 1, read as misread, where only it explains the change.
+     */
+    readonly correctedRow: number | undefined;
+    /**
+     * Whether a row was read as misread.
+     */
+    readonly corrected: boolean;
+    /**
+     * Its member number, from 1.
+     */
+    readonly member: number;
+    /**
+     * The identifier of its set, four hexadecimal digits.
+     */
+    readonly set: string;
+    /**
+     * How many shares of its set restore the phrase.
+     */
+    readonly threshold: number;
+}
+
+/**
+ * The patterns of the Shamir shares of a phrase, one share to a pattern, all of the same picture so
+ * that they look alike, as `stitch --threshold --shares` makes them.
+ */
+export class StitchShares {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * The legend of the pattern of share `at` (from 0) as a person types it back; none past the
+     * last.
+     */
+    legend(at: number): string | undefined;
+    /**
+     * `phrase`, masked with `dates` as [`StitchPattern::new`] masks it in `mode`, split into
+     * `shares` Shamir shares of which `threshold` restore it, each hidden in a pattern of
+     * `picture`, `stitchesAcross` wide (0: 200). Refused as the split and the library refuse their
+     * inputs, and where the picture has too few colors to hold a share.
+     */
+    constructor(phrase: any, dates: any, picture: Uint8Array, stitches_across: number, mode: string | null | undefined, threshold: number, shares: number);
+    /**
+     * With the Original Seedshift, the English word the page shows the person to remember: the
+     * restore asks for it to give the phrase back exactly. Undefined in any other mode.
+     */
+    originalLastWord(): string | undefined;
+    /**
+     * The PDF of the pattern of share `at` for `fabric`, as [`StitchPattern::pdf`] makes it; none
+     * past the last.
+     */
+    pdf(at: number, fabric?: string | null): Uint8Array | undefined;
+    /**
+     * The rows of the legend of the pattern of share `at` (from 0), as [`StitchPattern::rows`];
+     * none past the last.
+     */
+    rows(at: number): number | undefined;
+    /**
+     * How far the pattern of share `at` looks from the picture, as
+     * [`StitchPattern::seen_difference`]; none past the last.
+     */
+    seenDifference(at: number): number | undefined;
+    /**
+     * How many patterns there are, one for each share.
+     */
+    readonly count: number;
+    /**
+     * The stitches down, the same in every pattern.
+     */
+    readonly height: number;
+    /**
+     * The stitches across, the same in every pattern.
      */
     readonly width: number;
 }
@@ -1265,9 +1266,11 @@ export class StitchSizes {
      */
     readonly fewestAcross: number;
     /**
-     * The fewest centimetres across that a width typed in them may have, rounded up.
+     * The least width, to a millimetre, that [`StitchSizes::typed_width`] takes; none where no
+     * width in millimetres gives the stitches allowed, as for a few on fine linen: the page then
+     * asks for stitches only.
      */
-    readonly fewestCentimetres: number;
+    readonly fewestCentimetres: number | undefined;
     /**
      * The place of the sheet a page selects first: the smallest that gives [`DETAILED_ACROSS`]
      * stitches across, else the largest; none where no sheet holds the picture.
@@ -1278,9 +1281,10 @@ export class StitchSizes {
      */
     readonly mostAcross: number;
     /**
-     * The most centimetres across that a width typed in them may have, rounded down.
+     * The most width, to a millimetre, that [`StitchSizes::typed_width`] takes; none where
+     * [`StitchSizes::fewest_centimetres`] is none.
      */
-    readonly mostCentimetres: number;
+    readonly mostCentimetres: number | undefined;
 }
 
 /**
@@ -1431,6 +1435,22 @@ export class WordRow {
 }
 
 /**
+ * The most bytes a file of a backup may have.
+ */
+export function backupFileMaxBytes(): number;
+
+/**
+ * How deep below a folder given its folders are read, as the command line does. A folder has no
+ * limit of bytes of its own: each file has [`backup_file_max_bytes`].
+ */
+export function backupFolderMaxDepth(): number;
+
+/**
+ * The most files of a folder that Decode reads, as the command line does; a page stops there.
+ */
+export function backupFolderMaxFiles(): number;
+
+/**
  * The lock of the candidate file that begins with `head`, its first 64 KiB or more: "X25519" for
  * a Scanner's key, "scrypt" for a passphrase; refused where it is no list. A page asks it before
  * it asks for a key or a passphrase.
@@ -1471,17 +1491,6 @@ export function checkShareBackup(phrase: any, mode: any, threshold: number, date
 export function checkShareQr(colors: any, payload: any, labels: any): void;
 
 /**
- * Checks metadata sizes before a page materializes File/Blob ArrayBuffers.
- * Parsed plans and actual working buffers are admitted separately by core.
- */
-export function checkStegoFileSizes(sizes: Float64Array): void;
-
-/**
- * Checks a payload File size before creating its ArrayBuffer or WASM copy.
- */
-export function checkStegoMessageSize(bytes: number): void;
-
-/**
  * The candidate list in the age `file`, opened with `passphrase`.
  */
 export function decryptWithPassphrase(file: Uint8Array, passphrase: any): Uint8Array;
@@ -1495,12 +1504,6 @@ export function hiddenQrPng(visible: any, record: any): Uint8Array;
  * Whether `text`, given for the words of a phrase, is codes.
  */
 export function isCodes(backup: any): boolean;
-
-/**
- * The replacements of the last word of `phrase`, an exact legacy Seedshift phrase: the phrases, not
- * wallets, as `recover-word --legacy-valid-last-word` lists them.
- */
-export function legacyLastWords(phrase: any): LegacyLastWords;
 
 /**
  * The form that typed `codes` most likely is, by its name; refused for codes that are not text.
@@ -1532,6 +1535,13 @@ export function protectList(list: Uint8Array, kind: any, secret: any): Uint8Arra
 export function qrPng(payload: any): Uint8Array;
 
 /**
+ * What the file of `bytes` holds. Refused above [`backup_file_max_bytes`] (code ending
+ * `files.too-large`) and for a file that holds nothing MnemoCode reads (`files.nothing`), which a
+ * page may pass over without a word.
+ */
+export function readBackupFile(bytes: Uint8Array): BackupFile;
+
+/**
  * A hidden record from a PNG, refused when its format or check is invalid.
  */
 export function readHiddenQrPng(bytes: Uint8Array): string;
@@ -1550,9 +1560,17 @@ export function readStitchLegend(line: any): StitchLegend | undefined;
 /**
  * The legend line that the PDF `pdf` of a pattern keeps, read back as [`read_stitch_legend`]
  * reads a typed one; undefined where the PDF keeps none, as when another program saved it again,
- * and the page asks for the legend typed from the key instead.
+ * and the page asks for the legend typed from the key instead. Refused above
+ * [`stitch_pdf_max_bytes`].
  */
 export function readStitchPdf(pdf: Uint8Array): StitchLegend | undefined;
+
+/**
+ * The legend line `line` of a share's pattern read back, typed as a person reads it from the
+ * key; undefined where the text is no legend line of a share. Refused for a line that does not
+ * read.
+ */
+export function readStitchShareLegend(line: any): StitchShareLegend | undefined;
 
 /**
  * The candidates part's known answers: the startup cases, or with `full` every case, scrypt's
@@ -1607,14 +1625,10 @@ export function shareForm(share: any): string;
 export function shareKind(backup: any): string | undefined;
 
 /**
- * Reads bounds without constructing a secret or loading a carrier.
+ * The most bytes [`read_stitch_pdf`] reads. The page checks a file's size against it before it
+ * reads the file: the bytes are copied into WebAssembly memory before the function runs.
  */
-export function stegoParameters(): StegoParameters;
-
-/**
- * Runs the feature's startup cases, or includes its full Argon2 reference.
- */
-export function stegoSelfCheck(full: boolean): void;
+export function stitchPdfMaxBytes(): number;
 
 /**
  * The ids of the coins this build holds.
@@ -1646,6 +1660,8 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_backupfile_free: (a: number, b: number) => void;
+    readonly __wbg_backupfiles_free: (a: number, b: number) => void;
     readonly __wbg_backupfinding_free: (a: number, b: number) => void;
     readonly __wbg_carddesign_free: (a: number, b: number) => void;
     readonly __wbg_carddocuments_free: (a: number, b: number) => void;
@@ -1654,8 +1670,8 @@ export interface InitOutput {
     readonly __wbg_cardsession_free: (a: number, b: number) => void;
     readonly __wbg_decodedbackup_free: (a: number, b: number) => void;
     readonly __wbg_encodedbackup_free: (a: number, b: number) => void;
+    readonly __wbg_foundbackups_free: (a: number, b: number) => void;
     readonly __wbg_heirpage_free: (a: number, b: number) => void;
-    readonly __wbg_legacylastwords_free: (a: number, b: number) => void;
     readonly __wbg_markedcodes_free: (a: number, b: number) => void;
     readonly __wbg_markedway_free: (a: number, b: number) => void;
     readonly __wbg_openedcandidatelist_free: (a: number, b: number) => void;
@@ -1672,21 +1688,32 @@ export interface InitOutput {
     readonly __wbg_sessionidentity_free: (a: number, b: number) => void;
     readonly __wbg_sharecards_free: (a: number, b: number) => void;
     readonly __wbg_splitshares_free: (a: number, b: number) => void;
-    readonly __wbg_stegocarrierset_free: (a: number, b: number) => void;
-    readonly __wbg_stegocontent_free: (a: number, b: number) => void;
-    readonly __wbg_stegoinput_free: (a: number, b: number) => void;
-    readonly __wbg_stegojob_free: (a: number, b: number) => void;
-    readonly __wbg_stegoparameters_free: (a: number, b: number) => void;
-    readonly __wbg_stegopasswordcomparison_free: (a: number, b: number) => void;
-    readonly __wbg_stegorecoveryset_free: (a: number, b: number) => void;
     readonly __wbg_stitchlegend_free: (a: number, b: number) => void;
     readonly __wbg_stitchpattern_free: (a: number, b: number) => void;
+    readonly __wbg_stitchsharelegend_free: (a: number, b: number) => void;
+    readonly __wbg_stitchshares_free: (a: number, b: number) => void;
     readonly __wbg_stitchsizes_free: (a: number, b: number) => void;
     readonly __wbg_typedhint_free: (a: number, b: number) => void;
     readonly __wbg_walletcheck_free: (a: number, b: number) => void;
     readonly __wbg_walletevidence_free: (a: number, b: number) => void;
     readonly __wbg_walletplace_free: (a: number, b: number) => void;
     readonly __wbg_wordrow_free: (a: number, b: number) => void;
+    readonly backupFileMaxBytes: () => number;
+    readonly backupFolderMaxDepth: () => number;
+    readonly backupFolderMaxFiles: () => number;
+    readonly backupfile_codes: (a: number, b: number) => void;
+    readonly backupfile_codesKind: (a: number, b: number) => void;
+    readonly backupfile_documentId: (a: number, b: number) => void;
+    readonly backupfile_form: (a: number, b: number) => void;
+    readonly backupfile_isShare: (a: number) => number;
+    readonly backupfile_kind: (a: number, b: number) => void;
+    readonly backupfile_shareMember: (a: number) => number;
+    readonly backupfile_shareSet: (a: number, b: number) => void;
+    readonly backupfile_shareThreshold: (a: number) => number;
+    readonly backupfile_words: (a: number) => number;
+    readonly backupfiles_add: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly backupfiles_finish: (a: number, b: number, c: number) => number;
+    readonly backupfiles_new: () => number;
     readonly backupfinding_message: (a: number, b: number) => void;
     readonly backupfinding_notes: (a: number, b: number) => void;
     readonly backupfinding_places: (a: number, b: number) => void;
@@ -1704,6 +1731,7 @@ export interface InitOutput {
     readonly carddocuments_pageCount: (a: number, b: number, c: number) => void;
     readonly carddocuments_pdf: (a: number, b: number, c: number) => void;
     readonly cardexport_backup: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly cardexport_hiddenQrPng: (a: number, b: number, c: number) => void;
     readonly cardexport_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly cardexport_preview: (a: number, b: number, c: number, d: number) => void;
     readonly cardexport_setDetail: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1712,6 +1740,7 @@ export interface InitOutput {
     readonly cardexport_setTitle: (a: number, b: number, c: number) => void;
     readonly cardexport_shares: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly cardexport_useSession: (a: number, b: number) => void;
+    readonly cardplan_qrPng: (a: number, b: number) => void;
     readonly cardplan_separate: (a: number, b: number) => void;
     readonly cardplan_sheets: (a: number, b: number) => void;
     readonly cardsession_new: () => number;
@@ -1719,28 +1748,42 @@ export interface InitOutput {
     readonly checkCandidateFileSize: (a: number, b: number) => void;
     readonly checkShareBackup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly checkShareQr: (a: number, b: number, c: number, d: number) => void;
-    readonly checkStegoFileSizes: (a: number, b: number, c: number) => void;
-    readonly checkStegoMessageSize: (a: number, b: number) => void;
     readonly decodedbackup_checksumValid: (a: number, b: number) => number;
     readonly decodedbackup_count: (a: number) => number;
     readonly decodedbackup_encodedFingerprint: (a: number, b: number) => void;
     readonly decodedbackup_phrase: (a: number, b: number, c: number) => void;
     readonly decryptWithPassphrase: (a: number, b: number, c: number, d: number) => void;
     readonly encodedbackup_codes: (a: number, b: number) => void;
-    readonly encodedbackup_encode: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly encodedbackup_encode: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly encodedbackup_encodedFingerprint: (a: number, b: number) => void;
-    readonly encodedbackup_lastWordChanged: (a: number) => number;
     readonly encodedbackup_originalFingerprint: (a: number, b: number) => void;
+    readonly encodedbackup_originalLastWord: (a: number, b: number) => void;
     readonly encodedbackup_record: (a: number, b: number) => void;
+    readonly foundbackups_cards: (a: number, b: number) => number;
+    readonly foundbackups_codesKind: (a: number, b: number, c: number) => void;
+    readonly foundbackups_count: (a: number) => number;
+    readonly foundbackups_files: (a: number, b: number, c: number) => void;
+    readonly foundbackups_form: (a: number, b: number, c: number) => void;
+    readonly foundbackups_groups: (a: number, b: number, c: number) => void;
+    readonly foundbackups_isShares: (a: number, b: number) => number;
+    readonly foundbackups_kinds: (a: number, b: number, c: number) => void;
+    readonly foundbackups_label: (a: number, b: number, c: number) => void;
+    readonly foundbackups_members: (a: number, b: number, c: number) => void;
+    readonly foundbackups_needed: (a: number, b: number) => number;
+    readonly foundbackups_note: (a: number, b: number, c: number) => void;
+    readonly foundbackups_other: (a: number) => number;
+    readonly foundbackups_set: (a: number, b: number, c: number) => void;
+    readonly foundbackups_shares: (a: number, b: number, c: number) => void;
+    readonly foundbackups_text: (a: number, b: number, c: number) => void;
+    readonly foundbackups_trouble: (a: number, b: number, c: number) => void;
+    readonly foundbackups_warning: (a: number, b: number, c: number) => void;
     readonly heirpage_encodedSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly heirpage_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => void;
+    readonly heirpage_patternSharesSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly heirpage_patternSheet: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly heirpage_sharesSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
     readonly hiddenQrPng: (a: number, b: number, c: number) => void;
     readonly isCodes: (a: number, b: number) => void;
-    readonly legacyLastWords: (a: number, b: number) => void;
-    readonly legacylastwords_count: (a: number) => number;
-    readonly legacylastwords_keepsEntropy: (a: number, b: number) => number;
-    readonly legacylastwords_phrase: (a: number, b: number, c: number) => void;
     readonly likelyForm: (a: number, b: number) => void;
     readonly markedcodes_many: (a: number, b: number) => void;
     readonly markedcodes_needsDates: (a: number) => number;
@@ -1764,11 +1807,13 @@ export interface InitOutput {
     readonly qrmatrix_isDark: (a: number, b: number, c: number) => number;
     readonly qrmatrix_of: (a: number, b: number) => void;
     readonly qrmatrix_size: (a: number) => number;
+    readonly readBackupFile: (a: number, b: number, c: number) => void;
     readonly readHiddenQrPng: (a: number, b: number, c: number) => void;
     readonly readQrPng: (a: number, b: number, c: number) => void;
     readonly readStitchLegend: (a: number, b: number) => void;
     readonly readStitchPdf: (a: number, b: number, c: number) => void;
-    readonly readbackup_decode: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly readStitchShareLegend: (a: number, b: number) => void;
+    readonly readbackup_decode: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly readbackup_formConflict: (a: number, b: number, c: number) => void;
     readonly readbackup_forms: (a: number, b: number, c: number) => void;
     readonly readbackup_hasRecord: (a: number) => number;
@@ -1782,7 +1827,7 @@ export interface InitOutput {
     readonly recovery_markedByFingerprint: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly recovery_markedSearch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly recovery_repairShares: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
-    readonly recovery_restoreShares: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly recovery_restoreShares: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly recovery_setRestoreLimits: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly recovery_withoutWallet: () => number;
     readonly recovery_wordSearch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1820,6 +1865,7 @@ export interface InitOutput {
     readonly searchquestion_question: (a: number, b: number) => void;
     readonly searchquestion_tell: (a: number) => number;
     readonly searchresult_candidateList: (a: number, b: number, c: number) => void;
+    readonly searchresult_code: (a: number, b: number) => void;
     readonly searchresult_codes: (a: number, b: number, c: number) => void;
     readonly searchresult_count: (a: number) => number;
     readonly searchresult_dates: (a: number, b: number, c: number) => void;
@@ -1859,71 +1905,39 @@ export interface InitOutput {
     readonly sharecards_count: (a: number) => number;
     readonly sharecards_documents: (a: number, b: number, c: number) => void;
     readonly sharecards_qrPayload: (a: number, b: number, c: number) => void;
+    readonly sharecards_qrPng: (a: number, b: number, c: number) => void;
     readonly splitshares_keepingNote: (a: number, b: number, c: number) => void;
+    readonly splitshares_originalLastWord: (a: number, b: number) => void;
     readonly splitshares_shares: (a: number, b: number) => void;
     readonly splitshares_split: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
-    readonly stegoParameters: () => number;
-    readonly stegoSelfCheck: (a: number, b: number) => void;
-    readonly stegocarrierset_add: (a: number, b: number, c: number, d: number, e: number) => void;
-    readonly stegocarrierset_addAnalyzed: (a: number, b: number, c: number) => void;
-    readonly stegocarrierset_capacityBytes: (a: number, b: number, c: number) => void;
-    readonly stegocarrierset_new: (a: number, b: number) => void;
-    readonly stegocarrierset_selectDensity: (a: number, b: number, c: number) => void;
-    readonly stegocarrierset_start: (a: number, b: number, c: number, d: number) => void;
-    readonly stegocontent_backup: (a: number, b: number) => void;
-    readonly stegocontent_backupRecord: (a: number, b: number) => void;
-    readonly stegocontent_filesNeeded: (a: number, b: number) => void;
-    readonly stegocontent_opaque: (a: number, b: number, c: number) => void;
-    readonly stegocontent_opaqueBytes: (a: number, b: number) => void;
-    readonly stegocontent_wipe: (a: number) => void;
-    readonly stegoinput_compareDecoyPassword: (a: number, b: number, c: number) => void;
-    readonly stegoinput_metadataNotices: (a: number, b: number) => void;
-    readonly stegoinput_new: (a: number, b: number, c: number, d: number) => void;
-    readonly stegojob_analyze: (a: number, b: number, c: number) => void;
-    readonly stegojob_bytes: (a: number, b: number, c: number) => void;
-    readonly stegojob_cancel: (a: number) => void;
-    readonly stegojob_capacityBytes: (a: number, b: number, c: number) => void;
-    readonly stegojob_encodeAnalyzed: (a: number, b: number, c: number, d: number) => void;
-    readonly stegojob_fileCount: (a: number) => number;
-    readonly stegojob_fileMetadataNotices: (a: number, b: number, c: number) => void;
-    readonly stegojob_hide: (a: number, b: number, c: number, d: number) => void;
-    readonly stegojob_hideWithDecoy: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly stegojob_open: (a: number, b: number) => void;
-    readonly stegojob_status: (a: number, b: number) => void;
-    readonly stegojob_step: (a: number, b: number) => void;
-    readonly stegojob_takeContent: (a: number, b: number) => void;
-    readonly stegojob_thresholdCapacityBytes: (a: number, b: number, c: number) => void;
-    readonly stegojob_verifySaved: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly stegoparameters_densities: (a: number, b: number) => void;
-    readonly stegoparameters_inputBytes: (a: number) => number;
-    readonly stegoparameters_kdfMemoryBytes: (a: number) => number;
-    readonly stegoparameters_memoryBytes: (a: number) => number;
-    readonly stegoparameters_messageBytes: (a: number) => number;
-    readonly stegoparameters_messageInputBytes: (a: number) => number;
-    readonly stegoparameters_passwordDifferencePercent: (a: number) => number;
-    readonly stegoparameters_passwordInputBytes: (a: number) => number;
-    readonly stegoparameters_passwordMinBytes: (a: number) => number;
-    readonly stegoparameters_pixels: (a: number) => number;
-    readonly stegopasswordcomparison_accepted: (a: number) => number;
-    readonly stegopasswordcomparison_comparedCharacters: (a: number) => number;
-    readonly stegopasswordcomparison_differencePercent: (a: number) => number;
-    readonly stegopasswordcomparison_editDistance: (a: number) => number;
-    readonly stegopasswordcomparison_refusalCode: (a: number, b: number) => void;
-    readonly stegorecoveryset_add: (a: number, b: number, c: number) => void;
-    readonly stegorecoveryset_filesNeeded: (a: number, b: number) => void;
-    readonly stegorecoveryset_new: () => number;
-    readonly stegorecoveryset_recover: (a: number, b: number) => void;
-    readonly stegorecoveryset_wipe: (a: number) => void;
+    readonly stitchPdfMaxBytes: () => number;
+    readonly stitchlegend_corrected: (a: number) => number;
     readonly stitchlegend_correctedRow: (a: number) => number;
     readonly stitchlegend_record: (a: number, b: number) => void;
     readonly stitchpattern_height: (a: number) => number;
     readonly stitchpattern_legend: (a: number, b: number) => void;
     readonly stitchpattern_moved: (a: number) => number;
     readonly stitchpattern_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly stitchpattern_originalLastWord: (a: number, b: number) => void;
     readonly stitchpattern_pdf: (a: number, b: number, c: number, d: number) => void;
     readonly stitchpattern_rows: (a: number) => number;
     readonly stitchpattern_seenDifference: (a: number) => number;
     readonly stitchpattern_width: (a: number) => number;
+    readonly stitchsharelegend_corrected: (a: number) => number;
+    readonly stitchsharelegend_correctedRow: (a: number) => number;
+    readonly stitchsharelegend_member: (a: number) => number;
+    readonly stitchsharelegend_set: (a: number, b: number) => void;
+    readonly stitchsharelegend_share: (a: number, b: number) => void;
+    readonly stitchsharelegend_threshold: (a: number) => number;
+    readonly stitchshares_count: (a: number) => number;
+    readonly stitchshares_height: (a: number) => number;
+    readonly stitchshares_legend: (a: number, b: number, c: number) => void;
+    readonly stitchshares_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
+    readonly stitchshares_originalLastWord: (a: number, b: number) => void;
+    readonly stitchshares_pdf: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly stitchshares_rows: (a: number, b: number) => number;
+    readonly stitchshares_seenDifference: (a: number, b: number, c: number) => void;
+    readonly stitchshares_width: (a: number) => number;
     readonly stitchsizes_across: (a: number, b: number) => number;
     readonly stitchsizes_centimetresAcross: (a: number, b: number, c: number) => void;
     readonly stitchsizes_centimetresDown: (a: number, b: number, c: number) => void;
@@ -1931,11 +1945,11 @@ export interface InitOutput {
     readonly stitchsizes_detailedFrom: (a: number) => number;
     readonly stitchsizes_down: (a: number, b: number) => number;
     readonly stitchsizes_fewestAcross: (a: number) => number;
-    readonly stitchsizes_fewestCentimetres: (a: number) => number;
+    readonly stitchsizes_fewestCentimetres: (a: number, b: number) => void;
     readonly stitchsizes_first: (a: number) => number;
     readonly stitchsizes_longSide: (a: number, b: number, c: number) => void;
     readonly stitchsizes_mostAcross: (a: number) => number;
-    readonly stitchsizes_mostCentimetres: (a: number) => number;
+    readonly stitchsizes_mostCentimetres: (a: number, b: number) => void;
     readonly stitchsizes_name: (a: number, b: number, c: number) => void;
     readonly stitchsizes_new: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly stitchsizes_shortSide: (a: number, b: number, c: number) => void;

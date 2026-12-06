@@ -58,6 +58,82 @@ export const MNEMOCODE_SAMPLE_WORD_COUNTS = Object.freeze([12, 15, 18, 21, 24] a
 
 /** What a sheet's QR code holds, as MnemoCode says it. */
 export const SHEET_QR_HOLDS = "the codes of the backup, without the extra cards";
+/**
+ * Where a card export puts the QR code, as MnemoCode's menu asks it after the card questions: none,
+ * an ordinary one or one with hidden data (MnemoCode docs/HIDDEN_QR.md), printed on the sheets
+ * only, on them and saved as a PNG file too, or only in a PNG file.
+ */
+export interface CardQrChoice {
+  readonly id: string;
+  /** One line, as the menu lists it. */
+  readonly label: string;
+  /** Printed on the sheets. */
+  readonly sheet: boolean;
+  /** The record kept behind the contact that ordinary scanners show. */
+  readonly hidden: boolean;
+  /** Saved as a PNG file too. */
+  readonly png: boolean;
+}
+
+/** No QR code: the first choice, and the one an unknown id gives. */
+const NO_QR: CardQrChoice = Object.freeze({
+  id: "none",
+  label: "No QR code",
+  sheet: false,
+  hidden: false,
+  png: false,
+});
+
+/** The QR choices in MnemoCode's order, no QR first. */
+export const CARD_QR_CHOICES: readonly CardQrChoice[] = Object.freeze([
+  NO_QR,
+  ...[
+    { id: "cards", label: "Ordinary · only in the cards", sheet: true, hidden: false, png: false },
+    {
+      id: "cards-png",
+      label: "Ordinary · in the cards and as a PNG file",
+      sheet: true,
+      hidden: false,
+      png: true,
+    },
+    { id: "png", label: "Ordinary · only as a PNG file", sheet: false, hidden: false, png: true },
+    {
+      id: "hidden-cards",
+      label: "With hidden data · only in the cards",
+      sheet: true,
+      hidden: true,
+      png: false,
+    },
+    {
+      id: "hidden-cards-png",
+      label: "With hidden data · in the cards and as a PNG file",
+      sheet: true,
+      hidden: true,
+      png: true,
+    },
+    {
+      id: "hidden-png",
+      label: "With hidden data · only as a PNG file",
+      sheet: false,
+      hidden: true,
+      png: true,
+    },
+  ].map((choice) => Object.freeze(choice)),
+]);
+
+/** The QR choice `id`; no QR for an id of none. */
+export function cardQrChoice(id: string): CardQrChoice {
+  return CARD_QR_CHOICES.find((choice) => choice.id === id) ?? NO_QR;
+}
+
+/** What the page says of the PNG file of a QR code. */
+export const QR_PNG_AS_PRINTED = "Its PNG file is the same QR code, exactly as a sheet prints it.";
+
+/** The name MnemoCode's command line gives a QR code image: share-2-qr-code.png for a share. */
+export function qrImageName(reference: PrintedQr["reference"]): string {
+  return reference === "cards" ? "qr-code.png" : `share-${reference}-qr-code.png`;
+}
+
 /** How MnemoCode plans a sheet when no orientation is chosen. */
 export const SHEET_PLAN_TEXT = "at least three rows, the largest cards";
 
@@ -117,12 +193,7 @@ interface CardSettings {
   readonly template: string;
   readonly pageSize?: string | undefined;
   readonly orientation?: string | undefined;
-  readonly qr: boolean;
-  /**
-   * The sheet's QR shows the printed contact to ordinary scanners and keeps the record in its
-   * hidden bytes (MnemoCode docs/HIDDEN_QR.md); the page then offers no QR image of its own.
-   */
-  readonly hiddenQr?: boolean;
+  readonly qr: CardQrChoice;
   readonly fileFormat: string;
   readonly profile?: MnemoCodeCardProfile;
   readonly copy?: MnemoCodeCardCopy;
@@ -147,10 +218,31 @@ export interface MnemoCodeSampleRequest extends CardSettings {
   readonly words: number;
 }
 
-/** A QR code printed on a sheet, which the page also offers as an image. */
+/** A QR code that the page saves as a PNG file, as the QR choice asks; the page wipes its image. */
 export interface PrintedQr {
   readonly reference: "cards" | number;
-  readonly payload: string;
+  /** MnemoCode's PNG of the QR code, exactly as the sheets print it. */
+  readonly png: Uint8Array;
+}
+
+/** Wipes the images of `codes`. */
+export function wipeQrImages(codes: readonly PrintedQr[] | undefined): void {
+  for (const code of codes ?? []) code.png.fill(0);
+}
+
+/**
+ * The PNG of the QR code that `choice` saves: the one the sheets print, exactly as printed, where
+ * they print one; otherwise one of `payload` alone, behind the contact the cards of `exporter`
+ * print where the choice hides the record (MnemoCode keeps that contact in the card session).
+ */
+function qrPngOf(
+  choice: CardQrChoice,
+  exporter: CardExport,
+  printed: Uint8Array | undefined,
+  payload: () => string,
+): Uint8Array {
+  if (printed !== undefined) return printed;
+  return choice.hidden ? exporter.hiddenQrPng(payload()) : mnemocode().qrPng(payload());
 }
 
 export interface MnemoCodeCardFile {
@@ -161,6 +253,7 @@ export interface MnemoCodeCardFile {
   readonly cards: number;
   /** Whether the file holds shares. */
   readonly shares: boolean;
+  /** The QR codes saved as PNG files; none where the choice asks for no file. */
   readonly qrCodes?: readonly PrintedQr[];
 }
 
@@ -275,14 +368,15 @@ export class MnemoCodeCardExporter {
 
   #export(settings: CardSettings) {
     const binding = mnemocode();
+    const { sheet, hidden } = settings.qr;
     const exporter = new binding.CardExport(
       settings.template === "" ? undefined : settings.template,
       settings.pageSize === "" ? undefined : settings.pageSize,
       settings.orientation === "" ? undefined : settings.orientation,
-      settings.qr,
+      sheet && !hidden,
     );
     try {
-      if (settings.qr && settings.hiddenQr === true) exporter.setHiddenQr(true);
+      if (sheet && hidden) exporter.setHiddenQr(true);
       this.#session ??= new binding.CardSession();
       exporter.useSession(this.#session);
       for (const [field, value] of Object.entries(settings.profile ?? {}))
@@ -301,21 +395,30 @@ export class MnemoCodeCardExporter {
   /** The cards of a seed phrase encoded in `format`, `mode` and `dates`. */
   render(request: MnemoCodeCardRequest): MnemoCodeCardFile {
     const encoded = encodeMnemoCode(request.mnemonic, request.mode, request.format, request.dates);
-    const { plan } = this.#plan(request, encoded);
+    const { exporter, plan } = this.#plan(request, encoded);
     const separate = mnemoCodeCardOutput(request.pageSize) === "individual";
     using documents = separate ? plan.separate() : plan.sheets();
-    // A hidden QR's visible contact is MnemoCode's: the page draws no image of it.
-    const qrCodes: PrintedQr[] =
-      request.qr && request.hiddenQr !== true && !separate
-        ? [{ reference: "cards", payload: encoded.payload }]
-        : [];
-    return oneFile(
-      files(documents, request.fileFormat),
-      request.fileFormat,
-      cardsName(request.pageSize),
-      false,
-      qrCodes,
-    );
+    // The PNG file holds what the sheet's QR holds: the codes, without the extra cards.
+    const qrCodes: PrintedQr[] = request.qr.png
+      ? [
+          {
+            reference: "cards",
+            png: qrPngOf(request.qr, exporter, plan.qrPng(), () => encoded.payload),
+          },
+        ]
+      : [];
+    try {
+      return oneFile(
+        files(documents, request.fileFormat),
+        request.fileFormat,
+        cardsName(request.pageSize),
+        false,
+        qrCodes,
+      );
+    } catch (cause) {
+      wipeQrImages(qrCodes);
+      throw cause;
+    }
   }
 
   /** The plan of the cards of `encoded`, the one kept where the backup and the design are the same. */
@@ -344,20 +447,32 @@ export class MnemoCodeCardExporter {
     using cards = exporter.shares([...request.records], request.shareFormat, layout);
     const parts = new Map<string, Uint8Array>();
     const qrCodes: PrintedQr[] = [];
-    for (let share = 0; share < cards.count; share++) {
-      using documents = cards.documents(share);
-      for (const [name, bytes] of files(documents, request.fileFormat))
-        parts.set(`share-${share + 1}/${name}`, bytes);
-      const payload = request.qr && request.hiddenQr !== true ? cards.qrPayload(share) : undefined;
-      if (payload !== undefined) qrCodes.push({ reference: share + 1, payload });
+    try {
+      for (let share = 0; share < cards.count; share++) {
+        using documents = cards.documents(share);
+        for (const [name, bytes] of files(documents, request.fileFormat))
+          parts.set(`share-${share + 1}/${name}`, bytes);
+        // The PNG file holds what a sheet's QR holds: the share as written, whatever the layout.
+        if (request.qr.png)
+          qrCodes.push({
+            reference: share + 1,
+            png: qrPngOf(request.qr, exporter, cards.qrPng(share), () =>
+              mnemocode().writeShare(request.records[share] ?? "", request.shareFormat),
+            ),
+          });
+      }
+      return oneFile(
+        parts,
+        request.fileFormat,
+        `share-${cardsName(request.pageSize)}`,
+        true,
+        qrCodes,
+      );
+    } catch (cause) {
+      for (const bytes of parts.values()) bytes.fill(0);
+      wipeQrImages(qrCodes);
+      throw cause;
     }
-    return oneFile(
-      parts,
-      request.fileFormat,
-      `share-${cardsName(request.pageSize)}`,
-      true,
-      qrCodes,
-    );
   }
 
   /** Sample cards of a random phrase of `words` words, of one design or of every design. */

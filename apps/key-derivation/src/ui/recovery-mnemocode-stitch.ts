@@ -1,6 +1,6 @@
 // The cross-stitch pattern of the Encode tab, as MnemoCode's `stitch` makes it (MnemoCode
-// docs/SEEDSTITCH.md): the phrase above, masked with MnemoCode's Seedshift and the dates above, or
-// with Direct the phrase itself, hidden in the legend of a pattern made from a picture, on the
+// docs/SEEDSTITCH.md): the phrase above, masked with the Seedshift and the dates above, or with
+// Direct the phrase itself, hidden in the legend of a pattern made from a picture, on the
 // fabric and at the size chosen as MnemoCode's menu offers them: the sheets from A6 to A2 that hold
 // the picture, or a width in centimetres or in stitches. MnemoCode's worker makes the pattern,
 // about a second's work. A picture that cannot be used, or cannot hold the phrase, is answered as
@@ -8,18 +8,24 @@
 import {
   asksForAnotherPicture,
   STITCH_FABRICS,
-  STITCH_MODES,
   STITCH_PICTURE_BYTES,
   STITCH_PICTURE_TOO_LARGE,
   StitchSizeOffer,
   stitchFabricNote,
-  type StitchMode,
   type StitchedPattern,
+  type StitchedShares,
+  typedStitchShareSet,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
+import {
+  concealedSaveButton,
+  seenApart,
+  showStitchShares,
+} from "./recovery-mnemocode-stitch-shares.js";
 import { mnemoCodeDatesFor } from "@ckd/recovery-backup/mnemocode.js";
 import type { MnemoCodeSearchRequest } from "../workers/mnemocode-search-worker.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
-import { stegoHandoverButton } from "./recovery-mnemocode-stego.js";
+import { selectedMode } from "./recovery-mnemocode-fields.js";
+import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import {
   clearShownResult,
   clearWithPage,
@@ -37,8 +43,6 @@ import {
 
 declare const __MNEMOCODE_SEARCH_WORKER_SOURCE__: string;
 
-const MODE_NOTE =
-  "A pattern holds the phrase masked with MnemoCode Seedshift, or with Direct the phrase itself: choose one of those transformation modes above.";
 /** MnemoCode's word for a pattern without Seedshift. */
 const DIRECT_NOTE =
   "Direct is weak: the phrase is only disguised, and anyone with MnemoCode reads it from the legend.";
@@ -67,7 +71,11 @@ export class MnemoCodeStitchSection {
   readonly #status = required<HTMLElement>("#mnemocode-stitch-status");
   readonly #result = required<HTMLElement>("#mnemocode-stitch-result");
   readonly #toggle = required<HTMLButtonElement>("#toggle-mnemocode-stitch-result");
-  readonly #job = new MnemoCodeWorkerJob<MnemoCodeSearchRequest, StitchedPattern>(
+  /** Split into Shamir shares: one pattern for each share, as `stitch --threshold --shares`. */
+  readonly #split = required<HTMLInputElement>("#mnemocode-stitch-split");
+  readonly #threshold = required<HTMLInputElement>("#mnemocode-stitch-threshold");
+  readonly #count = required<HTMLInputElement>("#mnemocode-stitch-count");
+  readonly #job = new MnemoCodeWorkerJob<MnemoCodeSearchRequest, StitchedPattern | StitchedShares>(
     __MNEMOCODE_SEARCH_WORKER_SOURCE__,
     {
       button: required<HTMLButtonElement>("#mnemocode-stitch-make"),
@@ -77,6 +85,8 @@ export class MnemoCodeStitchSection {
   );
   /** The PDF of the pattern shown; it holds the legend, so it is wiped with it. */
   #pdf: Uint8Array | undefined;
+  /** The PDFs of the share patterns shown, wiped with them. */
+  #pdfs: readonly Uint8Array[] = [];
   /** The sizes of the picture on the fabric chosen; freed when either changes. */
   #sizes: StitchSizeOffer | undefined;
   /** Counts the changes of the inputs, which reading the picture file may straddle. */
@@ -99,6 +109,9 @@ export class MnemoCodeStitchSection {
       this.#mode,
       this.#picture,
       this.#fabric,
+      this.#split,
+      this.#threshold,
+      this.#count,
       this.#size,
       this.#width,
     ];
@@ -107,6 +120,9 @@ export class MnemoCodeStitchSection {
     for (const field of [this.#picture, this.#fabric])
       field.addEventListener("change", () => void this.#readSizes());
     this.#size.addEventListener("change", () => this.#showWidth());
+    this.#split.addEventListener("change", () => {
+      required<HTMLElement>("#mnemocode-stitch-split-fields").hidden = !this.#split.checked;
+    });
     document.addEventListener("recovery-source-change", (event) => {
       if (event instanceof CustomEvent && event.detail === "mnemocode") this.#clear();
     });
@@ -116,17 +132,10 @@ export class MnemoCodeStitchSection {
     );
   }
 
-  /** The mode of the Encode tab, where a pattern takes it. */
-  #stitchMode(): StitchMode | undefined {
-    return (STITCH_MODES as readonly string[]).includes(this.#mode.value)
-      ? (this.#mode.value as StitchMode)
-      : undefined;
-  }
-
+  /** Direct is said to be weak, as MnemoCode's menu says it. */
   #showMode(): void {
-    const mode = this.#stitchMode();
-    this.#modeNote.hidden = mode === "seedshift";
-    this.#modeNote.textContent = mode === "direct" ? DIRECT_NOTE : MODE_NOTE;
+    this.#modeNote.hidden = selectedMode(this.#mode) !== "direct";
+    this.#modeNote.textContent = DIRECT_NOTE;
   }
 
   /** Reads the sizes of the picture on the fabric chosen, and offers them. */
@@ -154,10 +163,15 @@ export class MnemoCodeStitchSection {
         this.#size.append(new Option(`${sheet.label} · ${sheet.note}`, String(at))),
       );
       this.#size.append(
-        new Option(`Width in centimetres · ${sizes.centimetreRange}`, CENTIMETRES),
+        // Where no width in millimetres gives the stitches allowed, stitches are typed only.
+        ...(sizes.centimetreRange === undefined
+          ? []
+          : [new Option(`Width in centimetres · ${sizes.centimetreRange}`, CENTIMETRES)]),
         new Option(`Stitches across · ${sizes.stitchRange}`, STITCHES),
       );
-      this.#size.value = String(sizes.first ?? CENTIMETRES);
+      this.#size.value = String(
+        sizes.first ?? (sizes.centimetreRange === undefined ? STITCHES : CENTIMETRES),
+      );
       this.#size.disabled = false;
       this.#sizeNote.textContent = sizes.detailNote;
       this.#showWidth();
@@ -177,7 +191,7 @@ export class MnemoCodeStitchSection {
     if (sizes === undefined || !typed) return;
     this.#widthLabel.textContent =
       this.#size.value === CENTIMETRES
-        ? `Width in centimetres (${sizes.centimetreRange})`
+        ? `Width in centimetres (${sizes.centimetreRange ?? ""})`
         : `How many stitches across? (${sizes.stitchRange})`;
   }
 
@@ -186,6 +200,8 @@ export class MnemoCodeStitchSection {
     this.#job.revise();
     this.#pdf?.fill(0);
     this.#pdf = undefined;
+    for (const pdf of this.#pdfs) pdf.fill(0);
+    this.#pdfs = [];
     clearShownResult(this.#status, this.#result, this.#toggle);
   }
 
@@ -211,7 +227,7 @@ export class MnemoCodeStitchSection {
     if (this.#size.value === CENTIMETRES) {
       const across = sizes.typedCentimetres(this.#width.value);
       if (across === undefined)
-        throw new Error(`Type a number of centimetres from ${sizes.centimetreRange}.`);
+        throw new Error(`Type a number of centimetres from ${sizes.centimetreRange ?? ""}.`);
       return across;
     }
     if (this.#size.value === STITCHES) {
@@ -225,8 +241,7 @@ export class MnemoCodeStitchSection {
   }
 
   async #make(current: () => boolean): Promise<void> {
-    const mode = this.#stitchMode();
-    if (mode === undefined) throw new Error(MODE_NOTE);
+    const mode = selectedMode(this.#mode);
     const file = this.#picture.files?.item(0) ?? null;
     if (file === null) throw new Error("Choose a picture: a PNG, JPEG or WebP file.");
     if (file.size > STITCH_PICTURE_BYTES)
@@ -236,20 +251,34 @@ export class MnemoCodeStitchSection {
     const phrase = this.#context.readMnemonic("mnemocode", "#mnemocode-source");
     const dates = mode === "direct" ? "" : (mnemoCodeDatesFor(mode, this.#dates.value) ?? "");
     const fabric = this.#fabric.value;
+    const set = this.#split.checked
+      ? typedStitchShareSet(this.#threshold.value, this.#count.value)
+      : undefined;
     this.#status.textContent = "Reading the picture…";
     const picture = new Uint8Array(await file.arrayBuffer());
     if (!current()) return;
+    const request = { phrase, dates, picture, stitchesAcross, mode, fabric };
+    const making = set === undefined ? "Making the pattern…" : "Making the share patterns…";
     const done = await this.#job.run(
-      { type: "stitch", phrase, dates, picture, stitchesAcross, mode, fabric },
-      () => "Making the pattern…",
-      "Making the pattern…",
+      set === undefined
+        ? { type: "stitch", ...request }
+        : { type: "stitch-shares", ...request, set },
+      () => making,
+      making,
     );
     if (done === undefined) return;
+    const outcome = done.outcome;
     if (!current()) {
-      done.outcome.pdf.fill(0);
+      for (const pdf of "pdfs" in outcome ? outcome.pdfs : [outcome.pdf]) pdf.fill(0);
       return;
     }
-    this.#show(done.outcome, done.elapsed);
+    if ("pdfs" in outcome && set !== undefined) {
+      this.#pdfs = outcome.pdfs;
+      this.#status.textContent = `Share patterns made in ${done.elapsed}.`;
+      showStitchShares(this.#result, this.#context, outcome, set);
+      return;
+    }
+    if ("pdf" in outcome) this.#show(outcome, done.elapsed);
   }
 
   #show(pattern: StitchedPattern, elapsed: string): void {
@@ -258,7 +287,7 @@ export class MnemoCodeStitchSection {
     this.#result.append(
       paragraph(
         `${pattern.rows} rows · ${pattern.width} by ${pattern.height} stitches, ${pattern.moved} moved to set the counts · ` +
-          `${pattern.seenDifference.toFixed(1)} apart from the picture, seen from a little distance.`,
+          `${seenApart(pattern.seenDifference)}.`,
         "field-note",
       ),
     );
@@ -270,15 +299,7 @@ export class MnemoCodeStitchSection {
       [],
       () => this.#context.jobs.ready,
     );
-    const save = (label: string, download: () => void): HTMLButtonElement => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "secret-action compact secret-copy-action";
-      button.textContent = label;
-      button.disabled = true;
-      button.addEventListener("click", download);
-      return button;
-    };
+    const save = concealedSaveButton;
     actions.append(
       save("Save pattern (PDF)", () => {
         if (this.#pdf !== undefined)
@@ -287,13 +308,18 @@ export class MnemoCodeStitchSection {
       save("Save legend", () =>
         MnemoCodeDownload.text(this.#context, `${pattern.legend}\n`, LEGEND_NAME, "text/plain"),
       ),
-      // As MnemoCode's stitch asks last: also hide the legend line in a photo or MP3.
-      stegoHandoverButton(() => ({ kind: "message", text: pattern.legend })),
+    );
+    // The Original Seedshift's last word, which Decode asks for with the legend.
+    appendRememberedWord(
+      this.#result,
+      pattern.originalLastWord,
+      this.#context.writeClipboard,
+      () => this.#context.jobs.ready,
     );
     this.#result.append(
       paragraph(
         "Decode reads the legend back from the PDF, or as typed from the key: each row's symbol number, a colon and its stitches, from the top of the legend. " +
-          (this.#stitchMode() === "direct"
+          (selectedMode(this.#mode) === "direct"
             ? "Anyone who knows the format can read a legend made with Direct."
             : "Anyone who knows the format can read a legend, so only the dates keep the phrase: keep them apart from the pattern."),
         "field-note",

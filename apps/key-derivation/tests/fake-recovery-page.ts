@@ -332,3 +332,17 @@ export function keyDown(element: RecoveryTestElement, key: string): Event {
   element.dispatchEvent(event);
   return event;
 }
+
+/** The elements of a tab's "From files or a folder" (recovery-mnemocode-file-pick.ts). */
+export function addFilePick(
+  page: RecoveryTestPage,
+  prefix: string,
+  parent: RecoveryTestElement = page.body,
+): void {
+  const pick = page.add(`mnemocode-${prefix}-files`, "details", parent);
+  for (const suffix of ["files-pick", "folder-pick"])
+    page.add(`mnemocode-${prefix}-${suffix}`, "input", pick).type = "file";
+  page.add(`mnemocode-${prefix}-files-stop`, "button", pick);
+  for (const suffix of ["files-note", "files-status", "files-list"])
+    page.add(`mnemocode-${prefix}-${suffix}`, "div", pick);
+}

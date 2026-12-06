@@ -1,11 +1,11 @@
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
-import { stegoHandoverButton } from "./recovery-mnemocode-stego.js";
 import { RenderedSecrets } from "./secrets.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
 // The Encode tab of the MnemoCode panel: a BIP39 phrase into an MNC1 record in one of five
-// representations, directly or shifted by dates (Seedshift).
+// representations, directly or shifted by dates (MnemoCode Seedshift or the Original Seedshift,
+// whose last word Encode names for the person to remember).
 import {
   encodeMnemoCode,
   type MnemoCodeEncodeResult,
@@ -33,6 +33,7 @@ import {
 import {
   appendEncodeFingerprints,
   appendMetadata,
+  appendRememberedWord,
   appendPalette,
   formatLabel,
   mncFileName,
@@ -135,17 +136,13 @@ export class MnemoCodeEncodeTab {
         dates,
       );
       this.#show(result);
-      this.#showLegacyWord(result);
-      // The Original Seedshift with a valid last word replaced that word: only a search finds it.
       this.#backupCheck.offer(
-        EncodedBackupCheck.supports(result.mode)
-          ? new EncodedBackupCheck({
-              mnemonic: result.mnemonic,
-              format: result.format,
-              mode: result.mode,
-              dates,
-            })
-          : undefined,
+        new EncodedBackupCheck({
+          mnemonic: result.mnemonic,
+          format: result.format,
+          mode: result.mode,
+          dates,
+        }),
       );
     } catch (cause) {
       this.#result.textContent =
@@ -153,54 +150,8 @@ export class MnemoCodeEncodeTab {
     }
   }
 
-  /**
-   * The Original Seedshift's last word, as MnemoCode's encode report tells it: whether the shifted
-   * phrase already passes the BIP39 checksum, the optional checksum-valid last word with the phrase
-   * it gives (concealed, as the record is), or that a record of the checksum-valid mode replaced it.
-   */
-  #showLegacyWord(result: MnemoCodeEncodeResult): void {
-    const note = (text: string): void => {
-      const line = document.createElement("p");
-      line.className = "field-note";
-      line.textContent = text;
-      this.#result.append(line);
-    };
-    if (result.mode === "seedshift-legacy-valid") {
-      note(
-        "The shifted last word was replaced with a checksum-valid word. The shifted word is not stored; decoding lists the candidates.",
-      );
-      return;
-    }
-    const valid = result.validLastWord;
-    if (valid === undefined) return;
-    if (!valid.changed) {
-      note(
-        "The shifted phrase already has a valid BIP39 checksum; no final-word replacement is needed.",
-      );
-      return;
-    }
-    renderSensitiveShares(
-      this.#result,
-      [`Final word: ${valid.phrase.split(" ").at(-1)} · phrase: ${valid.phrase}`],
-      this.#context.writeClipboard,
-      ["Optional checksum-valid last word"],
-      [],
-      () => this.#context.jobs.ready,
-    );
-    note(
-      'That word replaces the shifted last word; the mode "Legacy Seedshift · checksum-valid final word" records it.',
-    );
-  }
-
   #show(result: MnemoCodeEncodeResult): void {
     appendMetadata(this.#result, result.mode, result.format);
-    if (!result.checksumValid) {
-      const warning = document.createElement("div");
-      warning.className = "warning-callout";
-      warning.textContent =
-        "Legacy Seedshift can produce a representation whose English form has an invalid BIP39 checksum.";
-      this.#result.append(warning);
-    }
     const recordActions = renderSensitiveShares(
       this.#result,
       [result.payload],
@@ -222,16 +173,19 @@ export class MnemoCodeEncodeTab {
         "text/plain",
       );
     });
-    // As MnemoCode's Encode offers "A photo or MP3 file" among its destinations.
-    recordActions.append(
-      save,
-      stegoHandoverButton(() => ({ kind: "backup", text: result.record })),
-    );
+    recordActions.append(save);
     const saveNote = document.createElement("p");
     saveNote.className = "field-note";
     saveNote.textContent =
       "The saved text record includes the mode, representation, and payload. Dates are not saved.";
     this.#result.append(saveNote);
+    // The Original Seedshift's own last word, which Decode and Restore ask for.
+    appendRememberedWord(
+      this.#result,
+      result.originalLastWord,
+      this.#context.writeClipboard,
+      () => this.#context.jobs.ready,
+    );
     // The encoded fingerprint is MnemoCode's: the codes read as a phrase, when they are a valid one.
     appendEncodeFingerprints(
       this.#result,

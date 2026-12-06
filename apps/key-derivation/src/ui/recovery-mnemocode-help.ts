@@ -23,7 +23,7 @@ export const MNEMOCODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCodeHelp>>
     ],
   },
   seedshift: {
-    title: "Seedshift · checksum-valid",
+    title: "MnemoCode Seedshift",
     introduction: "Dates that you choose shift the phrase before it is written.",
     steps: [
       "The dates are sorted from the oldest to the newest.",
@@ -37,26 +37,16 @@ export const MNEMOCODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCodeHelp>>
     ],
   },
   "seedshift-legacy": {
-    title: "Legacy Seedshift",
-    introduction: "The original Seedshift method, kept for records that were made with it.",
+    title: "Original Seedshift",
+    introduction:
+      "The method of the original Seedshift program, for those who used it, with a last word that keeps the checksum.",
     steps: [
-      "The dates are sorted and turned into a list of shifts, as in Seedshift.",
-      "Every whole word, including the last one, moves forward in the BIP39 list by its shift.",
+      "The dates are sorted and turned into a list of shifts, as in MnemoCode Seedshift.",
+      "Every whole word, the last one too, moves forward in the BIP39 list by its shift.",
+      "The checksum part of the last word is calculated again, so the result is a valid BIP39 phrase.",
     ],
     notes: [
-      "The checksum is not calculated again, so the result is usually not a valid BIP39 phrase and a wallet rejects it.",
-    ],
-  },
-  "seedshift-legacy-valid": {
-    title: "Legacy Seedshift · valid final word",
-    introduction: "Legacy Seedshift with a final word that makes the result a valid BIP39 phrase.",
-    steps: [
-      "The phrase is shifted with the legacy method.",
-      "The checksum part at the end of the final word is calculated again, which usually changes that word.",
-    ],
-    notes: [
-      "The original final word is lost. Decoding restores every other word exactly and lists all final words with a valid checksum: 128 for 12 words, 64 for 15, 32 for 18, 16 for 21 and 8 for 24.",
-      "Choose the right phrase with a known address, public key or fingerprint.",
+      "The last word the shift gave is shown after encoding: remember it. Decoding asks for it and then gives the phrase back exactly; without it, one or two phrases come back, and the wallet tells which is yours.",
     ],
   },
 };
@@ -68,7 +58,7 @@ export const MNEMOCODE_FORMAT_HELP: Readonly<Record<MnemoCodeFormat, MnemoCodeHe
     introduction: "The result is written with ordinary English BIP39 words.",
     notes: [
       "In Direct mode these are the words of your phrase. In a Seedshift mode they are other words, because the dates have shifted them.",
-      "The result of checksum-valid Seedshift looks like a normal wallet phrase, but it opens a different wallet until it is decoded with the dates.",
+      "The result of either Seedshift looks like a normal wallet phrase, but it opens a different wallet until it is decoded with the dates.",
     ],
   },
   indexes: {
@@ -141,7 +131,7 @@ export const MNEMOCODE_DECODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCod
     introduction: "The input is read back into words. Nothing was shifted, so no dates are needed.",
   },
   seedshift: {
-    title: "Seedshift · checksum-valid",
+    title: "MnemoCode Seedshift",
     introduction: "The same dates that were used for encoding move every word back.",
     steps: [
       "The input is read as a valid BIP39 phrase and its checksum is checked.",
@@ -153,54 +143,16 @@ export const MNEMOCODE_DECODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCod
     ],
   },
   "seedshift-legacy": {
-    title: "Legacy Seedshift",
-    introduction: "Reverses the original Seedshift method for records that were made with it.",
+    title: "Original Seedshift",
+    introduction: "Reverses the original Seedshift method.",
     steps: [
       "The dates are sorted and turned into a list of shifts.",
-      "Every whole word, including the last one, moves back by its shift.",
+      "Every whole word, the last one too, moves back by its shift.",
+      "With the last word that Encode named, the phrase comes back exactly. Without it, codes whose last word keeps the checksum give one or two phrases, each with its fingerprint.",
     ],
     notes: [
-      "The input itself is usually not a valid BIP39 phrase. The recovered phrase is checked instead.",
+      "Codes of the original Seedshift program, whose last word fails the checksum, decode exactly without the word.",
     ],
-  },
-  "seedshift-legacy-valid": {
-    title: "Legacy valid-word recovery",
-    introduction: "For a legacy record whose final word was replaced to make the phrase valid.",
-    steps: [
-      "Every word except the last moves back by its shift and is restored exactly.",
-      "The original final word is unknown, so every final word with a valid checksum is listed.",
-    ],
-    notes: [
-      "The list has 128 phrases for 12 words, 64 for 15, 32 for 18, 16 for 21 and 8 for 24.",
-      "Choose the right phrase with a known address, public key or fingerprint.",
-    ],
-  },
-};
-
-/** The two ways to recover a final or forgotten word. */
-export const MNEMOCODE_WORD_HELP: Readonly<Record<"missing" | "legacy", MnemoCodeHelp>> = {
-  missing: {
-    title: "Forgotten word",
-    introduction: "Finds every word that can stand in the place of one forgotten word.",
-    steps: [
-      "Write the phrase with a question mark in place of the forgotten word.",
-      "Each of the 2048 BIP39 words is tried in that place.",
-      "Only the words that give a valid checksum are listed, with their number in the BIP39 list.",
-    ],
-    notes: [
-      "A valid checksum does not prove that a phrase is yours. Check the candidates against a known address or fingerprint.",
-    ],
-  },
-  legacy: {
-    title: "Final word of a legacy phrase",
-    introduction:
-      "Finds valid final words for an old Legacy Seedshift phrase whose checksum is wrong.",
-    steps: [
-      "Enter the complete old phrase without a question mark.",
-      "Every final word that gives a valid checksum is listed.",
-      "One row is marked as preserved. It keeps the data part of the old final word and changes only its checksum part.",
-    ],
-    notes: ["The results are replacement phrases for storage, not proof of the original wallet."],
   },
 };
 

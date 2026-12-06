@@ -1,5 +1,6 @@
 // Re-encode an old backup through MnemoCode's confirmation owner, then the existing Encode tab. A
-// SeedStitch legend line stands for the record of the masked phrase it holds, as in Decode.
+// SeedStitch legend line stands for the word numbers of the phrase it holds, whose Seedshift the
+// mode names, as in Decode.
 import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { fingerprintWithoutPassphrase } from "@ckd/recovery-backup/fingerprint.js";
 import {
@@ -11,17 +12,20 @@ import {
 } from "@ckd/recovery-backup/mnemocode-reencoding.js";
 import { effectiveMnemoCodeMode, type MnemoCodeFormat } from "@ckd/recovery-backup/mnemocode.js";
 import {
-  correctedRowWarning,
-  isStitchLegendRefusal,
+  legendCorrectionWarning,
   readStitchLegendLine,
+  STITCH_LEGEND_FORM,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { installStitchPdfImport } from "./recovery-mnemocode-stitch-pdf.js";
+import { BackupFilePick } from "./recovery-mnemocode-file-pick.js";
+import { CARDS_WORD_COUNT_NOTE } from "@ckd/recovery-backup/mnemocode-files.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import {
   DatesField,
+  LastWordField,
   chosenPhraseWords,
   installModeAndFormatChoices,
   installOptionHelp,
@@ -60,7 +64,7 @@ export class MnemoCodeReEncodeTab {
   readonly #mode = required<HTMLSelectElement>(`#${PREFIX}-mode`);
   readonly #format = required<HTMLSelectElement>(`#${PREFIX}-format`);
   readonly #words = required<HTMLSelectElement>(`#${PREFIX}-words`);
-  readonly #lastWord = required<HTMLInputElement>(`#${PREFIX}-last-word`);
+  readonly #lastWord = new LastWordField("reencode");
   readonly #dates = new DatesField("reencode");
   readonly #result = required<HTMLElement>(`#${PREFIX}-result`);
   readonly #confirm = required<HTMLElement>(`#${PREFIX}-confirmation`);
@@ -102,11 +106,11 @@ export class MnemoCodeReEncodeTab {
       `#${PREFIX}-last-word`,
       "Show",
       "Hide",
-      "original last word",
+      "last word",
     );
     attachMnemoCodeWordHints(this.#input, "codes");
-    attachMnemoCodeWordHints(this.#lastWord, "phrase");
-    installTextFileImport(document, this.#lastWord, {
+    attachMnemoCodeWordHints(this.#lastWord.input, "phrase");
+    installTextFileImport(document, this.#lastWord.input, {
       accept: PHRASE_FILE_IMPORT.accept,
       preserveWhitespace: false,
     });
@@ -119,6 +123,16 @@ export class MnemoCodeReEncodeTab {
     );
     installStitchPdfImport(this.#input, (text) => {
       this.#status.textContent = text;
+    });
+    new BackupFilePick(context, "reencode", "backups", (chosen) => {
+      if (chosen.kind !== "backup") return;
+      this.#input.value = chosen.text;
+      if (chosen.form !== undefined && chosen.form !== "legend") this.#format.value = chosen.form;
+      this.#input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (chosen.cards !== undefined) {
+        this.#status.textContent = CARDS_WORD_COUNT_NOTE;
+        this.#words.focus();
+      }
     });
     installOptionHelp(
       this.#mode,
@@ -152,15 +166,18 @@ export class MnemoCodeReEncodeTab {
     this.#clear();
   }
 
+  /** The dates and the last word that the mode asks for: a record's own, else the one chosen. */
   #showDates(): void {
+    let mode = selectedMode(this.#mode);
     try {
-      const input = readStitchLegendLine(this.#input.value)?.record ?? this.#input.value;
-      this.#dates.showFor(effectiveMnemoCodeMode(input, selectedMode(this.#mode)));
-    } catch (cause) {
-      // A legend line that does not read yet still stands for a Seedshift record. Reading reports
+      const input = readStitchLegendLine(this.#input.value)?.codes ?? this.#input.value;
+      mode = effectiveMnemoCodeMode(input, mode);
+    } catch {
+      // A legend line that does not read yet names no mode: the chosen one stands. Reading reports
       // other invalid input; an edit must still revoke old confirmation.
-      if (isStitchLegendRefusal(cause)) this.#dates.showFor("seedshift");
     }
+    this.#dates.showFor(mode);
+    this.#lastWord.showFor(mode);
   }
 
   #revokeLink(): void {
@@ -203,16 +220,21 @@ export class MnemoCodeReEncodeTab {
     this.#clear();
     this.#current = this.#inputs.capture();
     try {
-      const lastWord = this.#lastWord.value.trim();
-      // A legend holds a whole phrase: every word number of its record is read.
+      // A legend holds a whole phrase: every word number of it is read, as the mode chosen holds it.
       const legend = readStitchLegendLine(this.#input.value);
+      const input = legend?.codes ?? this.#input.value;
+      const mode = selectedMode(this.#mode);
+      const lastWord = this.#lastWord.value(effectiveMnemoCodeMode(input, mode));
       const snapshot: ReEncodingInput = Object.freeze({
-        input: legend?.record ?? this.#input.value,
-        mode: selectedMode(this.#mode),
-        format: this.#format.value as MnemoCodeFormat | "auto",
+        input,
+        mode,
+        format:
+          legend === undefined
+            ? (this.#format.value as MnemoCodeFormat | "auto")
+            : STITCH_LEGEND_FORM,
         dates: this.#dates.input.value,
         words: legend === undefined ? chosenPhraseWords(this.#words) : undefined,
-        ...(lastWord === "" ? {} : { lastWord }),
+        ...(lastWord === undefined ? {} : { lastWord }),
       });
       this.#snapshot = new MnemoCodeReEncodingDraft(snapshot);
       this.#session = this.#snapshot.open();
@@ -232,8 +254,8 @@ export class MnemoCodeReEncodeTab {
         this.#result,
         fingerprintWithoutPassphrase(phrase, this.#context.mnemonicToSeed),
       );
-      if (legend?.correctedRow !== undefined)
-        this.#result.append(paragraph(correctedRowWarning(legend.correctedRow), "warning-callout"));
+      const correction = legend === undefined ? undefined : legendCorrectionWarning(legend);
+      if (correction !== undefined) this.#result.append(paragraph(correction, "warning-callout"));
       this.#result.append(
         paragraph(
           "A valid BIP39 checksum does not confirm the old backup. Recognise the phrase or its fingerprint, or compare it with the wallet before making the new backup.",

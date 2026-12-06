@@ -5,10 +5,19 @@ import {
   type MnemoCodeFormat,
   type MnemoCodeMode,
 } from "@ckd/recovery-backup/mnemocode.js";
-import { Masking, PHRASE_WORDS, foundAmongOthers } from "@ckd/recovery-backup/mnemocode-facts.js";
-import { paragraph, renderRecoveredSecret } from "./recovery-workspace-shared.js";
+import {
+  LAST_WORD_TEXTS,
+  Masking,
+  PHRASE_WORDS,
+  foundAmongOthers,
+  phrasesWithoutLastWord,
+} from "@ckd/recovery-backup/mnemocode-facts.js";
+import {
+  paragraph,
+  renderRecoveredSecret,
+  renderSensitiveShares,
+} from "./recovery-workspace-shared.js";
 import { defined } from "@ckd/core/defined.js";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
 import {
   MNEMOCODE_FINGERPRINT_NOTICE,
   MNEMOCODE_FINGERPRINT_EXPLANATION,
@@ -98,7 +107,8 @@ function concealedText({
     undefined,
     current,
   );
-  const output = container.querySelector<HTMLTextAreaElement>("textarea")!;
+  const output = container.querySelector<HTMLTextAreaElement>("textarea");
+  if (output === null) throw new Error("The concealed text has no field.");
   output.rows = rows;
   if (extraClass !== undefined) output.classList.add(extraClass);
   return [...container.children] as HTMLElement[];
@@ -119,7 +129,7 @@ export function renderInvalidMnemonic(
   current: () => boolean = () => true,
 ): void {
   const warning = warningCallout(
-    "The recovered legacy phrase has an invalid BIP39 checksum. Check the dates and input before using it.",
+    "The recovered phrase has an invalid BIP39 checksum. Check the dates and the codes before using it.",
   );
   container.append(
     warning,
@@ -157,21 +167,18 @@ export function renderShorterPhrases(
 }
 
 /**
- * Every phrase that a record with a replaced last word may hold, each with its fingerprint, as
- * MnemoCode's decode lists them: the phrases concealed, the fingerprints open, since they do not
- * reveal a phrase, with a field that finds the candidate of the wallet's fingerprint.
+ * The phrases that Original Seedshift codes give without the last word Encode named, each with its
+ * fingerprint, as MnemoCode's decode lists them: the phrases concealed, the fingerprints open,
+ * since they do not reveal a phrase, with a field that finds the phrase of the wallet's fingerprint.
  */
-export function renderLegacyCandidates(
+export function renderLastWordCandidates(
   container: HTMLElement,
   candidates: readonly string[],
   fingerprints: readonly string[],
   copy: (value: string) => Promise<void>,
   current: () => boolean = () => true,
 ): void {
-  const warning = warningCallout(
-    `${candidates.length} checksum-valid candidates were recovered. ` +
-      "A legacy checksum-word replacement discarded information; use independent wallet evidence to identify the original.",
-  );
+  const warning = warningCallout(phrasesWithoutLastWord(candidates.length));
   const list = document.createElement("p");
   list.className = "field-note mnemocode-candidate-fingerprints";
   list.textContent = `Fingerprints (empty BIP39 passphrase): ${fingerprints
@@ -289,88 +296,19 @@ export function renderMissingCodesList(
   );
 }
 
-/** One phrase that a forgotten word's search found: the word at its place and the phrase. */
-export interface MnemoCodeMissingWordCandidate {
-  /** The place of the word, from 1. */
-  readonly position: number;
-  readonly word: string;
-  /** Its number in the BIP39 list, from 1. */
-  readonly wordIndex: number;
-  readonly mnemonic: string;
-  /** For a legacy last word: whether it keeps the entropy of the old one. */
-  readonly preservesLegacyEntropy?: boolean;
-}
-
-/** BIP39 word numbers have 11 bits; the checksum is one bit for every three words. */
-const WORD_BITS = 11;
-const WORDS_PER_CHECKSUM_BIT = 3;
-
-/** The checksum bits that end the last word of `mnemonic`, as the candidate tables show them. */
-function checksumBits(mnemonic: string): string {
-  const words = mnemonic.trim().split(/\s+/u);
-  const index = wordlist.indexOf(words.at(-1) ?? "");
-  return index
-    .toString(2)
-    .padStart(WORD_BITS, "0")
-    .slice(-(words.length / WORDS_PER_CHECKSUM_BIT));
-}
-
-export function renderMissingWordCandidates(
+/**
+ * The Original Seedshift's last word that the person remembers, as MnemoCode's encode names it:
+ * concealed with the record it belongs to, and the reason in a warning. Nothing for another mode.
+ */
+export function appendRememberedWord(
   container: HTMLElement,
-  candidates: readonly MnemoCodeMissingWordCandidate[],
+  word: string | undefined,
   copy: (value: string) => Promise<void>,
-  legacyReplacement = false,
-  current: () => boolean = () => true,
+  current: () => boolean,
 ): void {
-  const summary = warningCallout();
-  if (candidates.length === 0) {
-    summary.textContent =
-      "No checksum-valid BIP39 phrase matches the supplied known words. Check the other words, their order, and the placeholder position.";
-    container.append(summary);
-    return;
-  }
-  summary.textContent = legacyReplacement
-    ? `${candidates.length} checksum-valid final-word replacements were found. The row marked preserved retains the entropy-bearing bits of the supplied old final word. These are replacement containers, not proof of the original wallet.`
-    : `${candidates.length} checksum-valid replacements were found for word ${candidates[0]!.position}. A valid checksum does not identify the intended wallet; verify it with independent public wallet evidence.`;
-  const options = document.createElement("textarea");
-  options.rows = Math.min(14, Math.max(5, candidates.length));
-  options.readOnly = true;
-  options.className = "mnemocode-word-options";
-  options.setAttribute("aria-label", "Checksum-valid BIP39 word replacements");
-  options.value = [
-    `candidate\tword\tword-index\tchecksum-bits${legacyReplacement ? "\tlegacy-tail" : ""}`,
-    ...candidates.map(
-      (candidate, index) =>
-        `${index + 1}\t${candidate.word}\t${candidate.wordIndex}\t${checksumBits(candidate.mnemonic)}${
-          legacyReplacement
-            ? `\t${candidate.preservesLegacyEntropy ? "preserved" : "alternative"}`
-            : ""
-        }`,
-    ),
-  ].join("\n");
-  container.append(
-    summary,
-    options,
-    ...concealedText({
-      value: [
-        `candidate\tword\tword-index\tchecksum-bits${legacyReplacement ? "\tlegacy-tail" : ""}\tmnemonic`,
-        ...candidates.map(
-          (candidate, index) =>
-            `${index + 1}\t${candidate.word}\t${candidate.wordIndex}\t${checksumBits(candidate.mnemonic)}${
-              legacyReplacement
-                ? `\t${candidate.preservesLegacyEntropy ? "preserved" : "alternative"}`
-                : ""
-            }\t${candidate.mnemonic}`,
-        ),
-      ].join("\n"),
-      rows: Math.min(14, Math.max(5, candidates.length)),
-      subject: "phrases",
-      copyLabel: "Copy all",
-      extraClass: "mnemocode-word-phrases",
-      copy,
-      current,
-    }),
-  );
+  if (word === undefined) return;
+  renderSensitiveShares(container, [word], copy, [LAST_WORD_TEXTS.label], [], current);
+  container.append(warningCallout(LAST_WORD_TEXTS.remember));
 }
 
 /**

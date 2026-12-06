@@ -16,11 +16,11 @@ async function mnemocodeLateCards(context, profile, run) {
   const { page } = await openSeedShiftEncoding(context, profile, run);
   await page.locator("#mnemocode-encode-format").selectOption("colors");
   await page.locator("#mnemocode-cards-section > summary").click();
-  await page.locator("#mnemocode-card-qr").check();
+  await page.locator("#mnemocode-card-qr").selectOption("cards-png");
   let downloads = 0;
   page.on("download", () => (downloads += 1));
   const images = page.locator("#mnemocode-cards-qr-images");
-  // The control: an export whose phrase stays offers its sheet's QR code as an image.
+  // The control: an export whose phrase stays offers its QR code as a PNG file.
   await page.locator("#export-mnemocode-cards").click();
   await waitText(page, "#mnemocode-cards-status", /^Saved /u);
   assert.equal(await images.isVisible(), true);
@@ -171,15 +171,12 @@ async function mnemocodeRoundTrip(context, profile, run) {
   );
   await page.locator(codesHint).waitFor({ state: "hidden" });
   await page.locator("#toggle-mnemocode-input").click();
-  for (const mode of ["seedshift", "seedshift-legacy"]) {
-    await decodeRecord(page, await encodeRecord(page, mode, "english"), mode);
-  }
-  await decodeRecord(
-    page,
-    await encodeRecord(page, "seedshift-legacy-valid", "english"),
-    "seedshift-legacy-valid",
-    true,
-  );
+  await decodeRecord(page, await encodeRecord(page, "seedshift", "english"), "seedshift");
+  // The Original Seedshift: without the word Encode named, one or two phrases, the wallet's among
+  // them; with it, exactly the phrase. MnemoCode TS 0.1.0's vectors end these codes with "addict".
+  const original = await encodeRecord(page, "seedshift-legacy", "english");
+  await decodeRecord(page, original, "seedshift-legacy", "");
+  await decodeRecord(page, original, "seedshift-legacy", "addict");
 
   await page.locator('[data-operation-tab][aria-controls="mnemocode-create-panel"]').click();
   await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
@@ -216,25 +213,6 @@ async function mnemocodeRoundTrip(context, profile, run) {
     true,
   );
   assert.equal(await forgottenResult.locator("button").filter({ hasText: "Copy all" }).count(), 0);
-
-  // The replacements of an old Original Seedshift phrase's last word.
-  await page.locator("#mnemocode-forgotten-where-legacy").check();
-  await page
-    .locator("#mnemocode-forgotten-phrase")
-    .fill("mosquito dust hotel maximum rich kitten hair mother salute dream flush hospital");
-  await page.locator("#mnemocode-forgotten-search").click();
-  const wordOptions = forgottenResult.locator(".mnemocode-word-options");
-  await wordOptions.waitFor();
-  assert.match(await wordOptions.inputValue(), /checksum-bits\tlegacy-tail/u);
-  assert.equal(
-    (await wordOptions.inputValue()).split("\n").filter((line) => line.includes("\tpreserved"))
-      .length,
-    1,
-  );
-  assert.match(
-    await forgottenResult.locator(".warning-callout").innerText(),
-    /128 checksum-valid final-word replacements/u,
-  );
 
   const impossibleWords = Array(24).fill("abandon");
   impossibleWords[4] = "?";
@@ -377,6 +355,8 @@ async function mnemocodeShares(context, profile, run) {
     await restored.locator("textarea").first().inputValue(),
   );
 
+  await originalSeedshiftShares(page, tab, split, restored);
+
   await tab("forgotten");
   await page.locator("#mnemocode-forgotten-kind-share").check();
   await page.locator("#mnemocode-forgotten-shares").fill(`${shares[0]}\n${marked.join(" ")}`);
@@ -393,8 +373,37 @@ async function mnemocodeShares(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MnemoCode shares: 2-of-3 split with fingerprints and its own reveal gate; restore with a ? element repaired jointly; ? digits inside a color repaired, a short color refused by its place; Unicode shares and their restored backup shown apart and joined; a share typed into Decode handed to Restore; a phrase refused as a share; share repair without the phrase; storage/no HTTP",
+    "MnemoCode shares: 2-of-3 split with fingerprints and its own reveal gate; restore with a ? element repaired jointly; ? digits inside a color repaired, a short color refused by its place; Unicode shares and their restored backup shown apart and joined; a share typed into Decode handed to Restore; a phrase refused as a share; share repair without the phrase; an Original Seedshift split names its word to remember and Restore gives the phrase back with it; storage/no HTTP",
   );
+}
+
+/**
+ * The Original Seedshift: the split names the word to remember, and Restore asks for it. MnemoCode
+ * TS 0.1.0's vectors end this phrase's Original Seedshift codes for the date with "addict".
+ */
+async function originalSeedshiftShares(page, tab, split, restored) {
+  await tab("create");
+  await page.locator("#mnemocode-encode-mode").selectOption("seedshift-legacy");
+  await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
+  await page.locator("#mnemocode-split-form").selectOption("words");
+  await page.locator("#mnemocode-split").click();
+  const remembered = split.locator("article", {
+    has: page.locator("strong", { hasText: "Word to remember" }),
+  });
+  await remembered.waitFor();
+  assert.equal(await remembered.locator(".share-secret").textContent(), "addict");
+  const original = (await split.locator(".share-secret").allTextContents()).slice(0, 2);
+  await tab("restore");
+  await page.locator("#mnemocode-restore-mode-seedshift-legacy").check();
+  assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), true);
+  await page.locator("#mnemocode-restore-dates").fill("23-09-2026");
+  await page.locator("#mnemocode-restore-shares").fill(original.join("\n"));
+  await page.locator("#mnemocode-restore-last-word").fill("addict");
+  await page.locator("#mnemocode-restore").click();
+  await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
+  assert.equal(await restored.locator("textarea").last().inputValue(), mnemonic);
+  await page.locator("#mnemocode-restore-mode-direct").check();
+  assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), false);
 }
 
 async function mnemocodeCoinEvidence(context, profile, run) {
@@ -487,9 +496,13 @@ async function encodeRecord(page, mode, format) {
       /Joined, for copying:/u,
     );
   }
-  // The Original Seedshift adds its optional checksum-valid last word, concealed like the record,
-  // where the shifted phrase of the test vector fails the checksum.
+  // The Original Seedshift adds the word to remember, concealed like the record.
   const cards = mode === "seedshift-legacy" ? 2 : 1;
+  if (mode === "seedshift-legacy")
+    assert.equal(
+      await page.locator("#mnemocode-encode-result article .share-secret").nth(1).textContent(),
+      "addict",
+    );
   assert.equal(await page.locator("#mnemocode-encode-result article").count(), cards);
   assert.equal(await page.locator("#mnemocode-encode-result .share-qr-action").count(), cards);
   assert.equal(
@@ -506,7 +519,8 @@ async function encodeRecord(page, mode, format) {
   return value;
 }
 
-async function decodeRecord(page, record, mode, expectCandidates = false) {
+/** Decodes `record` in `mode`; for the Original Seedshift with `lastWord`, "" for none. */
+async function decodeRecord(page, record, mode, lastWord) {
   await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
   await page.locator("#mnemocode-decode-mode").selectOption(mode);
   if (mode === "direct") {
@@ -517,16 +531,10 @@ async function decodeRecord(page, record, mode, expectCandidates = false) {
     await page.locator("#mnemocode-decode-dates").fill("23-09-2026");
   }
   await page.locator("#mnemocode-input").fill(record);
+  if (lastWord !== undefined) await page.locator("#mnemocode-decode-last-word").fill(lastWord);
   await page.locator("#decode-mnemocode").click();
-  const output = page.locator("#mnemocode-decode-result textarea");
+  const output = page.locator("#mnemocode-decode-result textarea").first();
   await output.waitFor();
-  if (expectCandidates) {
-    assert.match(await output.inputValue(), new RegExp(mnemonic, "u"));
-    assert.match(
-      await page.locator("#mnemocode-decode-result .warning-callout").innerText(),
-      /128/u,
-    );
-  } else {
-    assert.equal(await output.inputValue(), mnemonic);
-  }
+  if (lastWord === "") assert.match(await output.inputValue(), new RegExp(mnemonic, "u"));
+  else assert.equal(await output.inputValue(), mnemonic);
 }

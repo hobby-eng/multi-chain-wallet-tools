@@ -5,7 +5,7 @@
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { mnemocode } from "./mnemocode-engine.js";
-import { Masking, type EncodedFormat, type MaskingMode } from "./mnemocode-facts.js";
+import type { EncodedFormat, MaskingMode } from "./mnemocode-facts.js";
 import { MNEMOCODE_DECODE_ENTRY } from "./mnemocode.js";
 
 const ERRORS = new ErrorCatalog("wallet.mnemocode-backup-check", {
@@ -71,11 +71,6 @@ export class EncodedBackupCheck implements BackupCheck {
   readonly #expected: Expected;
   readonly #format: EncodedFormat;
   readonly #mode: MaskingMode;
-
-  /** Whether a backup of `mode` can be checked: a replaced last word cannot. */
-  static supports(mode: MaskingMode): boolean {
-    return Masking.of(mode).capabilities.backupCheck;
-  }
 
   constructor(result: {
     readonly mnemonic: string;

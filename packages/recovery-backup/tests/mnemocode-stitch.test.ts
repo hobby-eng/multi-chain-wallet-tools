@@ -6,15 +6,17 @@ import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import { decodeMnemoCode } from "../src/mnemocode.js";
 import {
   asksForAnotherPicture,
-  correctedRowWarning,
   isStitchLegendRefusal,
+  legendCorrectionWarning,
   makeStitchPattern,
   readStitchLegendLine,
   readStitchPdfLegend,
   STITCH_FABRICS,
+  STITCH_LEGEND_FORM,
   STITCHES_ACROSS,
   StitchSizeOffer,
   stitchFabricNote,
+  stitchPdfMaxBytes,
 } from "../src/mnemocode-stitch.js";
 
 // MnemoCode's published SeedStitch example, a public BIP39 test phrase, MnemoCode's published
@@ -44,22 +46,31 @@ function mistyped(legend: string, row: number): string {
 }
 
 describe("a SeedStitch legend line read back", () => {
-  it("gives the record of the masked phrase, word numbers counted from 1", () => {
+  it("gives the word numbers of its phrase, counted from 1, and says nothing of Seedshift", () => {
     const reading = readStitchLegendLine(LEGEND);
     expect(reading).toEqual({
-      record: `MNC1:seedshift:indexes:${LEGEND_PHRASE.split(" ")
+      codes: LEGEND_PHRASE.split(" ")
         .map((word) => wordlist.indexOf(word) + 1)
-        .join(" ")}`,
+        .join(" "),
       correctedRow: undefined,
+      corrected: false,
     });
+    expect(legendCorrectionWarning(reading!)).toBeUndefined();
   });
 
   it("corrects one mistyped row and names it", () => {
     const reading = readStitchLegendLine(mistyped(LEGEND, 1));
     expect(reading?.correctedRow).toBe(1);
-    expect(reading?.record).toBe(readStitchLegendLine(LEGEND)?.record);
-    expect(correctedRowWarning(1)).toBe(
+    expect(reading?.corrected).toBe(true);
+    expect(reading?.codes).toBe(readStitchLegendLine(LEGEND)?.codes);
+    expect(legendCorrectionWarning(reading!)).toBe(
       "Row 1 of the legend did not fit; it was read as the only change of it that gives a phrase. Check that row on the paper.",
+    );
+  });
+
+  it("asks for every row to be checked where several rows could be the one misread", () => {
+    expect(legendCorrectionWarning({ correctedRow: undefined, corrected: true })).toBe(
+      "A row of the legend did not fit, and a change of more than one row gives the phrase: check all rows on the paper.",
     );
   });
 
@@ -107,9 +118,11 @@ describe("a cross-stitch pattern made by MnemoCode", () => {
     expect(new TextDecoder().decode(pattern.pdf.subarray(0, 5))).toBe("%PDF-");
     const reading = readStitchLegendLine(pattern.legend);
     expect(reading?.correctedRow).toBeUndefined();
-    const decoded = decodeMnemoCode(reading?.record ?? "", {
-      mode: "direct",
-      format: "auto",
+    expect(pattern.originalLastWord).toBeUndefined();
+    // The legend does not say the mode: the person names it.
+    const decoded = decodeMnemoCode(reading?.codes ?? "", {
+      mode: "seedshift",
+      format: STITCH_LEGEND_FORM,
       dates: DATES,
     });
     expect(decoded).toMatchObject({ mode: "seedshift", format: "indexes", mnemonic: PHRASE });
@@ -128,10 +141,39 @@ describe("a cross-stitch pattern made by MnemoCode", () => {
       fabric: "linen-28",
     });
     const reading = readStitchPdfLegend(pattern.pdf);
-    expect(reading?.record).toMatch(/^MNC1:direct:indexes:/u);
-    const decoded = decodeMnemoCode(reading?.record ?? "", { mode: "direct", format: "auto" });
+    expect(reading?.codes).toBe("1 1 1 1 1 1 1 1 1 1 1 4");
+    const decoded = decodeMnemoCode(reading?.codes ?? "", {
+      mode: "direct",
+      format: STITCH_LEGEND_FORM,
+    });
     expect(decoded).toMatchObject({ mode: "direct", mnemonic: PHRASE });
   }, 60_000);
+
+  it("holds the Original Seedshift's phrase, given back exactly with the word Encode named", () => {
+    const pattern = makeStitchPattern(binding, {
+      phrase: PHRASE,
+      dates: DATES,
+      picture: smoothPicture(),
+      stitchesAcross: 0,
+      mode: "seedshift-legacy",
+      fabric: "14",
+    });
+    // MnemoCode TS 0.1.0's recovery vectors: the Original Seedshift codes of this phrase and date
+    // end with "addict".
+    expect(pattern.originalLastWord).toBe("addict");
+    const reading = readStitchLegendLine(pattern.legend);
+    const decoded = decodeMnemoCode(reading?.codes ?? "", {
+      mode: "seedshift-legacy",
+      format: STITCH_LEGEND_FORM,
+      dates: DATES,
+      lastWord: "addict",
+    });
+    expect(decoded.mnemonic).toBe(PHRASE);
+  }, 60_000);
+
+  it("names the most bytes of a pattern's PDF that MnemoCode reads", () => {
+    expect(stitchPdfMaxBytes()).toBe(64 * 1024 * 1024);
+  });
 
   it("offers the sheets that hold the picture on a fabric, and the widths typed", () => {
     using sizes = new StitchSizeOffer(smoothPicture(), "14");

@@ -4016,7 +4016,7 @@
           </details>
           <div class="warning-callout">
             <strong>Recovery material.</strong> MnemoCode output can reveal or reconstruct the wallet. It is not
-            authenticated encryption, and a wrong date in checksum-valid Seedshift can produce a different valid phrase.
+            authenticated encryption, and a wrong date in either Seedshift can produce a different valid phrase.
           </div>
           <nav class="backup-mode-tabs" role="tablist" aria-label="MnemoCode operation">
             <button
@@ -4068,16 +4068,6 @@
               data-operation-tab
             >
               Forgotten
-            </button>
-            <button
-              class="backup-mode-tab"
-              type="button"
-              role="tab"
-              aria-selected="false"
-              aria-controls="mnemocode-stego-panel"
-              data-operation-tab
-            >
-              Photo or MP3
             </button>
             <button
               class="backup-mode-tab"
@@ -4399,15 +4389,9 @@
                 Collection title <span class="answer-note">on a sheet; empty prints the studio name</span>
                 <input id="mnemocode-card-title" type="text" autocomplete="off" spellcheck="false" />
               </label>
-              <label id="mnemocode-card-qr-row" class="checkbox-row" for="mnemocode-card-qr">
-                <input id="mnemocode-card-qr" type="checkbox" />
-                <span id="mnemocode-card-qr-text">Add one QR code with the complete data to the sheet</span>
-              </label>
-              <label id="mnemocode-card-qr-hidden-row" class="checkbox-row" for="mnemocode-card-qr-hidden" hidden>
-                <input id="mnemocode-card-qr-hidden" type="checkbox" />
-                Hide the record in the QR behind the printed contact
-                <span class="answer-note">ordinary scanners show the contact card; MnemoCode reads the record</span>
-              </label>
+              <label for="mnemocode-card-qr">QR code</label>
+              <select id="mnemocode-card-qr"></select>
+              <p id="mnemocode-card-qr-text" class="field-note"></p>
               <p id="mnemocode-card-qr-hidden-note" class="field-note" hidden></p>
               <label class="checkbox-row" for="mnemocode-card-own-details">
                 <input id="mnemocode-card-own-details" type="checkbox" />
@@ -4508,9 +4492,9 @@
                 <p class="field-note">
                   Hides the phrase above in the legend of a cross-stitch pattern made from a picture of your own: an
                   ordinary chart in DMC threads that looks like one bought from a designer, on which nothing names
-                  MnemoCode. The legend holds the phrase masked with MnemoCode Seedshift and the dates above, or with
-                  Direct the phrase itself. Decode reads the legend back from the PDF or from the typed key, without the
-                  picture or the chart.
+                  MnemoCode. The legend holds the phrase masked with the Seedshift and the dates above, or with Direct
+                  the phrase itself, and does not say which: Decode reads the legend back from the PDF or from the typed
+                  key, without the picture or the chart, and asks which was used.
                 </p>
                 <p id="mnemocode-stitch-mode-note" class="warning-callout" hidden></p>
                 <label for="mnemocode-stitch-picture">
@@ -4539,6 +4523,21 @@
                   <span id="mnemocode-stitch-width-label">Width</span>
                   <input id="mnemocode-stitch-width" type="number" step="any" />
                 </label>
+                <label class="checkbox-row" for="mnemocode-stitch-split">
+                  <input id="mnemocode-stitch-split" type="checkbox" />
+                  Split into Shamir shares
+                  <span class="answer-note">one pattern for each share, all of the same picture</span>
+                </label>
+                <div id="mnemocode-stitch-split-fields" class="backup-options-grid two-options" hidden>
+                  <label for="mnemocode-stitch-threshold">
+                    Shares that restore the phrase
+                    <input id="mnemocode-stitch-threshold" type="number" min="2" max="16" step="1" value="2" />
+                  </label>
+                  <label for="mnemocode-stitch-count">
+                    Shares in all
+                    <input id="mnemocode-stitch-count" type="number" min="2" max="16" step="1" value="3" />
+                  </label>
+                </div>
                 <div class="actions">
                   <button id="mnemocode-stitch-make" class="primary" type="button" data-heavy-job>Make pattern</button>
                   <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
@@ -4584,6 +4583,27 @@
                       autocomplete="off"
                     />
                     Shamir shares <span class="answer-note">the share set and form of Split into Shamir shares</span>
+                  </label>
+                  <label class="checkbox-row" for="mnemocode-heirs-backup-pattern">
+                    <input
+                      id="mnemocode-heirs-backup-pattern"
+                      type="radio"
+                      name="mnemocode-heirs-backup"
+                      value="pattern"
+                      autocomplete="off"
+                    />
+                    A cross-stitch pattern <span class="answer-note">its legend holds the phrase</span>
+                  </label>
+                  <label class="checkbox-row" for="mnemocode-heirs-backup-pattern-shares">
+                    <input
+                      id="mnemocode-heirs-backup-pattern-shares"
+                      type="radio"
+                      name="mnemocode-heirs-backup"
+                      value="pattern-shares"
+                      autocomplete="off"
+                    />
+                    Cross-stitch patterns of Shamir shares
+                    <span class="answer-note">the share set of the cross-stitch pattern above</span>
                   </label>
                 </fieldset>
                 <label id="mnemocode-heirs-words-row" for="mnemocode-heirs-words">
@@ -4633,6 +4653,17 @@
               <p class="field-note">
                 An MNC1 record names its own mode and representation. Supply every old date in full.
               </p>
+              <details id="mnemocode-reencode-files" class="mnemocode-file-pick">
+                <summary>From files or a folder</summary>
+                <p id="mnemocode-reencode-files-note" class="field-note"></p>
+                <div class="actions">
+                  <input id="mnemocode-reencode-files-pick" type="file" multiple />
+                  <input id="mnemocode-reencode-folder-pick" type="file" webkitdirectory />
+                  <button id="mnemocode-reencode-files-stop" class="secondary" type="button" hidden>Cancel</button>
+                </div>
+                <p id="mnemocode-reencode-files-status" class="status" role="status" aria-live="polite"></p>
+                <div id="mnemocode-reencode-files-list" class="share-results"></div>
+              </details>
               <div class="backup-options-grid two-options">
                 <div>
                   <div class="mnemocode-option-heading">
@@ -4664,23 +4695,21 @@
                 <label for="mnemocode-reencode-dates">Old Seedshift dates</label>
                 <textarea id="mnemocode-reencode-dates" rows="2" autocomplete="off"></textarea>
               </div>
-              <div class="field-heading-row">
-                <label for="mnemocode-reencode-last-word"
-                  >Original last word (only for a legacy backup with a replaced final word)</label
-                >
-                <button
-                  id="toggle-mnemocode-reencode-last-word"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
-                  Show
-                </button>
+              <div id="mnemocode-reencode-last-word-field" hidden>
+                <div class="field-heading-row">
+                  <label id="mnemocode-reencode-last-word-label" for="mnemocode-reencode-last-word"></label>
+                  <button
+                    id="toggle-mnemocode-reencode-last-word"
+                    class="danger-outline compact"
+                    type="button"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+                <input id="mnemocode-reencode-last-word" type="password" autocomplete="off" autocapitalize="none" />
+                <p id="mnemocode-reencode-last-word-note" class="field-note"></p>
               </div>
-              <input id="mnemocode-reencode-last-word" type="password" autocomplete="off" autocapitalize="none" />
-              <p class="field-note">
-                That legacy mode discarded the original final word. Supply it instead of choosing a candidate silently.
-              </p>
             </div>
             <button id="mnemocode-reencode-read" class="primary" type="button">Read old backup</button>
             <div id="mnemocode-reencode-result" class="share-results" role="status" aria-live="polite"></div>
@@ -4731,6 +4760,17 @@
               Seedshift record.
             </p>
             <p id="mnemocode-decode-record-note" class="field-note" role="status" aria-live="polite" hidden></p>
+            <details id="mnemocode-decode-files" class="mnemocode-file-pick">
+              <summary>From files or a folder</summary>
+              <p id="mnemocode-decode-files-note" class="field-note"></p>
+              <div class="actions">
+                <input id="mnemocode-decode-files-pick" type="file" multiple />
+                <input id="mnemocode-decode-folder-pick" type="file" webkitdirectory />
+                <button id="mnemocode-decode-files-stop" class="secondary" type="button" hidden>Cancel</button>
+              </div>
+              <p id="mnemocode-decode-files-status" class="status" role="status" aria-live="polite"></p>
+              <div id="mnemocode-decode-files-list" class="share-results"></div>
+            </details>
             <fieldset id="mnemocode-decode-input-kind" class="choice-group" hidden>
               <legend>These may be the codes of a Shamir share, or of the encoded seed phrase.</legend>
               <label class="checkbox-row" for="mnemocode-decode-input-kind-share">
@@ -4794,6 +4834,21 @@
                 placeholder="Dates are required for every Seedshift mode"
               ></textarea>
             </div>
+            <div id="mnemocode-decode-last-word-field" hidden>
+              <div class="field-heading-row">
+                <label id="mnemocode-decode-last-word-label" for="mnemocode-decode-last-word"></label>
+                <button
+                  id="toggle-mnemocode-decode-last-word"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <input id="mnemocode-decode-last-word" type="password" autocomplete="off" autocapitalize="none" />
+              <p id="mnemocode-decode-last-word-note" class="field-note"></p>
+            </div>
             <p
               id="mnemocode-decode-codes-note"
               class="field-note reserved-line"
@@ -4855,7 +4910,17 @@
                   value="seedshift"
                   autocomplete="off"
                 />
-                Yes <span class="answer-note">MnemoCode Seedshift; its dates are asked below</span>
+                MnemoCode Seedshift <span class="answer-note">its dates are asked below</span>
+              </label>
+              <label class="checkbox-row" for="mnemocode-restore-mode-seedshift-legacy">
+                <input
+                  id="mnemocode-restore-mode-seedshift-legacy"
+                  type="radio"
+                  name="mnemocode-restore-mode"
+                  value="seedshift-legacy"
+                  autocomplete="off"
+                />
+                Original Seedshift <span class="answer-note">its dates and the word to remember are asked below</span>
               </label>
             </fieldset>
             <div class="field-heading-row">
@@ -4877,6 +4942,17 @@
               autocapitalize="none"
               placeholder="One share per line: Bytewords, ur:sskr/…, word numbers, Unicode codes or colors · ? for each unreadable code or digit"
             ></textarea>
+            <details id="mnemocode-restore-files" class="mnemocode-file-pick">
+              <summary>From files or a folder</summary>
+              <p id="mnemocode-restore-files-note" class="field-note"></p>
+              <div class="actions">
+                <input id="mnemocode-restore-files-pick" type="file" multiple />
+                <input id="mnemocode-restore-folder-pick" type="file" webkitdirectory />
+                <button id="mnemocode-restore-files-stop" class="secondary" type="button" hidden>Cancel</button>
+              </div>
+              <p id="mnemocode-restore-files-status" class="status" role="status" aria-live="polite"></p>
+              <div id="mnemocode-restore-files-list" class="share-results"></div>
+            </details>
             <div class="option-explainer">
               <p class="field-note">
                 Type as many shares as restore the phrase, with ? for each unreadable code or digit: a lone ? for a
@@ -4908,6 +4984,21 @@
                 autocomplete="off"
                 placeholder="23-09-2026 · ? for what is forgotten: ?3-09-2026, 15-?-2025, 05|15-09-2026, or ? for a whole date"
               ></textarea>
+            </div>
+            <div id="mnemocode-restore-last-word-field" hidden>
+              <div class="field-heading-row">
+                <label id="mnemocode-restore-last-word-label" for="mnemocode-restore-last-word"></label>
+                <button
+                  id="toggle-mnemocode-restore-last-word"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <input id="mnemocode-restore-last-word" type="password" autocomplete="off" autocapitalize="none" />
+              <p id="mnemocode-restore-last-word-note" class="field-note"></p>
             </div>
             <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-restore -->
             <label class="checkbox-row" for="mnemocode-restore-list">
@@ -5084,17 +5175,6 @@
                   />
                   No <span class="answer-note">one word is missing; type the words you have</span>
                 </label>
-                <label class="checkbox-row" for="mnemocode-forgotten-where-legacy">
-                  <input
-                    id="mnemocode-forgotten-where-legacy"
-                    type="radio"
-                    name="mnemocode-forgotten-where"
-                    value="legacy"
-                    autocomplete="off"
-                  />
-                  An old Original Seedshift phrase
-                  <span class="answer-note">its last word fails the checksum: list the replacements</span>
-                </label>
               </fieldset>
               <div class="option-explainer">
                 <p class="field-note">
@@ -5269,7 +5349,17 @@
                       value="seedshift"
                       autocomplete="off"
                     />
-                    Yes <span class="answer-note">MnemoCode Seedshift; the wallet is checked after the dates</span>
+                    MnemoCode Seedshift <span class="answer-note">the wallet is checked after the dates</span>
+                  </label>
+                  <label class="checkbox-row" for="mnemocode-forgotten-shares-mode-seedshift-legacy">
+                    <input
+                      id="mnemocode-forgotten-shares-mode-seedshift-legacy"
+                      type="radio"
+                      name="mnemocode-forgotten-shares-mode"
+                      value="seedshift-legacy"
+                      autocomplete="off"
+                    />
+                    Original Seedshift <span class="answer-note">the wallet is checked after the dates</span>
                   </label>
                 </fieldset>
                 <div id="mnemocode-forgotten-shares-dates-field" hidden>
@@ -5419,214 +5509,6 @@
               <div id="mnemocode-forgotten-result" class="share-results" aria-live="polite"></div>
             </div>
           </section>
-          <section
-            id="mnemocode-stego-panel"
-            class="backup-operation"
-            role="tabpanel"
-            data-operation-panel
-            data-secret-scope
-            hidden
-          >
-            <p class="field-note">
-              Hides a message, a small file or a MnemoCode backup record in a JPEG photograph or an MP3 file, encrypted
-              under a container password, optionally with a decoy under a second password, and opens it again. Several
-              files can share one record, so that a quorum of them recovers it.
-            </p>
-            <div class="warning-callout">
-              <strong>Steganography, not a guarantee.</strong>
-              <span id="mnemocode-stego-copies-note"></span>
-            </div>
-            <fieldset class="choice-group">
-              <legend>What should MnemoCode do with the hidden record?</legend>
-              <label class="checkbox-row" for="mnemocode-stego-task-hide">
-                <input
-                  id="mnemocode-stego-task-hide"
-                  type="radio"
-                  name="mnemocode-stego-task"
-                  value="hide"
-                  autocomplete="off"
-                  checked
-                />
-                Hide new contents <span class="answer-note">create a new file</span>
-              </label>
-              <label class="checkbox-row" for="mnemocode-stego-task-open">
-                <input
-                  id="mnemocode-stego-task-open"
-                  type="radio"
-                  name="mnemocode-stego-task"
-                  value="open"
-                  autocomplete="off"
-                />
-                Open hidden contents <span class="answer-note">with the matching password</span>
-              </label>
-            </fieldset>
-            <div id="mnemocode-stego-hide" class="operation-block">
-              <p id="mnemocode-stego-clean-note" class="field-note"></p>
-              <label for="mnemocode-stego-carriers">
-                JPEG or MP3 carrier files
-                <input
-                  id="mnemocode-stego-carriers"
-                  type="file"
-                  accept="image/jpeg,audio/mpeg,.jpg,.jpeg,.mp3"
-                  multiple
-                />
-              </label>
-              <p class="field-note">
-                One file holds the record alone or with a decoy. Two to 16 files make a set: each holds a share of the
-                key, and the files of the quorum recover the contents. JPEG and MP3 can be mixed.
-              </p>
-              <label id="mnemocode-stego-quorum-row" for="mnemocode-stego-quorum" hidden>
-                How many files must be present to recover?
-                <input id="mnemocode-stego-quorum" type="number" min="2" max="16" step="1" value="2" />
-              </label>
-              <fieldset class="choice-group">
-                <legend>What should the hidden record contain?</legend>
-                <label class="checkbox-row" for="mnemocode-stego-kind-backup">
-                  <input
-                    id="mnemocode-stego-kind-backup"
-                    type="radio"
-                    name="mnemocode-stego-kind"
-                    value="backup"
-                    autocomplete="off"
-                    checked
-                  />
-                  A MnemoCode backup record <span class="answer-note">compact; Decode reads it back</span>
-                </label>
-                <label class="checkbox-row" for="mnemocode-stego-kind-message">
-                  <input
-                    id="mnemocode-stego-kind-message"
-                    type="radio"
-                    name="mnemocode-stego-kind"
-                    value="message"
-                    autocomplete="off"
-                  />
-                  A message <span class="answer-note">exact text, never normalized</span>
-                </label>
-                <label class="checkbox-row" for="mnemocode-stego-kind-file">
-                  <input
-                    id="mnemocode-stego-kind-file"
-                    type="radio"
-                    name="mnemocode-stego-kind"
-                    value="file"
-                    autocomplete="off"
-                  />
-                  A small file <span class="answer-note">its exact bytes</span>
-                </label>
-              </fieldset>
-              <div id="mnemocode-stego-text-row">
-                <div class="field-heading-row">
-                  <label id="mnemocode-stego-text-label" for="mnemocode-stego-text">MNC1 backup record</label>
-                  <button
-                    id="toggle-mnemocode-stego-text"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mnemocode-stego-text"
-                  class="concealed"
-                  rows="4"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  spellcheck="false"
-                ></textarea>
-              </div>
-              <label id="mnemocode-stego-file-row" for="mnemocode-stego-file" hidden>
-                File to hide
-                <input id="mnemocode-stego-file" type="file" />
-              </label>
-              <p id="mnemocode-stego-size" class="field-note" aria-live="polite"></p>
-              <label id="mnemocode-stego-decoy-row" class="checkbox-row" for="mnemocode-stego-decoy-enabled">
-                <input id="mnemocode-stego-decoy-enabled" type="checkbox" autocomplete="off" />
-                Add a decoy <span class="answer-note">what you could disclose if forced, under its own password</span>
-              </label>
-              <div id="mnemocode-stego-decoy" class="operation-block" hidden>
-                <div class="field-heading-row">
-                  <label for="mnemocode-stego-decoy-text">Decoy to hide, what you could disclose if forced</label>
-                  <button
-                    id="toggle-mnemocode-stego-decoy-text"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mnemocode-stego-decoy-text"
-                  class="concealed"
-                  rows="3"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  spellcheck="false"
-                ></textarea>
-                <p id="mnemocode-stego-decoy-size" class="field-note" aria-live="polite"></p>
-                <label for="mnemocode-stego-decoy-password">
-                  Decoy password, a different one that you could disclose if forced
-                  <input id="mnemocode-stego-decoy-password" type="password" autocomplete="off" />
-                </label>
-                <label for="mnemocode-stego-decoy-password-again">
-                  Repeat the decoy password
-                  <input id="mnemocode-stego-decoy-password-again" type="password" autocomplete="off" />
-                </label>
-                <p class="field-note">
-                  A decoy takes the place a file with one record uses, and the original message hides behind it: a
-                  disclosed decoy password opens what any file with one record shows. Opening never says which record a
-                  password opened.
-                </p>
-              </div>
-              <label for="mnemocode-stego-password">
-                Container password (encrypts the hidden message; not the BIP39 passphrase)
-                <input id="mnemocode-stego-password" type="password" autocomplete="off" />
-              </label>
-              <label for="mnemocode-stego-password-again">
-                Repeat the container password
-                <input id="mnemocode-stego-password-again" type="password" autocomplete="off" />
-              </label>
-              <p id="mnemocode-stego-password-note" class="field-note"></p>
-              <div class="actions">
-                <button id="mnemocode-stego-analyze" class="secondary" type="button" data-heavy-job>Check space</button>
-                <button id="mnemocode-stego-hide-run" class="primary" type="button" data-heavy-job disabled>
-                  Hide
-                </button>
-                <button id="mnemocode-stego-hide-stop" class="secondary" type="button" hidden>Cancel</button>
-              </div>
-              <p id="mnemocode-stego-hide-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mnemocode-stego-capacity" aria-live="polite"></div>
-              <div id="mnemocode-stego-hide-result" class="share-results" aria-live="polite"></div>
-            </div>
-            <div id="mnemocode-stego-open" class="operation-block" hidden>
-              <label for="mnemocode-stego-open-carriers">
-                JPEG or MP3 files with hidden data
-                <input
-                  id="mnemocode-stego-open-carriers"
-                  type="file"
-                  accept="image/jpeg,audio/mpeg,.jpg,.jpeg,.mp3"
-                  multiple
-                />
-              </label>
-              <p class="field-note">
-                Choose one file, or the files of a set: the quorum of a set recovers its contents. A password opens its
-                own record, the original message or a decoy, and never says which.
-              </p>
-              <label for="mnemocode-stego-open-password">
-                Container password
-                <input id="mnemocode-stego-open-password" type="password" autocomplete="off" />
-              </label>
-              <div class="actions">
-                <button id="mnemocode-stego-open-run" class="primary" type="button" data-heavy-job>Open</button>
-                <button id="mnemocode-stego-open-stop" class="secondary" type="button" hidden>Cancel</button>
-                <button id="toggle-mnemocode-stego-opened" class="danger-outline" type="button" aria-pressed="false">
-                  Show contents
-                </button>
-              </div>
-              <p id="mnemocode-stego-open-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mnemocode-stego-open-result" class="share-results" aria-live="polite"></div>
-            </div>
-          </section>
           <section id="mnemocode-table-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <fieldset class="choice-group">
               <legend>What do you want to look up?</legend>
@@ -5680,8 +5562,8 @@
             </label>
             <p class="field-note">
               Save the full mapping and the English manual recovery guide for use offline. The guide explains dictionary
-              numbering, date shifts, the last word and checksum, and legacy modes. These files contain only public
-              reference material. Keep your dates and any BIP39 passphrase separately.
+              numbering, date shifts, the last word and checksum, and the Original Seedshift. These files contain only
+              public reference material. Keep your dates and any BIP39 passphrase separately.
             </p>
             <div class="actions">
               <button id="mnemocode-table-save" class="secondary" type="button">Save selected dictionary</button>

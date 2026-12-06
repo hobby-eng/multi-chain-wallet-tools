@@ -1,6 +1,8 @@
 import { HIDDEN_QR_NOTE } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import {
+  CARD_QR_CHOICES,
+  cardQrChoice,
   cardTemplates,
   MnemoCodeCardExporter,
   MNEMOCODE_CARD_FILE_FORMATS,
@@ -12,14 +14,18 @@ import {
   mnemoCodeCardTexts,
   mnemoCodeFormatHasCards,
   PROFILE_FIELDS,
+  QR_PNG_AS_PRINTED,
+  qrImageName,
   SHEET_PLAN_TEXT,
   SHEET_QR_HOLDS,
   shareFormatHasCards,
+  wipeQrImages,
   type MnemoCodeCardCopy,
   type MnemoCodeCardCopyKey,
   type MnemoCodeCardFile,
   type MnemoCodeCardProfile,
   type MnemoCodeCardTemplate,
+  type PrintedQr,
 } from "@ckd/recovery-backup/mnemocode-cards.js";
 import { whenMnemoCodeLoaded } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { SHARE_FORMAT_NAMES } from "@ckd/recovery-backup/mnemocode-facts.js";
@@ -28,7 +34,6 @@ import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
-import { createQrAction } from "@ckd/ui/payment-qr.js";
 import { InputRevision } from "./recovery-input-revision.js";
 
 /** The longest text of a card field, in UTF-16 units, before MnemoCode reads it. */
@@ -149,9 +154,9 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
     // As MnemoCode's share commands: share cards take no collection title, and each sheet's QR
     // code holds its own share.
     required<HTMLElement>("#mnemocode-card-title-row").hidden = printsShares;
-    required<HTMLElement>("#mnemocode-card-qr-text").textContent = printsShares
-      ? "Add a QR code of its own share to each collection sheet"
-      : `Add a QR code with ${SHEET_QR_HOLDS} to the sheet`;
+    required<HTMLElement>("#mnemocode-card-qr-text").textContent =
+      `${printsShares ? "Each sheet's QR code holds its own share" : `The QR code holds ${SHEET_QR_HOLDS}`}. ` +
+      QR_PNG_AS_PRINTED;
     if (shareQr !== null && sharesChoice?.checked !== true) shareQr.checked = false;
     section.hidden = !phraseCards && shares === undefined;
     // A hidden section is also closed, so it never reopens with stale choices.
@@ -172,12 +177,11 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
   );
   const fileFormat = required<HTMLSelectElement>("#mnemocode-card-file-format");
   fillSelect(fileFormat, MNEMOCODE_CARD_FILE_FORMATS);
-  const qr = required<HTMLInputElement>("#mnemocode-card-qr");
-  const qrRow = required<HTMLElement>("#mnemocode-card-qr-row");
-  // As MnemoCode's QR question: an ordinary QR, or one whose visible text is the printed contact
-  // and whose hidden bytes keep the record (MnemoCode docs/HIDDEN_QR.md).
-  const hiddenQr = required<HTMLInputElement>("#mnemocode-card-qr-hidden");
-  const hiddenQrRow = required<HTMLElement>("#mnemocode-card-qr-hidden-row");
+  // As MnemoCode's QR question: none, an ordinary QR, or one whose visible text is the printed
+  // contact and whose hidden bytes keep the record (MnemoCode docs/HIDDEN_QR.md), on the sheets,
+  // on them and in a PNG file, or in a PNG file only.
+  const qr = required<HTMLSelectElement>("#mnemocode-card-qr");
+  qr.replaceChildren(...CARD_QR_CHOICES.map((choice) => new Option(choice.label, choice.id)));
   const hiddenQrNote = required<HTMLElement>("#mnemocode-card-qr-hidden-note");
   hiddenQrNote.textContent = `${HIDDEN_QR_NOTE} The contact is the vCard of the card's details: invented ones, or your own.`;
   const title = required<HTMLInputElement>("#mnemocode-card-title");
@@ -188,12 +192,14 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
       ? mnemoCodeShareCardLayout(pageSize.value, shareQr?.checked === true ? "qr" : undefined)
       : mnemoCodeCardOutput(pageSize.value);
     const separate = layout === "individual";
-    // A QR code belongs to a sheet only; a separate card never carries one.
-    qrRow.hidden = separate || layout === "qr";
-    if (qrRow.hidden) qr.checked = false;
-    hiddenQrRow.hidden = !qr.checked;
-    if (hiddenQrRow.hidden) hiddenQr.checked = false;
-    hiddenQrNote.hidden = !hiddenQr.checked;
+    // A QR code is printed on a sheet only; separate cards and QR cards take none there.
+    const sheets = !separate && layout !== "qr";
+    for (const option of qr.options) {
+      const choice = cardQrChoice(option.value);
+      option.disabled = choice.sheet && !sheets;
+    }
+    if (qr.selectedOptions.item(0)?.disabled === true) qr.value = CARD_QR_CHOICES[0]?.id ?? "";
+    hiddenQrNote.hidden = !cardQrChoice(qr.value).hidden;
     // As MnemoCode's design question: separate cards are made in the business card designs only.
     for (const [index, design] of templates.entries()) {
       const option = template.options.item(index);
@@ -237,7 +243,6 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
   phraseChoice?.addEventListener("change", synchronizeOutput);
   shareQr?.addEventListener("change", synchronizeOutput);
   qr.addEventListener("change", synchronizeOutput);
-  hiddenQr.addEventListener("change", synchronizeOutput);
   representation.addEventListener("change", synchronizeOutput);
   latestShares.onChange(synchronizeOutput);
   synchronizeOutput();
@@ -261,8 +266,12 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
 
   const status = required<HTMLElement>("#mnemocode-cards-status");
   const qrImages = required<HTMLElement>("#mnemocode-cards-qr-images");
+  /** The QR images offered to save, each wiped once saved or forgotten. */
+  let offeredQr: readonly PrintedQr[] = [];
   let activeCurrent: (() => boolean) | undefined;
   const forgetQrImages = (): void => {
+    wipeQrImages(offeredQr);
+    offeredQr = [];
     qrImages.replaceChildren();
     qrImages.hidden = true;
   };
@@ -320,8 +329,7 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
       template: template.value,
       pageSize: pageSize.value,
       orientation: orientation.value,
-      qr: qr.checked,
-      hiddenQr: qr.checked && hiddenQr.checked,
+      qr: cardQrChoice(qr.value),
       fileFormat: fileFormat.value,
       // Hidden fields are ignored, so unticking the box returns to the invented details.
       profile: ownDetails.checked ? profile() : {},
@@ -352,27 +360,19 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
     return () => exporter.render(request);
   };
 
-  const publish = (file: MnemoCodeCardFile, sample: boolean, current: () => boolean): void => {
-    if (!current()) return;
+  /** Saves the file and offers its QR images; false where it offered none, which are then wiped. */
+  const publish = (file: MnemoCodeCardFile, sample: boolean, current: () => boolean): boolean => {
+    if (!current()) return false;
     MnemoCodeDownload.bytes(file.bytes, file.mimeType, file.fileName);
-    if (!current()) return;
+    if (!current()) return false;
     status.textContent = sample
       ? `Saved ${file.fileName}: sample cards with a random sample phrase.`
       : mnemoCodeCardSavedNote(file);
-    if (!sample) {
-      qrImages.replaceChildren(
-        ...(file.qrCodes ?? []).map((code) =>
-          createQrAction(
-            document,
-            code.payload,
-            code.reference === "cards" ? "the cards" : `share ${code.reference}`,
-            code.payload,
-            { heading: "QR code printed on the sheet", description: "Sensitive payload:" },
-          ),
-        ),
-      );
-      qrImages.hidden = qrImages.childElementCount === 0;
-    }
+    if (sample) return false;
+    offeredQr = file.qrCodes ?? [];
+    qrImages.replaceChildren(...offeredQr.map((code) => qrImageButton(code, current)));
+    qrImages.hidden = qrImages.childElementCount === 0;
+    return true;
   };
 
   const start = (sample: boolean): void => {
@@ -390,10 +390,12 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
           await nextFrame();
           if (!current()) return;
           const file = render();
+          let offered = false;
           try {
-            publish(file, sample, current);
+            offered = publish(file, sample, current);
           } finally {
             file.bytes.fill(0);
+            if (!offered) wipeQrImages(file.qrCodes);
           }
         } finally {
           activeCurrent = undefined;
@@ -412,6 +414,33 @@ function installMnemoCodeCards(context: RecoveryFeatureContext): void {
   };
   sampleButton.addEventListener("click", () => start(true));
   button.addEventListener("click", () => start(false));
+}
+
+/**
+ * A button that saves MnemoCode's PNG image of a QR code the choice asks for as a file, as its
+ * command line saves qr-code.png beside the cards. Once saved, the image is wiped and the button
+ * says so.
+ */
+function qrImageButton(code: PrintedQr, current: () => boolean): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "secondary compact";
+  button.textContent =
+    code.reference === "cards"
+      ? "Save the QR code image (PNG)"
+      : `Save the QR code image of share ${code.reference} (PNG)`;
+  button.addEventListener("click", () => {
+    if (!current()) return;
+    const name = qrImageName(code.reference);
+    try {
+      MnemoCodeDownload.bytes(code.png, "image/png", name);
+    } finally {
+      code.png.fill(0);
+    }
+    button.disabled = true;
+    button.textContent = `Saved ${name}`;
+  });
+  return button;
 }
 
 /** Browser feature adapter; the library remains the authority for the logical card-text limit. */

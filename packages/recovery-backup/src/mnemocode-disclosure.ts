@@ -94,7 +94,7 @@ export class MnemoCodeDisclosure {
           return String(row.index);
         })
         .join(" ");
-    using backup = binding.EncodedBackup.encode(original, undefined, format, "direct", false);
+    using backup = binding.EncodedBackup.encode(original, undefined, format, "direct");
     return backup.codes();
   }
 

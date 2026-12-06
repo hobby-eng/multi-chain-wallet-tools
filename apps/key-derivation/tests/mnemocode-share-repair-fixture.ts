@@ -13,7 +13,7 @@ import { recoveryFeature } from "../src/ui/recovery-mnemocode-shares.js";
 import { latestShares } from "../src/ui/recovery-mnemocode-share-store.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { type RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
-import { RecoveryTestPage, edit, settlePromises } from "./fake-recovery-page.js";
+import { RecoveryTestPage, addFilePick, edit, settlePromises } from "./fake-recovery-page.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 
 type QrImportOptions = NonNullable<Parameters<typeof installQrImageImport>[2]>;
@@ -251,6 +251,13 @@ beforeEach(() => {
   restore.className = "backup-operation";
   page.add(`${RESTORE}-shares`, "textarea", restore);
   page.add(`${RESTORE}-dates`, "input", restore);
+  // The Original Seedshift's last word, shown only for that mode.
+  const lastWord = page.add(`${RESTORE}-last-word-field`, "div", restore);
+  for (const suffix of ["label", "note"])
+    page.add(`${RESTORE}-last-word-${suffix}`, "div", lastWord);
+  page.add(`${RESTORE}-last-word`, "input", lastWord);
+  page.add(`toggle-${RESTORE}-last-word`, "button", lastWord);
+  addFilePick(page, "restore", restore);
   for (const id of ["dates-field", "status", "result", "search-settings"])
     page.add(`${RESTORE}-${id}`, "div", restore);
   for (const id of [RESTORE, `${RESTORE}-stop`, `toggle-${RESTORE}-shares`])

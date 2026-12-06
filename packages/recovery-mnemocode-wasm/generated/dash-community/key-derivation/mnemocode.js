@@ -1,6 +1,267 @@
 /* @ts-self-types="./mnemocode.d.ts" */
 
 /**
+ * What one file holds: printed cards, a backup, or a share.
+ */
+export class BackupFile {
+    static __wrap(ptr) {
+        const obj = Object.create(BackupFile.prototype);
+        obj.__wbg_ptr = ptr;
+        BackupFileFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BackupFileFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_backupfile_free(ptr, 0);
+    }
+    /**
+     * The kind of its codes: "words", "word numbers", "Unicode", "colors as text", "colors" or
+     * "legend"; undefined for cards.
+     * @returns {string | undefined}
+     */
+    get codesKind() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_codesKind(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The codes it holds as a person types them: a backup's codes or record, a legend line, a
+     * share's text; for cards, the codes of this file alone in the order of their numbers, decoys
+     * included. Undefined for cards whose file holds only part of a set's numbers.
+     * @returns {string | undefined}
+     */
+    codes() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_codes(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The document ID (`xmpMM:DocumentID`) of the cards' set, the same in every file of one
+     * backup or share; undefined for anything but cards.
+     * @returns {string | undefined}
+     */
+    get documentId() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_documentId(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The `--format` name of its codes: english, indexes, unicode, colors-unicode or colors for a
+     * backup, a share's own form (ur, words, …), or legend; undefined where it is not told, as
+     * for cards that hold only part of a set's numbers.
+     * @returns {string | undefined}
+     */
+    get form() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_form(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether it holds one share of a set.
+     * @returns {boolean}
+     */
+    get isShare() {
+        const ret = wasm.backupfile_isShare(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * What kind of file it is: "cards", "qr" or "pattern".
+     * @returns {string}
+     */
+    get kind() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_kind(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * The member number of a share, from 1; undefined for a backup and for cards.
+     * @returns {number | undefined}
+     */
+    get shareMember() {
+        const ret = wasm.backupfile_shareMember(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * The identifier of the set of a share, four hexadecimal digits; undefined for a backup.
+     * @returns {string | undefined}
+     */
+    get shareSet() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfile_shareSet(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * How many shares of its set restore it; undefined for a backup and for cards.
+     * @returns {number | undefined}
+     */
+    get shareThreshold() {
+        const ret = wasm.backupfile_shareThreshold(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * The words of the phrase of a backup's codes, record or legend; undefined for cards, whose
+     * last codes are decoys, and for a share.
+     * @returns {number | undefined}
+     */
+    get words() {
+        const ret = wasm.backupfile_words(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+}
+if (Symbol.dispose) BackupFile.prototype[Symbol.dispose] = BackupFile.prototype.free;
+
+/**
+ * The files a person picked, taken in one by one, then listed as the backups and sets of shares
+ * they hold ([`BackupFiles::finish`]).
+ */
+export class BackupFiles {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BackupFilesFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_backupfiles_free(ptr, 0);
+    }
+    /**
+     * Takes in the file of `bytes` named `name`, its path below the folder picked where the page
+     * knows it ("cards/card-designs.pdf"), which the notes name. What kind it is: "cards", "qr" or
+     * "pattern"; undefined where it holds nothing MnemoCode reads, which [`FoundBackups::other`]
+     * counts. Refused above [`backup_file_max_bytes`] (code ending `files.too-large`).
+     * @param {Uint8Array} bytes
+     * @param {string} name
+     * @returns {string | undefined}
+     */
+    add(bytes, name) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.backupfiles_add(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v3;
+            if (r0 !== 0) {
+                v3 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Everything taken in, each backup or set once: the sets of shares first, then the backups.
+     * The notes name the files by their place below `root`, the folder picked; none: as given.
+     * @param {string | null} [root]
+     * @returns {FoundBackups}
+     */
+    finish(root) {
+        const ptr = this.__destroy_into_raw();
+        var ptr0 = isLikeNone(root) ? 0 : passStringToWasm0(root, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        var len0 = WASM_VECTOR_LEN;
+        const ret = wasm.backupfiles_finish(ptr, ptr0, len0);
+        return FoundBackups.__wrap(ret);
+    }
+    /**
+     * No file taken yet.
+     */
+    constructor() {
+        const ret = wasm.backupfiles_new();
+        this.__wbg_ptr = ret;
+        BackupFilesFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+}
+if (Symbol.dispose) BackupFiles.prototype[Symbol.dispose] = BackupFiles.prototype.free;
+
+/**
  * What a written backup was found to be.
  */
 export class BackupFinding {
@@ -357,6 +618,30 @@ export class CardExport {
         }
     }
     /**
+     * A QR code image of `record` with hidden data alone, without cards: behind the contact this
+     * export's cards print, the one its session keeps, or one invented where none is kept yet.
+     * @param {any} record
+     * @returns {Uint8Array}
+     */
+    hiddenQrPng(record) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.cardexport_hiddenQrPng(retptr, this.__wbg_ptr, addHeapObject(record));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The cards of the design `template`, on the page `page_size` turned to `orientation`, each
      * the default where it is left out, with a QR code on a sheet where `card_qr` says so. A size
      * or a turn of none is refused here.
@@ -434,7 +719,8 @@ export class CardExport {
         }
     }
     /**
-     * Choose a contact in the sheet QR and the exact backup record in its filler bytes.
+     * Choose a contact in the sheet QR and the exact backup record in its filler bytes. The
+     * ordinary QR choice of the constructor stays as it was, so turning this off brings it back.
      * @param {boolean} enabled
      */
     setHiddenQr(enabled) {
@@ -527,6 +813,32 @@ export class CardPlan {
     free() {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_cardplan_free(ptr, 0);
+    }
+    /**
+     * The QR code that the sheets print, as a PNG exactly as printed: a contact over the hidden
+     * backup, or the backup's codes; undefined where the sheets print none.
+     * @returns {Uint8Array | undefined}
+     */
+    qrPng() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.cardplan_qrPng(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getArrayU8FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * The separate cards: a document for each.
@@ -626,7 +938,7 @@ export class DecodedBackup {
         return ret !== 0;
     }
     /**
-     * How many phrases: more than one only for a record with a replaced last word.
+     * How many phrases: two at most, only for Original Seedshift codes without the last word.
      * @returns {number}
      */
     get count() {
@@ -728,20 +1040,19 @@ export class EncodedBackup {
     }
     /**
      * `phrase` encoded in `form` (its name, as `--format` takes it) with `mode` and `dates`, the
-     * dates typed as a line of them (undefined: none); with `validLastWord`, the Original
-     * Seedshift's checksum-valid last word. Refused as the library refuses the phrase, the dates,
-     * the form and the mode, and for a phrase or dates that are not text.
+     * dates typed as a line of them (undefined: none); the Original Seedshift's codes end with a
+     * last word that keeps the checksum. Refused as the library refuses the phrase, the dates, the
+     * form and the mode, and for a phrase or dates that are not text.
      * @param {any} phrase
      * @param {any} dates
      * @param {any} form
      * @param {any} mode
-     * @param {boolean} valid_last_word
      * @returns {EncodedBackup}
      */
-    static encode(phrase, dates, form, mode, valid_last_word) {
+    static encode(phrase, dates, form, mode) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.encodedbackup_encode(retptr, addHeapObject(phrase), addHeapObject(dates), addHeapObject(form), addHeapObject(mode), valid_last_word);
+            wasm.encodedbackup_encode(retptr, addHeapObject(phrase), addHeapObject(dates), addHeapObject(form), addHeapObject(mode));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -754,8 +1065,7 @@ export class EncodedBackup {
         }
     }
     /**
-     * The master fingerprint of the codes read as a phrase, where they are a valid BIP39 phrase;
-     * undefined for the Original Seedshift's, which are one only by chance.
+     * The master fingerprint of the codes read as a phrase.
      * @returns {string | undefined}
      */
     encodedFingerprint() {
@@ -780,14 +1090,6 @@ export class EncodedBackup {
         }
     }
     /**
-     * Whether the Original Seedshift's valid last word differs from the mode's own.
-     * @returns {boolean}
-     */
-    get lastWordChanged() {
-        const ret = wasm.encodedbackup_lastWordChanged(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
      * The master fingerprint of the original phrase, with an empty BIP39 passphrase.
      * @returns {string}
      */
@@ -805,6 +1107,27 @@ export class EncodedBackup {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * The Original Seedshift's own last word, which Decode asks for to give the phrase back
+     * exactly; undefined in any other mode.
+     * @returns {string | undefined}
+     */
+    originalLastWord() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.encodedbackup_originalLastWord(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
     /**
@@ -837,6 +1160,347 @@ export class EncodedBackup {
     }
 }
 if (Symbol.dispose) EncodedBackup.prototype[Symbol.dispose] = EncodedBackup.prototype.free;
+
+/**
+ * The backups and sets of shares that the files picked hold, as Decode lists a folder: each with
+ * what it is, a note of what it holds and where, and why it cannot be read where it is not
+ * complete.
+ */
+export class FoundBackups {
+    static __wrap(ptr) {
+        const obj = Object.create(FoundBackups.prototype);
+        obj.__wbg_ptr = ptr;
+        FoundBackupsFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        FoundBackupsFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_foundbackups_free(ptr, 0);
+    }
+    /**
+     * How many cards a backup's cards are, decoys included, which tells that the page asks for the
+     * phrase's words; undefined for anything else.
+     * @param {number} at
+     * @returns {number | undefined}
+     */
+    cards(at) {
+        const ret = wasm.foundbackups_cards(this.__wbg_ptr, at);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * The kind of its codes, as [`BackupFile::codes_kind`] names it.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    codesKind(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_codesKind(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * How many there are.
+     * @returns {number}
+     */
+    get count() {
+        const ret = wasm.foundbackups_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * The names of its files, as they were given.
+     * @param {number} at
+     * @returns {string[]}
+     */
+    files(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_files(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The `--format` name of its codes, as [`BackupFile::form`] gives it; undefined where its
+     * files hold several.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    form(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_form(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The group of each member found, from 1, in the order of [`FoundBackups::members`].
+     * @param {number} at
+     * @returns {Uint32Array}
+     */
+    groups(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_groups(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether it is a set of shares.
+     * @param {number} at
+     * @returns {boolean}
+     */
+    isShares(at) {
+        const ret = wasm.foundbackups_isShares(this.__wbg_ptr, at);
+        return ret !== 0;
+    }
+    /**
+     * The kinds of file it was read from: "cards", "qr" or "pattern", each once.
+     * @param {number} at
+     * @returns {string[]}
+     */
+    kinds(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_kinds(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * What the item at `at` is, such as "Cards of a backup"; none past the last.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    label(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_label(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The members of its set that were found, from 1; a copy of one counts once.
+     * @param {number} at
+     * @returns {Uint32Array}
+     */
+    members(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_members(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * How many shares of its group restore it, for a set of one group; undefined for a backup and
+     * for a set of several groups, whose note says how many groups.
+     * @param {number} at
+     * @returns {number | undefined}
+     */
+    needed(at) {
+        const ret = wasm.foundbackups_needed(this.__wbg_ptr, at);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * What it holds and where, such as "18 cards, colors, card-designs.pdf".
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    note(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_note(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * How many files held nothing MnemoCode reads.
+     * @returns {number}
+     */
+    get other() {
+        const ret = wasm.foundbackups_other(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * The identifier of its set of shares; undefined for a backup.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    set(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_set(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Its shares in the standard form, ur:sskr/…, one for each member found; empty for a backup.
+     * @param {number} at
+     * @returns {string[]}
+     */
+    shares(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_shares(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Its text as a person types it: a backup's codes, record or legend line, or its shares a line
+     * each, which Decode and the restore read; none past the last.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    text(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_text(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Why it cannot be read, such as "1 share, 2 needed"; undefined where it is complete.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    trouble(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_trouble(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * What is wrong with files of it that are not needed, such as a damaged share beyond the
+     * threshold; undefined where nothing is.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    warning(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.foundbackups_warning(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+}
+if (Symbol.dispose) FoundBackups.prototype[Symbol.dispose] = FoundBackups.prototype.free;
 
 /**
  * The way through a page to the seed phrase, told by the page, for the sheet for heirs. Its steps
@@ -925,6 +1589,63 @@ export class HeirPage {
         }
     }
     /**
+     * The sheet for `count` cross-stitch patterns, a Shamir share in the legend of each, of which
+     * `threshold` restore the phrase, masked in `mode` with `dates` dates.
+     * @param {number} threshold
+     * @param {number} count
+     * @param {string} mode
+     * @param {number} dates
+     * @returns {Uint8Array}
+     */
+    patternSharesSheet(threshold, count, mode, dates) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.heirpage_patternSharesSheet(retptr, this.__wbg_ptr, threshold, count, ptr0, len0, dates);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The sheet for a cross-stitch pattern whose legend holds a phrase of `words` words, masked in
+     * `mode` with `dates` dates.
+     * @param {number} words
+     * @param {string} mode
+     * @param {number} dates
+     * @returns {Uint8Array}
+     */
+    patternSheet(words, mode, dates) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.heirpage_patternSheet(retptr, this.__wbg_ptr, words, ptr0, len0, dates);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The sheet for `count` shares in `format` of which `threshold` restore the phrase, each with
      * `codes` codes on its cards (NaN: not said).
      * @param {string} format
@@ -959,72 +1680,6 @@ export class HeirPage {
     }
 }
 if (Symbol.dispose) HeirPage.prototype[Symbol.dispose] = HeirPage.prototype.free;
-
-/**
- * The checksum-valid phrases that an exact legacy Seedshift phrase gives, one for each last word.
- */
-export class LegacyLastWords {
-    static __wrap(ptr) {
-        const obj = Object.create(LegacyLastWords.prototype);
-        obj.__wbg_ptr = ptr;
-        LegacyLastWordsFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        LegacyLastWordsFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_legacylastwords_free(ptr, 0);
-    }
-    /**
-     * How many there are.
-     * @returns {number}
-     */
-    get count() {
-        const ret = wasm.legacylastwords_count(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Whether the phrase at `at` keeps the entropy of the old last word.
-     * @param {number} at
-     * @returns {boolean}
-     */
-    keepsEntropy(at) {
-        const ret = wasm.legacylastwords_keepsEntropy(this.__wbg_ptr, at);
-        return ret !== 0;
-    }
-    /**
-     * The phrase at `at`; none past the last.
-     * @param {number} at
-     * @returns {string | undefined}
-     */
-    phrase(at) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.legacylastwords_phrase(retptr, this.__wbg_ptr, at);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            let v1;
-            if (r0 !== 0) {
-                v1 = getStringFromWasm0(r0, r1);
-                wasm.__wbindgen_export4(r0, r1 * 1, 1);
-            }
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) LegacyLastWords.prototype[Symbol.dispose] = LegacyLastWords.prototype.free;
 
 /**
  * Codes marked with ?, with what a page says of them before it searches.
@@ -1511,7 +2166,8 @@ export class ReEncoding {
         }
     }
     /**
-     * What is said of the confirmation, by the way it came: fingerprint, key or address.
+     * What is said of the confirmation, by the way it came: "address", "key" or "fingerprint";
+     * any other value, or none, is refused.
      * @param {any} by
      * @returns {string}
      */
@@ -1568,8 +2224,8 @@ export class ReEncoding {
         }
     }
     /**
-     * The phrase that `codes`, written in `form` and masked in `mode`, give with `dates`; for the
-     * Original Seedshift with a valid last word, the one that ends with `last_word`.
+     * The phrase that `codes`, written in `form` and masked in `mode`, give with `dates`; where
+     * Original Seedshift codes give two, the one that `last_word`, the word Encode named, gives.
      * @param {any} codes
      * @param {any} form
      * @param {any} mode
@@ -1646,16 +2302,18 @@ export class ReadBackup {
     }
     /**
      * The codes in `form`, read as `mode` holds them, with their master fingerprint where they
-     * are a valid phrase, and decoded under `dates`.
+     * are a valid phrase, and decoded under `dates`. With Original Seedshift codes that give two
+     * phrases, `last_word`, the English word Encode named, picks the one; undefined lists both.
      * @param {any} form
      * @param {any} mode
      * @param {any} dates
+     * @param {any} last_word
      * @returns {DecodedBackup}
      */
-    decode(form, mode, dates) {
+    decode(form, mode, dates, last_word) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.readbackup_decode(retptr, this.__wbg_ptr, addHeapObject(form), addHeapObject(mode), addHeapObject(dates));
+            wasm.readbackup_decode(retptr, this.__wbg_ptr, addHeapObject(form), addHeapObject(mode), addHeapObject(dates), addHeapObject(last_word));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1981,20 +2639,22 @@ export class Recovery {
     }
     /**
      * The restore of `shares` as typed, each in any form, in `mode` with `dates`, which may hold
-     * ?, by the limits set. `decode_entry` names where the page reads an encoded phrase. The page
-     * calls `begin`, then steps it.
+     * ?, by the limits set. `decode_entry` names where the page reads an encoded phrase. With
+     * Original Seedshift shares, `last_word`, the English word Encode named, picks the one phrase
+     * of complete dates; undefined gives both. The page calls `begin`, then steps it.
      * @param {any[]} shares
      * @param {any} mode
      * @param {any} dates
      * @param {any} decode_entry
+     * @param {any} last_word
      * @returns {RecoverySearch}
      */
-    restoreShares(shares, mode, dates, decode_entry) {
+    restoreShares(shares, mode, dates, decode_entry, last_word) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             const ptr0 = passArrayJsValueToWasm0(shares, wasm.__wbindgen_export);
             const len0 = WASM_VECTOR_LEN;
-            wasm.recovery_restoreShares(retptr, this.__wbg_ptr, ptr0, len0, addHeapObject(mode), addHeapObject(dates), addHeapObject(decode_entry));
+            wasm.recovery_restoreShares(retptr, this.__wbg_ptr, ptr0, len0, addHeapObject(mode), addHeapObject(dates), addHeapObject(decode_entry), addHeapObject(last_word));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -2615,6 +3275,27 @@ export class SearchResult {
         }
     }
     /**
+     * The stable code of a trouble that has one, such as
+     * core.share-restore.last-word-fits-no-phrase; undefined for the rest.
+     * @returns {string | undefined}
+     */
+    get code() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.searchresult_code(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The codes of the row at `at`.
      * @param {number} at
      * @returns {string | undefined}
@@ -3159,6 +3840,33 @@ export class ShareCards {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
+    /**
+     * The QR code that the sheets of the share at `at` print, as a PNG exactly as printed: a
+     * contact over the hidden share, or the share itself; undefined on separate cards.
+     * @param {number} at
+     * @returns {Uint8Array | undefined}
+     */
+    qrPng(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.sharecards_qrPng(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getArrayU8FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
 }
 if (Symbol.dispose) ShareCards.prototype[Symbol.dispose] = ShareCards.prototype.free;
 
@@ -3213,6 +3921,27 @@ export class SplitShares {
         }
     }
     /**
+     * With the Original Seedshift, the English word the page shows the person to remember: the
+     * restore asks for it to give the phrase back exactly. Undefined in any other mode.
+     * @returns {string | undefined}
+     */
+    originalLastWord() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.splitshares_originalLastWord(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The shares, each written in the form chosen, in member order.
      * @returns {string[]}
      */
@@ -3260,993 +3989,6 @@ export class SplitShares {
 if (Symbol.dispose) SplitShares.prototype[Symbol.dispose] = SplitShares.prototype.free;
 
 /**
- * Clean input owners for one new threshold generation; incomplete groups export no files.
- */
-export class StegoCarrierSet {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoCarrierSetFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegocarrierset_free(ptr, 0);
-    }
-    /**
-     * Moves a completed analysis into the group without another file copy or
-     * password stretch. Admission failure retains the analysis for the host.
-     * @param {StegoJob} job
-     */
-    addAnalyzed(job) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(job, StegoJob);
-            wasm.stegocarrierset_addAnalyzed(retptr, this.__wbg_ptr, job.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Admits aggregate source bytes before copying this input into Rust.
-     * Each member holds its share as the original message of its file.
-     * @param {Uint8Array} file
-     * @param {any} password
-     */
-    add(file, password) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(file, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.stegocarrierset_add(retptr, this.__wbg_ptr, ptr0, len0, addHeapObject(password));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Common guaranteed payload bytes after envelope overhead. No value means
-     * at least one input was not analyzed; it does not mean zero capacity.
-     * @param {any} selected_density
-     * @returns {number | undefined}
-     */
-    capacityBytes(selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocarrierset_capacityBytes(retptr, this.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getFloat64(retptr + 8 * 0, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            return r0 === Number.MAX_SAFE_INTEGER ? undefined : r0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Starts an empty selection of original carriers.
-     * @param {any} selected_density
-     */
-    constructor(selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocarrierset_new(retptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            this.__wbg_ptr = r0;
-            StegoCarrierSetFinalization.register(this, this.__wbg_ptr, this);
-            return this;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Changes the requested profile without discarding admitted analyses. The
-     * exact contents are checked against common capacity when `start` is called.
-     * @param {any} selected_density
-     */
-    selectDensity(selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocarrierset_selectDensity(retptr, this.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Consumes the inputs and contents; the core validates the requested quorum.
-     * @param {StegoContent} content
-     * @param {any} needed
-     * @returns {StegoJob}
-     */
-    start(content, needed) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(content, StegoContent);
-            wasm.stegocarrierset_start(retptr, this.__wbg_ptr, content.__wbg_ptr, addHeapObject(needed));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) StegoCarrierSet.prototype[Symbol.dispose] = StegoCarrierSet.prototype.free;
-
-/**
- * A typed hidden message in an owning wiped buffer; `free()` releases it.
- */
-export class StegoContent {
-    static __wrap(ptr) {
-        const obj = Object.create(StegoContent.prototype);
-        obj.__wbg_ptr = ptr;
-        StegoContentFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoContentFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegocontent_free(ptr, 0);
-    }
-    /**
-     * MNC1 text for a compact backup; the host must promptly clear its JS copy.
-     * @returns {string | undefined}
-     */
-    backupRecord() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocontent_backupRecord(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            let v1;
-            if (r0 !== 0) {
-                v1 = getStringFromWasm0(r0, r1);
-                wasm.__wbindgen_export4(r0, r1 * 1, 1);
-            }
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Packs an existing MNC1 backup without changing any legacy checksum bits.
-     * @param {any} record
-     * @returns {StegoContent}
-     */
-    static backup(record) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocontent_backup(retptr, addHeapObject(record));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoContent.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Required files for a threshold envelope, or zero for ordinary contents.
-     * @returns {number}
-     */
-    filesNeeded() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocontent_filesNeeded(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Opaque bytes, or no value for a compact backup or a threshold envelope.
-     * @returns {Uint8Array | undefined}
-     */
-    opaqueBytes() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegocontent_opaqueBytes(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            let v1;
-            if (r0 !== 0) {
-                v1 = getArrayU8FromWasm0(r0, r1).slice();
-                wasm.__wbindgen_export4(r0, r1 * 1, 1);
-            }
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Nonempty exact bytes, including arbitrary binary files; never normalized.
-     * @param {Uint8Array} bytes
-     * @returns {StegoContent}
-     */
-    static opaque(bytes) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.stegocontent_opaque(retptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoContent.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Releases the contents now; subsequent uses are refused.
-     */
-    wipe() {
-        wasm.stegocontent_wipe(this.__wbg_ptr);
-    }
-}
-if (Symbol.dispose) StegoContent.prototype[Symbol.dispose] = StegoContent.prototype.free;
-
-/**
- * One carrier and normalized password: the original message's, or a decoy's or set
- * member's where the call says so. Opening finds the password's record by itself.
- */
-export class StegoInput {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoInputFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegoinput_free(ptr, 0);
-    }
-    /**
-     * Checks a proposed decoy password without consuming the input or changing either password.
-     * Use only on the private creation screen. hideWithDecoy repeats core admission before
-     * consuming inputs; this method is feedback, not an authorization token.
-     * @param {any} decoy
-     * @returns {StegoPasswordComparison}
-     */
-    compareDecoyPassword(decoy) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegoinput_compareDecoyPassword(retptr, this.__wbg_ptr, addHeapObject(decoy));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoPasswordComparison.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Metadata condition codes from the admitted input, before a job takes it.
-     * @returns {string[]}
-     */
-    metadataNotices() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegoinput_metadataNotices(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            var v1 = getArrayJsValueFromWasm0(r0, r1);
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * The host checks aggregate file sizes before constructing a group. Its
-     * other JS/Blob copies are outside the library's 512MiB managed budget.
-     * @param {Uint8Array} file
-     * @param {any} password
-     */
-    constructor(file, password) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(file, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.stegoinput_new(retptr, ptr0, len0, addHeapObject(password));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            this.__wbg_ptr = r0;
-            StegoInputFinalization.register(this, this.__wbg_ptr, this);
-            return this;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) StegoInput.prototype[Symbol.dispose] = StegoInput.prototype.free;
-
-/**
- * An owned stepped operation. Use a worker: Argon2 is one blocking 128MiB step.
- * `free()` or `cancel()` drops all passwords and incomplete results.
- */
-export class StegoJob {
-    static __wrap(ptr) {
-        const obj = Object.create(StegoJob.prototype);
-        obj.__wbg_ptr = ptr;
-        StegoJobFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoJobFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegojob_free(ptr, 0);
-    }
-    /**
-     * Analyzes a new password for a record of `role` without searching old records:
-     * undefined or "original" for the original message alone, "decoy", or
-     * "original-behind-decoy". For a decoy pair, analyze both roles with their own
-     * passwords and take the smaller space. On completion `status` is "analyzed" and
-     * capacities become available; only an "original" analysis can `encodeAnalyzed`.
-     * @param {StegoInput} input
-     * @param {any} role
-     * @returns {StegoJob}
-     */
-    static analyze(input, role) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(input, StegoInput);
-            wasm.stegojob_analyze(retptr, input.__wbg_ptr, addHeapObject(role));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Copies one candidate to JS for a Blob. This alone does not verify the Blob.
-     * @param {any} file_index
-     * @returns {Uint8Array}
-     */
-    bytes(file_index) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_bytes(retptr, this.__wbg_ptr, addHeapObject(file_index));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            var v1 = getArrayU8FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export4(r0, r1 * 1, 1);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Drops unfinished state and results; subsequent steps return "cancelled".
-     */
-    cancel() {
-        wasm.stegojob_cancel(this.__wbg_ptr);
-    }
-    /**
-     * Guaranteed ordinary-message bytes for this exact file, password and role.
-     * Zero means no supported bucket; an unfinished or consumed analysis throws.
-     * @param {any} selected_density
-     * @returns {number}
-     */
-    capacityBytes(selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_capacityBytes(retptr, this.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Reuses the analyzed key and source. A decoy-pair analysis, an invalid density or
-     * insufficient space retains both owners; success consumes this analysis and the contents.
-     * @param {StegoContent} content
-     * @param {any} selected_density
-     * @returns {StegoJob}
-     */
-    encodeAnalyzed(content, selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(content, StegoContent);
-            wasm.stegojob_encodeAnalyzed(retptr, this.__wbg_ptr, content.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Number of fully verified candidates; none leave an incomplete group.
-     * @returns {number}
-     */
-    get fileCount() {
-        const ret = wasm.stegojob_fileCount(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Metadata outcomes for one verified candidate; this does not verify a saved Blob.
-     * @param {any} file_index
-     * @returns {string[]}
-     */
-    fileMetadataNotices(file_index) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_fileMetadataNotices(retptr, this.__wbg_ptr, addHeapObject(file_index));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            var v1 = getArrayJsValueFromWasm0(r0, r1);
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Creates the original message and a decoy together in a clean source, at one
-     * density. Passwords must pass pair admission; the decoy opens what looks like a file with
-     * one record. Verify the saved bytes with each password.
-     * @param {StegoInput} input
-     * @param {StegoContent} content
-     * @param {any} decoy_password
-     * @param {StegoContent} decoy
-     * @param {any} selected_density
-     * @returns {StegoJob}
-     */
-    static hideWithDecoy(input, content, decoy_password, decoy, selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(input, StegoInput);
-            _assertClass(content, StegoContent);
-            _assertClass(decoy, StegoContent);
-            wasm.stegojob_hideWithDecoy(retptr, input.__wbg_ptr, content.__wbg_ptr, addHeapObject(decoy_password), decoy.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Creates the original message alone in a clean source; old records are not
-     * searched. The smallest fitting bucket is automatic.
-     * @param {StegoInput} input
-     * @param {StegoContent} content
-     * @param {any} selected_density
-     * @returns {StegoJob}
-     */
-    static hide(input, content, selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(input, StegoInput);
-            _assertClass(content, StegoContent);
-            wasm.stegojob_hide(retptr, input.__wbg_ptr, content.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Opens the record of this password, the original message or a decoy, without
-     * telling which. No-record never means empty.
-     * @param {StegoInput} input
-     * @returns {StegoJob}
-     */
-    static open(input) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(input, StegoInput);
-            wasm.stegojob_open(retptr, input.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Stable outcome or "working". Stage strings from `step()` are progress only.
-     * @returns {string}
-     */
-    get status() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_status(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * Performs one bounded step; a refusal drops the working job immediately.
-     * @returns {string}
-     */
-    step() {
-        let deferred2_0;
-        let deferred2_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_step(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr1 = r0;
-            var len1 = r1;
-            if (r3) {
-                ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
-            }
-            deferred2_0 = ptr1;
-            deferred2_1 = len1;
-            return getStringFromWasm0(ptr1, len1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
-        }
-    }
-    /**
-     * Takes an authenticated content owner, including a threshold envelope.
-     * @returns {StegoContent}
-     */
-    takeContent() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_takeContent(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoContent.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Guaranteed ordinary-message bytes after threshold-envelope overhead.
-     * @param {any} selected_density
-     * @returns {number}
-     */
-    thresholdCapacityBytes(selected_density) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegojob_thresholdCapacityBytes(retptr, this.__wbg_ptr, addHeapObject(selected_density));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Reopens the exact final Blob bytes with their password. Other retained
-     * candidate files are counted before the ordinary saved-byte verifier starts.
-     * @param {any} file_index
-     * @param {Uint8Array} saved
-     * @param {any} password
-     * @returns {StegoJob}
-     */
-    verifySaved(file_index, saved, password) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(saved, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.stegojob_verifySaved(retptr, this.__wbg_ptr, addHeapObject(file_index), ptr0, len0, addHeapObject(password));
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return StegoJob.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) StegoJob.prototype[Symbol.dispose] = StegoJob.prototype.free;
-
-/**
- * Public bounds for admission before a page reads large file buffers.
- */
-export class StegoParameters {
-    static __wrap(ptr) {
-        const obj = Object.create(StegoParameters.prototype);
-        obj.__wbg_ptr = ptr;
-        StegoParametersFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoParametersFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegoparameters_free(ptr, 0);
-    }
-    /**
-     * Names of available embedding densities, least to most dense. Higher is
-     * not a security guarantee; callers must request a profile explicitly.
-     * @returns {string[]}
-     */
-    get densities() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegoparameters_densities(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var v1 = getArrayJsValueFromWasm0(r0, r1);
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Largest single input file, in bytes.
-     * @returns {number}
-     */
-    get inputBytes() {
-        const ret = wasm.stegoparameters_inputBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Fixed Argon2 workspace size, in bytes.
-     * @returns {number}
-     */
-    get kdfMemoryBytes() {
-        const ret = wasm.stegoparameters_kdfMemoryBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * The browser-managed buffer budget, excluding JS copies.
-     * @returns {number}
-     */
-    get memoryBytes() {
-        const ret = wasm.stegoparameters_memoryBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Largest ordinary payload, in bytes; a carrier may hold less.
-     * @returns {number}
-     */
-    get messageBytes() {
-        const ret = wasm.stegoparameters_messageBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Payload input bytes admitted before the browser creates large buffers.
-     * This is a host-memory bound, not a limit on the record representation.
-     * @returns {number}
-     */
-    get messageInputBytes() {
-        const ret = wasm.stegoparameters_messageInputBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Heuristic minimum OSA difference for new decoy pairs; not password strength.
-     * @returns {number}
-     */
-    get passwordDifferencePercent() {
-        const ret = wasm.stegoparameters_passwordDifferencePercent(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Largest raw UTF-8 password input before NFKD.
-     * @returns {number}
-     */
-    get passwordInputBytes() {
-        const ret = wasm.stegoparameters_passwordInputBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Minimum normalized UTF-8 password length, not an entropy estimate.
-     * @returns {number}
-     */
-    get passwordMinBytes() {
-        const ret = wasm.stegoparameters_passwordMinBytes(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Largest primary image area, in pixels, subject to memory admission.
-     * @returns {number}
-     */
-    get pixels() {
-        const ret = wasm.stegoparameters_pixels(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-}
-if (Symbol.dispose) StegoParameters.prototype[Symbol.dispose] = StegoParameters.prototype.free;
-
-/**
- * Private admission feedback, not strength. Hosts must not log or persist its fields.
- */
-export class StegoPasswordComparison {
-    static __wrap(ptr) {
-        const obj = Object.create(StegoPasswordComparison.prototype);
-        obj.__wbg_ptr = ptr;
-        StegoPasswordComparisonFinalization.register(obj, obj.__wbg_ptr, obj);
-        return obj;
-    }
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoPasswordComparisonFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegopasswordcomparison_free(ptr, 0);
-    }
-    /**
-     * Whether the full creation policy accepts the pair, including derivation checks.
-     * @returns {boolean}
-     */
-    get accepted() {
-        const ret = wasm.stegopasswordcomparison_accepted(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * Scalar count of the longer normalized input, the percentage denominator.
-     * @returns {number}
-     */
-    get comparedCharacters() {
-        const ret = wasm.stegopasswordcomparison_comparedCharacters(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * OSA difference rounded down to a whole percentage, not an entropy estimate.
-     * @returns {number}
-     */
-    get differencePercent() {
-        const ret = wasm.stegopasswordcomparison_differencePercent(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Unicode-scalar OSA edits between the normalized inputs.
-     * @returns {number}
-     */
-    get editDistance() {
-        const ret = wasm.stegopasswordcomparison_editDistance(this.__wbg_ptr);
-        return ret >>> 0;
-    }
-    /**
-     * Stable refusal code for this pair, or undefined when accepted.
-     * @returns {string | undefined}
-     */
-    get refusalCode() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegopasswordcomparison_refusalCode(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            let v1;
-            if (r0 !== 0) {
-                v1 = getStringFromWasm0(r0, r1);
-                wasm.__wbindgen_export4(r0, r1 * 1, 1);
-            }
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-}
-if (Symbol.dispose) StegoPasswordComparison.prototype[Symbol.dispose] = StegoPasswordComparison.prototype.free;
-
-/**
- * Authenticated records opened from separate files. Recovery rejects duplicate
- * members and mixed generations through the established threshold validator.
- */
-export class StegoRecoverySet {
-    __destroy_into_raw() {
-        const ptr = this.__wbg_ptr;
-        this.__wbg_ptr = 0;
-        StegoRecoverySetFinalization.unregister(this);
-        return ptr;
-    }
-    free() {
-        const ptr = this.__destroy_into_raw();
-        wasm.__wbg_stegorecoveryset_free(ptr, 0);
-    }
-    /**
-     * Consumes one opened threshold record in a wiped owner.
-     * @param {StegoContent} content
-     */
-    add(content) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            _assertClass(content, StegoContent);
-            wasm.stegorecoveryset_add(retptr, this.__wbg_ptr, content.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Required count from the authenticated first member; zero before any input.
-     * @returns {number}
-     */
-    filesNeeded() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegorecoveryset_filesNeeded(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Starts an empty recovery selection; add authenticated envelopes only.
-     */
-    constructor() {
-        const ret = wasm.stegorecoveryset_new();
-        this.__wbg_ptr = ret;
-        StegoRecoverySetFinalization.register(this, this.__wbg_ptr, this);
-        return this;
-    }
-    /**
-     * Compatible but insufficient inputs return no value; malformed or mixed
-     * inputs and an empty selection throw a refusal. A recovered content owner must be freed promptly.
-     * @returns {StegoContent | undefined}
-     */
-    recover() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.stegorecoveryset_recover(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 === 0 ? undefined : StegoContent.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Drops every owned share and its encrypted payload.
-     */
-    wipe() {
-        wasm.stegorecoveryset_wipe(this.__wbg_ptr);
-    }
-}
-if (Symbol.dispose) StegoRecoverySet.prototype[Symbol.dispose] = StegoRecoverySet.prototype.free;
-
-/**
  * A legend line read back.
  */
 export class StitchLegend {
@@ -4268,7 +4010,8 @@ export class StitchLegend {
     }
     /**
      * The row, from 1, that did not fit and was read as the only change of it that gives a phrase,
-     * for the page to ask the person to check it; undefined where the line read as it is.
+     * for the page to ask the person to check it; undefined where the line read as it is, or where
+     * changes of several rows give the phrase (see `corrected`).
      * @returns {number | undefined}
      */
     get correctedRow() {
@@ -4276,8 +4019,17 @@ export class StitchLegend {
         return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
     }
     /**
-     * The record of the phrase: `MNC1:seedshift:indexes:…`, which the recovery part decodes with
-     * the dates, or `MNC1:direct:indexes:…` for a legend made with `--mode direct`.
+     * Whether a row did not fit and was read as changed; true with no correctedRow where changes of
+     * several rows give the same phrase, and the page asks for all the rows to be checked.
+     * @returns {boolean}
+     */
+    get corrected() {
+        const ret = wasm.stitchlegend_corrected(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * The word numbers of the phrase the legend holds, which the recovery part decodes with the
+     * mode and the dates the page asks for: the legend does not say whether or how it was masked.
      * @returns {string}
      */
     record() {
@@ -4358,12 +4110,12 @@ export class StitchPattern {
         return ret >>> 0;
     }
     /**
-     * `phrase`, masked with `dates` (a typed line of them) by MnemoCode Seedshift, hidden in the
-     * legend of a pattern of `picture`, a PNG, JPEG or WebP file, `stitchesAcross` wide (0: 200).
-     * `mode`, which a page may leave out, is "seedshift" or "direct" for the phrase itself, with
-     * no dates: anyone who knows the public format reads it from the legend. Refused as the
-     * library refuses the mode, the phrase, the dates, the picture and the width, and where the
-     * picture has too few colors to hold the phrase.
+     * `phrase`, masked with `dates` (a typed line) by Seedshift, hidden in the legend of a pattern
+     * of `picture` (PNG, JPEG or WebP), `stitchesAcross` wide (0: 200). `mode` may be left out, or
+     * is "seedshift", "direct" (the phrase itself, no dates, readable by anyone) or
+     * "seedshift-legacy", the Original Seedshift, with the last word Encode writes.
+     * Refused as the library refuses its inputs, and where the picture has too few colors to hold
+     * the phrase.
      * @param {any} phrase
      * @param {any} dates
      * @param {Uint8Array} picture
@@ -4387,6 +4139,27 @@ export class StitchPattern {
             this.__wbg_ptr = r0;
             StitchPatternFinalization.register(this, this.__wbg_ptr, this);
             return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * With the Original Seedshift, the English word the page shows the person to remember: Decode
+     * asks for it to give the phrase back exactly. Undefined in any other mode.
+     * @returns {string | undefined}
+     */
+    originalLastWord() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchpattern_originalLastWord(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -4445,6 +4218,283 @@ export class StitchPattern {
     }
 }
 if (Symbol.dispose) StitchPattern.prototype[Symbol.dispose] = StitchPattern.prototype.free;
+
+/**
+ * One share read back from the legend line of its pattern, with whether a row was read as
+ * misread.
+ */
+export class StitchShareLegend {
+    static __wrap(ptr) {
+        const obj = Object.create(StitchShareLegend.prototype);
+        obj.__wbg_ptr = ptr;
+        StitchShareLegendFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        StitchShareLegendFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_stitchsharelegend_free(ptr, 0);
+    }
+    /**
+     * The row, from 1, read as misread, where only it explains the change.
+     * @returns {number | undefined}
+     */
+    get correctedRow() {
+        const ret = wasm.stitchsharelegend_correctedRow(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * Whether a row was read as misread.
+     * @returns {boolean}
+     */
+    get corrected() {
+        const ret = wasm.stitchsharelegend_corrected(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Its member number, from 1.
+     * @returns {number}
+     */
+    get member() {
+        const ret = wasm.stitchsharelegend_member(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * The identifier of its set, four hexadecimal digits.
+     * @returns {string}
+     */
+    get set() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchsharelegend_set(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * The share in the standard form, ur:sskr/…, which the restore from shares reads.
+     * @returns {string}
+     */
+    share() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchsharelegend_share(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * How many shares of its set restore the phrase.
+     * @returns {number}
+     */
+    get threshold() {
+        const ret = wasm.stitchsharelegend_threshold(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+}
+if (Symbol.dispose) StitchShareLegend.prototype[Symbol.dispose] = StitchShareLegend.prototype.free;
+
+/**
+ * The patterns of the Shamir shares of a phrase, one share to a pattern, all of the same picture so
+ * that they look alike, as `stitch --threshold --shares` makes them.
+ */
+export class StitchShares {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        StitchSharesFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_stitchshares_free(ptr, 0);
+    }
+    /**
+     * How many patterns there are, one for each share.
+     * @returns {number}
+     */
+    get count() {
+        const ret = wasm.stitchshares_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * The stitches down, the same in every pattern.
+     * @returns {number}
+     */
+    get height() {
+        const ret = wasm.stitchshares_height(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * The legend of the pattern of share `at` (from 0) as a person types it back; none past the
+     * last.
+     * @param {number} at
+     * @returns {string | undefined}
+     */
+    legend(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchshares_legend(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * `phrase`, masked with `dates` as [`StitchPattern::new`] masks it in `mode`, split into
+     * `shares` Shamir shares of which `threshold` restore it, each hidden in a pattern of
+     * `picture`, `stitchesAcross` wide (0: 200). Refused as the split and the library refuse their
+     * inputs, and where the picture has too few colors to hold a share.
+     * @param {any} phrase
+     * @param {any} dates
+     * @param {Uint8Array} picture
+     * @param {number} stitches_across
+     * @param {string | null | undefined} mode
+     * @param {number} threshold
+     * @param {number} shares
+     */
+    constructor(phrase, dates, picture, stitches_across, mode, threshold, shares) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(picture, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            var ptr1 = isLikeNone(mode) ? 0 : passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            var len1 = WASM_VECTOR_LEN;
+            wasm.stitchshares_new(retptr, addHeapObject(phrase), addHeapObject(dates), ptr0, len0, stitches_across, ptr1, len1, threshold, shares);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0;
+            StitchSharesFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * With the Original Seedshift, the English word the page shows the person to remember: the
+     * restore asks for it to give the phrase back exactly. Undefined in any other mode.
+     * @returns {string | undefined}
+     */
+    originalLastWord() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchshares_originalLastWord(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The PDF of the pattern of share `at` for `fabric`, as [`StitchPattern::pdf`] makes it; none
+     * past the last.
+     * @param {number} at
+     * @param {string | null} [fabric]
+     * @returns {Uint8Array | undefined}
+     */
+    pdf(at, fabric) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            var ptr0 = isLikeNone(fabric) ? 0 : passStringToWasm0(fabric, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            var len0 = WASM_VECTOR_LEN;
+            wasm.stitchshares_pdf(retptr, this.__wbg_ptr, at, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v2;
+            if (r0 !== 0) {
+                v2 = getArrayU8FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The rows of the legend of the pattern of share `at` (from 0), as [`StitchPattern::rows`];
+     * none past the last.
+     * @param {number} at
+     * @returns {number | undefined}
+     */
+    rows(at) {
+        const ret = wasm.stitchshares_rows(this.__wbg_ptr, at);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
+     * How far the pattern of share `at` looks from the picture, as
+     * [`StitchPattern::seen_difference`]; none past the last.
+     * @param {number} at
+     * @returns {number | undefined}
+     */
+    seenDifference(at) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchshares_seenDifference(retptr, this.__wbg_ptr, at);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r2 = getDataViewMemory0().getFloat64(retptr + 8 * 1, true);
+            return r0 === 0 ? undefined : r2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The stitches across, the same in every pattern.
+     * @returns {number}
+     */
+    get width() {
+        const ret = wasm.stitchshares_width(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+}
+if (Symbol.dispose) StitchShares.prototype[Symbol.dispose] = StitchShares.prototype.free;
 
 /**
  * How large a pattern of a picture may be on a fabric, as the menu offers it: the sheets from A6 to
@@ -4540,12 +4590,21 @@ export class StitchSizes {
         return ret;
     }
     /**
-     * The fewest centimetres across that a width typed in them may have, rounded up.
-     * @returns {number}
+     * The least width, to a millimetre, that [`StitchSizes::typed_width`] takes; none where no
+     * width in millimetres gives the stitches allowed, as for a few on fine linen: the page then
+     * asks for stitches only.
+     * @returns {number | undefined}
      */
     get fewestCentimetres() {
-        const ret = wasm.stitchsizes_fewestCentimetres(this.__wbg_ptr);
-        return ret;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchsizes_fewestCentimetres(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r2 = getDataViewMemory0().getFloat64(retptr + 8 * 1, true);
+            return r0 === 0 ? undefined : r2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * The place of the sheet a page selects first: the smallest that gives [`DETAILED_ACROSS`]
@@ -4581,12 +4640,20 @@ export class StitchSizes {
         return ret;
     }
     /**
-     * The most centimetres across that a width typed in them may have, rounded down.
-     * @returns {number}
+     * The most width, to a millimetre, that [`StitchSizes::typed_width`] takes; none where
+     * [`StitchSizes::fewest_centimetres`] is none.
+     * @returns {number | undefined}
      */
     get mostCentimetres() {
-        const ret = wasm.stitchsizes_mostCentimetres(this.__wbg_ptr);
-        return ret;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.stitchsizes_mostCentimetres(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r2 = getDataViewMemory0().getFloat64(retptr + 8 * 1, true);
+            return r0 === 0 ? undefined : r2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * The name of the sheet at `at`, smallest first, as "A4"; none past the last.
@@ -5078,6 +5145,34 @@ export class WordRow {
 if (Symbol.dispose) WordRow.prototype[Symbol.dispose] = WordRow.prototype.free;
 
 /**
+ * The most bytes a file of a backup may have.
+ * @returns {number}
+ */
+export function backupFileMaxBytes() {
+    const ret = wasm.backupFileMaxBytes();
+    return ret >>> 0;
+}
+
+/**
+ * How deep below a folder given its folders are read, as the command line does. A folder has no
+ * limit of bytes of its own: each file has [`backup_file_max_bytes`].
+ * @returns {number}
+ */
+export function backupFolderMaxDepth() {
+    const ret = wasm.backupFolderMaxDepth();
+    return ret >>> 0;
+}
+
+/**
+ * The most files of a folder that Decode reads, as the command line does; a page stops there.
+ * @returns {number}
+ */
+export function backupFolderMaxFiles() {
+    const ret = wasm.backupFolderMaxFiles();
+    return ret >>> 0;
+}
+
+/**
  * The lock of the candidate file that begins with `head`, its first 64 KiB or more: "X25519" for
  * a Scanner's key, "scrypt" for a passphrase; refused where it is no list. A page asks it before
  * it asks for a key or a passphrase.
@@ -5225,45 +5320,6 @@ export function checkShareQr(colors, payload, labels) {
 }
 
 /**
- * Checks metadata sizes before a page materializes File/Blob ArrayBuffers.
- * Parsed plans and actual working buffers are admitted separately by core.
- * @param {Float64Array} sizes
- */
-export function checkStegoFileSizes(sizes) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passArrayF64ToWasm0(sizes, wasm.__wbindgen_export);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.checkStegoFileSizes(retptr, ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        if (r1) {
-            throw takeObject(r0);
-        }
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
- * Checks a payload File size before creating its ArrayBuffer or WASM copy.
- * @param {number} bytes
- */
-export function checkStegoMessageSize(bytes) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.checkStegoMessageSize(retptr, bytes);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        if (r1) {
-            throw takeObject(r0);
-        }
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
  * The candidate list in the age `file`, opened with `passphrase`.
  * @param {Uint8Array} file
  * @param {any} passphrase
@@ -5331,28 +5387,6 @@ export function isCodes(backup) {
             throw takeObject(r1);
         }
         return r0 !== 0;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
-}
-
-/**
- * The replacements of the last word of `phrase`, an exact legacy Seedshift phrase: the phrases, not
- * wallets, as `recover-word --legacy-valid-last-word` lists them.
- * @param {any} phrase
- * @returns {LegacyLastWords}
- */
-export function legacyLastWords(phrase) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.legacyLastWords(retptr, addHeapObject(phrase));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return LegacyLastWords.__wrap(r0);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
@@ -5498,6 +5532,31 @@ export function qrPng(payload) {
 }
 
 /**
+ * What the file of `bytes` holds. Refused above [`backup_file_max_bytes`] (code ending
+ * `files.too-large`) and for a file that holds nothing MnemoCode reads (`files.nothing`), which a
+ * page may pass over without a word.
+ * @param {Uint8Array} bytes
+ * @returns {BackupFile}
+ */
+export function readBackupFile(bytes) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.readBackupFile(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return BackupFile.__wrap(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * A hidden record from a PNG, refused when its format or check is invalid.
  * @param {Uint8Array} bytes
  * @returns {string}
@@ -5586,7 +5645,8 @@ export function readStitchLegend(line) {
 /**
  * The legend line that the PDF `pdf` of a pattern keeps, read back as [`read_stitch_legend`]
  * reads a typed one; undefined where the PDF keeps none, as when another program saved it again,
- * and the page asks for the legend typed from the key instead.
+ * and the page asks for the legend typed from the key instead. Refused above
+ * [`stitch_pdf_max_bytes`].
  * @param {Uint8Array} pdf
  * @returns {StitchLegend | undefined}
  */
@@ -5603,6 +5663,29 @@ export function readStitchPdf(pdf) {
             throw takeObject(r1);
         }
         return r0 === 0 ? undefined : StitchLegend.__wrap(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * The legend line `line` of a share's pattern read back, typed as a person reads it from the
+ * key; undefined where the text is no legend line of a share. Refused for a line that does not
+ * read.
+ * @param {any} line
+ * @returns {StitchShareLegend | undefined}
+ */
+export function readStitchShareLegend(line) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.readStitchShareLegend(retptr, addHeapObject(line));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return r0 === 0 ? undefined : StitchShareLegend.__wrap(r0);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
@@ -5812,30 +5895,13 @@ export function shareKind(backup) {
 }
 
 /**
- * Reads bounds without constructing a secret or loading a carrier.
- * @returns {StegoParameters}
+ * The most bytes [`read_stitch_pdf`] reads. The page checks a file's size against it before it
+ * reads the file: the bytes are copied into WebAssembly memory before the function runs.
+ * @returns {number}
  */
-export function stegoParameters() {
-    const ret = wasm.stegoParameters();
-    return StegoParameters.__wrap(ret);
-}
-
-/**
- * Runs the feature's startup cases, or includes its full Argon2 reference.
- * @param {boolean} full
- */
-export function stegoSelfCheck(full) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.stegoSelfCheck(retptr, full);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        if (r1) {
-            throw takeObject(r0);
-        }
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
+export function stitchPdfMaxBytes() {
+    const ret = wasm.stitchPdfMaxBytes();
+    return ret >>> 0;
 }
 
 /**
@@ -5970,16 +6036,6 @@ function __wbg_get_imports() {
             const ret = getObject(arg0) === undefined;
             return ret;
         },
-        __wbg___wbindgen_jsval_eq_02babf21faa37971: function(arg0, arg1) {
-            const ret = getObject(arg0) === getObject(arg1);
-            return ret;
-        },
-        __wbg___wbindgen_number_get_2e0e7dee9f701a71: function(arg0, arg1) {
-            const obj = getObject(arg1);
-            const ret = typeof(obj) === 'number' ? obj : undefined;
-            getDataViewMemory0().setFloat64(arg0 + 8 * 1, isLikeNone(ret) ? 0 : ret, true);
-            getDataViewMemory0().setInt32(arg0 + 4 * 0, !isLikeNone(ret), true);
-        },
         __wbg___wbindgen_string_get_0380ccaa2f57f0d9: function(arg0, arg1) {
             const obj = getObject(arg1);
             const ret = typeof(obj) === 'string' ? obj : undefined;
@@ -6029,6 +6085,12 @@ function __wbg_get_imports() {
     };
 }
 
+const BackupFileFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_backupfile_free(ptr, 1));
+const BackupFilesFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_backupfiles_free(ptr, 1));
 const BackupFindingFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_backupfinding_free(ptr, 1));
@@ -6053,12 +6115,12 @@ const DecodedBackupFinalization = (typeof FinalizationRegistry === 'undefined')
 const EncodedBackupFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_encodedbackup_free(ptr, 1));
+const FoundBackupsFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_foundbackups_free(ptr, 1));
 const HeirPageFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_heirpage_free(ptr, 1));
-const LegacyLastWordsFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_legacylastwords_free(ptr, 1));
 const MarkedCodesFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_markedcodes_free(ptr, 1));
@@ -6107,33 +6169,18 @@ const ShareCardsFinalization = (typeof FinalizationRegistry === 'undefined')
 const SplitSharesFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_splitshares_free(ptr, 1));
-const StegoCarrierSetFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegocarrierset_free(ptr, 1));
-const StegoContentFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegocontent_free(ptr, 1));
-const StegoInputFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegoinput_free(ptr, 1));
-const StegoJobFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegojob_free(ptr, 1));
-const StegoParametersFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegoparameters_free(ptr, 1));
-const StegoPasswordComparisonFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegopasswordcomparison_free(ptr, 1));
-const StegoRecoverySetFinalization = (typeof FinalizationRegistry === 'undefined')
-    ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_stegorecoveryset_free(ptr, 1));
 const StitchLegendFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_stitchlegend_free(ptr, 1));
 const StitchPatternFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_stitchpattern_free(ptr, 1));
+const StitchShareLegendFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_stitchsharelegend_free(ptr, 1));
+const StitchSharesFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_stitchshares_free(ptr, 1));
 const StitchSizesFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_stitchsizes_free(ptr, 1));

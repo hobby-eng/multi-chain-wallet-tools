@@ -1,8 +1,10 @@
 import { unzipSync } from "fflate";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
-import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
+import { mnemocode, type MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import {
+  CARD_QR_CHOICES,
+  cardQrChoice,
   cardTemplates,
   MnemoCodeCardExporter,
   mnemoCodeCardOutput,
@@ -10,6 +12,8 @@ import {
   mnemoCodeCardTexts,
   mnemoCodeFormatHasCards,
   mnemoCodeShareCardLayout,
+  qrImageName,
+  type MnemoCodeCardFile,
   shareFormatHasCards,
 } from "../src/mnemocode-cards.js";
 import { splitShares } from "../src/mnemocode-shares.js";
@@ -26,6 +30,9 @@ beforeAll(async () => {
 
 const isPdf = (bytes: Uint8Array): boolean =>
   new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
+
+/** The PNG of the first QR code a card file saves. */
+const qrPng = (file: MnemoCodeCardFile): Uint8Array => file.qrCodes?.[0]?.png ?? new Uint8Array();
 
 describe("MnemoCode card export in the Deriver", () => {
   it("lists MnemoCode's designs, those that draw separate cards marked", () => {
@@ -46,26 +53,6 @@ describe("MnemoCode card export in the Deriver", () => {
     expect(shareFormatHasCards("ur")).toBe(false);
   });
 
-  it("saves one sheet as a PDF, with its QR code offered too", () => {
-    const exporter = new MnemoCodeCardExporter();
-    const file = exporter.render({
-      mnemonic: PHRASE,
-      mode: "seedshift",
-      dates: DATES,
-      format: "colors",
-      template: "business-it",
-      pageSize: "a6",
-      qr: true,
-      fileFormat: "pdf",
-    });
-    expect(file.fileName).toBe("cards-a6.pdf");
-    expect(file.mimeType).toBe("application/pdf");
-    expect(isPdf(file.bytes)).toBe(true);
-    expect(file.qrCodes?.[0]?.payload).toMatch(/^#[0-9A-F]{6}( #[0-9A-F]{6})+$/u);
-    expect(mnemoCodeCardSavedNote(file)).toMatch(/^Saved cards-a6\.pdf\. Print it at 100% size\./u);
-    exporter.forgetDetails();
-  });
-
   it("saves separate cards as numbered PNG images in one ZIP", () => {
     const exporter = new MnemoCodeCardExporter();
     const file = exporter.render({
@@ -75,7 +62,7 @@ describe("MnemoCode card export in the Deriver", () => {
       format: "colors",
       template: "business-it",
       pageSize: "business",
-      qr: false,
+      qr: cardQrChoice("none"),
       fileFormat: "png",
     });
     expect(file.fileName).toBe("cards-business.zip");
@@ -95,7 +82,7 @@ describe("MnemoCode card export in the Deriver", () => {
       format: "colors" as const,
       template: "business-it",
       pageSize: "business",
-      qr: false,
+      qr: cardQrChoice("none"),
     };
     const pdf = unzipSync(exporter.render({ ...request, fileFormat: "pdf" }).bytes);
     const first = unzipSync(exporter.render({ ...request, fileFormat: "png" }).bytes);
@@ -121,7 +108,7 @@ describe("MnemoCode card export in the Deriver", () => {
       shareFormat: "colors",
       template: "business-it",
       pageSize: "a6",
-      qr: false,
+      qr: cardQrChoice("none"),
       fileFormat: "pdf",
     });
     expect(file.shares).toBe(true);
@@ -129,7 +116,41 @@ describe("MnemoCode card export in the Deriver", () => {
     expect(names.filter((name) => name.startsWith("share-1/")).length).toBeGreaterThan(0);
     expect(names.filter((name) => name.startsWith("share-3/")).length).toBeGreaterThan(0);
     expect(mnemoCodeCardSavedNote(file)).toMatch(/keep the shares apart/u);
-  }, 120_000);
+    // A PNG file of each share's QR holds what its sheet prints, also where the sheet prints none.
+    const request = {
+      records,
+      shareFormat: "colors",
+      template: "business-it",
+      pageSize: "a6",
+      fileFormat: "pdf",
+    } as const;
+    const printed = new MnemoCodeCardExporter().renderShares({
+      ...request,
+      qr: cardQrChoice("cards-png"),
+    }).qrCodes;
+    const alone = new MnemoCodeCardExporter().renderShares({
+      ...request,
+      qr: cardQrChoice("png"),
+    }).qrCodes;
+    expect(printed?.map((code) => code.reference)).toEqual([1, 2, 3]);
+    expect(alone).toEqual(printed);
+    // With hidden data, each share behind the contact the cards print.
+    const exporter = new MnemoCodeCardExporter();
+    const hidden = exporter.renderShares({ ...request, qr: cardQrChoice("hidden-cards-png") });
+    const hiddenAlone = exporter.renderShares({ ...request, qr: cardQrChoice("hidden-png") });
+    for (const [at, code] of (hidden.qrCodes ?? []).entries()) {
+      const contact = mnemocode().readQrPng(code.png);
+      expect(contact).toMatch(/^BEGIN:VCARD/u);
+      expect(mnemocode().readHiddenQrPng(code.png)).toBe(
+        mnemocode().readQrPng(printed?.[at]?.png ?? new Uint8Array()),
+      );
+      const png = hiddenAlone.qrCodes?.[at]?.png ?? new Uint8Array();
+      expect(mnemocode().readQrPng(png)).toBe(contact);
+      expect(mnemocode().readHiddenQrPng(png)).toBe(mnemocode().readHiddenQrPng(code.png));
+    }
+    expect(hidden.qrCodes).toHaveLength(3);
+    exporter.forgetDetails();
+  }, 240_000);
 
   it("refuses a detail that MnemoCode does not print", () => {
     expect(() =>
@@ -140,10 +161,68 @@ describe("MnemoCode card export in the Deriver", () => {
         format: "colors",
         template: "business-it",
         pageSize: "a6",
-        qr: false,
+        qr: cardQrChoice("none"),
         fileFormat: "pdf",
         profile: { name: "1234" },
       }),
     ).toThrow(/Latin letters/u);
+  });
+});
+
+describe("the QR choice of a card export", () => {
+  it("saves one sheet as a PDF, with its QR code as a PNG file, exactly as printed, where the choice asks for one", () => {
+    const exporter = new MnemoCodeCardExporter();
+    const request = {
+      mnemonic: PHRASE,
+      mode: "seedshift",
+      dates: DATES,
+      format: "colors",
+      template: "business-it",
+      pageSize: "a6",
+      fileFormat: "pdf",
+    } as const;
+    const file = exporter.render({ ...request, qr: cardQrChoice("cards-png") });
+    expect(file.fileName).toBe("cards-a6.pdf");
+    expect(file.mimeType).toBe("application/pdf");
+    expect(isPdf(file.bytes)).toBe(true);
+    // MnemoCode's PNG of the sheet's QR, which its own QR reader reads back: the codes.
+    const printed = qrPng(file);
+    const payload = mnemocode().readQrPng(printed);
+    expect(payload).toMatch(/^#[0-9A-F]{6}( #[0-9A-F]{6})+$/u);
+    expect(mnemoCodeCardSavedNote(file)).toMatch(/^Saved cards-a6\.pdf\. Print it at 100% size\./u);
+    expect(qrImageName("cards")).toBe("qr-code.png");
+    // Only in the cards, the page saves no PNG file.
+    expect(exporter.render({ ...request, qr: cardQrChoice("cards") }).qrCodes).toBeUndefined();
+    expect(
+      exporter.render({ ...request, qr: cardQrChoice("hidden-cards") }).qrCodes,
+    ).toBeUndefined();
+    // Only as a PNG file: the same QR code, which no sheet prints.
+    expect(qrPng(exporter.render({ ...request, qr: cardQrChoice("png") }))).toEqual(printed);
+    // With hidden data, ordinary scanners show the contact the cards print and MnemoCode reads the
+    // codes behind it: the same in the PNG of the sheet's QR and in a PNG alone, since the card
+    // session keeps the contact.
+    const hidden = qrPng(exporter.render({ ...request, qr: cardQrChoice("hidden-cards-png") }));
+    const contact = mnemocode().readQrPng(hidden);
+    expect(contact).toMatch(/^BEGIN:VCARD/u);
+    expect(mnemocode().readHiddenQrPng(hidden)).toBe(payload);
+    const alone = qrPng(exporter.render({ ...request, qr: cardQrChoice("hidden-png") }));
+    expect(mnemocode().readQrPng(alone)).toBe(contact);
+    expect(mnemocode().readHiddenQrPng(alone)).toBe(payload);
+    exporter.forgetDetails();
+  });
+
+  it("lists the seven QR choices of MnemoCode's menu, each on one line", () => {
+    expect(CARD_QR_CHOICES.map((choice) => choice.id)).toEqual([
+      "none",
+      "cards",
+      "cards-png",
+      "png",
+      "hidden-cards",
+      "hidden-cards-png",
+      "hidden-png",
+    ]);
+    for (const choice of CARD_QR_CHOICES) expect(choice.label).not.toMatch(/\n/u);
+    expect(cardQrChoice("unknown")).toBe(CARD_QR_CHOICES[0]);
+    expect(qrImageName(2)).toBe("share-2-qr-code.png");
   });
 });

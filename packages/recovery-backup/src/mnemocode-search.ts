@@ -7,7 +7,7 @@
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
 import type { EncodedFormat, MaskingMode } from "./mnemocode-facts.js";
 import { mnemoCodeCodesText, type MnemoCodePhraseWords } from "./mnemocode.js";
-import { walletAnswer, walletRecovery, type WalletEvidenceRequest } from "./mnemocode-wallet.js";
+import { walletRecovery, type WalletEvidenceRequest } from "./mnemocode-wallet.js";
 
 export type { WalletEvidenceRequest } from "./mnemocode-wallet.js";
 
@@ -17,8 +17,8 @@ export type ListProtectionRequest =
   | { readonly kind: "passphrase"; readonly passphrase: string }
   | { readonly kind: "none" };
 
-/** A search of words: those marked with ?, one missing anywhere, or a legacy last word's replacements. */
-export type MnemoCodeWordSearchKind = "unknown-words" | "missing-word" | "legacy-replacements";
+/** A search of words: those marked with ?, or one missing anywhere. */
+export type MnemoCodeWordSearchKind = "unknown-words" | "missing-word";
 
 /** Work allowed without another question, and what a date search shows and reports. */
 export interface MnemoCodeDateSearchSettings {
@@ -45,10 +45,6 @@ export class MnemoCodeSearchSettings {
     return value;
   }
 }
-
-/** The legacy replacements are phrases stored in place of the old one. */
-export const LEGACY_REPLACEMENTS_NOTE =
-  "These are stored final-word replacements. Wallet evidence compares the replacements, not the original legacy phrases.";
 
 /** How far a search has come. */
 export interface SearchProgress {
@@ -334,7 +330,7 @@ export class MnemoCodeSearches {
     }
   }
 
-  /** The candidates of a phrase with forgotten words, one word missing, or a legacy last word's. */
+  /** The candidates of a phrase with forgotten words, or with one word missing. */
   words(
     request: {
       readonly text: string;
@@ -346,7 +342,6 @@ export class MnemoCodeSearches {
     },
     onProgress: (progress: SearchProgress) => void,
   ): SearchOutcome {
-    if (request.kind === "legacy-replacements") return this.#legacy(request, onProgress);
     using recovery = walletRecovery(this.#binding, request.wallet);
     const search = recovery.wordSearch(
       request.text,
@@ -374,51 +369,6 @@ export class MnemoCodeSearches {
       matched: result.matched,
       warning: result.warning,
     };
-  }
-
-  /** The legacy last word's replacements, each compared with the wallet: no candidate list. */
-  #legacy(
-    request: Parameters<MnemoCodeSearches["words"]>[0],
-    onProgress: (progress: SearchProgress) => void,
-  ): SearchOutcome {
-    if (request.list !== undefined)
-      throw new Error("Legacy final-word replacements are stored phrases: no candidate list.");
-    using replacements = this.#binding.legacyLastWords(request.text);
-    const shown: ShownCandidate[] = [];
-    let matched = 0;
-    let warning: string | undefined;
-    for (let at = 0; at < replacements.count; at++) {
-      const phrase = replacements.phrase(at) ?? "";
-      const word = phrase.split(" ").at(-1) ?? "";
-      using row = this.#binding.wordLookup("word", word);
-      const match = this.#compare(request.wallet, phrase);
-      if (match?.matched === true) matched += 1;
-      warning ??= match?.warning;
-      shown.push({
-        number: at + 1,
-        phrase,
-        found: `${word} · word number ${row.index} · ${replacements.keepsEntropy(at) ? "preserved" : "alternative"}`,
-        ...(match === undefined ? {} : { matched: match.matched }),
-        ...(match?.path === undefined ? {} : { path: match.path }),
-      });
-      onProgress({ checked: at + 1, total: replacements.count, found: at + 1, matched });
-    }
-    return {
-      listFull: false,
-      listEmpty: false,
-      shown,
-      count: replacements.count,
-      matched,
-      warning,
-    };
-  }
-
-  /** The wallet's answer for `phrase`, or none without a wallet. */
-  #compare(
-    wallet: WalletEvidenceRequest | undefined,
-    phrase: string,
-  ): { matched: boolean; path?: string; warning?: string } | undefined {
-    return wallet === undefined ? undefined : walletAnswer(this.#binding, wallet, phrase);
   }
 
   /** The phrases that dates with forgotten digits allow, compared with the wallet. */

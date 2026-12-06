@@ -1,29 +1,29 @@
 {
   "schemaVersion": 1,
   "repository": "hobby-eng/mnemocode",
-  "commit": "b22affc57d555bd796fa60700b8a0b5462313f86",
+  "commit": "02c903c94afa5b5b08731b7300714df4d23784d1",
   "version": "0.2.0",
-  "unreleased": "local build of the uncommitted working tree on b22affc for development (MnemoCode's cargo xtask wasm of 2026-11-09 14:07 UTC+1, after AUD-005; stego, hidden QR, embroidery sizes), packed in wallet-tools' scratch folder; the commit, the canonical archive and the 0.2.0 tag are still to come",
+  "tag": "v0.2.0",
   "archive": {
     "name": "mnemocode-0.2.0-wasm.tar",
-    "sha256": "05413c00085b2251454b459fe217d89540f853988ce4443584e3d127e103d2fe"
+    "sha256": "c7ac5012b43519d23d8d4059fc76d44aec2806f244432116836d70c02b9dd47f"
   },
   "files": {
     "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "LICENSE-MIT": "9c44407fa4ecf62d982f0244a4a3afbc3d5d74afbd93d6bc4bba3d1d5c3e5044",
     "NOTICE": "58cbf585ef5a6e71719923d66f3e26785b764f76700cf30110956b92268ae8a1",
-    "THIRD_PARTY_NOTICES.md": "c61356f4ef6ab2fcc1afc60e745b47f0e0f17660c7c33f3e15d8b2854decd106",
-    "generated/dash-community/key-derivation/mnemocode.d.ts": "7c2ce6da20ec4f7f37a8558d15bc2522407b50d1cbcfc118b282c81d2dc5663c",
-    "generated/dash-community/key-derivation/mnemocode.js": "f1b59f9b03dd12e395e289c56c1f90762811e80cf17566d21bb2744bf8bf3db1",
-    "generated/dash-community/key-derivation/mnemocode.wasm": "721f5199c4b17343eb97fe00c1a93ffcd8276f7c3607a33c2e6bd950f9dd5caf",
-    "generated/dash-community/key-derivation/modules.json": "ec9c3782e2892bd342cfdfbf39fe8737669d8884ba82d8884557f89ed39aaa07",
+    "THIRD_PARTY_NOTICES.md": "9313989dfd3c62bc6ddafbd214c60ace905d30db311a830f4370c4100b9a9a91",
+    "generated/dash-community/key-derivation/mnemocode.d.ts": "3cf186491ac9195cf46a8fb18ae62f197c57d09f8ae0c19b7cf70bbd74d6fe6e",
+    "generated/dash-community/key-derivation/mnemocode.js": "b9a5b5c60e5848ae2d31b483a2df490ec7af8229c86b054a79e6894df7477e07",
+    "generated/dash-community/key-derivation/mnemocode.wasm": "d9134100bd3a9f092a46d424f379be7431d17c3d2c8679d33296b1f44c1e29b3",
+    "generated/dash-community/key-derivation/modules.json": "776ebf479f1bd78189b9485416759c42007489f04481320b1836e45243436ee3",
     "generated/multi-chain/discovery-scanner/mnemocode.d.ts": "095c774232caeab8efe2c7e492856095dd8ce37635dbe3e68de6a3b8e2ebc457",
     "generated/multi-chain/discovery-scanner/mnemocode.js": "da2b9eba078252470c3e5f84d159b868f6cd21a0bf6d435e6d5ac965b2a45952",
-    "generated/multi-chain/discovery-scanner/mnemocode.wasm": "a2e596f79a29b5a84d87b512dd049cb43a2ee69822bfda89b933822913520291",
-    "generated/multi-chain/discovery-scanner/modules.json": "3dc0800a3984460d33a9bc718d337be350df3a293656a90c48e37e93d2a27b3d",
-    "generated/multi-chain/key-derivation/mnemocode.d.ts": "ceaeeed58caa2f627f9b5dd2762b6c5890c5aacd22a0fee18b0dc4d21bb41f4f",
-    "generated/multi-chain/key-derivation/mnemocode.js": "79b1061d2df7e1a7b21a3cdc92013cd017dbba0965fbdc4c27ad6be97f7f30f2",
-    "generated/multi-chain/key-derivation/mnemocode.wasm": "e2f5df7ccdd3b0c0ee62794df43991c70a54880104db1c6a5f35e186e70d237a",
-    "generated/multi-chain/key-derivation/modules.json": "9598fdea99b8b46492b08b4a8986fbb22d90d7b48129fd33abaaaa5affe16cc2"
+    "generated/multi-chain/discovery-scanner/mnemocode.wasm": "7fed394972218938f11eb1cdf5273ab6dbea0eaeebe1a1b91f7959c7d3b2cf9c",
+    "generated/multi-chain/discovery-scanner/modules.json": "93d71af37682c592f4f557b853269fff04ea64f8828aec33659118dc11914fba",
+    "generated/multi-chain/key-derivation/mnemocode.d.ts": "f12a04c2c2068e757824888bd5873a5f720afa0cc9714c879f351cf275c90fc5",
+    "generated/multi-chain/key-derivation/mnemocode.js": "66525c507ab93f7c9c6e95a4bd0338b1f798d7fc937bbec0191ae3cdae927496",
+    "generated/multi-chain/key-derivation/mnemocode.wasm": "20b044232c86202dce097d3a6cb45f082d072363f62e0aaade05f19f3ac5914d",
+    "generated/multi-chain/key-derivation/modules.json": "69b85250bde01543f4c40c54c35ceff36bb89aa2c7652034344ac168c969ff65"
   }
 }

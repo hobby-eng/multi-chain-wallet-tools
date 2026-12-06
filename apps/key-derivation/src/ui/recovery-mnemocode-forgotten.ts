@@ -5,7 +5,6 @@
 // can write a candidate list for the Discovery Scanner. Sizes come from MnemoCode's library before
 // anything starts.
 import {
-  LEGACY_REPLACEMENTS_NOTE,
   type MnemoCodeWordSearchKind,
   type SearchOutcome,
   type SearchProgress,
@@ -19,7 +18,6 @@ import { renderCandidates } from "./recovery-mnemocode-candidates.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { CandidateListField } from "./recovery-mnemocode-list.js";
 import { MnemoCodeForgottenDates } from "./recovery-mnemocode-forgotten-dates.js";
-import { renderMissingWordCandidates } from "./recovery-mnemocode-results.js";
 import { MnemoCodeWorkerJob } from "./recovery-mnemocode-worker-job.js";
 import {
   installFieldImports,
@@ -34,7 +32,7 @@ import { FieldEdits } from "./field-edits.js";
 import { attachMnemoCodeWordHints } from "./recovery-mnemocode-word-hints.js";
 
 type Forgotten = "word" | "code" | "date" | "share";
-type Where = "places" | "missing" | "legacy";
+type Where = "places" | "missing";
 
 /** Pause after typing before the size of a search is worked out. */
 const SIZE_DELAY_MS = 150;
@@ -127,7 +125,6 @@ export class MnemoCodeForgottenTab {
 
   #show(): void {
     const forgotten = this.#chosen<Forgotten>("kind");
-    const where = this.#chosen<Where>("where");
     required<HTMLElement>(`#${PREFIX}-word`).hidden = forgotten !== "word";
     required<HTMLElement>(`#${PREFIX}-code`).hidden = forgotten !== "code";
     required<HTMLElement>(`#${PREFIX}-date`).hidden = forgotten !== "date";
@@ -138,9 +135,6 @@ export class MnemoCodeForgottenTab {
     required<HTMLElement>(`#${PREFIX}-search-fields`).hidden =
       forgotten === "share" || forgotten === "code";
     this.#dates.available = forgotten === "date";
-    // The CLI compares references with replacements, but never saves these as a candidate file.
-    const legacy = forgotten === "word" && where === "legacy";
-    this.#list.available = !legacy;
     const walletQuestion = required<HTMLInputElement>(
       `#${PREFIX}-wallet-fingerprint-choice`,
     ).closest<HTMLElement>("fieldset");
@@ -169,7 +163,7 @@ export class MnemoCodeForgottenTab {
     if (forgotten === "date") {
       this.#datesNote.textContent = this.#dates.size() || RESERVED_NOTE_LINE;
       try {
-        this.#evidence.optional = !Masking.of(this.#dates.mode).keepsChecksum;
+        this.#evidence.optional = !Masking.of(this.#dates.mode).dateSearchNeedsWallet;
       } catch {
         this.#evidence.optional = true;
       }
@@ -178,8 +172,7 @@ export class MnemoCodeForgottenTab {
 
   /** What MnemoCode says of the words typed: nothing while it reads them, its refusal otherwise. */
   #wordSize(): string {
-    const where = this.#chosen<Where>("where");
-    if (this.#phrase.value.trim() === "" || where === "legacy") return "";
+    if (this.#phrase.value.trim() === "") return "";
     if (this.#codesTyped()) return CODES_NOT_WORDS;
     try {
       using recovery = mnemocode().Recovery.withoutWallet();
@@ -200,7 +193,7 @@ export class MnemoCodeForgottenTab {
     return mnemocode().isCodes(this.#phrase.value);
   }
 
-  #wordKind(): Exclude<MnemoCodeWordSearchKind, "legacy-replacements"> {
+  #wordKind(): MnemoCodeWordSearchKind {
     return this.#chosen<Where>("where") === "missing" ? "missing-word" : "unknown-words";
   }
 
@@ -209,47 +202,17 @@ export class MnemoCodeForgottenTab {
     this.#status.classList.remove("warning");
     const forgotten = this.#chosen<Forgotten>("kind");
     if (forgotten === "code") return;
-    const legacy = forgotten === "word" && this.#chosen<Where>("where") === "legacy";
-    if (forgotten === "word" && !legacy && this.#codesTyped()) {
+    if (forgotten === "word" && this.#codesTyped()) {
       this.#status.classList.add("warning");
       this.#status.textContent = CODES_NOT_WORDS;
       return;
     }
-    if (legacy && (this.#evidence.choice === undefined || this.#evidence.choice === "none"))
-      return this.#legacy();
     void this.#context.jobs
       .runHeavy("A MnemoCode search", () => this.#run(forgotten))
       .catch((cause: unknown) => {
         this.#status.classList.add("warning");
         this.#status.textContent = cause instanceof Error ? cause.message : "The search failed.";
       });
-  }
-
-  /** The last-word replacements of an old Original Seedshift phrase: a quick list, no worker. */
-  #legacy(): void {
-    try {
-      const binding = mnemocode();
-      using replacements = binding.legacyLastWords(this.#phrase.value);
-      const candidates = Array.from({ length: replacements.count }, (_, at) => {
-        const mnemonic = replacements.phrase(at) ?? "";
-        const words = mnemonic.split(" ");
-        const word = words.at(-1) ?? "";
-        using row = binding.wordLookup("word", word);
-        return {
-          position: words.length,
-          word,
-          wordIndex: row.index,
-          mnemonic,
-          preservesLegacyEntropy: replacements.keepsEntropy(at),
-        };
-      });
-      renderMissingWordCandidates(this.#result, candidates, this.#context.writeClipboard, true);
-      this.#status.textContent = "";
-    } catch (cause) {
-      this.#status.classList.add("warning");
-      this.#status.textContent =
-        cause instanceof Error ? cause.message : "The phrase cannot be read.";
-    }
   }
 
   async #run(forgotten: Forgotten): Promise<void> {
@@ -265,10 +228,7 @@ export class MnemoCodeForgottenTab {
         ? {
             type: "words" as const,
             text: this.#phrase.value,
-            kind:
-              this.#chosen<Where>("where") === "legacy"
-                ? ("legacy-replacements" as const)
-                : this.#wordKind(),
+            kind: this.#wordKind(),
             ...(wallet === undefined ? {} : { wallet }),
             ...listed,
           }
@@ -298,12 +258,7 @@ export class MnemoCodeForgottenTab {
       this.#result,
       outcome,
       {
-        foundLabel:
-          request.type === "dates"
-            ? "Dates"
-            : request.kind === "legacy-replacements"
-              ? "Stored replacement"
-              : "Words",
+        foundLabel: request.type === "dates" ? "Dates" : "Words",
         evidence: choice === undefined ? undefined : EVIDENCE_NAMES[choice],
         passphrase,
       },
@@ -314,8 +269,6 @@ export class MnemoCodeForgottenTab {
       this.#result.prepend(
         paragraph(`Phrases: ${PHRASE_WORDS.original}, for each set of dates.`, "field-note"),
       );
-    if (request.type === "words" && request.kind === "legacy-replacements")
-      this.#result.prepend(paragraph(LEGACY_REPLACEMENTS_NOTE, "warning-callout"));
   }
 
   #progressLine(progress: SearchProgress, elapsed: string, choice: string | undefined): string {

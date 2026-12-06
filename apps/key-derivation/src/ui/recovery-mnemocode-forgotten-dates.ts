@@ -9,9 +9,10 @@ import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js"
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { Masking } from "@ckd/recovery-backup/mnemocode-facts.js";
 import {
-  correctedRowWarning,
-  isStitchLegendRefusal,
+  legendCorrectionWarning,
   readStitchLegendLine,
+  STITCH_LEGEND_FORM,
+  type StitchLegendReading,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
 import type { WalletEvidenceRequest } from "@ckd/recovery-backup/mnemocode-wallet.js";
 import { FieldEdits } from "./field-edits.js";
@@ -32,11 +33,10 @@ import {
 
 const PREFIX = "mnemocode-forgotten";
 
-/** The codes as MnemoCode reads them, and the legend row taken as misread where they were a legend. */
+/** The codes as MnemoCode reads them, and the legend's reading where they were a legend. */
 interface ForgottenCodes {
   readonly text: string;
-  readonly legend: boolean;
-  readonly correctedRow?: number | undefined;
+  readonly legend?: StitchLegendReading;
 }
 
 /** Owns the date tab's input capture; the library still reads every code, date and override. */
@@ -74,30 +74,33 @@ export class MnemoCodeForgottenDates {
     this.#dates.available = available;
   }
 
-  /** The codes typed; a SeedStitch legend line stands for the record it holds, as in Decode. */
+  /**
+   * The codes typed; a SeedStitch legend line stands for the word numbers of its phrase, whose
+   * Seedshift the mode names, as in Decode.
+   */
   #codesText(): ForgottenCodes {
     const legend = readStitchLegendLine(this.#codes.value);
-    return legend === undefined
-      ? { text: this.#codes.value, legend: false }
-      : { text: legend.record, legend: true, correctedRow: legend.correctedRow };
+    return legend === undefined ? { text: this.#codes.value } : { text: legend.codes, legend };
   }
 
   /** The form and mode of the codes; a legend holds a whole phrase, so every code is read. */
   #formAndMode(codes: ForgottenCodes) {
-    return mnemoCodeFormAndMode(
-      codes.text,
-      this.#mode.value as MnemoCodeMode,
-      this.#format.value as MnemoCodeFormat | "auto",
-      codes.legend ? undefined : chosenPhraseWords(this.#words),
-    );
+    return codes.legend === undefined
+      ? mnemoCodeFormAndMode(
+          codes.text,
+          this.#mode.value as MnemoCodeMode,
+          this.#format.value as MnemoCodeFormat | "auto",
+          chosenPhraseWords(this.#words),
+        )
+      : mnemoCodeFormAndMode(codes.text, this.#mode.value as MnemoCodeMode, STITCH_LEGEND_FORM);
   }
 
   get mode(): MnemoCodeMode {
     try {
       return effectiveMnemoCodeMode(this.#codesText().text, this.#mode.value as MnemoCodeMode);
-    } catch (cause) {
-      // A legend line that does not read yet still stands for a Seedshift record.
-      return isStitchLegendRefusal(cause) ? "seedshift" : (this.#mode.value as MnemoCodeMode);
+    } catch {
+      // A legend line that does not read yet names no mode: the one chosen stands.
+      return this.#mode.value as MnemoCodeMode;
     }
   }
 
@@ -121,8 +124,9 @@ export class MnemoCodeForgottenDates {
         0,
       );
       using progress = search.step(0);
-      const corrected =
-        codes.correctedRow === undefined ? "" : `${correctedRowWarning(codes.correctedRow)} `;
+      const correction =
+        codes.legend === undefined ? undefined : legendCorrectionWarning(codes.legend);
+      const corrected = correction === undefined ? "" : `${correction} `;
       return progress.total === undefined
         ? corrected.trim()
         : `${corrected}${progress.total.toLocaleString("en-US")} combinations.`;
@@ -134,9 +138,10 @@ export class MnemoCodeForgottenDates {
   request(wallet: WalletEvidenceRequest | undefined) {
     const codes = this.#codesText();
     const { format, mode } = this.#formAndMode(codes);
-    if (Masking.of(mode).keepsChecksum && wallet === undefined)
+    // MnemoCode's date search needs the wallet in every Seedshift mode (its wallet_needed).
+    if (Masking.of(mode).dateSearchNeedsWallet && wallet === undefined)
       throw new Error(
-        "Every guessed date gives a valid phrase in this mode: only the wallet tells which is yours.",
+        "A guessed date can give a valid phrase: only the wallet tells which is yours.",
       );
     return {
       type: "dates" as const,

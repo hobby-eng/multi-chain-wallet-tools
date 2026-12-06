@@ -7,7 +7,7 @@ import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeDecodeTab } from "../src/ui/recovery-mnemocode-decode.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { type RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
-import { edit, settlePromises, type RecoveryTestPage } from "./fake-recovery-page.js";
+import { addFilePick, edit, settlePromises, type RecoveryTestPage } from "./fake-recovery-page.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 
 const fixture = vi.hoisted(() => ({
@@ -114,6 +114,13 @@ export function decodeHarness(mode: "direct" | "seedshift" = "direct", install =
   const panel = page.add("mnemocode-decode-panel");
   panel.className = "backup-operation";
   for (const id of ["mnemocode-input", "mnemocode-decode-dates"]) page.add(id, "textarea", panel);
+  // The Original Seedshift's last word, shown only for that mode.
+  const lastWord = page.add("mnemocode-decode-last-word-field", "div", panel);
+  for (const suffix of ["label", "note"])
+    page.add(`mnemocode-decode-last-word-${suffix}`, "div", lastWord);
+  page.add("mnemocode-decode-last-word", "input", lastWord);
+  page.add("toggle-mnemocode-decode-last-word", "button", lastWord);
+  addFilePick(page, "decode", panel);
   for (const id of ["mnemocode-decode-mode", "mnemocode-decode-format", "mnemocode-decode-words"])
     page.add(id, "select", panel);
   for (const id of [

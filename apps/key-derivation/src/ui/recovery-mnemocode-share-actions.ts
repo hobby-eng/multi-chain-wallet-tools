@@ -1,5 +1,5 @@
 import type { DatesField } from "./recovery-mnemocode-fields.js";
-import type { ShareMode } from "@ckd/recovery-backup/mnemocode-shares.js";
+import type { MaskingMode } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import { RenderedSecrets, RenderedSecretsError } from "./secrets.js";
@@ -18,7 +18,7 @@ export class ShareActions {
   readonly #job: ShareWorkerRevision;
   readonly #dates: DatesField;
   readonly #operation: keyof typeof OPERATION_TEXT;
-  readonly #mode: () => ShareMode;
+  readonly #mode: () => MaskingMode;
   readonly #clear: (releases?: readonly (() => void)[]) => boolean;
 
   /** Bind one operation's factor and worker owners; reads of its mode occur only on edits. */
@@ -26,7 +26,7 @@ export class ShareActions {
     job: ShareWorkerRevision,
     dates: DatesField,
     operation: keyof typeof OPERATION_TEXT,
-    mode: () => ShareMode,
+    mode: () => MaskingMode,
     clear: (releases?: readonly (() => void)[]) => boolean,
   ) {
     this.#job = job;

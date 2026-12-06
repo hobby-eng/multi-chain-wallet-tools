@@ -9,12 +9,7 @@ import manifest from "@ckd/mnemocode-wasm/modules.json";
 export const MNEMOCODE_VERSION: string = manifest.version;
 
 /** The modes by the names that records and MnemoCode use, in its order. */
-export const MASKING_MODES = Object.freeze([
-  "direct",
-  "seedshift",
-  "seedshift-legacy",
-  "seedshift-legacy-valid",
-] as const);
+export const MASKING_MODES = Object.freeze(["direct", "seedshift", "seedshift-legacy"] as const);
 export type MaskingMode = (typeof MASKING_MODES)[number];
 
 /** The forms of codes, in MnemoCode's order. */
@@ -84,20 +79,11 @@ export const PHRASE_WORDS = Object.freeze({
     "The repaired shares are the shares as written: they hold the phrase they were split from, the masked phrase (decoy) if Seedshift was used.",
 });
 
-/** What a backup made in a mode allows besides the backup itself. */
-export interface MaskingCapabilities {
-  readonly split: boolean;
-  readonly backupCheck: boolean;
-  readonly heirSheet: boolean;
-}
-
 interface ModeFacts {
   readonly name: string;
   readonly masked: boolean;
   readonly keepsChecksum: boolean;
-  readonly givesSeveral: boolean;
-  readonly capabilities: MaskingCapabilities;
-  readonly withValidLastWord?: MaskingMode;
+  readonly namesLastWord: boolean;
 }
 
 const MODES: Readonly<Record<MaskingMode, ModeFacts>> = Object.freeze({
@@ -105,30 +91,22 @@ const MODES: Readonly<Record<MaskingMode, ModeFacts>> = Object.freeze({
     name: "no Seedshift",
     masked: false,
     keepsChecksum: false,
-    givesSeveral: false,
-    capabilities: { split: true, backupCheck: true, heirSheet: true },
+    namesLastWord: false,
   },
   seedshift: {
     name: "MnemoCode Seedshift",
     masked: true,
     keepsChecksum: true,
-    givesSeveral: false,
-    capabilities: { split: true, backupCheck: true, heirSheet: true },
+    namesLastWord: false,
   },
+  // MnemoCode 0.2.0 writes its codes with a last word that passes the checksum and names the word
+  // the shift gave, to remember (MnemoCode's docs/LIBRARY.md); codes of the original program, whose
+  // last word fails the checksum, still decode exactly.
   "seedshift-legacy": {
     name: "the Original Seedshift",
     masked: true,
     keepsChecksum: false,
-    givesSeveral: false,
-    capabilities: { split: false, backupCheck: true, heirSheet: true },
-    withValidLastWord: "seedshift-legacy-valid",
-  },
-  "seedshift-legacy-valid": {
-    name: "the Original Seedshift with a valid last word",
-    masked: true,
-    keepsChecksum: true,
-    givesSeveral: true,
-    capabilities: { split: false, backupCheck: false, heirSheet: false },
+    namesLastWord: true,
   },
 });
 
@@ -164,29 +142,25 @@ export class Masking {
     return this.#facts.masked;
   }
 
-  /** Whether its codes are a valid BIP39 phrase themselves. */
+  /**
+   * Whether any dates turn its codes into a valid BIP39 phrase, never into a checksum failure: the
+   * Original Seedshift's may fail the checksum, as its codes of the original program do.
+   */
   get keepsChecksum(): boolean {
     return this.#facts.keepsChecksum;
   }
 
-  /** Whether complete dates still leave several phrases: the valid last word's. */
-  get givesSeveral(): boolean {
-    return this.#facts.givesSeveral;
+  /**
+   * Whether Encode names a last word to remember, which Decode and Restore ask for: without it,
+   * codes that keep the checksum give one or two phrases.
+   */
+  get namesLastWord(): boolean {
+    return this.#facts.namesLastWord;
   }
 
-  get capabilities(): MaskingCapabilities {
-    return this.#facts.capabilities;
-  }
-
-  /** The mode a backup names once its last word is replaced by a valid one, where it offers that. */
-  get withValidLastWord(): Masking | undefined {
-    const mode = this.#facts.withValidLastWord;
-    return mode === undefined ? undefined : Masking.of(mode);
-  }
-
-  /** Whether a phrase can be encoded in it directly: a mode that only a replaced last word gives cannot. */
-  get encodable(): boolean {
-    return !MASKING_MODES.some((mode) => MODES[mode].withValidLastWord === this.#mode);
+  /** Whether a search of forgotten date digits needs the wallet, as MnemoCode's wallet_needed says. */
+  get dateSearchNeedsWallet(): boolean {
+    return this.#facts.masked;
   }
 
   /** What its codes or shares hold, as a result says it. */
@@ -208,6 +182,56 @@ export class Masking {
     return `${result} A valid checksum does not confirm the owner's wallet.`;
   }
 }
+
+/**
+ * What the page says of the Original Seedshift's last word, in the words of MnemoCode's encode and
+ * decode: Encode names the word the shift gave, and Decode and Restore ask for it.
+ */
+export const LAST_WORD_TEXTS = Object.freeze({
+  label: "Word to remember",
+  remember:
+    "Remember this word: Decode and Restore ask for it to give back your seed phrase exactly. Without it, they may give two seed phrases.",
+  question: "The last word Encode asked you to remember",
+  questionNote:
+    "Encode named it when it made this backup with the Original Seedshift; with it, the seed phrase comes back exactly. If you do not have it, leave this empty: you may get two seed phrases, and the wallet tells which one is yours.",
+});
+
+/** What a result of Original Seedshift codes says where they give `count` phrases without the word. */
+export function phrasesWithoutLastWord(count: number): string {
+  return `Without the last word Encode named, these codes give ${count} seed phrases: one is ${PHRASE_WORDS.original}. The wallet tells which; or type the last word and restore again.`;
+}
+
+/**
+ * What the page says where enough shares restore no seed phrase and no wallet was given, by
+ * MnemoCode's refusal code: the fields to check, as its command line offers to change them (the
+ * last word where one was typed, the dates of a masked phrase, a share, whether Seedshift was used).
+ * Undefined for any other code.
+ */
+export function sharesGiveNoPhrase(
+  code: string | undefined,
+  mode: MaskingMode,
+): string | undefined {
+  const dates = Masking.of(mode).masked ? "the Seedshift dates, " : "";
+  const rest = `${dates}the shares (change one, or add more) and whether Seedshift was used`;
+  switch (code) {
+    case "core.share-restore.last-word-fits-no-phrase":
+      return `That last word fits no seed phrase of these shares and dates: check it against the word Encode named, then ${rest}.`;
+    case "core.share-restore.no-valid-phrase":
+      return `These shares${dates === "" ? "" : " and dates"} give no seed phrase with a valid checksum: check ${rest}.`;
+    default:
+      return undefined;
+  }
+}
+
+/** What the page says where MnemoCode refuses the last word typed, by MnemoCode's refusal code. */
+export const LAST_WORD_REFUSALS: Readonly<Record<string, string>> = Object.freeze({
+  "core.re-encoding.last-word-not-taken": `These codes and dates give one seed phrase, which needs no last word: leave “${LAST_WORD_TEXTS.question}” empty.`,
+  "core.re-encoding.no-such-last-word":
+    "That word does not fit this backup: type the one English word Encode named, or leave the field empty to get both seed phrases.",
+  "core.encoded-backup.last-word-does-not-fit":
+    "That is not the last word Encode named for these codes: check it, or leave the field empty to get both seed phrases.",
+  "core.encoded-backup.codes-give-several-phrases": `These Original Seedshift codes give two seed phrases: type “${LAST_WORD_TEXTS.question}”, or leave it empty to see both with their fingerprints.`,
+});
 
 /** How a form prints on cards: colours, or none. */
 export type CardKind = "colors";

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { syntheticQrPng } from "../../test/support/synthetic-png.mjs";
+import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
 
 // The public BIP39 test phrase, linked from Generate & Derive, and a synthetic contact: a made-up
 // name, a domain reserved for examples (RFC 2606) and a London number that Ofcom keeps for drama.
@@ -49,17 +50,6 @@ const READ_AS_ORDINARY = `Read as an ordinary QR code. ${TOO_LARGE}`;
 const screenshot = (payload) => Buffer.from(syntheticQrPng(payload, 1179, 2556, 16));
 /** A QR written by another encoder than MnemoCode's, 10 pixels a module. */
 const small = (payload) => Buffer.from(syntheticQrPng(payload, 330, 330, 10));
-
-/** MnemoCode's own WebAssembly in this Node process, to make the PNGs that the page is given. */
-async function mnemoCodeInNode() {
-  const base = new URL(
-    "../../packages/recovery-mnemocode-wasm/generated/multi-chain/key-derivation/",
-    import.meta.url,
-  );
-  const glue = await import(new URL("mnemocode.js", base).href);
-  glue.initSync({ module: new WebAssembly.Module(readFileSync(new URL("mnemocode.wasm", base))) });
-  return glue;
-}
 
 /** `text` as a whole-text pattern for waitText. */
 const exactly = (text) => new RegExp(`^${text.replaceAll(".", "\\.")}$`, "u");

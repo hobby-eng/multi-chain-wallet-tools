@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeHeirSheets, type HeirSheetFacts } from "@ckd/recovery-backup/mnemocode-heirs.js";
+import { LAST_WORD_TEXTS } from "@ckd/recovery-backup/mnemocode-facts.js";
 import {
   DECODE_WORDS_QUESTION,
   deriverHeirRoute,
@@ -46,10 +47,15 @@ beforeAll(async () => {
 // route that the sheet prints.
 function routeText(build: HeirRouteBuild, facts: HeirSheetFacts) {
   const route = deriverHeirRoute(build);
+  const { backup } = facts;
   const steps =
-    facts.backup.kind === "encoded"
-      ? route.decode(facts.mode, facts.backup.words)
-      : route.restore(facts.mode === "seedshift" ? "seedshift" : "direct", facts.backup.threshold);
+    backup.kind === "encoded"
+      ? route.decode(facts.mode, backup.words)
+      : backup.kind === "pattern"
+        ? route.pattern(facts.mode)
+        : backup.kind === "shares"
+          ? route.restore(facts.mode, backup.threshold)
+          : route.patternShares(facts.mode, backup.threshold);
   const text = { subtitle: route.subtitle, steps: [...route.start, ...steps] };
   return { ...text, all: JSON.stringify(text) };
 }
@@ -91,6 +97,47 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
         expect(fileName).toBe("mnemocode-heirs.pdf");
         expect(new TextDecoder().decode(bytes.subarray(0, 5))).toBe("%PDF-");
       }
+    }
+  });
+
+  it("names the Restore answer of each mode and asks for the Original Seedshift's last word", () => {
+    const route = deriverHeirRoute(MULTI_CHAIN);
+    const page = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
+    for (const [mode, answer] of [
+      ["direct", "No"],
+      ["seedshift", "MnemoCode Seedshift"],
+      ["seedshift-legacy", "Original Seedshift"],
+    ] as const) {
+      expect(route.restore(mode, 2).join("\n")).toContain(
+        `"Was Seedshift used before it was split?" answer "${answer}"`,
+      );
+      expect(page).toContain(`value="${mode}"`);
+    }
+    expect(page).toContain("<legend>Was Seedshift used before it was split?</legend>");
+    const original = [
+      ...route.decode("seedshift-legacy", 12),
+      ...route.restore("seedshift-legacy", 2),
+    ];
+    for (const step of original.filter((line) => line.startsWith("Type")))
+      expect(step).toContain(`"${LAST_WORD_TEXTS.question}"`);
+    expect(route.decode("seedshift", 12).join("\n")).not.toContain(LAST_WORD_TEXTS.question);
+  });
+
+  it("sends heirs of a pattern to Decode's PDF import, and of share patterns to Restore's files", () => {
+    const route = deriverHeirRoute(MULTI_CHAIN);
+    const page = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
+    expect(route.pattern("seedshift").join("\n")).toContain('"Open a cross-stitch pattern (PDF)"');
+    expect(route.patternShares("direct", 2).join("\n")).toContain('"From files or a folder"');
+    expect(page).toContain("<summary>From files or a folder</summary>");
+    const original = route.pattern("seedshift-legacy").join("\n");
+    expect(original).toContain(LAST_WORD_TEXTS.question);
+    const sheets = new MnemoCodeHeirSheets(deriverHeirRoute(DASH));
+    for (const facts of [
+      { backup: { kind: "pattern", words: 12 }, mode: "seedshift", dates: 1 },
+      { backup: { kind: "pattern-shares", threshold: 2, count: 3 }, mode: "direct", dates: 0 },
+    ] as const) {
+      const { bytes } = sheets.render(facts, "a6");
+      expect(new TextDecoder().decode(bytes.subarray(0, 5))).toBe("%PDF-");
     }
   });
 

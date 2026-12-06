@@ -520,15 +520,13 @@ const featureSourceMarkers = {
     "/recovery-backup/src/mnemocode-backup-check.ts",
     "/recovery-mnemocode-stitch.ts",
     "/recovery-mnemocode-stitch-pdf.ts",
+    "/recovery-mnemocode-stitch-shares.ts",
     "/recovery-backup/src/mnemocode-stitch.ts",
+    // Backups read from files and folders: cards, QR images and patterns' PDFs.
+    "/recovery-mnemocode-file-pick.ts",
+    "/recovery-backup/src/mnemocode-files.ts",
     "/recovery-mnemocode-section-run.ts",
-    // Photo or MP3: MnemoCode's steganography, and its QR codes with a hidden record.
-    "/recovery-mnemocode-stego.ts",
-    "/recovery-mnemocode-stego-hide.ts",
-    "/recovery-mnemocode-stego-open.ts",
-    "/recovery-mnemocode-stego-files.ts",
-    "/recovery-backup/src/mnemocode-stego.ts",
-    "/recovery-backup/src/mnemocode-stego-words.ts",
+    // MnemoCode's QR codes with a hidden record.
     "/recovery-backup/src/mnemocode-hidden-qr.ts",
     "/mnemocode-search-worker.ts",
     "/mnemocode-worker-client.ts",

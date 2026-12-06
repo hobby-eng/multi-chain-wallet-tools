@@ -19,7 +19,7 @@ export class MnemoCodePrintSettingsCase {
     await page.locator("#mnemocode-card-file-format").selectOption("pdf");
     await page.locator("#mnemocode-card-page-size").selectOption("a6");
     await page.locator("#mnemocode-card-orientation").selectOption("portrait");
-    await page.locator("#mnemocode-card-qr").check();
+    await page.locator("#mnemocode-card-qr").selectOption("cards");
     for (const template of MnemoCodeCapabilityCatalogsCase.templates) {
       await page.locator("#mnemocode-card-template").selectOption(template);
       const bytes = await this.#download(

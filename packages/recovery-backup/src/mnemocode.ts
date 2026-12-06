@@ -2,11 +2,10 @@
 // again, by MnemoCode's WebAssembly (mnemocode-engine.ts), which reads the phrase, the dates, the
 // form and the mode and refuses what it does not take, in its own words. This module adds the
 // page's input limits and the shapes its results take on the page.
-import { validateMnemonic } from "@scure/bip39";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { mnemocode } from "./mnemocode-engine.js";
+import { mnemocode, mnemocodeCode } from "./mnemocode-engine.js";
 import {
   EncodedForm,
+  LAST_WORD_REFUSALS,
   Masking,
   isEncodedFormat,
   isMaskingMode,
@@ -32,7 +31,6 @@ export const MNEMOCODE_SHARE_READER = "MnemoCode's Restore tab";
 export const MNEMOCODE_DECODE_ENTRY = "MnemoCode › Decode";
 
 export interface MnemoCodeEncodeResult {
-  /** The mode the record names: a replaced last word names the valid one. */
   readonly mode: MnemoCodeMode;
   readonly format: MnemoCodeFormat;
   /** The codes, as the form writes them. */
@@ -40,8 +38,6 @@ export interface MnemoCodeEncodeResult {
   readonly record: string;
   /** The colours of the codes, for a form written in colours. */
   readonly colors?: readonly string[];
-  /** Whether the codes, read as English words, keep the BIP39 checksum. */
-  readonly checksumValid: boolean;
   /** The phrase that was encoded. */
   readonly mnemonic: string;
   /** The codes as English words: the masked phrase, or the phrase itself without Seedshift. */
@@ -49,8 +45,11 @@ export interface MnemoCodeEncodeResult {
   readonly originalFingerprint: string;
   /** The fingerprint of the codes read as a phrase, where MnemoCode gives one. */
   readonly encodedFingerprint: string | undefined;
-  /** For the Original Seedshift: the masked phrase with a checksum-valid last word, and whether it changed. */
-  readonly validLastWord?: { readonly phrase: string; readonly changed: boolean };
+  /**
+   * The Original Seedshift's own last word, which the person remembers: Decode and Restore ask for
+   * it to give the phrase back exactly. None in another mode.
+   */
+  readonly originalLastWord?: string;
 }
 
 export interface MnemoCodeDecodeResult {
@@ -58,7 +57,7 @@ export interface MnemoCodeDecodeResult {
   readonly format: MnemoCodeFormat;
   readonly checksumValid: boolean;
   readonly mnemonic?: string;
-  /** Every phrase a record with a replaced last word may hold. */
+  /** The two phrases that Original Seedshift codes may give without the last word Encode named. */
   readonly candidates?: readonly string[];
   /**
    * Where the checksum failed, the phrases of fewer words that the first codes give with a valid
@@ -111,7 +110,9 @@ export interface MnemoCodeRecordHeader {
 export function mnemoCodeRecordHeader(text: string): MnemoCodeRecordHeader | undefined {
   using reading = readMnemoCodeBackup(text);
   if (!reading.hasRecord) return undefined;
-  const [, mode, format] = /^MNC1:([a-z-]+):([a-z-]+):/u.exec(text.trim()) ?? [];
+  const [, , format] = /^MNC1:([a-z-]+):([a-z-]+):/u.exec(text.trim()) ?? [];
+  // MnemoCode reads the mode a record names, a 0.1.0 one of a former mode too.
+  const mode = reading.mode(undefined);
   return isMaskingMode(mode) && isEncodedFormat(format) ? { mode, format } : undefined;
 }
 
@@ -121,17 +122,7 @@ export function mnemoCodeCodesText(text: string): string {
   return header === undefined ? text : text.slice(header.length);
 }
 
-/** The mode a record header names, read from MNC1:<mode>:<form>:; none for raw codes. */
-function recordedMode(record: string): MnemoCodeMode | undefined {
-  const mode = /^MNC1:([a-z-]+):/u.exec(record)?.[1];
-  return isMaskingMode(mode) ? mode : undefined;
-}
-
-/**
- * The codes of `mnemonic` in `mode`, with `dates` where it takes them. This page offers the
- * Original Seedshift with a checksum-valid last word as a mode of its own, which is the Original
- * Seedshift with its last word replaced: the record names it only where the word changed.
- */
+/** The codes of `mnemonic` in `mode`, with `dates` where it takes them. */
 export function encodeMnemoCode(
   mnemonic: string,
   mode: MnemoCodeMode,
@@ -139,41 +130,32 @@ export function encodeMnemoCode(
   dates: MnemoCodeDates,
 ): MnemoCodeEncodeResult {
   MnemoCodeInputAdmission.assertSize(mnemonic, "Mnemonic input");
-  const validLastWord = mode === "seedshift-legacy-valid";
-  const asked: MnemoCodeMode = validLastWord ? "seedshift-legacy" : mode;
   const binding = mnemocode();
-  const encode = (form: MnemoCodeFormat, valid: boolean) =>
-    binding.EncodedBackup.encode(mnemonic, dates, form, asked, valid);
+  const encode = (form: MnemoCodeFormat) =>
+    binding.EncodedBackup.encode(mnemonic, dates, form, mode);
   const form = EncodedForm.of(format);
-  using backup = encode(format, validLastWord);
+  using backup = encode(format);
   // The masked words, and the colours of a form written in colours, are the same backup written
   // in another form; without Seedshift the words are the phrase itself, which MnemoCode does not
   // write as unmasked English codes.
-  const masked = Masking.of(asked).masked;
-  using english = format === "english" || !masked ? undefined : encode("english", validLastWord);
-  using colored =
-    form.writtenInColors && format !== "colors" ? encode("colors", validLastWord) : undefined;
+  const masked = Masking.of(mode).masked;
+  using english = format === "english" || !masked ? undefined : encode("english");
+  using colored = form.writtenInColors && format !== "colors" ? encode("colors") : undefined;
   const payload = backup.codes();
-  const record = backup.record();
   const shiftedEnglish = english?.codes() ?? (masked ? payload : mnemonic);
   const colors = form.writtenInColors ? (colored?.codes() ?? payload).split(/\s+/u) : undefined;
-  let alternative: MnemoCodeEncodeResult["validLastWord"];
-  if (asked === "seedshift-legacy" && !validLastWord) {
-    using valid = encode("english", true);
-    alternative = { phrase: valid.codes(), changed: valid.lastWordChanged };
-  }
+  const originalLastWord = backup.originalLastWord();
   return {
-    mode: recordedMode(record) ?? asked,
+    mode,
     format,
     payload,
-    record,
+    record: backup.record(),
     ...(colors === undefined ? {} : { colors }),
-    checksumValid: validateMnemonic(shiftedEnglish, wordlist),
     mnemonic,
     shiftedEnglish,
     originalFingerprint: backup.originalFingerprint,
     encodedFingerprint: backup.encodedFingerprint(),
-    ...(alternative === undefined ? {} : { validLastWord: alternative }),
+    ...(originalLastWord === undefined ? {} : { originalLastWord }),
   };
 }
 
@@ -233,17 +215,44 @@ export function mnemoCodeEncodedFingerprint(
 ): string | undefined {
   try {
     using reading = readMnemoCodeBackup(input, false, words);
-    const { format, mode } = formAndMode(reading, selectedMode, selectedFormat);
-    if (Masking.of(mode).givesSeveral || mode === "seedshift-legacy") return undefined;
+    const { format } = formAndMode(reading, selectedMode, selectedFormat);
     // Without dates, the codes are undone as they are: the phrase they spell.
-    using decoded = reading.decode(format, "direct", undefined);
+    using decoded = reading.decode(format, "direct", undefined, undefined);
     return decoded.encodedFingerprint;
   } catch {
     return undefined;
   }
 }
 
-/** The phrase that the codes of an input and the dates give, by the codes' mode. */
+/**
+ * What `run` gives; where MnemoCode refuses the last word typed, its refusal in the page's words
+ * (LAST_WORD_REFUSALS) with the refusal code kept. Any other error is thrown as it is.
+ */
+export function withLastWordRefusals<Result>(run: () => Result): Result {
+  try {
+    return run();
+  } catch (cause) {
+    const code = mnemocodeCode(cause);
+    if (code === undefined || !Object.hasOwn(LAST_WORD_REFUSALS, code)) throw cause;
+    throw Object.assign(new Error(LAST_WORD_REFUSALS[code], { cause }), { code });
+  }
+}
+
+/**
+ * The last word typed as MnemoCode takes it: for a mode that names one, the word, bounded; none for
+ * any other mode, which leaves a word typed aside.
+ */
+export function lastWordOf(mode: MnemoCodeMode, lastWord: string | undefined): string | undefined {
+  if (lastWord === undefined || !Masking.of(mode).namesLastWord) return undefined;
+  MnemoCodeInputAdmission.assertSize(lastWord, "Last word input");
+  return lastWord;
+}
+
+/**
+ * The phrase that the codes of an input and the dates give, by the codes' mode; with `lastWord`,
+ * the word Encode named for Original Seedshift codes, the one phrase they give. MnemoCode picks
+ * it, keeping the word count chosen.
+ */
 export function decodeMnemoCode(
   input: string,
   options: Readonly<{
@@ -251,13 +260,15 @@ export function decodeMnemoCode(
     format: MnemoCodeFormat | "auto";
     dates?: string | undefined;
     words?: MnemoCodePhraseWords;
+    lastWord?: string | undefined;
   }>,
 ): MnemoCodeDecodeResult {
   using reading = readMnemoCodeBackup(input, false, options.words);
   const { format, mode } = formAndMode(reading, options.mode, options.format);
   // A record names its own mode. Dates left in the form are no reason to refuse a Direct record.
   const dates = Masking.of(mode).masked ? options.dates : undefined;
-  using decoded = reading.decode(format, mode, dates);
+  const lastWord = lastWordOf(mode, options.lastWord);
+  using decoded = withLastWordRefusals(() => reading.decode(format, mode, dates, lastWord));
   if (decoded.count > 1)
     return {
       mode,
@@ -273,7 +284,7 @@ export function decodeMnemoCode(
   const shorter = MNEMOCODE_PHRASE_WORD_COUNTS.flatMap((words) => {
     try {
       using fewer = readMnemoCodeBackup(input, false, words);
-      using result = fewer.decode(format, mode, dates);
+      using result = fewer.decode(format, mode, dates, undefined);
       const phrase = result.phrase(0);
       return result.count === 1 && result.checksumValid(0) && phrase !== undefined
         ? [{ words, mnemonic: phrase }]

@@ -1,10 +1,10 @@
-import { MnemoCodeStegoFilesCase } from "./browser-cases/mnemocode-stego-files.mjs";
 import { MnemoCodePrintSettingsCase } from "./browser-cases/mnemocode-print-settings.mjs";
 import { MnemoCodeFileInputsCase } from "./browser-cases/mnemocode-file-inputs.mjs";
 import { MnemoCodeReEncodingCase } from "./browser-cases/mnemocode-reencoding.mjs";
 import { MnemoCodeShareFormsCase } from "./browser-cases/mnemocode-share-forms.mjs";
 import { MnemoCodeSelfTestCase } from "./browser-cases/mnemocode-self-test.mjs";
 import { MnemoCodeCrossStitchCase } from "./browser-cases/mnemocode-cross-stitch.mjs";
+import { MnemoCodeBackupFilesCase } from "./browser-cases/mnemocode-backup-files.mjs";
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
 import { MnemoCodeShareHintsCase } from "./browser-cases/mnemocode-share-hints.mjs";
@@ -367,11 +367,6 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           ),
       });
       cases.push({
-        name: "mnemocode-stego-files",
-        execute: (context, run) =>
-          MnemoCodeStegoFilesCase.run(context, profile, run, openWithLinkedPhrase, waitText),
-      });
-      cases.push({
         name: "mnemocode-roundtrip",
         execute: (context, run) => mnemocodeRoundTrip(context, profile, run),
       });
@@ -423,6 +418,17 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         name: "mnemocode-cross-stitch",
         execute: (context, run) =>
           MnemoCodeCrossStitchCase.run(
+            context,
+            profile,
+            run,
+            BrowserHarness.openSeedShiftEncoding,
+            waitText,
+          ),
+      });
+      cases.push({
+        name: "mnemocode-backup-files",
+        execute: (context, run) =>
+          MnemoCodeBackupFilesCase.run(
             context,
             profile,
             run,
