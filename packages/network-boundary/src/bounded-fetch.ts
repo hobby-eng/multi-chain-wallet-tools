@@ -1,3 +1,15 @@
+/**
+ * The settings every provider request carries, over whatever its caller passes. A redirect fails
+ * instead of carrying the requested address to a host the page never named, and neither cookies
+ * nor a referrer go with the request.
+ */
+export const PROVIDER_REQUEST_POLICY = Object.freeze({
+  cache: "no-store",
+  redirect: "error",
+  credentials: "omit",
+  referrerPolicy: "no-referrer",
+} as const satisfies RequestInit);
+
 interface BoundedFetchOptions<T> {
   readonly signal: AbortSignal | undefined;
   readonly init: RequestInit | undefined;
@@ -8,7 +20,10 @@ interface BoundedFetchOptions<T> {
   readonly answerStatuses?: readonly number[];
 }
 
-/** Performs one no-store request whose deadline covers both headers and body consumption. */
+/**
+ * Performs one request under PROVIDER_REQUEST_POLICY whose deadline covers both headers and body
+ * consumption.
+ */
 export async function boundedFetch<T>(url: string, options: BoundedFetchOptions<T>): Promise<T> {
   if (options.signal?.aborted) throw options.abortError();
   const requestController = new AbortController();
@@ -21,8 +36,8 @@ export async function boundedFetch<T>(url: string, options: BoundedFetchOptions<
   }, options.timeoutMs);
   try {
     const response = await globalThis.fetch(url, {
-      ...(options.init ?? {}),
-      cache: "no-store",
+      ...options.init,
+      ...PROVIDER_REQUEST_POLICY,
       signal: requestController.signal,
     });
     if (!response.ok && !(options.answerStatuses ?? []).includes(response.status)) {

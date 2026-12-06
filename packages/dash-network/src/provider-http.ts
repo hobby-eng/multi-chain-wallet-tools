@@ -1,3 +1,4 @@
+import { PROVIDER_REQUEST_POLICY } from "@ckd/network-boundary/bounded-fetch.js";
 import { readProviderJson } from "./provider-json.js";
 import { MAX_PROVIDER_INTEGER, PROVIDER_SIGNED_DECIMAL } from "@ckd/core/numeric-limits.js";
 import { requireRecord } from "@ckd/core/records.js";
@@ -50,7 +51,7 @@ export function createProviderHttp(provider: string) {
     signal?: AbortSignal,
   ): Promise<unknown> {
     const response = await fetcher(url, {
-      cache: "no-store",
+      ...PROVIDER_REQUEST_POLICY,
       ...(signal === undefined ? {} : { signal }),
     });
     if (!response.ok) {

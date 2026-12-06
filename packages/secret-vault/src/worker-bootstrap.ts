@@ -1,6 +1,7 @@
 import {
   bootstrapIsolatedBoundary,
   type IsolatedBoundaryBootstrap,
+  type IsolatedBoundaryPorts,
 } from "@ckd/network-boundary/iframe-bootstrap.js";
 
 type VaultBootstrap = IsolatedBoundaryBootstrap;
@@ -12,8 +13,8 @@ type VaultBootstrap = IsolatedBoundaryBootstrap;
 export function bootstrapVaultDocument(
   vault: HTMLIFrameElement,
   html: string,
-  port: MessagePort,
+  ports: IsolatedBoundaryPorts,
   onError: (cause: unknown) => void,
 ): VaultBootstrap {
-  return bootstrapIsolatedBoundary(vault, html, port, onError);
+  return bootstrapIsolatedBoundary(vault, html, ports, onError);
 }

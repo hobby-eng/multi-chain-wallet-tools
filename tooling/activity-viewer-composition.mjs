@@ -19,31 +19,39 @@ import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mj
 import { resolve } from "node:path";
 
 export function activityViewerEntry(root, options) {
-  const lines = [];
+  const module = (file) => JSON.stringify(resolve(root, file));
+  const imports = [];
+  const start = [];
   if (options.hasCoin("dash")) {
-    lines.push(
-      `import { startActivityViewer } from ${JSON.stringify(resolve(root, "apps/activity-viewer/src/start.ts"))};`,
+    // First, so that the build's fetch allowlist holds before any other module is evaluated.
+    imports.push(`import ${module("packages/network-boundary/src/build-fetch-allowlist.ts")};`);
+    imports.push(
+      `import { startActivityViewer } from ${module("apps/activity-viewer/src/start.ts")};`,
     );
-    lines.push("const view = startActivityViewer();");
+    start.push("const view = startActivityViewer();");
   } else {
-    lines.push(
-      `import { BUILD_INFO } from ${JSON.stringify(resolve(root, "packages/build-security/src/build-info.ts"))};`,
+    imports.push(
+      `import { BUILD_INFO } from ${module("packages/build-security/src/build-info.ts")};`,
     );
-    lines.push(
-      `import { createPublicAddressActivityView } from ${JSON.stringify(resolve(root, "apps/activity-viewer/src/public-address-view.ts"))};`,
+    imports.push(
+      `import { createPublicAddressActivityView } from ${module("apps/activity-viewer/src/public-address-view.ts")};`,
     );
-    lines.push("const view = createPublicAddressActivityView(document, BUILD_INFO);");
+    start.push("const view = createPublicAddressActivityView(document, BUILD_INFO);");
   }
   if (options.coins.some((coin) => coin !== "dash")) {
-    lines.push(
-      `import { installExternalActivity } from ${JSON.stringify(resolve(root, "apps/activity-viewer/src/external-activity.ts"))};`,
+    imports.push(
+      `import { installExternalActivity } from ${module("apps/activity-viewer/src/external-activity.ts")};`,
     );
-    lines.push(
+    imports.push(
       "import { SELECTED_EXTERNAL_ACTIVITY_ADAPTERS } from 'ckd:selected-activity-adapters';",
     );
-    lines.push("installExternalActivity(document, view, SELECTED_EXTERNAL_ACTIVITY_ADAPTERS);");
+    start.push("installExternalActivity(document, view, SELECTED_EXTERNAL_ACTIVITY_ADAPTERS);");
   }
-  return lines.join("\n");
+  imports.push(
+    `import { startsOnlyAtTopLevel } from ${module("packages/shared-ui/src/top-level-guard.ts")};`,
+  );
+  // A framed page starts nothing: it shows a message instead of the tool.
+  return [...imports, "if (startsOnlyAtTopLevel()) {", ...start, "}"].join("\n");
 }
 
 /**
@@ -53,6 +61,8 @@ export function activityViewerEntry(root, options) {
 export function orchardBoundaryEntry(root) {
   const module = (file) => JSON.stringify(resolve(root, file));
   return [
+    // The boundary holds viewing keys: the other transports leave its realm first.
+    `import ${module("packages/network-boundary/src/remove-transports.ts")};`,
     "import { SELECTED_LOOKUP_FORMS } from 'ckd:selected-lookup-forms';",
     `import { startOrchardBoundary } from ${module("apps/activity-viewer/src/orchard-boundary-frame.ts")};`,
     "startOrchardBoundary(SELECTED_LOOKUP_FORMS);",

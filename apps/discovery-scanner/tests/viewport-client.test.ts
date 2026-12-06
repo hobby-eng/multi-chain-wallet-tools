@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { installVaultViewportBridge } from "../src/viewport-client.js";
+import { attachShellPort } from "@ckd/network-boundary/shell-link.js";
 
 class Box {
   children: Box[] = [];
@@ -30,8 +31,14 @@ it("reports shrinking content even when the iframe keeps body height unchanged",
   vi.stubGlobal("HTMLElement", Box);
   vi.stubGlobal("getComputedStyle", (box: Box) => ({ position: box.position }));
   vi.stubGlobal("document", { body });
-  const postMessage = vi.fn();
-  const window = Object.assign(new EventTarget(), { scrollY: 0, parent: { postMessage } });
+  // The heights go to the shell over the shell link, never to the parent window.
+  const postMessage = vi.fn<(message: { height: number }) => void>();
+  const parentPostMessage = vi.fn();
+  attachShellPort({ postMessage } as unknown as MessagePort); // The link calls postMessage only.
+  const window = Object.assign(new EventTarget(), {
+    scrollY: 0,
+    parent: { postMessage: parentPostMessage },
+  });
   vi.stubGlobal("window", window);
   vi.stubGlobal(
     "ResizeObserver",
@@ -60,4 +67,5 @@ it("reports shrinking content even when the iframe keeps body height unchanged",
   window.scrollY = 50;
   window.dispatchEvent(new Event("resize"));
   expect(postMessage.mock.lastCall?.[0].height).toBe(2350);
+  expect(parentPostMessage).not.toHaveBeenCalled();
 });

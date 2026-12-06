@@ -1,8 +1,11 @@
 import {
-  assertReviewedDynamicCode,
+  assertNoUnsafeInline,
   assertRecordedChecksum,
+  assertReviewedDynamicCode,
+  assertTransportsRemoved,
   currentArtifact,
   occurrences,
+  styleHashOf,
 } from "../../../tooling/artifact-checks.mjs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -25,7 +28,7 @@ if (scriptStart < 0 || scriptEnd <= scriptStart) {
 }
 const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
 const inlineScriptHash = `'sha256-${createHash("sha256").update(inlineScript).digest("base64")}'`;
-const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash}${profile.id === "multi-chain" ? " 'wasm-unsafe-eval'" : ""}; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash}${profile.id === "multi-chain" ? " 'wasm-unsafe-eval'" : ""}; style-src ${styleHashOf(html)}; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
 const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/su.exec(
   html,
 )?.[1];
@@ -33,11 +36,7 @@ if (csp !== expectedCsp)
   throw new Error(
     "PSBT & Multisig Inspector artifact CSP changed from the reviewed offline policy.",
   );
-if (/script-src[^;]*'unsafe-inline'/u.test(csp)) {
-  throw new Error(
-    "PSBT & Multisig Inspector CSP must authorize its immutable inline script by hash, not unsafe-inline.",
-  );
-}
+assertNoUnsafeInline(csp, "PSBT & Multisig Inspector");
 
 for (const [marker, expected] of [
   ["<!doctype html>", 1],
@@ -168,6 +167,9 @@ for (const marker of profileMarkers)
 if (html.includes("__INLINE_SCRIPT_CSP__") || html.includes("/*__INLINE_")) {
   throw new Error("PSBT & Multisig Inspector artifact still contains an unexpanded build marker.");
 }
+// The page's first module removes the other transports (unlisted-transports.json), WebRTC among
+// them, which `connect-src 'none'` does not cover; the page names none of them anywhere else.
+assertTransportsRemoved(html, "PSBT & Multisig Inspector artifact", 1);
 for (const forbidden of [
   /<script\b[^>]+src=/iu,
   /<link\b[^>]+href=/iu,
@@ -177,7 +179,6 @@ for (const forbidden of [
   /\bdocument\.cookie\b/u,
   /\binnerHTML\b/u,
   /\bfetch\s*\(/u,
-  /\bWebSocket\b/u,
   /sourceMappingURL/u,
 ]) {
   if (forbidden.test(html))

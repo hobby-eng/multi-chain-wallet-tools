@@ -1,16 +1,21 @@
+// First, so that it holds before any other module is evaluated: the shell asks no host, so its build
+// defines a fetch allowlist that refuses every URL. The shell keeps `connect-src https:` only because
+// its Network Worker, a Blob worker, takes the shell's policy.
+import "@ckd/network-boundary/build-fetch-allowlist.js";
 import { createRecoveryWorkbook } from "./report-workbook.js";
 import { downloadBlob } from "@ckd/export/download.js";
 import {
-  RECOVERY_EXPORT_REQUEST,
-  RECOVERY_EXPORT_RESULT,
   RECOVERY_NETWORK_ATTACH,
   RECOVERY_NETWORK_FATAL,
   RECOVERY_NETWORK_READY,
+} from "@ckd/network-boundary/transport-protocol.js";
+import {
+  exportClockNow,
   RECOVERY_VAULT_HEIGHT,
-  type RecoveryExportBrokerRequest,
-  type RecoveryExportBrokerResult,
   type RecoveryVaultHeight,
-} from "@ckd/network-boundary/protocol.js";
+} from "@ckd/network-boundary/iframe-protocol.js";
+import { brokerRecoveryExport, type RecoveryExportEffects } from "./export-broker.js";
+import { startsOnlyAtTopLevel } from "@ckd/ui/top-level-guard.js";
 import { bootstrapSelectedBoundary } from "./selected-boundary-bootstrap.js";
 
 declare const __RECOVERY_VAULT_HTML__: string;
@@ -22,129 +27,104 @@ function required<T extends Element>(selector: string): T {
   return element;
 }
 
-const vault = required<HTMLIFrameElement>("#recovery-secret-vault");
-const errorBox = required<HTMLElement>("#recovery-shell-error");
-const workerUrl = URL.createObjectURL(
-  new Blob([__RECOVERY_NETWORK_WORKER_JS__], { type: "text/javascript" }),
-);
-const networkWorker = new Worker(workerUrl, { name: "wallet-discovery-public-network" });
-const networkChannel = new MessageChannel();
-const vaultBootstrap = bootstrapSelectedBoundary(
-  vault,
-  __RECOVERY_VAULT_HTML__,
-  networkChannel.port2,
-  (cause) => {
-    fatal(cause instanceof Error ? cause.message : String(cause));
-  },
-);
-let workerReady = false;
-let workerUrlRevoked = false;
-const workerReadyTimeout = setTimeout(() => {
-  if (workerReady) return;
-  revokeWorkerUrl();
-  fatal("The isolated Recovery Network Worker did not complete its startup handshake.");
-}, 15_000);
+const MAX_VAULT_HEIGHT = 10_000_000;
 
-function revokeWorkerUrl(): void {
-  if (workerUrlRevoked) return;
-  workerUrlRevoked = true;
-  URL.revokeObjectURL(workerUrl);
-}
-
-function fatal(message: string): void {
-  errorBox.textContent = message;
-  errorBox.hidden = false;
-  vault.contentWindow?.postMessage({ type: RECOVERY_NETWORK_FATAL, message }, "*");
-}
-
-networkWorker.addEventListener("error", (event) => {
-  revokeWorkerUrl();
-  fatal(`The isolated Recovery Network Worker failed: ${event.message || "unknown worker error"}`);
-});
-networkWorker.addEventListener("message", (event: MessageEvent<unknown>) => {
-  if (typeof event.data !== "object" || event.data === null) return;
-  if ((event.data as { type?: unknown }).type !== RECOVERY_NETWORK_READY || workerReady) return;
-  workerReady = true;
-  clearTimeout(workerReadyTimeout);
-  revokeWorkerUrl();
-});
-networkWorker.addEventListener("messageerror", () => {
-  fatal("The isolated Recovery Network Worker emitted an unreadable message.");
-});
-networkWorker.postMessage({ type: RECOVERY_NETWORK_ATTACH }, [networkChannel.port1]);
-
-const MAX_EXPORT_BYTES = 268_435_456;
-const EXPORT_SIZE_ERROR = `The export exceeds the ${MAX_EXPORT_BYTES / 1024 ** 2} MiB safety ceiling.`;
-
-function exportResult(target: Window, result: RecoveryExportBrokerResult): void {
-  target.postMessage(result, "*");
-}
-
-window.addEventListener("message", (event: MessageEvent<unknown>) => {
-  void handleVaultMessage(event);
-});
-
-async function handleVaultMessage(event: MessageEvent<unknown>): Promise<void> {
-  if (event.source !== vault.contentWindow || typeof event.data !== "object" || event.data === null)
-    return;
-  const viewport = event.data as Partial<RecoveryVaultHeight>;
-  if (viewport.type === RECOVERY_VAULT_HEIGHT) {
-    if (
-      typeof viewport.height === "number" &&
-      Number.isSafeInteger(viewport.height) &&
-      viewport.height > 0 &&
-      viewport.height <= 10_000_000
-    ) {
-      vault.style.height = `${viewport.height}px`;
-    }
-    return;
-  }
-  const request = event.data as Partial<RecoveryExportBrokerRequest>;
-  if (request.type !== RECOVERY_EXPORT_REQUEST || typeof request.id !== "string") return;
-  const target = event.source as Window;
+/** Sizes the vault to a height report; false for any other message. */
+function sizesVault(data: object, vault: HTMLIFrameElement): boolean {
+  const viewport = data as Partial<RecoveryVaultHeight>;
+  if (viewport.type !== RECOVERY_VAULT_HEIGHT) return false;
   if (
-    (request.format !== "csv" && request.format !== "json" && request.format !== "xlsx") ||
-    typeof request.text !== "string"
+    typeof viewport.height === "number" &&
+    Number.isSafeInteger(viewport.height) &&
+    viewport.height > 0 &&
+    viewport.height <= MAX_VAULT_HEIGHT
   ) {
-    exportResult(target, {
-      type: RECOVERY_EXPORT_RESULT,
-      id: request.id,
-      ok: false,
-      error: "Malformed export request.",
-    });
-    return;
+    vault.style.height = `${viewport.height}px`;
   }
-  const suffix = new Date().toISOString().replace(/[:.]/gu, "-");
-  const filename = `wallet-discovery-report-${suffix}.${request.format}`;
-  const mimeType = request.format === "json" ? "application/json" : "text/csv";
-  const blob = new Blob([request.text], { type: `${mimeType};charset=utf-8` });
-  if (blob.size > MAX_EXPORT_BYTES) {
-    exportResult(target, {
-      type: RECOVERY_EXPORT_RESULT,
-      id: request.id,
-      ok: false,
-      error: EXPORT_SIZE_ERROR,
-    });
-    return;
-  }
-  try {
-    const download = request.format === "xlsx" ? await createRecoveryWorkbook(request.text) : blob;
-    if (download.size > MAX_EXPORT_BYTES) throw new Error(EXPORT_SIZE_ERROR);
-    downloadBlob(download, filename);
-    exportResult(target, { type: RECOVERY_EXPORT_RESULT, id: request.id, ok: true, filename });
-  } catch (cause) {
-    exportResult(target, {
-      type: RECOVERY_EXPORT_RESULT,
-      id: request.id,
-      ok: false,
-      error: cause instanceof Error ? cause.message : String(cause),
-    });
-  }
+  return true;
 }
 
-window.addEventListener("beforeunload", () => {
-  clearTimeout(workerReadyTimeout);
-  revokeWorkerUrl();
-  networkWorker.terminate();
-  vaultBootstrap.stop();
-});
+/** Starts the Network Worker and the vault, linked to this shell by their two ports. */
+function startRecoveryShell(): void {
+  const vault = required<HTMLIFrameElement>("#recovery-secret-vault");
+  const errorBox = required<HTMLElement>("#recovery-shell-error");
+  const workerUrl = URL.createObjectURL(
+    new Blob([__RECOVERY_NETWORK_WORKER_JS__], { type: "text/javascript" }),
+  );
+  const networkWorker = new Worker(workerUrl, { name: "wallet-discovery-public-network" });
+  const networkChannel = new MessageChannel();
+  // The vault's link to this shell. The shell reads no window message: only the document it loaded
+  // into the vault holds this port, so another document in the frame can neither export nor be told
+  // anything.
+  const shellChannel = new MessageChannel();
+  const shellPort = shellChannel.port1;
+  const vaultBootstrap = bootstrapSelectedBoundary(
+    vault,
+    __RECOVERY_VAULT_HTML__,
+    { network: networkChannel.port2, shell: shellChannel.port2 },
+    (cause) => {
+      fatal(cause instanceof Error ? cause.message : String(cause));
+    },
+  );
+  let workerReady = false;
+  let workerUrlRevoked = false;
+  const workerReadyTimeout = setTimeout(() => {
+    if (workerReady) return;
+    revokeWorkerUrl();
+    fatal("The isolated Recovery Network Worker did not complete its startup handshake.");
+  }, 15_000);
+
+  function revokeWorkerUrl(): void {
+    if (workerUrlRevoked) return;
+    workerUrlRevoked = true;
+    URL.revokeObjectURL(workerUrl);
+  }
+
+  function fatal(message: string): void {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+    shellPort.postMessage({ type: RECOVERY_NETWORK_FATAL, message });
+  }
+
+  networkWorker.addEventListener("error", (event) => {
+    revokeWorkerUrl();
+    fatal(
+      `The isolated Recovery Network Worker failed: ${event.message || "unknown worker error"}`,
+    );
+  });
+  networkWorker.addEventListener("message", (event: MessageEvent<unknown>) => {
+    if (typeof event.data !== "object" || event.data === null) return;
+    if ((event.data as { type?: unknown }).type !== RECOVERY_NETWORK_READY || workerReady) return;
+    workerReady = true;
+    clearTimeout(workerReadyTimeout);
+    revokeWorkerUrl();
+  });
+  networkWorker.addEventListener("messageerror", () => {
+    fatal("The isolated Recovery Network Worker emitted an unreadable message.");
+  });
+  networkWorker.postMessage({ type: RECOVERY_NETWORK_ATTACH }, [networkChannel.port1]);
+
+  // Height reports size the vault; export requests go to the export broker, which answers here.
+  const exportEffects: RecoveryExportEffects = {
+    createWorkbook: createRecoveryWorkbook,
+    download: downloadBlob,
+    // The deadline crosses from the vault's document: both read it on HR-Time's shared timeline.
+    now: exportClockNow,
+    wallClockNow: () => Date.now(),
+  };
+  shellPort.onmessage = (event: MessageEvent<unknown>) => {
+    const data = event.data;
+    if (typeof data !== "object" || data === null || sizesVault(data, vault)) return;
+    void brokerRecoveryExport(data, (result) => shellPort.postMessage(result), exportEffects);
+  };
+
+  window.addEventListener("beforeunload", () => {
+    clearTimeout(workerReadyTimeout);
+    revokeWorkerUrl();
+    networkWorker.terminate();
+    vaultBootstrap.stop();
+  });
+}
+
+// A framed page starts nothing: it shows a message instead of the tool.
+if (startsOnlyAtTopLevel()) startRecoveryShell();

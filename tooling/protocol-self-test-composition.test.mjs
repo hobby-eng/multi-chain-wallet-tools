@@ -18,6 +18,9 @@ import {
   discoveryAppEntry,
 } from "./discovery-composition.mjs";
 import { DERIVATION_SELF_TESTS, LOCAL_SEARCH_SELF_TEST } from "./derivation-self-tests.mjs";
+import { BUILD_PROFILES } from "./build-profiles.mjs";
+import { parseKeyDerivationFeatures } from "./key-derivation-features.mjs";
+import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
 import { ENCODED_FORMATS, MASKING_MODES } from "../packages/recovery-backup/src/mnemocode-facts.ts";
 import {
   ENCODED_FORMATS as adapterFormats,
@@ -263,11 +266,13 @@ describe("selected worker self-tests", () => {
     }
   });
 
-  it("default workers also list local search only in their startup checks", () => {
-    for (const file of ["derive-worker.ts", "derive-worker-dash-community.ts"]) {
-      const source = readFileSync(
-        new URL(`../apps/key-derivation/src/workers/${file}`, import.meta.url),
-        "utf8",
+  it("each edition's canonical worker lists local search in its startup checks only", () => {
+    // The derivation worker entry that each edition's canonical build bundles.
+    for (const profile of Object.values(BUILD_PROFILES)) {
+      const source = selectedWorkerEntry(
+        "/workspace",
+        profile,
+        parseKeyDerivationFeatures(profile, []),
       );
       expect(occurrences(stage(source, "startupSelfTests"), LOCAL_SEARCH_SELF_TEST.symbol)).toBe(1);
       expect(stage(source, "fullSelfTests")).not.toContain(LOCAL_SEARCH_SELF_TEST.symbol);
@@ -325,17 +330,14 @@ describe("Scanner offline address-search self-tests", () => {
     if (included) expect(occurrences(source, LOCAL_SEARCH_SELF_TEST.symbol)).toBe(2);
   });
 
-  it("default Multi-Chain Scanner includes the check, while Dash Scanner has no offline runner", () => {
-    const multi = readFileSync(
-      new URL("../apps/discovery-scanner/src/self-test.ts", import.meta.url),
-      "utf8",
-    );
-    const dash = readFileSync(
-      new URL("../apps/discovery-scanner/src/self-test-dash-community.ts", import.meta.url),
-      "utf8",
-    );
-    expect(occurrences(multi, LOCAL_SEARCH_SELF_TEST.symbol)).toBe(2);
-    expect(dash).not.toContain(LOCAL_SEARCH_SELF_TEST.symbol);
+  it("each edition's canonical Scanner checks local search at startup where it searches locally", () => {
+    for (const profile of Object.values(BUILD_PROFILES)) {
+      const source = discoverySource(parseToolFeatureOptions("discovery-scanner", profile, []));
+      // Multi-Chain searches addresses offline; Dash Community has no offline runner.
+      expect(occurrences(source, LOCAL_SEARCH_SELF_TEST.symbol), profile.id).toBe(
+        profile.id === "multi-chain" ? 2 : 0,
+      );
+    }
   });
 });
 

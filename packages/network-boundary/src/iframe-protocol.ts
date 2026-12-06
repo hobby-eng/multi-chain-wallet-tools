@@ -3,12 +3,43 @@ export const RECOVERY_EXPORT_REQUEST = "ckd-recovery-export-request-v1";
 export const RECOVERY_EXPORT_RESULT = "ckd-recovery-export-result-v1";
 export const RECOVERY_VAULT_HEIGHT = "ckd-recovery-vault-height-v1";
 
-export type RecoveryExportBrokerFormat = "csv" | "json" | "xlsx";
+/** The file formats of a recovery export: the one list the vault and the shell admit. */
+export const RECOVERY_EXPORT_FORMATS = Object.freeze(["csv", "json", "xlsx"] as const);
+export type RecoveryExportBrokerFormat = (typeof RECOVERY_EXPORT_FORMATS)[number];
+
+/** Whether `value` is one of RECOVERY_EXPORT_FORMATS. */
+export function isRecoveryExportFormat(value: unknown): value is RecoveryExportBrokerFormat {
+  return (RECOVERY_EXPORT_FORMATS as readonly unknown[]).includes(value);
+}
+
+/**
+ * The time on which the vault and the shell read an export's deadline, in milliseconds: the
+ * timeline HR-Time shares between documents (performance.timeOrigin + performance.now()), which a
+ * step of the system clock after the page opened does not move, as it would move Date.now().
+ */
+export function exportClockNow(): number {
+  return performance.timeOrigin + performance.now();
+}
+
+/**
+ * How long an export may take, from the vault's request to the shell's download. The shell saves
+ * nothing after the request's deadline and answers with RECOVERY_EXPORT_LATE_ERROR then.
+ */
+export const RECOVERY_EXPORT_TIMEOUT_MS = 15_000;
+/** How much longer than the deadline the vault waits for the shell's answer before it gives up. */
+export const RECOVERY_EXPORT_ANSWER_GRACE_MS = 2_000;
+/** What the person reads when an export missed its deadline. */
+export const RECOVERY_EXPORT_LATE_ERROR = `The export did not complete within ${RECOVERY_EXPORT_TIMEOUT_MS / 1000} seconds, so no file was saved. Export again.`;
 export interface RecoveryExportBrokerRequest {
   type: typeof RECOVERY_EXPORT_REQUEST;
   id: string;
   format: RecoveryExportBrokerFormat;
   text: string;
+  /**
+   * The export's deadline on exportClockNow's timeline: the shell saves nothing after it, and the
+   * vault waits RECOVERY_EXPORT_ANSWER_GRACE_MS longer for the answer.
+   */
+  deadline: number;
 }
 export interface RecoveryExportBrokerResult {
   type: typeof RECOVERY_EXPORT_RESULT;

@@ -1,9 +1,13 @@
 import {
-  assertReviewedDynamicCode,
+  assertNoUnsafeInline,
   assertRecordedChecksum,
+  assertReviewedDynamicCode,
+  assertScannerDashPage,
   currentArtifact,
+  transportNamePatterns,
   occurrences,
   sourceFiles,
+  styleHashOf,
 } from "../../../tooling/artifact-checks.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -48,24 +52,17 @@ function assertNoDuplicateIds(markup, label) {
   return ids;
 }
 
-const expectedOuterCspPrefix = "default-src 'none'; script-src ";
-const expectedOuterCspSuffix =
-  " 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src https:; worker-src blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const SHA256_SOURCE = /'sha256-[A-Za-z0-9+/]+=*'/gu;
+const expectedOuterCsp =
+  /^default-src 'none'; script-src ('sha256-[A-Za-z0-9+/]+=*' 'sha256-[A-Za-z0-9+/]+=*') 'wasm-unsafe-eval'; style-src ('sha256-[A-Za-z0-9+/]+=*' 'sha256-[A-Za-z0-9+/]+=*'); connect-src https:; worker-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'$/u;
 const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/u.exec(
   html,
 )?.[1];
-if (
-  csp === undefined ||
-  !csp.startsWith(expectedOuterCspPrefix) ||
-  !csp.endsWith(expectedOuterCspSuffix)
-) {
+const outerCsp = csp === undefined ? null : expectedOuterCsp.exec(csp);
+if (outerCsp === null) {
   throw new Error("Recovery shell CSP changed from the reviewed isolated-network policy.");
 }
-if (/script-src[^;]*'unsafe-inline'/u.test(csp)) {
-  throw new Error(
-    "Recovery shell CSP must authorize its immutable inline script by hash, not unsafe-inline.",
-  );
-}
+assertNoUnsafeInline(csp, "Recovery shell");
 if (csp.includes("'unsafe-eval'")) throw new Error("Recovery CSP must never grant 'unsafe-eval'.");
 
 assertReviewedDynamicCode(html, "discovery-scanner");
@@ -80,17 +77,22 @@ const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
 const shellScriptHash = `'sha256-${createHash("sha256").update(inlineScript).digest("base64")}'`;
 if (!csp.includes(shellScriptHash))
   throw new Error("Recovery shell CSP hash does not match its inline script bytes.");
-const outerScriptHashes = [...csp.matchAll(/'sha256-[A-Za-z0-9+/]+=*'/gu)].map((match) => match[0]);
-if (outerScriptHashes.length !== 2 || new Set(outerScriptHashes).size !== 2) {
-  throw new Error(
-    "Recovery shell CSP must authorize exactly the shell and inherited srcdoc-vault script hashes.",
-  );
-}
-const inheritedVaultHash = outerScriptHashes.find((hash) => hash !== shellScriptHash);
-if (inheritedVaultHash === undefined || occurrences(html, inheritedVaultHash) < 2) {
-  throw new Error(
-    "Recovery shell CSP does not repeat the embedded vault hash required by srcdoc CSP inheritance.",
-  );
+// A srcdoc document inherits the shell's policy, so script-src and style-src each name the shell's
+// own element and the vault's, whose own policy names its hash a second time.
+for (const [directive, sources, own] of [
+  ["script", outerCsp[1], shellScriptHash],
+  ["style", outerCsp[2], styleHashOf(html)],
+]) {
+  const hashes = [...sources.matchAll(SHA256_SOURCE)].map((match) => match[0]);
+  if (new Set(hashes).size !== 2 || !hashes.includes(own))
+    throw new Error(
+      `Recovery shell CSP must authorize exactly the shell and inherited srcdoc-vault ${directive} hashes.`,
+    );
+  const inheritedVaultHash = hashes.find((hash) => hash !== own);
+  if (inheritedVaultHash === undefined || occurrences(html, inheritedVaultHash) < 2)
+    throw new Error(
+      `Recovery shell CSP does not repeat the embedded vault ${directive} hash required by srcdoc CSP inheritance.`,
+    );
 }
 try {
   Function(inlineScript);
@@ -129,6 +131,10 @@ if (!/(?:^|;)\s*connect-src\s+'none'\s*(?:;|$)/u.test(vaultCsp)) {
 if (!/(?:^|;)\s*worker-src\s+'none'\s*(?:;|$)/u.test(vaultCsp)) {
   throw new Error("Recovery Secret Vault must enforce worker-src 'none'.");
 }
+if (!/(?:^|;)\s*style-src __INLINE_STYLE_CSP__\s*(?:;|$)/u.test(vaultCsp))
+  throw new Error(
+    "Recovery Secret Vault style policy no longer uses a build-time SHA-256 placeholder.",
+  );
 if (!/script-src __VAULT_SCRIPT_CSP__ 'wasm-unsafe-eval'/u.test(vaultCsp)) {
   throw new Error(
     "Recovery Secret Vault script policy no longer uses a build-time SHA-256 placeholder.",
@@ -144,6 +150,12 @@ if (!html.includes("connect-src 'none'"))
   throw new Error("Embedded Recovery Secret Vault CSP is missing from the artifact.");
 if (!html.includes("connect-src https:"))
   throw new Error("Recovery Network Worker shell has no HTTPS permission.");
+// The Network Worker keeps the shell's connect-src https: for Dash Platform's evonodes, found at run
+// time; its fetch admits only its providers' origins and public evonodes. The page holds the list
+// of transports three times: in the shell's allowlist module, in the worker's and in the vault's
+// removal module. The workers that the shell and the Network Worker start keep the policy, so the
+// page holds only the reviewed ones' texts and constructions (the build script ran the same checks).
+assertScannerDashPage(html);
 
 const vaultIds = assertNoDuplicateIds(vaultTemplate, "Recovery Secret Vault template");
 for (const requiredId of [
@@ -292,7 +304,7 @@ for (const marker of [
 // run at startup with the rest (AUD-023-BLD007).
 if (
   !html.includes(
-    "Public-input guard refuses phrases, WIF, extended private keys, Ed25519 secret keys, DER private keys and secret seeds",
+    "Public-input guard refuses phrases, WIF, extended private keys, Ed25519 secret keys, DER private keys, secret seeds and codex32 records",
   )
 )
   throw new Error("Discovery Scanner artifact lacks the public-input guard's startup check.");
@@ -453,13 +465,14 @@ const vaultSources = allRecoverySources
   )
   .map(({ text }) => text)
   .join("\n");
+// The vault's bundle names no transport outside its removal's list (the build script checks it);
+// its own sources name none at all.
 for (const [pattern, label] of [
   [/@dashevo\/evo-sdk/u, "Evo SDK import"],
   [/\bEvoSDK\b/u, "Evo SDK reference"],
   [/\bglobalThis\.fetch\b/u, "global fetch"],
   [/(?:^|[^.\w])fetch\s*\(/mu, "direct fetch call"],
-  [/\bXMLHttpRequest\b/u, "XMLHttpRequest"],
-  [/\bWebSocket\b/u, "WebSocket"],
+  ...transportNamePatterns(),
   [/URL\.createObjectURL/u, "direct object-URL creation"],
   [/\.download\s*=/u, "direct download initiation"],
 ]) {

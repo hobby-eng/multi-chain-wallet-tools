@@ -4,6 +4,7 @@ import { ACCOUNT_COIN_IDS, accountProviderOrigins } from "./account-coins.mjs";
 import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
+import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
 
 export const TOOL_FEATURE_DEFINITIONS = TOOL_MANIFESTS;
 
@@ -69,16 +70,51 @@ const FIXED_PROVIDER_ORIGINS = Object.freeze({
   ...Object.fromEntries(EVM_NETWORKS.map(({ id }) => [id, evmProviderOrigins(id)])),
   // Each account coin's provider origin, from the account coin table.
   ...Object.fromEntries(ACCOUNT_COIN_IDS.map((id) => [id, accountProviderOrigins(id)])),
+  // Dash's Core and Platform indexes and the quorum hosts the Dash SDK asks for its evonode list,
+  // from the Dash endpoint table. The evonodes themselves are found at run time.
+  dash: [DASH_ENDPOINTS.dashScan, DASH_ENDPOINTS.platformExplorer, DASH_ENDPOINTS.quorums].flatMap(
+    (perNetwork) => Object.values(perNetwork),
+  ),
 });
 
-export function applySelectedNetworkCsp(template, options) {
-  // Dash Platform discovers quorum endpoints at runtime, so Dash builds retain
-  // the HTTPS scheme boundary. Fixed-provider Bitcoin, EVM network and account
-  // coin builds can pin every permitted origin directly in CSP.
-  if (options.hasCoin("dash")) return template;
+/** The fixed provider origins of the selected coins; refuses a selection that has none. */
+export function selectedProviderOrigins(options) {
   const origins = [...new Set(options.coins.flatMap((coin) => FIXED_PROVIDER_ORIGINS[coin] ?? []))];
   if (origins.length === 0)
     throw new Error("No fixed CSP provider origins exist for the selected coins.");
+  return origins;
+}
+
+/**
+ * The esbuild define of a build's fetch allowlist (packages/network-boundary/src/fetch-allowlist.ts),
+ * which a build with Dash needs because its CSP keeps `connect-src https:`: Dash Platform's
+ * evonodes are found at run time. It admits the fixed provider origins of every selected coin, and
+ * public IPv4-literal hosts on the evonode ports. Empty for a build without Dash, whose CSP pins
+ * its origins and which carries no allowlist.
+ */
+export function fetchAllowlistDefine(options) {
+  if (!options.hasCoin("dash")) return {};
+  const allowlist = {
+    origins: selectedProviderOrigins(options),
+    literalHostPorts: DASH_ENDPOINTS.evonodePorts,
+  };
+  return { __FETCH_ALLOWLIST__: JSON.stringify(allowlist) };
+}
+
+/**
+ * The esbuild define of a fetch allowlist that admits no host: the Scanner's outer shell asks none
+ * itself, and keeps `connect-src https:` only because its Network Worker takes the shell's policy.
+ */
+export const REFUSE_EVERY_FETCH_DEFINE = Object.freeze({
+  __FETCH_ALLOWLIST__: JSON.stringify({ origins: [], literalHostPorts: [] }),
+});
+
+export function applySelectedNetworkCsp(template, options) {
+  // Dash Platform discovers its evonodes at run time, so Dash builds retain the HTTPS scheme
+  // boundary, narrowed in code by the fetch allowlist of fetchAllowlistDefine. Fixed-provider Bitcoin, EVM network and
+  // account coin builds can pin every permitted origin directly in CSP.
+  if (options.hasCoin("dash")) return template;
+  const origins = selectedProviderOrigins(options);
   const marker = "connect-src https:";
   if (!template.includes(marker))
     throw new Error("Connected-tool template is missing its connect-src marker.");

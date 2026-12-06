@@ -19,9 +19,12 @@ export const BROWSER_BUNDLE = Object.freeze({
   write: false,
 });
 
-/** The CSP source that authorizes exactly `javascript` as an inline script. */
-export function scriptCsp(javascript) {
-  return `'sha256-${createHash("sha256").update(javascript).digest("base64")}'`;
+/**
+ * The CSP source that authorizes exactly `text` as an inline script or style element: a script's
+ * JavaScript, or a style element's text, white space included.
+ */
+export function scriptCsp(text) {
+  return `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 }
 
 /**
@@ -53,36 +56,68 @@ export function inlineSafeJavascript(javascript) {
   return javascript.replaceAll("</script", "<\\/script").replaceAll("<script", "\\x3cscript");
 }
 
+/** Where a page template's CSP takes the hash of its one style element. */
+export const STYLE_CSP_MARKER = "__INLINE_STYLE_CSP__";
+
 /**
- * Inlines `css` and `javascript` into `template` and sets the CSP hash of the exact script the
- * page will run, template white space included. `label` names the page in a refusal; `cspMarker`
- * is where the template takes the hash, and `extraScriptSources` adds sources the script needs,
- * such as 'wasm-unsafe-eval'.
+ * Inlines `css` and `javascript` into `template` and sets the CSP hashes of the exact script the
+ * page will run and of its one style element, template white space included. `label` names the
+ * page in a refusal; `cspMarker` is where the template takes the script's hash and
+ * `extraScriptSources` adds sources the script needs, such as 'wasm-unsafe-eval';
+ * `__INLINE_STYLE_CSP__` is where it takes the style's hash, and `extraStyleSources` adds the hash
+ * of a srcdoc document's style, which the page's policy must allow too.
  */
 export function inlineApplication(
   template,
   css,
   javascript,
   label,
-  { cspMarker = "__INLINE_SCRIPT_CSP__", extraScriptSources = "" } = {},
+  { cspMarker = "__INLINE_SCRIPT_CSP__", extraScriptSources = "", extraStyleSources = "" } = {},
 ) {
   if (
     !template.includes("/*__INLINE_CSS__*/") ||
     !template.includes("/*__INLINE_JS__*/") ||
-    !template.includes(cspMarker)
+    !template.includes(cspMarker) ||
+    !template.includes(STYLE_CSP_MARKER)
   )
     throw new Error(`${label} template is missing an inline build marker.`);
   const safeJavascript = inlineSafeJavascript(javascript);
-  // The marker is renamed before the script goes in, so that the same text in the bundle is never
-  // taken for it.
+  // The markers are renamed before the styles and the script go in, so that the same text in them
+  // is never taken for a marker.
   const hashMarker = "__INLINE_SCRIPT_HASH_PENDING__";
+  const styleHashMarker = "__INLINE_STYLE_HASH_PENDING__";
   // Callback replacements keep '$&', '$`' and "$'" in the bundle literal: as a replacement string
   // String.replace would read them as patterns and could duplicate the template.
-  const html = template
-    .replace(cspMarker, hashMarker)
-    .replace("/*__INLINE_CSS__*/", () => css)
-    .replace("/*__INLINE_JS__*/", () => safeJavascript);
+  // The style is hashed before the script goes in, so that a "<style>" in the bundle's text is
+  // never taken for a second style element.
+  const styled = withStyleHash(
+    template
+      .replace(cspMarker, hashMarker)
+      .replace(STYLE_CSP_MARKER, styleHashMarker)
+      .replace("/*__INLINE_CSS__*/", () => css),
+    styleHashMarker,
+    label,
+    extraStyleSources,
+  );
+  const html = styled.replace("/*__INLINE_JS__*/", () => safeJavascript);
   return withScriptHash(html, hashMarker, label, extraScriptSources);
+}
+
+/** The page's one style element's text, as the browser will hash it. */
+export function inlineStyleOf(html, label) {
+  const styleStart = html.indexOf("<style>");
+  const styleEnd = html.indexOf("</style>");
+  if (styleStart < 0 || styleEnd <= styleStart || html.indexOf("<style>", styleStart + 1) >= 0)
+    throw new Error(`${label} HTML does not hold exactly one style element.`);
+  return html.slice(styleStart + "<style>".length, styleEnd);
+}
+
+/**
+ * Replaces `marker` with the CSP hash of the page's one style element and any extra sources, so
+ * that the page needs no 'unsafe-inline' for its styles.
+ */
+export function withStyleHash(html, marker, label, extraStyleSources = "") {
+  return html.replace(marker, `${scriptCsp(inlineStyleOf(html, label))}${extraStyleSources}`);
 }
 
 /** The page's one inline script, as the browser will run it. */

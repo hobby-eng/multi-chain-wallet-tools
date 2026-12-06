@@ -13,6 +13,8 @@ import { UNICODE_VERSION as NFKD_UNICODE_VERSION } from "./generate-unicode-nfkd
 import { ACCOUNT_COINS, accountProviderHost } from "./account-coins.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { ACTIVITY_VIEWER_COINS } from "./profile-template.mjs";
+import { discoveryRegistrySource } from "./discovery-composition.mjs";
+import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
@@ -53,7 +55,17 @@ const architecture = read("docs/ARCHITECTURE.md");
 const dashReport = read("docs/reference/DASH_IMPLEMENTATION.md");
 const scannerSecurity = read("apps/discovery-scanner/SECURITY.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
-const scannerRegistry = read("apps/discovery-scanner/src/coins/index.ts");
+// The Scanner's coin registry as the canonical Multi-Chain build composes it, the one it ships.
+const scannerRegistry = discoveryRegistrySource(
+  root,
+  parseToolFeatureOptions("discovery-scanner", BUILD_PROFILES["multi-chain"], []),
+);
+/** Whether the composed registry holds the coin `id`: its own adapter, or a factory of its row. */
+const composesCoin = (id) =>
+  scannerRegistry.includes(`${id.toUpperCase()}_RECOVERY_ADAPTER`) ||
+  new RegExp(String.raw`\bcreate\w+RecoveryAdapter\(\{"id":${JSON.stringify(id)},`, "u").test(
+    scannerRegistry,
+  );
 const multiChainDerivationRegistry = read(
   "packages/coin-protocols/src/coins/multi-chain-registry-profile.ts",
 );
@@ -68,8 +80,10 @@ for (const capability of PRODUCT_FACTS.dashCommunityCapabilities) {
   requireText(audit, capability, "Dash Community capability list");
 }
 for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
-  const adapterName = `${coinId.toUpperCase()}_RECOVERY_ADAPTER`;
-  requireText(scannerRegistry, adapterName, `Multi-Chain discovery registry coin ${index + 1}`);
+  if (!composesCoin(coinId))
+    throw new Error(
+      `Multi-Chain discovery registry coin ${index + 1} is out of sync; expected: ${coinId}`,
+    );
   requireText(
     multiChainDerivationRegistry,
     `${coinId.toUpperCase()}_COIN_ADAPTERS`,

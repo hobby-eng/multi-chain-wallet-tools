@@ -407,10 +407,12 @@ export const installMessageSigningFeature = createMessageSigningInstaller(${poli
 }
 
 export function selectedUiEntry(root) {
-  return `import * as registry from 'ckd:selected-coin-registry';
+  return `import ${JSON.stringify(resolve(root, "packages/network-boundary/src/remove-transports.ts"))};
+import * as registry from 'ckd:selected-coin-registry';
 import { detectSelectedMatcherTargets } from 'ckd:selected-matcher-targets';
 import { startKeyDerivationApp } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/app-bootstrap.ts"))};
-startKeyDerivationApp(registry, detectSelectedMatcherTargets);`;
+import { startsOnlyAtTopLevel } from ${JSON.stringify(resolve(root, "packages/shared-ui/src/top-level-guard.ts"))};
+if (startsOnlyAtTopLevel()) startKeyDerivationApp(registry, detectSelectedMatcherTargets);`;
 }
 
 const coinSourceMarkers = {

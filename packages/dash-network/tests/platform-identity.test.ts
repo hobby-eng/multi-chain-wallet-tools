@@ -247,6 +247,9 @@ describe("Platform Identity lookups by DPNS name and registration transition", (
       `https://platform-explorer.pshenmic.dev/transaction/${transactionHash}`,
       {
         cache: "no-store",
+        redirect: "error",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
       },
     );
     expect(decoder).toHaveBeenCalledWith("encoded-registration-transition", transactionHash);

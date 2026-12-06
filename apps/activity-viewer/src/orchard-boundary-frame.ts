@@ -7,10 +7,11 @@
 // public input, after the boundary screened the whole text; it asks for scans and fetches the pool
 // pages for them (orchard-boundary-protocol.ts says exactly what crosses).
 //
-// What the policy leaves open (CORE-55): WebRTC. Chromium and Firefox implement no CSP directive
-// for it, and sandbox="allow-scripts" keeps it, so code running in this document could reach a
-// STUN or TURN host with an RTCPeerConnection. Only this document's own modules and the Orchard
-// WASM's glue run here; no page code does.
+// WebRTC, for which Chromium and Firefox implement no CSP directive and which
+// sandbox="allow-scripts" keeps, is removed from this realm by the entry's first module
+// (remove-transports.ts), with the other transports. What stays open (CORE-55): another realm's
+// WebRTC, such as that of a frame without `src` that code running here would open. Only this
+// document's own modules and the Orchard WASM's glue run here; no page code does.
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import {
   assertCanonicalViewingKey,

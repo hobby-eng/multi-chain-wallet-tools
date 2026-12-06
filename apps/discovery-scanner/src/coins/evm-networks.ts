@@ -1,6 +1,6 @@
-// The EVM networks besides Ethereum, built from the EVM network table for the development build; a
-// composed build inlines the rows of its selected networks instead
-// (tooling/discovery-composition.mjs).
+// A test fixture: the adapters of every EVM network besides Ethereum, built from the EVM network
+// table, as a composed build builds those it selects from their inlined rows
+// (tooling/discovery-composition.mjs). Only the tests import this module; no build does.
 import type { CoinAddressScheme } from "@ckd/coins/address-scheme.js";
 import { ETHEREUM_CLASSIC_ADDRESSES } from "@ckd/coins/ethereum-classic/index.js";
 import {
@@ -25,10 +25,11 @@ const WALLET_ADDRESSES: Readonly<Record<string, CoinAddressScheme>> = {
 const PRIVACY = evmNetworkPrivacy(EVM_NETWORKS);
 
 /**
- * What the development build adds to the row `facts`: the privacy note of the whole table, the
- * history where the row names one, and the network's own wallets' layouts where it has them.
+ * What an adapter of the whole table adds to the row `facts`: the privacy note of the whole table,
+ * the history where the row names one, and the network's own wallets' layouts where it has them. A
+ * composed build adds the same from its own selection.
  */
-export function developmentEvmOptions(facts: EvmNetworkFacts): EvmCoinOptions {
+export function wholeTableEvmOptions(facts: EvmNetworkFacts): EvmCoinOptions {
   const { walletCoin } = facts;
   const addresses = walletCoin === undefined ? undefined : WALLET_ADDRESSES[walletCoin];
   if (walletCoin !== undefined && addresses === undefined)
@@ -43,4 +44,4 @@ export function developmentEvmOptions(facts: EvmNetworkFacts): EvmCoinOptions {
 /** Every EVM network of the EVM network table except Ethereum, in the table's order. */
 export const EVM_NETWORK_RECOVERY_ADAPTERS: readonly RecoveryCoinAdapter[] = EVM_NETWORKS.filter(
   ({ id }) => id !== "ethereum",
-).map((facts) => createEvmRecoveryAdapter(facts, developmentEvmOptions(facts)));
+).map((facts) => createEvmRecoveryAdapter(facts, wholeTableEvmOptions(facts)));

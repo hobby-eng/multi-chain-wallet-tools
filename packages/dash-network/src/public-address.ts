@@ -2,6 +2,7 @@ import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { DashHistoryBudget } from "./history-budget.js";
 import { createProviderHttp, ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
+import DASH_ENDPOINTS from "./dash-endpoints.json";
 import type { CoreAddressTransaction } from "./core-transaction.js";
 import { CoreAddressHistory } from "./core-address-history.js";
 import { validateCoreAddress } from "./address-forms.js";
@@ -40,10 +41,7 @@ interface CoreAddressProvider {
 }
 
 /** The DashScan origin of each network, which every Core-chain lookup of the tools asks. */
-export const DASHSCAN_ENDPOINTS: Readonly<Record<ViewerNetwork, string>> = {
-  mainnet: "https://dashscan.pshenmic.dev",
-  testnet: "https://testnet.dashscan.pshenmic.dev",
-};
+export const DASHSCAN_ENDPOINTS: Readonly<Record<ViewerNetwork, string>> = DASH_ENDPOINTS.dashScan;
 
 const {
   object,

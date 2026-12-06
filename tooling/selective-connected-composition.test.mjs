@@ -5,6 +5,7 @@ import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 import {
   activityProviderSummary,
+  activityViewerEntry,
   applyActivityCoinTemplate,
   assertActivityViewerComposition,
   assertOrchardBoundaryComposition,
@@ -16,8 +17,9 @@ import {
   assertDiscoveryComposition,
   createDiscoveryCompositionPlugin,
   discoveryNetworkRuntimeSource,
+  discoveryNetworkWorkerEntry,
 } from "./discovery-composition.mjs";
-import { applySelectedNetworkCsp } from "./tool-feature-options.mjs";
+import { applySelectedNetworkCsp, fetchAllowlistDefine } from "./tool-feature-options.mjs";
 import { assertPsbtComposition } from "./psbt-inspector-composition.mjs";
 import { hasEvmHistory as runtimeHasEvmHistory } from "@ckd/public-data-providers/evm-network-facts.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
@@ -30,6 +32,46 @@ import {
 } from "./evm-networks.mjs";
 import { singleKeyAddressesModule } from "./single-key-coins.mjs";
 import { composedSource, options } from "./composition-test-helpers.mjs";
+
+describe("the fetch allowlist of connected builds with Dash", () => {
+  it("narrows a Dash build's fetch to its providers' origins and public evonodes", () => {
+    const dashOrigins = [
+      "https://dashscan.pshenmic.dev",
+      "https://testnet.dashscan.pshenmic.dev",
+      "https://platform-explorer.pshenmic.dev",
+      "https://testnet.platform-explorer.pshenmic.dev",
+      "https://quorums.mainnet.networks.dash.org",
+      "https://quorums.testnet.networks.dash.org",
+    ];
+    const allowlist = (coins) =>
+      JSON.parse(fetchAllowlistDefine(options(coins)).__FETCH_ALLOWLIST__);
+    expect(allowlist(["dash"])).toEqual({ origins: dashOrigins, literalHostPorts: [443, 1443] });
+    expect(new Set(allowlist(["bitcoin", "dash"]).origins)).toEqual(
+      new Set([
+        ...dashOrigins,
+        "https://blockstream.info",
+        "https://mempool.space",
+        "https://blockchain.info",
+        "https://api.blockcypher.com",
+      ]),
+    );
+    expect(fetchAllowlistDefine(options(["bitcoin", "ethereum"]))).toEqual({});
+  });
+
+  it("installs the fetch allowlist first in a Dash build's Viewer page and Scanner Network Worker", () => {
+    const installer = "packages/network-boundary/src/build-fetch-allowlist.ts";
+    for (const entry of [
+      activityViewerEntry("/repo", options(["dash"])),
+      discoveryNetworkWorkerEntry("/repo", options(["dash"])),
+    ])
+      expect(entry.split("\n")[0]).toBe(`import ${JSON.stringify(`/repo/${installer}`)};`);
+    for (const entry of [
+      activityViewerEntry("/repo", options(["bitcoin"])),
+      discoveryNetworkWorkerEntry("/repo", options(["bitcoin"])),
+    ])
+      expect(entry).not.toContain(installer);
+  });
+});
 
 describe("connected tools' endpoints and Activity templates", () => {
   it("pins fixed provider origins in connected builds without Dash", () => {
@@ -82,7 +124,9 @@ describe("connected tools' endpoints and Activity templates", () => {
       ]),
     ).toThrow(/excluded dash/u);
   });
+});
 
+describe("the Activity Viewer's Orchard boundary composition", () => {
   it("keeps Orchard key code in the Viewer's boundary and network code out of it", () => {
     const dash = options(["dash"]);
     const page = [
@@ -199,13 +243,17 @@ describe("connected tools' endpoints and Activity templates", () => {
     expect(forms(["dash", "bitcoin"])).not.toMatch(/evm-lookup-form|account-form/u);
     expect(orchardBoundaryEntry("/repo")).toBe(
       [
+        // The boundary holds viewing keys: its first import removes the other transports.
+        'import "/repo/packages/network-boundary/src/remove-transports.ts";',
         "import { SELECTED_LOOKUP_FORMS } from 'ckd:selected-lookup-forms';",
         'import { startOrchardBoundary } from "/repo/apps/activity-viewer/src/orchard-boundary-frame.ts";',
         "startOrchardBoundary(SELECTED_LOOKUP_FORMS);",
       ].join("\n"),
     );
   });
+});
 
+describe("public-address Activity templates", () => {
   it("removes Dash-only controls and copy from public-address Activity templates", () => {
     const template = `
       <select><option value="bitcoin">Bitcoin</option><option value="dash">Dash</option></select>

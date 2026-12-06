@@ -1,4 +1,5 @@
 import { onParentMessage } from "./iframe-protocol.js";
+import { attachShellPort, onShellMessage } from "./shell-link.js";
 import {
   RECOVERY_NETWORK_FATAL,
   RECOVERY_VAULT_CHANNEL,
@@ -256,28 +257,46 @@ function attachNetworkBoundaryPort(port: MessagePort): void {
   resolveClient?.(client);
 }
 
+/** How long the vault waits for the shell's network channel after it starts listening. */
+const CHANNEL_TIMEOUT_MS = 15_000;
+
 export function installNetworkBoundaryListener(): void {
   if (typeof window === "undefined" || installed) return;
+  // Once the wait is over the vault takes no channel: no caller could reach a client made then.
+  let gaveUp = false;
   setTimeout(() => {
-    if (!installed)
-      rejectClient?.(new Error("Timed out while establishing the network boundary channel."));
-  }, 15_000);
+    if (installed) return;
+    gaveUp = true;
+    rejectClient?.(new Error("Timed out while establishing the network boundary channel."));
+  }, CHANNEL_TIMEOUT_MS);
+  // A failure of the network side comes over the shell link, never as a window message.
+  onShellMessage((message) => {
+    if (message.type !== RECOVERY_NETWORK_FATAL) return;
+    const cause = new Error(
+      typeof message.message === "string" ? message.message : "Network boundary failed.",
+    );
+    activeClient?.fail(cause);
+    rejectClient?.(cause);
+  });
+  // The channel message carries the network port and the shell link's port, in that order. A
+  // channel the vault does not take closes the ports it brought, so that none stays open unused.
   onParentMessage((message, event) => {
-    if (message.type === RECOVERY_NETWORK_FATAL) {
-      const cause = new Error(
-        typeof message.message === "string" ? message.message : "Network boundary failed.",
-      );
-      activeClient?.fail(cause);
-      rejectClient?.(cause);
+    if (message.type !== RECOVERY_VAULT_CHANNEL) return;
+    const refuse = (reason?: string): void => {
+      for (const port of event.ports) port.close();
+      if (reason !== undefined) rejectClient?.(new Error(reason));
+    };
+    if (installed || gaveUp) {
+      refuse();
       return;
     }
-    if (message.type !== RECOVERY_VAULT_CHANNEL || installed) return;
-    const port = event.ports[0];
-    if (port === undefined) {
-      rejectClient?.(new Error("The vault did not receive its network channel."));
-      return;
+    const [port, shellPort] = event.ports;
+    if (port === undefined) refuse("The vault did not receive its network channel.");
+    else if (shellPort === undefined) refuse("The vault did not receive its shell link.");
+    else {
+      attachShellPort(shellPort);
+      attachNetworkBoundaryPort(port);
     }
-    attachNetworkBoundaryPort(port);
   });
 }
 

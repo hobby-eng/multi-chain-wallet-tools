@@ -22,9 +22,14 @@ describe("the vault's network boundary client", () => {
     const { installNetworkBoundaryListener, recoveryNetworkApi } = await import("../src/client.js");
     installNetworkBoundaryListener();
     const { port1, port2 } = new MessageChannel();
+    const shell = new MessageChannel();
     try {
       for (const listener of listeners)
-        listener({ source: parent, data: { type: RECOVERY_VAULT_CHANNEL }, ports: [port1] });
+        listener({
+          source: parent,
+          data: { type: RECOVERY_VAULT_CHANNEL },
+          ports: [port1, shell.port2],
+        });
       const api = await recoveryNetworkApi();
       const next = () =>
         new Promise<{ type: string; request: { id: string } }>((resolve) =>
@@ -62,6 +67,89 @@ describe("the vault's network boundary client", () => {
     } finally {
       port1.close();
       port2.close();
+      shell.port1.close();
+      shell.port2.close();
     }
+  });
+});
+
+describe("the vault's network channel handshake", () => {
+  /** A fresh client module in a frame whose parent can hand it a channel; returns the delivery. */
+  async function framedClient() {
+    vi.resetModules();
+    const listeners: Array<(event: { source: unknown; data: unknown; ports: unknown[] }) => void> =
+      [];
+    const parent = {};
+    vi.stubGlobal("window", {
+      parent,
+      addEventListener: (_type: string, listener: (typeof listeners)[number]) =>
+        listeners.push(listener),
+    });
+    const client = await import("../src/client.js");
+    client.installNetworkBoundaryListener();
+    const deliver = (ports: MessagePort[]): void => {
+      for (const listener of listeners)
+        listener({ source: parent, data: { type: RECOVERY_VAULT_CHANNEL }, ports });
+    };
+    return { api: client.recoveryNetworkApi(), deliver };
+  }
+  const closing = (port: MessagePort) => vi.spyOn(port, "close");
+  const channels: MessageChannel[] = [];
+  const channel = (): MessageChannel => {
+    const created = new MessageChannel();
+    channels.push(created);
+    return created;
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const { port1, port2 } of channels.splice(0)) {
+      port1.close();
+      port2.close();
+    }
+  });
+
+  it("refuses a channel without its shell link, names it, and closes the port it brought", async () => {
+    const { api, deliver } = await framedClient();
+    const network = channel().port1;
+    const closed = closing(network);
+    deliver([network]);
+    await expect(api).rejects.toThrow("The vault did not receive its shell link.");
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a channel without any port as one without its network channel", async () => {
+    const { api, deliver } = await framedClient();
+    deliver([]);
+    await expect(api).rejects.toThrow("The vault did not receive its network channel.");
+  });
+
+  it("closes the ports of a channel that arrives after the wait for it ended, at the limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { api, deliver } = await framedClient();
+    let outcome: unknown;
+    api.then(
+      () => (outcome = "attached"),
+      (cause: unknown) => (outcome = cause),
+    );
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(outcome).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(outcome).toEqual(
+      new Error("Timed out while establishing the network boundary channel."),
+    );
+    const late = [channel().port1, channel().port1];
+    const closed = late.map(closing);
+    deliver(late);
+    for (const spy of closed) expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it("takes the first channel and closes the ports of any later one", async () => {
+    const { api, deliver } = await framedClient();
+    deliver([channel().port1, channel().port1]);
+    await expect(api).resolves.toBeDefined();
+    const second = [channel().port1, channel().port1];
+    const closed = second.map(closing);
+    deliver(second);
+    for (const spy of closed) expect(spy).toHaveBeenCalledOnce();
   });
 });

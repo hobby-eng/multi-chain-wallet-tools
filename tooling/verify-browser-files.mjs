@@ -199,6 +199,15 @@ for (const browserName of selectedBrowsers) {
         // That script reads navigator.serviceWorker and throws in an opaque sandbox.
         // File-origin/CSP restrictions stay intact; all HTTP is still intercepted below.
         const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        // Every frame records the policy violations of its document, so that a library that
+        // inserts a style or a script at run time, which the hashed policies refuse, is seen.
+        await context.addInitScript(() => {
+          const seen = [];
+          globalThis.__browserFileCspViolations = seen;
+          document.addEventListener("securitypolicyviolation", (event) =>
+            seen.push(`${event.effectiveDirective} ${event.blockedURI}`),
+          );
+        });
         const page = await context.newPage();
         let pauseNextDashStatus = false;
         let releaseDashStatus;
@@ -360,6 +369,80 @@ for (const browserName of selectedBrowsers) {
             await exported.delete();
             run.checks.push(
               "Scanner descriptor scan, pending-request cancellation, restart and secret-free JSON download",
+            );
+            // An export that misses its deadline saves nothing, and the vault says so: with the
+            // vault's clock (HR-Time's shared timeline) set back, its request reaches the shell
+            // already past its deadline.
+            const lateDownloads = [];
+            const onLateDownload = (download) => lateDownloads.push(download.suggestedFilename());
+            page.on("download", onLateDownload);
+            await scope.locator("body").evaluate(() => {
+              const now = performance.now.bind(performance);
+              performance.now = () => now() - 20_000;
+            });
+            await scope.locator("#export-recovery-json").click();
+            await scope.locator("#recovery-error", { hasText: "did not complete" }).waitFor();
+            await page.waitForTimeout(1_000);
+            page.off("download", onLateDownload);
+            assert.deepEqual(lateDownloads, [], "An export past its deadline saved a file");
+            assert.match(
+              await scope.locator("#recovery-error").innerText(),
+              /^The export did not complete within 15 seconds, so no file was saved\./u,
+            );
+            await scope.locator("body").evaluate(() => {
+              delete performance.now;
+            });
+            run.checks.push(
+              "Scanner export past its deadline: no file saved, and the vault says so",
+            );
+            // An export the vault gave up on, as when its thread was busy past the deadline, whose
+            // file the shell saved: the late answer corrects the vault's message. Only the vault's
+            // wait for the answer (RECOVERY_EXPORT_TIMEOUT_MS + RECOVERY_EXPORT_ANSWER_GRACE_MS,
+            // 17 s) is cut to nothing; the minute it then keeps the export's id stays.
+            const savedAfterAll = page.waitForEvent("download");
+            await scope.locator("body").evaluate(() => {
+              globalThis.__realSetTimeout = setTimeout;
+              globalThis.setTimeout = (callback, delay, ...rest) =>
+                globalThis.__realSetTimeout(callback, delay === 17_000 ? 0 : delay, ...rest);
+            });
+            await scope.locator("#export-recovery-json").click();
+            await scope.locator("body").evaluate(() => {
+              globalThis.setTimeout = globalThis.__realSetTimeout;
+            });
+            const corrected = await savedAfterAll;
+            await scope
+              .locator("#recovery-status", {
+                hasText: "Correction: the export completed after all.",
+              })
+              .waitFor();
+            assert.equal(await scope.locator("#recovery-error").isVisible(), false);
+            assert.match(
+              await scope.locator("#recovery-status").innerText(),
+              new RegExp(
+                `Exported ${corrected.suggestedFilename().replaceAll(".", "\\.")}\\.`,
+                "u",
+              ),
+            );
+            await corrected.delete();
+            run.checks.push(
+              "Scanner export the vault gave up on but the shell saved: the vault corrects its message",
+            );
+            // The shell reads the deadline on the shared timeline, not on its wall clock: with its
+            // Date.now 20 s ahead, an export inside its deadline is still saved.
+            await page.evaluate(() => {
+              globalThis.__realDateNow = Date.now;
+              Date.now = () => globalThis.__realDateNow.call(Date) + 20_000;
+            });
+            const savedOnTime = page.waitForEvent("download");
+            await scope.locator("#export-recovery-json").click();
+            const onTime = await savedOnTime;
+            await scope.locator("#recovery-status", { hasText: /^Exported / }).waitFor();
+            await page.evaluate(() => {
+              Date.now = globalThis.__realDateNow;
+            });
+            await onTime.delete();
+            run.checks.push(
+              "Scanner export with the shell's wall clock 20 s ahead: saved, its deadline read on the shared timeline",
             );
             await scope.locator("#watch-only-keys").fill(`${pubkey}\n${pubkey}`);
             assert.equal(await scope.locator("#seed-source-panel").isVisible(), false);
@@ -681,6 +764,15 @@ for (const browserName of selectedBrowsers) {
           }
           assert.equal(run.unexpectedRequests.length, 0, "Unexpected external request");
           assert.equal(run.errors.length, 0, "Uncaught browser exception");
+          run.cspViolations = [];
+          run.cspUnwatchedFrames = [];
+          for (const frame of page.frames()) {
+            const seen = await frame.evaluate(() => globalThis.__browserFileCspViolations ?? null);
+            if (seen === null) run.cspUnwatchedFrames.push(frame.url());
+            else run.cspViolations.push(...seen);
+          }
+          assert.deepEqual(run.cspViolations, [], "Content-Security-Policy violation");
+          assert.deepEqual(run.cspUnwatchedFrames, [], "A frame without the violation watch");
           assert.ok(
             !run.console.some((message) =>
               /Unsafe attempt to load URL|unique security origins/u.test(message.text),
@@ -693,6 +785,7 @@ for (const browserName of selectedBrowsers) {
           );
           run.checks.push(
             "Desktop/mobile screenshots, footer scrolling and bounded bottom whitespace",
+            `No Content-Security-Policy violation in ${page.frames().length} frame(s)`,
           );
           run.passed = true;
         } catch (error) {

@@ -34,6 +34,8 @@ import { ChildWalletLifecycleCase } from "./browser-cases/child-wallet-lifecycle
 import { SourceClipboardLifecycleCase } from "./browser-cases/source-clipboard-lifecycle.mjs";
 import { CoreFlowAdmissionCase } from "./browser-cases/core-flow-admission.mjs";
 import { OrchardBoundaryCase } from "./browser-cases/orchard-boundary.mjs";
+import { ScannerShellLinkCase } from "./browser-cases/scanner-shell-link.mjs";
+import { FramedPagesCase } from "./browser-cases/framed-pages.mjs";
 import { MnemoCodeDisclosureCase } from "./browser-cases/mnemocode-disclosure.mjs";
 import { RecoveryDiagnosticRetirementCase } from "./browser-cases/recovery-diagnostic-retirement.mjs";
 import { MnemoCodeCapabilityCatalogsCase } from "./browser-cases/mnemocode-capability-catalogs.mjs";
@@ -142,6 +144,18 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       cases.push({
         name: "verifier-revision",
         execute: (context, run) => verifierRevision(context, profile, run),
+      });
+      cases.push({
+        name: "framed-pages",
+        execute: async (context, run) => {
+          run.checks.push(await FramedPagesCase.run(context, profile, run));
+        },
+      });
+      cases.push({
+        name: "scanner-shell-link",
+        execute: async (context, run) => {
+          run.checks.push(await ScannerShellLinkCase.run(context, profile, run));
+        },
       });
       cases.push({
         name: "orchard-boundary",

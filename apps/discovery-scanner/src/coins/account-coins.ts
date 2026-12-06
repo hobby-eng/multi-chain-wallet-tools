@@ -1,6 +1,7 @@
-// The account coins, built from the account coin table and each coin's own derivation for the
-// development build; a composed build inlines the rows of its selected coins and imports only
-// their derivations instead (tooling/discovery-composition.mjs).
+// A test fixture: the adapters of every account coin, each built from its row of the account coin
+// table and its coin's own derivation, as a composed build builds those it selects
+// (tooling/discovery-composition.mjs inlines their rows and imports only their derivations). Only
+// the tests import this module; no build does.
 import type { CoinAddressScheme } from "@ckd/coins/address-scheme.js";
 import { COSMOS_ADDRESSES } from "@ckd/coins/cosmos/index.js";
 import { HEDERA_ADDRESSES } from "@ckd/coins/hedera/index.js";

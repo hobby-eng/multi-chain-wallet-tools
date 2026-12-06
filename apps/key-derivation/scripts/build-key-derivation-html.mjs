@@ -13,14 +13,14 @@ import {
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
 import { mnemocodeWasmPlugin } from "../../../tooling/mnemocode-wasm-plugin.mjs";
+import { assertTransportsRemoved } from "../../../tooling/artifact-checks.mjs";
 import { createBuildInfo } from "../../../tooling/build-metadata.mjs";
 import {
   assertKeyDerivationComposition,
   createKeyDerivationCompositionPlugin,
   selectedMessageSigningInstaller,
-  selectedUiEntry,
-  selectedWorkerEntry,
 } from "../../../tooling/key-derivation-composition.mjs";
+import { browserEntry } from "../../../tooling/entry-modules.mjs";
 import {
   applyKeyDerivationFeatureTemplate,
   customKeyDerivationArtifact,
@@ -71,9 +71,10 @@ const featuredTemplate = applyKeyDerivationFeatureTemplate(template, features).r
   desktopNote.html,
 );
 const css = await toolCss(root, profile);
+const entryContext = { root, profile, options: features };
 const workerBuild = await build({
   absWorkingDir: root,
-  stdin: { contents: selectedWorkerEntry(root, profile, features), loader: "ts", resolveDir: root },
+  ...browserEntry(entryContext, "key-derivation", "derivation-worker"),
   ...BROWSER_BUNDLE,
   loader: { ".wasm": "binary" },
   plugins: [
@@ -112,16 +113,16 @@ if (
 const mnemocodeShares = features.has("mnemocode") && features.has("sskr");
 const hiddenSeedQr = features.has("seedqr") && features.has("mnemocode");
 const mnemocodeWasm = mnemocodeWasmPlugin(root, profile.id, "key-derivation");
-const recoveryWorkers = new RecoveryWorkerBundle(root, features, [mnemocodeWasm]);
+const recoveryWorkers = new RecoveryWorkerBundle(entryContext, [mnemocodeWasm]);
 const mnemocodeSearchWorker = features.has("mnemocode")
-  ? await recoveryWorkers.bundle("mnemocode-search-worker.ts")
+  ? await recoveryWorkers.bundle("mnemocode-search-worker")
   : { inputs: [], source: "" };
 // The Deriver's wallet-check draw runs on a few workers at once; every one is this script.
 const walletCheckDrawWorker = features.has("mhfe")
-  ? await recoveryWorkers.bundle("wallet-check-draw-worker.ts")
+  ? await recoveryWorkers.bundle("wallet-check-draw-worker")
   : { inputs: [], source: "" };
 const slip39Worker = features.has("slip39")
-  ? await recoveryWorkers.bundle("slip39-worker.ts")
+  ? await recoveryWorkers.bundle("slip39-worker")
   : { inputs: [], source: "" };
 const buildInfo = createBuildInfo(root, profile, {
   coins: features.coins,
@@ -129,7 +130,7 @@ const buildInfo = createBuildInfo(root, profile, {
 });
 const bundled = await build({
   absWorkingDir: root,
-  stdin: { contents: selectedUiEntry(root), loader: "ts", resolveDir: root },
+  ...browserEntry(entryContext, "key-derivation", "page"),
   ...BROWSER_BUNDLE,
   loader: BundledAssets.loaders,
   metafile: true,
@@ -254,6 +255,10 @@ if (
   throw new Error("Derivation worker client lost its reviewed startup/error lifecycle.");
 }
 const html = inlineApplication(featuredTemplate, css, javascript, "Key Derivation Tool");
+// The page's first module removes the other transports, WebRTC among them; the page, its workers'
+// embedded sources included, names none of them anywhere else. A custom build is checked here too,
+// as the canonical builds' verifier checks them again.
+assertTransportsRemoved(html, "Key Derivation Tool", 1);
 const artifact = writeToolArtifact(root, tool, customArtifact, html, describeCustomArtifact);
 removeStaleLaunchers(artifact);
 

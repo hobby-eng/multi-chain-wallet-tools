@@ -2,6 +2,7 @@ import { assertPlatformExplorerNetwork } from "../src/provider-json.js";
 import { expect, it, vi } from "vitest";
 import { readProviderJson } from "../src/provider-json.js";
 import { createProviderHttp } from "../src/provider-http.js";
+import { startRedirectServer } from "@ckd/test-support/redirect-server.js";
 
 it("rejects oversized declared and chunked responses without parsing them", async () => {
   await expect(
@@ -54,3 +55,25 @@ it.each([undefined, "", "unrelated-chain", "devnet", "testnet"])(
     expect(() => assertPlatformExplorerNetwork(value, "mainnet")).toThrow(/network/iu);
   },
 );
+
+it("asks a Dash provider without cache, redirect, credentials or referrer", async () => {
+  const seen: (RequestInit | undefined)[] = [];
+  const fetcher = async (_url: string, init?: RequestInit): Promise<Response> => {
+    seen.push(init);
+    return Response.json({ ok: true });
+  };
+  await createProviderHttp("Test").fetchJson(fetcher, "https://provider.invalid/status");
+  expect(seen).toEqual([
+    { cache: "no-store", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" },
+  ]);
+});
+
+it("fails on a Dash provider's redirect without asking its target", async () => {
+  const server = await startRedirectServer();
+  try {
+    await expect(createProviderHttp("Test").fetchJson(fetch, server.startUrl)).rejects.toThrow();
+    expect(server.targetRequests()).toBe(0);
+  } finally {
+    await server.close();
+  }
+});

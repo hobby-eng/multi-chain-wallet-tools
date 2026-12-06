@@ -1,0 +1,15 @@
+{
+  "dashScan": {
+    "mainnet": "https://dashscan.pshenmic.dev",
+    "testnet": "https://testnet.dashscan.pshenmic.dev"
+  },
+  "platformExplorer": {
+    "mainnet": "https://platform-explorer.pshenmic.dev",
+    "testnet": "https://testnet.platform-explorer.pshenmic.dev"
+  },
+  "quorums": {
+    "mainnet": "https://quorums.mainnet.networks.dash.org",
+    "testnet": "https://quorums.testnet.networks.dash.org"
+  },
+  "evonodePorts": [443, 1443]
+}

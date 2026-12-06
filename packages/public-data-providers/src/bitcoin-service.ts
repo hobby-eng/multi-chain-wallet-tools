@@ -13,25 +13,33 @@ const BITCOIN_HTTP_CONCURRENCY = 3;
 const BITCOIN_HTTP_ATTEMPTS = 3;
 const BITCOIN_HTTP_TIMEOUT_MS = 15_000;
 const BITCOIN_RETRY_DELAYS_MS = [350, 900] as const;
-const BITCOIN_ENDPOINTS: Record<
-  PublicDataNetwork,
-  ReadonlyArray<{ label: string; url: string }>
-> = {
-  mainnet: [
-    { label: "Blockstream.info", url: "https://blockstream.info/api" },
-    { label: "Mempool.space", url: "https://mempool.space/api" },
-  ],
-  testnet: [
-    { label: "Blockstream.info", url: "https://blockstream.info/testnet/api" },
-    { label: "Mempool.space", url: "https://mempool.space/testnet/api" },
-  ],
-};
-const BITCOIN_MAINNET_BALANCE_ENDPOINT = "https://blockchain.info/balance";
-const BITCOIN_MAINNET_MULTIADDR_ENDPOINT = "https://blockchain.info/multiaddr";
-const BITCOIN_BLOCKCYPHER_ENDPOINTS: Record<PublicDataNetwork, string> = {
-  mainnet: "https://api.blockcypher.com/v1/btc/main/addrs",
-  testnet: "https://api.blockcypher.com/v1/btc/test3/addrs",
-};
+/**
+ * The Esplora-compatible APIs of each network, which address reads try in turn. They and the
+ * balance endpoints below are exported, frozen, for tooling/live-check-provider-redirects.mjs,
+ * which checks that none of them answers with a redirect.
+ */
+export const BITCOIN_ENDPOINTS: Readonly<
+  Record<PublicDataNetwork, ReadonlyArray<Readonly<{ label: string; url: string }>>>
+> = Object.freeze({
+  mainnet: Object.freeze([
+    Object.freeze({ label: "Blockstream.info", url: "https://blockstream.info/api" }),
+    Object.freeze({ label: "Mempool.space", url: "https://mempool.space/api" }),
+  ]),
+  testnet: Object.freeze([
+    Object.freeze({ label: "Blockstream.info", url: "https://blockstream.info/testnet/api" }),
+    Object.freeze({ label: "Mempool.space", url: "https://mempool.space/testnet/api" }),
+  ]),
+});
+/** Blockchain.com's balances of several mainnet addresses: the first source of a balance batch. */
+export const BITCOIN_MAINNET_BALANCE_ENDPOINT = "https://blockchain.info/balance";
+/** Blockchain.com's multi-address summary on mainnet: the last source of a balance batch. */
+export const BITCOIN_MAINNET_MULTIADDR_ENDPOINT = "https://blockchain.info/multiaddr";
+/** BlockCypher's address API of each network: the next source of a balance batch, on testnet the first. */
+export const BITCOIN_BLOCKCYPHER_ENDPOINTS: Readonly<Record<PublicDataNetwork, string>> =
+  Object.freeze({
+    mainnet: "https://api.blockcypher.com/v1/btc/main/addrs",
+    testnet: "https://api.blockcypher.com/v1/btc/test3/addrs",
+  });
 async function mapConcurrent<T, R>(
   values: readonly T[],
   concurrency: number,

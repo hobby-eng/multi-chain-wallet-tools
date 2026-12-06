@@ -4,12 +4,11 @@
 import { assertPlatformExplorerNetwork } from "./provider-json.js";
 import { createProviderHttp, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
+import DASH_ENDPOINTS from "./dash-endpoints.json";
 
 /** The Explorer's origin of each network. */
-export const PLATFORM_EXPLORER_ENDPOINTS: Readonly<Record<ViewerNetwork, string>> = {
-  mainnet: "https://platform-explorer.pshenmic.dev",
-  testnet: "https://testnet.platform-explorer.pshenmic.dev",
-};
+export const PLATFORM_EXPLORER_ENDPOINTS: Readonly<Record<ViewerNetwork, string>> =
+  DASH_ENDPOINTS.platformExplorer;
 
 /** The name a result gives as its source. */
 export const PLATFORM_EXPLORER_NAME = "Dash Platform Explorer";

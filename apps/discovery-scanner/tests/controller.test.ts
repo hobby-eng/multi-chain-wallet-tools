@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecoveryConcurrencyLimiter, mapRecoveryTasks } from "../src/concurrency.js";
 import { createDiscoveryScannerController } from "../src/controller.js";
-import { ALL_DISCOVERY_FEATURES } from "../src/feature-selection.js";
+import { ALL_DISCOVERY_FEATURES } from "./all-discovery-features.js";
 import { createBitcoinAddressSearchRunner } from "../src/address-search-feature.js";
 import { scanCandidates } from "../src/candidate-scan.js";
 import { customScanPaths } from "../src/coins/custom-path.js";
@@ -13,6 +13,7 @@ import { BITCOIN_SEED_RECOVERY_ADAPTER } from "../src/coins/bitcoin/seed.js";
 import { createEvmSeedRecoveryAdapter } from "../src/coins/evm/seed.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
 import { dashSeedLookups, type SeedLookupSettings } from "../src/scan-estimate.js";
+import { RECOVERY_EXPORT_LATE_ERROR } from "@ckd/network-boundary/iframe-protocol.js";
 
 // Ethereum's seed scans, built as every composed build builds them; only its lookup count is used.
 const ETHEREUM_SEED_RECOVERY_ADAPTER = createEvmSeedRecoveryAdapter(evmNetwork("ethereum"));
@@ -494,6 +495,68 @@ describe("Discovery Scanner controller", () => {
     await settle();
     expect(view.setStatus).not.toHaveBeenCalledWith(expect.stringMatching(/^Exported/u));
   });
+
+  for (const cleared of [false, true])
+    it(`${cleared ? "says nothing of" : "corrects"} an export reported as not completed that the shell saved after all${cleared ? ", after Clear" : ""}`, async () => {
+      vi.stubGlobal("window", { addEventListener: vi.fn() });
+      const { view, controls } = testView();
+      let savedLate: (filename: string) => void = () => {};
+      const dependencies = {
+        ...ALL_DISCOVERY_FEATURES,
+        RecoveryConcurrencyLimiter,
+        SecretEgressGuard,
+        assertValidMnemonic: (value: string) => value.trim(),
+        createRecoveryExport: (_results: RecoveryWalletResult[], format: "csv" | "json") => ({
+          filename: `report.${format}`,
+          mimeType: format === "csv" ? ("text/csv" as const) : ("application/json" as const),
+          text: "public report",
+        }),
+        describeUnknownError: (cause: unknown) =>
+          cause instanceof Error ? cause.message : String(cause),
+        getRecoveryCoin: () => ({
+          id: "dash",
+          label: "Dash",
+          networks: ["mainnet", "testnet"] as const,
+          minimumSeedLookups: dashSeedLookups,
+          scan: vi.fn(async () => result()),
+        }),
+        listRecoveryCoins: () => [],
+        mapRecoveryTasks,
+        recoveryNetworkApi: async () => ({ ping: async () => "isolated-network-worker-v1" }),
+        // The vault gave up on the shell's answer, which then arrives: the file was saved.
+        requestRecoveryExport: vi.fn(
+          (_text: string, _format: string, late: (filename: string) => void) => {
+            savedLate = late;
+            return Promise.reject(new Error(RECOVERY_EXPORT_LATE_ERROR));
+          },
+        ),
+        runRecoverySelfTest: async () => ({ checks: ["fixture"], durationMs: 1 }),
+      } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
+      createDiscoveryScannerController(view, dependencies).start();
+      await settle();
+      controls.startButton.click();
+      await vi.waitFor(() =>
+        expect(view.setStatus).toHaveBeenCalledWith(
+          "Recovery scan complete. Review and export the standard-wallet handoff report.",
+        ),
+      );
+      controls.exportCsvButton.click();
+      await vi.waitFor(() =>
+        expect(view.showError).toHaveBeenCalledWith(RECOVERY_EXPORT_LATE_ERROR),
+      );
+      if (cleared) controls.clearButton.click();
+      vi.mocked(view.clearError).mockClear();
+      savedLate("report.csv");
+      const correction =
+        "Correction: the export completed after all. Exported report.csv. No recovery phrase or private/viewing/spending key is included.";
+      if (cleared) {
+        expect(view.clearError).not.toHaveBeenCalled();
+        expect(view.setStatus).not.toHaveBeenCalledWith(correction);
+      } else {
+        expect(view.clearError).toHaveBeenCalledOnce();
+        expect(view.setStatus).toHaveBeenLastCalledWith(correction);
+      }
+    });
 
   for (const mode of ["seed", "public"] as const) {
     for (const outcome of ["resolve", "reject"] as const) {

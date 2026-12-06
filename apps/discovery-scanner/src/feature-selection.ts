@@ -1,18 +1,18 @@
-import { scanCandidates, candidateSummary } from "./candidate-scan.js";
-import { CandidateListImport } from "./candidate-list-import.js";
-import {
+import type { scanCandidates, candidateSummary } from "./candidate-scan.js";
+import type { CandidateListImport } from "./candidate-list-import.js";
+import type {
   createRecoverySeedInputs,
   recoveryScanConfig,
   wipeRecoverySeedInputs,
 } from "./seed-scan-input.js";
-import {
+import type {
   resolveWatchOnlyScanTargets,
   watchOnlyScanConfig,
   wipeWatchOnlyTargets,
 } from "./watch-only-input.js";
-import { customScanPaths, parseCustomAccountRange } from "./coins/custom-path.js";
-import { describeCustomPath, editCustomPath } from "./custom-path-editor.js";
-import {
+import type { customScanPaths, parseCustomAccountRange } from "./coins/custom-path.js";
+import type { describeCustomPath, editCustomPath } from "./custom-path-editor.js";
+import type {
   assertWatchOnlyBatchInput,
   assertWatchOnlyMinimum,
   parseWatchOnlyLines,
@@ -44,29 +44,3 @@ export interface DiscoveryFeatureRuntime {
   readonly parseWatchOnlyLines?: typeof parseWatchOnlyLines;
   readonly resolveWatchOnlyTargets?: typeof resolveWatchOnlyTargets;
 }
-
-export const ALL_DISCOVERY_FEATURES: DiscoveryFeatureRuntime = {
-  seedDiscovery: true,
-  watchOnlyDiscovery: true,
-  walletMatcher: true,
-  customPaths: true,
-  boundaryDescription:
-    "Opaque-origin Secret Vault · connect-src/worker-src 'none' · isolated network worker · scan-end export tripwire · secret candidates discarded before download · shell export broker · max 5 requests",
-  scanCandidates,
-  candidateSummary,
-  createRecoverySeedInputs,
-  recoveryScanConfig,
-  wipeRecoverySeedInputs,
-  CandidateListImport,
-  resolveWatchOnlyScanTargets,
-  watchOnlyScanConfig,
-  wipeWatchOnlyTargets,
-  customScanPaths,
-  parseCustomAccountRange,
-  describeCustomPath,
-  editCustomPath,
-  assertWatchOnlyBatchInput,
-  assertWatchOnlyMinimum,
-  parseWatchOnlyLines,
-  resolveWatchOnlyTargets,
-};

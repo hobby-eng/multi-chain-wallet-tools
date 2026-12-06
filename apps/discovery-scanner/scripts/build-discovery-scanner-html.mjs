@@ -8,22 +8,31 @@ import {
   inlineApplication,
   inlineSafeJavascript,
   inlineScriptOf,
+  inlineStyleOf,
   scriptCsp,
+  STYLE_CSP_MARKER,
   toolCss,
   withScriptHash,
+  withStyleHash,
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
 import { createBuildInfo } from "../../../tooling/build-metadata.mjs";
-import { sdkDebugFunctionTexts } from "../../../tooling/artifact-checks.mjs";
+import {
+  assertDashFetchAllowlist,
+  assertScannerDashPage,
+  assertTransportsRemoved,
+  sdkDebugFunctionTexts,
+} from "../../../tooling/artifact-checks.mjs";
 import {
   applyDiscoveryFeatureTemplate,
   assertDiscoveryComposition,
   createDiscoveryCompositionPlugin,
-  discoveryAppEntry,
-  discoveryNetworkWorkerEntry,
 } from "../../../tooling/discovery-composition.mjs";
+import { browserEntry } from "../../../tooling/entry-modules.mjs";
 import {
   applySelectedNetworkCsp,
+  fetchAllowlistDefine,
+  REFUSE_EVERY_FETCH_DEFINE,
   artifactDisplayName,
   customToolArtifact,
   parseRequestedOutput,
@@ -39,6 +48,7 @@ import { verifyDashSdkBuild } from "../../../tooling/verify-dash-sdk-build.mjs";
 import { assertSelectedAccountEndpoints } from "../../../tooling/account-coins.mjs";
 import { assertSelectedEvmEndpoints } from "../../../tooling/evm-networks.mjs";
 import { mnemocodeWasmPlugin } from "../../../tooling/mnemocode-wasm-plugin.mjs";
+import { WORKBOOK_ZIP_MODULE, workbookZipPlugin } from "../../../tooling/workbook-zip.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -75,6 +85,7 @@ const buildInfo = createBuildInfo(root, profile, {
   coins: options.coins,
   features: options.selected,
 });
+const entryContext = { root, profile, options };
 function dynamicCodeSurface(javascript) {
   // TypeScript 7 deliberately removed its stable in-process parser API. Use
   // a fail-closed lexical surface instead: it includes strings/comments, so a
@@ -89,20 +100,28 @@ function dynamicCodeSurface(javascript) {
 }
 const networkBundle = await build({
   absWorkingDir: root,
-  stdin: { contents: discoveryNetworkWorkerEntry(root), loader: "ts", resolveDir: root },
+  ...browserEntry(entryContext, "discovery-scanner", "network-worker"),
   ...BROWSER_BUNDLE,
   loader: { ".wasm": "binary" },
   plugins: [createDiscoveryCompositionPlugin(root, options)],
-  define: { __DASH_COMMUNITY__: JSON.stringify(profile.id === "dash-community") },
+  define: {
+    __DASH_COMMUNITY__: JSON.stringify(profile.id === "dash-community"),
+    ...fetchAllowlistDefine(options),
+  },
   metafile: true,
 });
 const networkJavascript = bundleText(networkBundle, "Recovery Network Worker");
+// The worker's own text holds its fetch allowlist and its one list of transports before its own copy
+// of the Dash SDK's fetch glue, so that the page's count of lists below ties each to its realm.
+if (options.hasCoin("dash"))
+  assertDashFetchAllowlist(networkJavascript, "Recovery Network Worker", 1);
 const networkInputs = Object.keys(networkBundle.metafile.inputs);
 if (options.hasCoin("dash") && !networkInputs.some((input) => input.includes("@dashevo/evo-sdk"))) {
   throw new Error("Recovery Network Worker bundle omitted the pinned Evo SDK.");
 }
 for (const forbidden of [
-  "/app.ts",
+  // The vault's generic app, which the generated vault entry starts (discoveryAppEntry).
+  "/discovery-scanner/src/start.ts",
   "/secret-guard.ts",
   "/crypto-core/src/bip39.ts",
   "/crypto-core/src/bip32.ts",
@@ -139,7 +158,7 @@ if (options.hasCoin("dash")) {
 
 const vaultBundle = await build({
   absWorkingDir: root,
-  stdin: { contents: discoveryAppEntry(root, options), loader: "ts", resolveDir: root },
+  ...browserEntry(entryContext, "discovery-scanner", "vault"),
   ...BROWSER_BUNDLE,
   loader: { ".wasm": "binary" },
   plugins: [
@@ -154,6 +173,9 @@ const vaultBundle = await build({
   metafile: true,
 });
 const vaultJavascript = bundleText(vaultBundle, "Recovery Secret Vault");
+// The vault holds the phrase and the keys: its first module removes the other transports, and its
+// bundle names none of them anywhere else.
+assertTransportsRemoved(vaultJavascript, "Recovery Secret Vault", 1);
 const vaultInputs = Object.keys(vaultBundle.metafile.inputs);
 if (profile.id === "dash-community") {
   assertDashOnlyGraph(vaultInputs, "Dash Community Recovery Secret Vault");
@@ -179,6 +201,7 @@ const vaultHtml = inlineApplication(vaultTemplate, css, vaultJavascript, "Recove
   cspMarker: "__VAULT_SCRIPT_CSP__",
 });
 const vaultScriptCsp = scriptCsp(inlineScriptOf(vaultHtml, "Recovery Secret Vault"));
+const vaultStyleCsp = scriptCsp(inlineStyleOf(vaultHtml, "Recovery Secret Vault"));
 
 const vaultDynamicCode = dynamicCodeSurface(vaultJavascript);
 if (vaultDynamicCode.functionConstructors !== 0 || vaultDynamicCode.evalCalls !== 0) {
@@ -203,10 +226,12 @@ const selectedBoundaryPlugin = {
 };
 const shellBundle = await build({
   absWorkingDir: root,
-  entryPoints: ["apps/discovery-scanner/src/shell.ts"],
+  ...browserEntry(entryContext, "discovery-scanner", "shell"),
   ...BROWSER_BUNDLE,
-  plugins: [selectedBoundaryPlugin],
+  // The report workbook is zipped on the shell's thread: fflate starts no worker.
+  plugins: [selectedBoundaryPlugin, workbookZipPlugin(root)],
   define: {
+    ...REFUSE_EVERY_FETCH_DEFINE,
     __RECOVERY_VAULT_HTML__: JSON.stringify(vaultHtml),
     __RECOVERY_NETWORK_WORKER_JS__: JSON.stringify(networkJavascript),
   },
@@ -215,7 +240,9 @@ const shellBundle = await build({
 const shellJavascript = bundleText(shellBundle, "Recovery isolation shell");
 const allowedShellInputs = new Set([
   "apps/discovery-scanner/src/shell.ts",
+  "apps/discovery-scanner/src/export-broker.ts",
   "apps/discovery-scanner/src/report-workbook.ts",
+  WORKBOOK_ZIP_MODULE,
   "packages/export-core/src/download.ts",
   "packages/network-boundary/src/protocol.ts",
   "packages/network-boundary/src/transport-protocol.ts",
@@ -226,7 +253,17 @@ const allowedShellInputs = new Set([
   "packages/network-boundary/src/data-types.ts",
   "packages/network-boundary/src/client.ts",
   "packages/network-boundary/src/iframe-bootstrap.ts",
+  "packages/shared-ui/src/top-level-guard.ts",
+  "packages/network-boundary/src/build-fetch-allowlist.ts",
+  "packages/network-boundary/src/fetch-allowlist.ts",
+  // The other transports, which the allowlist's module removes from the shell's realm.
+  "packages/network-boundary/src/transport-removal.ts",
+  "packages/network-boundary/src/unlisted-transports.json",
+  "packages/network-boundary/src/bounded-fetch.ts",
   "ckd-boundary-selection:selected-boundary-bootstrap",
+  // The fetch allowlist that admits no host (REFUSE_EVERY_FETCH_DEFINE), which esbuild gives the
+  // bundle as a virtual module of its own.
+  "<define:__FETCH_ALLOWLIST__>",
   ...(options.has("seed-discovery") ? ["packages/secret-vault/src/worker-bootstrap.ts"] : []),
 ]);
 const shellInputs = Object.keys(shellBundle.metafile.inputs);
@@ -244,8 +281,9 @@ if (unexpectedShellInputs.length > 0) {
   );
 }
 for (const input of allowedShellInputs) {
-  // Virtual esbuild modules are generated above from fixed source and have no filesystem path.
-  if (input.startsWith("ckd-boundary-selection:")) continue;
+  // Virtual esbuild modules are generated above from fixed source or values and have no filesystem
+  // path.
+  if (input.startsWith("ckd-boundary-selection:") || input.startsWith("<define:")) continue;
   const source = readFileSync(resolve(root, input), "utf8");
   const surface = dynamicCodeSurface(source);
   if (surface.functionConstructors !== 0 || surface.evalCalls !== 0) {
@@ -257,12 +295,20 @@ for (const input of allowedShellInputs) {
 if (
   !shellTemplate.includes("/*__SHELL_JS__*/") ||
   !shellTemplate.includes("__SHELL_SCRIPT_CSP__") ||
-  !shellTemplate.includes("__VAULT_SCRIPT_CSP__")
+  !shellTemplate.includes("__VAULT_SCRIPT_CSP__") ||
+  !shellTemplate.includes(STYLE_CSP_MARKER)
 ) {
   throw new Error("Recovery shell template is missing an inline build marker.");
 }
 const safeShellJavascript = inlineSafeJavascript(shellJavascript);
-let html = shellTemplate
+// The shell's style is hashed before its script goes in: the script carries the vault's HTML, whose
+// style element is the srcdoc's own, which the shell's inherited policy allows too.
+let html = withStyleHash(
+  shellTemplate.replace(STYLE_CSP_MARKER, "__SHELL_STYLE_HASH__"),
+  "__SHELL_STYLE_HASH__",
+  "Recovery shell",
+  ` ${vaultStyleCsp}`,
+)
   .replace("__SHELL_SCRIPT_CSP__", "__SHELL_INLINE_SCRIPT_HASH__")
   // A srcdoc document inherits the embedding document's CSP in addition to
   // enforcing its own. Both policies therefore authorize the exact vault
@@ -270,6 +316,10 @@ let html = shellTemplate
   .replace("__VAULT_SCRIPT_CSP__", vaultScriptCsp)
   .replace("/*__SHELL_JS__*/", () => safeShellJavascript);
 html = withScriptHash(html, "__SHELL_INLINE_SCRIPT_HASH__", "Recovery shell");
+// Every build with Dash, a custom one too, keeps `connect-src https:` in the shell and the Network
+// Worker: their fetch allowlists and workers are checked here, as the canonical builds' artifact
+// verifier checks them again.
+if (options.hasCoin("dash")) assertScannerDashPage(html);
 assertSelectedEvmEndpoints(options, html, "Discovery Scanner artifact");
 assertSelectedAccountEndpoints(options, html, "Discovery Scanner artifact");
 const unexpandedMarker = /__[A-Z][A-Z0-9_]+__/u.exec(html)?.[0];

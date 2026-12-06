@@ -1,0 +1,11 @@
+[
+  "XMLHttpRequest",
+  "WebSocket",
+  "WebSocketStream",
+  "EventSource",
+  "WebTransport",
+  "fetchLater",
+  "sendBeacon",
+  "RTCPeerConnection",
+  "webkitRTCPeerConnection"
+]

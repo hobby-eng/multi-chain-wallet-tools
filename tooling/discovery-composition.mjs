@@ -83,7 +83,13 @@ const ACCOUNT_SEED_FACTORY = [
   "apps/discovery-scanner/src/coins/account/seed.ts",
 ];
 
-function registrySource(root, options) {
+/**
+ * The source of the Scanner's coin registry (`ckd:selected-discovery-registry`) that the build of
+ * `options` composes under `root`: each selected coin's adapter from its own module, or its row of
+ * the EVM network or account coin table, inlined into its family's factory, in the coin menu's
+ * order. The one registry a build ships; a coin enters the Scanner here.
+ */
+export function discoveryRegistrySource(root, options) {
   const evm = new Map(selectedEvmNetworks(options).map((row) => [row.id, row]));
   const accounts = new Map(selectedAccountCoins(options).map((row) => [row.id, row]));
   const walletCoins = selectedEvmWalletCoins(options);
@@ -311,8 +317,13 @@ export const validateSelectedRecoveryNetworkRequest = (value) => validateNetwork
 export async function executeSelectedRecoveryNetworkRequest(_service, request, signal) { switch (request.operation) { ${cases.join("\n")} default: throw new Error('Recovery Network Worker rejected an unsupported operation.'); } }`;
 }
 
-export function discoveryNetworkWorkerEntry(root) {
-  return `import { selectedRecoveryNetworkService } from 'ckd:selected-discovery-network-service';
+export function discoveryNetworkWorkerEntry(root, options) {
+  // With Dash, the build's fetch allowlist comes first, so that it holds before any other module is
+  // evaluated.
+  const allowlist = options.hasCoin("dash")
+    ? `import ${JSON.stringify(resolve(root, "packages/network-boundary/src/build-fetch-allowlist.ts"))};\n`
+    : "";
+  return `${allowlist}import { selectedRecoveryNetworkService } from 'ckd:selected-discovery-network-service';
 import { executeSelectedRecoveryNetworkRequest, validateSelectedRecoveryNetworkRequest } from 'ckd:selected-discovery-network-runtime';
 import { startNetworkBoundaryWorker } from ${JSON.stringify(resolve(root, "packages/network-boundary/src/worker-runtime.ts"))};
 import { describeUnknownError, freeThrownValue } from ${JSON.stringify(resolve(root, "packages/crypto-core/src/error-handling.ts"))};
@@ -327,6 +338,8 @@ function hasLocalAddressSearch(options) {
 
 export function discoveryAppEntry(root, options) {
   const lines = [
+    // The vault holds the phrase and the keys: the other transports leave its realm first.
+    `import ${JSON.stringify(resolve(root, "packages/network-boundary/src/remove-transports.ts"))};`,
     `import * as registry from 'ckd:selected-discovery-registry';`,
     `import { startDiscoveryScanner } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/start.ts"))};`,
     `import { installVaultViewportBridge } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/viewport-client.ts"))};`,
@@ -545,7 +558,7 @@ export function applyDiscoveryFeatureTemplate(template, options) {
 
 export function createDiscoveryCompositionPlugin(root, options) {
   const sources = new Map([
-    ["ckd:selected-discovery-registry", registrySource(root, options)],
+    ["ckd:selected-discovery-registry", discoveryRegistrySource(root, options)],
     ["ckd:selected-discovery-network-service", networkServiceSource(root, options)],
     ["ckd:selected-discovery-network-runtime", discoveryNetworkRuntimeSource(root, options)],
     ["ckd:selected-discovery-self-test", selfTestSource(root, options)],
@@ -580,8 +593,18 @@ export function parseCustomPathTemplate() { throw new Error('Custom paths are no
   };
 }
 
+/**
+ * Refuses a Scanner bundle graph (`inputs`) that holds the modules of a coin or a feature that
+ * `options` leaves out.
+ */
 export function assertDiscoveryComposition(options, inputs) {
   const normalized = inputs.map((input) => input.replaceAll("\\", "/"));
+  assertExcludedDiscoveryModules(options, normalized);
+  assertSelectedDiscoveryModules(options, normalized);
+}
+
+/** Refuses `normalized` inputs that hold a module of a coin or feature `options` leaves out. */
+function assertExcludedDiscoveryModules(options, normalized) {
   const markers = {
     bitcoin: [
       "/coins/bitcoin/",
@@ -663,6 +686,14 @@ export function assertDiscoveryComposition(options, inputs) {
     if (leaked.length)
       throw new Error(`Watch-only Discovery contains seed/Vault modules:\n${leaked.join("\n")}`);
   }
+}
+
+/**
+ * Refuses `normalized` inputs that lack a module of a coin or feature `options` selects, or hold the
+ * EVM history, wallet layouts or account coins' modules that it does not select.
+ */
+function assertSelectedDiscoveryModules(options, normalized) {
+  const evm = selectedEvmNetworks(options).length > 0;
   const requireInput = (label, marker) => {
     if (!normalized.some((input) => input.includes(marker)))
       throw new Error(

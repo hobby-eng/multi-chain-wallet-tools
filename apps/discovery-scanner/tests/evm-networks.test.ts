@@ -11,7 +11,7 @@ import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import { resolveWatchOnlyTargets } from "@ckd/recovery/watch-only.js";
 import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
-import { developmentEvmOptions, EVM_NETWORK_RECOVERY_ADAPTERS } from "../src/coins/evm-networks.js";
+import { wholeTableEvmOptions, EVM_NETWORK_RECOVERY_ADAPTERS } from "../src/coins/evm-networks.js";
 import { evmNetworkPrivacy } from "../src/coins/evm/coin.js";
 import { evmLayouts } from "../src/coins/evm/layouts.js";
 import { candidateSummary, scanCandidates } from "../src/candidate-scan.js";
@@ -289,13 +289,13 @@ describe("Ethereum Classic's layouts", () => {
 
   it("takes its own wallets' layouts from the Deriver coin its row names, and no other row any", () => {
     for (const row of EVM_NETWORKS)
-      expect(developmentEvmOptions(row).addresses).toBe(
+      expect(wholeTableEvmOptions(row).addresses).toBe(
         row.walletCoin === "ethereum-classic" ? ETHEREUM_CLASSIC_ADDRESSES : undefined,
       );
     expect(EVM_NETWORKS.filter((row) => row.walletCoin !== undefined).map(({ id }) => id)).toEqual([
       "ethereum-classic",
     ]);
-    expect(() => developmentEvmOptions({ ...EVM_NETWORKS[0]!, walletCoin: "tron" })).toThrow(
+    expect(() => wholeTableEvmOptions({ ...EVM_NETWORKS[0]!, walletCoin: "tron" })).toThrow(
       /No public addresses of the Deriver coin tron/u,
     );
   });

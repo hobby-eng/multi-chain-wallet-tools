@@ -134,7 +134,7 @@ It does not sign, finalize, fund, query UTXOs, persist data, or broadcast transa
 
 ## Safety boundaries
 
-- Keep the Deriver and Inspector offline. Their Content Security Policy blocks connections and remote subresources; it does not itself block top-level navigation or popups. The reviewed application code makes no secret-bearing navigation or popup requests.
+- Keep the Deriver and Inspector offline. Their Content Security Policy blocks the connections it governs and remote subresources, and each page removes WebRTC, which no directive covers, with the other transports before its own code runs; another realm's WebRTC, such as that of a frame without `src` that code in the page opened, and link hints (`dns-prefetch`, `preconnect`), which no directive names, stay open to that code, and the policy does not itself block top-level navigation or popups. The reviewed application code makes no secret-bearing navigation or popup requests.
 - The Viewer accepts public/watch-only material and rejects private-material patterns before lookup.
 - The Scanner is connected, but its Secret Vault cannot access the network. A compromised host or browser still remains outside this isolation boundary.
 - None of the tools restores funds, signs recovery transactions, or broadcasts them. Verify findings and imports in a standard wallet.

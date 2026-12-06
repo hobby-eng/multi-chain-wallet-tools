@@ -22,17 +22,26 @@ const RESPONSE_DEADLINE: Duration = Duration::from_secs(10);
 /// only a few, and the cap keeps a flood of connections from starting a thread each.
 const MAX_CONNECTIONS: usize = 16;
 
-/// Sent with every response. COOP and COEP make the page cross-origin isolated; the others keep
-/// it from being framed, sniffed, cached or followed by a referrer.
-const SECURITY_HEADERS: [(&str, &str); 7] = [
+/// Sent with every response. COOP and COEP make the page cross-origin isolated; CORP keeps other
+/// sites from loading it as a subresource to learn that the tool runs; Permissions-Policy turns
+/// off the powerful features the page never uses; the others keep it from being framed, sniffed,
+/// cached or followed by a referrer.
+const SECURITY_HEADERS: [(&str, &str); 9] = [
     ("Cross-Origin-Opener-Policy", "same-origin"),
     ("Cross-Origin-Embedder-Policy", "require-corp"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+    ("Permissions-Policy", PERMISSIONS_POLICY),
     ("Content-Security-Policy", "frame-ancestors 'none'"),
     ("X-Frame-Options", "DENY"),
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
     ("Cache-Control", "no-store"),
 ];
+
+/// The powerful features the page is denied, for itself and anything it could embed: it reads no
+/// camera, microphone, location, screen, clipboard or device, and makes no payment.
+const PERMISSIONS_POLICY: &str = "camera=(), microphone=(), geolocation=(), usb=(), serial=(), \
+    hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=()";
 
 /// Serves `page` until the program ends.
 pub fn serve(listener: TcpListener, host: String, page: &'static [u8]) {
@@ -238,6 +247,13 @@ mod tests {
         assert!(response.contains("Content-Type: text/html; charset=utf-8\r\n"));
         for (name, value) in SECURITY_HEADERS {
             assert!(response.contains(&format!("{name}: {value}\r\n")), "{name}");
+        }
+        for header in [
+            "Cross-Origin-Resource-Policy: same-origin",
+            "Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), \
+             hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=()",
+        ] {
+            assert!(response.contains(&format!("\r\n{header}\r\n")), "{header}");
         }
         assert!(response.ends_with("<!doctype html><title>tool</title>"));
     }

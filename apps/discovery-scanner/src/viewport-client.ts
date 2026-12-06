@@ -1,4 +1,5 @@
 import { RECOVERY_VAULT_HEIGHT } from "@ckd/network-boundary/protocol.js";
+import { postToShell } from "@ckd/network-boundary/shell-link.js";
 
 export function installVaultViewportBridge(): void {
   const reportHeight = (): void => {
@@ -11,7 +12,7 @@ export function installVaultViewportBridge(): void {
         return Math.max(bottom, element.getBoundingClientRect().bottom + window.scrollY);
       }, 0),
     );
-    window.parent.postMessage({ type: RECOVERY_VAULT_HEIGHT, height }, "*");
+    postToShell({ type: RECOVERY_VAULT_HEIGHT, height });
   };
 
   const observer = new ResizeObserver(reportHeight);

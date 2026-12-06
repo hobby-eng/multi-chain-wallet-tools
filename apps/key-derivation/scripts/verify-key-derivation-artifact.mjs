@@ -1,9 +1,12 @@
 import {
-  assertReviewedDynamicCode,
+  assertNoUnsafeInline,
   assertRecordedChecksum,
+  assertReviewedDynamicCode,
   assertSingleDocument,
+  assertTransportsRemoved,
   currentArtifact,
   occurrences,
+  styleHashOf,
   uniqueIds,
 } from "../../../tooling/artifact-checks.mjs";
 import { createHash } from "node:crypto";
@@ -53,17 +56,13 @@ try {
 }
 
 const inlineScriptHash = `'sha256-${createHash("sha256").update(inlineScript).digest("base64")}'`;
-const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} 'wasm-unsafe-eval'; style-src ${styleHashOf(html)}; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
 const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/su.exec(
   html,
 )?.[1];
 if (csp !== expectedCsp)
   throw new Error("Standalone artifact CSP changed from the reviewed offline policy.");
-if (/script-src[^;]*'unsafe-inline'/u.test(csp)) {
-  throw new Error(
-    "Standalone CSP must authorize its immutable inline script by hash, not unsafe-inline.",
-  );
-}
+assertNoUnsafeInline(csp, "Standalone");
 // 'wasm-unsafe-eval' only compiles the embedded module; the separate
 // 'unsafe-eval' keyword would additionally enable the Function constructor.
 // The quotes matter: they are what distinguishes the two tokens.
@@ -455,12 +454,6 @@ if (
 
 const forbidden = [
   [/\bfetch\s*\(/u, "fetch"],
-  [/\bXMLHttpRequest\b/u, "XMLHttpRequest"],
-  [/\bWebSocket\b/u, "WebSocket"],
-  [/\bEventSource\b/u, "EventSource"],
-  [/\bRTCPeerConnection\b/u, "WebRTC"],
-  [/\bWebTransport\b/u, "WebTransport"],
-  [/\bsendBeacon\b/u, "sendBeacon"],
   [/\blocalStorage\b/u, "localStorage"],
   [/\bsessionStorage\b/u, "sessionStorage"],
   [/\bindexedDB\b/u, "IndexedDB"],
@@ -497,6 +490,10 @@ for (const link of allowedOpenSourceLinks) {
   }
   securityScanSource = securityScanSource.replace(marker, 'href="#reviewed-open-source-source"');
 }
+// The page's first module removes the other ways to send (unlisted-transports.json), WebRTC and
+// its webkit alias among them, which `connect-src 'none'` does not close: the page holds their list
+// once and names none of them anywhere else.
+securityScanSource = assertTransportsRemoved(securityScanSource, "Standalone artifact", 1);
 for (const [pattern, label] of forbidden) {
   if (pattern.test(securityScanSource))
     throw new Error(`Standalone artifact contains forbidden ${label}.`);

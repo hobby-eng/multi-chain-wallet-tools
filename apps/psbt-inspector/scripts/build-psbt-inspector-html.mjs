@@ -11,11 +11,13 @@ import {
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
 import { createBuildInfo } from "../../../tooling/build-metadata.mjs";
+import { assertTransportsRemoved } from "../../../tooling/artifact-checks.mjs";
 import {
   applyPsbtCompositionTemplate,
   assertPsbtComposition,
   createPsbtCompositionPlugin,
 } from "../../../tooling/psbt-inspector-composition.mjs";
+import { browserEntry } from "../../../tooling/entry-modules.mjs";
 import {
   artifactDisplayName,
   customToolArtifact,
@@ -89,7 +91,7 @@ const basePlugin = !options.hasCoin("bitcoin")
 const bundled = await build({
   absWorkingDir: root,
   ...BROWSER_BUNDLE,
-  entryPoints: [tool.entryPoint],
+  ...browserEntry({ root, profile, options }, "psbt-inspector", "page"),
   metafile: true,
   plugins: [createPsbtCompositionPlugin(root, options, basePlugin)],
   define: {
@@ -125,4 +127,7 @@ const javascript = bundleText(bundled, "PSBT & Multisig Inspector");
 const html = inlineApplication(template, css, javascript, "PSBT & Multisig Inspector", {
   extraScriptSources: wasmScriptSource,
 });
+// The page's first module removes the other transports, WebRTC among them, and the page names none
+// of them anywhere else. A custom build is checked here too, as the canonical verifier checks it.
+assertTransportsRemoved(html, "PSBT & Multisig Inspector", 1);
 writeToolArtifact(root, tool, customArtifact, html, artifactDisplayName);

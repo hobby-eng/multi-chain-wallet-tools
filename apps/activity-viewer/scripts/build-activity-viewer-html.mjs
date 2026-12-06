@@ -7,21 +7,27 @@ import {
   bundleText,
   inlineApplication,
   inlineScriptOf,
+  inlineStyleOf,
   scriptCsp,
   toolCss,
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
-import { dynamicCodeCounts } from "../../../tooling/artifact-checks.mjs";
+import {
+  assertTransportsRemoved,
+  assertViewerDashPage,
+  dynamicCodeCounts,
+} from "../../../tooling/artifact-checks.mjs";
 import { createBuildInfo } from "../../../tooling/build-metadata.mjs";
 import {
-  activityViewerEntry,
   applyActivityCoinTemplate,
   assertActivityViewerComposition,
   assertOrchardBoundaryComposition,
   createActivityViewerCompositionPlugin,
 } from "../../../tooling/activity-viewer-composition.mjs";
+import { browserEntry } from "../../../tooling/entry-modules.mjs";
 import {
   applySelectedNetworkCsp,
+  fetchAllowlistDefine,
   artifactDisplayName,
   customToolArtifact,
   parseRequestedOutput,
@@ -36,6 +42,7 @@ import {
 import { verifyDashSdkBuild } from "../../../tooling/verify-dash-sdk-build.mjs";
 import { assertSelectedAccountEndpoints } from "../../../tooling/account-coins.mjs";
 import { assertSelectedEvmEndpoints } from "../../../tooling/evm-networks.mjs";
+import { workbookZipPlugin } from "../../../tooling/workbook-zip.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -69,14 +76,16 @@ const buildInfo = createBuildInfo(root, profile, {
   coins: options.coins,
   features: options.selected,
 });
+const entryContext = { root, profile, options };
 const bundled = await build({
   absWorkingDir: root,
   ...BROWSER_BUNDLE,
-  stdin: { contents: activityViewerEntry(root, options), loader: "ts", resolveDir: root },
+  ...browserEntry(entryContext, "activity-viewer", "page"),
   loader: { ".wasm": "binary" },
-  plugins: [createActivityViewerCompositionPlugin(root, options)],
+  // write-excel-file's workbooks are zipped on the page's thread: fflate starts no worker.
+  plugins: [createActivityViewerCompositionPlugin(root, options), workbookZipPlugin(root)],
   metafile: true,
-  define: { __BUILD_INFO__: JSON.stringify(buildInfo) },
+  define: { __BUILD_INFO__: JSON.stringify(buildInfo), ...fetchAllowlistDefine(options) },
 });
 const javascript = bundleText(bundled, "viewer JavaScript");
 assertActivityViewerComposition(options, Object.keys(bundled.metafile.inputs));
@@ -89,16 +98,25 @@ if (profile.id === "dash-community") {
 }
 // With Dash, the lookup fields, the Orchard viewing keys and the trial decryption live in a
 // sandboxed srcdoc boundary with connect-src 'none'. A srcdoc document inherits the page's CSP as
-// well as enforcing its own, so the page's script-src also names the boundary's script hash.
+// well as enforcing its own, so the page's script-src and style-src also name the boundary's
+// script and style hashes. WebRTC, which the boundary's policy (orchard-boundary.html) does not
+// cover, its first module removes; what stays open, orchard-boundary-frame.ts and SECURITY_AUDIT.md
+// record (CORE-55).
 let boundaryScriptSource = "";
+let boundaryStyleSource = "";
 if (options.hasCoin("dash")) {
   const boundary = await buildOrchardBoundary(Object.keys(bundled.metafile.inputs));
   template = template.replace("__ORCHARD_BOUNDARY_SRCDOC__", () => boundary.srcdoc);
   boundaryScriptSource = ` ${boundary.scriptCsp}`;
+  boundaryStyleSource = ` ${boundary.styleCsp}`;
 }
 const html = inlineApplication(template, css, javascript, "Viewer", {
   extraScriptSources: boundaryScriptSource,
+  extraStyleSources: boundaryStyleSource,
 });
+// Every build with Dash, a custom one too, keeps `connect-src https:`: its page's fetch allowlist
+// and its workers are checked here, as the canonical builds' artifact verifier checks them again.
+if (options.hasCoin("dash")) assertViewerDashPage(inlineScriptOf(html, "Viewer"));
 assertSelectedEvmEndpoints(options, html, "Activity Viewer artifact");
 assertSelectedAccountEndpoints(options, html, "Activity Viewer artifact");
 writeToolArtifact(root, tool, customArtifact, html, artifactDisplayName);
@@ -111,7 +129,7 @@ writeToolArtifact(root, tool, customArtifact, html, artifactDisplayName);
 async function buildOrchardBoundary(pageInputs) {
   const boundaryBundle = await build({
     absWorkingDir: root,
-    entryPoints: ["apps/activity-viewer/src/orchard-boundary-frame.ts"],
+    ...browserEntry(entryContext, "activity-viewer", "orchard-boundary"),
     ...BROWSER_BUNDLE,
     loader: { ".wasm": "binary" },
     // The lookup checks of the selected coins besides Dash, which decide what the page may see.
@@ -123,6 +141,8 @@ async function buildOrchardBoundary(pageInputs) {
   assertOrchardBoundaryComposition(options, pageInputs, boundaryInputs);
   if (profile.id === "dash-community")
     assertDashOnlyGraph(boundaryInputs, "Dash Community Orchard boundary");
+  // The boundary holds viewing keys: its first module removes the other transports.
+  assertTransportsRemoved(boundaryJavascript, "Orchard boundary", 1);
   const dynamicCode = dynamicCodeCounts(boundaryJavascript);
   if (dynamicCode.functions !== 0 || dynamicCode.evals !== 0)
     throw new Error("Orchard boundary bundle unexpectedly contains dynamic code evaluation.");
@@ -140,5 +160,6 @@ async function buildOrchardBoundary(pageInputs) {
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;"),
     scriptCsp: scriptCsp(inlineScriptOf(boundaryHtml, "Orchard boundary")),
+    styleCsp: scriptCsp(inlineStyleOf(boundaryHtml, "Orchard boundary")),
   };
 }

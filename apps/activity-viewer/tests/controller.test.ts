@@ -1,289 +1,23 @@
+// The Activity Viewer controller with its fields in a loopback Orchard boundary
+// (controller-fixture.ts): startup checks, refusals of private material, and batches.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createActivityViewerController } from "../src/controller.js";
 import { ActivityStateSelfTest } from "../src/activity-state-self-test.js";
-import type { ActivityViewerView } from "../src/view.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
-import type { ShieldedPageSource, ViewerNetwork } from "@ckd/dash-network/types.js";
 import { PrivateMaterialError } from "@ckd/secret-boundary/public-input-guard.js";
 import { detectViewerInput } from "../src/detection.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import {
-  orchardLoopback,
-  type LoopbackFieldText,
-  type OrchardLoopback,
-} from "./orchard-boundary-loopback.js";
+  boundaryFields,
+  createController,
+  loopbacks,
+  settle,
+  started,
+  testDependencies,
+  testView,
+  testWindow,
+} from "./controller-fixture.js";
 
-class TestControl extends EventTarget {
-  disabled = false;
-  hidden = false;
-  value = "";
-  dataset: Record<string, string> = {};
-
-  click(): void {
-    this.dispatchEvent(new Event("click"));
-  }
-}
-
-class TestForm extends TestControl {
-  submit(): void {
-    this.dispatchEvent(new Event("submit", { cancelable: true }));
-  }
-}
-
-async function settle(): Promise<void> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
-}
-
-/** Resolves once the startup checks, the boundary's self-test message among them, have ended. */
-async function started(view: ActivityViewerView): Promise<void> {
-  await vi.waitFor(() => {
-    const ended =
-      vi.mocked(view.showSelfTestPassed).mock.calls.length +
-      vi.mocked(view.showSelfTestFailed).mock.calls.length;
-    if (ended === 0) throw new Error("The startup checks are still running.");
-  });
-}
-
-function testWindow() {
-  return {
-    addEventListener: vi.fn(),
-    setTimeout(callback: () => void): number {
-      return globalThis.setTimeout(callback, 0) as unknown as number;
-    },
-  };
-}
-
-/** The boundary's field text of each test view, and its loopback once the controller starts. */
-const boundaryFields = new WeakMap<
-  object,
-  { text: LoopbackFieldText; loopback?: OrchardLoopback }
->();
-const loopbacks: OrchardLoopback[] = [];
-
-/**
- * A control whose value a test types into the boundary's field `field`. A test awaits the fields'
- * settle first, as a person types only once a mode change has reached the boundary.
- */
-function boundaryField(view: object, field: keyof LoopbackFieldText) {
-  return {
-    get value(): string {
-      return boundaryFields.get(view)!.text[field];
-    },
-    set value(text: string) {
-      const state = boundaryFields.get(view)!;
-      if (state.loopback === undefined) state.text[field] = text;
-      else state.loopback.type(field, text);
-    },
-  };
-}
-
-function testView() {
-  const form = new TestForm();
-  const cancelButton = new TestControl();
-  const clearButton = new TestControl();
-  const revealButton = new TestControl();
-  const revealBatchButton = new TestControl();
-  const exportCsvButton = new TestControl();
-  const exportXlsxButton = new TestControl();
-  const exportJsonButton = new TestControl();
-  const coreMode = new TestControl();
-  coreMode.dataset.viewerMode = "core";
-  const shieldedMode = new TestControl();
-  shieldedMode.dataset.viewerMode = "shielded";
-  const identityMode = new TestControl();
-  identityMode.dataset.viewerMode = "identity";
-  const singleQueryMode = new TestControl();
-  singleQueryMode.dataset.queryMode = "single";
-  const batchQueryMode = new TestControl();
-  batchQueryMode.dataset.queryMode = "batch";
-  const autoDetectionMode = new TestControl();
-  autoDetectionMode.dataset.detectionMode = "auto";
-  const advancedDetectionMode = new TestControl();
-  advancedDetectionMode.dataset.detectionMode = "advanced";
-  const batchConcurrencyInput = new TestControl();
-  batchConcurrencyInput.value = "2";
-  const keyCapabilityInput = new TestControl();
-  keyCapabilityInput.value = "automatic";
-  const networkInput = new TestControl();
-  networkInput.value = "mainnet";
-  const historyLimitInput = new TestControl();
-  historyLimitInput.value = "10";
-  const view = {
-    form,
-    cancelButton,
-    clearButton,
-    revealButton,
-    revealBatchButton,
-    exportCsvButton,
-    exportXlsxButton,
-    exportJsonButton,
-    modeButtons: [coreMode, identityMode, shieldedMode],
-    queryModeButtons: [singleQueryMode, batchQueryMode],
-    detectionModeButtons: [autoDetectionMode, advancedDetectionMode],
-    batchConcurrencyInput,
-    keyCapabilityInput,
-    networkInput,
-    historyLimitInput,
-    setRunning: vi.fn(),
-    setExportAvailable: vi.fn(),
-    setExportBusy: vi.fn(),
-    showError: vi.fn(),
-    setStatus: vi.fn(),
-    clearMessages: vi.fn(),
-    clearResults: vi.fn(),
-    renderBatchResults: vi.fn(),
-    hideBatchResults: vi.fn(),
-    renderShielded: vi.fn(),
-    renderCore: vi.fn(),
-    renderPlatform: vi.fn(),
-    renderIdentity: vi.fn(),
-    setDiagnosticDetail: vi.fn(),
-    addRemoteDuration: vi.fn(),
-    recordRequest: vi.fn(),
-    recordRequests: vi.fn(),
-    setDiagnosticProof: vi.fn(),
-    setDiagnosticRemoteTime: vi.fn(),
-    addLocalDuration: vi.fn(),
-    updateTiming: vi.fn(),
-    finishDiagnostics: vi.fn(),
-    failDiagnostics: vi.fn(),
-    setRequestCount: vi.fn(),
-    setDiagnosticSource: vi.fn(),
-    startDiagnostics: vi.fn(),
-    showCancellationRequested: vi.fn(),
-    resetViewer: vi.fn(() => view.fields.clear()),
-    setViewerMode: vi.fn(),
-    setDetectionMode: vi.fn(),
-    setDiagnosticMode: vi.fn(),
-    setQueryMode: vi.fn(),
-    showSelfTestPassed: vi.fn(),
-    showSelfTestFailed: vi.fn(),
-    toggleViewingKeyReveal: vi.fn(),
-    updateInputMode: vi.fn(),
-    clearQueryInput: vi.fn(() => view.fields.clear()),
-  } as unknown as ActivityViewerView;
-  boundaryFields.set(view, { text: { single: "viewing-key", batch: "" } });
-  return {
-    view,
-    controls: {
-      form,
-      cancelButton,
-      clearButton,
-      identityMode,
-      shieldedMode,
-      batchQueryMode,
-      autoDetectionMode,
-      advancedDetectionMode,
-      viewingKeyInput: boundaryField(view, "single"),
-      batchInput: boundaryField(view, "batch"),
-      exportXlsxButton,
-      exportJsonButton,
-    },
-  };
-}
-
-function testDependencies(
-  viewingKey: NormalizedViewingKey,
-  stream: (options: {
-    isCancelled(): boolean;
-  }) => Promise<{ complete: boolean; terminalPosition: bigint }>,
-  connect: () => Promise<void> = async () => {},
-  overrides: Record<string, unknown> = {},
-) {
-  class Ledger {
-    readonly #kind: NormalizedViewingKey["kind"];
-
-    constructor(kind: NormalizedViewingKey["kind"]) {
-      this.#kind = kind;
-    }
-
-    snapshot() {
-      return {
-        records: [],
-        scannedNotes: 0n,
-        balance: 0n,
-        receivedExternal: 0n,
-        sentExternal: 0n,
-        selfOrChange: 0n,
-        proofHeight: 0n,
-        protocolVersion: 0,
-        complete: true,
-        keyKind: this.#kind,
-      };
-    }
-
-    applyPage(): void {}
-  }
-  class Source {
-    async connect(): Promise<void> {
-      await connect();
-    }
-    async fetchPage(): Promise<never> {
-      throw new Error("not used");
-    }
-  }
-  return {
-    ShieldedActivityLedger: Ledger,
-    DashEvoShieldedSource: Source,
-    DashPlatformAddressSource: class {},
-    DashPlatformIdentitySource: class {},
-    assertCanonicalViewingKey: vi.fn(),
-    assertPublicLookupInput: vi.fn(),
-    createViewerExport: vi.fn(),
-    createViewerWorkbookExport: vi.fn(),
-    detectViewerInput: vi.fn((value) => ({ mode: "core", value, explicit: false })),
-    downloadBlob: vi.fn(),
-    downloadText: vi.fn(),
-    normalizeViewingKey: vi.fn(() => viewingKey),
-    normalizeIdentityLookupInput: vi.fn(),
-    queryCoreAddress: vi.fn(),
-    queryPlatformAddressHistory: vi.fn(),
-    queryPlatformIdentityHistory: vi.fn(),
-    runBlobWorkerSelfTest: vi.fn(async () => 1),
-    runPublicInputGuardSelfTest: vi.fn(() => ["guard fixture"]),
-    streamShieldedPages: vi.fn(stream),
-    scanEncryptedPage: vi.fn(),
-    ...overrides,
-  } as unknown as TestDependencies;
-}
-
-/** The page's dependencies and, for the boundary in the loopback, its Orchard library code. */
-type TestDependencies = Parameters<typeof createActivityViewerController>[1] &
-  Omit<
-    Parameters<typeof orchardLoopback>[1],
-    "pageSize" | "emptyConfirmations" | "maxPagesPerScan" | "yieldTurn"
-  > & {
-    DashEvoShieldedSource: new (network: ViewerNetwork) => ShieldedPageSource;
-  };
-
-/** The controller over the view, with the view's boundary in a loopback of the test's code. */
-function createController(
-  view: ActivityViewerView,
-  dependencies: TestDependencies,
-): ReturnType<typeof createActivityViewerController> {
-  const state = boundaryFields.get(view)!;
-  const loopback = orchardLoopback(
-    state.text,
-    {
-      ShieldedActivityLedger: dependencies.ShieldedActivityLedger,
-      normalizeViewingKey: dependencies.normalizeViewingKey,
-      assertCanonicalViewingKey: dependencies.assertCanonicalViewingKey,
-      scanEncryptedPage: dependencies.scanEncryptedPage,
-      streamShieldedPages: dependencies.streamShieldedPages,
-      pageSize: 2048,
-      emptyConfirmations: 2,
-      maxPagesPerScan: 4096,
-      yieldTurn: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
-    },
-    (network) => new dependencies.DashEvoShieldedSource(network),
-  );
-  state.loopback = loopback;
-  loopbacks.push(loopback);
-  (view as { fields: unknown }).fields = loopback.client;
-  return createActivityViewerController(view, dependencies);
-}
-
-describe("Activity Viewer controller", () => {
+describe("Activity Viewer controller at startup", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -378,6 +112,14 @@ describe("Activity Viewer controller", () => {
     expect(view.renderShielded).not.toHaveBeenCalled();
     expect(view.setExportAvailable).not.toHaveBeenCalledWith(true);
   });
+});
+
+describe("Activity Viewer controller's startup gate", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
+  });
 
   it("gates queries until startup checks pass and registers listeners only once", async () => {
     vi.stubGlobal("window", testWindow());
@@ -470,6 +212,14 @@ describe("Activity Viewer controller", () => {
     );
     expect(dependencies.queryPlatformIdentityHistory).not.toHaveBeenCalled();
   });
+});
+
+describe("Activity Viewer controller's batches and their refusals", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
+  });
 
   it("keeps successful Core batch results when another input fails", async () => {
     vi.stubGlobal("window", testWindow());
@@ -559,6 +309,43 @@ describe("Activity Viewer controller", () => {
       expect.stringContaining("No network request was made"),
     );
     expect(dependencies.queryPlatformIdentityHistory).not.toHaveBeenCalled();
+  });
+
+  it("reuses one shielded page stream across an Orchard viewing-key batch", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, controls } = testView();
+    const firstKey: NormalizedViewingKey = { kind: "full", hex: "ab".repeat(96) };
+    const secondKey: NormalizedViewingKey = { kind: "incoming", hex: "cd".repeat(64) };
+    const dependencies = testDependencies(firstKey, async () => ({
+      complete: true,
+      terminalPosition: 0n,
+    }));
+    vi.mocked(dependencies.normalizeViewingKey)
+      .mockReturnValueOnce(firstKey)
+      .mockReturnValueOnce(secondKey);
+    const controller = createController(view, dependencies);
+    controller.start();
+    await started(view);
+    controls.shieldedMode.click();
+    controls.batchQueryMode.click();
+    await view.fields.settle();
+    controls.batchInput.value = "first-viewing-key\nsecond-viewing-key";
+    controls.form.submit();
+
+    await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
+    expect(dependencies.normalizeViewingKey).toHaveBeenCalledTimes(2);
+    expect(dependencies.streamShieldedPages).toHaveBeenCalledOnce();
+    expect(view.renderShielded).toHaveBeenCalledOnce();
+    expect(firstKey.hex).toBe("");
+    expect(secondKey.hex).toBe("");
+  });
+});
+
+describe("Activity Viewer controller with a phrase in a batch", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
   });
 
   it("blocks an embedded multiline mnemonic before parsing or networking a public batch", async () => {
@@ -676,34 +463,13 @@ describe("Activity Viewer controller", () => {
         );
     },
   );
+});
 
-  it("reuses one shielded page stream across an Orchard viewing-key batch", async () => {
-    vi.stubGlobal("window", testWindow());
-    const { view, controls } = testView();
-    const firstKey: NormalizedViewingKey = { kind: "full", hex: "ab".repeat(96) };
-    const secondKey: NormalizedViewingKey = { kind: "incoming", hex: "cd".repeat(64) };
-    const dependencies = testDependencies(firstKey, async () => ({
-      complete: true,
-      terminalPosition: 0n,
-    }));
-    vi.mocked(dependencies.normalizeViewingKey)
-      .mockReturnValueOnce(firstKey)
-      .mockReturnValueOnce(secondKey);
-    const controller = createController(view, dependencies);
-    controller.start();
-    await started(view);
-    controls.shieldedMode.click();
-    controls.batchQueryMode.click();
-    await view.fields.settle();
-    controls.batchInput.value = "first-viewing-key\nsecond-viewing-key";
-    controls.form.submit();
-
-    await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
-    expect(dependencies.normalizeViewingKey).toHaveBeenCalledTimes(2);
-    expect(dependencies.streamShieldedPages).toHaveBeenCalledOnce();
-    expect(view.renderShielded).toHaveBeenCalledOnce();
-    expect(firstKey.hex).toBe("");
-    expect(secondKey.hex).toBe("");
+describe("Activity Viewer controller with a mixed batch", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
   });
 
   it("auto-detects and executes a mixed batch across all four viewer types", async () => {
@@ -824,6 +590,14 @@ describe("Activity Viewer controller", () => {
       expect.any(Function),
     );
     expect(key.hex).toBe("");
+  });
+});
+
+describe("Activity Viewer controller with a failed Orchard key", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    for (const loopback of loopbacks.splice(0)) loopback.close();
   });
 
   it("redacts a failed Orchard key throughout mixed batch state", async () => {

@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { build } from "esbuild";
+import { browserEntry } from "./entry-modules.mjs";
 import { BROWSER_BUNDLE } from "./html-artifact.mjs";
 import { createKeyDerivationCompositionPlugin } from "./key-derivation-composition.mjs";
 
@@ -7,8 +8,8 @@ const WORKERS = "apps/key-derivation/src/workers";
 
 /** Missing worker output is a build refusal, never a reason to run recovery on the page. */
 export class RecoveryWorkerBuildError extends Error {
-  constructor(file) {
-    super(`esbuild did not produce the recovery worker ${file}.`);
+  constructor(name) {
+    super(`esbuild did not produce the recovery worker ${name}.`);
     this.name = "RecoveryWorkerBuildError";
   }
   /** Stable code for the failed output contract. */
@@ -19,37 +20,42 @@ export class RecoveryWorkerBuildError extends Error {
 
 /** Bundles recovery isolates while reusing public wordlists embedded by the page. */
 export class RecoveryWorkerBundle {
-  #root;
-  #features;
+  #context;
   #plugins;
 
-  /** `plugins` resolve what a worker shares with its page, such as MnemoCode's glue. */
-  constructor(root, features, plugins = []) {
-    this.#root = root;
-    this.#features = features;
+  /**
+   * `context` is the Deriver build's { root, profile, options }; `plugins` resolve what a worker
+   * shares with its page, such as MnemoCode's glue.
+   */
+  constructor(context, plugins = []) {
+    this.#context = context;
     this.#plugins = plugins;
   }
 
-  /** Returns reviewed script text and its graph inputs for edition/feature admission. */
-  async bundle(file) {
+  /**
+   * Returns reviewed script text and its graph inputs for edition/feature admission. `name` is the
+   * worker's entry in tooling/entry-modules.mjs.
+   */
+  async bundle(name) {
+    const { root, options } = this.#context;
     const result = await build({
-      absWorkingDir: this.#root,
-      entryPoints: [resolve(this.#root, WORKERS, file)],
+      absWorkingDir: root,
+      ...browserEntry(this.#context, "key-derivation", name),
       ...BROWSER_BUNDLE,
       plugins: [
-        createKeyDerivationCompositionPlugin(this.#root, this.#features),
+        createKeyDerivationCompositionPlugin(root, options),
         ...this.#plugins,
         this.#wordlists(),
       ],
       metafile: true,
     });
     const source = result.outputFiles[0]?.text ?? "";
-    if (!source.includes("onmessage")) throw new RecoveryWorkerBuildError(file);
+    if (!source.includes("onmessage")) throw new RecoveryWorkerBuildError(name);
     return { inputs: Object.keys(result.metafile.inputs), source };
   }
 
   #wordlists() {
-    const root = this.#root;
+    const { root } = this.#context;
     return {
       name: "page-wordlists",
       setup(context) {

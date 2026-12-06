@@ -4,15 +4,23 @@ export interface IsolatedBoundaryBootstrap {
   stop(): void;
 }
 
+/** The two ports an opaque-origin workspace receives when it loads. */
+export interface IsolatedBoundaryPorts {
+  /** The narrow network channel to the Network Worker. */
+  readonly network: MessagePort;
+  /** The link to the shell: height reports, export requests and their results, failures. */
+  readonly shell: MessagePort;
+}
+
 /**
- * Loads an opaque-origin workspace and gives it only the narrow network
- * MessagePort. The iframe's CSP remains responsible for denying direct network
+ * Loads an opaque-origin workspace and gives it only its two MessagePorts, which the shell trusts
+ * instead of any window message. The iframe's CSP remains responsible for denying direct network
  * and worker access; this helper deliberately grants no other capability.
  */
 export function bootstrapIsolatedBoundary(
   frame: HTMLIFrameElement,
   html: string,
-  port: MessagePort,
+  ports: IsolatedBoundaryPorts,
   onError: (cause: unknown) => void,
 ): IsolatedBoundaryBootstrap {
   let delivered = false;
@@ -24,7 +32,7 @@ export function bootstrapIsolatedBoundary(
     if (target === null)
       throw new Error("The browser did not create the isolated boundary document.");
     delivered = true;
-    target.postMessage({ type: RECOVERY_VAULT_CHANNEL }, "*", [port]);
+    target.postMessage({ type: RECOVERY_VAULT_CHANNEL }, "*", [ports.network, ports.shell]);
   };
   const onLoad = (): void => {
     try {
@@ -38,10 +46,11 @@ export function bootstrapIsolatedBoundary(
   return {
     stop(): void {
       frame.removeEventListener("load", onLoad);
-      // Release the untransferred endpoint if unload wins the readiness race.
+      // Release the untransferred endpoints if unload wins the readiness race.
       if (!delivered && !closed) {
         closed = true;
-        port.close();
+        ports.network.close();
+        ports.shell.close();
       }
     },
   };

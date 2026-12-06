@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The coin registry loads the Dash shielded WASM; the test reads it from disk as the build embeds it.
+// The Dash adapter loads the Dash shielded WASM; the test reads it from disk as the build embeds it.
 vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
   const { readFileSync } = await import("node:fs");
   return {
@@ -21,8 +21,19 @@ import {
   seedLookupsPerPhrase,
   type SeedLookupSettings,
 } from "../src/scan-estimate.js";
-import { getRecoveryCoin } from "../src/coins/index.js";
+import { BITCOIN_RECOVERY_ADAPTER } from "../src/coins/bitcoin/index.js";
+import { DASH_RECOVERY_ADAPTER } from "../src/coins/dash/index.js";
+import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
+import { EVM_NETWORK_RECOVERY_ADAPTERS } from "../src/coins/evm-networks.js";
+import { createRecoveryCoinRegistry } from "../src/coins/registry.js";
 
+// The adapters of the coins whose estimates these tests read, each from its own module.
+const { getRecoveryCoin } = createRecoveryCoinRegistry([
+  BITCOIN_RECOVERY_ADAPTER,
+  ETHEREUM_RECOVERY_ADAPTER,
+  ...EVM_NETWORK_RECOVERY_ADAPTERS,
+  DASH_RECOVERY_ADAPTER,
+]);
 const coins = (...ids: string[]) => ids.map(getRecoveryCoin);
 
 /** The scanner's default address counts, with every optional Dash family off. */

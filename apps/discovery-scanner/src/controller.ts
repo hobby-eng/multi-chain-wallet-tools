@@ -216,19 +216,25 @@ export function createDiscoveryScannerController(
   /**
    * Exports the results of the run that is shown. The broker's reply belongs to that run: after
    * Clear or a new scan it says nothing on the page of the next one (AUD-024-API004). The
-   * download that the broker already issued is the browser's; Clear does not revoke it.
+   * download that the broker already issued is the browser's; Clear does not revoke it. An export
+   * reported as not completed whose file the shell saved after all is corrected when its late
+   * answer arrives.
    */
   async function downloadExport(format: RecoveryExportBrokerFormat): Promise<void> {
     const generation = runGeneration;
+    const exported = (filename: string): string =>
+      `Exported ${filename}. No recovery phrase or private/viewing/spending key is included.`;
     try {
       const file = validatedExports.get(format === "xlsx" ? "json" : format);
       if (file === undefined)
         throw new Error("Run and complete a fresh recovery scan before exporting.");
-      const filename = await dependencies.requestRecoveryExport(file.text, format);
+      const filename = await dependencies.requestRecoveryExport(file.text, format, (late) => {
+        if (generation !== runGeneration) return;
+        view.clearError();
+        view.setStatus(`Correction: the export completed after all. ${exported(late)}`);
+      });
       if (generation !== runGeneration) return;
-      view.setStatus(
-        `Exported ${filename}. No recovery phrase or private/viewing/spending key is included.`,
-      );
+      view.setStatus(exported(filename));
     } catch (cause) {
       if (generation !== runGeneration) return;
       view.showError(dependencies.describeUnknownError(cause));

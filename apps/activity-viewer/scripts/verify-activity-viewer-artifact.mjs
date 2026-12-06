@@ -1,10 +1,14 @@
 import {
-  assertReviewedDynamicCode,
+  assertNoUnsafeInline,
   assertRecordedChecksum,
+  assertReviewedDynamicCode,
   assertSingleDocument,
+  assertTransportsRemoved,
+  assertViewerDashPage,
   currentArtifact,
   occurrences,
   sourceFiles,
+  styleHashOf,
   uniqueIds,
 } from "../../../tooling/artifact-checks.mjs";
 import { createHash } from "node:crypto";
@@ -39,22 +43,25 @@ const inlineScriptHash = scriptHash(inlineScript);
 const normalizeCsp = (value) => value?.replace(/\s+/gu, " ").trim();
 const boundary = orchardBoundaryOf(html);
 // A srcdoc document inherits the page's policy too, so the page authorizes the boundary's script.
-const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} ${boundary.scriptHash} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src https:; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+const expectedCsp = `default-src 'none'; script-src ${inlineScriptHash} ${boundary.scriptHash} 'wasm-unsafe-eval'; style-src ${styleHashOf(html)} ${boundary.styleHash}; img-src 'none'; font-src 'none'; connect-src https:; worker-src blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
 const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/?\s*>/su.exec(
   html,
 )?.[1];
 if (normalizeCsp(csp) !== normalizeCsp(expectedCsp))
   throw new Error("Viewer artifact CSP changed from the reviewed connected policy.");
-if (/script-src[^;]*'unsafe-inline'/u.test(csp)) {
-  throw new Error(
-    "Viewer CSP must authorize its immutable inline script by hash, not unsafe-inline.",
-  );
-}
+assertNoUnsafeInline(csp, "Viewer");
 // The pinned Evo SDK's wasm-bindgen glue hands the WASM module a `new Function`
 // import. It is inert only because the policy withholds 'unsafe-eval', so that
 // absence is asserted by name and not merely implied by the string above. The
 // quotes matter: they distinguish it from the permitted 'wasm-unsafe-eval'.
 if (csp.includes("'unsafe-eval'")) throw new Error("Viewer CSP must never grant 'unsafe-eval'.");
+// connect-src https: stays for Dash Platform's evonodes, found at run time; the page's fetch admits
+// only its providers' origins and public evonodes. The workers its libraries start keep the
+// policy, the original fetch and every transport, so the page holds only the reviewed ones' texts
+// and constructions (the build script ran the same checks).
+assertViewerDashPage(inlineScript);
+// The Orchard boundary holds viewing keys: its own module removes the other transports first.
+assertTransportsRemoved(boundary.script, "Orchard boundary", 1);
 if (html.includes("__INLINE_SCRIPT_CSP__") || html.includes("/*__INLINE_")) {
   throw new Error("Viewer artifact still contains an unexpanded build marker.");
 }
@@ -345,12 +352,13 @@ function orchardBoundaryOf(page) {
   const ownCsp = head === undefined ? undefined : policy.exec(head)?.[1];
   if (ownCsp === undefined || occurrences(document, 'http-equiv="Content-Security-Policy"') !== 1)
     throw new Error("Orchard boundary must state its one CSP in its <head>, before its <body>.");
-  const expected = `default-src 'none'; script-src ${scriptHash(script)} 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+  const expected = `default-src 'none'; script-src ${scriptHash(script)} 'wasm-unsafe-eval'; style-src ${styleHashOf(document)}; img-src 'none'; font-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
   if (normalizeCsp(ownCsp) !== normalizeCsp(expected))
     throw new Error("Orchard boundary CSP changed from the reviewed policy without network.");
   return {
     script,
     scriptHash: scriptHash(script),
+    styleHash: styleHashOf(document),
     ids: uniqueIds(document, "Orchard boundary"),
   };
 }

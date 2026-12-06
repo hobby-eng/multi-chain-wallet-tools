@@ -13,6 +13,14 @@ interface ViewerExportDependencies {
   downloadText: typeof import("@ckd/export/download.js").downloadText;
 }
 
+/**
+ * Resolves in a task of its own: the page gets a turn before work that holds its thread, in which it
+ * runs the input queued meanwhile and may paint the status, if a rendering opportunity comes first.
+ */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export function createViewerExportController(dependencies: ViewerExportDependencies) {
   const session = dependencies.session ?? new PublicExportSession();
 
@@ -30,6 +38,10 @@ export function createViewerExportController(dependencies: ViewerExportDependenc
       if (format === "xlsx") {
         dependencies.view.setExportBusy(true);
         dependencies.view.setStatus("Building XLSX workbook locally…");
+        // The workbook is zipped on the page's thread (workbook-zip.ts), so the page gets a turn
+        // first; results cleared or replaced in that turn are not built at all.
+        await nextTask();
+        if (dependencies.state() !== state || !session.owns(ticket, state)) return;
         const file = await dependencies.createWorkbookExport(state);
         // A workbook of results that were cleared or replaced meanwhile is neither saved nor
         // reported (AUD-024-API004).

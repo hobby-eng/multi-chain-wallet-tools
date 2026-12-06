@@ -69,6 +69,12 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/network-boundary/src/recovery-protocol.ts",
   "packages/network-boundary/src/data-types.ts",
   "packages/network-boundary/src/bounded-fetch.ts",
+  "packages/network-boundary/src/fetch-allowlist.ts",
+  "packages/network-boundary/src/build-fetch-allowlist.ts",
+  "packages/network-boundary/src/unlisted-transports.json",
+  "packages/network-boundary/src/transport-removal.ts",
+  "packages/network-boundary/src/remove-transports.ts",
+  "packages/network-boundary/src/shell-link.ts",
   "packages/network-boundary/src/bounded-json.ts",
   "packages/network-boundary/src/recovery-history.ts",
   "packages/network-boundary/src/client.ts",
@@ -220,15 +226,11 @@ export function assertDashOnlyGraph(inputs, label) {
       const relative = input.slice(appIndex + appMarker.length);
       return !(
         relative === "registry.ts" ||
-        relative === "dash-community.ts" ||
         relative === "custom-path.ts" ||
         relative.startsWith("dash/")
       );
     }
-    return (
-      input.endsWith("packages/verification/src/derivation-self-test.ts") ||
-      input.endsWith("apps/discovery-scanner/src/self-test.ts")
-    );
+    return input.endsWith("packages/verification/src/derivation-self-test.ts");
   });
   if (unexpected.length > 0) {
     throw new Error(
