@@ -52,6 +52,7 @@
     "test:discovery:stream": "node apps/discovery-scanner/scripts/verify-shielded-stream.mjs",
     "test:psbt-inspector": "pnpm exec vitest run apps/psbt-inspector/tests/psbt.test.ts --reporter=dot",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage --reporter=dot --exclude packages/crypto-core/tests/bip39-chosen-words-randomness.test.ts",
     "verify:container": "node tooling/verify-reproducible-container.mjs",
     "verify:wasm-producers": "node tooling/verify-wasm-producers.mjs",
     "release:manifest": "node tooling/create-release-manifest.mjs",
@@ -91,6 +92,7 @@
   "devDependencies": {
     "@dashincubator/secp256k1": "1.7.1-5",
     "@pdf-lib/upng": "1.0.1",
+    "@vitest/coverage-v8": "5.1.0",
     "dashhd": "3.3.3",
     "dashkeys": "1.1.5",
     "esbuild": "0.28.2",

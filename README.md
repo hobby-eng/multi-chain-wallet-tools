@@ -203,6 +203,7 @@ Start with the document that matches what you need:
 - [Architecture](docs/ARCHITECTURE.md) describes application/package ownership and the Scanner's Secret Vault boundary.
 - [Account descriptor guide](docs/ACCOUNT_DESCRIPTORS.md) explains Bitcoin and Dash Core descriptor scope and import requirements.
 - [Verification map](docs/VERIFICATION.md) lists the checks run locally and in CI.
+- [Test coverage](docs/COVERAGE.md) records the measured line coverage per module, its scope and how to reproduce it.
 - [Security audit](SECURITY_AUDIT.md), [audit records](docs/audits/README.md), [selective build modules](docs/BUILD_MODULES.md), and [roadmap](docs/ROADMAP.md) document reviewed risks, composition rules, evidence, and planned work.
 - [Third-party notices](THIRD_PARTY_NOTICES.md) and [attribution](ATTRIBUTION.md) identify dependencies and upstream work.
 - [v0.1.5 Multi-Chain notes](docs/releases/v0.1.5.md) and [v0.1.5 Dash Community notes](docs/releases/v0.1.5-dash-community.md) list the current release changes.
@@ -226,6 +227,10 @@ RUSTUP_TOOLCHAIN=1.99.1 pnpm verify
 Every supported build first checks the complete pnpm and Cargo lock closures: npm archives require SHA-512 integrity values, crates.io archives require SHA-256 checksums, and git dependencies require full commits. It records SHA-256 fingerprints for the local SeedQR, MnemoCode, MHFE, SLIP-39, Codex32, SSKR, Gordian Seed Envelope, QR rendering, and QR decoding sources and checks the exact reviewed GitHub commits when upstream is reachable. A returned mismatch stops the build; an unreachable upstream produces an explicit warning while package-manager integrity pins remain mandatory and the exact local source hashes remain recorded for review.
 
 Generated editions appear under `dist/multi-chain-edition/` and `dist/dash-community-edition/`. Exact commands, toolchain rules, release contents, and GitHub provenance steps are documented in [RELEASING.md](RELEASING.md).
+
+## Tests and coverage
+
+Unit tests covered **79.27%** of the apps' and packages' lines (26,106 of 32,932) on Linux x86-64 on 2026-11-15 at `d757c29`, with all 5,286 unit tests passing; one statistical test file runs outside the measurement. The browser regression suite, the Rust crates and scripts that run as their own processes are not part of this figure. [Coverage by module, scope and command](docs/COVERAGE.md)
 
 ## Data sources and limitations
 

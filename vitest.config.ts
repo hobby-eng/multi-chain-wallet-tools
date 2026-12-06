@@ -35,8 +35,21 @@ export default defineConfig({
     // Official-vector and large descriptor suites are CPU-heavy under full parallel CI.
     testTimeout: 20_000,
     include: ["apps/**/*.test.ts", "packages/**/*.test.ts", "tooling/**/*.test.mjs"],
+    // pnpm test:coverage; docs/COVERAGE.md records the results and what they leave out.
     coverage: {
-      include: ["packages/crypto-core/src/**/*.ts", "packages/coin-protocols/src/**/*.ts"],
+      provider: "v8",
+      include: ["apps/*/src/**/*.ts", "packages/*/src/**/*.ts", "tooling/**/*.mjs"],
+      exclude: [
+        "**/*.d.ts",
+        "**/*.test.ts",
+        "**/*.test.mjs",
+        // The browser regression cases and the unit-test fixtures under tooling/fixtures are tests and
+        // test inputs, not measured code.
+        "tooling/browser-cases/**",
+        "tooling/browser-regressions/**",
+        "tooling/fixtures/**",
+      ],
+      reporter: ["text-summary", "json-summary"],
     },
   },
 });

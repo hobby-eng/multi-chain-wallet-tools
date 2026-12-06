@@ -75,6 +75,7 @@ These packages are not imported by production source except esbuild/TypeScript d
 | `esbuild`                  | 0.28.2        | `evanw/esbuild`        | MIT        | Browser bundle and CSS minification                           |
 | `typescript`               | 7.0.2         | `microsoft/TypeScript` | Apache-2.0 | Static type checking                                          |
 | `vitest`                   | 5.1.0         | `vitest-dev/vitest`    | MIT        | JS/TS tests                                                   |
+| `@vitest/coverage-v8`      | 5.1.0         | `vitest-dev/vitest`    | MIT        | Coverage of the unit tests (`pnpm test:coverage`)             |
 | `playwright`               | 1.65.0        | `microsoft/playwright` | Apache-2.0 | Chromium/Firefox standalone-file and browser-regression tests |
 
 ## Complete locked Rust metadata closure
