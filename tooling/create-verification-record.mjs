@@ -11,7 +11,7 @@ import {
 } from "./build-profiles.mjs";
 import { createBuildInfo } from "./build-metadata.mjs";
 import { sidecarRecords } from "./page-sidecar.mjs";
-import { SOURCE_REPOSITORY_URL, readReleaseMetadata } from "./project-metadata.mjs";
+import { pinnedPnpm, SOURCE_REPOSITORY_URL, readReleaseMetadata } from "./project-metadata.mjs";
 import { TOOLCHAIN_PINS } from "./toolchain-pins.mjs";
 import { VendoredMhfePackage } from "./vendored-mhfe-package.mjs";
 import { WASM_MODULES } from "./wasm-modules.mjs";
@@ -89,6 +89,7 @@ const dependencyProvenance = {
   })),
   localSources: provenanceReport.localSources,
 };
+const pnpm = pinnedPnpm(manifest);
 const record = {
   schema: `${SOURCE_REPOSITORY_URL}/blob/main/docs/verification-record.schema.json`,
   schemaVersion: 1,
@@ -121,7 +122,11 @@ const record = {
   },
   toolchain: {
     node: readFileSync(resolve(root, ".node-version"), "utf8").trim(),
-    pnpm: String(manifest.packageManager).replace(/^pnpm@/u, ""),
+    pnpm: pnpm.version,
+    // The SHA-512 of pnpm's npm package and of the packages of its program, which bind the record
+    // to the pnpm that the canonical container checks.
+    pnpmSha512: pnpm.sha512,
+    pnpmExecutableSha512: pnpm.executableSha512,
     rust: TOOLCHAIN_PINS.rust,
     wasmBindgen: TOOLCHAIN_PINS.wasmBindgen,
     typescript: manifest.devDependencies.typescript,

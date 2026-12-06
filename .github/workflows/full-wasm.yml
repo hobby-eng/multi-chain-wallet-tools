@@ -14,21 +14,21 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    env:
-      CI: true
     steps:
       - name: Check out the exact revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Install the pinned Node runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      # The script runs the container check on the runner first, before Docker reads
+      # Dockerfile.reproducible, then builds the same tree, copies the image's /dist out and prints
+      # the release checksums. The container check requires this step as it stands, right after
+      # the checkout and the pinned Node (tooling/reproducible-container.mjs).
       - name: Rebuild and verify the complete project in the canonical container
-        run: |
-          docker build --platform linux/amd64 \
-            --network host \
-            --file Dockerfile.reproducible \
-            --build-arg SOURCE_COMMIT=${GITHUB_SHA} \
-            --build-arg SOURCE_DIRTY=false \
-            --target artifacts \
-            --tag multi-chain-wallet-tools-full-wasm:${GITHUB_SHA} \
-            .
+        run: ./tooling/build-reproducible.sh

@@ -64,6 +64,51 @@ export function formatEnglishList(values) {
   return englishList(values, "and");
 }
 
+// pnpm's npm package and the packages of its program are pinned by the SHA-512 of their tarballs,
+// in hex.
+const SHA512_HEX = "[0-9a-f]{128}";
+/** The platform of the canonical container (linux/amd64), as pnpm names its program packages. */
+export const CONTAINER_PNPM_PLATFORM = "linux-x64";
+
+/**
+ * The pnpm that package.json pins: its exact version and the SHA-512 (hex) of its npm package
+ * (`packageManager`, pnpm@<x.y.z>+sha512.<hex>), which Corepack checks before it runs pnpm, and the
+ * SHA-512 (hex) of the npm package of its program for each platform (`pnpmExecutableSha512`,
+ * keyed as pnpm names its `@pnpm/exe.<platform>` packages), of the same version. That package's
+ * own code fetches the program on first use and checks it only against the npm registry's
+ * signature; the canonical container checks it against this pin, so the container's platform must
+ * have one. Refuses any other form. A pnpm update changes both pins.
+ */
+export function pinnedPnpm(manifest) {
+  const pin = new RegExp(`^pnpm@(\\d+\\.\\d+\\.\\d+)\\+sha512\\.(${SHA512_HEX})$`, "u").exec(
+    String(manifest.packageManager),
+  );
+  if (pin === null)
+    throw new Error(
+      "package.json packageManager must pin an exact pnpm version with the SHA-512 of its tarball: pnpm@<x.y.z>+sha512.<hex>.",
+    );
+  const executables = manifest.pnpmExecutableSha512;
+  if (
+    typeof executables !== "object" ||
+    executables === null ||
+    Array.isArray(executables) ||
+    !Object.hasOwn(executables, CONTAINER_PNPM_PLATFORM) ||
+    !Object.entries(executables).every(
+      ([platform, sha512]) =>
+        /^[a-z0-9]+-[a-z0-9-]+$/u.test(platform) &&
+        new RegExp(`^${SHA512_HEX}$`, "u").test(String(sha512)),
+    )
+  )
+    throw new Error(
+      `package.json pnpmExecutableSha512 must pin the SHA-512 (hex) of the @pnpm/exe.<platform> tarball for the container's platform, ${CONTAINER_PNPM_PLATFORM}, and for any other platform it names.`,
+    );
+  return Object.freeze({
+    version: pin[1],
+    sha512: pin[2],
+    executableSha512: Object.freeze({ ...executables }),
+  });
+}
+
 export function readReleaseMetadata(root) {
   const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
   const version = versionOf(manifest, "package.json");

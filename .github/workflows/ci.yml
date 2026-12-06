@@ -52,23 +52,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and verify in the canonical pinned container
-        run: |
-          docker build --platform linux/amd64 \
-            --network host \
-            --file Dockerfile.reproducible \
-            --build-arg SOURCE_COMMIT=${GITHUB_SHA} \
-            --build-arg SOURCE_DIRTY=false \
-            --target artifacts \
-            --tag multi-chain-wallet-tools-ci:${GITHUB_SHA} \
-            .
+      - name: Install the pinned Node runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
 
-      - name: Print release checksums in the public log
-        run: |
-          container_id=$(docker create multi-chain-wallet-tools-ci:${GITHUB_SHA} /bin/true)
-          trap 'docker rm --force "${container_id}" >/dev/null 2>&1 || true' EXIT
-          docker cp "${container_id}:/dist/." dist
-          cat dist/multi-chain-edition/release/SHA256SUMS
+      # The script runs the container check on the runner first, before Docker reads
+      # Dockerfile.reproducible, then builds the same tree, copies the image's /dist out and prints
+      # the release checksums. The container check requires this step as it stands, right after
+      # the checkout and the pinned Node (tooling/reproducible-container.mjs).
+      - name: Build and verify in the canonical pinned container
+        run: ./tooling/build-reproducible.sh
 
   browser:
     if: github.event_name == 'workflow_dispatch'

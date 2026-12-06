@@ -16,7 +16,10 @@ export function runNodeScript(script, args = [], { throwOnFailure = false } = {}
   });
   if (result.error !== undefined) throw result.error;
   if (result.status === 0) return;
-  if (throwOnFailure) throw new Error(`${script} failed with status ${result.status}.`);
+  // A script that a signal ended has no status, only the signal.
+  const failure = `${script} failed with ${result.signal === null ? `status ${result.status}` : `signal ${result.signal}`}.`;
+  if (throwOnFailure) throw new Error(failure);
+  if (result.signal !== null) console.error(failure);
   process.exit(result.status ?? 1);
 }
 

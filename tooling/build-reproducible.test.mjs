@@ -54,8 +54,22 @@ function copyToolingFixture(root) {
   cpSync(fileURLToPath(new URL(`../${listing}`, import.meta.url)), join(root, listing));
 }
 
+/**
+ * A stand-in for the container check in the temporary project: it records its run in the log the
+ * stand-in Docker writes, and fails in the mode `check-failure`.
+ */
+function writeContainerCheck(root) {
+  writeFileSync(
+    join(root, "tooling/verify-reproducible-container.mjs"),
+    `import fs from "node:fs";
+fs.appendFileSync(process.env.FIXTURE_LOG, JSON.stringify(["check"]) + "\\n");
+if (process.env.FIXTURE_MODE === "check-failure") process.exit(5);
+`,
+  );
+}
+
 describe("Docker copy-out and failure cleanup without a Docker daemon", () => {
-  for (const mode of ["complete", "incomplete", "copy-failure", "build-failure"])
+  for (const mode of ["complete", "incomplete", "copy-failure", "build-failure", "check-failure"])
     it(mode, () => {
       const root = mkdtempSync(join(tmpdir(), "wallet-build-regression-"));
       temporary.push(root);
@@ -64,6 +78,7 @@ describe("Docker copy-out and failure cleanup without a Docker daemon", () => {
       writeFileSync(join(root, "dist/keep.txt"), "previous output");
       writeFileSync(join(root, "package.json"), '{"type":"module","version":"1.2.3"}');
       copyToolingFixture(root);
+      writeContainerCheck(root);
       cpSync(
         fileURLToPath(
           new URL("../packages/edition-profiles/profile-capabilities.json", import.meta.url),
@@ -102,14 +117,17 @@ if(a[0]==='cp') {
       expect(r.status, r.stderr).toBe(
         mode === "complete" ? 0 : mode === "copy-failure" ? 9 : mode === "build-failure" ? 7 : 1,
       );
-      // This synthetic archive has no Git metadata: it must not claim a clean source tree.
-      if (mode !== "build-failure")
-        expect(readFileSync(log, "utf8")).toContain("SOURCE_DIRTY=true");
       const calls = readFileSync(log, "utf8").trim().split("\n").map(JSON.parse);
+      // The container check runs on this computer before any Docker call, and a refusal ends it.
+      expect(calls[0]).toEqual(["check"]);
+      if (mode === "check-failure") expect(calls).toEqual([["check"]]);
+      // This synthetic archive has no Git metadata: it must not claim a clean source tree.
+      if (!["build-failure", "check-failure"].includes(mode))
+        expect(readFileSync(log, "utf8")).toContain("SOURCE_DIRTY=true");
       expect(
         calls.some((a) => a[0] === "rm" && a[1] === "--force" && a[2] === "fixture-container"),
         JSON.stringify(calls),
-      ).toBe(mode !== "build-failure");
+      ).toBe(!["build-failure", "check-failure"].includes(mode));
       expect(readdirSync(join(root, "tmp"))).toEqual([]);
       if (mode === "complete") {
         expect(existsSync(join(root, "dist/container-id"))).toBe(false);

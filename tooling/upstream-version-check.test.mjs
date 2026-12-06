@@ -51,7 +51,7 @@ describe("upstream version checker", () => {
   it("reads every pin from this repository without a network request (AUD-019-BLD001)", () => {
     const pins = readPinnedVersions(".");
     const manifest = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(pins.pnpm).toBe(manifest.packageManager.replace(/^pnpm@/u, ""));
+    expect(pins.pnpm).toBe(/^pnpm@([^+]+)\+sha512\./u.exec(manifest.packageManager)?.[1]);
     expect(pins.playwright).toBe(manifest.devDependencies.playwright);
     const commitOf = (id) => GITHUB_SOURCES.find((source) => source.id === id)?.commit;
     expect(pins.slip39Commit).toBe(commitOf("slip39-reference"));

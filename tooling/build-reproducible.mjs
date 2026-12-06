@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DockerBuildLimits } from "./docker-build-limits.mjs";
 import { CanonicalWasmImport } from "./canonical-wasm-import.mjs";
+import { runNodeScript } from "./run-script.mjs";
 import { createWasmIntegrityManifest } from "./verify-wasm-integrity.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -56,6 +57,9 @@ function run(command, args) {
 }
 
 try {
+  // The container check on this computer, before Docker reads Dockerfile.reproducible: inside the
+  // image, a changed file would choose what runs that check.
+  runNodeScript("tooling/verify-reproducible-container.mjs", [], { throwOnFailure: true });
   run("docker", ["version"]);
   run("docker", [
     "build",
@@ -63,8 +67,6 @@ try {
     ...new DockerBuildLimits().arguments(),
     "--platform",
     "linux/amd64",
-    "--network",
-    "host",
     "--file",
     "Dockerfile.reproducible",
     "--build-arg",

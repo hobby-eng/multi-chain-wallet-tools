@@ -25,8 +25,6 @@ try {
     "build",
     "--platform",
     "linux/amd64",
-    "--network",
-    "host",
     "--file",
     "Dockerfile.launchers",
     // The canonical build's dist/ is its own build context: .dockerignore keeps it out of ".".
