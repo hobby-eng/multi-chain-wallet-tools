@@ -5,9 +5,12 @@ on:
     tags:
       - "v*"
 
-# Read-only by default. Only the publish job, which runs no dependency code, may write the release,
-# request an OIDC token and store attestations: a step that installs or runs dependencies (the
-# browser suites, the builds) must not be able to sign or publish under this workflow's identity.
+# Read-only by default. Only the publish job, which runs no code of the checkout, of a dependency or
+# of an artifact, may write the release, request an OIDC token and store attestations: a step that
+# runs such code (the browser suites, the builds, the asset scripts) could take any grant of its job,
+# so it must not share a job with them (tooling/verify-workflow-grants.mjs). Every job's runtime token
+# can still write the Actions cache of its branch and replace the artifacts of its run, so no job
+# restores a cache, and each job takes the artifacts it needs by the ID that their upload gave.
 permissions:
   contents: read
 
@@ -32,7 +35,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
 
       - name: Install locked JavaScript dependencies
         run: pnpm install --frozen-lockfile
@@ -66,6 +69,8 @@ jobs:
     needs: browser
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    outputs:
+      canonical_dist: ${{ steps.artifact.outputs.artifact-id }}
     steps:
       - name: Check out the tagged revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,11 +105,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
 
       - name: Build the Linux and Windows executables around the canonical pages
         run: node tooling/build-launchers-reproducible.mjs
 
       - name: Keep the canonical build for the macOS and publishing jobs
+        id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canonical-dist
@@ -118,6 +125,8 @@ jobs:
     needs: release
     runs-on: macos-15
     timeout-minutes: 30
+    outputs:
+      macos_launchers: ${{ steps.artifact.outputs.artifact-id }}
     steps:
       - name: Check out the tagged revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,6 +137,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
 
       - name: Install the pinned Rust toolchain and the macOS targets
         run: |
@@ -141,7 +151,7 @@ jobs:
       - name: Take the canonical build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: canonical-dist
+          artifact-ids: ${{ needs.release.outputs.canonical_dist }}
           path: dist
 
       - name: Build the macOS executables around the canonical page
@@ -150,6 +160,7 @@ jobs:
             --platforms macos-aarch64,macos-x86_64
 
       - name: Keep the macOS executables for publishing
+        id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-launchers
@@ -162,11 +173,18 @@ jobs:
   # headers, refusals, isolation, fast mode and an MHFE worker in Chromium, no requests and no
   # storage. The release must not ship a program nobody has run.
   launchers:
-    needs: [release, macos]
+    needs:
+      - release
+      - macos
     strategy:
       fail-fast: true
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, macos-15, macos-15-intel]
+        os:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - windows-2025
+          - macos-15
+          - macos-15-intel
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -182,7 +200,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
 
       - name: Install locked JavaScript dependencies and Chromium
         run: |
@@ -192,13 +210,13 @@ jobs:
       - name: Take the canonical build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: canonical-dist
+          artifact-ids: ${{ needs.release.outputs.canonical_dist }}
           path: dist
 
       - name: Take the macOS executables
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: macos-launchers
+          artifact-ids: ${{ needs.macos.outputs.macos_launchers }}
           path: dist/multi-chain-edition/key-derivation
 
       # A downloaded artifact loses its executable bit, as a browser download does.
@@ -209,14 +227,17 @@ jobs:
       - name: Run the executable and check the page it serves
         run: node tooling/verify-key-derivation-launcher.mjs
 
-  publish:
-    needs: [release, macos, launchers]
+  # The release assets, made again with every executable and checked by the repository's scripts
+  # in a read-only job, so that no code of the checkout runs beside the publish job's grants.
+  assemble:
+    needs:
+      - release
+      - macos
+      - launchers
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
+    outputs:
+      publication: ${{ steps.artifact.outputs.artifact-id }}
     steps:
       - name: Check out the tagged revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -227,17 +248,18 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
 
       - name: Take the canonical build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: canonical-dist
+          artifact-ids: ${{ needs.release.outputs.canonical_dist }}
           path: dist
 
       - name: Take the macOS executables
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: macos-launchers
+          artifact-ids: ${{ needs.macos.outputs.macos_launchers }}
           path: dist/multi-chain-edition/key-derivation
 
       - name: Make the release assets again with every executable
@@ -246,34 +268,92 @@ jobs:
           node tooling/verify-github-release-assets.mjs --all-launchers
           cat dist/multi-chain-edition/release/SHA256SUMS
 
+      # A release candidate uses the notes of its version.
+      - name: Put the assets and their curated notes together
+        run: |
+          set -euo pipefail
+          NOTES_FILE="docs/releases/${GITHUB_REF_NAME%-rc.*}.md"
+          if [ ! -f "$NOTES_FILE" ]; then
+            echo "Missing curated release notes: $NOTES_FILE" >&2
+            exit 1
+          fi
+          mkdir -p publication/assets
+          cp dist/multi-chain-edition/release/* publication/assets/
+          cp "$NOTES_FILE" publication/release-notes.md
+
+      - name: Keep the release for the publish job
+        id: artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publication
+          path: publication/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that may write the release, request an OIDC token and store attestations. It runs
+  # no code of the checkout or of an artifact: it admits the assembled release with a fixed check,
+  # attests it and publishes it.
+  publish:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # gh release create
+      id-token: write # actions/attest OIDC token
+      attestations: write # actions/attest storage
+    steps:
+      - name: Take the assembled release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.assemble.outputs.publication }}
+          path: publication
+
+      # The same check as the publish job of hobby-eng/dash-wallet-tools' release.yml; a change goes
+      # to both. Exactly the notes and the assets SHA256SUMS lists, each a regular file that
+      # matches its line.
+      - name: Admit exactly the listed regular files
+        working-directory: publication
+        run: |
+          set -euo pipefail
+          if grep -qvE '^[0-9a-f]{64}  [A-Za-z0-9._-]+$' assets/SHA256SUMS; then
+            echo 'SHA256SUMS holds a line that is not a hash and a plain file name.' >&2
+            exit 1
+          fi
+          expected=$({
+            printf '%s\n' release-notes.md assets assets/SHA256SUMS
+            sed -E 's#^[0-9a-f]{64}  #assets/#' assets/SHA256SUMS
+          } | LC_ALL=C sort)
+          actual=$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)
+          if [ "$actual" != "$expected" ]; then
+            echo 'The assembled release holds other files than SHA256SUMS lists.' >&2
+            exit 1
+          fi
+          if [ -n "$(find . -mindepth 1 ! -type f ! -path ./assets)" ]; then
+            echo 'The assembled release holds a link or another non-regular file.' >&2
+            exit 1
+          fi
+          (cd assets && sha256sum --strict --check SHA256SUMS)
+
       - name: Generate GitHub build-provenance attestations
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: "dist/multi-chain-edition/release/*"
+          subject-path: "publication/assets/*"
 
       - name: Publish the verified release with flat downloadable assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A release candidate uses the notes of its version and stays a pre-release, so it is
-          # never marked Latest and the Dash Community workflow, which takes only final releases,
-          # ignores it.
+          # A release candidate stays a pre-release, so it is never marked Latest and the Dash
+          # Community workflow, which takes only final releases, ignores it.
           RELEASE_KIND=(--latest)
           TITLE="$GITHUB_REF_NAME"
-          BASE_TAG="$GITHUB_REF_NAME"
           if [[ "$GITHUB_REF_NAME" =~ -rc\.[0-9]+$ ]]; then
-            BASE_TAG="${GITHUB_REF_NAME%-rc.*}"
             RELEASE_KIND=(--prerelease --latest=false)
             TITLE="$GITHUB_REF_NAME (release candidate)"
           fi
-          NOTES_FILE="docs/releases/$BASE_TAG.md"
-          if [ ! -f "$NOTES_FILE" ]; then
-            echo "Missing curated release notes: $NOTES_FILE" >&2
-            exit 1
-          fi
-          gh release create "$GITHUB_REF_NAME" dist/multi-chain-edition/release/* \
+          gh release create "$GITHUB_REF_NAME" publication/assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --notes-file "$NOTES_FILE" \
+            --notes-file publication/release-notes.md \
             "${RELEASE_KIND[@]}" \
             --title "$TITLE"

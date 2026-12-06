@@ -1,0 +1,24 @@
+{
+  "actions": {
+    "actions/attest": {"version": "v4.2.2", "commit": "1e69f48acb82d1966a394da916b4c1698aa569d6"},
+    "actions/checkout": {"version": "v7.0.1", "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"},
+    "actions/download-artifact": {"version": "v8.0.2", "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"},
+    "actions/setup-node": {"version": "v7.1.0", "commit": "949feb2413d6458794dcd2491c4babbbce0c15c1"},
+    "actions/upload-artifact": {"version": "v7.0.2", "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"},
+    "pnpm/action-setup": {"version": "v6.1.0", "commit": "ea17c68df8912ef543352723c149a84f56e3d413"}
+  },
+  "scripts": [
+    {"repository": "multi-chain-wallet-tools", "workflow": "release.yml", "job": "publish", "step": "Admit exactly the listed regular files", "shell": null, "workingDirectory": "publication", "sha256": "6a4a593dd4859f9d4ce060865b3f5646017b0de5a16473ab96cf810efd485c9c"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "release.yml", "job": "publish", "step": "Publish the verified release with flat downloadable assets", "shell": null, "workingDirectory": null, "sha256": "e7cf08682c2ff94a9a7c556aa575a4dfed33e2e0a0fdfa5635d107d2a3c18f74"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "upstream-versions.yml", "job": "report", "step": "Open or refresh the dependency review issue", "shell": null, "workingDirectory": "report", "sha256": "e7bbcfcbeccd81ebb1a261670e60e105ac71dbedafe57bb944c7e62fffcf89a8"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "upstream-versions.yml", "job": "report", "step": "Close a resolved dependency review issue", "shell": null, "workingDirectory": "report", "sha256": "0026e519016d7923623524cf9c54151569d642c9b5049f53debd13103ef3fb14"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "upstream-versions.yml", "job": "report", "step": "Open or refresh the checker failure issue", "shell": null, "workingDirectory": "report", "sha256": "db14a56aee5fe4eb6903b636ae1415b6c3ef383bd7bc3977d9c67844ab8047ef"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "upstream-versions.yml", "job": "report", "step": "Close a resolved checker failure issue", "shell": null, "workingDirectory": "report", "sha256": "151aa186506e1dc73fa0038889eeaefbd77c95a7c86f0fd87828148cf4d90eee"},
+    {"repository": "multi-chain-wallet-tools", "workflow": "upstream-versions.yml", "job": "report", "step": "Fail when review or checker repair is required", "shell": null, "workingDirectory": "report", "sha256": "e318e8bf715fe63c34270ea969d07ac25c50b18cd707a6cdccf94c4157ddc497"},
+    {"repository": "dash-wallet-tools", "workflow": "release.yml", "job": "publish", "step": "Admit exactly the listed regular files", "shell": "bash", "workingDirectory": "publication", "sha256": "6a4a593dd4859f9d4ce060865b3f5646017b0de5a16473ab96cf810efd485c9c"},
+    {"repository": "dash-wallet-tools", "workflow": "release.yml", "job": "publish", "step": "Publish the verified Dash Community release", "shell": "bash", "workingDirectory": null, "sha256": "7c8beccea7e23b4d57c01b4eeccc9364002236e287faeb6b95a42d50a924c825"},
+    {"repository": "dash-wallet-tools", "workflow": "sync-documentation.yml", "job": "commit", "step": "Admit exactly the documentation files", "shell": "bash", "workingDirectory": null, "sha256": "d3e2b1a1a5f16aecf392162efcacf3aa354bb34c60e3bc8986ab2bae0caa16a5"},
+    {"repository": "dash-wallet-tools", "workflow": "sync-documentation.yml", "job": "commit", "step": "Commit changed documents", "shell": "bash", "workingDirectory": null, "sha256": "3ea613957097d61a06a38ab70044ca53e2249cc69fce76dba6a93c84c5c96160"},
+    {"repository": "dash-wallet-tools", "workflow": "sync-documentation.yml", "job": "commit", "step": "Push the documentation commit", "shell": "bash", "workingDirectory": null, "sha256": "5fd6daafb5a3ed6c46dc2ebc06560cc8171618d7a7a966f9b37fe24019ed6a64"}
+  ]
+}
