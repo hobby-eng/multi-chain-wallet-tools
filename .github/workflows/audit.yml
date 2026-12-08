@@ -10,6 +10,7 @@ on:
       - ".github/workflows/audit.yml"
       - "tooling/wasm-modules.mjs"
       - "tooling/wasm-catalog.mjs"
+      - "tooling/rustsec-accepted.mjs"
   pull_request:
     paths:
       - "packages/**/rust/Cargo.toml"
@@ -19,6 +20,7 @@ on:
       - ".github/workflows/audit.yml"
       - "tooling/wasm-modules.mjs"
       - "tooling/wasm-catalog.mjs"
+      - "tooling/rustsec-accepted.mjs"
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -66,3 +68,5 @@ jobs:
         with:
           createIssues: false
           file: ${{ matrix.lockfile }}
+          # The advisories SECURITY_AUDIT.md accepts for this lockfile (tooling/rustsec-accepted.mjs).
+          ignore: ${{ matrix.ignore }}

@@ -80,11 +80,6 @@ export class WasmModuleCatalog {
   nativeCrates() {
     return this.#native;
   }
-  rustsecMatrix() {
-    return {
-      include: this.#native.map(({ label, lockPath }) => ({ crate: label, lockfile: lockPath })),
-    };
-  }
 }
 
 export const WASM_CATALOG = new WasmModuleCatalog();

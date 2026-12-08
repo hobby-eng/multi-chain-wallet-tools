@@ -21,7 +21,7 @@ zip32 = { version = "=0.3.0", default-features = false }
 [dev-dependencies]
 hex = "=0.4.3"
 # Reads the published vectors in test/fixtures/zcash-test-vectors.
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 
 [lints.rust]
 unsafe_code = "forbid"

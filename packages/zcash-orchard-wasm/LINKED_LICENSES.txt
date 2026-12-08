@@ -1,7 +1,7 @@
 Licenses of the crates linked into the Zcash Orchard WebAssembly (zcash-orchard-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 54aee6b17b75fa27d4b5eb1741c212459828d29ca59dfbcd70f8bb247aaeab96
+Cargo.lock SHA-256: e4d7880a4e21f8243af6a1a2b966524152e03f575536e3b5e66e1ee48790a9aa
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.

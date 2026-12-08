@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WASM_CATALOG } from "./wasm-modules.mjs";
+import { rustsecMatrix } from "./rustsec-accepted.mjs";
 import { resolveRustToolchain } from "./rust-toolchain.mjs";
 import { isMainScript } from "./run-script.mjs";
 
@@ -55,7 +56,8 @@ export class WasmArchive {
 if (isMainScript(import.meta.url)) {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const [operation, path] = process.argv.slice(2);
-  if (operation === "audit") console.log(JSON.stringify(WASM_CATALOG.rustsecMatrix()));
+  if (operation === "audit")
+    console.log(JSON.stringify(rustsecMatrix(WASM_CATALOG.nativeCrates())));
   else if (operation === "fetch") {
     // Audit/snapshot need only Node built-ins, including before pnpm dependencies are installed.
     const { runTool } = await import("./wasm-build.mjs");

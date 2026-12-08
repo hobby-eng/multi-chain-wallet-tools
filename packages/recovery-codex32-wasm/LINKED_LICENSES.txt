@@ -1,7 +1,7 @@
 Licenses of the crates linked into the Codex32 WebAssembly (recovery-codex32-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 7d28df3eda2017643d63f3fabb089af8cad403718099069d031a5bdd5a6d5dd1
+Cargo.lock SHA-256: 8887b77e50b3206b63c02b7140937ca45517f15d09a565e4b2890867832d3b7c
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
@@ -12,7 +12,7 @@ once_cell 1.21.4: MIT
 unicode-ident 1.0.26: MIT AND Unicode-3.0
 wasm-bindgen 0.2.129: MIT
 wasm-bindgen-shared 0.2.129: MIT
-zeroize 1.9.0: MIT
+zeroize 1.9.2: MIT
 
 ==============================================================================
 cfg-if 1.0.5: MIT
@@ -213,7 +213,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-zeroize 1.9.0: MIT
+zeroize 1.9.2: MIT
 ==============================================================================
 
 --- LICENSE-MIT

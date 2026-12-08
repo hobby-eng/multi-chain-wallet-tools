@@ -47,16 +47,16 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | `sskr`                  | 0.12.0                                                                            | `BlockchainCommons/bc-sskr-rust`       | BSD-2-Clause-Patent | Standard grouped SSKR share creation and recovery with `ur:sskr` transport                                |
 | `bc-envelope`           | 0.43.0                                                                            | `BlockchainCommons/bc-envelope-rust`   | BSD-2-Clause-Patent | Gordian Seed Envelope encoding, encryption, password/recipient permits, and SSKR permits                  |
 | `bc-components`         | 0.31.1                                                                            | `BlockchainCommons/bc-components-rust` | BSD-2-Clause-Patent | X25519 recipient keys, symmetric content keys, SSKR specs, and standard Blockchain Commons key derivation |
-| `zeroize`               | 1.9.0                                                                             | `RustCrypto/utils` / crates.io         | MIT OR Apache-2.0   | Rust recovery-boundary secret-buffer clearing                                                             |
+| `zeroize`               | 1.9.2                                                                             | `RustCrypto/utils` / crates.io         | MIT OR Apache-2.0   | Rust recovery-boundary secret-buffer clearing                                                             |
 | `zip32`                 | 0.2.1                                                                             | `zcash/librustzcash` / crates.io       | MIT OR Apache-2.0   | ZIP32 account identifier/types                                                                            |
 | `orchard` (Zcash)       | 0.16.0, VCS revision `8190e4d9b7e9c0140964e88b71f95276d2b50470`                   | `zcash/orchard` / crates.io            | MIT OR Apache-2.0   | Zcash Orchard ZIP-32 keys, receivers and viewing key items (use_qsk = false), no proving circuit          |
 | `zip32` (Zcash)         | 0.3.0, VCS revision `83f2b2726bb81eede83c9bbfd9875225b6c23bff`                    | `zcash/zip32` / crates.io              | MIT OR Apache-2.0   | ZIP-32 account identifiers of the Zcash Orchard module                                                    |
 | `hex`                   | 0.4.3                                                                             | `KokaKiwi/rust-hex` / crates.io        | MIT OR Apache-2.0   | Raw boundary serialization                                                                                |
 | `serde`                 | 1.0.229                                                                           | `serde-rs/serde` / crates.io           | MIT OR Apache-2.0   | Typed Rust boundary serialization                                                                         |
-| `serde_json`            | 1.0.154                                                                           | `serde-rs/json` / crates.io            | MIT OR Apache-2.0   | Escaped JSON boundary encoding and fixture parsing                                                        |
+| `serde_json`            | 1.0.157                                                                           | `serde-rs/json` / crates.io            | MIT OR Apache-2.0   | Escaped JSON boundary encoding and fixture parsing                                                        |
 | `bech32` (test only)    | 0.12.0                                                                            | `rust-bitcoin/rust-bech32` / crates.io | MIT                 | Independent Rust display-vector encoding                                                                  |
 | `rand_core` (test only) | 0.6.4                                                                             | `rust-random/rand_core` / crates.io    | MIT OR Apache-2.0   | Real encrypted-note scanner round-trip fixture                                                            |
-| `sha2` (executable)     | 0.11.0                                                                            | `RustCrypto/hashes` / crates.io        | MIT OR Apache-2.0   | SHA-256 check of the page embedded in the executable Key Derivation Tool                                  |
+| `sha2` (executable)     | 0.11.3                                                                            | `RustCrypto/hashes` / crates.io        | MIT OR Apache-2.0   | SHA-256 check of the page embedded in the executable Key Derivation Tool                                  |
 
 The TypeScript SLIP-39 implementation is a project-local port of the current MIT-licensed Trezor `python-shamir-mnemonic` reference implementation and includes its official recovery vectors and 1024-word list. The Codex32 tests use vectors published in BIP93 and the CC0 Rust reference implementation. No Python interpreter or Python package is bundled into a browser artifact or required at runtime.
 
@@ -117,7 +117,7 @@ memuse 0.2.2                    num-bigint 0.4.8
 num-integer 0.1.47              num-traits 0.2.19
 once_cell 1.21.4                opaque-debug 0.3.1
 orchard 0.14.0                  pasta_curves 0.5.2
-pin-project-lite 0.2.17         poly1305 0.8.0
+pin-project-lite 0.2.19         poly1305 0.8.0
 postcard 1.1.3                  proc-macro2 1.0.107
 quote 1.0.47                    rand 0.8.8
 rand_core 0.6.4                 reddsa 0.5.2
@@ -133,9 +133,9 @@ universal-hash 0.5.1            version_check 0.9.5
 wasm-bindgen 0.2.129            wasm-bindgen-macro 0.2.129
 wasm-bindgen-macro-support 0.2.129
 wasm-bindgen-shared 0.2.129     zcash_note_encryption 0.4.1
-zcash_spec 0.2.1                zeroize 1.9.1
+zcash_spec 0.2.1                zeroize 1.9.2
 zeroize_derive 1.5.0            zip32 0.2.1
-itoa 1.0.18                     serde_json 1.0.154
+itoa 1.0.18                     serde_json 1.0.157
 ```
 
 `bls12_381`, `ff`, `fpe`, `group`, `jubjub`, `memuse`, and `version_check` spell the dual expression as `MIT/Apache-2.0`; the others use `MIT OR Apache-2.0` or its reversed equivalent.
@@ -207,7 +207,7 @@ ed25519 2.2.3                                    Apache-2.0 OR MIT
 ed25519-dalek 2.2.0                              BSD-3-Clause
 fiat-crypto 0.2.9                                MIT OR Apache-2.0 OR BSD-1-Clause
 find-msvc-tools 0.1.14                           MIT OR Apache-2.0
-form_urlencoded 1.2.2                            MIT OR Apache-2.0
+form_urlencoded 1.2.3                            MIT OR Apache-2.0
 futures-core 0.3.34                              MIT OR Apache-2.0
 futures-task 0.3.34                              MIT OR Apache-2.0
 futures-util 0.3.34                              MIT OR Apache-2.0
@@ -243,6 +243,7 @@ phf 0.11.3                                       MIT
 phf_generator 0.11.3                             MIT
 phf_macros 0.11.3                                MIT
 phf_shared 0.11.3                                MIT
+pin-project-lite 0.2.17                          Apache-2.0 OR MIT
 pkcs8 0.10.2                                     Apache-2.0 OR MIT
 potential_utf 0.1.6                              Unicode-3.0
 ppv-lite86 0.2.21                                MIT OR Apache-2.0
@@ -256,7 +257,7 @@ salsa20 0.10.2                                   MIT OR Apache-2.0
 scrypt 0.11.0                                    MIT OR Apache-2.0
 secp256k1 0.31.1                                 CC0-1.0
 secp256k1-sys 0.11.0                             CC0-1.0
-serde_json 1.0.154                               MIT OR Apache-2.0
+serde_json 1.0.157                               MIT OR Apache-2.0
 sha2 0.10.9                                      MIT OR Apache-2.0
 shlex 2.0.1                                      MIT OR Apache-2.0
 signature 2.2.0                                  Apache-2.0 OR MIT
@@ -272,7 +273,7 @@ tinystr 0.8.4                                    Unicode-3.0
 tinyvec 1.13.3                                   Zlib OR Apache-2.0 OR MIT
 unicode-normalization 0.1.25                     MIT OR Apache-2.0
 ur 0.4.1                                         MIT
-url 2.5.8                                        MIT OR Apache-2.0
+url 2.5.9                                        MIT OR Apache-2.0
 utf8_iter 1.0.4                                  Apache-2.0 OR MIT
 wasip2 1.0.4+wasi-0.2.12                         Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 windows-core 0.62.2                              MIT OR Apache-2.0
@@ -351,7 +352,7 @@ The executable versions of the Deriver compile exactly the crates of `apps/key-d
 ```text
 block-buffer 0.12.1             cfg-if 1.0.5                  cpufeatures 0.3.1
 crypto-common 0.2.2             digest 0.11.3                 hybrid-array 0.4.15
-libc 0.2.190                    sha2 0.11.0                   typenum 1.20.1
+libc 0.2.190                    sha2 0.11.3                   typenum 1.20.1
 ```
 
 Each executable also contains the Rust standard library of the pinned toolchain, licensed MIT OR Apache-2.0; its version is given under [the licence texts of the linked Rust crates](#licence-texts-of-the-linked-rust-crates) below, and its notices are released as `Rust-library-NOTICE.html`. The Linux and Windows executables are linked in `Dockerfile.launchers` with the GNU toolchains of its pinned Ubuntu snapshot (`gcc-aarch64-linux-gnu`, MinGW-w64 `gcc-mingw-w64-x86-64`), the macOS executables with Apple's toolchain on the release runner.
