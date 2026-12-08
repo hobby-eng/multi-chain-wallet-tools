@@ -3,9 +3,9 @@
     "actions/attest": {"version": "v4.2.2", "commit": "1e69f48acb82d1966a394da916b4c1698aa569d6"},
     "actions/checkout": {"version": "v7.0.1", "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"},
     "actions/download-artifact": {"version": "v8.0.2", "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"},
-    "actions/setup-node": {"version": "v7.1.0", "commit": "949feb2413d6458794dcd2491c4babbbce0c15c1"},
+    "actions/setup-node": {"version": "v7.2.0", "commit": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"},
     "actions/upload-artifact": {"version": "v7.0.2", "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"},
-    "pnpm/action-setup": {"version": "v6.1.0", "commit": "ea17c68df8912ef543352723c149a84f56e3d413"}
+    "pnpm/action-setup": {"version": "v6.1.1", "commit": "73e46992e05b19abd31f2f3c20e0e7370d762115"}
   },
   "scripts": [
     {"repository": "multi-chain-wallet-tools", "workflow": "release.yml", "job": "publish", "step": "Admit exactly the listed regular files", "shell": null, "workingDirectory": "publication", "sha256": "6a4a593dd4859f9d4ce060865b3f5646017b0de5a16473ab96cf810efd485c9c"},

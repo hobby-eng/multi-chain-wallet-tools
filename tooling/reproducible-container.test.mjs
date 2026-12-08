@@ -119,7 +119,7 @@ const CHECKOUT =
   "          persist-credentials: false\n";
 const NODE =
   "      - name: Install the pinned Node runtime\n" +
-  "        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n" +
+  "        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n" +
   "        with:\n" +
   "          node-version-file: .node-version\n" +
   "          package-manager-cache: false\n";
@@ -267,7 +267,7 @@ describe("the job that builds Dockerfile.reproducible", () => {
     const position = (step) =>
       `job release builds in its step ${step}; before it, it runs the checkout and the pinned Node alone, in this order`;
     const checkout = `step 1 of job release is not \`uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\` with persist-credentials: false alone`;
-    const node = `step 2 of job release is not \`uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1\` with node-version-file: .node-version and package-manager-cache: false alone`;
+    const node = `step 2 of job release is not \`uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce\` with node-version-file: .node-version and package-manager-cache: false alone`;
     for (const [source, refused] of [
       [edited(release, COMMENT, `${prepare}${COMMENT}`), position(4)],
       [edited(release, CHECKOUT, `${prepare}${CHECKOUT}`), position(4)],

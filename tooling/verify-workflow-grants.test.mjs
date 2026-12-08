@@ -12,8 +12,8 @@ import {
 const CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
 const DOWNLOAD = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2";
 const ATTEST = "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2";
-const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0";
-const PNPM_SETUP = "pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0";
+const SETUP_NODE = "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0";
+const PNPM_SETUP = "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1";
 const SCRIPT = 'set -euo pipefail\ngh release create "$GITHUB_REF_NAME" assets/*';
 // The sibling checkouts of the maintainer's machine: the workspace's CI-01 table and the Dash
 // distribution. Other machines, the canonical container and CI have neither.
@@ -564,8 +564,8 @@ describe("workflow grant gate: caches, artifacts and actions in a workflow with 
       ],
       [download("          name: canonical-dist\n"), "the input name"],
       [
-        setupNode("          package-manager-cache: false\n").replace("@949feb24", "@v7.1.0 #"),
-        "while the gate admits actions/setup-node only at 949feb24",
+        setupNode("          package-manager-cache: false\n").replace("@8fccf151", "@v7.2.0 #"),
+        "while the gate admits actions/setup-node only at 8fccf151",
       ],
     ])
       expect(workflowGrantProblems(withPublisher(steps), "w.yml", publishPins), steps).toEqual([
