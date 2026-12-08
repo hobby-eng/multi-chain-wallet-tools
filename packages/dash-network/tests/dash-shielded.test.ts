@@ -1,6 +1,7 @@
 import { hexToBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it } from "vitest";
 import { encodeDashShieldedAddress } from "@ckd/coins/dash/shielded-address.js";
+import { DASH_PLATFORM_REVIEWED_RELEASE } from "@ckd/coins/dash/platform-release.js";
 import { buildDashShieldedResult } from "@ckd/coins/dash/shielded-result.js";
 import { normalizeViewingKey } from "../src/viewing-key.js";
 import { rowValue, value } from "@ckd/test-support/helpers.js";
@@ -53,6 +54,9 @@ describe("Dash Shielded display encoding", () => {
     expect(rowValue(result, "fullViewingKey")).toHaveLength(192);
     expect(rowValue(result, "spendingKey")).toHaveLength(64);
     expect(value(result.summary, "incomingViewingKey")).toHaveLength(128);
+    expect(value(result.summary, "implementation")).toBe(
+      `Dash Platform ${DASH_PLATFORM_REVIEWED_RELEASE.tag} / dashpay/orchard dashified-0.14.1`,
+    );
     expect(result.rows[0]?.basic.map(({ key }) => key)).toEqual([
       "address",
       "spendingKey",

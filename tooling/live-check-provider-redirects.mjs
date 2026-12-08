@@ -97,7 +97,8 @@ const ACCOUNT_REQUESTS = Object.freeze({
     url: `${row.endpoint}/api/v3/walletInformation?address=${encodeURIComponent(address)}&use_v2=true`,
   }),
 });
-// The paths that the Dash SDK (@dashevo/wasm-sdk 5.0.3, in its WebAssembly) asks the quorum hosts.
+// The paths that the pinned Dash SDK (@dashevo/wasm-sdk, in its WebAssembly) asks the quorum hosts
+// in trusted mode, the only mode the tools use. Its verified mode asks `/proofs` as well.
 const DASH_QUORUM_PATHS = Object.freeze(["/masternodes", "/quorums", "/previous"]);
 const TIMEOUT_MS = 20_000;
 const PAUSE_MS = 300;

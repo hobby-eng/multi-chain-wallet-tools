@@ -15,6 +15,7 @@ import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { ACTIVITY_VIEWER_COINS } from "./profile-template.mjs";
 import { discoveryRegistrySource } from "./discovery-composition.mjs";
 import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
+import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
@@ -54,6 +55,7 @@ const audit = read("SECURITY_AUDIT.md");
 const architecture = read("docs/ARCHITECTURE.md");
 const dashReport = read("docs/reference/DASH_IMPLEMENTATION.md");
 const scannerSecurity = read("apps/discovery-scanner/SECURITY.md");
+const notices = read("THIRD_PARTY_NOTICES.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
 // The Scanner's coin registry as the canonical Multi-Chain build composes it, the one it ships.
 const scannerRegistry = discoveryRegistrySource(
@@ -99,7 +101,7 @@ for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
 for (const [path, text] of [
   ["README.md", rootReadme],
   ["apps/discovery-scanner/README.md", read("apps/discovery-scanner/README.md")],
-  ["THIRD_PARTY_NOTICES.md", read("THIRD_PARTY_NOTICES.md")],
+  ["THIRD_PARTY_NOTICES.md", notices],
 ]) {
   for (const { label, networks } of EVM_NETWORKS) {
     requireText(text, label, `${path} EVM network`);
@@ -125,6 +127,8 @@ requireText(
   `At most ${identityConcurrency} Identity proof requests`,
   "Identity concurrency",
 );
+// The records that cite the reviewed Platform release and the pinned Dash SDK tarballs.
+assertDashPlatformRecords({ reference: dashReport, notices });
 requireText(
   scannerEstimate,
   "about ${identities.toLocaleString()} identity proof calls per seed phrase",

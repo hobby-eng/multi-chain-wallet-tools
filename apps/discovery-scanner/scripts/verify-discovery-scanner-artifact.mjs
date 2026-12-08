@@ -15,6 +15,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyProfileTemplate, parseBuildProfile } from "../../../tooling/build-profiles.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
+import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 
@@ -536,13 +537,7 @@ for (const operation of [
     throw new Error(`Recovery RPC is missing reviewed operation ${operation}.`);
 }
 
-assertEvoSdkReadOnly(
-  [...allRecoverySources, ...sourceFiles(resolve(root, "packages/dash-network/src"))].map(
-    ({ path }) => path,
-  ),
-  "Recovery source",
-  root,
-);
+assertEvoSdkReadOnly(evoSdkCheckedSources(root, "discovery-scanner"), "Recovery source", root);
 
 const actual = assertRecordedChecksum(html, pagePath, tool.artifactName, "Recovery");
 console.log(`Verified sandboxed Discovery Scanner artifact: ${actual}`);

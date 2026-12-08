@@ -1,0 +1,17 @@
+declare const sdk: any;
+declare const WasmSdk: any;
+declare const options: any;
+sdk.wasm.masternodeVote(options);
+const connected = await sdk.getWasmSdkConnected();
+connected.masternodeVote(options);
+sdk.wasm.sealPrivateContactRequest(options);
+connected.scanPrivateContactRequests(options);
+WasmSdk.encryptDocumentProperty(options);
+WasmSdk.decryptDocumentProperty(options);
+WasmSdk.mnemonicToSeed(options);
+WasmSdk.deriveKeyFromSeedPhrase(options);
+WasmSdk.signMessage(options, options);
+WasmSdk.keyPairFromWif(options);
+sdk.wasm.constructor.generateKeyPair(options);
+sdk.documents.erase.call(sdk.documents, options);
+Reflect.apply(sdk.documents.erase, sdk.documents, [options]);

@@ -10,6 +10,7 @@ import {
   deriveDashIdentityAuthenticationKey,
 } from "../src/coins/dash/identity.js";
 import { TEST_MNEMONIC } from "@ckd/test-support/helpers.js";
+import { DASH_PLATFORM_REVIEWED_RELEASE } from "../src/coins/dash/platform-release.js";
 
 describe("Dash Identity DIP13 authentication-key vectors", () => {
   for (const vector of [
@@ -126,5 +127,13 @@ describe("Dash Identity DIP13 authentication-key vectors", () => {
       expect.objectContaining({ keyId: 2, purpose: "AUTHENTICATION", securityLevel: "HIGH" }),
       expect.objectContaining({ keyId: 3, purpose: "TRANSFER", securityLevel: "CRITICAL" }),
     ]);
+  });
+});
+
+describe("the reviewed Dash Platform release", () => {
+  it("names the profile by the release its Identity keys were compared with", () => {
+    expect(DASH_IDENTITY_STANDARD_PROFILE_NAME).toBe(
+      `Official Platform Wallet ${DASH_PLATFORM_REVIEWED_RELEASE.tag} · 4 ECDSA keys`,
+    );
   });
 });

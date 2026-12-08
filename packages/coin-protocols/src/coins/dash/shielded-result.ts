@@ -7,9 +7,10 @@ import {
   type ShieldedBatchOptions,
 } from "@ckd/core/types.js";
 import { encodeDashShieldedAddress, ORCHARD_ADDRESS_TYPE } from "./shielded-address.js";
+import { DASH_PLATFORM_REVIEWED_RELEASE } from "./platform-release.js";
 import { DASH_SHIELDED_PATHS } from "./profiles.js";
 
-const DASH_ORCHARD_RELEASE = "Dash Platform v5.0.3 / dashpay/orchard dashified-0.14.1";
+const DASH_ORCHARD_RELEASE = `Dash Platform ${DASH_PLATFORM_REVIEWED_RELEASE.tag} / dashpay/orchard dashified-0.14.1`;
 
 interface RawShieldedRow {
   index: number;

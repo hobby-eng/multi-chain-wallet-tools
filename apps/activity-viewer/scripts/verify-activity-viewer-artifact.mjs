@@ -7,7 +7,6 @@ import {
   assertViewerDashPage,
   currentArtifact,
   occurrences,
-  sourceFiles,
   styleHashOf,
   uniqueIds,
 } from "../../../tooling/artifact-checks.mjs";
@@ -17,6 +16,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
+import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 
@@ -308,14 +308,7 @@ if (
 // The trial decryption, by the name of the WASM export that runs it.
 if (!boundary.script.includes(ORCHARD_SCAN_EXPORT) || inlineScript.includes(ORCHARD_SCAN_EXPORT))
   throw new Error("Viewer must run the Orchard trial decryption in its Orchard boundary only.");
-assertEvoSdkReadOnly(
-  [
-    ...sourceFiles(resolve(root, "apps/activity-viewer/src")),
-    ...sourceFiles(resolve(root, "packages/dash-network/src")),
-  ].map(({ path }) => path),
-  "Viewer source",
-  root,
-);
+assertEvoSdkReadOnly(evoSdkCheckedSources(root, "activity-viewer"), "Viewer source", root);
 
 /**
  * The Orchard boundary frame of the page: sandboxed with scripts as its only capability, and its

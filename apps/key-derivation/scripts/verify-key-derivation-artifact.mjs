@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DASH_PLATFORM_REVIEWED_RELEASE } from "../../../packages/coin-protocols/src/coins/dash/platform-release.ts";
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
 import {
   assertTonWalletCheckMark,
@@ -277,7 +278,7 @@ const required = [
   "protocol-text-controls",
   "dash-legacy-mobile",
   "DIP13",
-  "Official Platform Wallet v5.0.3",
+  `Official Platform Wallet ${DASH_PLATFORM_REVIEWED_RELEASE.tag}`,
   "Identity ID",
   "Also generate change addresses",
   "Receive addresses",

@@ -18,7 +18,7 @@ export interface DashIdentityStandardKey {
   use: string;
 }
 
-export const DASH_IDENTITY_STANDARD_PROFILE_NAME = "Official Platform Wallet v5.0.3 · 4 ECDSA keys";
+export { DASH_IDENTITY_STANDARD_PROFILE_NAME } from "./platform-release.js";
 
 /**
  * The default registration profile is wallet policy, not a DIP13 path rule.
