@@ -330,8 +330,14 @@ export class MhfeRekeyTab {
           this.#reference.passphrase.input,
         ),
         onUnverified: (result) => run.publish(() => this.#result.unverified(result)),
-        // After AMBIGUOUS_LENGTH or LENGTH_DIFFERS: confirm again on the same recovery.
-        onConfirmAgain: ({ error, ownerLengths }) => this.#confirmAgain.ask(error, ownerLengths),
+        // After AMBIGUOUS_LENGTH or LENGTH_DIFFERS: confirm again on the same recovery. The
+        // built-in check alone does not confirm it, so the choice of a reference stays shown when
+        // a kind is chosen, as after such a refusal, until another container is read.
+        onConfirmAgain: ({ error, ownerLengths }) => {
+          this.#referenceRequired = true;
+          this.#showConfirmation();
+          return this.#confirmAgain.ask(error, ownerLengths);
+        },
       }),
     );
     // The 16-bit wallet check of a recovered 24-word reading, said only when it passes, as mhfe

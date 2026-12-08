@@ -263,9 +263,17 @@ export class WalletReferenceField {
    * example when the page comes back.
    */
   reset(): void {
+    this.#question?.reset();
+    this.clearChoice();
+  }
+
+  /**
+   * Clears the choice and keeps the answer about the passphrase: for another confirmation of the
+   * same recovery, which that answer still holds for, so that its fields open at once.
+   */
+  clearChoice(): void {
     for (const radio of this.#radios()) radio.checked = false;
     this.#path.reset();
-    this.#question?.reset();
     this.#showFields();
   }
 

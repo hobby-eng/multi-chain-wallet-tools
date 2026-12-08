@@ -39,7 +39,9 @@ export class ConfirmAgainPrompt {
   ask(error: unknown, ownerLengths: readonly WordCount[]): Promise<MhfeConfirmAgainAnswer | null> {
     this.dispose();
     const { host, status, reference, choice } = this.#parts;
-    reference.reset();
+    // The first answer about the wallet's passphrase holds here too and stays: asked again, it
+    // would sit outside this question, and answering it would end the job and its recovery.
+    reference.clearChoice();
     reference.offer("owner", ownerLengths.length > 0);
     reference.askPassphrase(this.#parts.walletHasPassphrase());
     for (const block of choice) {
@@ -77,7 +79,11 @@ export class ConfirmAgainPrompt {
       this.#close = close;
       confirm.addEventListener("click", () => {
         try {
-          close(this.#answer(ownerLengths, lengths));
+          const answer = this.#answer(ownerLengths, lengths);
+          // Accepted, the passphrase leaves its field, as every field's does once work starts; a
+          // refused one stays, to be corrected.
+          reference.passphrase.clear();
+          close(answer);
         } catch (cause) {
           status.textContent = describe(cause, "Choose how to confirm the recovered seed phrase.");
         }

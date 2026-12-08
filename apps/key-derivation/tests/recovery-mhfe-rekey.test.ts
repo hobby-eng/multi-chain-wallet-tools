@@ -362,6 +362,8 @@ describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onC
     expect(answers).toEqual([]);
     expect(tab.status()).toBe("The BIP39 passphrase is longer than 8,192 bytes: shorten it.");
     expect(tab.element("#mhfe-rekey-reference").dataset.jobQuestion).toBe("");
+    // Refused, it stays in its field, to be shortened.
+    expect(tab.element("#mhfe-rekey-passphrase").value).toBe("é".repeat(4097));
     const longest = "é".repeat(4096);
     tab.element("#mhfe-rekey-passphrase").value = longest;
     clickButton(tab.owner, "Confirm");
@@ -463,5 +465,45 @@ describe("a password change says when its recovered phrase passes the wallet che
         expect(shown).not.toContain("Recovered phrase");
         expect(shown.join(" ")).not.toMatch(/16-bit/u);
       }
+    });
+});
+
+describe("a second confirmation keeps the first answer about the wallet's passphrase", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  for (const hasPassphrase of [true, false])
+    it(`keeps the first answer about the passphrase, so that the fields open in the question (${hasPassphrase ? "yes" : "no"})`, async () => {
+      const answers: unknown[] = [];
+      const refusal = new MhfeError("LENGTH_DIFFERS", "The built-in check finds 12 words");
+      const tab = setup("builtInCheck", confirmsAgain(refusal, [], answers));
+      tab.fill();
+      tab.answer(hasPassphrase);
+      await tab.start();
+      // The question says the built-in check alone does not confirm; the note must not say it does.
+      expect(tab.element("#mhfe-rekey-builtin-note").hidden).toBe(true);
+      // Answering the question again would be an edit outside the running job's question.
+      expect(
+        tab.element(`#mhfe-rekey-wallet-passphrase-${hasPassphrase ? "yes" : "no"}`).checked,
+      ).toBe(true);
+      tab.reference("fingerprint");
+      tab.element("#mhfe-rekey-ref-fingerprint").dispatchEvent(new Event("change"));
+      // The 12 words have a built-in check, which alone does not confirm this recovery: the
+      // choice stays shown once a kind is chosen.
+      expect(tab.element("#mhfe-rekey-reference").hidden).toBe(false);
+      expect(tab.element("#mhfe-rekey-reference-fields").hidden).toBe(false);
+      expect(tab.element("#mhfe-rekey-fingerprint-field").hidden).toBe(false);
+      expect(tab.element("#mhfe-rekey-passphrase-field").hidden).toBe(!hasPassphrase);
+      if (hasPassphrase) tab.element("#mhfe-rekey-passphrase").value = "TREZOR";
+      clickButton(tab.owner, "Confirm");
+      await settle();
+      expect(answers).toEqual([
+        hasPassphrase
+          ? { fingerprint: "73c5da0a", passphrase: "TREZOR" }
+          : { fingerprint: "73c5da0a" },
+      ]);
+      // Accepted, the passphrase leaves its field.
+      expect(tab.element("#mhfe-rekey-passphrase").value).toBe("");
     });
 });
