@@ -620,6 +620,13 @@ function secondaryToolMarkup(profile, footer) {
 }
 
 /** Expands edition-specific markup without changing the source template. */
+/**
+ * What a page that embeds btcutil-js says of it and of the Go code its WebAssembly compiles, in the
+ * PSBT Inspector's and the Deriver's passports; THIRD_PARTY_NOTICES.md holds the versions and texts.
+ */
+const BTCUTIL_NOTICE =
+  "btcutil-js — MIT. Its WebAssembly is compiled Go code: the Go standard library, golang.org/x/crypto and golang.org/x/sys — BSD-3-Clause; btcd, btclog and dcrd — ISC; siphash and bstream — MIT. THIRD_PARTY_NOTICES.md gives their versions and licence texts.";
+
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
@@ -698,6 +705,7 @@ export class ProfileTemplate {
       __MHFE_REKEY_MEMORY_NOTE__: MHFE_MEMORY_NOTES.rekey,
       ...MHFE_COMMAND_MARKUP,
       __DERIVATION_TYPE_HELP__: derivationHelp,
+      __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __BIP85_TAB__: bip85Tab,
       __BIP85_TOGGLE__: bip85Toggle,
       __BIP85_PANEL__: bip85Panel,
@@ -727,7 +735,7 @@ export class ProfileTemplate {
       if (value !== undefined) rendered = rendered.replaceAll(marker, value);
     }
     const remaining = rendered.match(
-      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+)__/gu,
+      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );
     if (remaining !== null)
       throw new Error(`Unexpanded build-profile marker: ${remaining.join(", ")}`);

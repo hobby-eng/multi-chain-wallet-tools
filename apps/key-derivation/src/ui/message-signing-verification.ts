@@ -2,6 +2,7 @@ import type { MessageSigningRequest } from "@ckd/coins/message-signing.js";
 import type { PublicKeySigningError } from "@ckd/coins/message-signing-public-key.js";
 import type { CardanoMessageSigningError } from "@ckd/coins/cardano/message-signing.js";
 import type { Bip322VerificationError } from "@ckd/core/bip322-verifier.js";
+import { BIP322_REFUSALS } from "@ckd/core/bip322-refusals.js";
 import type { RecoverableSignatureError } from "@ckd/core/message-signing-recoverable.js";
 import {
   isCompactSignature,
@@ -61,6 +62,8 @@ const SIGNATURE_REFUSALS: ReadonlyMap<unknown, string> = new Map<
   ["UNREADABLE_SIGNATURE", UNREADABLE],
   // A simple signature on a P2PKH or nested SegWit row: that row's BIP-322 format is the full one.
   ["SIMPLE_FOR_ADDRESS", UNREADABLE],
+  // Neither valid nor invalid by BIP-322: the PSBT Inspector shows the verifier's own text too.
+  ["INCONCLUSIVE", BIP322_REFUSALS.INCONCLUSIVE],
   ["RECOVERY_FAILED", "No public key can be recovered from this signature: it is damaged."],
 ]);
 

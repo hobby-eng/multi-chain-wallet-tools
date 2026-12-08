@@ -224,6 +224,9 @@ export function applyPsbtCompositionTemplate(template, options) {
     "policy-builder": options.has("policy-builder"),
     "multisig-wallet": options.has("multisig-wallet"),
     "message-verification": options.has("message-verification"),
+    // The embedded btcutil-js verifies BIP-322 messages, in a build with Bitcoin only.
+    "bitcoin-message-verification":
+      options.hasCoin("bitcoin") && options.has("message-verification"),
     "bip38-decrypt": options.has("bip38-decrypt"),
   };
   for (const [feature, included] of Object.entries(fragments)) {

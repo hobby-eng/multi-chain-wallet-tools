@@ -222,6 +222,9 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (!features.hasCoin("zcash")) rendered = removeBalancedElement(rendered, "matcher-zcash-note");
   // The passport names only what this build contains.
   if (!features.has("mhfe")) rendered = removeBalancedElement(rendered, "passport-mhfe-dependency");
+  // btcutil-js, which signs and verifies BIP-322 messages, comes with Bitcoin.
+  if (!features.hasCoin("bitcoin"))
+    rendered = removeBalancedElement(rendered, "passport-btcutil-dependency");
   if (!features.has("mnemocode"))
     rendered = removeBalancedElement(rendered, "passport-mnemocode-dependency");
   if (!features.has("mnemocode-cards")) {
