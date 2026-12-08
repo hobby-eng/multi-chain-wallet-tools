@@ -2,7 +2,7 @@
 // before the page signs anything: the signature of the public test key 1, computed with ethers'
 // SigningKey (RFC 6979), which shares @noble/curves with this tool, and reproduced with OpenSSL and
 // plain BigInt arithmetic by AUD-023's independent harness
-// (docs/audits/AUD-023-harnesses/selftests-independent-vectors.mjs). The composed verifier must
+// (docs/audits/harnesses/0.1.5/AUD-023/selftests-independent-vectors.mjs). The composed verifier must
 // accept it and refuse the same signature of another message.
 import type { CryptoSelfTestReport } from "@ckd/self-test-types";
 import { expectEqual, now } from "../../../../packages/verification/src/helpers.js";

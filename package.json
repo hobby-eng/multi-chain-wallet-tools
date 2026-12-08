@@ -33,7 +33,7 @@
     "build:wasm:local": "node tooling/verify-dependency-provenance.mjs && node tooling/build-all-wasm.mjs",
     "metadata:sync": "node tooling/sync-project-metadata.mjs",
     "metadata:check": "node tooling/sync-project-metadata.mjs --check && node tooling/verify-project-facts.mjs",
-    "check": "pnpm metadata:check && tsc --noEmit && node tooling/verify-no-copies.mjs && node tooling/linked-licenses.mjs --check-locks && node tooling/verify-workflow-grants.mjs && node tooling/verify-reproducible-container.mjs",
+    "check": "pnpm metadata:check && tsc --noEmit && node tooling/verify-no-copies.mjs && node tooling/linked-licenses.mjs --check-locks && node tooling/verify-workflow-grants.mjs && node tooling/verify-reproducible-container.mjs && node docs/audits/report-versions/collect.mjs check",
     "format": "prettier --write \"apps/**/*.{ts,mjs,css,html}\" \"packages/**/*.{ts,mjs,css,html}\" \"tooling/**/*.{ts,mjs,css,html}\" \"test/**/*.{ts,mjs,css,html}\" \"*.{ts,mjs,css,html}\" \"**/*.md\" \"docs/**/*.json\" \"!docs/audits/**\"",
     "format:check": "prettier --check \"apps/**/*.{ts,mjs,css,html}\" \"packages/**/*.{ts,mjs,css,html}\" \"tooling/**/*.{ts,mjs,css,html}\" \"test/**/*.{ts,mjs,css,html}\" \"*.{ts,mjs,css,html}\" \"**/*.md\" \"docs/**/*.json\" \"!docs/audits/**\"",
     "audit": "pnpm audit --audit-level high",

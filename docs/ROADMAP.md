@@ -81,7 +81,7 @@ References: [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.media
 
 ## September 2026 audit follow-up
 
-See [the detailed review](audits/AUD-006-2026-09-12.md) for public reproductions and priorities.
+See [the detailed review](audits/0.1.4.md#aud-006) for public reproductions and priorities.
 
 - [x] Fix MuSig descriptor multipath validation before branch substitution, preserving original grammar and origins through script-tree parsing. Add valid aggregate and invalid participant/aggregate combinations.
 - [x] Validate BIP174 hash-preimage field widths and commitments; define which remaining known fields are structurally or semantically verified.

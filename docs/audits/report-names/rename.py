@@ -1,5 +1,5 @@
 """Give every audit report of this repository and of dash-wallet-tools the workspace's one file
-name form, AUD-NNN-<date>.md/.json (owner, 2026-10-14), and keep every reference and document
+name form of 2026-10-14, AUD-NNN-<date>.md/.json, and keep every reference and document
 hash binding correct.
 
 A documentation-only migration: no audit is replayed, and no finding, status, count, command,
@@ -139,7 +139,7 @@ def apply():
             files.append({"stage": "migration", "repository": repository_name, "path": name,
                           "sha256Before": old, "sha256After": new})
     RECORD.write_text(json.dumps({
-        "description": "Report file names AUD-NNN-<date> (owner, 2026-10-14): a documentation-only "
+        "description": "Report file names AUD-NNN-<date> (2026-10-14): a documentation-only "
                        "migration. No audit was replayed; findings, statuses, counts, commands, "
                        "source manifests and artifact hashes keep their meaning. sha256Before is "
                        "the publication before this migration; rebound lists the document "
@@ -190,7 +190,7 @@ def check():
             except json.JSONDecodeError as error:
                 problems.append(f"{repository_name}/{name}: invalid JSON ({error})")
     for repository_name, repository in REPOSITORIES.items():
-        for path in (repository / "docs/audits").iterdir():
+        for path in (repository / "docs/audits").glob("*"):  # none once the folder is gone
             if OLD_FILE.match(path.name):
                 problems.append(f"{repository_name}: {path.name} keeps its old name")
     for problem in problems:

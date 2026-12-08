@@ -1,7 +1,7 @@
 import { WASM_MODULES } from "./wasm-modules.mjs";
 import { verifyToolchainProjections } from "./toolchain-pins.mjs";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 import { formatEnglishList, PRODUCT_FACTS, readReleaseMetadata } from "./project-metadata.mjs";
@@ -186,34 +186,33 @@ const VENDORED_UPSTREAM_MARKDOWN = new Set([
   resolve(root, "packages/recovery-mnemocode-wasm/THIRD_PARTY_NOTICES.md"),
 ]);
 /**
- * A historical audit report (docs/audits/AUD-NNN-*.md) records the tree it audited: a later audit
- * binds its bytes by hash, so its links to files since moved or removed are kept as they were.
+ * Links of hash-bound audit records whose targets are gone, each named here and kept as it was:
+ * the reports of AUD-024 and AUD-033, collected in the 0.1.5 record, link two source files that
+ * later changes removed; the AUD-030 parity matrix, whose bytes AUD-030 and AUD-034 record, links a
+ * sibling repository's file that the sibling's current history no longer holds (MnemoCode's AUD-021
+ * harness notes; MnemoCode's audits now run from AUD-001 again). Every other link is checked, the
+ * version records' included.
  */
-const HISTORICAL_AUDIT_REPORT = /^AUD-\d+-\d{4}-\d{2}-\d{2}\.md$/u;
-/**
- * Links of a hash-bound audit record into a sibling repository's file that the sibling's current
- * history no longer holds, each kept as it was: AUD-030 and AUD-034 record the bytes of the AUD-030
- * parity matrix, whose source was MnemoCode's AUD-021 harness notes (MnemoCode's audits now run
- * from AUD-001 again). Every other link of these files is still checked.
- */
-const FROZEN_SIBLING_LINKS = new Map([
+const FROZEN_LINKS = new Map([
   [
-    resolve(root, "docs/audits/AUD-030-harnesses/parity-matrix.md"),
-    new Set(["../../../../mnemocode/docs/audits/AUD-021-harnesses/parity-notes.md"]),
+    resolve(root, "docs/audits/0.1.5.md"),
+    new Set([
+      "../../apps/discovery-scanner/src/coins/ethereum/shared.ts",
+      "../../packages/coin-protocols/src/coins/bitcoin/legacy.ts",
+    ]),
+  ],
+  [
+    resolve(root, "docs/audits/harnesses/0.1.5/AUD-030/parity-matrix.md"),
+    new Set(["../../../../../../mnemocode/docs/audits/AUD-021-harnesses/parity-notes.md"]),
   ],
 ]);
 for (const path of markdownFiles(root)) {
   if (VENDORED_UPSTREAM_MARKDOWN.has(path)) continue;
-  if (
-    dirname(path) === resolve(root, "docs/audits") &&
-    HISTORICAL_AUDIT_REPORT.test(basename(path))
-  )
-    continue;
   const text = readFileSync(path, "utf8");
   for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)) {
     const target = match[1].split("#")[0];
     if (target === "" || /^[a-z]+:/iu.test(target)) continue;
-    if (FROZEN_SIBLING_LINKS.get(path)?.has(target)) continue;
+    if (FROZEN_LINKS.get(path)?.has(target)) continue;
     if (!existsSync(resolve(dirname(path), target)))
       throw new Error(`Broken relative Markdown link in ${path}: ${target}`);
   }

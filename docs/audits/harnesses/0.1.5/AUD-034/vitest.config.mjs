@@ -1,0 +1,7 @@
+import { defineConfig } from "vitest/config";
+import base from "../../../../../vitest.config.ts";
+
+export default defineConfig({
+  ...base,
+  test: { ...base.test, include: ["docs/audits/harnesses/0.1.5/AUD-034/*.test.mjs"], maxWorkers: 1, fileParallelism: false, testTimeout: 3000 },
+});

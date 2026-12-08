@@ -2,7 +2,7 @@
 // the page signs anything. The compact P2PKH signature of the public test key 1 was computed with
 // ethers' SigningKey (RFC 6979), which shares @noble/curves with this tool, and reproduced with
 // OpenSSL and plain BigInt arithmetic by AUD-023's independent harness
-// (docs/audits/AUD-023-harnesses/selftests-independent-vectors.mjs). BIP-322 is checked with the
+// (docs/audits/harnesses/0.1.5/AUD-023/selftests-independent-vectors.mjs). BIP-322 is checked with the
 // specification's own "Hello World" vector: its signature must verify, and the page's signature of
 // the same message, pinned here, must come out and verify too. The two differ only in their nonce:
 // Bitcoin Core grinds for a low R and the signer used here does not; both are valid. Each check

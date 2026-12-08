@@ -1,7 +1,7 @@
 """Checks a procedure file against the SHA-256 an audit record pinned, across later edits.
 
-An audit record pins the SHA-256 of each procedure file it followed. When the owner edits one of
-those files later, procedure-changes.json next to this script records the edit with its exact
+An audit record pins the SHA-256 of each procedure file it followed. When one of those files is
+edited later, procedure-changes.json next to this script records the edit with its exact
 reverse edit. matches_audited() undoes the recorded edits, newest first, until the bytes either
 reach the pinned hash or no recorded edit applies.
 

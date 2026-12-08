@@ -48,7 +48,7 @@ pnpm build:psbt-inspector
 
 Build outputs: `dist/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html` and `dist/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html`.
 
-The historical [documentation/code follow-up](../../docs/audits/AUD-006-2026-09-12.md) records descriptor defects and their original remediation. Current regressions validate original MuSig participant/aggregate paths before selecting either supported branch, including nested origins, and enforce centralised script/policy limits. Arbitrary-length multipath tuples remain unsupported.
+The historical [documentation/code follow-up](../../docs/audits/0.1.4.md#aud-006) records descriptor defects and their original remediation. Current regressions validate original MuSig participant/aggregate paths before selecting either supported branch, including nested origins, and enforce centralised script/policy limits. Arbitrary-length multipath tuples remain unsupported.
 
 ## Validation boundaries
 

@@ -32,7 +32,7 @@ The expanded source review baseline is commit `b91957b2cfa333faf74d54f14a4014e7f
 
 The repeat review of `94eb337` found a separate unit error outside the Core-duff/Platform-credit conversion checked above: created-token supply was tagged as credits by Activity Viewer CSV/XLSX. The correction removes that supply from DASH amount columns and preserves token ID, supply and decimals as token metadata. Supply is not an owned token balance. The earlier review's negative finding did not cover this case adequately.
 
-Incomplete Orchard scans now withhold unknown current balances (`null` in JSON; blank numeric CSV cells). Note values remain credits, while incomplete aggregate received/sent/self-change amounts are explicitly labelled Observed. This changes completeness semantics, not the 1,000:1 duff/credit conversion. See the [repeat-audit remediation record](../docs/audits/AUD-003-2026-09-09.md) for verification scope.
+Incomplete Orchard scans now withhold unknown current balances (`null` in JSON; blank numeric CSV cells). Note values remain credits, while incomplete aggregate received/sent/self-change amounts are explicitly labelled Observed. This changes completeness semantics, not the 1,000:1 duff/credit conversion. See the [repeat-audit remediation record](../docs/audits/0.1.4.md#aud-003) for verification scope.
 
 ## PSBT & Multisig Inspector addition — 2026-09-12
 

@@ -1,5 +1,5 @@
 {
-  "description": "Report file names AUD-NNN-<date> (owner, 2026-10-14): a documentation-only migration. No audit was replayed; findings, statuses, counts, commands, source manifests and artifact hashes keep their meaning. sha256Before is the publication before this migration; rebound lists the document bindings that now name the new bytes.",
+  "description": "Report file names AUD-NNN-<date> (2026-10-14): a documentation-only migration. No audit was replayed; findings, statuses, counts, commands, source manifests and artifact hashes keep their meaning. sha256Before is the publication before this migration; rebound lists the document bindings that now name the new bytes.",
   "appliedAtUtc": "2026-10-13T23:37:06.629928+00:00",
   "renamed": [
     {
