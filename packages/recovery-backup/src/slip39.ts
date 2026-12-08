@@ -17,6 +17,7 @@ const RADIX = 1 << RADIX_BITS;
 const ID_LENGTH_BITS = 15;
 const EXTENDABLE_FLAG_LENGTH_BITS = 1;
 const ITERATION_EXP_LENGTH_BITS = 4;
+const MAX_ITERATION_EXPONENT = (1 << ITERATION_EXP_LENGTH_BITS) - 1;
 const ID_EXP_LENGTH_WORDS = 2;
 const MAX_SHARE_COUNT = 16;
 const CHECKSUM_LENGTH_WORDS = 3;
@@ -384,6 +385,10 @@ function crypt(
 }
 
 function createShares(masterSecret: Uint8Array, options: Slip39GenerateOptions): string[][] {
+  // As the reference (python-shamir-mnemonic at 4c63da0a) refuses them, before any randomness is
+  // drawn or the master secret encrypted: a master secret under 128 bits or not a whole number of
+  // 16-bit units, and metadata outside its fields (the iteration exponent's 4 bits; the identifier
+  // is 15 random bits by construction). slip39-metadata-ranges.test.ts holds both.
   if (masterSecret.length * 8 < MIN_STRENGTH_BITS || masterSecret.length % 2 !== 0) {
     fail("SLIP-39 master secret must contain at least 128 bits and an even number of bytes.");
   }
@@ -399,7 +404,7 @@ function createShares(masterSecret: Uint8Array, options: Slip39GenerateOptions):
     }
   }
   const iterationExponent = options.iterationExponent ?? DEFAULT_ITERATION_EXPONENT;
-  assertSmallInteger(iterationExponent, "Iteration exponent", 0, 15);
+  assertSmallInteger(iterationExponent, "Iteration exponent", 0, MAX_ITERATION_EXPONENT);
   const extendable = options.extendable ?? true;
   const source = new CheckedRandomByteSource(options.randomBytes ?? defaultRandomBytes);
   const randomBytes = (length: number): Uint8Array => source.bytes(length);

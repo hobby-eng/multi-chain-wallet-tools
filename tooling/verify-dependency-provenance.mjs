@@ -57,7 +57,7 @@ export const GITHUB_SOURCES = [
     id: "slip39-reference",
     repository: "trezor/python-shamir-mnemonic",
     reference: "source revision used by the local port and official vectors",
-    commit: "9fcb9c807c185e06d6269b65f3d795d3c724da3b",
+    commit: "4c63da0a50696e58b48f300737c4b540928d134c",
   },
   {
     id: "seedsigner-seedqr",
