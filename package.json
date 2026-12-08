@@ -96,17 +96,17 @@
   "devDependencies": {
     "@dashincubator/secp256k1": "1.7.1-5",
     "@pdf-lib/upng": "1.0.1",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-v8": "5.1.2",
     "dashhd": "3.3.3",
     "dashkeys": "1.1.5",
     "esbuild": "0.28.2",
     "ethers": "6.17.0",
-    "oxlint": "1.92.0",
-    "oxlint-tsgolint": "7.0.2006",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
     "pdf-lib": "1.17.1",
-    "playwright": "1.65.0",
+    "playwright": "1.65.2",
     "prettier": "3.9.10",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }

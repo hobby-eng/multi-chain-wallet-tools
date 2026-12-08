@@ -11,7 +11,7 @@ pnpm test:browser:regressions
 pnpm test:browser:selective
 ```
 
-Release acceptance requires Chromium 156 and Firefox 157 or newer; pinned Playwright 1.65.0 bundles Chromium 158 and Firefox 159. Firefox 153 is below the supported acceptance baseline because its process can crash while reloading the BIP85 regression case.
+Release acceptance requires Chromium 156 and Firefox 157 or newer; pinned Playwright 1.65.2 bundles Chromium 159 and Firefox 159. Firefox 153 is below the supported acceptance baseline because its process can crash while reloading the BIP85 regression case.
 
 `PLAYWRIGHT_MODULE` can override module resolution for a separately installed matching copy. `HEADED=1` shows the browsers. `BROWSER_ENGINES=chromium` selects a single engine for diagnosis; it is not evidence that Firefox passed. In `pnpm test:browser:files`, `BROWSER_PROFILE` and `BROWSER_TOOLS` (comma-separated tool ids) rerun one profile or some tools alone, for example a case whose step timeout ran out during a pause; `report.json` records the filters, and a filter that selects no run fails.
 
