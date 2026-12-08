@@ -31,7 +31,7 @@ function bip85WifOptions(profile) {
     )
     .join("");
 }
-import { ToolProtocolFooter, selectedCoins } from "./tool-protocol-footer.mjs";
+import { EVO_SDK_VERSION, ToolProtocolFooter, selectedCoins } from "./tool-protocol-footer.mjs";
 
 /** ID prefix of every control in the derived (BIP85 child) wallet workspace. */
 const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
@@ -558,12 +558,12 @@ function secondaryToolMarkup(profile, footer) {
       : "Selected-coin public reads · local sensitive-key processing where required · Blob Worker check pending";
   const activityFooterProtocols =
     profile.id === "dash-community"
-      ? "Dash Evo SDK 5.0.3 · proof-verified DAPI queries · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer"
+      ? `Dash Evo SDK ${EVO_SDK_VERSION} · proof-verified DAPI queries · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer`
       : inCoinListOrder([
           { name: "Bitcoin", text: "Bitcoin public history" },
           {
             name: "Dash",
-            text: "Dash Evo SDK 5.0.3 · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer",
+            text: `Dash Evo SDK ${EVO_SDK_VERSION} · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer`,
           },
           { name: EVM_NETWORK_GROUP, text: "Ethereum and EVM network account activity" },
           { name: ACCOUNT_COIN_GROUP, text: "account balances of other networks" },

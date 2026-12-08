@@ -28,6 +28,10 @@ const orchardWasmPath = resolve(
   "packages/dash-shielded-wasm/generated/dash_shielded_wasm_bg.wasm",
 );
 const ORCHARD_SCAN_EXPORT = "scan_shielded_batch_json";
+// The pinned versions that the page names: write-excel-file and fflate in its Release passport,
+// whose source tooling/verify-project-facts.mjs checks against the same pins, and the Evo SDK as
+// its footer names it.
+const { dependencies } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
 assertSingleDocument(html, "viewer");
 assertReviewedDynamicCode(html, "activity-viewer");
@@ -171,13 +175,13 @@ for (const marker of [
   "Outgoing Viewing Key",
   "Auto-detected by length",
   "dash-shielded-viewing-bundle",
-  "Evo SDK 5.0.3",
+  `Evo SDK ${dependencies["@dashevo/evo-sdk"]}`,
   "dashified-0.14.1",
   "DashScan Core API",
   "Dash Platform Explorer",
   "Export loaded data",
-  "write-excel-file 4.1.1",
-  "fflate 0.8.3",
+  `write-excel-file ${dependencies["write-excel-file"]}`,
+  `fflate ${dependencies.fflate}`,
   "wallet-activity-viewer-export",
   "Release passport",
   "Embedded dependency versions and licenses:",

@@ -4,6 +4,9 @@ import { ACCOUNT_COIN_GROUP, ACCOUNT_COINS } from "./account-coins.mjs";
 import { EVM_NETWORK_GROUP, EVM_NETWORKS } from "./evm-networks.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
+/** The pinned Evo SDK version that the pages name, read from package.json. */
+export const EVO_SDK_VERSION = packageManifest.dependencies["@dashevo/evo-sdk"];
+
 /** The coins a build includes: the selected ones, else all of its edition. */
 export function selectedCoins(profile, selection) {
   return new Set(
@@ -92,7 +95,7 @@ export class ToolProtocolFooter {
         {
           name: "Dash",
           text: selected({
-            dash: `Dash Core BIP44 · Platform DIP17/DIP18 · Identity DIP13 · Dash Orchard ZIP-32 · Evo SDK ${packageManifest.dependencies["@dashevo/evo-sdk"]}`,
+            dash: `Dash Core BIP44 · Platform DIP17/DIP18 · Identity DIP13 · Dash Orchard ZIP-32 · Evo SDK ${EVO_SDK_VERSION}`,
           }),
         },
         {
