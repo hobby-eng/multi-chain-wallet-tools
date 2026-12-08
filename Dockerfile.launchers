@@ -8,14 +8,14 @@
 # Every tool is pinned: the base image by digest, downloads by SHA-256, Ubuntu packages by an
 # archive snapshot date, Rust crates by Cargo.lock.
 
-FROM buildpack-deps:noble@sha256:27bdb6ab1ca0df6acfe341752ee4d9c08a341d80e3ee75ccc3b34b79af0dfaf1 AS toolchain
+FROM buildpack-deps:noble@sha256:2dbc0876e35c0a654cd04173009caf54e604e45d7e2f1433c3830706f1496149 AS toolchain
 
-ARG NODE_VERSION=26.13.0
-ARG NODE_ARCHIVE_SHA256=d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997
+ARG NODE_VERSION=26.14.0
+ARG NODE_ARCHIVE_SHA256=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1
 ARG RUSTUP_VERSION=1.29.3
 ARG RUSTUP_INIT_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
 # Ubuntu archive snapshot for the cross compilers, so that their versions never change.
-ARG UBUNTU_SNAPSHOT=20261026T000000Z
+ARG UBUNTU_SNAPSHOT=20261205T000000Z
 
 ENV CARGO_HOME=/root/.cargo \
     RUSTUP_HOME=/root/.rustup \

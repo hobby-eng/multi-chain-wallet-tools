@@ -44,11 +44,11 @@ rustup_init_sha256="$(dockerfile_arg RUSTUP_INIT_SHA256)"
 # The SHA-256 of bin/node in the archive above (node-v<version>-linux-x64.tar.xz), which the npm
 # registry's node-linux-x64 package repackages; tooling/verify-reproducible-container.mjs keeps
 # its version equal to .node-version.
-node_binary="26.13.0 0adde40d1b7dfa57c8bc83cbc319758c3ec6ebba21363bb2fa752ea6b267ad1b"
+node_binary="26.14.0 60d8c15fd5297c82b93afb606a1031a05abff9d2b7d00dc7db1a280198a774bb"
 # Corepack from the npm registry: this version's tarball, kept only with this SHA-512 integrity (the
 # registry's dist.integrity, as `npm view corepack@<version> dist.integrity` prints it).
-corepack_version="0.36.0"
-corepack_integrity="sha512-SiiJsBhZqdBiPHTEl6OT3sASrRrKIcYTQMsVGXx6EE/gM8WFMwYjeIX8Tt8RiU4Iv2J6LbT8KpGfCOsBpRWB/w=="
+corepack_version="0.37.0"
+corepack_integrity="sha512-UUwGVbTx7z3torUdJiXulXyhbU5T1KCpXamE5ol0COoO17+brpf26jy5ehZvG0Lo4tj2KRI1/c7oQkhYGWrTiw=="
 corepack_tarball_url="https://registry.npmjs.org/corepack/-/corepack-$corepack_version.tgz"
 # The deadlines of a download: to connect, and in all. The largest, Node.js, is about 30 MB.
 connect_seconds=30

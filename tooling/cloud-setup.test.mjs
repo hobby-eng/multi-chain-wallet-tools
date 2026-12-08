@@ -206,7 +206,7 @@ describe("the cloud setup's Corepack and pnpm", () => {
         "install",
         "--global",
         "--ignore-scripts",
-        expect.stringMatching(/\/corepack-0\.36\.0\.tgz$/u),
+        expect.stringMatching(/\/corepack-0\.37\.0\.tgz$/u),
       ]),
     );
 
@@ -256,10 +256,10 @@ describe("the cloud setup's Corepack and pnpm", () => {
     const url = pathToFileURL(tarball).href;
     const refused = installPnpm("0.30.0", url, integrity("the corepack tarball as pinned\n"));
     expect(refused.result.status).toBe(1);
-    expect(refused.result.stdout).toContain("Not ready: Corepack 0.36.0");
+    expect(refused.result.stdout).toContain("Not ready: Corepack 0.37.0");
     expect(refused.calls).toBe("");
 
-    const pinned = installPnpm("0.36.0", url, integrity("the corepack tarball as pinned\n"));
+    const pinned = installPnpm("0.37.0", url, integrity("the corepack tarball as pinned\n"));
     expect(pinned.result.status).toBe(0);
     expect(pinned.calls).toContain("corepack enable");
     expect(pinned.calls).toContain("pnpm install --frozen-lockfile");

@@ -27,7 +27,7 @@ curl --fail --location \
   https://github.com/protocolbuffers/protobuf/releases/download/v32.0/protoc-32.0-linux-x86_64.zip \
   --output platform/protoc-32.0-linux-x86_64.zip
 
-docker run --rm --network host \
+docker run --rm \
   -v "$PWD/platform:/platform" -w /platform \
   rust@sha256:e90e846de4124376164ddfbaab4b0774c7bdeef5e738866295e5a90a34a307a2 \
   sh -c 'apt-get update -qq &&

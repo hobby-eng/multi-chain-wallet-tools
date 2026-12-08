@@ -1,7 +1,7 @@
-FROM buildpack-deps:noble@sha256:27bdb6ab1ca0df6acfe341752ee4d9c08a341d80e3ee75ccc3b34b79af0dfaf1 AS toolchain
+FROM buildpack-deps:noble@sha256:2dbc0876e35c0a654cd04173009caf54e604e45d7e2f1433c3830706f1496149 AS toolchain
 
-ARG NODE_VERSION=26.13.0
-ARG NODE_ARCHIVE_SHA256=d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997
+ARG NODE_VERSION=26.14.0
+ARG NODE_ARCHIVE_SHA256=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1
 ARG RUSTUP_VERSION=1.29.3
 ARG RUSTUP_INIT_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
 ARG CLANG_VERSION=1:18.0-59~exp2
@@ -24,8 +24,7 @@ RUN curl --fail --silent --show-error --location \
     && echo "${NODE_ARCHIVE_SHA256}  /tmp/node.tar.xz" | sha256sum --check --strict \
     && tar --extract --xz --file /tmp/node.tar.xz --directory /usr/local --strip-components=1 \
     && rm /tmp/node.tar.xz \
-    && node --version \
-    && npm --version
+    && node --version
 
 COPY tooling/toolchain-pins.json /tmp/toolchain-pins.json
 
@@ -45,13 +44,28 @@ COPY package.json /tmp/build-package.json
 # Keep its transport on HTTP/1.1 and compile one crate at a time.
 ENV CARGO_HTTP_MULTIPLEXING=false \
     CARGO_BUILD_JOBS=1
+# package.json pins pnpm's version and the SHA-512 of its npm package (packageManager,
+# pnpm@<x.y.z>+sha512.<hex>), and the SHA-512 of the npm package of its program for this platform
+# (pnpmExecutableSha512, @pnpm/exe.linux-x64 of the same version). The build installs the two
+# packages only with those hashes, and without optional dependencies, so that npm fetches no other
+# pnpm program. The install script of pnpm's package links the checked program in place; were it
+# skipped, pnpm's own entry would still take the program from that package.
 RUN package_manager="$(node -p 'require("/tmp/build-package.json").packageManager')" \
+    && pnpm_version="${package_manager%%+*}" \
+    && pnpm_version="${pnpm_version#pnpm@}" \
+    && pnpm_sha512="${package_manager##*+sha512.}" \
+    && pnpm_executable_sha512="$(node -p 'require("/tmp/build-package.json").pnpmExecutableSha512["linux-x64"]')" \
     && rust_version="$(node -p 'require("/tmp/toolchain-pins.json").rust')" \
     && bindgen_version="$(node -p 'require("/tmp/toolchain-pins.json").wasmBindgen')" \
     && git config --system http.version HTTP/1.1 \
-    && npm install --global "${package_manager}" \
+    && npm pack --silent --pack-destination /tmp "pnpm@${pnpm_version}" "@pnpm/exe.linux-x64@${pnpm_version}" \
+    && echo "${pnpm_sha512}  /tmp/pnpm-${pnpm_version}.tgz" | sha512sum --check --strict \
+    && echo "${pnpm_executable_sha512}  /tmp/pnpm-exe.linux-x64-${pnpm_version}.tgz" | sha512sum --check --strict \
+    && npm install --global --omit=optional \
+         "/tmp/pnpm-exe.linux-x64-${pnpm_version}.tgz" "/tmp/pnpm-${pnpm_version}.tgz" \
+    && rm "/tmp/pnpm-${pnpm_version}.tgz" "/tmp/pnpm-exe.linux-x64-${pnpm_version}.tgz" \
     && cargo install wasm-bindgen-cli --version "${bindgen_version}" --locked \
-    && test "$(pnpm --version)" = "${package_manager#pnpm@}" \
+    && test "$(pnpm --version)" = "${pnpm_version}" \
     && test "$(cargo --version | cut -d ' ' -f 1-2)" = "cargo ${rust_version}" \
     && test "$(wasm-bindgen --version)" = "wasm-bindgen ${bindgen_version}"
 
@@ -71,7 +85,7 @@ RUN pnpm install --frozen-lockfile \
            "${CARGO_HOME}/git/checkouts/zcash_note_encryption-"*; \
          sleep "$((attempt * 5))"; \
        done
-RUN node tooling/wasm-catalog.mjs snapshot /tmp/committed-generated
+RUN --network=none node tooling/wasm-catalog.mjs snapshot /tmp/committed-generated
 
 FROM dependencies AS wasm-built
 ARG SOURCE_COMMIT=unavailable
@@ -89,7 +103,7 @@ RUN --network=none pnpm verify
 RUN --network=none pnpm build:matrix:smoke
 
 FROM built AS verified
-RUN node tooling/wasm-catalog.mjs verify /tmp/committed-generated
+RUN --network=none node tooling/wasm-catalog.mjs verify /tmp/committed-generated
 
 FROM scratch AS artifacts
 COPY --from=verified /workspace/dist /dist

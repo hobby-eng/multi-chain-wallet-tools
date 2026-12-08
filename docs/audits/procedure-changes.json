@@ -153,6 +153,17 @@
         "current": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n\n## Audits\n\nAn audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher and the WASM crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; until this repository has one, the audit derives the targets as section 17.3 says and records the missing file. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.\n",
         "audited": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/FULL_AUDIT_GUIDE.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n"
       }
+    },
+    {
+      "date": "2026-12-08",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.26.0 and Node 26.14.0 instead of 12.18.0 and 26.13.0. No procedure rule changed.",
+      "auditedSha256": "70c74c9de2f0d65788a21f8b9429cc0435f7ac2771b9d19715debadab8159b9d",
+      "currentSha256": "a6918cb6ea519961c5e9681fc12d1414d95c164305cec19b80a0364291aec041",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.26.0 via Corepack; Node 26.14.0 from `.node-version`;",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`;"
+      }
     }
   ]
 }

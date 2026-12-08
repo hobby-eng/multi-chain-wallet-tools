@@ -1,8 +1,7 @@
 // How Dockerfile.reproducible installs pnpm, as the container check requires it: the RUN that binds
 // pnpm's npm package and the package of its program to package.json's pins (packageManager,
-// pnpmExecutableSha512), read as Docker reads it (docker-stage-graph.mjs). The held pnpm patch of
-// the next canonical WASM build gives the Dockerfile that RUN and has
-// tooling/verify-reproducible-container.mjs call this.
+// pnpmExecutableSha512), read as Docker reads it (docker-stage-graph.mjs).
+// tooling/verify-reproducible-container.mjs calls it.
 //
 // What holds the file to its review is the SHA-256 of the whole of it, which the container check
 // pins (reproducible-container.mjs) and checks on the host before Docker reads the file: any change

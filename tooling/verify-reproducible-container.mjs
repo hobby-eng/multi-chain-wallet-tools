@@ -3,6 +3,7 @@ import { DockerStageGraph, missingInstructions } from "./docker-stage-graph.mjs"
 import { assertNoHostNetwork } from "./docker-network.mjs";
 import { CANONICAL_WORKSPACE } from "./verify-wasm-integrity.mjs";
 import { pinnedPnpm } from "./project-metadata.mjs";
+import { pnpmInstallProblem } from "./pnpm-container-install.mjs";
 import {
   canonicalBuildProblem,
   dockerfilePinProblem,
@@ -63,7 +64,7 @@ requireMatch(
 // another step is not the gate.
 const missing = missingInstructions(dockerfile, [
   `ARG NODE_VERSION=${nodeVersion}`,
-  "ARG NODE_ARCHIVE_SHA256=d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997",
+  "ARG NODE_ARCHIVE_SHA256=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1",
   "ARG RUSTUP_VERSION=1.29.3",
   "ARG RUSTUP_INIT_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
   "ARG CLANG_VERSION=1:18.0-59~exp2",
@@ -73,8 +74,8 @@ const missing = missingInstructions(dockerfile, [
   "RUN --network=none node tooling/build-all-wasm.mjs && node tooling/verify-wasm-integrity.mjs --write && node tooling/wasm-catalog.mjs snapshot /tmp/wasm-artifacts",
   "RUN --network=none pnpm verify",
   "RUN --network=none pnpm build:matrix:smoke",
-  "RUN node tooling/wasm-catalog.mjs snapshot /tmp/committed-generated",
-  "RUN node tooling/wasm-catalog.mjs verify /tmp/committed-generated",
+  "RUN --network=none node tooling/wasm-catalog.mjs snapshot /tmp/committed-generated",
+  "RUN --network=none node tooling/wasm-catalog.mjs verify /tmp/committed-generated",
   "COPY --from=wasm-built /tmp/wasm-artifacts /generated",
   "FROM scratch AS artifacts",
   "FROM scratch AS wasm-artifacts",
@@ -85,9 +86,6 @@ for (const expected of [
   "CARGO_NET_GIT_FETCH_WITH_CLI=true",
   'apt-get install --yes --no-install-recommends "clang=${CLANG_VERSION}" "wasi-libc=${WASI_LIBC_VERSION}"',
   'CFLAGS_wasm32_unknown_unknown="-I/usr/include/wasm32-wasi -include /usr/include/wasm32-wasi/string.h"',
-  "git config --system http.version HTTP/1.1",
-  'npm install --global "${package_manager}"',
-  'cargo install wasm-bindgen-cli --version "${bindgen_version}" --locked',
   "for attempt in 1 2 3 4 5",
   "Cargo fetch attempt ${attempt} failed",
   "node tooling/wasm-catalog.mjs fetch",
@@ -97,6 +95,11 @@ for (const expected of [
   if (!dockerfile.includes(expected))
     throw new Error(`Missing canonical container assertion: ${expected}`);
 }
+
+// How it installs pnpm: one RUN binds pnpm's package and the package of its program to
+// package.json's pins, read as Docker reads it (tooling/pnpm-container-install.mjs).
+const pnpmProblem = pnpmInstallProblem(dockerfile);
+if (pnpmProblem !== undefined) throw new Error(`Dockerfile.reproducible: ${pnpmProblem}.`);
 
 const stages = new DockerStageGraph(dockerfile);
 const wasmCommands = stages.runCommands("wasm-artifacts").join("\n");
