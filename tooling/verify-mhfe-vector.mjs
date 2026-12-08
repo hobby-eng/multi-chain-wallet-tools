@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { MHFE_ZERO_12 } from "../test/support/mhfe-zero-12.ts";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const packageDirectory = resolve(root, "packages/recovery-mhfe-wasm/generated");
@@ -23,11 +24,10 @@ const read = (path) => readFileSync(resolve(packageDirectory, path));
 const encode = (text) => new TextEncoder().encode(text);
 const noBytes = () => new Uint8Array();
 
-const PHRASE =
-  "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-const PASSWORD = encode("public test password");
+const PHRASE = MHFE_ZERO_12.phrase;
+const PASSWORD = encode(MHFE_ZERO_12.password);
 /** The master key fingerprint of PHRASE without a passphrase (BIP32 test vectors). */
-const PHRASE_FINGERPRINT = "73c5da0a";
+const PHRASE_FINGERPRINT = MHFE_ZERO_12.phraseFingerprint;
 /** Four Argon2 lanes need at least 32 KiB; 256 KiB and one pass match the mhfe unit tests. */
 const REDUCED_MEMORY_KIB = 256;
 const REDUCED_PASSES = 1;
@@ -36,17 +36,16 @@ const REDUCED_COST_CONTAINER =
 const REDUCED_COST_SAME_LENGTH_CONTAINER =
   "program adjust rain raven flip eternal spider bulb under soup enrich ensure";
 /** The published zero-12 vectors: the same phrase and password at the suite defaults. */
-const FULL_SIZE_CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+const FULL_SIZE_CONTAINER = MHFE_ZERO_12.container;
 const FULL_SIZE_SAME_LENGTH_CONTAINER =
   "renew alert there knife dose allow fashion casino kiwi lens sister bless";
 /**
  * The master key fingerprint of FULL_SIZE_CONTAINER read as a wallet of its own, without a
  * passphrase: the one the page shows under the container (mhfe's zero-12 vector).
  */
-const FULL_SIZE_CONTAINER_FINGERPRINT = "487a156e";
+const FULL_SIZE_CONTAINER_FINGERPRINT = MHFE_ZERO_12.containerFingerprint;
 /** Repair words of FULL_SIZE_CONTAINER, from an independent implementation (mhfe/src/repair.rs). */
-const FULL_SIZE_REPAIR_WORDS = "shaft pupil patient jewel";
+const FULL_SIZE_REPAIR_WORDS = MHFE_ZERO_12.repairWords;
 /** Passes the wallet check with "TREZOR" (TREZOR_COUNTER in mhfe/src/wallet_check.rs). */
 const WALLET_CHECKED_PHRASE = `${"abandon ".repeat(21)}above proof fatigue`;
 const FULL_SUITE = "MHFE-BIP39-256-EXPERIMENTAL-3";

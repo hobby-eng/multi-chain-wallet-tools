@@ -275,6 +275,15 @@ export class PasswordReview {
 }
 
 /**
+ * The warning that `subject` is weak, by the package's rough estimate of its bits, followed by
+ * `advice`: one sentence for a new password and for a passphrase that a wallet check depends on.
+ */
+export function strengthWarning(subject: string, advice: string): (bits: number) => string {
+  return (bits) =>
+    `${subject} is weak: about ${Math.round(bits)} bits, by a rough estimate. ${advice}`;
+}
+
+/**
  * A warning under a new password, or under a passphrase that a wallet check depends on, shown only
  * when the package calls it weak. It never blocks the operation, as in the command-line tool.
  */
@@ -290,15 +299,16 @@ export class StrengthNote {
   #request = 0;
   #enabled = true;
 
+  /** `note` shows the warning, which `weakText` words from the estimated bits. */
   constructor(
     engine: MhfeEngine,
     input: HTMLInputElement,
-    noteId: string,
+    note: HTMLElement,
     weakText: (bits: number) => string,
   ) {
     this.#engine = engine;
     this.#input = input;
-    this.#note = required<HTMLElement>(`#${noteId}`);
+    this.#note = note;
     this.#weakText = weakText;
     input.addEventListener("input", () => this.#schedule());
     this.#note.hidden = true;
@@ -306,6 +316,7 @@ export class StrengthNote {
 
   /** Turns the warning on or off, for a passphrase that matters only with the wallet check. */
   set enabled(enabled: boolean) {
+    if (enabled === this.#enabled) return;
     this.#enabled = enabled;
     this.#schedule();
   }

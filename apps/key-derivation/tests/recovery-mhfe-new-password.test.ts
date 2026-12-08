@@ -7,7 +7,7 @@ vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEncodeTab } from "../src/ui/recovery-mhfe-encode.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
-import { type FakeElement, installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import { installPage, settle, texts, withPackageValues } from "./fake-mhfe-page.js";
 
 // A new container password made by MHFE, as mhfe offers it where one is set (made_password.rs):
 // shown once, typed back from the person's copy, used only as an exact copy, and named in the
@@ -25,12 +25,6 @@ const RADIO_GROUPS = {
     (kind) => [`mhfe-encrypt-password-kind-${kind}`, kind] as [string, string],
   ),
 };
-
-/** Every text under `element`, depth first. */
-function texts(element: FakeElement | string): string[] {
-  if (typeof element === "string") return [element];
-  return [element.textContent, ...element.children.flatMap(texts)];
-}
 
 function setup() {
   const element = installPage(RADIO_GROUPS);
@@ -84,7 +78,8 @@ function setup() {
   const writeClipboard = async (text: string) => {
     copied.push(text);
   };
-  new MhfeEncodeTab({ jobs: gate, writeClipboard, readMnemonic: () => PHRASE } as never, engine);
+  element("#mhfe-source").value = PHRASE;
+  new MhfeEncodeTab({ jobs: gate, writeClipboard, linkedValue: () => null } as never, engine);
   const choose = async (kind: (typeof KINDS)[number]): Promise<void> => {
     for (const other of KINDS)
       element(`#mhfe-encrypt-password-kind-${other}`).checked = other === kind;

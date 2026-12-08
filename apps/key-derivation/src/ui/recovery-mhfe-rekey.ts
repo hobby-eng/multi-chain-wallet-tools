@@ -30,7 +30,12 @@ import { OwnerPhraseCheck } from "./recovery-mhfe-owner-check.js";
 import { WalletReferenceField } from "./recovery-mhfe-reference.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { WalletPassphraseQuestion } from "./recovery-mhfe-wallet-passphrase.js";
-import { REKEY_STAGES, progressCallback, StageProgress } from "./recovery-mhfe-status.js";
+import {
+  REKEY_STAGES,
+  progressCallback,
+  rekeyPassesWalletCheck,
+  StageProgress,
+} from "./recovery-mhfe-status.js";
 import { NewPasswordChoice, type NewPasswordDisclosure } from "./recovery-mhfe-new-password.js";
 import { MhfeTask, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
@@ -116,7 +121,12 @@ export class MhfeRekeyTab {
       this.#newPassword,
       this.#newRepeat,
     ]);
-    new StrengthNote(engine, this.#newPassword.input, "mhfe-rekey-new-strength", weakPasswordText);
+    new StrengthNote(
+      engine,
+      this.#newPassword.input,
+      required<HTMLElement>("#mhfe-rekey-new-strength"),
+      weakPasswordText,
+    );
     this.#newPasswordChoice = new NewPasswordChoice(
       engine,
       "rekey-new",
@@ -324,11 +334,17 @@ export class MhfeRekeyTab {
         onConfirmAgain: ({ error, ownerLengths }) => this.#confirmAgain.ask(error, ownerLengths),
       }),
     );
+    // The 16-bit wallet check of a recovered 24-word reading, said only when it passes, as mhfe
+    // rekey says it; it never confirmed the change.
+    const { walletCheckBits } = await run.step(() => this.#engine.walletParameters());
     await this.#result.seal(
       sealed,
       {
         verified: "Checked: the new container turns back into the recovered phrase.",
         oldBackup: "the old container phrase still opens the wallet with the old password",
+        ...(sealed.walletCheck === true
+          ? { recovered: rekeyPassesWalletCheck(walletCheckBits) }
+          : {}),
         next: "rehearse the new container phrase in Decode or Check, best on another day",
         ...(typed.made === undefined ? {} : { password: typed.made }),
       },

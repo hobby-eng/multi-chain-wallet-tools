@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
+import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 
-// MHFE's public full-size zero-12 vector and independently generated four-word repair card,
-// retained in producer scripts/public-test-data.mjs and scripts/browser-check/page-values.mjs.
-const CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
-const CARD = ["shaft", "pupil", "patient", "jewel"];
+// MHFE's public full-size zero-12 vector and independently generated four-word repair card.
+const CONTAINER = MHFE_ZERO_12.container;
+const CARD = MHFE_ZERO_12.repairWords.split(" ");
 // The page's admission of an MHFE field: MHFE's typed line (TYPED_LINE_BYTES), in raw UTF-8 bytes.
 // A copy of MHFE_INPUT_TEXT_BYTES (packages/recovery-backup/src/mhfe-input-text.ts), which this Node
 // script cannot import: a change goes to both.

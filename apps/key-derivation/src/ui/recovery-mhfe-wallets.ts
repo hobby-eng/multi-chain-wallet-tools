@@ -95,7 +95,12 @@ export class MhfeWalletsTab {
         this.#clearResult();
       }
     });
-    new StrengthNote(engine, this.#password.input, "mhfe-wallets-strength", weakPasswordText);
+    new StrengthNote(
+      engine,
+      this.#password.input,
+      required<HTMLElement>("#mhfe-wallets-strength"),
+      weakPasswordText,
+    );
     // The session's passwords come only once it is open, so a search with the owner's wallet
     // takes the password of the block's own field.
     this.#marked = new MarkedContainer(context, engine, {

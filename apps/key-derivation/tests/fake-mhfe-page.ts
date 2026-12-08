@@ -61,6 +61,8 @@ export class FakeClassList {
 
 /** The parts of an element that the MHFE tabs and their fields use. */
 export class FakeElement extends EventTarget {
+  /** Set by code that makes elements of its own, such as a word-count choice. */
+  id = "";
   value = "";
   checked = false;
   hidden = false;
@@ -188,6 +190,34 @@ export function installPage(
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", windowEvents);
   return element;
+}
+
+/** Every text under `element`, depth first. */
+export function texts(element: FakeElement | string): string[] {
+  if (typeof element === "string") return [element];
+  return [element.textContent, ...element.children.flatMap(texts)];
+}
+
+/** The first element below `root`, breadth first, that `match` accepts. */
+export function findElement(
+  root: FakeElement,
+  match: (element: FakeElement) => boolean,
+): FakeElement | undefined {
+  const pending = [...root.children];
+  while (pending.length > 0) {
+    const node = pending.shift();
+    if (node === undefined || typeof node === "string") continue;
+    if (match(node)) return node;
+    pending.push(...node.children);
+  }
+  return undefined;
+}
+
+/** The first element below `root` whose own text is `text`; throws when there is none. */
+export function elementByText(root: FakeElement, text: string): FakeElement {
+  const found = findElement(root, (element) => element.textContent === text);
+  if (found === undefined) throw new Error(`No element reads ${text}.`);
+  return found;
 }
 
 /** Lets every pending promise reaction run. */

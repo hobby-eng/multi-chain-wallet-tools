@@ -17,7 +17,7 @@ import type { ContainerField, PimField, RecoverySettings } from "./recovery-mhfe
 import { MissingWordsSearch, type FoundContainer } from "./recovery-mhfe-missing-words.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import type { MhfeWaiting } from "./recovery-mhfe-task.js";
-import { describe, listed } from "./recovery-mhfe-status.js";
+import { describe, unreadableWords } from "./recovery-mhfe-status.js";
 import {
   installSecretToggle,
   paragraph,
@@ -178,6 +178,23 @@ export class MarkedContainer {
     return this.#withInput(run, (written, repair) => this.#inspect(written, repair, run));
   }
 
+  /**
+   * Reads the container phrase in the field and goes straight to the search for its words marked ?,
+   * for a person who has said there are no repair words, as in the Repair tab. Refuses a container
+   * phrase that marks no word, or a length no container has: there is nothing to search for. Words
+   * that are no container open the block that says why, as ready() does.
+   */
+  async searchMarked(run: MhfeRun): Promise<void> {
+    const marked = await this.#withInput(
+      run,
+      async (written, repair) => !(await this.#inspect(written, repair, run, true)),
+    );
+    if (!marked)
+      throw new Error(
+        "No word of this container phrase is marked ?: there is nothing to search for.",
+      );
+  }
+
   async #withInput<Result>(
     run: MhfeRun,
     action: (written: MhfeInputText, repair: MhfeRepair) => Promise<Result>,
@@ -188,7 +205,13 @@ export class MarkedContainer {
     return await action(written, repair);
   }
 
-  async #inspect(written: MhfeInputText, repair: MhfeRepair, run: MhfeRun): Promise<boolean> {
+  /** As ready() says; `withoutCard` opens the search for words marked ? at once. */
+  async #inspect(
+    written: MhfeInputText,
+    repair: MhfeRepair,
+    run: MhfeRun,
+    withoutCard = false,
+  ): Promise<boolean> {
     const reading = await run.step(() =>
       written.use((text) => repair.inspectContainer({ container: text })),
     );
@@ -201,13 +224,15 @@ export class MarkedContainer {
     this.#written = staged;
     let opened = false;
     try {
-      await this.#open(reading, staged, run);
+      await this.#open(reading, staged, run, withoutCard);
       run.assertCurrent();
       this.#host.status.classList.remove("warning");
       this.#host.status.textContent =
-        reading.reading === "marked"
-          ? "Some words of the container phrase are marked ?: repair them below."
-          : "These words are not a container: see below.";
+        reading.reading !== "marked"
+          ? "These words are not a container: see below."
+          : withoutCard
+            ? "Some words of the container phrase are marked ?: search for them below."
+            : "Some words of the container phrase are marked ?: repair them below.";
       opened = true;
       return false;
     } finally {
@@ -232,17 +257,24 @@ export class MarkedContainer {
     this.#status.textContent = "";
   }
 
-  async #open(reading: MhfeContainerReading, written: MhfeInputText, run: MhfeRun): Promise<void> {
+  async #open(
+    reading: MhfeContainerReading,
+    written: MhfeInputText,
+    run: MhfeRun,
+    withoutCard: boolean,
+  ): Promise<void> {
     this.#result.replaceChildren();
     this.#status.textContent = "";
     this.#search.hide();
     if (reading.reading === "marked") {
-      const count = reading.unreadable.length;
-      this.#reading.textContent =
-        `${count === 1 ? "Word" : "Words"} ${listed(reading.unreadable)} of the container phrase ` +
-        `cannot be read. Type its repair words to repair ${count === 1 ? "it" : "them"}.`;
+      const { said, them } = unreadableWords(reading.unreadable);
+      // Asked for without repair words, the search opens instead of the card's field.
+      this.#reading.textContent = withoutCard
+        ? `${said} Without its repair words, MHFE searches for ${them} by what you know below.`
+        : `${said} Type its repair words to repair ${them}.`;
       this.#againChoice.hidden = true;
       this.#askCard(true);
+      if (withoutCard) void this.#searchWithoutCard();
     } else {
       // A typing mistake, most often: said as reading the container would say it.
       const client = await run.step(() => this.#engine.client());

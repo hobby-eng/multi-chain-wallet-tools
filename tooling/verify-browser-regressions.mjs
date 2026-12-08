@@ -6,6 +6,7 @@ import { MnemoCodeSelfTestCase } from "./browser-cases/mnemocode-self-test.mjs";
 import { MnemoCodeCrossStitchCase } from "./browser-cases/mnemocode-cross-stitch.mjs";
 import { MnemoCodeBackupFilesCase } from "./browser-cases/mnemocode-backup-files.mjs";
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
+import { MhfePageDutiesCase } from "./browser-cases/mhfe-page-duties.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
 import { MnemoCodeShareHintsCase } from "./browser-cases/mnemocode-share-hints.mjs";
 import { MnemoCodeSourceHintsCase } from "./browser-cases/mnemocode-source-hints.mjs";
@@ -340,6 +341,11 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
             BrowserHarness.openBackupPanel,
             BrowserHarness.storageSnapshot,
           ),
+      });
+      // The weak-passphrase warning, the README links and the Repair tab's search, without Argon2.
+      cases.push({
+        name: "mhfe-page-duties",
+        execute: (context, run) => MhfePageDutiesCase.run(context, profile, run, BrowserHarness),
       });
       cases.push({
         name: "mhfe-container-previews",

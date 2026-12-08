@@ -96,6 +96,18 @@ export function listed(items: readonly (string | number)[]): string {
 }
 
 /**
+ * What a container phrase typed with words marked ? says of them, as mhfe reads it, with the
+ * pronoun for them: "Words 3 and 17 of the container phrase cannot be read." and "them".
+ */
+export function unreadableWords(positions: readonly number[]): { said: string; them: string } {
+  const one = positions.length === 1;
+  return {
+    said: `${one ? "Word" : "Words"} ${listed(positions)} of the container phrase cannot be read.`,
+    them: one ? "it" : "them",
+  };
+}
+
+/**
  * How rarely a wrong phrase passes the wallet check of `bits` bits
  * (MhfeWallet.parameters().walletCheckBits): "65,536" for 16.
  */
@@ -114,6 +126,15 @@ export function passesWalletCheck(bits: number, withPassphrase = false): string 
     `It passes the ${bits}-bit check ${checkedWith(withPassphrase)}: a right password is very ` +
     "likely, but this does not show which wallet it is."
   );
+}
+
+/**
+ * What a password change says of its recovered phrase when it passes the wallet check of `bits`
+ * bits, as mhfe rekey records it ("passes the 16-bit check"); a failure is not said. The check
+ * never confirms a change: 16 bits are too few.
+ */
+export function rekeyPassesWalletCheck(bits: number): string {
+  return `passes the ${bits}-bit check, which does not confirm the change by itself`;
 }
 
 /** The line about a 24-word phrase that does not pass its wallet check, as mhfe decrypt says it. */

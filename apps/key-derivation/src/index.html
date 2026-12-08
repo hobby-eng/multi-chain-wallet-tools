@@ -193,8 +193,10 @@
                         </p>
                         <p>
                           This check is not encryption or proof of the wallet's identity. A wrong password or passphrase
-                          can pass about once in 65,536; compare a known address or fingerprint too. More: the profile
-                          MHFE-WALLET-CHECK-SEED-1 in the MHFE specification.
+                          can pass about once in 65,536; compare a known address or fingerprint too. A phrase that
+                          passes is also evidence that it was drawn this way, which the deniability results of the MHFE
+                          specification do not cover. More: the profile MHFE-WALLET-CHECK-SEED-1 in the MHFE
+                          specification.
                         </p>
                       </div>
                     </details></span
@@ -390,6 +392,13 @@
             autocomplete="off"
             placeholder="Leave blank unless your wallet uses one"
           />
+          <p
+            id="wallet-check-passphrase-strength"
+            class="field-note warning"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
           <p id="passphrase-warning" class="field-note warning">
             Check your passphrase carefully with Show. A typing mistake, a different letter case or Caps Lock gives a
             different wallet with different addresses. If you forget this passphrase, the recovery phrase alone cannot
@@ -1163,7 +1172,11 @@
                 file writes) need the operating system: this page conceals secrets instead and ends each worker with its
                 memory when its operation ends. Time estimates of settings, reading from standard input, exit codes and
                 the long vector replays serve the command line and scripts. The executable version of this tool serves
-                this page in fast mode, as mhfe serve does.
+                this page in fast mode, as mhfe serve does. More:
+                <a href="__MHFE_README__#getting-started" target="_blank" rel="noopener noreferrer"
+                  >“Getting started”</a
+                >
+                in the mhfe README, for a trusted offline computer and swap.
               </p>
               <h3>What the browser cannot wipe</h3>
               <p>
@@ -1271,6 +1284,12 @@
             </button>
           </nav>
           <section id="mhfe-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
+            <p class="field-note">
+              Encrypts a BIP39 phrase into a container under a password. Once the container is checked, its card says
+              what to keep; then rehearse the recovery with the container typed from your written copy. More:
+              <a href="__MHFE_README__#mhfe-encrypt" target="_blank" rel="noopener noreferrer">“mhfe encrypt”</a> in the
+              mhfe README.
+            </p>
             <div class="field-heading-row">
               <label for="mhfe-source">BIP39 phrase to encrypt</label>
               <button id="toggle-mhfe-source" class="danger-outline compact" type="button" aria-pressed="false">
@@ -1321,6 +1340,13 @@
                     24-word container.
                   </p>
                   <p>A 24-word phrase always gives a 24-word container.</p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#24-words-or-the-same-length" target="_blank" rel="noopener noreferrer"
+                      >“24 words or the same length”</a
+                    >
+                    in the mhfe README.
+                  </p>
                 </div>
               </details>
             </div>
@@ -1344,7 +1370,11 @@
                     a damaged copy of the container phrase it repairs that copy. A new password or new settings give a
                     new container, which needs a new card.
                   </p>
-                  <p>More: “mhfe repair” in the mhfe README.</p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in
+                    the mhfe README.
+                  </p>
                 </div>
               </details>
             </div>
@@ -1495,6 +1525,12 @@
             <div id="mhfe-encrypt-result" class="share-results" aria-live="polite"></div>
           </section>
           <section id="mhfe-restore-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
+            <p class="field-note">
+              Turns a container back into its seed phrase, with the password and the settings it was made with. A phrase
+              that no check confirms is shown as not verified: compare it with your wallet. More:
+              <a href="__MHFE_README__#mhfe-decrypt" target="_blank" rel="noopener noreferrer">“mhfe decrypt”</a> in the
+              mhfe README.
+            </p>
             <div class="field-heading-row">
               <label for="mhfe-container">Encrypted MHFE container</label>
               <button id="toggle-mhfe-container" class="danger-outline compact" type="button" aria-pressed="false">
@@ -1811,7 +1847,9 @@
             <p class="field-note">
               Rehearses a recovery and compares it with your wallet without showing the phrase: type the container from
               the container phrase you wrote down, not from the screen. It takes as long as a recovery and starts only
-              when you press the button. More: “mhfe check” in the mhfe README.
+              when you press the button. More:
+              <a href="__MHFE_README__#mhfe-check" target="_blank" rel="noopener noreferrer">“mhfe check”</a> in the
+              mhfe README.
             </p>
             <div class="field-heading-row">
               <label for="mhfe-check-container">Encrypted MHFE container</label>
@@ -2233,8 +2271,9 @@
           <section id="mhfe-rekey-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <p class="field-note">
               Change the password or settings of a container: the same seed phrase in a new container. The old container
-              keeps opening the wallet with the old password until every copy of it is destroyed. More: “mhfe rekey” in
-              the mhfe README.
+              keeps opening the wallet with the old password until every copy of it is destroyed. More:
+              <a href="__MHFE_README__#mhfe-rekey" target="_blank" rel="noopener noreferrer">“mhfe rekey”</a> in the
+              mhfe README.
             </p>
             <p id="mhfe-rekey-warning" class="warning-callout">
               !
@@ -2787,7 +2826,11 @@
                     a damaged copy of the container phrase it repairs that copy. A new password or new settings give a
                     new container, which needs a new card.
                   </p>
-                  <p>More: “mhfe repair” in the mhfe README.</p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in
+                    the mhfe README.
+                  </p>
                 </div>
               </details>
             </div>
@@ -2804,8 +2847,11 @@
           <section id="mhfe-wallets-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <p class="field-note">
               Every password other than the container's own opens another valid 24-word wallet on a 24-word container.
-              Each password you type here shows the wallet it opens. More: “Several passwords and hidden wallets” in the
-              mhfe README.
+              Each password you type here shows the wallet it opens. More:
+              <a href="__MHFE_README__#several-passwords-and-hidden-wallets" target="_blank" rel="noopener noreferrer"
+                >“Several passwords and hidden wallets”</a
+              >
+              in the mhfe README.
             </p>
             <div id="mhfe-wallets-warning" class="warning-callout">
               Nothing is created or stored: the container and each password give the same wallet every time. Fund a
@@ -3158,7 +3204,10 @@
             <p class="field-note">
               Repairs the words of a container phrase that cannot be read or were copied wrongly, from the repair words
               kept on a card, without the password. Each repair word repairs one unreadable word; two repair one wrong
-              word. More: “mhfe repair” in the mhfe README.
+              word. Without repair words, leave their field empty: MHFE then offers to search for the words marked ? in
+              Decode. More:
+              <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in the
+              mhfe README.
             </p>
             <div class="field-heading-row">
               <label for="mhfe-repair-container">Container phrase</label>
@@ -3246,7 +3295,11 @@
                     a damaged copy of the container phrase it repairs that copy. A new password or new settings give a
                     new container, which needs a new card.
                   </p>
-                  <p>More: “mhfe repair” in the mhfe README.</p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in
+                    the mhfe README.
+                  </p>
                 </div>
               </details>
             </div>
@@ -3258,8 +3311,9 @@
           <section id="mhfe-password-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <p class="field-note">
               Makes a strong password of words from the EFF list of 7,776 words, or of random characters. The randomness
-              comes from this browser's cryptographic generator inside the MHFE worker, or from real dice. More: “mhfe
-              password” in the mhfe README.
+              comes from this browser's cryptographic generator inside the MHFE worker, or from real dice. More:
+              <a href="__MHFE_README__#mhfe-password" target="_blank" rel="noopener noreferrer">“mhfe password”</a> in
+              the mhfe README.
             </p>
             <fieldset class="choice-group">
               <legend>What kind of password?</legend>
@@ -3308,7 +3362,9 @@
                   <p>
                     The final check word lets MHFE repair one mistyped or forgotten word of a password made with it. It
                     adds no strength and is as secret as the rest. Make another password of the same container with a
-                    check word too, so that they look alike. More: “a check word” in the mhfe README.
+                    check word too, so that they look alike. More:
+                    <a href="__MHFE_README__#a-check-word" target="_blank" rel="noopener noreferrer">“a check word”</a>
+                    in the mhfe README.
                   </p>
                 </div>
               </details>
@@ -3359,7 +3415,9 @@
               MiB, the formats, passwords, word lists, repair words, check words, wallet keys and addresses, hidden
               wallets, rekey, the rehearsal check and the random generator. It takes a few seconds and up to 256 MiB,
               and uses no secret. Parts a web page cannot check, such as locked memory, are listed as not available.
-              More: “mhfe self-test” in the mhfe README.
+              More:
+              <a href="__MHFE_README__#mhfe-self-test" target="_blank" rel="noopener noreferrer">“mhfe self-test”</a> in
+              the mhfe README.
             </p>
             <label class="checkbox-row" for="mhfe-selftest-vectors">
               <input id="mhfe-selftest-vectors" type="checkbox" />

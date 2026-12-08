@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // import only needs a value.
 vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8Array() }));
 
+import { MHFE_ZERO_12 } from "@ckd/test-support/mhfe-zero-12.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { PimField } from "../src/ui/recovery-mhfe-fields.js";
@@ -11,15 +12,20 @@ import { MarkedContainer } from "../src/ui/recovery-mhfe-marked-container.js";
 import { searchTimeText } from "../src/ui/recovery-mhfe-missing-words.js";
 import { MhfeRun } from "../src/ui/recovery-mhfe-run.js";
 import { timeRange } from "../src/ui/recovery-mhfe-status.js";
-import { type FakeElement, installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import {
+  type FakeElement,
+  installPage,
+  settle,
+  texts,
+  withPackageValues,
+} from "./fake-mhfe-page.js";
 
 // A container phrase with words typed as ?, read as mhfe reads it: the repair words at once, or a
 // search without them (MHFE 0.6.0). Driven through the real classes with a synthetic package; the
 // package's own answers are checked by tooling/verify-mhfe-vector.mjs.
 
-// mhfe's zero-12 container and its own fingerprint.
-const CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+// mhfe's zero-12 container.
+const CONTAINER = MHFE_ZERO_12.container;
 const markedAt = (...places: number[]): string =>
   CONTAINER.split(" ")
     .map((word, index) => (places.includes(index + 1) ? "?" : word))
@@ -39,12 +45,6 @@ const RADIO_GROUPS: Readonly<Record<string, [string, string][]>> = {
   // The gaps themselves are made from the package's decoyScanGap; "Another number" is markup.
   [`${M}-gap`]: [[`${M}-gap-other`, "other"]],
 };
-
-/** Every text under `element`, depth first. */
-function texts(element: FakeElement | string): string[] {
-  if (typeof element === "string") return [element];
-  return [element.textContent, ...element.children.flatMap(texts)];
-}
 
 /** The first button under `element` whose text is `label`. */
 function button(element: FakeElement | string, label: string): FakeElement | undefined {
@@ -143,13 +143,17 @@ function setup(written: string, found = true, pendingSearch?: Promise<void>, gua
     },
   );
   const ready = (): Promise<boolean> => marked.ready(new MhfeRun(() => undefined));
+  const searchMarked = async (): Promise<void> => {
+    await marked.searchMarked(new MhfeRun(() => undefined));
+    await settle();
+  };
   const press = async (id: string): Promise<void> => {
     element(id).click();
     await settle();
   };
   const result$ = () => element("#mhfe-decrypt-marked-result");
   const status = () => element("#mhfe-decrypt-marked-status").textContent;
-  return { element, calls, resume, ready, press, result: result$, status };
+  return { element, calls, resume, ready, searchMarked, press, result: result$, status };
 }
 
 /** Chooses an answer of a radio group as a person does, and lets the block follow it. */
@@ -228,6 +232,30 @@ describe("a search for words marked ? without the repair words", () => {
     expect(page.resume).toHaveBeenCalledWith(
       "the container's own wallet: master key fingerprint 487a156e",
     );
+  });
+
+  it("goes straight to the search for a person who has said there are no repair words", async () => {
+    const page = setup(markedAt(24));
+    await page.searchMarked();
+    expect(page.element("#mhfe-decrypt-marked").hidden).toBe(false);
+    expect(page.element("#mhfe-decrypt-marked-card-field").hidden).toBe(true);
+    expect(page.element(`#${M}`).hidden).toBe(false);
+    expect(page.element(`#${M}-candidates`).textContent).toBe(
+      "MHFE tries every word the checksum allows: 8 candidates.",
+    );
+    expect(page.element("#mhfe-decrypt-status").textContent).toBe(
+      "Some words of the container phrase are marked ?: search for them below.",
+    );
+    // Nothing is searched before the person says what they know.
+    expect(page.calls).toEqual([]);
+  });
+
+  it("refuses to search a container phrase that marks no word", async () => {
+    const page = setup(CONTAINER);
+    await expect(page.searchMarked()).rejects.toThrow(
+      "No word of this container phrase is marked ?: there is nothing to search for.",
+    );
+    expect(page.element(`#${M}`).hidden).toBe(true);
   });
 
   it("compares the container's own wallet with exactly the passphrase given", async () => {

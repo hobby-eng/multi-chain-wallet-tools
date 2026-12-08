@@ -73,6 +73,10 @@ export function showContainerFacts(
   );
 }
 
+/** The refusal of a hand-over from another tab while a long operation runs. */
+const DECODE_BUSY =
+  "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.";
+
 export class MhfeDecodeTab {
   readonly #context: RecoveryFeatureContext;
   readonly #engine: MhfeEngine;
@@ -175,12 +179,46 @@ export class MhfeDecodeTab {
     this.#checkPassphraseField.hidden = !this.#offersWalletCheck || checked;
   }
 
+  /**
+   * Puts `container` into this tab's field and opens the tab: the Repair tab's Use in Decode.
+   * Refused, with the field left as it is, while a long operation runs (DECODE_BUSY).
+   */
+  useContainer(container: string): void {
+    if (!this.#task.available) throw new Error(DECODE_BUSY);
+    const field = this.#container.textarea;
+    field.value = container;
+    // The tab adapts to a container it reads on "change".
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    document
+      .querySelector<HTMLButtonElement>(
+        '#mhfe-panel [data-operation-tab][aria-controls="mhfe-restore-panel"]',
+      )
+      ?.click();
+  }
+
+  /**
+   * Opens the search for the words of `container` marked ?, for a person without its repair words
+   * (the Repair tab): the container goes into this tab's field and the search opens at once, its
+   * slow kinds with this tab's password and settings, as mhfe repair offers it when its card is
+   * left empty. Refused like useContainer while a long operation runs, before the field is
+   * touched, so that a search under way keeps its container.
+   */
+  searchMissingWords(container: string): void {
+    this.useContainer(container);
+    this.#clearResults();
+    void this.#task.run((run) => this.#marked.searchMarked(run));
+  }
+
   #start(): void {
     if (!this.#task.available) return;
+    this.#clearResults();
+    void this.#task.run((run) => this.#decrypt(run));
+  }
+
+  #clearResults(): void {
     this.#preview.retire();
     RenderedSecrets.replace(this.#result);
     this.#readBack.replaceChildren();
-    void this.#task.run((run) => this.#decrypt(run));
   }
 
   async #decrypt(run: MhfeRun): Promise<MhfeTaskOutcome> {

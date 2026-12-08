@@ -34,11 +34,21 @@ function setup() {
   const engine = new MhfeEngine();
   withPackageValues(engine);
   const decrypted: Record<string, unknown>[] = [];
+  // A container phrase is read as typed first: one with a word typed ? marks word 24.
   engine.repair = (async () => ({
-    inspectContainer: async () => ({ reading: "container", wordCount: 24, unreadable: [] }),
+    inspectContainer: async ({ container }: { container: string }) =>
+      container.includes("?")
+        ? { reading: "marked", wordCount: 24, unreadable: [24] }
+        : { reading: "container", wordCount: 24, unreadable: [] },
   })) as never;
   engine.client = (async () => ({
     readContainer: async () => FACTS,
+    searchCandidates: async () => ({
+      missing: [24],
+      candidates: 8,
+      offersWalletSearch: true,
+      offersOwnChecks: true,
+    }),
     // The first recovery stays running: the test looks at what started.
     decrypt: (request: Record<string, unknown>) => {
       decrypted.push(request);
@@ -57,7 +67,10 @@ function setup() {
       repairs: [],
     }),
   })) as never;
-  new MhfeDecodeTab({ jobs: gate, writeClipboard: async () => undefined } as never, engine);
+  const tab = new MhfeDecodeTab(
+    { jobs: gate, writeClipboard: async () => undefined } as never,
+    engine,
+  );
   element("#mhfe-container").value = FACTS.container;
   element("#mhfe-decrypt-password").value = "synthetic password one";
   /** Ticks a password's custom PIM and types `typed` into it; `id` is its field prefix. */
@@ -70,7 +83,15 @@ function setup() {
     element("#mhfe-decrypt").click();
     await settle();
   };
-  return { element, decrypted, pim, press, status: () => element("#mhfe-decrypt-status") };
+  return {
+    tab,
+    gate,
+    element,
+    decrypted,
+    pim,
+    press,
+    status: () => element("#mhfe-decrypt-status"),
+  };
 }
 
 describe("MHFE Decode settles every PIM before any recovery", () => {
@@ -112,5 +133,62 @@ describe("MHFE Decode settles every PIM before any recovery", () => {
     expect(tab.decrypted).toHaveLength(1);
     expect(tab.decrypted[0]).toMatchObject({ pim: 3, password: "synthetic password one" });
     expect(tab.status().textContent).toBe("Recovering the seed phrase of password 1.");
+  });
+});
+
+describe("MHFE Decode takes a container phrase from the Repair tab", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const MARKED = "synthetic container with word 24 typed ?";
+
+  it("opens the search for its words marked ? at once, and recovers nothing", async () => {
+    const page = setup();
+    const opened = vi.fn();
+    page
+      .element('#mhfe-panel [data-operation-tab][aria-controls="mhfe-restore-panel"]')
+      .addEventListener("click", opened);
+    page.tab.searchMissingWords(MARKED);
+    await settle();
+    expect(page.element("#mhfe-container").value).toBe(MARKED);
+    expect(opened).toHaveBeenCalledOnce();
+    expect(page.element("#mhfe-decrypt-marked-card-field").hidden).toBe(true);
+    expect(page.element("#mhfe-decrypt-missing").hidden).toBe(false);
+    expect(page.status().textContent).toBe(
+      "Some words of the container phrase are marked ?: search for them below.",
+    );
+    expect(page.decrypted).toEqual([]);
+  });
+
+  it("refuses a hand-over while a long operation runs, and leaves its field as it is", async () => {
+    const page = setup();
+    let end!: () => void;
+    const running = page.gate.runHeavy(
+      "A synthetic long operation",
+      () => new Promise<void>((done) => (end = done)),
+    );
+    for (const handOver of [
+      () => page.tab.searchMissingWords(MARKED),
+      () => page.tab.useContainer(MARKED),
+    ])
+      expect(handOver).toThrow(
+        "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.",
+      );
+    expect(page.element("#mhfe-container").value).toBe(FACTS.container);
+    end();
+    await running;
+    page.tab.searchMissingWords(MARKED);
+    await settle();
+    expect(page.element("#mhfe-container").value).toBe(MARKED);
+  });
+
+  it("takes a repaired container phrase into its field without starting", async () => {
+    const page = setup();
+    page.tab.useContainer("synthetic repaired container");
+    await settle();
+    expect(page.element("#mhfe-container").value).toBe("synthetic repaired container");
+    expect(page.element("#mhfe-decrypt-missing").hidden).toBe(true);
+    expect(page.decrypted).toEqual([]);
   });
 });

@@ -73,11 +73,11 @@ function installMhfe(context: RecoveryFeatureContext): void {
   installSecretToggle("#toggle-mhfe-source", "#mhfe-source", "Show", "Hide", "recovery phrase");
   installMnemonicSourceDiagnostic(context, "mhfe", "#mhfe-source", "#toggle-mhfe-source");
   new MhfeEncodeTab(context, engine);
-  new MhfeDecodeTab(context, engine);
+  const decode = new MhfeDecodeTab(context, engine);
   new MhfeCheckTab(context, engine);
   new MhfeRekeyTab(context, engine);
   new MhfeWalletsTab(context, engine);
-  new MhfeRepairTab(context, engine);
+  new MhfeRepairTab(context, engine, decode);
   new MhfePasswordTab(context, engine);
   new MhfeSelfTestTab(context, engine);
   // Hints below every field of words, as mhfe gives them where it reads typed words.

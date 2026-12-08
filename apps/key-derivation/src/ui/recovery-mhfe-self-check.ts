@@ -55,7 +55,8 @@ export function failedParts(reports: readonly MhfeClassReport[]): string[] {
  * The quick checks of a panel: run once, when the panel is first opened. The panel is inert
  * while they run and stays so when a part fails; a worker that did not start may be tried again
  * the next time the panel opens. The MHFE panel checks every class, the MHFE wallet check of
- * Generate & Derive the wallet module (`only`).
+ * Generate & Derive the wallet module and the passwords module, which judges its passphrase
+ * (`only`).
  */
 export class MhfePanelCheck {
   readonly #engine: MhfeEngine;

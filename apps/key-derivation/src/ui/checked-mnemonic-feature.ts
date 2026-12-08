@@ -4,7 +4,8 @@
 // Telegram wallet accepts" also passes TON's check. The Deriver draws it itself, on the workers the
 // person chooses (wallet-check-draw.ts): from MHFE 0.8.0 it is the one generator of phrases.
 // MHFE's wallet module checks the phrase once more (MhfeWallet.walletCheck), and the page checks
-// TON's condition once more, before it is shown.
+// TON's condition once more, before it is shown. While the option is chosen, MHFE's password module
+// judges the passphrase (MhfePasswords.strength): the check is only as strong as the passphrase.
 import type { ChosenWordCount, ChosenWordsRequest } from "@ckd/core/bip39-chosen-words.js";
 import {
   runWalletCheckSelfTest,
@@ -16,6 +17,7 @@ import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import type { DrawSpeedState, GenerationCondition, WorkerPrecheck } from "./generation-plan.js";
 import { MhfeEngine } from "./recovery-mhfe-engine.js";
+import { StrengthNote, strengthWarning } from "./recovery-mhfe-fields.js";
 import { MhfeRun, MhfeRunStopped } from "./recovery-mhfe-run.js";
 import { MhfePanelCheck } from "./recovery-mhfe-self-check.js";
 import { describe, selfCheckFailure } from "./recovery-mhfe-status.js";
@@ -37,6 +39,16 @@ const CONDITION: GenerationCondition = Object.freeze({
 });
 
 /**
+ * The warning under a BIP39 passphrase that MHFE's password module calls weak, while the wallet
+ * check is chosen: whoever has the phrase can test guesses of the passphrase against the check.
+ */
+export const weakPassphraseText = strengthWarning(
+  "This BIP39 passphrase",
+  "Whoever has the phrase can test guesses of it against the wallet check, so the check is only " +
+    "as strong as the passphrase.",
+);
+
+/**
  * A generation option, not an assertion about a phrase imported or edited afterwards. Its engine is
  * its own, so that a draw of the MHFE panel and this one never stop each other.
  */
@@ -54,9 +66,12 @@ export class CheckedMnemonicFeature implements GenerationOption {
   readonly #threads: DrawThreads;
   readonly #speed: WalletCheckDrawSpeed;
   readonly #speedListeners: (() => void)[] = [];
-  /** MHFE's quick check of its wallet module, run when the box is first ticked. */
+  /** MHFE's quick check of its wallet and password modules, run when the box is first ticked. */
   readonly #check: MhfePanelCheck;
+  /** The weak-passphrase warning, on while the box is ticked and MHFE's check has passed. */
+  readonly #strength: StrengthNote | undefined;
   #failed = false;
+  #checked = false;
   /** The phrase being drawn, whose Cancel latches over every step (MhfeRun). */
   #run: MhfeRun | undefined;
 
@@ -91,7 +106,18 @@ export class CheckedMnemonicFeature implements GenerationOption {
     this.#speed = new WalletCheckDrawSpeed(() => this.#speedChanged(), createDraw);
     this.#check = new MhfePanelCheck(engine, this.#panel, required("#wallet-check-status"), [
       "Wallet",
+      "Passwords",
     ]);
+    const passphrase = page.querySelector<HTMLInputElement>("#passphrase");
+    this.#strength =
+      passphrase === null
+        ? undefined
+        : new StrengthNote(
+            engine,
+            passphrase,
+            required<HTMLElement>("#wallet-check-passphrase-strength"),
+            weakPassphraseText,
+          );
     const changed = (): void => {
       this.cancel();
       onChange();
@@ -102,7 +128,7 @@ export class CheckedMnemonicFeature implements GenerationOption {
       if (this.#box.checked) void this.#open();
     });
     // A draw belongs to the passphrase it started with: editing the passphrase stops it.
-    page.querySelector("#passphrase")?.addEventListener("input", changed);
+    passphrase?.addEventListener("input", changed);
     this.#threads.onChange(() => this.#speedChanged());
     this.#sync();
   }
@@ -222,7 +248,11 @@ export class CheckedMnemonicFeature implements GenerationOption {
 
   /** Runs MHFE's quick check when the box is ticked; a failure closes the mode for good. */
   async #open(): Promise<void> {
-    if (await this.#check.ensure()) return;
+    if (await this.#check.ensure()) {
+      this.#checked = true;
+      this.#sync();
+      return;
+    }
     this.#failed = this.#check.failed;
     if (this.#box.checked) {
       this.#box.checked = false;
@@ -246,6 +276,7 @@ export class CheckedMnemonicFeature implements GenerationOption {
     if (this.#need !== null)
       this.#need.textContent = this.#box.checked ? "required for MHFE generation" : "optional";
     this.#buttons.limit("mhfe-wallet-check", this.#box.checked ? WALLET_CHECK_WORDS : undefined);
+    if (this.#strength !== undefined) this.#strength.enabled = this.#box.checked && this.#checked;
   }
 }
 

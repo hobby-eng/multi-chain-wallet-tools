@@ -194,16 +194,21 @@ describe("selective Deriver templates and gates", () => {
       for (const choice of ["mode", "format"])
         expect(requiredIds).toContain(`"mnemocode-${operation}-${choice}"`);
   });
+});
 
+describe("selective Deriver templates: the MHFE wallet check", () => {
   it("ships checked generation only with MHFE", () => {
+    // The passphrase's strength note stands apart from the option, under the passphrase field.
     const template =
-      '<div id="wallet-check-generation"><input id="wallet-check-enabled"></div><section id="mhfe-panel"></section>';
-    expect(applyKeyDerivationFeatureTemplate(template, options(["dash"], []))).not.toContain(
-      "wallet-check-enabled",
-    );
-    expect(applyKeyDerivationFeatureTemplate(template, options(["dash"], ["mhfe"]))).toContain(
-      "wallet-check-enabled",
-    );
+      '<div id="wallet-check-generation"><input id="wallet-check-enabled"></div><section id="mhfe-panel"></section>' +
+      '<input id="passphrase" /><p\n  id="wallet-check-passphrase-strength"\n  class="field-note warning"\n  hidden\n></p>';
+    const without = applyKeyDerivationFeatureTemplate(template, options(["dash"], []));
+    expect(without).not.toContain("wallet-check-enabled");
+    expect(without).not.toContain("wallet-check-passphrase-strength");
+    expect(without).toContain('<input id="passphrase" />');
+    const built = applyKeyDerivationFeatureTemplate(template, options(["dash"], ["mhfe"]));
+    expect(built).toContain("wallet-check-enabled");
+    expect(built).toContain("wallet-check-passphrase-strength");
     for (const file of [
       "apps/key-derivation/src/ui/checked-mnemonic-feature.ts",
       "apps/key-derivation/src/ui/wallet-check-draw.ts",

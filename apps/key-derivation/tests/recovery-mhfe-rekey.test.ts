@@ -9,7 +9,16 @@ import { CANCELLED } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { KEEP_FOR_OTHER_WALLETS, MhfeRekeyTab } from "../src/ui/recovery-mhfe-rekey.js";
-import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import { rekeyPassesWalletCheck } from "../src/ui/recovery-mhfe-status.js";
+import {
+  type FakeElement,
+  elementByText,
+  findElement,
+  installPage,
+  settle,
+  texts,
+  withPackageValues,
+} from "./fake-mhfe-page.js";
 
 // The rekey tab's regression tests for AUD-022-API004 (what a rekey is told about the wallet's
 // BIP39 passphrase) and AUD-022-API007 (the owner's phrase on every way out), driven through the
@@ -32,6 +41,10 @@ const RADIO_GROUPS: Readonly<Record<string, readonly [string, string][]>> = {
 const SEALED = {
   container: "synthetic new container",
   containerFingerprint: "00000000",
+  suiteId: "MHFE-BIP39-256-EXPERIMENTAL-3",
+  builtInCheck: true,
+  repairWords: null,
+  repairProfile: null,
   keep: [{ item: "containerWords", words: 12 }, { item: "password" }],
 };
 
@@ -288,40 +301,28 @@ describe("the warning about the wallets of other passwords (mhfe 0.6.0's wording
   });
 });
 
+type ConfirmAgain = (refusal: {
+  error: MhfeError;
+  ownerLengths: number[];
+}) => Promise<Record<string, unknown> | null>;
+
+/** A rekey that asks to confirm again once, keeps the answer and seals unless it is null. */
+function confirmsAgain(error: MhfeError, ownerLengths: number[], answers: unknown[]) {
+  return async (request: RekeyRequest) => {
+    const answer = await (request.onConfirmAgain as ConfirmAgain)({ error, ownerLengths });
+    answers.push(answer);
+    if (answer === null) throw error;
+    return SEALED;
+  };
+}
+
+/** Presses the button below `host` that reads `text`. */
+const clickButton = (host: FakeElement, text: string): void => elementByText(host, text).click();
+
 describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onConfirmAgain)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  type ConfirmAgain = (refusal: {
-    error: MhfeError;
-    ownerLengths: number[];
-  }) => Promise<Record<string, unknown> | null>;
-
-  /** A rekey that asks to confirm again once, keeps the answer and seals unless it is null. */
-  function confirmsAgain(error: MhfeError, ownerLengths: number[], answers: unknown[]) {
-    return async (request: RekeyRequest) => {
-      const answer = await (request.onConfirmAgain as ConfirmAgain)({ error, ownerLengths });
-      answers.push(answer);
-      if (answer === null) throw error;
-      return SEALED;
-    };
-  }
-
-  type Node = { textContent: string; children: unknown[]; id?: string; click(): void };
-  /** The first element below `host`, the page's fake ones included, that `match` accepts. */
-  const find = (host: unknown, match: (node: Node) => boolean): Node => {
-    const pending = [...(host as Node).children];
-    while (pending.length > 0) {
-      const node = pending.shift() as Node;
-      if (typeof node === "string") continue;
-      if (match(node)) return node;
-      pending.push(...node.children);
-    }
-    throw new Error("No such element.");
-  };
-  const clickButton = (host: unknown, text: string): void =>
-    find(host, (node) => node.textContent === text).click();
 
   it("asks for an address or the fingerprint after LENGTH_DIFFERS, without the owner", async () => {
     const answers: unknown[] = [];
@@ -380,11 +381,9 @@ describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onC
     // Nothing is preselected: Confirm without a word count is refused on the page.
     clickButton(tab.owner, "Confirm");
     expect(tab.status()).toMatch(/Choose the word count/u);
-    (
-      find(tab.owner, (node) => node.id === "mhfe-rekey-again-words") as unknown as {
-        value: string;
-      }
-    ).value = "21";
+    const words = findElement(tab.owner, (node) => node.id === "mhfe-rekey-again-words");
+    if (words === undefined) throw new Error("No word count is asked.");
+    words.value = "21";
     clickButton(tab.owner, "Confirm");
     await settle();
     expect(answers).toHaveLength(1);
@@ -439,3 +438,30 @@ it.each([false, true])(
     );
   },
 );
+
+describe("a password change says when its recovered phrase passes the wallet check", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // The package's walletCheck of the recovered reading: true or false for 24 words, null for other
+  // lengths. As mhfe rekey records it, only a pass is said, and never as a confirmation.
+  for (const walletCheck of [true, false, null])
+    it(`shows the 16-bit check in the new container's card only when it passes (walletCheck: ${walletCheck})`, async () => {
+      const tab = setup("builtInCheck", async () => ({ ...SEALED, walletCheck }));
+      tab.fill();
+      tab.answer(false);
+      await tab.start();
+      expect(tab.status()).toMatch(/^Password changed in/u);
+      const shown = texts(tab.element("#mhfe-rekey-result"));
+      expect(shown).toContain("Checked: the new container turns back into the recovered phrase.");
+      if (walletCheck === true) {
+        expect(shown).toContain("Recovered phrase");
+        expect(shown).toContain(rekeyPassesWalletCheck(16));
+        expect(rekeyPassesWalletCheck(16)).toMatch(/does not confirm the change/u);
+      } else {
+        expect(shown).not.toContain("Recovered phrase");
+        expect(shown.join(" ")).not.toMatch(/16-bit/u);
+      }
+    });
+});

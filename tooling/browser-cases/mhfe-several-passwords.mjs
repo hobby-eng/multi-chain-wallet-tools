@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 
 // MHFE's published zero-12 vector: the 24-word container of the public BIP39 test phrase under
 // "public test password" at the suite defaults (tooling/verify-mhfe-vector.mjs). The second
 // password is synthetic and recovers another phrase, as a hidden wallet's password would.
-const CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
-const PASSWORD = "public test password";
+const { container: CONTAINER, password: PASSWORD } = MHFE_ZERO_12;
 const OTHER_PASSWORD = "another public test password";
 
 /** MHFE's Decode with two passwords: every phrase on one screen, each under its password. */

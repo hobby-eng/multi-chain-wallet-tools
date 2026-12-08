@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseBuildProfile } from "./build-profiles.mjs";
 import { findLaunchers, hostPlatform, launcherName } from "./key-derivation-launchers.mjs";
 import { loadPlaywright } from "./playwright-loader.mjs";
+import { MHFE_ZERO_12 } from "../test/support/mhfe-zero-12.ts";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -34,12 +35,8 @@ const launcherPath =
 const pageBytes = readFileSync(pagePath);
 const pageDigest = createHash("sha256").update(pageBytes).digest("hex");
 
-// The published zero-12 vector of suite 3 (the same values as tooling/verify-mhfe-vector.mjs).
-const PHRASE =
-  "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-const PASSWORD = "public test password";
-const CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+// The published zero-12 vector of suite 3.
+const { phrase: PHRASE, password: PASSWORD, container: CONTAINER } = MHFE_ZERO_12;
 /** A full decryption: twelve 2 GiB rounds, several minutes on one thread. */
 const FULL_TIMEOUT_MS = 30 * 60 * 1000;
 

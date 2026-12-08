@@ -161,7 +161,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     multisig: "multisig-panel",
     seedqr: "seedqr-panel",
     mnemocode: "mnemocode-panel",
-    mhfe: ["mhfe-panel", "wallet-check-generation"],
+    mhfe: ["mhfe-panel", "wallet-check-generation", "wallet-check-passphrase-strength"],
     slip39: "slip39-panel",
     codex32: "codex32-panel",
     sskr: "sskr-panel",

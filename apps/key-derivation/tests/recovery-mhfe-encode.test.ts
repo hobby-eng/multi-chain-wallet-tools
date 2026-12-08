@@ -4,15 +4,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // never compiled; the import only needs a value.
 vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8Array() }));
 
+import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { RecoveryJobGate, bindJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEncodeTab } from "../src/ui/recovery-mhfe-encode.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
-import { type FakeElement, installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import {
+  type FakeElement,
+  elementByText,
+  findElement,
+  installPage,
+  settle,
+  texts,
+  withPackageValues,
+} from "./fake-mhfe-page.js";
 
 // The Encode tab asks nothing about a BIP39 passphrase, as mhfe encrypt asks nothing (MHFE 0.6.0):
 // it leaves walletHasPassphrase out, and the list of what to keep
-// that the package returns names any passphrase of the wallet. Driven through the real tab with a
-// synthetic client; no WebAssembly or Argon2 runs.
+// that the package returns names any passphrase of the wallet. A phrase linked from Generate &
+// Derive with a passphrase is known to have one: then the tab says so. Driven through the real tab
+// with a synthetic client; no WebAssembly or Argon2 runs.
 
 // The public BIP39 test phrase.
 const PHRASE =
@@ -32,12 +42,6 @@ const SEALED = {
   keep: [{ item: "containerWords", words: 24 }, { item: "password" }, { item: "passphraseIfAny" }],
 };
 
-/** Every text under `element`, depth first. */
-function texts(element: FakeElement | string): string[] {
-  if (typeof element === "string") return [element];
-  return [element.textContent, ...element.children.flatMap(texts)];
-}
-
 /** The containers the package offers for the phrase, each with its own note on the length. */
 type Offered = {
   sameLength: boolean;
@@ -50,6 +54,7 @@ function setup(
   containers: Offered[] = [
     { sameLength: false, words: 24, wrongWordPassesOneIn: 256, otherLengths: [] },
   ],
+  linked: { mnemonic: string; passphrase: string } | null = null,
 ) {
   const element = installPage();
   const gate = new RecoveryJobGate();
@@ -90,12 +95,14 @@ function setup(
   const writeClipboard = async (text: string) => {
     copied.push(text);
   };
-  const readMnemonic = vi.fn(() => PHRASE);
-  new MhfeEncodeTab({ jobs: gate, writeClipboard, readMnemonic } as never, engine);
+  // The phrase of Generate & Derive with its passphrase, or none: the tab's own field holds it.
+  const linkedValue = vi.fn(() => linked);
+  element("#mhfe-source").value = PHRASE;
+  new MhfeEncodeTab({ jobs: gate, writeClipboard, linkedValue } as never, engine);
   element("#mhfe-encrypt-password").value = PASSWORD;
   element("#mhfe-encrypt-password-confirm").value = PASSWORD;
   element('input[name="mhfe-repair-count"]:checked').value = "0";
-  return { element, requests, engine, gate, copied, readMnemonic };
+  return { element, requests, engine, gate, copied, linkedValue };
 }
 
 /** The command line shown: its parts, an option with its value each, joined by spaces. */
@@ -155,6 +162,19 @@ describe("MHFE Encode without a question about the BIP39 passphrase", () => {
     expect(tab.requests[0]).not.toHaveProperty("walletHasPassphrase");
     expect(tab.element("#mhfe-encrypt-status").textContent).toMatch(/^Encryption complete/u);
   });
+
+  for (const passphrase of ["TREZOR", ""])
+    it(`says the wallet has a BIP39 passphrase only for a phrase linked with one (${passphrase === "" ? "none" : "one"})`, async () => {
+      const tab = setup(undefined, { mnemonic: PHRASE, passphrase });
+      tab.element("#mhfe-encrypt").click();
+      await settle();
+      expect(tab.requests).toHaveLength(1);
+      expect(tab.requests[0]!.phrase).toBe(PHRASE);
+      if (passphrase === "") expect(tab.requests[0]).not.toHaveProperty("walletHasPassphrase");
+      else expect(tab.requests[0]!.walletHasPassphrase).toBe(true);
+      // The answer goes to MHFE, never the passphrase.
+      expect(JSON.stringify(tab.requests[0])).not.toContain("TREZOR");
+    });
 
   it("names any BIP39 passphrase of the wallet in what to keep", async () => {
     const tab = setup();
@@ -290,7 +310,7 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
     tab.element("#mhfe-encrypt").click();
     await settle();
     expect(tab.requests).toHaveLength(0);
-    expect(tab.readMnemonic).not.toHaveBeenCalled();
+    expect(tab.linkedValue).not.toHaveBeenCalled();
     expect(tab.element("#mhfe-encrypt-status").textContent).toBe(
       "A browser runs memory level 0 only: encrypt at level 2 with the mhfe command.",
     );
@@ -312,9 +332,78 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
       tab.element("#mhfe-encrypt").click();
       await settle();
       expect(tab.requests).toHaveLength(0);
-      expect(tab.readMnemonic).not.toHaveBeenCalled();
+      expect(tab.linkedValue).not.toHaveBeenCalled();
       expect(tab.element("#mhfe-encrypt-status").textContent).toBe(
         "Type the PIM as a whole number, or untick “Use a custom PIM”.",
       );
+    });
+});
+
+describe("a new container is copied only once its check has passed, as mhfe hands on only a checked one", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Whether the page stops a copy or cut of `field`'s selection, as a keyboard or menu makes it. */
+  function stops(field: FakeElement, type: "copy" | "cut"): boolean {
+    const event = new Event(type, { cancelable: true });
+    field.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  for (const outcome of ["verified", "wrong", "unfinished"] as const)
+    it(`keeps Copy, the QR code and the field's copy closed while the container is not verified (${outcome})`, async () => {
+      const tab = setup();
+      const client = await tab.engine.client();
+      let finish!: (sealed: unknown) => void;
+      let fail!: (cause: unknown) => void;
+      tab.engine.client = (async () => ({
+        ...client,
+        encrypt: (request: Record<string, unknown>) => {
+          tab.requests.push(request);
+          (request.onUnverified as (shown: object) => void)({
+            container: SEALED.container,
+            containerFingerprint: SEALED.containerFingerprint,
+          });
+          return new Promise((resolve, reject) => {
+            finish = resolve;
+            fail = reject;
+          });
+        },
+      })) as never;
+      tab.element("#mhfe-encrypt").click();
+      await settle();
+      const result = tab.element("#mhfe-encrypt-result");
+      const copy = elementByText(result, "Copy");
+      const qr = elementByText(result, "QR");
+      const field = findElement(result, (element) => element.value === SEALED.container);
+      const popover = findElement(result, (element) => element.className === "payment-qr-popover");
+      if (field === undefined || popover === undefined) throw new Error("The card is incomplete.");
+      expect(texts(result).join(" ")).toMatch(/only once it is verified\./u);
+      // Concealed, nothing leaves the field.
+      expect(stops(field, "copy")).toBe(true);
+      // Shown, the container can be written down; it cannot be copied or shown as a QR code.
+      elementByText(result, "Show container").click();
+      expect(copy.disabled).toBe(true);
+      expect(qr.disabled).toBe(true);
+      copy.click();
+      expect(tab.copied).toEqual([]);
+      expect(stops(field, "copy")).toBe(true);
+      expect(stops(field, "cut")).toBe(true);
+      // Hover and focus, which preview an open QR code, show nothing.
+      for (const type of ["mouseenter", "focus", "click"]) qr.dispatchEvent(new Event(type));
+      expect(popover.hidden).toBe(true);
+      if (outcome === "verified") finish(SEALED);
+      else if (outcome === "wrong") fail(new MhfeError("VERIFICATION_FAILED", "synthetic fault"));
+      else fail(new Error("synthetic stop"));
+      await settle();
+      const open = outcome === "verified";
+      // Shown again where the end of the work concealed it.
+      findElement(result, (element) => element.textContent === "Show container")?.click();
+      expect(copy.disabled).toBe(!open);
+      expect(qr.disabled).toBe(!open);
+      expect(stops(field, "copy")).toBe(!open);
+      copy.click();
+      expect(tab.copied).toEqual(open ? [SEALED.container] : []);
     });
 });

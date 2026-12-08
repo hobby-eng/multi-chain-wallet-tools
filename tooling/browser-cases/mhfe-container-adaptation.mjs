@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
+import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 
 // MHFE's public zero-12 container; no Argon2 operation is used by these reading controls.
-const CONTAINER =
-  "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+const CONTAINER = MHFE_ZERO_12.container;
 const INVALID = "SYNTHETIC_INVALID_PREVIEW_INPUT";
 const TABS = {
   decrypt: {

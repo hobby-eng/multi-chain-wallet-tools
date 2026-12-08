@@ -1,4 +1,5 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
+import { applyMhfeReadmeLinks, mhfeReadmeMore } from "./mhfe-readme-links.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -181,6 +182,7 @@ const MHFE_PIM_HELP = optionHelp("What the PIM is", "PIM", [
   "The PIM multiplies the time of every encryption and recovery, yours included, by PIM + 1: PIM 1 doubles it. A recovery that takes four to seven minutes in this page at PIM 0 takes about 3 to 5 days at PIM 1023, or 21 to 43 hours in fast mode.",
   "Unticked means PIM 0, the default, which needs no note. A container made with another PIM opens only with that same PIM, and nothing in the container records it: write it down with the password. A forgotten PIM can only be found by trying the values one by one, each a full recovery.",
   "A stronger password protects more than a higher PIM: each extra random word multiplies an attacker's work by 7,776, a PIM only by a fixed factor.",
+  mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
 ]);
 
 /** Why a browser runs MHFE's memory level 0 only: one text for every MHFE tab that says so. */
@@ -215,6 +217,7 @@ const MHFE_MEMORY_NOTES = {
 const MHFE_MEMORY_LEVEL_HELP = optionHelp("What the memory level is", "Memory level", [
   "The memory of every Argon2 call, shown beside each level. It doubles every two levels, and the time of the encryption and of every recovery grows with it.",
   "Level 0, the default, needs no note. A container made at another level opens only at that same level, on a computer with that much free memory, and nothing in the container records the level: write it down with the password, and choose a level that the computer you will recover on can provide.",
+  mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
 ]);
 
 /** The memory level choice of an MHFE tab, `#mhfe-{prefix}-memory-level`, filled by the page. */
@@ -734,6 +737,8 @@ export class ProfileTemplate {
     for (const [marker, value] of Object.entries(replacements)) {
       if (value !== undefined) rendered = rendered.replaceAll(marker, value);
     }
+    // The MHFE help's links to MHFE's README, those of the markup above included.
+    rendered = applyMhfeReadmeLinks(rendered);
     const remaining = rendered.match(
       /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );

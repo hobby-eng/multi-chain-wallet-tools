@@ -3,14 +3,22 @@
 // phrase.
 // It asks nothing about a BIP39 passphrase, as the command-line tool asks nothing: in a tool that
 // encrypts a phrase such a question looks suspicious, and without an answer the package's list of
-// what to keep names any passphrase of the wallet (mhfe docs/BROWSER-PACKAGE.md).
+// what to keep names any passphrase of the wallet (mhfe docs/BROWSER-PACKAGE.md). A phrase taken
+// from Generate & Derive with its BIP39 passphrase is known to have one: the page then says so
+// (walletHasPassphrase), and the list names the passphrase itself, which never leaves the page.
 import { NewContainerResult } from "./recovery-mhfe-cards.js";
 import { MhfeInputText } from "@ckd/recovery-backup/mhfe-input-text.js";
 import { MhfeCommandView } from "./recovery-mhfe-command.js";
 import { EncryptSettings } from "./recovery-mhfe-command-sources.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
-import { PasswordField, PasswordReview, StrengthNote, reviewSaid } from "./recovery-mhfe-fields.js";
+import {
+  PasswordField,
+  PasswordReview,
+  StrengthNote,
+  reviewSaid,
+  strengthWarning,
+} from "./recovery-mhfe-fields.js";
 import {
   ENCRYPT_STAGES,
   REHEARSE,
@@ -28,15 +36,17 @@ import {
 } from "./recovery-workspace-shared.js";
 
 /** The warning under a new password that the package calls weak. */
-export function weakPasswordText(bits: number): string {
-  return `This password is weak: about ${Math.round(bits)} bits, by a rough estimate. The Password tab makes a strong one.`;
-}
+export const weakPasswordText = strengthWarning(
+  "This password",
+  "The Password tab makes a strong one.",
+);
 
 export class MhfeEncodeTab {
   readonly #context: RecoveryFeatureContext;
   readonly #engine: MhfeEngine;
   readonly #status = required<HTMLElement>("#mhfe-encrypt-status");
   readonly #readBack = required<HTMLElement>("#mhfe-encrypt-read");
+  readonly #source = required<HTMLTextAreaElement>("#mhfe-source");
   readonly #password = new PasswordField("mhfe-encrypt-password", "MHFE password");
   readonly #repeat = new PasswordField("mhfe-encrypt-password-confirm", "password confirmation");
   readonly #review: PasswordReview;
@@ -52,7 +62,12 @@ export class MhfeEncodeTab {
       this.#password,
       this.#repeat,
     ]);
-    new StrengthNote(engine, this.#password.input, "mhfe-encrypt-strength", weakPasswordText);
+    new StrengthNote(
+      engine,
+      this.#password.input,
+      required<HTMLElement>("#mhfe-encrypt-strength"),
+      weakPasswordText,
+    );
     this.#newPassword = new NewPasswordChoice(
       engine,
       "encrypt",
@@ -103,7 +118,10 @@ export class MhfeEncodeTab {
     const parameters = await run.step(() => this.#engine.coreParameters());
     // Refused before the phrase is read: a level the browser cannot run, or a PIM out of range.
     const settings = this.#settings.forBrowser(parameters);
-    using phrase = new MhfeInputText(this.#context.readMnemonic("mhfe", "#mhfe-source"));
+    const linked = this.#context.linkedValue("mhfe");
+    using phrase = new MhfeInputText(linked?.mnemonic ?? this.#source.value);
+    // Only the answer goes to MHFE, never the passphrase.
+    const walletHasPassphrase = linked !== null && linked.passphrase !== "";
     const typed = this.#newPassword.passwords(disclosure);
     const facts = await run.step(() => phrase.use((text) => client.readPhrase(text)));
     if (phrase.use((text) => readBackDiffers(text, facts.phrase)))
@@ -142,6 +160,7 @@ export class MhfeEncodeTab {
           memoryLevel: settings.memoryLevel,
           sameLength,
           repairWordCount: settings.repairWords,
+          ...(walletHasPassphrase ? { walletHasPassphrase } : {}),
           onProgress: (report) =>
             run.publish(() => {
               clearPasswords();

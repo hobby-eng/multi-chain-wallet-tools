@@ -117,7 +117,10 @@ export class MhfeEngine {
     return this.#passwords;
   }
 
-  /** The wallet check, master key fingerprints, address searches and new phrases. */
+  /**
+   * The wallet check, master key fingerprints, the hints of BIP39 words and what an address
+   * reference searches. From 0.8.0 it draws no phrases: Generate & Derive does.
+   */
   wallet(): Promise<MhfeWallet> {
     this.#wallet ??= this.#parts().then((parts) => {
       const wallet = new MhfeWallet(parts);

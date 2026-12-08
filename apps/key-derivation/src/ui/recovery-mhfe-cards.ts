@@ -48,9 +48,37 @@ export function factsList(facts: readonly (readonly [string, string])[]): HTMLDL
 }
 
 /**
+ * Holds back the copies of a secret that may not leave the page yet: Copy, its QR code and a copy
+ * from its field, for a new container until its check has passed, as mhfe hands only a checked
+ * container to a file or another program. Show stays, so that writing the container down can
+ * overlap the check. Released once, never held again.
+ */
+export class CopyHold {
+  #held = true;
+  readonly #listeners: (() => void)[] = [];
+
+  get held(): boolean {
+    return this.#held;
+  }
+
+  /** Copy and QR become available. */
+  release(): void {
+    if (!this.#held) return;
+    this.#held = false;
+    for (const listener of this.#listeners.splice(0)) listener();
+  }
+
+  onRelease(listener: () => void): void {
+    if (this.#held) this.#listeners.push(listener);
+    else listener();
+  }
+}
+
+/**
  * Show, Copy (only while shown; left out when `copyEnabled` is false) and an optional QR action for a
  * secret shown in `concealed`, which carries the "concealed" class until Show. `copied` is the
- * text Copy and QR give.
+ * text Copy and QR give; a `hold` keeps both closed until it is released. A copy or cut from the
+ * field itself, by the keyboard or a menu, follows the same rule as Copy.
  */
 function secretActions(
   concealed: HTMLElement,
@@ -58,6 +86,7 @@ function secretActions(
   labels: { subject: string; qrHeading?: string; qrDescription?: string },
   access: SecretAccess,
   copyEnabled = true,
+  hold?: CopyHold,
 ): HTMLElement {
   const reveal = document.createElement("button");
   reveal.type = "button";
@@ -72,11 +101,12 @@ function secretActions(
   const permitted = access.jobs.captureReadiness();
   const current = (): boolean => permitted() && concealed.isConnected;
   const revealed = (): boolean => current() && !concealed.classList.contains("concealed");
+  const released = (): boolean => hold?.held !== true;
   const show = (visible: boolean): void => {
     concealed.classList.toggle("concealed", !visible);
     reveal.textContent = `${visible ? "Hide" : "Show"} ${labels.subject}`;
     reveal.setAttribute("aria-pressed", String(visible));
-    copyButton.disabled = !visible;
+    copyButton.disabled = !visible || !released();
     if (!visible) QrActionLifecycle.hideWithin(actions);
   };
   reveal.addEventListener("click", () => {
@@ -84,21 +114,33 @@ function secretActions(
   });
   RecoverySecretLifecycle.register(reveal, () => show(false));
   copyButton.addEventListener("click", () => {
-    if (revealed()) void access.writeClipboard(copied);
+    if (revealed() && released()) void access.writeClipboard(copied);
   });
+  for (const type of ["copy", "cut"])
+    concealed.addEventListener(type, (event) => {
+      if (!revealed() || !released()) event.preventDefault();
+    });
   const actions = document.createElement("div");
   actions.className = "share-secret-actions";
   actions.append(reveal);
   if (copyEnabled) actions.append(copyButton);
-  if (labels.qrHeading !== undefined)
-    actions.append(
-      createQrAction(document, copied, labels.subject, copied, {
-        heading: labels.qrHeading,
-        description: labels.qrDescription ?? "Sensitive payload:",
-        ecc: "M",
-        current: revealed,
-      }),
-    );
+  if (labels.qrHeading !== undefined) {
+    const qr = createQrAction(document, copied, labels.subject, copied, {
+      heading: labels.qrHeading,
+      description: labels.qrDescription ?? "Sensitive payload:",
+      ecc: "M",
+      current: () => revealed() && released(),
+    });
+    const trigger = qr.querySelector<HTMLButtonElement>(".qr-trigger");
+    if (trigger !== null) trigger.disabled = !released();
+    hold?.onRelease(() => {
+      if (trigger !== null) trigger.disabled = false;
+    });
+    actions.append(qr);
+  }
+  hold?.onRelease(() => {
+    copyButton.disabled = !revealed();
+  });
   return actions;
 }
 
@@ -121,21 +163,23 @@ export function concealedWith(
 }
 
 /**
- * A secret in a concealed field with Show, optional Copy, and an optional QR action.
- * Access ends when the host gate closes or the field leaves the page.
+ * A secret in a concealed field with Show, optional Copy, and an optional QR action; Copy and QR
+ * wait for `hold` when one is given. Access ends when the host gate closes or the field leaves the
+ * page.
  */
 export function concealedValue(
   value: string,
   labels: { subject: string; qrHeading?: string; qrDescription?: string },
   access: SecretAccess,
   copyEnabled = true,
+  hold?: CopyHold,
 ): { output: HTMLTextAreaElement; actions: HTMLElement } {
   const output = document.createElement("textarea");
   output.rows = 4;
   output.readOnly = true;
   output.className = "concealed share-secret";
   output.value = value;
-  return { output, actions: secretActions(output, value, labels, access, copyEnabled) };
+  return { output, actions: secretActions(output, value, labels, access, copyEnabled, hold) };
 }
 
 /** The words of a container phrase, which the package always writes out one space apart. */
@@ -143,11 +187,15 @@ function wordCount(container: string): number {
   return container.split(" ").length;
 }
 
-/** A container phrase in its concealed field, with Show, Copy and its QR code. */
+/**
+ * A container phrase in its concealed field, with Show, Copy and its QR code; Copy and QR wait
+ * for `hold` when one is given.
+ */
 export function concealedContainer(
   container: string,
   qrHeading: string,
   access: SecretAccess,
+  hold?: CopyHold,
 ): { output: HTMLTextAreaElement; actions: HTMLElement } {
   return concealedValue(
     container,
@@ -157,18 +205,24 @@ export function concealedContainer(
       qrDescription: `Checksum-valid ${wordCount(container)}-word BIP39 container:`,
     },
     access,
+    true,
+    hold,
   );
 }
 
 /**
  * The card of a new container. It appears as soon as the first 12 rounds are done, so that writing
  * the container down overlaps the check, and its state line says clearly that it is not verified
- * until the check ends. Repair words and what to keep follow only once the check has passed.
+ * until the check ends. Repair words and what to keep follow only once the check has passed, and so
+ * do the copies of the container: Copy, its QR code and a copy from its field. A wrong or
+ * unfinished container leaves the page by none of them.
  */
 export class ContainerCard {
   readonly #card: HTMLElement;
   readonly #state: HTMLElement;
   readonly #access: SecretAccess;
+  /** Copy, the QR code and the field's copy of the container, held until its check has passed. */
+  readonly #hold = new CopyHold();
 
   constructor(
     target: HTMLElement,
@@ -184,12 +238,14 @@ export class ContainerCard {
     this.#show(
       "warning-callout",
       "Not verified yet. MHFE now decrypts the container again to make sure that no memory error or other fault " +
-        "changed it. You can start writing it down, but wait for the result before you rely on it.",
+        "changed it. You can start writing it down, but wait for the result before you rely on it: the page lets " +
+        "it be copied, by Copy, as a QR code or from its field, only once it is verified.",
     );
     const { output, actions } = concealedContainer(
       result.container,
       "Encrypted MHFE container QR",
       access,
+      this.#hold,
     );
     // A container is itself a BIP39 phrase; its fingerprint lets Decode catch a miscopied word
     // before the long recovery starts.
@@ -210,6 +266,7 @@ export class ContainerCard {
    */
   seal(sealed: MhfeSealed, texts: SealTexts, sameLength: boolean): void {
     this.#show("success-callout", texts.verified);
+    this.#hold.release();
     this.#card.append(
       factsList([
         ["Format", sealed.suiteId],
@@ -217,6 +274,7 @@ export class ContainerCard {
         // How a password made by MHFE was made, never its words.
         ...(texts.password === undefined ? [] : [["Password", texts.password] as const]),
         ...(texts.oldBackup === undefined ? [] : [["Old backup", texts.oldBackup] as const]),
+        ...(texts.recovered === undefined ? [] : [["Recovered phrase", texts.recovered] as const]),
         ["Next", texts.next],
       ]),
       ...sealedNotes(sealed, sameLength).map((note) => paragraph(note, "field-note")),
@@ -290,6 +348,8 @@ export interface SealTexts {
   readonly verified: string;
   readonly next: string;
   readonly oldBackup?: string;
+  /** What a password change says of the phrase it recovered, such as its wallet check. */
+  readonly recovered?: string;
   /** How a password made by MHFE was made, never its words. */
   readonly password?: string;
 }

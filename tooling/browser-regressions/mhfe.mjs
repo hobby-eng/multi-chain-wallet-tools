@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { entropyToMnemonic, mnemonicToSeedSync } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { BrowserHarness } from "./host.mjs";
+import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 const { openBackupPanel, waitText, storageSnapshot, open } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
 const { mnemonic } = BrowserFixtures;
@@ -68,8 +69,7 @@ async function mhfeMadePassword(context, profile, run) {
 }
 
 async function mhfeMissingWords(context, profile, run) {
-  const container =
-    "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+  const { container } = MHFE_ZERO_12;
   const words = container.split(" ");
   const { page, before } = await openBackupPanel(context, profile, run, "mhfe-panel");
   await page
@@ -198,8 +198,7 @@ async function chooseMissingMhfeAddressPath(page, coin, address, path = "") {
 }
 
 async function mhfeCustomPath(context, profile, run) {
-  const container =
-    "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
+  const { container } = MHFE_ZERO_12;
   const knownPath = "m/123'/4/9'/8";
   const enteredPath = "m/123h/4/9h/8";
   const wrongPath = "m/123'/4/9'/9";

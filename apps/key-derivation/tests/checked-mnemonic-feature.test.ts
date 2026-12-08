@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // The package's WebAssembly is never compiled here: the tests hand the feature a fake engine.
 vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8Array() }));
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
-import { CheckedMnemonicFeature } from "../src/ui/checked-mnemonic-feature.js";
+import { CheckedMnemonicFeature, weakPassphraseText } from "../src/ui/checked-mnemonic-feature.js";
 import { GenerateButtons } from "../src/ui/generation-option.js";
 import type { WorkerPrecheck } from "../src/ui/generation-plan.js";
 import type { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
@@ -104,12 +104,14 @@ function fakeWallet() {
   return { walletCheck: vi.fn(async () => true) };
 }
 
-function setup({ passed = true } = {}) {
+/** `failing` names the class whose quick check fails when `passed` is false. */
+function setup({ passed = true, failing = "Wallet" } = {}) {
   const ids = [
     "wallet-check-enabled",
     "wallet-check-options",
     "wallet-check-help",
     "wallet-check-status",
+    "wallet-check-passphrase-strength",
     "passphrase",
     "passphrase-need-kind",
     ...[12, 15, 18, 21, 24].map((n) => `generate-${n}`),
@@ -123,16 +125,26 @@ function setup({ passed = true } = {}) {
     querySelector: (selector: string) => elements[selector.slice(1)] ?? null,
   } as unknown as Document;
   const wallet = fakeWallet();
-  const report = {
-    passed,
-    tier: "startup",
-    version: "0.6.0",
-    buildId: "test",
-    components: passed ? [] : [{ id: "wallet-check", label: "Wallet check", outcome: "failed" }],
+  /** A quick check's report of the class `name`, failed when it is the class that fails. */
+  const report = (name: string) => {
+    const fails = !passed && name === failing;
+    return {
+      passed: !fails,
+      tier: "startup",
+      version: "0.6.0",
+      buildId: "test",
+      components: fails ? [{ id: `${name}-check`, label: `${name} check`, outcome: "failed" }] : [],
+    };
   };
+  // MHFE's password module, which judges the passphrase: weak at 20 bits, as its estimate says.
+  const passwords = { strength: vi.fn(async () => ({ bits: 20, weak: true })) };
   const engine = {
     wallet: async () => wallet,
-    startupChecks: vi.fn(async () => [{ name: "Wallet", report }]),
+    passwords: async () => passwords,
+    // A report for each class asked for, as the engine gives them.
+    startupChecks: vi.fn(async (only: readonly string[] = ["Wallet"]) =>
+      only.map((name) => ({ name, report: report(name) })),
+    ),
     passed: vi.fn(),
   };
   const changed = vi.fn();
@@ -150,7 +162,7 @@ function setup({ passed = true } = {}) {
   );
   const speeds = vi.fn();
   feature.onSpeed(speeds);
-  return { feature, elements, threads, wallet, engine, changed, buttons, speeds };
+  return { feature, elements, threads, wallet, passwords, engine, changed, buttons, speeds };
 }
 
 /** Ticks the box, as the person does. */
@@ -427,5 +439,81 @@ describe("the wallet check's speed and its quick check", () => {
     ).rejects.toThrow(/self-check/u);
     expect(runs).toHaveLength(0);
     expect(wallet.walletCheck).not.toHaveBeenCalled();
+  });
+});
+
+describe("the passphrase warning while the wallet check is chosen", () => {
+  isolate();
+
+  /** Types `text` into the page's one passphrase field and lets its warning's pause pass. */
+  async function type(elements: Record<string, Control>, text: string): Promise<void> {
+    elements["passphrase"]!.value = text;
+    elements["passphrase"]!.dispatchEvent(new Event("input"));
+    await vi.advanceTimersByTimeAsync(500);
+  }
+
+  it("checks MHFE's password module with its wallet module, and warns of a weak passphrase only while the box is ticked", async () => {
+    vi.useFakeTimers();
+    const { feature, elements, engine, passwords } = setup();
+    const note = elements["wallet-check-passphrase-strength"]!;
+    // Without the option the passphrase is the wallet's own business: nothing is judged.
+    await type(elements, "abc");
+    expect(passwords.strength).not.toHaveBeenCalled();
+    expect(note.hidden).toBe(true);
+    feature.setEnabled(true);
+    tick(elements);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(engine.startupChecks).toHaveBeenCalledWith(["Wallet", "Passwords"]);
+    expect(passwords.strength).toHaveBeenLastCalledWith({ password: "abc" });
+    expect(note.hidden).toBe(false);
+    expect(note.textContent).toBe(weakPassphraseText(20));
+    expect(note.textContent).toMatch(/only as strong as the passphrase\.$/u);
+    // A passphrase the module does not call weak takes the warning away; it never blocks a draw.
+    passwords.strength.mockResolvedValueOnce({ bits: 90, weak: false });
+    await type(elements, "a synthetic passphrase of several random words");
+    expect(note.hidden).toBe(true);
+    await type(elements, "abc");
+    expect(note.hidden).toBe(false);
+    // Unticked, the warning goes at once, and comes back with the box.
+    elements["wallet-check-enabled"]!.checked = false;
+    elements["wallet-check-enabled"]!.dispatchEvent(new Event("change"));
+    expect(note.hidden).toBe(true);
+    const calls = passwords.strength.mock.calls.length;
+    await type(elements, "abcd");
+    expect(passwords.strength).toHaveBeenCalledTimes(calls);
+    tick(elements);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(passwords.strength).toHaveBeenLastCalledWith({ password: "abcd" });
+    expect(note.hidden).toBe(false);
+  });
+
+  it("closes the mode when MHFE's password module fails its quick check", async () => {
+    vi.useFakeTimers();
+    const { feature, elements, passwords, wallet } = setup({ passed: false, failing: "Passwords" });
+    feature.setEnabled(true);
+    tick(elements);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(elements["wallet-check-enabled"]!.disabled).toBe(true);
+    expect(elements["wallet-check-enabled"]!.checked).toBe(false);
+    expect(elements["wallet-check-status"]!.textContent).toMatch(
+      /^MHFE failed its self-check.*Passwords: Passwords check/u,
+    );
+    await type(elements, "abc");
+    expect(passwords.strength).not.toHaveBeenCalled();
+    expect(elements["wallet-check-passphrase-strength"]!.hidden).toBe(true);
+    await expect(
+      feature.generate(24, "TREZOR", wishes, undefined, () => undefined),
+    ).rejects.toThrow(/self-check/u);
+    expect(wallet.walletCheck).not.toHaveBeenCalled();
+  });
+
+  it("judges nothing when MHFE fails its quick check", async () => {
+    vi.useFakeTimers();
+    const { feature, elements, passwords } = setup({ passed: false });
+    feature.setEnabled(true);
+    tick(elements);
+    await type(elements, "abc");
+    expect(passwords.strength).not.toHaveBeenCalled();
+    expect(elements["wallet-check-passphrase-strength"]!.hidden).toBe(true);
   });
 });
