@@ -33,6 +33,126 @@
         "current": "That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14.",
         "audited": "Existing report filenames and dates remain unchanged."
       }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 84 of the file as committed.",
+      "auditedSha256": "2eada710cb5b79d294c043019c7aa32693bcf7d5d689801470eb20b8355c830b",
+      "currentSha256": "989bf3de974d581579c1d1c1e143d5ab9fa232dc70cc8c6f84ad00531ae698fb",
+      "reverseEdit": {
+        "current": "    \"findingId\": {\n      \"type\": \"string\",\n      \"pattern\": \"^AUD-[0-9]{3,}-(SEC|FUN|API|BLD|DOC|UI|ARC)[0-9]{3,}$\"\n    },\n    \"status\": {\n      \"enum\": [\n        \"open\",\n        \"fixed\",\n        \"verified\",\n        \"deferred\",\n        \"accepted\",\n        \"not-reproduced\",\n        \"withdrawn\",\n        \"duplicate\",\n        null\n      ]\n",
+        "audited": "    \"findingId\": { \"type\": \"string\", \"pattern\": \"^AUD-[0-9]{3,}-(SEC|FUN|API|BLD|DOC|UI|ARC)[0-9]{3,}$\" },\n    \"status\": {\n      \"enum\": [\"open\", \"fixed\", \"verified\", \"deferred\", \"accepted\", \"not-reproduced\", \"withdrawn\", \"duplicate\", null]\n"
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 59 of the file as committed.",
+      "auditedSha256": "f17bcaa1926b93436350108fa702ded0570899caeca078960de94308e5aea167",
+      "currentSha256": "2eada710cb5b79d294c043019c7aa32693bcf7d5d689801470eb20b8355c830b",
+      "reverseEdit": {
+        "current": "      \"items\": {\n        \"allOf\": [\n          { \"$ref\": \"#/$defs/record\" },\n          { \"properties\": { \"kind\": { \"const\": \"observation\" } } }\n        ]\n      }\n",
+        "audited": "      \"items\": { \"allOf\": [{ \"$ref\": \"#/$defs/record\" }, { \"properties\": { \"kind\": { \"const\": \"observation\" } } }] }\n"
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 50 of the file as committed.",
+      "auditedSha256": "d47df01252ad6fb11d8cad00b7d9e6dde62b3ee3331c3bfbef9a7b99adda30f7",
+      "currentSha256": "f17bcaa1926b93436350108fa702ded0570899caeca078960de94308e5aea167",
+      "reverseEdit": {
+        "current": "      \"items\": {\n        \"allOf\": [\n          { \"$ref\": \"#/$defs/record\" },\n          { \"properties\": { \"kind\": { \"const\": \"finding\" } } }\n        ]\n      }\n",
+        "audited": "      \"items\": { \"allOf\": [{ \"$ref\": \"#/$defs/record\" }, { \"properties\": { \"kind\": { \"const\": \"finding\" } } }] }\n"
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "commit": "ef7fac11d1b7d3dcee05ecd0e2f496febc752219",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.15.0 and Node 26.12.1 instead of 12.8.1 and 26.10.0. No procedure rule changed.",
+      "auditedSha256": "850a795149f6e1ce47511442030a7f97e00fe790e41875ee85dabd970ab09748",
+      "currentSha256": "535cc3a4db7c7f03cbd10ec083f7653e5597898f747a453bcf7feb8bda792da3",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.15.0 via Corepack; Node 26.12.1 from `.node-version`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.8.1 via Corepack; Node 26.10.0 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "464c40c97a63318829f36ff405f5b61443b0f40b",
+      "file": "docs/FULL_AUDIT_GUIDE.md",
+      "reason": "`BROWSER_TOOLS`, which runs the browser cases of some tools only, joined the filters whose subsets are diagnostic evidence rather than the full matrix. No other procedure rule changed.",
+      "auditedSha256": "e1b2fb641e4a25ebf292548fc1e2ef0c25dbd01faa5c2b580c6ba75df2afcab7",
+      "currentSha256": "179fc5e27bcc9f9c0eec75b38b910f4918041e79c904840ef68efa8210d20dd2",
+      "reverseEdit": {
+        "current": "A browser subset filtered with `BROWSER_CASES`, `BROWSER_TOOLS`, `BROWSER_ENGINES`, or `BROWSER_PROFILE` is diagnostic evidence, not the full matrix.",
+        "audited": "A browser subset filtered with `BROWSER_CASES`, `BROWSER_ENGINES`, or `BROWSER_PROFILE` is diagnostic evidence, not the full matrix."
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "8384411f6d353459795416651b634d396fd4dd1b",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.18.0 and Node 26.13.0 instead of 12.15.0 and 26.12.1. No procedure rule changed.",
+      "auditedSha256": "535cc3a4db7c7f03cbd10ec083f7653e5597898f747a453bcf7feb8bda792da3",
+      "currentSha256": "b2f2b0aa44d482df62bbeec2e42f55fb520bafb51e2e6af166bc865611a3894f",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.15.0 via Corepack; Node 26.12.1 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "154be481eca09a681562882a45905bac5d14449e",
+      "file": "AGENTS.md",
+      "reason": "The install line adds Python 3 with RIPEMD-160 in hashlib for the oracles of pnpm test:vectors and pnpm verify. No procedure rule changed.",
+      "auditedSha256": "b2f2b0aa44d482df62bbeec2e42f55fb520bafb51e2e6af166bc865611a3894f",
+      "currentSha256": "13cf414474efba5b3a1817e80b0c8de16614407c10dcd17bc804f71ebde67e78",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`; Python 3 with RIPEMD-160 in `hashlib` for the oracles of `pnpm test:vectors` and `pnpm verify`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "commit": "cc89fa62dc6a779d930da86b370f3b2e78caeed7",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "The `accepted` status describes the acceptance as a project decision with its evidence (a commit, an issue or a document), without naming who made it. No other procedure rule changed.",
+      "auditedSha256": "0c80621acaf5d210f85af76de28a994e545f89f3f660a129026ac0931bb38593",
+      "currentSha256": "4483291a18714964597ef655bef04bf8629f654849589c8bd1e26a4560915dfa",
+      "reverseEdit": {
+        "current": "The remaining risk was explicitly accepted as a project decision; record the decision's evidence (a commit, an issue or a document), without naming who made it.",
+        "audited": "The repository owner explicitly accepted the remaining risk; record the decision evidence."
+      }
+    },
+    {
+      "date": "2026-11-15",
+      "commit": "d757c291570047e3be9c5e7e454680ba6bc9215d",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "The section Audit index template was added: one chronological catalogue of the reports, and a register that ties each finding's status to its fix and verification revisions and its evidence. No existing rule changed.",
+      "auditedSha256": "4483291a18714964597ef655bef04bf8629f654849589c8bd1e26a4560915dfa",
+      "currentSha256": "c43e25bbcbdd6d22d52a38f571a759f5b688af062b980c3adecd5326efc082ec",
+      "reverseEdit": {
+        "current": "## Audit index template\n\nKeep one chronological table in `docs/audits/README.md`. Add a row when a report is filed, including a follow-up on an older finding. Use the report number to order reviews completed on the same date. Each row links to the Markdown and JSON pair and names the reviewed source. Give one or two concrete results: what could go wrong, what was fixed, or what a check actually demonstrated. If every report has the same UTC date, put it above the table; otherwise include a Date (UTC) column.\n\n| Report | Source reviewed | What the review found or verified |\n| --- | --- | --- |\n| AUD-NNN \u00b7 JSON | Reviewed commit, or base and working-tree state | Affected operation and consequence, or the specific fix and how it was verified. |\n\nKeep individual finding IDs, fix commits and verification evidence in the [remediation table](#remediation-status). Place it below the catalogue when short or link to a separate register when long. The report and its JSON keep their original verdicts. When later evidence changes a finding's disposition, update the register and link the subsequent report, test or native CI job. Use `\u2705 verified` only with evidence for the recorded revision and scope. Keep `fixed` for an implemented change awaiting verification. For an accepted limitation, link the decision and state what remains possible. If a revision was never recorded, say so. A general passing CI run does not establish a specific regression.\n\nBefore handing off an index, compare its rows with the report pairs on disk, resolve their links, and trace changed dispositions to the cited evidence. When several reports describe the same defect, retain each report in the catalogue and cross-reference the finding IDs in the register.\n\n## Finding identifiers\n",
+        "audited": "## Finding identifiers\n"
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "commit": "d74e69c9763be7472723958b219efeb5b529870e",
+      "file": "AGENTS.md",
+      "reason": "A section Audits points new audits of this repository to the workspace's procedure, version 2, and keeps docs/FULL_AUDIT_GUIDE.md with the standard, template and schema in docs/ as version 1 for the reports that recorded their hashes; the list of documents no longer names docs/FULL_AUDIT_GUIDE.md.",
+      "auditedSha256": "13cf414474efba5b3a1817e80b0c8de16614407c10dcd17bc804f71ebde67e78",
+      "currentSha256": "70c74c9de2f0d65788a21f8b9429cc0435f7ac2771b9d19715debadab8159b9d",
+      "reverseEdit": {
+        "current": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n\n## Audits\n\nAn audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher and the WASM crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; until this repository has one, the audit derives the targets as section 17.3 says and records the missing file. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.\n",
+        "audited": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/FULL_AUDIT_GUIDE.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n"
+      }
     }
   ]
 }
