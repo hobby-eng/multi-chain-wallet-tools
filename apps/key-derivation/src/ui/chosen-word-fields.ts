@@ -23,7 +23,7 @@ const CHOSEN_WORD_WARNING =
   "phrase stays as strong as a random one: the random bits stated are the worst case, for " +
   "someone who knows the word.";
 
-/** Words separated by spaces or commas, as mhfe new reads its lines of words. */
+/** Words separated by spaces or commas, as mhfe new read its lines of words before MHFE 0.8.0. */
 export function wordsOf(text: string): string[] {
   return text.split(/[\s,]+/u).filter(Boolean);
 }

@@ -367,7 +367,6 @@ describe("the mhfe check command of Check", () => {
     vi.stubGlobal("__DASH_COMMUNITY__", true);
     const tab = await page();
     tab.engine.walletParameters = (async () => ({
-      maxInputTextBytes: 8192,
       walletCheckBits: 16,
       coins: [{ id: "dash", name: "Dash", addressForms: "synthetic forms" }],
     })) as never;

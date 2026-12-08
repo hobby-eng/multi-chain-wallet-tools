@@ -6,6 +6,8 @@ const CONTAINER =
   "donate stove tower picnic iron rescue trick shrimp roof rib home cigar bag pledge also nerve cycle famous provide heart ahead chunk caution peace";
 const CARD = ["shaft", "pupil", "patient", "jewel"];
 // The page's admission of an MHFE field: MHFE's typed line (TYPED_LINE_BYTES), in raw UTF-8 bytes.
+// A copy of MHFE_INPUT_TEXT_BYTES (packages/recovery-backup/src/mhfe-input-text.ts), which this Node
+// script cannot import: a change goes to both.
 const RAW_INPUT_BYTES = 8192;
 
 /** Actual host/WASM repair and raw-input admission; no Argon2 recovery or application-module fake. */

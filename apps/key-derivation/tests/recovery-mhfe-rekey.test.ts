@@ -344,6 +344,31 @@ describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onC
     expect(tab.element("#mhfe-rekey-reference").dataset.jobQuestion).toBeUndefined();
   });
 
+  it("keeps the question open for a passphrase longer than MHFE takes, and sends the longest", async () => {
+    const answers: unknown[] = [];
+    const refusal = new MhfeError("LENGTH_DIFFERS", "The built-in check finds 12 words");
+    const tab = setup("builtInCheck", confirmsAgain(refusal, [], answers));
+    tab.fill();
+    // The wallet has a passphrase: the answer compares the fingerprint with it.
+    tab.answer(true);
+    await tab.start();
+    tab.reference("fingerprint");
+    // é is two bytes of UTF-8: 4,097 of them make 8,194 bytes, which MHFE would refuse inside its
+    // callback (SECRET_TOO_LONG), ending the change and discarding what it recovered.
+    tab.element("#mhfe-rekey-passphrase").value = "é".repeat(4097);
+    clickButton(tab.owner, "Confirm");
+    await settle();
+    expect(answers).toEqual([]);
+    expect(tab.status()).toBe("The BIP39 passphrase is longer than 8,192 bytes: shorten it.");
+    expect(tab.element("#mhfe-rekey-reference").dataset.jobQuestion).toBe("");
+    const longest = "é".repeat(4096);
+    tab.element("#mhfe-rekey-passphrase").value = longest;
+    clickButton(tab.owner, "Confirm");
+    await settle();
+    expect(answers).toEqual([{ fingerprint: "73c5da0a", passphrase: longest }]);
+    expect(tab.element("#mhfe-rekey-reference").dataset.jobQuestion).toBeUndefined();
+  });
+
   it("lets the owner pick one of several lengths after AMBIGUOUS_LENGTH", async () => {
     const answers: unknown[] = [];
     const refusal = new MhfeError("AMBIGUOUS_LENGTH", "Several lengths pass by accident");

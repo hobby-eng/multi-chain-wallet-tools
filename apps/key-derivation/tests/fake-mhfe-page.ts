@@ -11,7 +11,6 @@ import type { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
  */
 export function withPackageValues(engine: MhfeEngine): void {
   engine.coreParameters = (async () => ({
-    maxInputTextBytes: 8192,
     maxPim: 1023,
     maxMemoryLevel: 21,
     highestBrowserMemoryLevel: 0,
@@ -27,12 +26,10 @@ export function withPackageValues(engine: MhfeEngine): void {
     hiddenWalletRefusals: ["PASSWORD_ALREADY_USED", "PASSWORDS_DIFFER", "EMPTY_PASSWORD"],
   })) as never;
   engine.walletParameters = (async () => ({
-    maxInputTextBytes: 8192,
     walletCheckBits: 16,
     coins: [{ id: "bitcoin", name: "Bitcoin", addressForms: "synthetic forms" }],
   })) as never;
   engine.passwordParameters = (async () => ({
-    maxInputTextBytes: 8192,
     defaultWords: 5,
     recommendedWords: 5,
     mostWords: 32,

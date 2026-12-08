@@ -347,12 +347,12 @@ obstacle to adoption, that text has been removed.
 ## wasm-bindgen JavaScript glue (browser package)
 
 - The first part of the browser package's `runtime/worker.js` is the JavaScript glue that the
-  wasm-bindgen command-line tool 0.2.129 writes for the package's WebAssembly
+  wasm-bindgen command-line tool 0.2.130 writes for the package's WebAssembly
   (`scripts/build-wasm.sh`).
   The `wasm-bindgen` crate itself is listed under [Rust crates](#rust-crates).
 - wasm-bindgen is offered under the MIT licence or the Apache License 2.0; MHFE uses it under the
   MIT licence. The notice, unchanged from the `LICENSE-MIT` file of the published
-  `wasm-bindgen-cli-support` 0.2.129 crate, which generates the glue:
+  `wasm-bindgen-cli-support` 0.2.130 crate, which generates the glue:
 
 ```text
 Copyright (c) 2014 Alex Crichton
@@ -704,7 +704,7 @@ The `mhfe` command-line tools and the browser package of a release are compiled 
 the Rust crates below. Each crate is listed with its licence expression, the licence
 MHFE uses it under and the text of that licence. The other third-party material, the
 Argon2 reference code, the EFF wordlist, the JavaScript code of the browser package,
-the Rust standard library and the MinGW-w64 runtime, is described above.
+the Rust standard library, the MinGW-w64 runtime and Zig's compiler-rt, is described above.
 
 ### How the licence is chosen
 
@@ -726,7 +726,7 @@ the Rust standard library and the MinGW-w64 runtime, is described above.
 - `anstyle-query` 1.1.5: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
 - `anstyle-wincon` 3.0.11: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
 - `argon2` 0.6.0: `MIT OR Apache-2.0`, used under MIT; [text 2](#text-2).
-- `arrayvec` 0.7.8: `MIT OR Apache-2.0`, used under MIT; [text 3](#text-3).
+- `arrayvec` 0.7.9: `MIT OR Apache-2.0`, used under MIT; [text 3](#text-3).
 - `base16ct` 1.0.0: `Apache-2.0 OR MIT`, used under MIT; [text 4](#text-4).
 - `base64ct` 1.8.3: `Apache-2.0 OR MIT`, used under MIT; [text 5](#text-5).
 - `bech32` 0.12.0: `MIT`, used under MIT; [text 6](#text-6).
@@ -738,85 +738,89 @@ the Rust standard library and the MinGW-w64 runtime, is described above.
 - `block-buffer` 0.12.1: `MIT OR Apache-2.0`, used under MIT; [text 10](#text-10).
 - `bs58` 0.5.1: `MIT/Apache-2.0`, used under MIT; [text 11](#text-11).
 - `cfg-if` 1.0.5: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
-- `clap` 4.6.7: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
-- `clap_builder` 4.6.7: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
-- `clap_lex` 1.1.1: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
+- `clap` 4.6.10: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
+- `clap_builder` 4.6.10: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
+- `clap_lex` 1.1.2: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
 - `cmov` 0.5.4: `Apache-2.0 OR MIT`, used under MIT; [text 13](#text-13).
 - `colorchoice` 1.0.5: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
-- `const-oid` 0.10.2: `Apache-2.0 OR MIT`, used under MIT; [text 14](#text-14).
+- `const-oid` 0.10.3: `Apache-2.0 OR MIT`, used under MIT; [text 14](#text-14).
 - `cpubits` 0.1.1: `MIT OR Apache-2.0`, used under MIT; [text 15](#text-15).
 - `cpufeatures` 0.2.17: `MIT OR Apache-2.0`, used under MIT; [text 16](#text-16).
 - `cpufeatures` 0.3.1: `MIT OR Apache-2.0`, used under MIT; [text 14](#text-14).
 - `crossbeam-deque` 0.8.8: `MIT OR Apache-2.0`, used under MIT; [text 17](#text-17).
 - `crossbeam-epoch` 0.9.21: `MIT OR Apache-2.0`, used under MIT; [text 17](#text-17).
 - `crossbeam-utils` 0.8.23: `MIT OR Apache-2.0`, used under MIT; [text 17](#text-17).
-- `crypto-bigint` 0.7.10: `Apache-2.0 OR MIT`, used under MIT; [text 2](#text-2).
+- `crypto-bigint` 0.7.11: `Apache-2.0 OR MIT`, used under MIT; [text 2](#text-2).
 - `crypto-common` 0.1.7: `MIT OR Apache-2.0`, used under MIT; [text 18](#text-18).
 - `crypto-common` 0.2.2: `MIT OR Apache-2.0`, used under MIT; [text 19](#text-19).
-- `ctrlc` 3.5.2: `MIT/Apache-2.0`, used under MIT; [text 20](#text-20).
-- `ctutils` 0.4.6: `Apache-2.0 OR MIT`, used under MIT; [text 21](#text-21).
+- `ctrlc` 3.5.3: `MIT/Apache-2.0`, used under MIT; [text 20](#text-20).
+- `ctutils` 0.4.8: `Apache-2.0 OR MIT`, used under MIT; [text 21](#text-21).
 - `der` 0.8.3: `Apache-2.0 OR MIT`, used under MIT; [text 14](#text-14).
 - `digest` 0.10.7: `MIT OR Apache-2.0`, used under MIT; [text 22](#text-22).
 - `digest` 0.11.3: `MIT OR Apache-2.0`, used under MIT; [text 23](#text-23).
 - `either` 1.19.0: `MIT OR Apache-2.0`, used under MIT; [text 24](#text-24).
 - `elliptic-curve` 0.14.3: `Apache-2.0 OR MIT`, used under MIT; [text 25](#text-25).
-- `ff` 0.14.0: `MIT/Apache-2.0`, used under MIT; [text 26](#text-26).
-- `futures-core` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 27](#text-27).
-- `futures-task` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 27](#text-27).
-- `futures-util` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 27](#text-27).
-- `generic-array` 0.14.7: `MIT`, used under MIT; [text 28](#text-28).
-- `getrandom` 0.4.3: `MIT OR Apache-2.0`, used under MIT; [text 29](#text-29).
+- `enumflags2` 0.7.12: `MIT OR Apache-2.0`, used under MIT; [text 26](#text-26).
+- `ff` 0.14.0: `MIT/Apache-2.0`, used under MIT; [text 27](#text-27).
+- `futures-core` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 28](#text-28).
+- `futures-task` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 28](#text-28).
+- `futures-util` 0.3.34: `MIT OR Apache-2.0`, used under MIT; [text 28](#text-28).
+- `generic-array` 0.14.7: `MIT`, used under MIT; [text 29](#text-29).
+- `getrandom` 0.4.3: `MIT OR Apache-2.0`, used under MIT; [text 30](#text-30).
 - `group` 0.14.0: `MIT/Apache-2.0`, used under MIT; [text 20](#text-20).
-- `hex` 0.4.3: `MIT OR Apache-2.0`, used under MIT; [text 30](#text-30).
+- `hex` 0.4.3: `MIT OR Apache-2.0`, used under MIT; [text 31](#text-31).
 - `hex-conservative` 0.2.3: `CC0-1.0`, used under CC0-1.0; [text 7](#text-7).
 - `hmac` 0.13.0: `MIT OR Apache-2.0`, used under MIT; [text 22](#text-22).
 - `hybrid-array` 0.4.15: `MIT OR Apache-2.0`, used under MIT; [text 13](#text-13).
 - `is_terminal_polyfill` 1.70.2: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
-- `itoa` 1.0.18: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
-- `js-sys` 0.3.106: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
-- `k256` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 31](#text-31).
-- `keccak` 0.2.2: `Apache-2.0 OR MIT`, used under MIT; [text 32](#text-32).
-- `libc` 0.2.191: `MIT OR Apache-2.0`, used under MIT; [text 33](#text-33).
-- `memchr` 2.8.3: `Unlicense OR MIT`, used under MIT; [text 34](#text-34).
-- `mhfe-core` 0.2.0: `MIT OR Apache-2.0`, used under MIT; [text 35](#text-35).
-- `num-traits` 0.2.19: `MIT OR Apache-2.0`, used under MIT; [text 36](#text-36).
-- `once_cell` 1.21.4: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
+- `itoa` 1.0.19: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
+- `js-sys` 0.3.107: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
+- `k256` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 32](#text-32).
+- `keccak` 0.2.2: `Apache-2.0 OR MIT`, used under MIT; [text 33](#text-33).
+- `landlock` 0.4.8: `MIT OR Apache-2.0`, used under MIT; [text 34](#text-34).
+- `libc` 0.2.191: `MIT OR Apache-2.0`, used under MIT; [text 35](#text-35).
+- `memchr` 2.8.3: `Unlicense OR MIT`, used under MIT; [text 36](#text-36).
+- `mhfe-core` 0.4.0: `MIT OR Apache-2.0`, used under MIT; [text 37](#text-37).
+- `num-traits` 0.2.19: `MIT OR Apache-2.0`, used under MIT; [text 38](#text-38).
 - `once_cell_polyfill` 1.70.2: `MIT OR Apache-2.0`, used under MIT; [text 1](#text-1).
-- `pin-project-lite` 0.2.17: `Apache-2.0 OR MIT`, used under MIT; [text 20](#text-20).
-- `primefield` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 37](#text-37).
-- `primeorder` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 38](#text-38).
-- `rand_core` 0.10.1: `MIT OR Apache-2.0`, used under MIT; [text 39](#text-39).
-- `rayon` 1.12.0: `MIT OR Apache-2.0`, used under MIT; [text 40](#text-40).
-- `rayon-core` 1.13.0: `MIT OR Apache-2.0`, used under MIT; [text 40](#text-40).
+- `pin-project-lite` 0.2.18: `Apache-2.0 OR MIT`, used under MIT; [text 20](#text-20).
+- `primefield` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 39](#text-39).
+- `primeorder` 0.14.0: `Apache-2.0 OR MIT`, used under MIT; [text 40](#text-40).
+- `rand_core` 0.10.1: `MIT OR Apache-2.0`, used under MIT; [text 41](#text-41).
+- `rayon` 1.12.0: `MIT OR Apache-2.0`, used under MIT; [text 42](#text-42).
+- `rayon-core` 1.13.0: `MIT OR Apache-2.0`, used under MIT; [text 42](#text-42).
+- `reed-solomon-core` 0.3.0: `MIT OR Apache-2.0`, used under MIT; [text 43](#text-43).
 - `sec1` 0.8.1: `Apache-2.0 OR MIT`, used under MIT; [text 2](#text-2).
+- `secret-protection-core` 0.3.1: `MIT OR Apache-2.0`, used under MIT; [text 43](#text-43).
 - `serde` 1.0.229: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
 - `serde_core` 1.0.229: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
 - `serde_json` 1.0.154: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
-- `sha2` 0.10.9: `MIT OR Apache-2.0`, used under MIT; [text 41](#text-41).
-- `sha2` 0.11.1: `MIT OR Apache-2.0`, used under MIT; [text 42](#text-42).
-- `sha3` 0.12.0: `MIT OR Apache-2.0`, used under MIT; [text 43](#text-43).
-- `slab` 0.4.12: `MIT`, used under MIT; [text 44](#text-44).
-- `sponge-cursor` 0.1.0: `MIT OR Apache-2.0`, used under MIT; [text 45](#text-45).
-- `strsim` 0.11.1: `MIT`, used under MIT; [text 46](#text-46).
-- `subtle` 2.6.1: `BSD-3-Clause`, used under BSD-3-Clause; [text 47](#text-47).
-- `tinyvec` 1.13.3: `Zlib OR Apache-2.0 OR MIT`, used under MIT; [text 48](#text-48).
-- `typenum` 1.20.1: `MIT OR Apache-2.0`, used under MIT; [text 49](#text-49).
-- `unicode-ident` 1.0.27: `(MIT OR Apache-2.0) AND Unicode-3.0`, used under MIT and Unicode-3.0; [text 20](#text-20), [text 50](#text-50).
-- `unicode-normalization` 0.1.26: `(MIT OR Apache-2.0) AND Unicode-3.0`, used under MIT and Unicode-3.0; [text 51](#text-51), [text 50](#text-50).
-- `utf8parse` 0.2.2: `Apache-2.0 OR MIT`, used under MIT; [text 52](#text-52).
-- `wasm-bindgen` 0.2.129: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
-- `wasm-bindgen-shared` 0.2.129: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
-- `windows-link` 0.2.1: `MIT OR Apache-2.0`, used under MIT; [text 53](#text-53).
-- `windows-sys` 0.61.2: `MIT OR Apache-2.0`, used under MIT; [text 53](#text-53).
-- `wnaf` 0.14.1: `Apache-2.0 OR MIT`, used under MIT; [text 54](#text-54).
-- `zeroize` 1.9.1: `Apache-2.0 OR MIT`, used under MIT; [text 32](#text-32).
+- `sha2` 0.10.9: `MIT OR Apache-2.0`, used under MIT; [text 44](#text-44).
+- `sha2` 0.11.3: `MIT OR Apache-2.0`, used under MIT; [text 45](#text-45).
+- `sha3` 0.12.0: `MIT OR Apache-2.0`, used under MIT; [text 46](#text-46).
+- `slab` 0.4.12: `MIT`, used under MIT; [text 47](#text-47).
+- `sponge-cursor` 0.1.0: `MIT OR Apache-2.0`, used under MIT; [text 48](#text-48).
+- `strsim` 0.11.1: `MIT`, used under MIT; [text 49](#text-49).
+- `subtle` 2.6.1: `BSD-3-Clause`, used under BSD-3-Clause; [text 50](#text-50).
+- `thiserror` 2.0.21: `MIT OR Apache-2.0`, used under MIT; [text 20](#text-20).
+- `tinyvec` 1.13.3: `Zlib OR Apache-2.0 OR MIT`, used under MIT; [text 51](#text-51).
+- `typenum` 1.20.1: `MIT OR Apache-2.0`, used under MIT; [text 52](#text-52).
+- `unicode-ident` 1.0.27: `(MIT OR Apache-2.0) AND Unicode-3.0`, used under MIT and Unicode-3.0; [text 20](#text-20), [text 53](#text-53).
+- `unicode-normalization` 0.1.26: `(MIT OR Apache-2.0) AND Unicode-3.0`, used under MIT and Unicode-3.0; [text 54](#text-54), [text 53](#text-53).
+- `utf8parse` 0.2.2: `Apache-2.0 OR MIT`, used under MIT; [text 55](#text-55).
+- `wasm-bindgen` 0.2.130: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
+- `wasm-bindgen-shared` 0.2.130: `MIT OR Apache-2.0`, used under MIT; [text 12](#text-12).
+- `windows-link` 0.2.1: `MIT OR Apache-2.0`, used under MIT; [text 56](#text-56).
+- `windows-sys` 0.61.2: `MIT OR Apache-2.0`, used under MIT; [text 56](#text-56).
+- `wnaf` 0.14.1: `Apache-2.0 OR MIT`, used under MIT; [text 57](#text-57).
+- `zeroize` 1.9.2: `Apache-2.0 OR MIT`, used under MIT; [text 33](#text-33).
 - `zmij` 1.0.23: `MIT`, used under MIT; [text 20](#text-20).
 
 ### Licence texts
 
 #### Text 1
 
-MIT, for anstream 1.0.0, anstyle 1.0.14, anstyle-parse 1.0.0, anstyle-query 1.1.5, anstyle-wincon 3.0.11, clap 4.6.7, clap_builder 4.6.7, clap_lex 1.1.1, colorchoice 1.0.5, is_terminal_polyfill 1.70.2, once_cell_polyfill 1.70.2.
+MIT, for anstream 1.0.0, anstyle 1.0.14, anstyle-parse 1.0.0, anstyle-query 1.1.5, anstyle-wincon 3.0.11, clap 4.6.10, clap_builder 4.6.10, clap_lex 1.1.2, colorchoice 1.0.5, is_terminal_polyfill 1.70.2, once_cell_polyfill 1.70.2.
 
 ```
 Copyright (c) Individual contributors
@@ -842,7 +846,7 @@ SOFTWARE.
 
 #### Text 2
 
-MIT, for argon2 0.6.0, crypto-bigint 0.7.10, sec1 0.8.1.
+MIT, for argon2 0.6.0, crypto-bigint 0.7.11, sec1 0.8.1.
 
 ```
 Copyright (c) 2021-2026 The RustCrypto Project Developers
@@ -874,7 +878,7 @@ DEALINGS IN THE SOFTWARE.
 
 #### Text 3
 
-MIT, for arrayvec 0.7.8.
+MIT, for arrayvec 0.7.9.
 
 ```
 Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
@@ -1257,7 +1261,7 @@ SOFTWARE.
 
 #### Text 12
 
-MIT, for cfg-if 1.0.5, js-sys 0.3.106, wasm-bindgen 0.2.129, wasm-bindgen-shared 0.2.129.
+MIT, for cfg-if 1.0.5, js-sys 0.3.107, wasm-bindgen 0.2.130, wasm-bindgen-shared 0.2.130.
 
 ```
 Copyright (c) 2014 Alex Crichton
@@ -1321,7 +1325,7 @@ DEALINGS IN THE SOFTWARE.
 
 #### Text 14
 
-MIT, for const-oid 0.10.2, cpufeatures 0.3.1, der 0.8.3.
+MIT, for const-oid 0.10.3, cpufeatures 0.3.1, der 0.8.3.
 
 ```
 Copyright (c) 2020-2026 The RustCrypto Project Developers
@@ -1515,7 +1519,7 @@ DEALINGS IN THE SOFTWARE.
 
 #### Text 20
 
-MIT, for ctrlc 3.5.2, group 0.14.0, itoa 1.0.18, once_cell 1.21.4, pin-project-lite 0.2.17, serde 1.0.229, serde_core 1.0.229, serde_json 1.0.154, unicode-ident 1.0.27, zmij 1.0.23.
+MIT, for ctrlc 3.5.3, group 0.14.0, itoa 1.0.19, pin-project-lite 0.2.18, serde 1.0.229, serde_core 1.0.229, serde_json 1.0.154, thiserror 2.0.21, unicode-ident 1.0.27, zmij 1.0.23.
 
 ```
 Permission is hereby granted, free of charge, to any
@@ -1545,7 +1549,7 @@ DEALINGS IN THE SOFTWARE.
 
 #### Text 21
 
-MIT, for ctutils 0.4.6.
+MIT, for ctutils 0.4.8.
 
 ```
 Copyright (c) 2025-2026 The RustCrypto Project Developers
@@ -1706,6 +1710,38 @@ DEALINGS IN THE SOFTWARE.
 
 #### Text 26
 
+MIT, for enumflags2 0.7.12.
+
+```
+Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+#### Text 27
+
 MIT, for ff 0.14.0.
 
 ```
@@ -1732,7 +1768,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### Text 27
+#### Text 28
 
 MIT, for futures-core 0.3.34, futures-task 0.3.34, futures-util 0.3.34.
 
@@ -1765,7 +1801,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 28
+#### Text 29
 
 MIT, for generic-array 0.14.7.
 
@@ -1793,7 +1829,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### Text 29
+#### Text 30
 
 MIT, for getrandom 0.4.3.
 
@@ -1826,7 +1862,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 30
+#### Text 31
 
 MIT, for hex 0.4.3.
 
@@ -1853,7 +1889,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### Text 31
+#### Text 32
 
 MIT, for k256 0.14.0.
 
@@ -1885,9 +1921,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 32
+#### Text 33
 
-MIT, for keccak 0.2.2, zeroize 1.9.1.
+MIT, for keccak 0.2.2, zeroize 1.9.2.
 
 ```
 Copyright (c) 2018-2026 The RustCrypto Project Developers
@@ -1917,7 +1953,41 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 33
+#### Text 34
+
+MIT, for landlock 0.4.8.
+
+```
+MIT License
+
+Copyright (c) 2020 Mickaël Salaün
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+#### Text 35
 
 MIT, for libc 0.2.191.
 
@@ -1949,7 +2019,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 34
+#### Text 36
 
 MIT, for memchr 2.8.3.
 
@@ -1977,9 +2047,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### Text 35
+#### Text 37
 
-MIT, for mhfe-core 0.2.0.
+MIT, for mhfe-core 0.4.0.
 
 ```
 MIT License
@@ -2005,7 +2075,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### Text 36
+#### Text 38
 
 MIT, for num-traits 0.2.19.
 
@@ -2037,7 +2107,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 37
+#### Text 39
 
 MIT, for primefield 0.14.0.
 
@@ -2069,7 +2139,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 38
+#### Text 40
 
 MIT, for primeorder 0.14.0.
 
@@ -2101,7 +2171,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 39
+#### Text 41
 
 MIT, for rand_core 0.10.1.
 
@@ -2133,7 +2203,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 40
+#### Text 42
 
 MIT, for rayon 1.12.0, rayon-core 1.13.0.
 
@@ -2165,7 +2235,35 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 41
+#### Text 43
+
+MIT, for reed-solomon-core 0.3.0, secret-protection-core 0.3.1.
+
+```
+MIT License
+
+Copyright (c) 2026 hobby-eng contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+#### Text 44
 
 MIT, for sha2 0.10.9.
 
@@ -2199,9 +2297,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 42
+#### Text 45
 
-MIT, for sha2 0.11.1.
+MIT, for sha2 0.11.3.
 
 ```
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -2234,7 +2332,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 43
+#### Text 46
 
 MIT, for sha3 0.12.0.
 
@@ -2270,7 +2368,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 44
+#### Text 47
 
 MIT, for slab 0.4.12.
 
@@ -2302,7 +2400,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 45
+#### Text 48
 
 MIT, for sponge-cursor 0.1.0.
 
@@ -2334,7 +2432,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 46
+#### Text 49
 
 MIT, for strsim 0.11.1.
 
@@ -2364,7 +2462,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### Text 47
+#### Text 50
 
 BSD-3-Clause, for subtle 2.6.1.
 
@@ -2400,7 +2498,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-#### Text 48
+#### Text 51
 
 MIT, for tinyvec 1.13.3.
 
@@ -2412,7 +2510,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 49
+#### Text 52
 
 MIT, for typenum 1.20.1.
 
@@ -2440,7 +2538,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### Text 50
+#### Text 53
 
 Unicode-3.0, for unicode-ident 1.0.27, unicode-normalization 0.1.26.
 
@@ -2486,7 +2584,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-#### Text 51
+#### Text 54
 
 MIT, for unicode-normalization 0.1.26.
 
@@ -2518,7 +2616,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 52
+#### Text 55
 
 MIT, for utf8parse 0.2.2.
 
@@ -2550,7 +2648,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### Text 53
+#### Text 56
 
 MIT, for windows-link 0.2.1, windows-sys 0.61.2.
 
@@ -2578,7 +2676,7 @@ MIT, for windows-link 0.2.1, windows-sys 0.61.2.
     SOFTWARE
 ```
 
-#### Text 54
+#### Text 57
 
 MIT, for wnaf 0.14.1.
 

@@ -68,7 +68,7 @@ const REFERENCE_KINDS = ["address", "fingerprint", "words", "walletCheck"];
 /** The name of this module's operations in the package's worker. */
 const CORE_MODULE = "core";
 /** The build of this file, from `cargo xtask wasm stamp-build-id`; see BUILD_ID in the runtime. */
-const CLIENT_BUILD_ID = "19de50ce492d1e35";
+const CLIENT_BUILD_ID = "3325bf7b05692a50";
 
 // The parts of the self-check that run Argon2: its known answer at 1 MiB, and at 64 and 256 MiB.
 // The page names them before any worker runs; `cargo xtask package-check` checks that they
@@ -1145,6 +1145,11 @@ async function answerNoLength(onNoLength) {
   const { passphrase = "", ...reference } = answer;
   if (reference.words === 0) {
     throw new TypeError("onNoLength gives a length or a wallet reference, not detection again.");
+  }
+  // An address or a fingerprint, as the guide and the types say: the wallet check is evidence,
+  // not a match, and the detection reports it already (AUD-051-API003).
+  if (reference.walletCheck !== undefined) {
+    throw new TypeError("onNoLength gives a length, an address or a fingerprint.");
   }
   const [referenceKind, value, coin, path] = describeReference(reference);
   const message = {

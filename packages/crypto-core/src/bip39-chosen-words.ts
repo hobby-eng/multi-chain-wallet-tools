@@ -171,8 +171,8 @@ function writeBits(bytes: Uint8Array, start: number, count: number, value: numbe
 /**
  * Sets the bits of the words at fixed positions in a drawn `entropy`: all 11 of a word but the
  * last, and of the last only its entropy bits, as its checksum bits come from the hash, as mhfe's
- * WordWishes.apply does. The search calls it for every draw; the page self-test checks it at every
- * position of every length against an independent oracle.
+ * WordWishes.apply did before MHFE 0.8.0. The search calls it for every draw; the page self-test
+ * checks it at every position of every length against an independent oracle.
  */
 function applyFixedWords(entropy: Uint8Array, p: Plan): void {
   const checksum = bip39ChecksumBits(p.wordCount);

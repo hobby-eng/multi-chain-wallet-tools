@@ -318,6 +318,36 @@ describe("checked mnemonic page lifecycle", () => {
   });
 });
 
+describe("the BIP39 passphrase that MHFE's wallet check takes", () => {
+  isolate();
+
+  it("refuses a passphrase that MHFE would refuse before any draw, and draws with the longest", async () => {
+    const { feature, elements, wallet } = setup();
+    feature.setEnabled(true);
+    tick(elements);
+    // é is two bytes of UTF-8: 4,097 of them make 8,194 bytes, which MHFE 0.8.0 refuses with
+    // SECRET_TOO_LONG only at its check after the draw; a lone surrogate, which a paste can bring,
+    // it refuses there with INVALID_PASSWORD_TEXT.
+    await expect(
+      feature.generate(24, "é".repeat(4097), wishes, undefined, () => undefined),
+    ).rejects.toThrow("The BIP39 passphrase is longer than 8,192 bytes: shorten it.");
+    await expect(
+      feature.generate(24, "TREZOR\ud800", wishes, undefined, () => undefined),
+    ).rejects.toThrow(
+      "The BIP39 passphrase holds an unpaired surrogate, which is not valid text: type it again.",
+    );
+    expect(runs).toHaveLength(0);
+    expect(wallet.walletCheck).not.toHaveBeenCalled();
+    const longest = "é".repeat(4096);
+    const result = feature.generate(24, longest, wishes, undefined, () => undefined);
+    await vi.waitFor(() => expect(runs).toHaveLength(1));
+    expect(runs[0]!.passphrase).toBe(longest);
+    runs[0]!.release();
+    expect(await result).toBe(PHRASE);
+    expect(wallet.walletCheck).toHaveBeenCalledWith({ phrase: PHRASE, passphrase: longest });
+  });
+});
+
 describe("the wallet check's speed and its quick check", () => {
   isolate();
 

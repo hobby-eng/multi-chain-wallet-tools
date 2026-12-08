@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 const DIRECTORY = "packages/recovery-mhfe-wasm/generated";
 const MANIFEST = "modules.json";
 export const MHFE_MANIFEST_SHA256 =
-  "897d0e5b11efbb1e3a817acb2a51da6e85d0a5187b4b62c9c3d899aefaa6f69e";
+  "8084647fe6fe28b39e219785c92b7ee3e2c3d081c8fd398925890ec34a0b968b";
 /** Source identity accompanies the package without adding undeclared runtime files. */
 export const MHFE_SOURCE_MANIFEST = "packages/recovery-mhfe-wasm/source.json";
 const SHA256 = /^[0-9a-f]{64}$/u;
@@ -36,6 +36,36 @@ function safePath(value, label, singleSegment = false) {
   )
     throw new Error(`Invalid MHFE manifest ${label}: expected a safe relative path.`);
   return value;
+}
+
+/**
+ * Whether a source record says where its package comes from, as one of two kinds. A published
+ * release names its tag, its release page and its browser asset, with the fingerprint of the key
+ * that signs the release's SHA256SUMS. A build that is not published names its archive and says in
+ * words why it is not a release, and claims no release.
+ */
+function originFits(source, version) {
+  const { archive } = source;
+  if (
+    archive === null ||
+    typeof archive !== "object" ||
+    archive.name !== `mhfe-v${version}-browser.tar.gz` ||
+    !SHA256.test(archive.sha256 ?? "")
+  )
+    return false;
+  if (source.tag === undefined)
+    return (
+      typeof source.unreleased === "string" &&
+      source.unreleased.trim() !== "" &&
+      source.release === undefined &&
+      archive.signingKey === undefined
+    );
+  return (
+    source.unreleased === undefined &&
+    source.tag === `v${version}` &&
+    source.release === `https://github.com/${source.repository}/releases/tag/${source.tag}` &&
+    /^[0-9A-F]{40}$/u.test(archive.signingKey ?? "")
+  );
 }
 
 export class VendoredMhfePackage {
@@ -164,6 +194,7 @@ export class VendoredMhfePackage {
       source.repository !== "hobby-eng/mhfe" ||
       !/^[0-9a-f]{40}$/u.test(source.commit ?? "") ||
       !SHA256.test(source.sourceFingerprint ?? "") ||
+      !originFits(source, identity.version) ||
       source.version !== identity.version ||
       source.buildId !== identity.buildId ||
       source.manifestSha256 !== this.#pin ||

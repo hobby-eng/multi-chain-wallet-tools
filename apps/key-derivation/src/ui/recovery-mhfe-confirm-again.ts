@@ -4,6 +4,7 @@
 // The tab's own confirmation choice is shown as a question of the running job (data-job-question),
 // so that answering it is not an edit that drops the job; Stop answers null, which ends the change
 // with the original refusal. Every way out goes through one close.
+import { requireMhfeSecret } from "@ckd/recovery-backup/mhfe-input-text.js";
 import type { MhfeConfirmAgainAnswer, WordCount } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { OwnerPhraseCheck } from "./recovery-mhfe-owner-check.js";
 import type { WalletReferenceField } from "./recovery-mhfe-reference.js";
@@ -134,6 +135,9 @@ export class ConfirmAgainPrompt {
     const passphrase = reference.passphrase.value;
     // The first answer said the wallet has a passphrase: it is compared with it.
     if (passphrase === "") throw new Error("Type the wallet's BIP39 passphrase.");
+    // MHFE measures this answer inside its own callback, where a refusal would end the change and
+    // discard what it recovered; refused here, the question stays open.
+    requireMhfeSecret(passphrase, "BIP39 passphrase");
     return { ...confirmation, passphrase };
   }
 }

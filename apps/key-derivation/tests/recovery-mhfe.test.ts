@@ -285,3 +285,16 @@ group("MHFE panel texts", () => {
     expect(readBackDiffers("aban abil able abou", read)).toBe(true);
   });
 });
+
+group("MHFE refusals with the page's next step", () => {
+  it("asks for a secret longer than any answer mhfe reads to be typed again", () => {
+    // The refusal as MHFE 0.8.0's runtime words it (secretTooLong in runtime/runtime.js).
+    const refusal = new MhfeError(
+      "SECRET_TOO_LONG",
+      "The password is longer than 8192 bytes; no valid answer is that long.",
+    );
+    expect(describe(refusal, "fallback")).toBe(
+      "The password is longer than 8192 bytes; no valid answer is that long. Please type it again.",
+    );
+  });
+});

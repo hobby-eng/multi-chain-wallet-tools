@@ -11,6 +11,7 @@ import {
   WALLET_CHECK_BITS,
   WALLET_CHECK_WORDS,
 } from "@ckd/core/bip39-wallet-check.js";
+import { requireMhfeSecret } from "@ckd/recovery-backup/mhfe-input-text.js";
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import type { DrawSpeedState, GenerationCondition, WorkerPrecheck } from "./generation-plan.js";
@@ -168,6 +169,8 @@ export class CheckedMnemonicFeature implements GenerationOption {
     // As MHFE took it: the check needs the wallet's passphrase.
     if (passphrase === "")
       throw new Error("The MHFE wallet check needs a BIP39 passphrase: type it first.");
+    // MHFE refuses an over-long or malformed one only at its check after the draw.
+    requireMhfeSecret(passphrase, "BIP39 passphrase");
     // A copy: the panel's fields may change while the phrase is drawn.
     const wanted: ChosenWordsRequest = {
       wordCount: WALLET_CHECK_WORDS,

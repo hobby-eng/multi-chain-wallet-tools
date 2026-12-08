@@ -66,7 +66,6 @@ function setup(written: string, found = true, pendingSearch?: Promise<void>, gua
   const calls: { name: string; request: Record<string, unknown> }[] = [];
   const missing = written.split(" ").flatMap((word, index) => (word === "?" ? [index + 1] : []));
   engine.repair = (async () => ({
-    parameters: async () => ({ maxInputTextBytes: 8192 }),
     inspectContainer: async ({ container }: { container: string }) =>
       container.includes("?")
         ? { reading: "marked", wordCount: 24, unreadable: missing }

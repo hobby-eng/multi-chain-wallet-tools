@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { MHFE_INPUT_TEXT_BYTES, MhfeInputLifetime, MhfeInputText } from "../src/mhfe-input-text.js";
+import { MhfeRepair } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
+import * as mhfeRuntime from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
+import {
+  MHFE_INPUT_TEXT_BYTES,
+  MhfeInputLifetime,
+  MhfeInputText,
+  requireMhfeSecret,
+} from "../src/mhfe-input-text.js";
+
+/** MHFE's own encoder of a secret, which each of its classes calls before a worker gets one. */
+type SecretEncoder = (value: string, name: string) => Uint8Array;
+
+function isSecretEncoder(value: unknown): value is SecretEncoder {
+  return typeof value === "function";
+}
+
+/**
+ * The vendored runtime's encodeSecret, measuring as MHFE does. runtime.d.ts leaves it undeclared,
+ * so the test takes it from the module as the package's classes import it.
+ */
+function mhfeEncodes(text: string): Uint8Array {
+  const encode: unknown = Reflect.get(mhfeRuntime, "encodeSecret");
+  if (!isSecretEncoder(encode)) throw new Error("The vendored runtime has no encodeSecret.");
+  return encode(text, "passphrase");
+}
 
 function pendingReply<Value>(): { promise: Promise<Value>; resolve: (value: Value) => void } {
   let resolve!: (value: Value) => void;
@@ -49,6 +73,20 @@ describe("MHFE borrowed input admission and ownership", () => {
       expect.objectContaining({ code: "core.secret-value.wiped" }),
     );
   });
+  it("refuses a secret that MHFE would refuse, naming its field and never its text", () => {
+    expect(() => requireMhfeSecret("synthetic-private-text\ud800", "BIP39 passphrase")).toThrow(
+      /^The BIP39 passphrase holds an unpaired surrogate, which is not valid text: type it again\.$/u,
+    );
+    expect(() =>
+      requireMhfeSecret(`synthetic-private-text${"x".repeat(MHFE_INPUT_TEXT_BYTES)}`, "password"),
+    ).toThrow(/^The password is longer than 8,192 bytes: shorten it\.$/u);
+    // More UTF-16 units than the line is too long before any surrogate is looked at, as MHFE's
+    // encoder measures.
+    expect(() => requireMhfeSecret("\ud800".repeat(MHFE_INPUT_TEXT_BYTES + 1), "password")).toThrow(
+      /is longer than/u,
+    );
+    expect(() => requireMhfeSecret("", "password")).not.toThrow();
+  });
   it("does not retain an input fragment in its admission diagnostic", () => {
     const value = `synthetic-private-input ${"x".repeat(MHFE_INPUT_TEXT_BYTES)}`;
     expect(() => new MhfeInputText(value)).toThrow(
@@ -62,6 +100,40 @@ describe("MHFE borrowed input admission and ownership", () => {
     expect(copy.use((text) => text)).toBe("synthetic");
     expect(() => source.copy()).toThrow(
       expect.objectContaining({ code: "core.secret-value.wiped" }),
+    );
+  });
+});
+
+describe("the page's MHFE limit is the vendored package's own", () => {
+  it("takes what MHFE's encoder takes, up to 8,192 bytes, and refuses what it refuses", () => {
+    // é is two bytes of UTF-8 in one UTF-16 unit.
+    const half = MHFE_INPUT_TEXT_BYTES / 2;
+    for (const text of ["a".repeat(MHFE_INPUT_TEXT_BYTES), "é".repeat(half)]) {
+      expect(mhfeEncodes(text)).toHaveLength(MHFE_INPUT_TEXT_BYTES);
+      expect(() => requireMhfeSecret(text, "passphrase")).not.toThrow();
+    }
+    for (const [text, code] of [
+      ["a".repeat(MHFE_INPUT_TEXT_BYTES + 1), "SECRET_TOO_LONG"],
+      [`${"é".repeat(half)}a`, "SECRET_TOO_LONG"],
+      ["\ud800".repeat(MHFE_INPUT_TEXT_BYTES + 1), "SECRET_TOO_LONG"],
+      ["TREZOR\ud800", "INVALID_PASSWORD_TEXT"],
+    ] as const) {
+      expect(() => mhfeEncodes(text)).toThrow(expect.objectContaining({ code }));
+      expect(() => requireMhfeSecret(text, "passphrase")).toThrow(
+        expect.objectContaining({ code: "mhfe.input.admission" }),
+      );
+    }
+  });
+
+  it("admits no container phrase longer than MhfeRepair takes", async () => {
+    // A class starts no worker when it is made, and inspectContainer measures before it needs one.
+    const repair = new MhfeRepair({ workerSource: "unused", wasm: new Uint8Array() });
+    const longer = "a".repeat(MHFE_INPUT_TEXT_BYTES + 1);
+    await expect(repair.inspectContainer({ container: longer })).rejects.toMatchObject({
+      code: "INVALID_CONTAINER",
+    });
+    expect(() => new MhfeInputText(longer)).toThrow(
+      expect.objectContaining({ code: "mhfe.input.admission" }),
     );
   });
 });

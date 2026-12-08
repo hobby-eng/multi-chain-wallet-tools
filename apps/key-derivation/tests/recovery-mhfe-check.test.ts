@@ -335,6 +335,28 @@ describe("a check that detects the original seed phrase's length (MHFE 0.6.0)", 
     await expect(answer).resolves.toBeNull();
   });
 
+  it("answers with an address or a fingerprint alone, never the wallet check, which MHFE 0.8.0 refuses there", async () => {
+    // BIP84's first receiving address of the public test phrase.
+    const address = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu";
+    const tab = setup();
+    tab.choose("builtInCheck");
+    tab.element("#mhfe-check-words").value = "0";
+    tab.element("#mhfe-check-passphrase").value = "TREZOR";
+    tab.press();
+    await settle();
+    const answer = tab.requests[0]!.onNoLength!();
+    await settle();
+    tab.element("#mhfe-check-no-length-coin").value = "bitcoin";
+    tab.element("#mhfe-check-no-length-reference").value = address;
+    tab.element("#mhfe-check-no-length-compare").onclick!();
+    // Exactly these keys: an answer that holds `walletCheck` fails the check with CALLBACK_FAILED.
+    await expect(answer).resolves.toStrictEqual({
+      address,
+      coin: "bitcoin",
+      passphrase: "TREZOR",
+    });
+  });
+
   it("asks nothing after a detection with a length of its own", async () => {
     const tab = setup();
     tab.choose("builtInCheck");

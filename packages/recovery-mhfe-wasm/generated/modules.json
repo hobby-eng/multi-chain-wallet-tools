@@ -1,22 +1,22 @@
 {
   "version": "0.8.0",
-  "buildId": "19de50ce492d1e35",
+  "buildId": "3325bf7b05692a50",
   "runtime": {
     "files": {
-      "mhfe.wasm": "54364408a5a414622bd51ac986a2c7a478b061578deb7e0e77caf2230bcf17d7",
-      "runtime.d.ts": "f6308e82e986bceaa19c09714096e9c0a045cda5fd8ed33607581d83eedffe82",
-      "runtime.js": "5912159e88449295a65b40399af283b5d981a278ec80f71f02351c57cf8b9330",
-      "worker.js": "87c85f3667d59333c5a1c57085d64a80cf679b247b26f9f8c385537e25202296"
+      "mhfe.wasm": "619792beb29e75c0a9ba6554a201b40b50983305bbf861ebcc21382638a045ff",
+      "runtime.d.ts": "c85b2e07e1a5859a360cbc344d19c5dabf1cfb579bf4fbaa19204b4193f4c17b",
+      "runtime.js": "b845faf6ae7847d3d770c9066d5a325107684163ca5bea4df30698613e8e09b9",
+      "worker.js": "c2b57356737fbd06c28077c142131ea7d3e5e49b2eb0f152fd1a66eb33f6465d"
     }
   },
   "modules": {
     "core": {
       "files": {
-        "argon2-mt.js": "d3da1c2e948df402e4ef29c25b43291db16217d534c1799ac22138d874355127",
-        "argon2-st.js": "5113e0e978501ef7ea7d91fb422f56ab2f0a141c84f2cdef41ab5778406da3f0",
-        "client.d.ts": "cb89829ba5c56721caa266431db9404a33ffc7060acf24a952922aedc64316be",
-        "client.js": "6c034f00f76c645d914008ac1d80e05e5d1fad49bd12eab5ef222bcbd9e48398",
-        "mhfe-fast-mode.py": "fc3aed384dd277f47ae61f6f18d5bed06753fc7c3efdb0afb88c9cdb46183151"
+        "argon2-mt.js": "0974f769c08bd11467e68f12880e37ea1b19dd1422b90976f65156c1d403552d",
+        "argon2-st.js": "7acd3ef43359922a5daadaf5d3a98b59cdf3c80271f1e65930ed6def6cc454d1",
+        "client.d.ts": "d7565476e736c6c210dca2d5add640cce5cc8b966b5ec400cc9a7a275c9ca606",
+        "client.js": "ec83488b386e8db039c0b4877020301982160b01db375ea00c9f05cca1b4794e",
+        "mhfe-fast-mode.py": "fe5146a9a33f8124e979cbccc23f1a1d32ad13beaf73978f6321634cdbefc859"
       },
       "requires": [
         "runtime"
@@ -25,7 +25,7 @@
     "passwords": {
       "files": {
         "passwords.d.ts": "aea840384f2564ffefc956f40321c4bb54393efeec67658e9971ba33983c3360",
-        "passwords.js": "47a9d6c70ac7ee53d39b35db34a6bb21d78e72ceb5c3094c919faa38c73db597"
+        "passwords.js": "a5a138c190b54c78fcc7c98f6c678a0928da6646172bee476440dbaba9fd7b50"
       },
       "requires": [
         "runtime"
@@ -34,7 +34,7 @@
     "repair": {
       "files": {
         "repair.d.ts": "b6e72947711806cff42a00fd60296f1eb9f4fab716a9d1e856e545a8473b54a6",
-        "repair.js": "12b0d639a5e04269372ebb83a2ebe6f64e0dee17bac4114848665f2e02e53133"
+        "repair.js": "b1e817de6f1be30383e8f9b2328266b56ba0ebb5e0353fb3b4ad4d272380d72f"
       },
       "requires": [
         "runtime"
@@ -43,7 +43,7 @@
     "wallet": {
       "files": {
         "wallet.d.ts": "4ad5d6bb3083f4a22498dd97db3f3f662d89fc4940d4a72c4e706c52a711497f",
-        "wallet.js": "ffffa29071f064a1320d9f4bd616b0e738cc9b9ff51e917debdbfd8ddca077e2"
+        "wallet.js": "303cf42719d57840aabe648ba990bedc386a8891fda8a91cf67cce56c842c827"
       },
       "requires": [
         "runtime"

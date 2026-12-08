@@ -31,24 +31,34 @@ let mhfe = (function(exports) {
          * @param {string} reference
          * @param {string} coin
          * @param {string} path
-         * @param {Uint8Array} passphrase_utf8
+         * @param {Uint8Array | number[]} passphrase_utf8
          * @returns {string}
          */
         compare(reference_kind, reference, coin, path, passphrase_utf8) {
             let deferred7_0;
             let deferred7_1;
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                const ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len3 = WASM_VECTOR_LEN;
-                const ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-                const len4 = WASM_VECTOR_LEN;
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+                try {
+                    ptr0 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                    ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len3 = WASM_VECTOR_LEN;
+                    ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                    len4 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                    if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
                 wasm.checksession_compare(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -58,14 +68,14 @@ let mhfe = (function(exports) {
                 var len6 = r1;
                 if (r3) {
                     ptr6 = 0; len6 = 0;
-                    throw takeObject(r2);
+                    throw takeFromExternrefTable0(r2);
                 }
                 deferred7_0 = ptr6;
                 deferred7_1 = len6;
                 return getStringFromWasm0(ptr6, len6);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                wasm.__wbindgen_export4(deferred7_0, deferred7_1, 1);
+                wasm.__wbindgen_export3(deferred7_0, deferred7_1, 1);
             }
         }
         /**
@@ -75,7 +85,7 @@ let mhfe = (function(exports) {
          * "walletCheck" (the phrase and passphrase check of a 24-word container); see
          * [`reference_target`].
          * @param {string} container
-         * @param {Uint8Array} password_utf8
+         * @param {Uint8Array | number[]} password_utf8
          * @param {string} choice
          * @param {number} position
          * @param {number} pim
@@ -84,42 +94,57 @@ let mhfe = (function(exports) {
          * @param {string} reference
          * @param {string} coin
          * @param {string} path
-         * @param {Uint8Array} passphrase_utf8
+         * @param {Uint8Array | number[]} passphrase_utf8
          * @param {any} argon2
          * @param {Function} on_round
          */
         constructor(container, password_utf8, choice, position, pim, memory_level, reference_kind, reference, coin, path, passphrase_utf8, argon2, on_round) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                const ptr3 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len3 = WASM_VECTOR_LEN;
-                const ptr4 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len4 = WASM_VECTOR_LEN;
-                const ptr5 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len5 = WASM_VECTOR_LEN;
-                const ptr6 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len6 = WASM_VECTOR_LEN;
-                const ptr7 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-                const len7 = WASM_VECTOR_LEN;
-                wasm.checksession_new(retptr, ptr0, len0, ptr1, len1, ptr2, len2, position, pim, memory_level, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, addHeapObject(argon2), addBorrowedObject(on_round));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val9 = +position;
+                const val10 = +pim;
+                const val11 = +memory_level;
+                let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7;
+                try {
+                    ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                    ptr3 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len3 = WASM_VECTOR_LEN;
+                    ptr4 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len4 = WASM_VECTOR_LEN;
+                    ptr5 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len5 = WASM_VECTOR_LEN;
+                    ptr6 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len6 = WASM_VECTOR_LEN;
+                    ptr7 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                    len7 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr7) { wasm.__wbindgen_export3(ptr7, len7 * 1, 1); }
+                    if (ptr6) { wasm.__wbindgen_export3(ptr6, len6 * 1, 1); }
+                    if (ptr5) { wasm.__wbindgen_export3(ptr5, len5 * 1, 1); }
+                    if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                    if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.checksession_new(retptr, ptr0, len0, ptr1, len1, ptr2, len2, val9, val10, val11, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, argon2, on_round);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
                 this.__wbg_ptr = r0;
                 CheckSessionFinalization.register(this, this.__wbg_ptr, this);
                 return this;
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                heap[stack_pointer++] = undefined;
             }
         }
     }
@@ -150,22 +175,31 @@ let mhfe = (function(exports) {
          * @param {string} container
          * @param {number} pim
          * @param {number} memory_level
-         * @param {Uint8Array} main_passphrase_utf8
+         * @param {Uint8Array | number[]} main_passphrase_utf8
          * @param {any} argon2
          */
         constructor(container, pim, memory_level, main_passphrase_utf8, argon2) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passArray8ToWasm0(main_passphrase_utf8, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                wasm.hiddenwalletsession_new(retptr, ptr0, len0, pim, memory_level, ptr1, len1, addHeapObject(argon2));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val3 = +pim;
+                const val4 = +memory_level;
+                let ptr0, len0, ptr1, len1;
+                try {
+                    ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(main_passphrase_utf8, wasm.__wbindgen_export);
+                    len1 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.hiddenwalletsession_new(retptr, ptr0, len0, val3, val4, ptr1, len1, argon2);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
                 this.__wbg_ptr = r0;
                 HiddenWalletSessionFinalization.register(this, this.__wbg_ptr, this);
@@ -181,8 +215,8 @@ let mhfe = (function(exports) {
          * (HIDDEN_WALLET_PASSES_CHECK); the session stays open after both. The page's Argon2 build
          * gives its known answer before and after the rounds (SELF_CHECK_FAILED otherwise). Returns
          * JSON `{ phrase, words, fingerprintWithoutPassphrase }`.
-         * @param {Uint8Array} password_utf8
-         * @param {Uint8Array} repeat_utf8
+         * @param {Uint8Array | number[]} password_utf8
+         * @param {Uint8Array | number[]} repeat_utf8
          * @param {string} choice
          * @param {number} position
          * @param {Function} on_round
@@ -190,24 +224,32 @@ let mhfe = (function(exports) {
          */
         open(password_utf8, repeat_utf8, choice, position, on_round) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                wasm.hiddenwalletsession_open(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, position, addBorrowedObject(on_round));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val4 = +position;
+                let ptr0, len0, ptr1, len1, ptr2, len2;
+                try {
+                    ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.hiddenwalletsession_open(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val4, on_round);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
-                return takeObject(r0);
+                return takeFromExternrefTable0(r0);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                heap[stack_pointer++] = undefined;
             }
         }
     }
@@ -242,35 +284,45 @@ let mhfe = (function(exports) {
          * @param {string} reference
          * @param {string} coin
          * @param {string} path
-         * @param {Uint8Array} passphrase_utf8
+         * @param {Uint8Array | number[]} passphrase_utf8
          * @param {number} words
          * @param {Function} on_round
          * @returns {string}
          */
         confirmAgain(kind, reference, coin, path, passphrase_utf8, words, on_round) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                const ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len3 = WASM_VECTOR_LEN;
-                const ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-                const len4 = WASM_VECTOR_LEN;
-                wasm.rekeysession_confirmAgain(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, words, addBorrowedObject(on_round));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val6 = +words;
+                let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+                try {
+                    ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                    ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len3 = WASM_VECTOR_LEN;
+                    ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                    len4 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                    if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.rekeysession_confirmAgain(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, on_round);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
-                return takeObject(r0);
+                return takeFromExternrefTable0(r0);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                heap[stack_pointer++] = undefined;
             }
         }
         /**
@@ -280,7 +332,7 @@ let mhfe = (function(exports) {
          * so the old container, its passwords and settings are kept until their funds are moved.
          * @param {string} container
          * @param {number} words
-         * @param {Uint8Array} password_utf8
+         * @param {Uint8Array | number[]} password_utf8
          * @param {string} choice
          * @param {number} position
          * @param {number} pim
@@ -289,19 +341,31 @@ let mhfe = (function(exports) {
          */
         constructor(container, words, password_utf8, choice, position, pim, memory_level, argon2) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                wasm.rekeysession_new(retptr, ptr0, len0, words, ptr1, len1, ptr2, len2, position, pim, memory_level, addHeapObject(argon2));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val4 = +words;
+                const val5 = +position;
+                const val6 = +pim;
+                const val7 = +memory_level;
+                let ptr0, len0, ptr1, len1, ptr2, len2;
+                try {
+                    ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.rekeysession_new(retptr, ptr0, len0, val4, ptr1, len1, ptr2, len2, val5, val6, val7, argon2);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
                 this.__wbg_ptr = r0;
                 RekeySessionFinalization.register(this, this.__wbg_ptr, this);
@@ -317,12 +381,12 @@ let mhfe = (function(exports) {
          */
         ownerAnswer(confirmed) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                wasm.rekeysession_ownerAnswer(retptr, this.__wbg_ptr, addHeapObject(confirmed));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                wasm.rekeysession_ownerAnswer(retptr, this.__wbg_ptr, confirmed);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 if (r1) {
-                    throw takeObject(r0);
+                    throw takeFromExternrefTable0(r0);
                 }
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
@@ -340,7 +404,7 @@ let mhfe = (function(exports) {
             let deferred2_0;
             let deferred2_1;
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
                 wasm.rekeysession_ownerLengths(retptr, this.__wbg_ptr);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -350,14 +414,14 @@ let mhfe = (function(exports) {
                 var len1 = r1;
                 if (r3) {
                     ptr1 = 0; len1 = 0;
-                    throw takeObject(r2);
+                    throw takeFromExternrefTable0(r2);
                 }
                 deferred2_0 = ptr1;
                 deferred2_1 = len1;
                 return getStringFromWasm0(ptr1, len1);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+                wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
             }
         }
         /**
@@ -380,35 +444,44 @@ let mhfe = (function(exports) {
          * @param {string} reference
          * @param {string} coin
          * @param {string} path
-         * @param {Uint8Array} passphrase_utf8
+         * @param {Uint8Array | number[]} passphrase_utf8
          * @param {any} wallet_has_passphrase
          * @param {Function} on_round
          * @returns {string}
          */
         recover(kind, reference, coin, path, passphrase_utf8, wallet_has_passphrase, on_round) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                const ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len3 = WASM_VECTOR_LEN;
-                const ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-                const len4 = WASM_VECTOR_LEN;
-                wasm.rekeysession_recover(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, addHeapObject(wallet_has_passphrase), addBorrowedObject(on_round));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+                try {
+                    ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                    ptr3 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len3 = WASM_VECTOR_LEN;
+                    ptr4 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                    len4 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                    if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.rekeysession_recover(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, wallet_has_passphrase, on_round);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
                 if (r2) {
-                    throw takeObject(r1);
+                    throw takeFromExternrefTable0(r1);
                 }
-                return takeObject(r0);
+                return takeFromExternrefTable0(r0);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                heap[stack_pointer++] = undefined;
             }
         }
         /**
@@ -422,8 +495,8 @@ let mhfe = (function(exports) {
             let deferred2_0;
             let deferred2_1;
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                wasm.rekeysession_seal(retptr, this.__wbg_ptr, addBorrowedObject(on_round), addBorrowedObject(on_unverified));
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                wasm.rekeysession_seal(retptr, this.__wbg_ptr, on_round, on_unverified);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -432,23 +505,21 @@ let mhfe = (function(exports) {
                 var len1 = r1;
                 if (r3) {
                     ptr1 = 0; len1 = 0;
-                    throw takeObject(r2);
+                    throw takeFromExternrefTable0(r2);
                 }
                 deferred2_0 = ptr1;
                 deferred2_1 = len1;
                 return getStringFromWasm0(ptr1, len1);
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
-                heap[stack_pointer++] = undefined;
-                heap[stack_pointer++] = undefined;
-                wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+                wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
             }
         }
         /**
          * The new password, typed twice, with its review choice, and the new settings and repair
          * words. Refused before any Argon2 work when they would give the old container again.
-         * @param {Uint8Array} password_utf8
-         * @param {Uint8Array} repeat_utf8
+         * @param {Uint8Array | number[]} password_utf8
+         * @param {Uint8Array | number[]} repeat_utf8
          * @param {string} choice
          * @param {number} position
          * @param {number} pim
@@ -457,18 +528,30 @@ let mhfe = (function(exports) {
          */
         setNew(password_utf8, repeat_utf8, choice, position, pim, memory_level, repair_word_count) {
             try {
-                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-                const ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-                const len0 = WASM_VECTOR_LEN;
-                const ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
-                const len1 = WASM_VECTOR_LEN;
-                const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-                const len2 = WASM_VECTOR_LEN;
-                wasm.rekeysession_setNew(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, position, pim, memory_level, repair_word_count);
+                const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+                const val4 = +position;
+                const val5 = +pim;
+                const val6 = +memory_level;
+                const val7 = +repair_word_count;
+                let ptr0, len0, ptr1, len1, ptr2, len2;
+                try {
+                    ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                    len0 = WASM_VECTOR_LEN;
+                    ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
+                    len1 = WASM_VECTOR_LEN;
+                    ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                    len2 = WASM_VECTOR_LEN;
+                } catch (e) {
+                    if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                    if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                    if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                    throw e;
+                }
+                wasm.rekeysession_setNew(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7);
                 var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
                 var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
                 if (r1) {
-                    throw takeObject(r0);
+                    throw takeFromExternrefTable0(r0);
                 }
             } finally {
                 wasm.__wbindgen_add_to_stack_pointer(16);
@@ -489,39 +572,51 @@ let mhfe = (function(exports) {
      * `statedWords` then names the length stated; 24 stated words beside a check that passes
      * give "ambiguous", the checked reading first.
      * @param {string} container
-     * @param {Uint8Array} password_utf8
+     * @param {Uint8Array | number[]} password_utf8
      * @param {string} choice
      * @param {number} position
      * @param {number} pim
      * @param {number} memory_level
      * @param {number} words
-     * @param {Uint8Array} passphrase_utf8
+     * @param {Uint8Array | number[]} passphrase_utf8
      * @param {any} argon2
      * @param {Function} on_round
      * @returns {string}
      */
     function decrypt(container, password_utf8, choice, position, pim, memory_level, words, passphrase_utf8, argon2, on_round) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len2 = WASM_VECTOR_LEN;
-            const ptr3 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-            const len3 = WASM_VECTOR_LEN;
-            wasm.decrypt(retptr, ptr0, len0, ptr1, len1, ptr2, len2, position, pim, memory_level, words, ptr3, len3, addHeapObject(argon2), addBorrowedObject(on_round));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val5 = +position;
+            const val6 = +pim;
+            const val7 = +memory_level;
+            const val8 = +words;
+            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+            try {
+                ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+                ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len2 = WASM_VECTOR_LEN;
+                ptr3 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                len3 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.decrypt(retptr, ptr0, len0, ptr1, len1, ptr2, len2, val5, val6, val7, val8, ptr3, len3, argon2, on_round);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
-            return takeObject(r0);
+            return takeFromExternrefTable0(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
         }
     }
     exports.decrypt = decrypt;
@@ -542,33 +637,42 @@ let mhfe = (function(exports) {
      * @returns {string}
      */
     function describeAddress(address, coin, path, scan_gap) {
-        let deferred5_0;
-        let deferred5_1;
+        let deferred6_0;
+        let deferred6_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(address, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            const ptr2 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len2 = WASM_VECTOR_LEN;
-            wasm.describeAddress(retptr, ptr0, len0, ptr1, len1, ptr2, len2, scan_gap);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val4 = +scan_gap;
+            let ptr0, len0, ptr1, len1, ptr2, len2;
+            try {
+                ptr0 = passStringToWasm0(address, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len1 = WASM_VECTOR_LEN;
+                ptr2 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len2 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.describeAddress(retptr, ptr0, len0, ptr1, len1, ptr2, len2, val4);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr4 = r0;
-            var len4 = r1;
+            var ptr5 = r0;
+            var len5 = r1;
             if (r3) {
-                ptr4 = 0; len4 = 0;
-                throw takeObject(r2);
+                ptr5 = 0; len5 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred5_0 = ptr4;
-            deferred5_1 = len4;
-            return getStringFromWasm0(ptr4, len4);
+            deferred6_0 = ptr5;
+            deferred6_1 = len5;
+            return getStringFromWasm0(ptr5, len5);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred5_0, deferred5_1, 1);
+            wasm.__wbindgen_export3(deferred6_0, deferred6_1, 1);
         }
     }
     exports.describeAddress = describeAddress;
@@ -583,7 +687,7 @@ let mhfe = (function(exports) {
         let deferred3_0;
         let deferred3_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.describeContainer(retptr, ptr0, len0);
@@ -595,14 +699,14 @@ let mhfe = (function(exports) {
             var len2 = r1;
             if (r3) {
                 ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred3_0 = ptr2;
             deferred3_1 = len2;
             return getStringFromWasm0(ptr2, len2);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred3_0, deferred3_1, 1);
+            wasm.__wbindgen_export3(deferred3_0, deferred3_1, 1);
         }
     }
     exports.describeContainer = describeContainer;
@@ -613,12 +717,12 @@ let mhfe = (function(exports) {
      * otherLengths }] }`, the phrase with every word written out, for showing back, and the
      * containers it can be encrypted into with the consequence of each; `otherLengths` at the top is
      * the 24-word container's. The bytes are wiped afterwards.
-     * @param {Uint8Array} phrase_utf8
+     * @param {Uint8Array | number[]} phrase_utf8
      * @returns {string}
      */
     function describePhrase(phrase_utf8) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             const ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
             const len0 = WASM_VECTOR_LEN;
             wasm.describePhrase(retptr, ptr0, len0);
@@ -626,9 +730,9 @@ let mhfe = (function(exports) {
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
-            return takeObject(r0);
+            return takeFromExternrefTable0(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -651,9 +755,9 @@ let mhfe = (function(exports) {
      * After the first twelve rounds `on_unverified({ container, containerFingerprint })` receives
      * the container, so that a page can show it, marked as not yet verified, while the check runs.
      * The repair words come only with the result, after the check has passed.
-     * @param {Uint8Array} phrase_utf8
-     * @param {Uint8Array} password_utf8
-     * @param {Uint8Array} repeat_utf8
+     * @param {Uint8Array | number[]} phrase_utf8
+     * @param {Uint8Array | number[]} password_utf8
+     * @param {Uint8Array | number[]} repeat_utf8
      * @param {string} choice
      * @param {number} position
      * @param {number} pim
@@ -667,37 +771,49 @@ let mhfe = (function(exports) {
      * @returns {string}
      */
     function encrypt(phrase_utf8, password_utf8, repeat_utf8, choice, position, pim, memory_level, same_length, repair_word_count, wallet_has_passphrase, argon2, on_round, on_unverified) {
-        let deferred6_0;
-        let deferred6_1;
+        let deferred11_0;
+        let deferred11_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            const ptr2 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
-            const len2 = WASM_VECTOR_LEN;
-            const ptr3 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len3 = WASM_VECTOR_LEN;
-            wasm.encrypt(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, position, pim, memory_level, same_length, repair_word_count, addHeapObject(wallet_has_passphrase), addHeapObject(argon2), addBorrowedObject(on_round), addBorrowedObject(on_unverified));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val5 = +position;
+            const val6 = +pim;
+            const val7 = +memory_level;
+            const val8 = +same_length;
+            const val9 = +repair_word_count;
+            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+            try {
+                ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+                ptr2 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
+                len2 = WASM_VECTOR_LEN;
+                ptr3 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len3 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.encrypt(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val5, val6, val7, val8, val9, wallet_has_passphrase, argon2, on_round, on_unverified);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr5 = r0;
-            var len5 = r1;
+            var ptr10 = r0;
+            var len10 = r1;
             if (r3) {
-                ptr5 = 0; len5 = 0;
-                throw takeObject(r2);
+                ptr10 = 0; len10 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred6_0 = ptr5;
-            deferred6_1 = len5;
-            return getStringFromWasm0(ptr5, len5);
+            deferred11_0 = ptr10;
+            deferred11_1 = len10;
+            return getStringFromWasm0(ptr10, len10);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred6_0, deferred6_1, 1);
+            wasm.__wbindgen_export3(deferred11_0, deferred11_1, 1);
         }
     }
     exports.encrypt = encrypt;
@@ -715,7 +831,7 @@ let mhfe = (function(exports) {
         let deferred3_0;
         let deferred3_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             const ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.inspectContainer(retptr, ptr0, len0);
@@ -727,14 +843,14 @@ let mhfe = (function(exports) {
             var len2 = r1;
             if (r3) {
                 ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred3_0 = ptr2;
             deferred3_1 = len2;
             return getStringFromWasm0(ptr2, len2);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred3_0, deferred3_1, 1);
+            wasm.__wbindgen_export3(deferred3_0, deferred3_1, 1);
         }
     }
     exports.inspectContainer = inspectContainer;
@@ -750,25 +866,33 @@ let mhfe = (function(exports) {
      * number as `passwordStrength` gives it.
      * @param {string} kind
      * @param {number | null | undefined} count
-     * @param {Uint8Array} rolls_utf8
+     * @param {Uint8Array | number[]} rolls_utf8
      * @param {any} random
      * @returns {string}
      */
     function makePassword(kind, count, rolls_utf8, random) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(rolls_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.makePassword(retptr, ptr0, len0, !isLikeNone(count), isLikeNone(count) ? 0 : count, ptr1, len1, addHeapObject(random));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val3 = +(isLikeNone(count) ? 0 : count);
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(rolls_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.makePassword(retptr, ptr0, len0, !isLikeNone(count), val3, ptr1, len1, random);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
-            return takeObject(r0);
+            return takeFromExternrefTable0(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -783,7 +907,7 @@ let mhfe = (function(exports) {
         let deferred1_0;
         let deferred1_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             wasm.packageVersion(retptr);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -792,7 +916,7 @@ let mhfe = (function(exports) {
             return getStringFromWasm0(r0, r1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+            wasm.__wbindgen_export3(deferred1_0, deferred1_1, 1);
         }
     }
     exports.packageVersion = packageVersion;
@@ -805,7 +929,7 @@ let mhfe = (function(exports) {
         let deferred2_0;
         let deferred2_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             wasm.passwordParameters(retptr);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -815,14 +939,14 @@ let mhfe = (function(exports) {
             var len1 = r1;
             if (r3) {
                 ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred2_0 = ptr1;
             deferred2_1 = len1;
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+            wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
         }
     }
     exports.passwordParameters = passwordParameters;
@@ -831,37 +955,45 @@ let mhfe = (function(exports) {
      * The rough strength estimate of a password or passphrase, after the review choice the person
      * made (`choice` and `position` as for the long operations), so that it is of the final text.
      * Returns JSON `{ bits, weak }`.
-     * @param {Uint8Array} password_utf8
+     * @param {Uint8Array | number[]} password_utf8
      * @param {string} choice
      * @param {number} position
      * @returns {string}
      */
     function passwordStrength(password_utf8, choice, position) {
-        let deferred4_0;
-        let deferred4_1;
+        let deferred5_0;
+        let deferred5_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.passwordStrength(retptr, ptr0, len0, ptr1, len1, position);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val3 = +position;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.passwordStrength(retptr, ptr0, len0, ptr1, len1, val3);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr3 = r0;
-            var len3 = r1;
+            var ptr4 = r0;
+            var len4 = r1;
             if (r3) {
-                ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred4_0 = ptr3;
-            deferred4_1 = len3;
-            return getStringFromWasm0(ptr3, len3);
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred5_0, deferred5_1, 1);
         }
     }
     exports.passwordStrength = passwordStrength;
@@ -879,11 +1011,18 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(card, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(card, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
             wasm.repairContainer(retptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -893,14 +1032,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.repairContainer = repairContainer;
@@ -913,7 +1052,7 @@ let mhfe = (function(exports) {
         let deferred2_0;
         let deferred2_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             wasm.repairParameters(retptr);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -923,14 +1062,14 @@ let mhfe = (function(exports) {
             var len1 = r1;
             if (r3) {
                 ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred2_0 = ptr1;
             deferred2_1 = len1;
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+            wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
         }
     }
     exports.repairParameters = repairParameters;
@@ -942,29 +1081,30 @@ let mhfe = (function(exports) {
      * @returns {string}
      */
     function repairWords(container, count) {
-        let deferred3_0;
-        let deferred3_1;
+        let deferred4_0;
+        let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val2 = +count;
             const ptr0 = passStringToWasm0(container, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
-            wasm.repairWords(retptr, ptr0, len0, count);
+            wasm.repairWords(retptr, ptr0, len0, val2);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr2 = r0;
-            var len2 = r1;
+            var ptr3 = r0;
+            var len3 = r1;
             if (r3) {
-                ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
+                ptr3 = 0; len3 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred3_0 = ptr2;
-            deferred3_1 = len2;
-            return getStringFromWasm0(ptr2, len2);
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred3_0, deferred3_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.repairWords = repairWords;
@@ -976,26 +1116,34 @@ let mhfe = (function(exports) {
      * review. Returns JSON `{ profile, reading, correction, correctionText, offersCorrection,
      * repairsFirst, repairs: [{ position, word, typed }] }`; `reading` is
      * "notThisShape", "fits", "restorable" or "mismatch". It holds words of the password.
-     * @param {Uint8Array} password_utf8
-     * @param {Uint8Array} repeat_utf8
+     * @param {Uint8Array | number[]} password_utf8
+     * @param {Uint8Array | number[]} repeat_utf8
      * @param {boolean} repeated
      * @returns {string}
      */
     function reviewPassword(password_utf8, repeat_utf8, repeated) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.reviewPassword(retptr, ptr0, len0, ptr1, len1, repeated);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val3 = +repeated;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(repeat_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.reviewPassword(retptr, ptr0, len0, ptr1, len1, val3);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
-            return takeObject(r0);
+            return takeFromExternrefTable0(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1015,7 +1163,7 @@ let mhfe = (function(exports) {
         let deferred3_0;
         let deferred3_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             const ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.searchCandidates(retptr, ptr0, len0);
@@ -1027,14 +1175,14 @@ let mhfe = (function(exports) {
             var len2 = r1;
             if (r3) {
                 ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred3_0 = ptr2;
             deferred3_1 = len2;
             return getStringFromWasm0(ptr2, len2);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred3_0, deferred3_1, 1);
+            wasm.__wbindgen_export3(deferred3_0, deferred3_1, 1);
         }
     }
     exports.searchCandidates = searchCandidates;
@@ -1054,46 +1202,57 @@ let mhfe = (function(exports) {
      * @param {string} reference
      * @param {string} coin
      * @param {string} path
-     * @param {Uint8Array} passphrase_utf8
+     * @param {Uint8Array | number[]} passphrase_utf8
      * @param {number} scan_gap
      * @param {Function} on_candidates
      * @returns {string}
      */
     function searchDecoy(written, reference_kind, reference, coin, path, passphrase_utf8, scan_gap, on_candidates) {
-        let deferred8_0;
-        let deferred8_1;
+        let deferred9_0;
+        let deferred9_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            const ptr2 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len2 = WASM_VECTOR_LEN;
-            const ptr3 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len3 = WASM_VECTOR_LEN;
-            const ptr4 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len4 = WASM_VECTOR_LEN;
-            const ptr5 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-            const len5 = WASM_VECTOR_LEN;
-            wasm.searchDecoy(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, scan_gap, addBorrowedObject(on_candidates));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val7 = +scan_gap;
+            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5;
+            try {
+                ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len1 = WASM_VECTOR_LEN;
+                ptr2 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len2 = WASM_VECTOR_LEN;
+                ptr3 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len3 = WASM_VECTOR_LEN;
+                ptr4 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len4 = WASM_VECTOR_LEN;
+                ptr5 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                len5 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr5) { wasm.__wbindgen_export3(ptr5, len5 * 1, 1); }
+                if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.searchDecoy(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, val7, on_candidates);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr7 = r0;
-            var len7 = r1;
+            var ptr8 = r0;
+            var len8 = r1;
             if (r3) {
-                ptr7 = 0; len7 = 0;
-                throw takeObject(r2);
+                ptr8 = 0; len8 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred8_0 = ptr7;
-            deferred8_1 = len7;
-            return getStringFromWasm0(ptr7, len7);
+            deferred9_0 = ptr8;
+            deferred9_1 = len8;
+            return getStringFromWasm0(ptr8, len8);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred8_0, deferred8_1, 1);
+            wasm.__wbindgen_export3(deferred9_0, deferred9_1, 1);
         }
     }
     exports.searchDecoy = searchDecoy;
@@ -1107,7 +1266,7 @@ let mhfe = (function(exports) {
      * `on_candidates(candidate, count)` hears of each candidate as it starts, `on_round` of its
      * rounds. Returns JSON as [`search_decoy`].
      * @param {string} written
-     * @param {Uint8Array} password_utf8
+     * @param {Uint8Array | number[]} password_utf8
      * @param {string} choice
      * @param {number} position
      * @param {number} pim
@@ -1116,52 +1275,66 @@ let mhfe = (function(exports) {
      * @param {string} reference
      * @param {string} coin
      * @param {string} path
-     * @param {Uint8Array} passphrase_utf8
+     * @param {Uint8Array | number[]} passphrase_utf8
      * @param {any} argon2
      * @param {Function} on_candidates
      * @param {Function} on_round
      * @returns {string}
      */
     function searchWallet(written, password_utf8, choice, position, pim, memory_level, reference_kind, reference, coin, path, passphrase_utf8, argon2, on_candidates, on_round) {
-        let deferred10_0;
-        let deferred10_1;
+        let deferred13_0;
+        let deferred13_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            const ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len2 = WASM_VECTOR_LEN;
-            const ptr3 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len3 = WASM_VECTOR_LEN;
-            const ptr4 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len4 = WASM_VECTOR_LEN;
-            const ptr5 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len5 = WASM_VECTOR_LEN;
-            const ptr6 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len6 = WASM_VECTOR_LEN;
-            const ptr7 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-            const len7 = WASM_VECTOR_LEN;
-            wasm.searchWallet(retptr, ptr0, len0, ptr1, len1, ptr2, len2, position, pim, memory_level, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, addHeapObject(argon2), addBorrowedObject(on_candidates), addBorrowedObject(on_round));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val9 = +position;
+            const val10 = +pim;
+            const val11 = +memory_level;
+            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7;
+            try {
+                ptr0 = passStringToWasm0(written, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(password_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+                ptr2 = passStringToWasm0(choice, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len2 = WASM_VECTOR_LEN;
+                ptr3 = passStringToWasm0(reference_kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len3 = WASM_VECTOR_LEN;
+                ptr4 = passStringToWasm0(reference, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len4 = WASM_VECTOR_LEN;
+                ptr5 = passStringToWasm0(coin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len5 = WASM_VECTOR_LEN;
+                ptr6 = passStringToWasm0(path, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len6 = WASM_VECTOR_LEN;
+                ptr7 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                len7 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr7) { wasm.__wbindgen_export3(ptr7, len7 * 1, 1); }
+                if (ptr6) { wasm.__wbindgen_export3(ptr6, len6 * 1, 1); }
+                if (ptr5) { wasm.__wbindgen_export3(ptr5, len5 * 1, 1); }
+                if (ptr4) { wasm.__wbindgen_export3(ptr4, len4 * 1, 1); }
+                if (ptr3) { wasm.__wbindgen_export3(ptr3, len3 * 1, 1); }
+                if (ptr2) { wasm.__wbindgen_export3(ptr2, len2 * 1, 1); }
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.searchWallet(retptr, ptr0, len0, ptr1, len1, ptr2, len2, val9, val10, val11, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, argon2, on_candidates, on_round);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr9 = r0;
-            var len9 = r1;
+            var ptr12 = r0;
+            var len12 = r1;
             if (r3) {
-                ptr9 = 0; len9 = 0;
-                throw takeObject(r2);
+                ptr12 = 0; len12 = 0;
+                throw takeFromExternrefTable0(r2);
             }
-            deferred10_0 = ptr9;
-            deferred10_1 = len9;
-            return getStringFromWasm0(ptr9, len9);
+            deferred13_0 = ptr12;
+            deferred13_1 = len12;
+            return getStringFromWasm0(ptr12, len12);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred10_0, deferred10_1, 1);
+            wasm.__wbindgen_export3(deferred13_0, deferred13_1, 1);
         }
     }
     exports.searchWallet = searchWallet;
@@ -1183,12 +1356,19 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.selfCheckArgon2(retptr, ptr0, len0, ptr1, len1, addHeapObject(argon2), addBorrowedObject(on_start), addBorrowedObject(on_result));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export7(ptr1, len1); wasm.__wbindgen_export3(ptr1, len1 * 4, 4); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.selfCheckArgon2(retptr, ptr0, len0, ptr1, len1, argon2, on_start, on_result);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1197,16 +1377,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.selfCheckArgon2 = selfCheckArgon2;
@@ -1230,12 +1408,19 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.selfCheckCore(retptr, ptr0, len0, ptr1, len1, isLikeNone(argon2) ? 0 : addHeapObject(argon2), addBorrowedObject(on_start), addBorrowedObject(on_result));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export7(ptr1, len1); wasm.__wbindgen_export3(ptr1, len1 * 4, 4); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.selfCheckCore(retptr, ptr0, len0, ptr1, len1, isLikeNone(argon2) ? 0 : addToExternrefTable0(argon2), on_start, on_result);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1244,16 +1429,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.selfCheckCore = selfCheckCore;
@@ -1275,12 +1458,19 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.selfCheckPasswords(retptr, ptr0, len0, ptr1, len1, addHeapObject(random), addBorrowedObject(on_start), addBorrowedObject(on_result));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export7(ptr1, len1); wasm.__wbindgen_export3(ptr1, len1 * 4, 4); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.selfCheckPasswords(retptr, ptr0, len0, ptr1, len1, random, on_start, on_result);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1289,16 +1479,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.selfCheckPasswords = selfCheckPasswords;
@@ -1317,12 +1505,19 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.selfCheckRepair(retptr, ptr0, len0, ptr1, len1, addBorrowedObject(on_start), addBorrowedObject(on_result));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export7(ptr1, len1); wasm.__wbindgen_export3(ptr1, len1 * 4, 4); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.selfCheckRepair(retptr, ptr0, len0, ptr1, len1, on_start, on_result);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1331,16 +1526,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.selfCheckRepair = selfCheckRepair;
@@ -1361,12 +1554,19 @@ let mhfe = (function(exports) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.selfCheckWallet(retptr, ptr0, len0, ptr1, len1, addBorrowedObject(on_start), addBorrowedObject(on_result));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(tier, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArrayJsValueToWasm0(skip_ids, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export7(ptr1, len1); wasm.__wbindgen_export3(ptr1, len1 * 4, 4); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            wasm.selfCheckWallet(retptr, ptr0, len0, ptr1, len1, on_start, on_result);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1375,16 +1575,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.selfCheckWallet = selfCheckWallet;
@@ -1403,8 +1601,8 @@ let mhfe = (function(exports) {
         let deferred2_0;
         let deferred2_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.selfTest(retptr, addHeapObject(argon2), addBorrowedObject(on_round));
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            wasm.selfTest(retptr, argon2, on_round);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -1413,15 +1611,14 @@ let mhfe = (function(exports) {
             var len1 = r1;
             if (r3) {
                 ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred2_0 = ptr1;
             deferred2_1 = len1;
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+            wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
         }
     }
     exports.selfTest = selfTest;
@@ -1434,7 +1631,7 @@ let mhfe = (function(exports) {
         let deferred2_0;
         let deferred2_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             wasm.suiteParameters(retptr);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -1444,14 +1641,14 @@ let mhfe = (function(exports) {
             var len1 = r1;
             if (r3) {
                 ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred2_0 = ptr1;
             deferred2_1 = len1;
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+            wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
         }
     }
     exports.suiteParameters = suiteParameters;
@@ -1460,23 +1657,30 @@ let mhfe = (function(exports) {
      * Whether a recovered 24-word phrase, its UTF-8 bytes, passes the wallet check with the owner's
      * BIP39 passphrase, which must not be empty (WALLET_CHECK_NEEDS_PASSPHRASE). One BIP39 seed:
      * quick. Both secrets are wiped afterwards.
-     * @param {Uint8Array} phrase_utf8
-     * @param {Uint8Array} passphrase_utf8
+     * @param {Uint8Array | number[]} phrase_utf8
+     * @param {Uint8Array | number[]} passphrase_utf8
      * @returns {boolean}
      */
     function walletCheck(phrase_utf8, passphrase_utf8) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
             wasm.walletCheck(retptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
             return r0 !== 0;
         } finally {
@@ -1488,19 +1692,26 @@ let mhfe = (function(exports) {
     /**
      * The master key fingerprint of a phrase, its UTF-8 bytes, with a BIP39 passphrase, which may be
      * empty, as eight hex digits. It does not reveal the phrase. Both secrets are wiped afterwards.
-     * @param {Uint8Array} phrase_utf8
-     * @param {Uint8Array} passphrase_utf8
+     * @param {Uint8Array | number[]} phrase_utf8
+     * @param {Uint8Array | number[]} passphrase_utf8
      * @returns {string}
      */
     function walletFingerprint(phrase_utf8, passphrase_utf8) {
         let deferred4_0;
         let deferred4_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passArray8ToWasm0(phrase_utf8, wasm.__wbindgen_export);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(passphrase_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
             wasm.walletFingerprint(retptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -1510,14 +1721,14 @@ let mhfe = (function(exports) {
             var len3 = r1;
             if (r3) {
                 ptr3 = 0; len3 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred4_0 = ptr3;
             deferred4_1 = len3;
             return getStringFromWasm0(ptr3, len3);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+            wasm.__wbindgen_export3(deferred4_0, deferred4_1, 1);
         }
     }
     exports.walletFingerprint = walletFingerprint;
@@ -1530,7 +1741,7 @@ let mhfe = (function(exports) {
         let deferred2_0;
         let deferred2_1;
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
             wasm.walletParameters(retptr);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
@@ -1540,14 +1751,14 @@ let mhfe = (function(exports) {
             var len1 = r1;
             if (r3) {
                 ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
+                throw takeFromExternrefTable0(r2);
             }
             deferred2_0 = ptr1;
             deferred2_1 = len1;
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+            wasm.__wbindgen_export3(deferred2_0, deferred2_1, 1);
         }
     }
     exports.walletParameters = walletParameters;
@@ -1562,24 +1773,31 @@ let mhfe = (function(exports) {
      * of a password or a seed phrase: it is wiped after use, and so is the result's buffer, which
      * tells its last letters.
      * @param {string} list
-     * @param {Uint8Array} typed_utf8
+     * @param {Uint8Array | number[]} typed_utf8
      * @returns {string}
      */
     function wordHints(list, typed_utf8) {
         try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(list, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArray8ToWasm0(typed_utf8, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(list, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passArray8ToWasm0(typed_utf8, wasm.__wbindgen_export);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_export3(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_export3(ptr0, len0 * 1, 1); }
+                throw e;
+            }
             wasm.wordHints(retptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
             if (r2) {
-                throw takeObject(r1);
+                throw takeFromExternrefTable0(r1);
             }
-            return takeObject(r0);
+            return takeFromExternrefTable0(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1588,83 +1806,84 @@ let mhfe = (function(exports) {
     function __wbg_get_imports() {
         const import0 = {
             __proto__: null,
-            __wbg_Error_30c8987f7c2ed4e2: function(arg0, arg1) {
+            __wbg_Error_208446807d0d1e30: function(arg0, arg1) {
                 const ret = Error(getStringFromWasm0(arg0, arg1));
-                return addHeapObject(ret);
+                return ret;
             },
-            __wbg___wbindgen_boolean_get_5b446f51afd21013: function(arg0) {
-                const v = getObject(arg0);
+            __wbg___wbindgen_boolean_get_4f1baf9a00be3c74: function(arg0) {
+                const v = arg0;
                 const ret = typeof(v) === 'boolean' ? v : undefined;
                 return isLikeNone(ret) ? 0xFFFFFF : ret ? 1 : 0;
             },
-            __wbg___wbindgen_is_null_e343b7d08827ba72: function(arg0) {
-                const ret = getObject(arg0) === null;
+            __wbg___wbindgen_is_null_c22311b1cc228e3a: function(arg0) {
+                const ret = arg0 === null;
                 return ret;
             },
-            __wbg___wbindgen_is_undefined_8865fb403f8fe9d8: function(arg0) {
-                const ret = getObject(arg0) === undefined;
+            __wbg___wbindgen_is_undefined_be5b34249ff1fc15: function(arg0) {
+                const ret = arg0 === undefined;
                 return ret;
             },
-            __wbg___wbindgen_string_get_0380ccaa2f57f0d9: function(arg0, arg1) {
-                const obj = getObject(arg1);
+            __wbg___wbindgen_string_get_7ce8eee7fd327545: function(arg0, arg1) {
+                const obj = arg1;
                 const ret = typeof(obj) === 'string' ? obj : undefined;
                 var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
                 var len1 = WASM_VECTOR_LEN;
-                getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
-                getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
+                getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
             },
-            __wbg___wbindgen_throw_41e9ee4f547fc59a: function(arg0, arg1) {
+            __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
                 throw new Error(getStringFromWasm0(arg0, arg1));
             },
-            __wbg_apply_a910804df6e1e433: function() { return handleError(function (arg0, arg1, arg2) {
-                const ret = getObject(arg0).apply(getObject(arg1), getObject(arg2));
-                return addHeapObject(ret);
+            __wbg_apply_bfe2b07b146427e2: function() { return handleError(function (arg0, arg1, arg2) {
+                const ret = arg0.apply(arg1, arg2);
+                return ret;
             }, arguments); },
-            __wbg_call_1875a20c43a36133: function() { return handleError(function (arg0, arg1, arg2, arg3) {
-                const ret = getObject(arg0).call(getObject(arg1), getObject(arg2), getObject(arg3));
-                return addHeapObject(ret);
+            __wbg_call_a410eb4b59ed5965: function() { return handleError(function (arg0, arg1, arg2) {
+                const ret = arg0.call(arg1, arg2);
+                return ret;
             }, arguments); },
-            __wbg_call_187d372bd5fdd4aa: function() { return handleError(function (arg0, arg1, arg2) {
-                const ret = getObject(arg0).call(getObject(arg1), getObject(arg2));
-                return addHeapObject(ret);
+            __wbg_call_fc92fee6137d452d: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+                const ret = arg0.call(arg1, arg2, arg3);
+                return ret;
             }, arguments); },
-            __wbg_derive_bcebc70ac91dee7d: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
-                getObject(arg0).derive(getArrayU8FromWasm0(arg1, arg2), getArrayU8FromWasm0(arg3, arg4), arg5 >>> 0, arg6 >>> 0, getArrayU8FromWasm0(arg7, arg8));
+            __wbg_derive_2f3c6fcea42c808a: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
+                arg0.derive(getArrayU8FromWasm0(arg1, arg2), getArrayU8FromWasm0(arg3, arg4), arg5 >>> 0, arg6 >>> 0, getArrayU8FromWasm0(arg7, arg8));
             }, arguments); },
-            __wbg_fill_f4004afed6a0757d: function() { return handleError(function (arg0, arg1, arg2) {
-                getObject(arg0).fill(getArrayU8FromWasm0(arg1, arg2));
+            __wbg_fill_267d1d3853d12bb6: function() { return handleError(function (arg0, arg1, arg2) {
+                arg0.fill(getArrayU8FromWasm0(arg1, arg2));
             }, arguments); },
-            __wbg_get_31af05bd4842a84f: function() { return handleError(function (arg0, arg1) {
-                const ret = Reflect.get(getObject(arg0), getObject(arg1));
-                return addHeapObject(ret);
+            __wbg_get_2080c49015e35254: function() { return handleError(function (arg0, arg1) {
+                const ret = Reflect.get(arg0, arg1);
+                return ret;
             }, arguments); },
-            __wbg_new_ee2291f50781bf1d: function() {
+            __wbg_new_37eb45aaf5eeb820: function() {
                 const ret = new Array();
-                return addHeapObject(ret);
-            },
-            __wbg_push_2baf45db356cf468: function(arg0, arg1) {
-                const ret = getObject(arg0).push(getObject(arg1));
                 return ret;
             },
-            __wbg_reserve_e440b36444e8d4ea: function() { return handleError(function (arg0, arg1) {
-                getObject(arg0).reserve(arg1 >>> 0);
+            __wbg_push_c9f4893fc209f768: function(arg0, arg1) {
+                const ret = arg0.push(arg1);
+                return ret;
+            },
+            __wbg_reserve_28d667bdc11f00d3: function() { return handleError(function (arg0, arg1) {
+                arg0.reserve(arg1 >>> 0);
             }, arguments); },
             __wbindgen_generic_0000000000000001: function(arg0) {
                 // Cast intrinsic for `F64 -> Externref`.
                 const ret = arg0;
-                return addHeapObject(ret);
+                return ret;
             },
             __wbindgen_generic_0000000000000002: function(arg0, arg1) {
                 // Cast intrinsic for `Ref(String) -> Externref`.
                 const ret = getStringFromWasm0(arg0, arg1);
-                return addHeapObject(ret);
+                return ret;
             },
-            __wbindgen_object_clone_ref: function(arg0) {
-                const ret = getObject(arg0);
-                return addHeapObject(ret);
-            },
-            __wbindgen_object_drop_ref: function(arg0) {
-                takeObject(arg0);
+            __wbindgen_init_externref_table: function() {
+                const table = wasm.__wbindgen_externrefs;
+                table.set(0, undefined);
+                table.set(1024, undefined);
+                table.set(1025, null);
+                table.set(1026, true);
+                table.set(1027, false);
             },
         };
         return {
@@ -1683,25 +1902,10 @@ let mhfe = (function(exports) {
         ? { register: () => {}, unregister: () => {} }
         : new FinalizationRegistry(ptr => wasm.__wbg_rekeysession_free(ptr, 1));
 
-    function addHeapObject(obj) {
-        if (heap_next === heap.length) heap.push(heap.length + 1);
-        const idx = heap_next;
-        heap_next = heap[idx];
-
-        heap[idx] = obj;
+    function addToExternrefTable0(obj) {
+        const idx = wasm.__wbindgen_export5();
+        wasm.__wbindgen_externrefs.set(idx, obj);
         return idx;
-    }
-
-    function addBorrowedObject(obj) {
-        if (stack_pointer == 1) throw new Error('out of js stack');
-        heap[--stack_pointer] = obj;
-        return stack_pointer;
-    }
-
-    function dropObject(idx) {
-        if (idx < 1028) return;
-        heap[idx] = heap_next;
-        heap_next = idx;
     }
 
     function getArrayU8FromWasm0(ptr, len) {
@@ -1718,7 +1922,8 @@ let mhfe = (function(exports) {
     }
 
     function getStringFromWasm0(ptr, len) {
-        return decodeText(ptr >>> 0, len);
+        ptr = ptr >>> 0;
+        return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
     }
 
     let cachedUint8ArrayMemory0 = null;
@@ -1729,20 +1934,14 @@ let mhfe = (function(exports) {
         return cachedUint8ArrayMemory0;
     }
 
-    function getObject(idx) { return heap[idx]; }
-
     function handleError(f, args) {
         try {
             return f.apply(this, args);
         } catch (e) {
-            wasm.__wbindgen_export3(addHeapObject(e));
+            const idx = addToExternrefTable0(e);
+            wasm.__wbindgen_export4(idx);
         }
     }
-
-    let heap = new Array(1024).fill(undefined);
-    heap.push(undefined, null, true, false);
-
-    let heap_next = heap.length;
 
     function isLikeNone(x) {
         return x === undefined || x === null;
@@ -1757,9 +1956,9 @@ let mhfe = (function(exports) {
 
     function passArrayJsValueToWasm0(array, malloc) {
         const ptr = malloc(array.length * 4, 4) >>> 0;
-        const mem = getDataViewMemory0();
         for (let i = 0; i < array.length; i++) {
-            mem.setUint32(ptr + 4 * i, addHeapObject(array[i]), true);
+            const add = addToExternrefTable0(array[i]);
+            getDataViewMemory0().setUint32(ptr + 4 * i, add, true);
         }
         WASM_VECTOR_LEN = array.length;
         return ptr;
@@ -1802,18 +2001,16 @@ let mhfe = (function(exports) {
         return ptr;
     }
 
-    let stack_pointer = 1024;
-
-    function takeObject(idx) {
-        const ret = getObject(idx);
-        dropObject(idx);
-        return ret;
+    function takeFromExternrefTable0(idx) {
+        const value = wasm.__wbindgen_externrefs.get(idx);
+        wasm.__wbindgen_export6(idx);
+        return value;
     }
 
-    let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true });
+    let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
     cachedTextDecoder.decode();
-    function decodeText(ptr, len) {
-        return cachedTextDecoder.decode(getUint8ArrayMemory0().subarray(ptr, ptr + len));
+    function decodeText(bytes) {
+        return cachedTextDecoder.decode(bytes);
     }
 
     const cachedTextEncoder = new TextEncoder();
@@ -1838,6 +2035,7 @@ let mhfe = (function(exports) {
         wasmModule = module;
         cachedDataViewMemory0 = null;
         cachedUint8ArrayMemory0 = null;
+        wasm.__wbindgen_start();
         return wasm;
     }
 
@@ -1861,6 +2059,7 @@ let mhfe = (function(exports) {
         return __wbg_finalize_init(instance, module);
     }
 
+    let __wbg_init_promise;
     // Loading by URL is removed: MHFE passes the module to initSync and fetches nothing.
     function __wbg_init() {
         throw new Error('MHFE loads no files: its WebAssembly is embedded; use initSync');
@@ -1964,7 +2163,7 @@ function wipeAndFree(module, heap, pointer, length) {
  * The build of this worker script, which `cargo xtask wasm stamp-build-id` writes here and into
  * runtime/mhfe.wasm, runtime/runtime.js and each class; "development" before the build stamps it.
  */
-const WORKER_BUILD_ID = "19de50ce492d1e35";
+const WORKER_BUILD_ID = "3325bf7b05692a50";
 /**
  * The custom section of runtime/mhfe.wasm that names its build (`cargo xtask wasm stamp-build-id`).
  */
@@ -2078,11 +2277,13 @@ function serveOperations(bindings, modules) {
         );
       }
       const result = await operation(message, host);
+      // Before each reply: the page ends this worker as soon as the reply reaches it, which may be
+      // before a wipe after it has run (AUD-051-SEC003).
+      wipeSecrets(message);
       self.postMessage({ type: "result", result });
     } catch (error) {
-      self.postMessage({ type: "error", error: describeError(error) });
-    } finally {
       wipeSecrets(message);
+      self.postMessage({ type: "error", error: describeError(error) });
     }
   };
 }

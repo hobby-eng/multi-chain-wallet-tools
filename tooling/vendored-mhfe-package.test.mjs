@@ -28,10 +28,18 @@ describe("MHFE inventory refuses unsafe inputs before publishing paths", () => {
     const manifest = { ...valid(), version: "0.6.1", buildId: "0".repeat(16) };
     const { root, owner } = fixture(manifest);
     const pin = sha256(JSON.stringify(manifest));
+    const archive = {
+      name: "mhfe-v0.6.1-browser.tar.gz",
+      sha256: "1".repeat(64),
+      signingKey: "28FC51B1DB80DF2101128CB30EDD4814591DD095",
+    };
     const source = {
       repository: "hobby-eng/mhfe",
+      tag: "v0.6.1",
       commit: "0".repeat(40),
+      release: "https://github.com/hobby-eng/mhfe/releases/tag/v0.6.1",
       sourceFingerprint: "0".repeat(64),
+      archive,
       version: manifest.version,
       buildId: manifest.buildId,
       manifestSha256: pin,
@@ -40,10 +48,47 @@ describe("MHFE inventory refuses unsafe inputs before publishing paths", () => {
     const path = join(root, MHFE_SOURCE_MANIFEST);
     writeFileSync(path, JSON.stringify(source));
     expect(owner.sourceIdentity().version).toBe("0.6.1");
+    // A build that is not published says why instead of naming a tag, and claims no release.
+    const local = {
+      ...source,
+      tag: undefined,
+      release: undefined,
+      archive: { ...archive, signingKey: undefined },
+      unreleased: "a local build",
+    };
+    writeFileSync(path, JSON.stringify(local));
+    expect(owner.sourceIdentity().unreleased).toBe("a local build");
+    for (const mutation of [
+      { ...local, unreleased: "" },
+      { ...local, unreleased: " " },
+      { ...local, unreleased: null },
+      { ...local, unreleased: false },
+      { ...local, unreleased: {} },
+      { ...local, release: source.release },
+      { ...local, archive },
+    ])
+      expect(() => {
+        writeFileSync(path, JSON.stringify(mutation));
+        owner.sourceIdentity();
+      }).toThrow(/does not match/u);
     for (const mutation of [
       { version: "0.6.0" },
       { buildId: "f".repeat(16) },
       { files: { "modules.json": pin } },
+      // The release's tag is the package's version; a record is a release or says why it is not.
+      { tag: "v0.6.0" },
+      { tag: undefined },
+      { unreleased: "a local build" },
+      // The release asset of this version, with its SHA-256 and its signing key's fingerprint.
+      { archive: undefined },
+      { archive: { ...archive, name: "mhfe-v0.6.0-browser.tar.gz" } },
+      { archive: { ...archive, sha256: "not a hash" } },
+      { archive: { ...archive, signingKey: "DEADBEEF" } },
+      { archive: { ...archive, signingKey: undefined } },
+      // The release page of this repository and tag.
+      { release: undefined },
+      { release: "https://example.invalid/hobby-eng/mhfe/releases/tag/v0.6.1" },
+      { release: "https://github.com/hobby-eng/mhfe/releases/tag/v0.6.0" },
     ]) {
       writeFileSync(path, JSON.stringify({ ...source, ...mutation }));
       expect(() => owner.sourceIdentity()).toThrow(/does not match/u);

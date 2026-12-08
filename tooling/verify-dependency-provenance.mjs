@@ -70,6 +70,8 @@ export const GITHUB_SOURCES = [
     repository: mhfeManifest.repository,
     reference: `${mhfeManifest.version} browser package, ${mhfeManifest.reference}`,
     commit: mhfeManifest.commit,
+    // A release's tag must name the commit recorded with it (checkGithubSource).
+    ...(mhfeManifest.tag === undefined ? {} : { tag: mhfeManifest.tag }),
     ...(mhfeManifest.unreleased === undefined ? {} : { unreleased: mhfeManifest.unreleased }),
   },
   {
@@ -291,31 +293,48 @@ export function verifyCargoLock(lockfile, label) {
   return external;
 }
 
+/**
+ * The commit GitHub resolves `ref` of `source`'s repository to, a commit or a tag; undefined with
+ * the reason when GitHub does not answer.
+ */
+async function resolvedCommit(source, ref, fetchImpl, timeoutMs) {
+  const url = "https://api.github.com/repos/" + source.repository + "/commits/" + ref;
+  const response = await fetchImpl(url, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "ckd-provenance-check" },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) return { detail: "GitHub returned HTTP " + response.status };
+  return { sha: (await response.json()).sha };
+}
+
 async function checkGithubSource(source, fetchImpl, timeoutMs) {
-  const url = "https://api.github.com/repos/" + source.repository + "/commits/" + source.commit;
   try {
-    const response = await fetchImpl(url, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "ckd-provenance-check" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!response.ok)
-      return {
-        ...source,
-        status: "unavailable",
-        detail: "GitHub returned HTTP " + response.status,
-      };
-    const payload = await response.json();
-    if (payload.sha !== source.commit) {
-      throw new Error(
-        "GitHub provenance mismatch for " +
-          source.id +
-          ": expected " +
-          source.commit +
-          ", received " +
-          String(payload.sha),
-      );
+    // The commit itself, then the release tag recorded with it, which must name the same commit.
+    const refs = [source.commit, ...(source.tag === undefined ? [] : [source.tag])];
+    for (const ref of refs) {
+      const resolved = await resolvedCommit(source, ref, fetchImpl, timeoutMs);
+      if (resolved.sha === undefined)
+        return { ...source, status: "unavailable", detail: resolved.detail };
+      if (resolved.sha !== source.commit) {
+        throw new Error(
+          "GitHub provenance mismatch for " +
+            source.id +
+            (ref === source.commit ? "" : " at " + ref) +
+            ": expected " +
+            source.commit +
+            ", received " +
+            String(resolved.sha),
+        );
+      }
     }
-    return { ...source, status: "verified", detail: "Exact commit is available from GitHub." };
+    return {
+      ...source,
+      status: "verified",
+      detail:
+        source.tag === undefined
+          ? "Exact commit is available from GitHub."
+          : "Exact commit is available from GitHub, and its release tag names it.",
+    };
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("GitHub provenance mismatch"))
       throw error;
@@ -328,9 +347,10 @@ async function checkGithubSource(source, fetchImpl, timeoutMs) {
 }
 
 /**
- * An upstream marked `unreleased` was vendored from a local, unpublished build at the owner's
- * request. Local builds go on with a warning; CI and the reproducible container (both set CI=true)
- * refuse, so that no release carries an upstream that cannot be checked.
+ * An upstream marked `unreleased` is vendored from a build that is not published yet, so that the
+ * tools can be checked with it before its release. Local builds go on with a warning; CI and the
+ * reproducible container (both set CI=true) refuse, so that no release carries an upstream that
+ * cannot be checked.
  */
 export function assertReleasedUpstreams(
   logger,

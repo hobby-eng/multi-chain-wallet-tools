@@ -329,7 +329,7 @@ describe("BIP39 phrase with chosen words", () => {
     // The field of one word holds one word.
     expect(hasUnknownWords("happy river", true)).toBe(true);
     expect(hasUnknownWords("zoo abandon", false)).toBe(false);
-    // Commas separate never-use words too, as in mhfe new --never-use.
+    // Commas separate never-use words too, as mhfe new --never-use read them before MHFE 0.8.0.
     expect(hasUnknownWords("zoo,abandon, about", false)).toBe(false);
     expect(hasUnknownWords("zoo qwerty", false)).toBe(true);
   });

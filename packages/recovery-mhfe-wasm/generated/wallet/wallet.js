@@ -30,7 +30,7 @@ export { MhfeError } from "../runtime/runtime.js";
 /** The name of this module's operations in the package's worker. */
 const WALLET_MODULE = "wallet";
 /** The build of this file, from `cargo xtask wasm stamp-build-id`; see BUILD_ID in the runtime. */
-const WALLET_BUILD_ID = "19de50ce492d1e35";
+const WALLET_BUILD_ID = "3325bf7b05692a50";
 
 export class MhfeWallet extends MhfeModuleClass {
   #module;

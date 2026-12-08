@@ -174,10 +174,10 @@
                       <div class="recovery-help-popover">
                         <h3>What is checked?</h3>
                         <p>
-                          BIP39 derives a 64-byte seed from the phrase and its BIP39 passphrase. MHFE draws fresh random
-                          phrases until the first two bytes of the tagged hash of that complete seed are zero:
-                          <code>SHA-256("MHFE-WALLET-CHECK-SEED-1" || BE32(256) || seed)</code>. Neither the words,
-                          their entropy nor the seed is zeroed.
+                          BIP39 derives a 64-byte seed from the phrase and its BIP39 passphrase. This page draws fresh
+                          random phrases until the first two bytes of the tagged hash of that complete seed are zero:
+                          <code>SHA-256("MHFE-WALLET-CHECK-SEED-1" || BE32(256) || seed)</code>, and MHFE checks the
+                          phrase drawn once more. Neither the words, their entropy nor the seed is zeroed.
                         </p>
                         <p>
                           The check needs the BIP39 passphrase entered below: without one it would let anyone who sees
@@ -193,8 +193,8 @@
                         </p>
                         <p>
                           This check is not encryption or proof of the wallet's identity. A wrong password or passphrase
-                          can pass about once in 65,536; compare a known address or fingerprint too. More: “mhfe new” in
-                          the mhfe README.
+                          can pass about once in 65,536; compare a known address or fingerprint too. More: the profile
+                          MHFE-WALLET-CHECK-SEED-1 in the MHFE specification.
                         </p>
                       </div>
                     </details></span
@@ -1149,10 +1149,11 @@
               <h3>Operations</h3>
               <p>
                 Encode and Decode encrypt a phrase and recover it. Check rehearses a recovery without showing the
-                phrase. New wallet draws a new 24-word phrase and encrypts it. Change password moves a phrase into a new
-                container. Hidden wallets shows the wallet another password opens. Repair mends a damaged container
-                phrase with its repair words. Password makes a strong password. Self-test compares this page with the
-                published vectors. Long operations start only when you press their button and can be cancelled.
+                phrase. Change password moves a phrase into a new container. Hidden wallets shows the wallet another
+                password opens. Repair mends a damaged container phrase with its repair words. Password makes a strong
+                password. Self-test compares this page with the published vectors. Long operations start only when you
+                press their button and can be cancelled. MHFE makes no seed phrases: a new one, with or without the
+                wallet check, is drawn in Generate &amp; Derive.
               </p>
               <h3>Not in this page</h3>
               <p>
@@ -1167,7 +1168,9 @@
               <h3>What the browser cannot wipe</h3>
               <p>
                 Passwords and passphrases you type, and the phrases, passwords, repaired containers and check-word
-                answers this page shows, are JavaScript strings, which the browser cannot erase. The page empties
+                answers this page shows, are JavaScript strings, which the browser cannot erase. MHFE's WebAssembly
+                wipes each block of its memory before it frees it, and its worker wipes the secrets it was given before
+                it replies, but the browser frees an ended worker's memory without overwriting it. The page empties
                 password fields as soon as an operation starts, removes a compared phrase after your answer and stores
                 nothing; close the tab when you are done.
               </p>

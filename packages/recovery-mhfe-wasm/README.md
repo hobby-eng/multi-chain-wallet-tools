@@ -7,20 +7,26 @@ containers as long as a 12- to 21-word phrase, and every other operation of the 
 0.8.0, MHFE draws no new phrases: the Deriver's own generator does, with MHFE's wallet check of the
 phrase drawn (`MhfeWallet.walletCheck`).
 
-**Development build of 0.8.0, not yet released.** It is MHFE's verified build of its uncommitted
-0.8.0 tree on v0.7.0 (commit `8a15bed9f181cf78c5880558cc88d0d90ee4a72f`; `git diff 8a15bed` of the
-tree without `docs/audits/README.md` has SHA-256
-`f5b7c6394c2bb54ab0f8fbdec1dcce25fb83503755a0a079a5ffe59b02c1754e`, the tree that MHFE's AUD-048
-verified), taken from MHFE's canonical Docker browser archive `mhfe-v0.8.0-browser.tar.gz`, SHA-256
-`553e8d30c1af463e30839ed7c3e43f9cbb7707b637646bc656745fe3b9167a90`, whose 17 package files equal
-those of MHFE's `dist/` byte for byte. `generated/modules.json` identifies version 0.8.0 and build
-ID `19de50ce492d1e35`; its SHA-256 is
-`897d0e5b11efbb1e3a817acb2a51da6e85d0a5187b4b62c9c3d899aefaa6f69e`. [source.json](source.json)
-records the base commit, a SHA-256 of its `git archive`, the archive, the whole package's
-fingerprint and the hash of every vendored file, and says that the build is unreleased. The
-release of these tools waits for MHFE's signed v0.8.0, whose archive will differ only in
-`BUILD-INFO.txt`. Every vendored runtime file is unchanged. The Python fast-mode launcher is
-omitted here because the executable Deriver replaces it.
+**The published release v0.8.0.** It is the browser asset of MHFE's [release
+v0.8.0](https://github.com/hobby-eng/mhfe/releases/tag/v0.8.0), built from the signed tag `v0.8.0`
+on commit `ab8f386d53d1a8f0a274c7e2af8050c8a449ff78` (the tag's SSH signature verifies with the key
+`SHA256:lDODtP3Ip3KLwvWPChsX3XL4jKpw1sp6WhcmQuLBeko`; `git archive` of the commit has SHA-256
+`a02f5ab18a78c4cae3b4726b58db8252c1035f86cbf05215bffd39a83a7b77e1`): `mhfe-v0.8.0-browser.tar.gz`,
+SHA-256 `1344a670603daa21c954e8a517148048ee5e0fab7aa41cc51b0459c98ba08e7c`, as the release's
+`SHA256SUMS` lists it. That file's OpenPGP signature, `SHA256SUMS.asc`, verifies with the release's
+`RELEASE-SIGNING-KEY.asc`, fingerprint `28FC51B1DB80DF2101128CB30EDD4814591DD095`, and the asset's
+GitHub build attestation names the release workflow of the tag. `generated/modules.json` identifies
+version 0.8.0 and build ID `3325bf7b05692a50`; its SHA-256 is
+`8084647fe6fe28b39e219785c92b7ee3e2c3d081c8fd398925890ec34a0b968b`. [source.json](source.json)
+records the release, its tag and commit, a SHA-256 of the commit's `git archive`, the archive with
+its signing key, the whole package's fingerprint and the hash of every vendored file. Every vendored
+runtime file is unchanged. The Python fast-mode launcher is omitted here because the executable
+Deriver replaces it.
+
+MHFE 0.8.0 builds on mhfe-core 0.4.0 and secret-protection-core 0.3.1 from crates.io. The
+WebAssembly frees its memory through secret-protection-core's allocator, which wipes every block
+before it frees it, and a worker wipes the secrets it was given before it replies. The browser frees
+an ended worker's memory without overwriting it, and the strings a page holds cannot be wiped.
 
 The package is a set of independent module classes over one WebAssembly. The Key Derivation Tool
 compiles the WebAssembly once, passes it with the worker script to each class, and embeds the worker
@@ -59,11 +65,23 @@ without a passphrase and says that the passphrase is not confirmed, as `mhfe che
 address reference leaves its coin to MHFE, which reads it from the address, unless the person
 chooses one; the Dash edition names Dash. The original
 phrase's own checks that passed (`builtInCheck`, every other length in `otherLengths`, and
-`walletCheck`) remain visible; a wallet check alone is not proof of recovery. A long operation
-that Cancel stopped resolves to `CANCELLED`, which the page treats as a stop, not an error. The
-owner's confirmation of a rekey answers yes or no; the page derives the rehearsal of the new
-container from the fingerprint the owner confirmed. MHFE's browser package publishes no input
-limit, so the page admits a phrase, container or repair-word field to MHFE's typed line, 8,192
-UTF-8 bytes, before it keeps a copy. Repair words and word-count notes stay apart from the
-container where the package's keep list says so. The host never appends arbitrary RNG or Argon2
-startup exception text.
+`walletCheck`) remain visible; a wallet check alone is not proof of recovery. When detection finds
+no length, the page answers `onNoLength` with an address or a fingerprint, or with none; MHFE fails
+an answer that holds the wallet check with `CALLBACK_FAILED`. A long operation that Cancel stopped
+resolves to `CANCELLED`, which the page takes from `runtime/runtime.js` and treats as a stop, not
+an error. The owner's confirmation of a rekey answers yes or no; the page derives the rehearsal of
+the new container from the fingerprint the owner confirmed. Before its worker gets them, every
+class of MHFE's browser package refuses a secret of more than 8,192 UTF-8 bytes (the longest line
+its command-line tool reads) with `SECRET_TOO_LONG`, to which the page adds "Please type it
+again.", and `MhfeRepair` (`repairWords`, `repairContainer`, `inspectContainer`) a container phrase
+or card of more than 8,192 UTF-16 units with `INVALID_CONTAINER` or `INVALID_REPAIR_WORDS`. The
+core's classes only check that a container is text, so the page's admission is what bounds a
+container phrase there. The package exports neither limit, so the page keeps the value
+(`MHFE_INPUT_TEXT_BYTES`, held to the package's own by a test): it admits a phrase, container or
+repair-word field to 8,192 UTF-8 bytes before it keeps a copy, never more than `MhfeRepair` takes.
+Where MHFE would refuse a secret only after work, the page refuses it first, a BIP39 passphrase of
+more than 8,192 UTF-8 bytes or with an unpaired surrogate: before the wallet-check generation
+draws, and in the second confirmation of a password change, whose answer MHFE measures inside its
+own callback, where a refusal would end the change; the question then stays open. Repair words and
+word-count notes stay apart from the container where the package's keep list says so. The host
+never appends arbitrary RNG or Argon2 startup exception text.

@@ -124,13 +124,16 @@ export function failsWalletCheck(bits: number, withPassphrase = false): string {
   );
 }
 
-/** Why the page asks for the passphrase of a 24-word reading (mhfe's own explanation). */
+/**
+ * Why the page asks for the passphrase of a 24-word reading, in mhfe's own words (SOURCE_CHECK_WHY
+ * in src/bin/mhfe/check.rs).
+ */
 export const WALLET_CHECK_EXPLANATION =
-  "A new 24-word phrase can carry a 16-bit check tied to its BIP39 passphrase, as MHFE's New wallet " +
-  "offers. The container does not show whether this one does, so MHFE tests every 24-word reading " +
-  "with the passphrase you give here, or with none. A pass makes a right password very likely. A " +
-  "failure means something only if the wallet was made with the check. The passphrase is used for " +
-  "this test alone and is not kept.";
+  "A 24-word phrase can be drawn to carry a 16-bit check tied to its BIP39 passphrase. The " +
+  "container does not show whether this one does, so MHFE tests every 24-word reading with the " +
+  "passphrase you give here, or with none. A pass makes a right password very likely. A failure " +
+  "means something only if the wallet was made with the check. The passphrase is used for this " +
+  "test alone and is not kept.";
 
 /** What the page says of a reading whose built-in check found another length than the one given. */
 export function statedLengthDiffers(found: number, stated: number): string {
@@ -149,6 +152,9 @@ export function otherLengthsPass(lengths: readonly number[]): string {
  */
 const NEXT_STEPS: Partial<Record<MhfeError["code"], string>> = {
   PASSWORDS_DIFFER: "Please type them again.",
+  // A secret longer than any answer mhfe reads, as its typed line refuses one (TYPE_AGAIN of
+  // src/bin/mhfe/terminal.rs).
+  SECRET_TOO_LONG: "Please type it again.",
   PASSWORD_REPAIR_NOT_OFFERED: "Press the button again.",
   NEW_PASSWORD_SAME_AS_OLD: "Choose another password.",
   RANDOM_FAILED: "Nothing was made: use another browser or computer.",

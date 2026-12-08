@@ -44,13 +44,22 @@ describe("dependency provenance verifier", () => {
       ),
     ).toThrow(/full commit/u);
   });
+});
 
-  it("asks GitHub only for each pinned public commit", async () => {
+describe("dependency provenance verifier's questions to GitHub", () => {
+  /** GitHub as it answers: a commit resolves to itself, a release tag to the commit it names. */
+  const github = (tagged = (source) => source.commit) =>
+    vi.fn(async (url) => {
+      const ref = url.split("/").at(-1);
+      const source = GITHUB_SOURCES.find(
+        (candidate) => candidate.tag === ref && url.includes(`/${candidate.repository}/`),
+      );
+      return { ok: true, json: async () => ({ sha: source === undefined ? ref : tagged(source) }) };
+    });
+
+  it("asks GitHub only for each pinned public commit and the release tag recorded with it", async () => {
     const root = fixtureRoot();
-    const fetchImpl = vi.fn(async (url) => ({
-      ok: true,
-      json: async () => ({ sha: url.split("/").at(-1) }),
-    }));
+    const fetchImpl = github();
     // The committed MnemoCode or MHFE pin may be unreleased, which CI=true refuses.
     vi.stubEnv("CI", "");
     try {
@@ -61,10 +70,17 @@ describe("dependency provenance verifier", () => {
         fetchImpl,
         logger: { log: vi.fn(), warn: vi.fn() },
       });
-      expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(
-        GITHUB_SOURCES.map(
-          (source) => `https://api.github.com/repos/${source.repository}/commits/${source.commit}`,
-        ),
+      // The sources are asked at once; each tag only after its commit.
+      expect(fetchImpl.mock.calls.map(([url]) => url).sort()).toEqual(
+        GITHUB_SOURCES.flatMap((source) =>
+          [source.commit, ...(source.tag === undefined ? [] : [source.tag])].map(
+            (ref) => `https://api.github.com/repos/${source.repository}/commits/${ref}`,
+          ),
+        ).sort(),
+      );
+      // MHFE's browser package comes from its published release: its tag is asked too.
+      expect(GITHUB_SOURCES.find((source) => source.id === "mhfe-browser-package")?.tag).toBe(
+        "v0.8.0",
       );
       // Read-only requests: nothing about the build or its inputs is sent.
       for (const [, init] of fetchImpl.mock.calls) {
@@ -74,6 +90,24 @@ describe("dependency provenance verifier", () => {
       const mnemocode = GITHUB_SOURCES.find((source) => source.id === "mnemocode-wasm");
       expect(mnemocode?.repository).toBe(MNEMOCODE_REPOSITORY);
       expect(report.github.every((entry) => entry.status === "verified")).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("fails when a release tag names another commit than the one recorded", async () => {
+    const root = fixtureRoot();
+    vi.stubEnv("CI", "");
+    try {
+      await expect(
+        verifyDependencyProvenance({
+          root,
+          writeReport: false,
+          verifyFixedSources: false,
+          fetchImpl: github(() => "8a15bed".padEnd(40, "0")),
+          logger: { log: vi.fn(), warn: vi.fn() },
+        }),
+      ).rejects.toThrow(/provenance mismatch for mhfe-browser-package at v0\.8\.0/u);
     } finally {
       vi.unstubAllEnvs();
     }

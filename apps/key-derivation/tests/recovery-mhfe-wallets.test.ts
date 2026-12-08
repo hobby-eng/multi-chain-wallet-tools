@@ -29,7 +29,6 @@ function setup(
     openHiddenWallets,
   })) as never;
   engine.repair = (async () => ({
-    parameters: async () => ({ maxInputTextBytes: 8192 }),
     inspectContainer: async () => ({ reading: "container", wordCount: 24, unreadable: [] }),
   })) as never;
   engine.passwords = (async () => ({

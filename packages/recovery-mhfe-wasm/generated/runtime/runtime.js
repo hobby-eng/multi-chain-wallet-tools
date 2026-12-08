@@ -19,7 +19,7 @@
  * that parts of different builds, even ones that differ in a script alone, are never used together.
  * "development" before the build stamps it.
  */
-export const BUILD_ID = "19de50ce492d1e35";
+export const BUILD_ID = "3325bf7b05692a50";
 
 export class MhfeError extends Error {
   /**
@@ -492,9 +492,15 @@ export function secretOrEmpty(value, name) {
  * as Node's Buffer, or the Buffer that bundlers add to a page, slices into a view of the caller's
  * memory, which the transfer would empty and a refusal would wipe. An empty password is the
  * library's to refuse (EMPTY_PASSWORD), in the order of its rules, as the command-line tool does.
+ * More than SECRET_BYTES is refused with SECRET_TOO_LONG: a string longer than that in UTF-16
+ * units before it is copied, as each unit takes a byte at least, and a longer encoding wiped.
  */
 export function encodeSecret(value, name) {
   requireSecret(value, name);
+  // The length a typed array really has, which its copy below takes, whatever length a subclass
+  // reports (AUD-050-API003).
+  const length = typeof value === "string" ? value.length : TYPED_ARRAY_LENGTH.call(value);
+  if (length > SECRET_BYTES) throw secretTooLong(name);
   let bytes;
   if (typeof value === "string") {
     if (!isWellFormed(value)) {
@@ -504,10 +510,42 @@ export function encodeSecret(value, name) {
       );
     }
     bytes = new TextEncoder().encode(value);
+    if (bytes.length > SECRET_BYTES) {
+      bytes.fill(0);
+      throw secretTooLong(name);
+    }
   } else {
-    bytes = new Uint8Array(value);
+    // Exactly the bytes measured above, through a view of that fixed length: a view that follows
+    // a growable SharedArrayBuffer could otherwise be longer by the time it is copied
+    // (AUD-050-API003).
+    const measured = length === 0
+      ? new Uint8Array(0)
+      : new Uint8Array(TYPED_ARRAY_BUFFER.call(value), TYPED_ARRAY_OFFSET.call(value), length);
+    bytes = new Uint8Array(measured);
   }
   return bytes;
+}
+
+/**
+ * The most UTF-8 bytes of a secret, as of a line the command-line tool reads (TYPED_LINE_BYTES of
+ * src/memory.rs): no valid answer is that long.
+ */
+const SECRET_BYTES = 8192;
+
+/**
+ * The getters of every typed array's own length, buffer and offset, which a subclass's properties
+ * cannot change.
+ */
+const TYPED_ARRAY = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_LENGTH = Object.getOwnPropertyDescriptor(TYPED_ARRAY, "length").get;
+const TYPED_ARRAY_BUFFER = Object.getOwnPropertyDescriptor(TYPED_ARRAY, "buffer").get;
+const TYPED_ARRAY_OFFSET = Object.getOwnPropertyDescriptor(TYPED_ARRAY, "byteOffset").get;
+
+function secretTooLong(name) {
+  return new MhfeError(
+    "SECRET_TOO_LONG",
+    `The ${name} is longer than ${SECRET_BYTES} bytes; no valid answer is that long.`,
+  );
 }
 
 function isWellFormed(text) {
