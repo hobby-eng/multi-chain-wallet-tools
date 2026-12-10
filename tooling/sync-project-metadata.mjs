@@ -6,8 +6,7 @@ import { ProjectMetadata } from "./project-metadata.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const checkOnly = process.argv.includes("--check");
-const metadata = new ProjectMetadata(root);
-const release = metadata.release;
+const release = new ProjectMetadata(root).release;
 const changes = new Map();
 
 function stage(relativePath, transform) {
@@ -31,7 +30,7 @@ for (const workspaceRoot of ["apps", "packages"]) {
     try {
       stage(relativePath, (text) => {
         const manifest = JSON.parse(text);
-        manifest.version = metadata.packageVersion(`${workspaceRoot}/${entry.name}`);
+        manifest.version = release.version;
         return `${JSON.stringify(manifest, null, 2)}\n`;
       });
     } catch (cause) {
@@ -41,7 +40,7 @@ for (const workspaceRoot of ["apps", "packages"]) {
 }
 
 for (const rustPackage of WASM_MODULES.map(({ packageDirectory }) => packageDirectory)) {
-  const version = metadata.packageVersion(`packages/${rustPackage}`);
+  const version = release.version;
   stage(`packages/${rustPackage}/rust/Cargo.toml`, (text) =>
     replaceRequired(
       text,
@@ -79,7 +78,7 @@ stage("apps/key-derivation/launcher/Cargo.lock", (text) =>
 stage("THIRD_PARTY_NOTICES.md", (text) => {
   let next = text;
   for (const rustPackage of WASM_MODULES.map(({ packageDirectory }) => packageDirectory)) {
-    const version = metadata.packageVersion(`packages/${rustPackage}`);
+    const version = release.version;
     next = replaceRequired(
       next,
       new RegExp(`^(${rustPackage}\\s+)[0-9]+\\.[0-9]+\\.[0-9]+(\\s+)`, "mu"),

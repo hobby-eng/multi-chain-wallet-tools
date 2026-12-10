@@ -18,8 +18,10 @@ describe("exhaustive standalone build matrix", () => {
     // (149,809 before), and Cosmos, Injective and Hedera 2,304 more (152,881 before). Cardano, a
     // coin of the single-key table, adds itself alone in the Deriver's 768 feature sets (155,185
     // before), and its message signing 768 more, message-signing with Cardano alone (155,953
-    // before); the sets of all the table's coins only gain its name.
-    expect(plan).toHaveLength(156721);
+    // before); the sets of all the table's coins only gain its name. MnemoCode makes the SSKR
+    // panel's shares, so sskr needs mnemocode: the 25,984 Deriver builds with sskr and without
+    // mnemocode are refused (156,721 before).
+    expect(plan).toHaveLength(130737);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 
@@ -28,7 +30,8 @@ describe("exhaustive standalone build matrix", () => {
       expect(job.coins.length).toBeGreaterThan(0);
       if (job.profileId === "dash-community") expect(job.coins).toEqual(["dash"]);
       if (job.toolId === "key-derivation") expect(job.features).toContain("derive");
-      if (job.features.includes("mnemocode-cards")) expect(job.features).toContain("mnemocode");
+      for (const needsMnemoCode of ["mnemocode-cards", "sskr"])
+        if (job.features.includes(needsMnemoCode)) expect(job.features).toContain("mnemocode");
       if (job.toolId === "psbt-inspector") expect(job.features.length).toBeGreaterThan(0);
       if (job.toolId === "discovery-scanner") {
         expect(

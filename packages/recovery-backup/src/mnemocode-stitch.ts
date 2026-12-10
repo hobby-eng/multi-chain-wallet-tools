@@ -8,7 +8,7 @@
 import { errorCode } from "@ckd/core/refusal.js";
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
 import { MnemoCodeInputAdmission } from "./mnemocode-input.js";
-import { mnemoCodeCodesText } from "./mnemocode.js";
+import { recordCodes } from "./mnemocode-reading.js";
 import type { MaskingMode } from "./mnemocode-facts.js";
 
 /** The stitches across that a pattern may have, and MnemoCode's own when none is given. */
@@ -101,7 +101,7 @@ function legendReading(
   legend: NonNullable<ReturnType<MnemoCodeBinding["readStitchLegend"]>>,
 ): StitchLegendReading {
   return {
-    codes: mnemoCodeCodesText(legend.record()),
+    codes: recordCodes(legend.record()),
     correctedRow: legend.correctedRow,
     corrected: legend.corrected,
   };
@@ -161,22 +161,6 @@ export interface StitchShareSet {
   readonly count: number;
 }
 
-/** The share set typed, each a whole number from 2 to 16, the threshold no more than the shares. */
-export function typedStitchShareSet(threshold: string, count: string): StitchShareSet {
-  const set = { threshold: Number(threshold), count: Number(count) };
-  if (
-    !Number.isInteger(set.threshold) ||
-    !Number.isInteger(set.count) ||
-    set.threshold < 2 ||
-    set.count > 16 ||
-    set.threshold > set.count
-  )
-    throw new Error(
-      "Choose from 2 to 16 shares, of which 2 or more, and no more than all of them, restore the phrase.",
-    );
-  return set;
-}
-
 /** The patterns of a phrase split into shares, one for each share, all of the same picture. */
 export interface StitchedShares {
   /** Each share's legend, share 1 first, as a person types it back. */
@@ -193,13 +177,21 @@ export interface StitchedShares {
   readonly originalLastWord?: string;
 }
 
+/** How far the share patterns have come: the PDFs written, of all. */
+export interface StitchProgress {
+  readonly made: number;
+  readonly total: number;
+}
+
 /**
  * Makes the patterns of `request` split into `set` (MnemoCode's StitchShares), in a worker: each
- * share hidden in a pattern of the same picture, with its PDF for the fabric.
+ * share hidden in a pattern of the same picture, with its PDF for the fabric. `onProgress` hears
+ * once the shares are laid out and after each PDF, which grow with the number of shares.
  */
 export function makeStitchShares(
   binding: MnemoCodeBinding,
   request: StitchRequest & { readonly set: StitchShareSet },
+  onProgress: (progress: StitchProgress) => void = () => undefined,
 ): StitchedShares {
   MnemoCodeInputAdmission.assertSize(request.phrase, "Mnemonic input");
   MnemoCodeInputAdmission.assertSize(request.dates, "Date input");
@@ -216,11 +208,13 @@ export function makeStitchShares(
   const pdfs: Uint8Array[] = [];
   const rows: number[] = [];
   const seenDifferences: number[] = [];
+  onProgress({ made: 0, total: patterns.count });
   for (let at = 0; at < patterns.count; at += 1) {
     legends.push(patterns.legend(at) ?? "");
     pdfs.push(patterns.pdf(at, request.fabric) ?? new Uint8Array());
     rows.push(patterns.rows(at) ?? 0);
     seenDifferences.push(patterns.seenDifference(at) ?? 0);
+    onProgress({ made: at + 1, total: patterns.count });
   }
   const originalLastWord = patterns.originalLastWord();
   return {

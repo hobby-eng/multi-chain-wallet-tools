@@ -5,7 +5,7 @@
 // reject the code); this Deriver, or MnemoCode's qr-open followed by SeedQR decoding, reads the
 // record. It is camouflage, not encryption. Built only with MnemoCode.
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
-import { hiddenQrPng, readHiddenQrRecord } from "./mnemocode-hidden-qr.js";
+import { HiddenQr, readHiddenQrRecord } from "./mnemocode-hidden-qr.js";
 import { encodeStandardSeedQr, isStandardSeedQr } from "./seedqr.js";
 
 const ERRORS = new ErrorCatalog("backup.hidden-seedqr", {
@@ -14,38 +14,17 @@ const ERRORS = new ErrorCatalog("backup.hidden-seedqr", {
 });
 
 /**
- * One hidden SeedQR: its decoy text and the PNG that MnemoCode made of it, which holds the phrase.
- * The PNG is borrowed by its readers and wiped by wipe() as far as the runtime allows.
+ * One hidden SeedQR: its decoy text, the Standard SeedQR's digits as the hidden record, and the PNG
+ * that MnemoCode made of them, which holds the phrase (HiddenQr).
  */
-export class HiddenSeedQr implements Disposable {
-  /** What ordinary scanners show: not secret. */
-  readonly visible: string;
-  /** The hidden record, the Standard SeedQR digits: secret, and text that no wipe() can reach. */
-  readonly record: string;
-  readonly #png: Uint8Array;
-
+export class HiddenSeedQr extends HiddenQr {
   /**
    * The Standard SeedQR of `mnemonic` hidden behind `visible`. Refuses an invalid phrase as the
    * SeedQR encoder does, and what MnemoCode refuses: an empty text, or texts that do not fit one
    * QR together (at most 2324 bytes at version 40-M, code export.qr-image.capacity).
    */
   constructor(mnemonic: string, visible: string) {
-    this.visible = visible;
-    this.record = encodeStandardSeedQr(mnemonic);
-    this.#png = hiddenQrPng(visible, this.record);
-  }
-
-  /** The PNG, borrowed until wipe(): print or save it as it is, never a QR made again. */
-  get png(): Uint8Array {
-    return this.#png;
-  }
-
-  wipe(): void {
-    this.#png.fill(0);
-  }
-
-  [Symbol.dispose](): void {
-    this.wipe();
+    super(visible, encodeStandardSeedQr(mnemonic));
   }
 }
 

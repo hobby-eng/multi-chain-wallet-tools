@@ -183,6 +183,21 @@ export const installBip38EncryptionFeature = createBip38EncryptionInstaller(${JS
             ? `export { hiddenSeedQr } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-seedqr-hidden.ts"))};`
             : "export const hiddenSeedQr = undefined;",
         }));
+        // Re-encode takes Shamir shares where MnemoCode's shares are built: MnemoCode with SSKR.
+        buildContext.onResolve(
+          { filter: /recovery-mnemocode-reencode-shares-selection\.js$/ },
+          () => ({
+            path: "reencode-shares-selection",
+            namespace: "ckd-reencode-shares-selection",
+          }),
+        );
+        buildContext.onLoad({ filter: /.*/, namespace: "ckd-reencode-shares-selection" }, () => ({
+          loader: "ts",
+          resolveDir: root,
+          contents: mnemocodeShares
+            ? `export { ReEncodeShares as reEncodeShares } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-mnemocode-reencode-shares.ts"))};`
+            : "export const reEncodeShares = undefined;",
+        }));
         buildContext.onResolve({ filter: /recovery-feature-selection\.js$/ }, () => ({
           path: "selection",
           namespace: "ckd-recovery-selection",

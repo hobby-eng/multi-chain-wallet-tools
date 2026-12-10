@@ -1,12 +1,14 @@
 // MnemoCode's WebAssembly files, one per page (MnemoCode ADR 0007), vendored unchanged into
 // packages/recovery-mnemocode-wasm from the release archive mnemocode-<version>-wasm.tar, with the
-// licence files of the same commit. source.json records the commit, the archive's SHA-256 and every
-// vendored file's SHA-256; --check verifies the folder against it and each profile's modules.json.
+// licence files of the same commit. source.json records the commit, the release (its tag, its page
+// and the key that signs its SHA256SUMS) or why there is none, the archive's SHA-256, the SHA-256 of
+// the SHA256SUMS that lists it and every vendored file's SHA-256; --check verifies the folder
+// against it and each profile's modules.json.
 //
-//   node tooling/sync-mnemocode-wasm.mjs --archive <tar> --source <mnemocode checkout> [--ref <tag>] [--unreleased <phrase>]
+//   node tooling/sync-mnemocode-wasm.mjs --archive <tar> --sums <SHA256SUMS> --source <git repository> --ref <tag or commit> (--signing-key <fingerprint> | --unreleased <phrase>)
 //
-// With --ref, the commit and the licence files come from that tag in the checkout's history, so
-// the checkout's own working tree may hold other changes; without it, from a clean HEAD.
+// The licence files are read from the Git repository at that commit (git ls-tree, git cat-file),
+// never from a working tree, so the repository may be a checkout with other changes or a bare one.
 //   node tooling/sync-mnemocode-wasm.mjs --check
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -43,14 +45,101 @@ const LEGAL_FILES = Object.freeze([
   "THIRD_PARTY_NOTICES.md",
 ]);
 const SHA256 = /^[0-9a-f]{64}$/u;
+/** An OpenPGP key's fingerprint, as `gpg --fingerprint` gives it without spaces. */
+const KEY_FINGERPRINT = /^[0-9A-F]{40}$/u;
+
+/** The page of a release of MnemoCode on GitHub. */
+const releasePage = (tag) => `https://github.com/${MNEMOCODE_REPOSITORY}/releases/tag/${tag}`;
+
+/**
+ * Whether a record says where its files come from, as one of two kinds, as MHFE's record does: a
+ * published release names its tag, its release page and the key that signs its SHA256SUMS; a build
+ * that is not published says in words what it is, and claims no release.
+ */
+function originFits(record) {
+  if (record.tag === undefined)
+    return (
+      typeof record.unreleased === "string" &&
+      record.unreleased.trim() !== "" &&
+      record.release === undefined &&
+      record.archive?.signingKey === undefined
+    );
+  return (
+    record.unreleased === undefined &&
+    record.tag === `v${record.version}` &&
+    record.release === releasePage(record.tag) &&
+    KEY_FINGERPRINT.test(record.archive?.signingKey ?? "")
+  );
+}
 
 function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+/** The value of `name` in `args`; refused where the option is given without one. */
 function option(args, name) {
   const at = args.indexOf(name);
-  return at === -1 ? undefined : args[at + 1];
+  if (at === -1) return undefined;
+  const value = args[at + 1];
+  if (value === undefined || value.startsWith("--"))
+    throw new Error(`MnemoCode WASM: ${name} needs a value.`);
+  return value;
+}
+
+/** Git at the commit `ref` names in the repository `source`; nothing of a working tree is read. */
+class GitCommit {
+  /** The full commit ID. */
+  commit;
+  #source;
+
+  constructor(source, ref) {
+    this.#source = source;
+    this.commit = this.#git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`)
+      .toString("utf8")
+      .trim();
+  }
+
+  #git(...args) {
+    return execFileSync("git", ["-C", this.#source, ...args]);
+  }
+
+  /** The release tag (vX.Y.Z) that points at the commit, if one does. */
+  releaseTag() {
+    return this.#git("tag", "--points-at", this.commit)
+      .toString("utf8")
+      .split("\n")
+      .find((name) => /^v\d+\.\d+\.\d+$/u.test(name));
+  }
+
+  /** The bytes of the regular file `path` of the commit; a link, a folder or no entry is refused. */
+  file(path) {
+    const entry = this.#git("ls-tree", "-z", "--full-tree", this.commit, "--", path)
+      .toString("utf8")
+      .split("\0")
+      .filter(Boolean);
+    const [, mode, type, object] = /^(\d{6}) (\w+) ([0-9a-f]{40,64})\t/u.exec(entry[0] ?? "") ?? [];
+    if (entry.length !== 1 || type !== "blob" || (mode !== "100644" && mode !== "100755"))
+      throw new Error(`MnemoCode WASM: ${path} is no regular file of ${this.commit.slice(0, 12)}.`);
+    return this.#git("cat-file", "blob", object);
+  }
+}
+
+/**
+ * Refuses `archive` unless the SHA256SUMS file `sums` lists its SHA-256 under its name, and gives
+ * the SHA-256 of both: the archive is then tied to the release's signed list of sums.
+ */
+export function archiveInSums(archive, sums) {
+  const name = archive.split("/").at(-1);
+  const archiveHash = sha256(readFileSync(archive));
+  const sumsBytes = readFileSync(sums);
+  const listed = sumsBytes
+    .toString("utf8")
+    .split("\n")
+    .map((line) => /^([0-9a-f]{64}) [ *](.+)$/u.exec(line.trimEnd()))
+    .filter((match) => match !== null && match[2] === name);
+  if (listed.length !== 1 || listed[0][1] !== archiveHash)
+    throw new Error(`MnemoCode WASM: ${sums} does not list ${name} with its SHA-256.`);
+  return { archive: archiveHash, sums: sha256(sumsBytes) };
 }
 
 /** The files of `directory`, relative, sorted; a link or another kind of entry is refused. */
@@ -142,20 +231,41 @@ export function extractMnemoCodeProfiles(archive, staging) {
   return version;
 }
 
-/** Copies the profiles out of `archive` and the licence files of `source`, then writes source.json. */
-export function syncMnemoCodeWasm({ archive, source, ref, unreleased, root = ROOT }) {
-  const git = (...args) => execFileSync("git", ["-C", source, ...args], { encoding: "utf8" });
-  const commit = git("rev-parse", "--verify", `${ref ?? "HEAD"}^{commit}`).trim();
-  if (ref === undefined && git("status", "--porcelain") !== "")
-    throw new Error("MnemoCode WASM: the source checkout has uncommitted changes.");
-  const tag = git("tag", "--points-at", commit)
-    .split("\n")
-    .find((name) => /^v\d+\.\d+\.\d+$/u.test(name));
+/**
+ * Copies the profiles out of `archive`, which `sums` must list, and the licence files of the
+ * commit `ref` of the Git repository `source`, then writes source.json. A release tag of the
+ * archive's version needs `signingKey`, the fingerprint of the key whose signature of `sums` was
+ * checked; a commit without one is refused unless `unreleased` says what it is.
+ */
+export function syncMnemoCodeWasm({
+  archive,
+  sums,
+  source,
+  ref,
+  signingKey,
+  unreleased,
+  root = ROOT,
+}) {
+  if ([archive, sums, source, ref].includes(undefined))
+    throw new Error("MnemoCode WASM: an archive, its sums, a repository and a commit are needed.");
+  const hashes = archiveInSums(archive, sums);
+  const commit = new GitCommit(source, ref);
+  const tag = commit.releaseTag();
   if (tag === undefined && unreleased === undefined)
     throw new Error("MnemoCode WASM: the commit has no release tag; say why with --unreleased.");
+  if (tag !== undefined && !KEY_FINGERPRINT.test(signingKey ?? ""))
+    throw new Error(
+      "MnemoCode WASM: a release needs --signing-key, the fingerprint of the key that signs its SHA256SUMS.",
+    );
+  if (tag === undefined && signingKey !== undefined)
+    throw new Error("MnemoCode WASM: a build that is not released has no signing key.");
   const staging = mkdtempSync(resolve(root, "../tmp/mnemocode-wasm-"));
   try {
     const version = extractMnemoCodeProfiles(resolve(archive), staging);
+    if (tag !== undefined && tag !== `v${version}`)
+      throw new Error(`MnemoCode WASM: tag ${tag} is not version ${version}.`);
+    // Every file is read before the folder is touched, so that a refusal leaves it as it was.
+    const legal = LEGAL_FILES.map((name) => [name, commit.file(name)]);
     const target = resolve(root, MNEMOCODE_WASM_DIRECTORY, "generated");
     rmSync(target, { recursive: true, force: true });
     // Exactly the checked files, read and written as bytes: nothing else of the archive is copied.
@@ -167,14 +277,8 @@ export function syncMnemoCodeWasm({ archive, source, ref, unreleased, root = ROO
           readFileSync(resolve(staging, "wasm", profile, name)),
         );
     }
-    if (tag !== undefined && tag !== `v${version}`)
-      throw new Error(`MnemoCode WASM: tag ${tag} is not version ${version}.`);
-    // The licence files of the commit itself, not of whatever the working tree holds.
-    for (const name of LEGAL_FILES)
-      writeFileSync(
-        resolve(root, MNEMOCODE_WASM_DIRECTORY, name),
-        execFileSync("git", ["-C", source, "show", `${commit}:${name}`]),
-      );
+    for (const [name, bytes] of legal)
+      writeFileSync(resolve(root, MNEMOCODE_WASM_DIRECTORY, name), bytes);
     const files = Object.fromEntries(
       [...LEGAL_FILES, ...listFiles(target).map((path) => `generated/${path}`)].map((path) => [
         path,
@@ -184,10 +288,15 @@ export function syncMnemoCodeWasm({ archive, source, ref, unreleased, root = ROO
     const record = {
       schemaVersion: 1,
       repository: MNEMOCODE_REPOSITORY,
-      commit,
+      commit: commit.commit,
       version,
-      ...(tag === undefined ? { unreleased } : { tag }),
-      archive: { name: archive.split("/").at(-1), sha256: sha256(readFileSync(archive)) },
+      ...(tag === undefined ? { unreleased } : { tag, release: releasePage(tag) }),
+      archive: {
+        name: archive.split("/").at(-1),
+        sha256: hashes.archive,
+        ...(tag === undefined ? {} : { signingKey }),
+      },
+      sums: { sha256: hashes.sums },
       files,
     };
     writeFileSync(resolve(root, MNEMOCODE_WASM_SOURCE), `${JSON.stringify(record, null, 2)}\n`);
@@ -215,7 +324,8 @@ export function checkMnemoCodeWasm(root = ROOT) {
     record.repository !== MNEMOCODE_REPOSITORY ||
     !/^[0-9a-f]{40}$/u.test(record.commit ?? "") ||
     !SHA256.test(record.archive?.sha256 ?? "") ||
-    (record.tag === undefined) === (record.unreleased === undefined)
+    !SHA256.test(record.sums?.sha256 ?? "") ||
+    !originFits(record)
   )
     throw new Error("MnemoCode WASM: source.json is incomplete.");
   const folder = resolve(root, MNEMOCODE_WASM_DIRECTORY);
@@ -245,16 +355,12 @@ if (isMainScript(import.meta.url)) {
     const record = checkMnemoCodeWasm();
     console.log(`MnemoCode WASM ${record.version} (${record.commit.slice(0, 12)}) verified.`);
   } else {
-    const archive = option(args, "--archive");
-    const source = option(args, "--source");
-    if (archive === undefined || source === undefined)
-      throw new Error(
-        "Usage: --archive <mnemocode-<version>-wasm.tar> --source <checkout> [--ref <tag>] [--unreleased <phrase>]",
-      );
     const record = syncMnemoCodeWasm({
-      archive,
-      source,
+      archive: option(args, "--archive"),
+      sums: option(args, "--sums"),
+      source: option(args, "--source"),
       ref: option(args, "--ref"),
+      signingKey: option(args, "--signing-key"),
       unreleased: option(args, "--unreleased"),
     });
     console.log(`Vendored MnemoCode WASM ${record.version} from ${record.commit.slice(0, 12)}.`);

@@ -189,7 +189,7 @@ export function shareFormatHasCards(form: ShareFormat): boolean {
 }
 
 /** What every export takes. */
-interface CardSettings {
+export interface CardSettings {
   readonly template: string;
   readonly pageSize?: string | undefined;
   readonly orientation?: string | undefined;

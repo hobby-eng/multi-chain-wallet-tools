@@ -65,15 +65,18 @@ export class BackupFiles {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * Takes in the file of `bytes` named `name`, its path below the folder picked where the page
-     * knows it ("cards/card-designs.pdf"), which the notes name. What kind it is: "cards", "qr" or
-     * "pattern"; undefined where it holds nothing MnemoCode reads, which [`FoundBackups::other`]
-     * counts. Refused above [`backup_file_max_bytes`] (code ending `files.too-large`).
+     * Takes in the file of `bytes` named `name`, its path below the folder picked ("cards/a.pdf").
+     * Its kind: "cards", "qr" or "pattern"; undefined where it holds nothing MnemoCode reads,
+     * which [`FoundBackups::other`] counts. Refused above [`backup_file_max_bytes`] and where
+     * `name` is no text, checked here: a string the glue converted after the bytes could throw
+     * with them copied in and owned by nothing (AUD-012-SEC002).
      */
-    add(bytes: Uint8Array, name: string): string | undefined;
+    add(bytes: Uint8Array, name: any): string | undefined;
     /**
      * Everything taken in, each backup or set once: the sets of shares first, then the backups.
-     * The notes name the files by their place below `root`, the folder picked; none: as given.
+     * The notes name the files by their place below `root`, the folder picked; none (null or
+     * undefined): as given. A `root` that is no text is refused here, where the files taken in go
+     * with this object, not lost by the glue before it (AUD-020-SEC003).
      */
     finish(root?: string | null): FoundBackups;
     /**
@@ -312,6 +315,16 @@ export class EncodedBackup {
      */
     record(): string;
     /**
+     * The codes followed by `repair` repair words (3 or 6), apart: for the modes direct and
+     * seedshift and the forms english, indexes and unicode.
+     */
+    repairCodes(repair: number): string;
+    /**
+     * The MNC2 record of the codes and `repair` repair words, which names the mode, the form, the
+     * words and the repair words.
+     */
+    repairRecord(repair: number): string;
+    /**
      * The master fingerprint of the original phrase, with an empty BIP39 passphrase.
      */
     readonly originalFingerprint: string;
@@ -400,6 +413,11 @@ export class FoundBackups {
      */
     readonly count: number;
     /**
+     * Whether the cards of the files held more codes than are read, so that a backup past them
+     * may be missing: a page then chooses none of these as the only one (AUD-024-FUN001).
+     */
+    readonly incomplete: boolean;
+    /**
      * How many files held nothing MnemoCode reads.
      */
     readonly other: number;
@@ -414,9 +432,9 @@ export class HeirPage {
     [Symbol.dispose](): void;
     /**
      * The sheet for an encoded backup of `words` words in `form`, masked in `mode` with `dates`
-     * dates.
+     * dates, whose codes `repair` repair words follow, where it has them: 3 or 6 (AUD-012-API005).
      */
-    encodedSheet(form: string, words: number, mode: string, dates: number): Uint8Array;
+    encodedSheet(form: string, words: number, mode: string, dates: number, repair?: number | null): Uint8Array;
     /**
      * A route: the line under the title, the one address that the sheet prints, the steps that
      * open the page, those that lead to the phrase, what to do with an unclear digit of a date,
@@ -629,6 +647,12 @@ export class ReadBackup {
      */
     static read(backup: any, seedshift_only: boolean, share_reader: any, words: number): ReadBackup;
     /**
+     * Reads `backup`, codes without a record that end with `repair` repair words (3 or 6) after
+     * `words` words, in `mode` and `form` as the person names them, put right by the repair words;
+     * a ? stands for a code that cannot be read. Refused as the repair words refuse them.
+     */
+    static repaired(backup: any, mode: any, form: any, words: number, repair: number): ReadBackup;
+    /**
      * Whether the backup holds a record header.
      */
     readonly hasRecord: boolean;
@@ -636,6 +660,23 @@ export class ReadBackup {
      * Whether some codes are marked with ?.
      */
     readonly marked: boolean;
+    /**
+     * The places the repair words filled, counted from 1; undefined without repair words.
+     */
+    readonly repairFilled: Uint32Array | undefined;
+    /**
+     * The codes read beyond the words, less twice the places replaced: what was left to check the
+     * result with; undefined without repair words.
+     */
+    readonly repairMargin: number | undefined;
+    /**
+     * The codes read and all the codes, words and repair words; undefined without repair words.
+     */
+    readonly repairRead: Uint32Array | undefined;
+    /**
+     * The places the repair words replaced, counted from 1; undefined without repair words.
+     */
+    readonly repairReplaced: Uint32Array | undefined;
 }
 
 /**
@@ -1028,9 +1069,19 @@ export class SplitShares {
      */
     originalLastWord(): string | undefined;
     /**
-     * The shares, each written in the form chosen, in member order.
+     * The shares, each written in the form chosen, in member order, a split into groups group by
+     * group.
      */
     shares(): string[];
+    /**
+     * `phrase` itself split into groups, `group_threshold` of them needed: `groups` holds a
+     * threshold and a count for each group in turn, within SSKR's limits (up to 16 groups of up
+     * to 16 shares; a threshold of 1 only for a group of one share). Written in `format`, each
+     * group's shares in member order, the groups in order; restored and checked as `split`'s.
+     * `groups` is read in place, its length first: past 32 numbers it is refused before any is
+     * copied, and before the phrase is read.
+     */
+    static splitGroups(phrase: any, group_threshold: number, groups: Uint32Array, format: any): SplitShares;
     /**
      * `phrase` masked in `mode` with `dates` (a typed line of them; undefined: none) and split
      * into `count` shares, `threshold` of them needed, written in `format` (a share form's name);
@@ -1446,7 +1497,9 @@ export function backupFileMaxBytes(): number;
 export function backupFolderMaxDepth(): number;
 
 /**
- * The most files of a folder that Decode reads, as the command line does; a page stops there.
+ * The most files of a folder that Decode reads. The command line refuses a folder of more before
+ * reading any, as a backup past them would not be seen; a page that reads only these is to say
+ * that the rest were not, and offers no backup as the only one (AUD-023-FUN001, AUD-026-UI001).
  */
 export function backupFolderMaxFiles(): number;
 
@@ -1469,9 +1522,10 @@ export function cardDesignCount(): number;
 
 /**
  * The check of the backup written down as `backup` and `written_dates` against the result of
- * `phrase` in `form` and `mode` under `dates`.
+ * `phrase` in `form` and `mode` under `dates`; `repair`, 3 or 6 where the result showed repair
+ * words after its codes, else undefined, has the codes read through them.
  */
-export function checkBackup(phrase: any, form: any, mode: any, dates: any, backup: any, written_dates: any): BackupFinding;
+export function checkBackup(phrase: any, form: any, mode: any, dates: any, backup: any, written_dates: any, repair?: number | null): BackupFinding;
 
 /**
  * Refuses a candidate file of `size` bytes larger than any list's, before it is read.
@@ -1711,8 +1765,8 @@ export interface InitOutput {
     readonly backupfile_shareSet: (a: number, b: number) => void;
     readonly backupfile_shareThreshold: (a: number) => number;
     readonly backupfile_words: (a: number) => number;
-    readonly backupfiles_add: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly backupfiles_finish: (a: number, b: number, c: number) => number;
+    readonly backupfiles_add: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly backupfiles_finish: (a: number, b: number, c: number) => void;
     readonly backupfiles_new: () => number;
     readonly backupfinding_message: (a: number, b: number) => void;
     readonly backupfinding_notes: (a: number, b: number) => void;
@@ -1744,7 +1798,7 @@ export interface InitOutput {
     readonly cardplan_separate: (a: number, b: number) => void;
     readonly cardplan_sheets: (a: number, b: number) => void;
     readonly cardsession_new: () => number;
-    readonly checkBackup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly checkBackup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
     readonly checkCandidateFileSize: (a: number, b: number) => void;
     readonly checkShareBackup: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly checkShareQr: (a: number, b: number, c: number, d: number) => void;
@@ -1759,12 +1813,15 @@ export interface InitOutput {
     readonly encodedbackup_originalFingerprint: (a: number, b: number) => void;
     readonly encodedbackup_originalLastWord: (a: number, b: number) => void;
     readonly encodedbackup_record: (a: number, b: number) => void;
+    readonly encodedbackup_repairCodes: (a: number, b: number, c: number) => void;
+    readonly encodedbackup_repairRecord: (a: number, b: number, c: number) => void;
     readonly foundbackups_cards: (a: number, b: number) => number;
     readonly foundbackups_codesKind: (a: number, b: number, c: number) => void;
     readonly foundbackups_count: (a: number) => number;
     readonly foundbackups_files: (a: number, b: number, c: number) => void;
     readonly foundbackups_form: (a: number, b: number, c: number) => void;
     readonly foundbackups_groups: (a: number, b: number, c: number) => void;
+    readonly foundbackups_incomplete: (a: number) => number;
     readonly foundbackups_isShares: (a: number, b: number) => number;
     readonly foundbackups_kinds: (a: number, b: number, c: number) => void;
     readonly foundbackups_label: (a: number, b: number, c: number) => void;
@@ -1777,7 +1834,7 @@ export interface InitOutput {
     readonly foundbackups_text: (a: number, b: number, c: number) => void;
     readonly foundbackups_trouble: (a: number, b: number, c: number) => void;
     readonly foundbackups_warning: (a: number, b: number, c: number) => void;
-    readonly heirpage_encodedSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly heirpage_encodedSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
     readonly heirpage_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => void;
     readonly heirpage_patternSharesSheet: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly heirpage_patternSheet: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -1823,6 +1880,11 @@ export interface InitOutput {
     readonly readbackup_mode: (a: number, b: number, c: number) => void;
     readonly readbackup_modeConflict: (a: number, b: number, c: number) => void;
     readonly readbackup_read: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly readbackup_repairFilled: (a: number, b: number) => void;
+    readonly readbackup_repairMargin: (a: number, b: number) => void;
+    readonly readbackup_repairRead: (a: number, b: number) => void;
+    readonly readbackup_repairReplaced: (a: number, b: number) => void;
+    readonly readbackup_repaired: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly recovery_dateSearch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly recovery_markedByFingerprint: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly recovery_markedSearch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -1910,6 +1972,7 @@ export interface InitOutput {
     readonly splitshares_originalLastWord: (a: number, b: number) => void;
     readonly splitshares_shares: (a: number, b: number) => void;
     readonly splitshares_split: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly splitshares_splitGroups: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly stitchPdfMaxBytes: () => number;
     readonly stitchlegend_corrected: (a: number) => number;
     readonly stitchlegend_correctedRow: (a: number) => number;

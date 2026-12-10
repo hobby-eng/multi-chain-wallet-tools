@@ -1,6 +1,7 @@
 // Re-encode an old backup through MnemoCode's confirmation owner, then the existing Encode tab. A
 // SeedStitch legend line stands for the word numbers of the phrase it holds, whose Seedshift the
-// mode names, as in Decode.
+// mode names, as in Decode; raw codes may end with repair words, which put them right first, and
+// Shamir shares are restored first (recovery-mnemocode-reencode-shares.ts).
 import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { fingerprintWithoutPassphrase } from "@ckd/recovery-backup/fingerprint.js";
 import {
@@ -10,7 +11,11 @@ import {
   RE_ENCODING_WORDS,
   type ReEncodingInput,
 } from "@ckd/recovery-backup/mnemocode-reencoding.js";
-import { effectiveMnemoCodeMode, type MnemoCodeFormat } from "@ckd/recovery-backup/mnemocode.js";
+import {
+  effectiveMnemoCodeMode,
+  mnemoCodeRecord,
+  type MnemoCodeFormat,
+} from "@ckd/recovery-backup/mnemocode.js";
 import {
   legendCorrectionWarning,
   readStitchLegendLine,
@@ -23,6 +28,7 @@ import { CARDS_WORD_COUNT_NOTE } from "@ckd/recovery-backup/mnemocode-files.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
+import { qrText } from "@ckd/ui/qr-text.js";
 import {
   DatesField,
   LastWordField,
@@ -31,13 +37,23 @@ import {
   installOptionHelp,
   installPhraseWordCounts,
   selectedMode,
+  WholeRead,
 } from "./recovery-mnemocode-fields.js";
+import {
+  appendRepairReport,
+  LEGEND_REPAIR_WORDS,
+  recordRepairWords,
+  RepairWordsChoice,
+} from "./recovery-mnemocode-repair-words.js";
 import {
   MNEMOCODE_AUTO_FORMAT_HELP,
   MNEMOCODE_DECODE_MODE_HELP,
   MNEMOCODE_FORMAT_HELP,
 } from "./recovery-mnemocode-help.js";
 import { appendRecoveredFingerprint } from "./recovery-mnemocode-results.js";
+import { reEncodeShares } from "./recovery-mnemocode-reencode-shares-selection.js";
+import type { ReEncodeShares } from "./recovery-mnemocode-reencode-shares.js";
+import { Masking } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { attachMnemoCodeWordHints } from "./recovery-mnemocode-word-hints.js";
 import {
   installFieldImports,
@@ -64,6 +80,9 @@ export class MnemoCodeReEncodeTab {
   readonly #mode = required<HTMLSelectElement>(`#${PREFIX}-mode`);
   readonly #format = required<HTMLSelectElement>(`#${PREFIX}-format`);
   readonly #words = required<HTMLSelectElement>(`#${PREFIX}-words`);
+  readonly #repair = new RepairWordsChoice("reencode", "read");
+  /** What a QR code or a file other than cards put in the field, which no word count cuts. */
+  readonly #whole = new WholeRead();
   readonly #lastWord = new LastWordField("reencode");
   readonly #dates = new DatesField("reencode");
   readonly #result = required<HTMLElement>(`#${PREFIX}-result`);
@@ -72,6 +91,8 @@ export class MnemoCodeReEncodeTab {
   readonly #continue = required<HTMLButtonElement>(`#${PREFIX}-continue`);
   readonly #status = required<HTMLElement>(`#${PREFIX}-status`);
   readonly #evidence = new WalletEvidenceField(PREFIX);
+  /** Re-encode's share path, in a build with MnemoCode's shares. */
+  readonly #shares: ReEncodeShares | undefined;
   readonly #inputs: InputRevision;
   readonly #walletInputs: InputRevision;
   #snapshot: MnemoCodeReEncodingDraft | undefined;
@@ -83,6 +104,15 @@ export class MnemoCodeReEncodeTab {
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
+    this.#shares =
+      reEncodeShares === undefined
+        ? undefined
+        : new reEncodeShares(context, {
+            read: required<HTMLButtonElement>(`#${PREFIX}-read`),
+            cancel: required<HTMLButtonElement>(`#${PREFIX}-stop`),
+            status: this.#status,
+            result: this.#result,
+          });
     installModeAndFormatChoices("reencode", true);
     installPhraseWordCounts(this.#words);
     this.#evidence.optional = false;
@@ -119,13 +149,21 @@ export class MnemoCodeReEncodeTab {
       (text) => {
         this.#status.textContent = text;
       },
-      { file: RECORD_FILE_IMPORT, qr: { readHidden: readHiddenQrRecord } },
+      {
+        file: { ...RECORD_FILE_IMPORT, normalize: (text) => this.#whole.remember(text.trim()) },
+        qr: {
+          readHidden: readHiddenQrRecord,
+          onDecoded: (decoded) => this.#whole.remember(qrText(decoded).trim()),
+        },
+      },
     );
     installStitchPdfImport(this.#input, (text) => {
       this.#status.textContent = text;
     });
     new BackupFilePick(context, "reencode", "backups", (chosen) => {
       if (chosen.kind !== "backup") return;
+      if (chosen.cards === undefined) this.#whole.remember(chosen.text);
+      else this.#whole.forget();
       this.#input.value = chosen.text;
       if (chosen.form !== undefined && chosen.form !== "legend") this.#format.value = chosen.form;
       this.#input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -144,7 +182,7 @@ export class MnemoCodeReEncodeTab {
         ? MNEMOCODE_AUTO_FORMAT_HELP
         : MNEMOCODE_FORMAT_HELP[value as MnemoCodeFormat],
     );
-    for (const control of [this.#input, this.#mode]) {
+    for (const control of [this.#input, this.#mode, this.#format]) {
       for (const event of ["input", "change"])
         control.addEventListener(event, () => this.#showDates());
     }
@@ -166,18 +204,26 @@ export class MnemoCodeReEncodeTab {
     this.#clear();
   }
 
-  /** The dates and the last word that the mode asks for: a record's own, else the one chosen. */
+  /**
+   * The dates and the last word that the mode asks for, a record's own mode, else the one chosen;
+   * and the repair-word question, which a record or a legend answers itself.
+   */
   #showDates(): void {
     let mode = selectedMode(this.#mode);
+    let unused: string | undefined;
     try {
-      const input = readStitchLegendLine(this.#input.value)?.codes ?? this.#input.value;
+      const legend = readStitchLegendLine(this.#input.value);
+      const input = legend?.codes ?? this.#input.value;
       mode = effectiveMnemoCodeMode(input, mode);
+      unused =
+        legend === undefined ? recordRepairWords(mnemoCodeRecord(input)) : LEGEND_REPAIR_WORDS;
     } catch {
       // A legend line that does not read yet names no mode: the chosen one stands. Reading reports
       // other invalid input; an edit must still revoke old confirmation.
     }
     this.#dates.showFor(mode);
     this.#lastWord.showFor(mode);
+    this.#repair.fitTo(mode, this.#format.value as MnemoCodeFormat | "auto", unused);
   }
 
   #revokeLink(): void {
@@ -187,6 +233,7 @@ export class MnemoCodeReEncodeTab {
   }
 
   #clear(): void {
+    this.#shares?.revise();
     this.#handoffRevision += 1;
     this.#confirmedPassphrase?.wipe();
     this.#confirmedPassphrase = undefined;
@@ -220,6 +267,13 @@ export class MnemoCodeReEncodeTab {
     this.#clear();
     this.#current = this.#inputs.capture();
     try {
+      // Shares given in place of codes go through Restore's search first, as MnemoCode's
+      // re-encode takes them.
+      const shares = this.#shares;
+      if (shares?.holds(this.#input.value) === true) {
+        void this.#readShares(shares, this.#current);
+        return;
+      }
       // A legend holds a whole phrase: every word number of it is read, as the mode chosen holds it.
       const legend = readStitchLegendLine(this.#input.value);
       const input = legend?.codes ?? this.#input.value;
@@ -233,48 +287,92 @@ export class MnemoCodeReEncodeTab {
             ? (this.#format.value as MnemoCodeFormat | "auto")
             : STITCH_LEGEND_FORM,
         dates: this.#dates.input.value,
-        words: legend === undefined ? chosenPhraseWords(this.#words) : undefined,
+        // A record, and the codes of a QR code or a file other than cards, are read whole.
+        ...(legend === undefined
+          ? {
+              layout: {
+                words: this.#whole.holds(this.#input) ? undefined : chosenPhraseWords(this.#words),
+                repair: this.#repair.value,
+              },
+            }
+          : {}),
         ...(lastWord === undefined ? {} : { lastWord }),
       });
-      this.#snapshot = new MnemoCodeReEncodingDraft(snapshot);
-      this.#session = this.#snapshot.open();
-      this.#confirm.hidden = false;
-      const phrase = this.#session.phrase;
-      renderRecoveredSecret(
-        this.#result,
-        phrase,
-        { reveal: "Show old phrase", hide: "Hide old phrase", copy: "Copy old phrase" },
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        this.#current,
-      );
-      appendRecoveredFingerprint(
-        this.#result,
-        fingerprintWithoutPassphrase(phrase, this.#context.mnemonicToSeed),
-      );
+      this.#open(new MnemoCodeReEncodingDraft(snapshot));
       const correction = legend === undefined ? undefined : legendCorrectionWarning(legend);
       if (correction !== undefined) this.#result.append(paragraph(correction, "warning-callout"));
-      this.#result.append(
-        paragraph(
-          "A valid BIP39 checksum does not confirm the old backup. Recognise the phrase or its fingerprint, or compare it with the wallet before making the new backup.",
-          "warning-callout",
-        ),
-      );
-      this.#result.append(
-        paragraph(
-          `${RE_ENCODING_WORDS.oldBackupStillOpens} The new dates and representation are chosen in Encode; its share, card and backup-check options apply to the same confirmed phrase.`,
-          "field-note",
-        ),
-      );
     } catch (cause) {
-      this.#snapshot?.wipe();
-      this.#session?.wipe();
-      this.#snapshot = undefined;
-      this.#session = undefined;
-      this.#status.textContent = reencodingErrorText(cause, "The old backup could not be read.");
+      this.#refused(cause);
     }
+  }
+
+  /**
+   * Restores the shares typed with the old mode, dates and last word, in the worker; the phrase
+   * they give opens, or the person chooses among several.
+   */
+  async #readShares(shares: ReEncodeShares, current: () => boolean): Promise<void> {
+    const mode = selectedMode(this.#mode);
+    const phrases = await shares.restore({
+      shares: this.#input.value,
+      mode,
+      dates: Masking.of(mode).masked ? this.#dates.input.value : undefined,
+      lastWord: this.#lastWord.value(mode),
+    });
+    if (phrases === undefined || !current()) return;
+    const open = (phrase: string): void => {
+      if (!current()) return;
+      this.#result.replaceChildren();
+      try {
+        this.#open(MnemoCodeReEncodingDraft.ofRestoredPhrase(phrase));
+      } catch (cause) {
+        this.#refused(cause);
+      }
+    };
+    const [only] = phrases;
+    if (phrases.length === 1 && only !== undefined) open(only);
+    else shares.choose(phrases, open);
+  }
+
+  /** Opens `draft`'s confirmation and shows the old phrase, to be confirmed. */
+  #open(draft: MnemoCodeReEncodingDraft): void {
+    this.#snapshot = draft;
+    this.#session = draft.open();
+    this.#confirm.hidden = false;
+    const phrase = this.#session.phrase;
+    renderRecoveredSecret(
+      this.#result,
+      phrase,
+      { reveal: "Show old phrase", hide: "Hide old phrase", copy: "Copy old phrase" },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      this.#current,
+    );
+    appendRecoveredFingerprint(
+      this.#result,
+      fingerprintWithoutPassphrase(phrase, this.#context.mnemonicToSeed),
+    );
+    appendRepairReport(this.#result, this.#session.repair);
+    this.#result.append(
+      paragraph(
+        "A valid BIP39 checksum does not confirm the old backup. Recognise the phrase or its fingerprint, or compare it with the wallet before making the new backup.",
+        "warning-callout",
+      ),
+      paragraph(
+        `${RE_ENCODING_WORDS.oldBackupStillOpens} The new dates and representation are chosen in Encode; its share, card and backup-check options apply to the same confirmed phrase.`,
+        "field-note",
+      ),
+    );
+  }
+
+  /** Says why the old backup was not read, and keeps nothing of it. */
+  #refused(cause: unknown): void {
+    this.#snapshot?.wipe();
+    this.#session?.wipe();
+    this.#snapshot = undefined;
+    this.#session = undefined;
+    this.#status.textContent = reencodingErrorText(cause, "The old backup could not be read.");
   }
 
   async #checkWallet(): Promise<void> {

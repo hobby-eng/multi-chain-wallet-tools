@@ -36,7 +36,6 @@ const wasmPaths = [
     "Codex32",
     resolve(root, "packages/recovery-codex32-wasm/generated/recovery_codex32_wasm_bg.wasm"),
   ],
-  ["SSKR", resolve(root, "packages/recovery-sskr-wasm/generated/recovery_sskr_wasm_bg.wasm")],
   [
     "Gordian Envelope",
     resolve(root, "packages/recovery-envelope-wasm/generated/recovery_envelope_wasm_bg.wasm"),

@@ -23,10 +23,11 @@ import type { RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { deriverHeirRoute } from "./recovery-mnemocode-heir-route.js";
 import { chosenPhraseWords, installPhraseWordCounts } from "./recovery-mnemocode-fields.js";
+import { chosenRepairWords } from "./recovery-mnemocode-repair-words.js";
 import { chosenShareForm, chosenShareSet } from "./recovery-mnemocode-share-choice.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
-import { typedStitchShareSet } from "@ckd/recovery-backup/mnemocode-stitch.js";
+import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
 const STALE_SHEET =
@@ -40,6 +41,8 @@ class MnemoCodeHeirsSection {
   readonly #mode = required<HTMLSelectElement>("#mnemocode-encode-mode");
   readonly #format = required<HTMLSelectElement>("#mnemocode-encode-format");
   readonly #dates = required<HTMLTextAreaElement>("#mnemocode-encode-dates");
+  /** The repair words of the encoded copy, which the sheet names. */
+  readonly #repair = required<HTMLSelectElement>("#mnemocode-encode-repair");
   readonly #size = required<HTMLSelectElement>("#mnemocode-heirs-size");
   /** The words of the phrase: the sheet says how many codes of the printed cards are its own. */
   readonly #words = required<HTMLSelectElement>("#mnemocode-heirs-words");
@@ -55,7 +58,13 @@ class MnemoCodeHeirsSection {
       this.#status.classList.remove("warning");
       this.#status.textContent = this.#drawing ? STALE_SHEET : "";
     });
-    for (const field of [this.#mode, this.#format, this.#dates, required("#mnemocode-source")])
+    for (const field of [
+      this.#mode,
+      this.#format,
+      this.#dates,
+      this.#repair,
+      required("#mnemocode-source"),
+    ])
       this.#inputs.watch(field);
     const split = document.querySelector("#mnemocode-split-section");
     if (split !== null) this.#inputs.watch(split);
@@ -92,22 +101,26 @@ class MnemoCodeHeirsSection {
     )?.value;
     if (kind === "pattern") return { backup: { kind, words: this.#phraseWords() }, mode, dates };
     if (kind === "pattern-shares") {
-      const set = typedStitchShareSet(
+      const set = ShareSetChoice.typed(
         required<HTMLInputElement>("#mnemocode-stitch-threshold").value,
         required<HTMLInputElement>("#mnemocode-stitch-count").value,
       );
-      return { backup: { kind, ...set }, mode, dates };
+      return { backup: { kind, threshold: set.threshold, count: set.count }, mode, dates };
     }
-    if (kind !== "shares")
+    if (kind !== "shares") {
+      const format = this.#format.value as EncodedFormat;
+      const repair = chosenRepairWords(this.#repair, mode, format);
       return {
         backup: {
           kind: "encoded",
-          format: this.#format.value as EncodedFormat,
+          format,
           words: this.#phraseWords(),
+          ...(repair === undefined ? {} : { repair }),
         },
         mode,
         dates,
       };
+    }
     const set = chosenShareSet();
     const form = chosenShareForm();
     let codes: number | undefined;

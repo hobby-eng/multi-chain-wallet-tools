@@ -130,8 +130,6 @@ importers:
 
   packages/recovery-envelope-wasm: {}
 
-  packages/recovery-sskr-wasm: {}
-
   packages/secret-boundary: {}
 
   packages/secret-vault: {}

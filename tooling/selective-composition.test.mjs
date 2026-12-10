@@ -194,6 +194,23 @@ describe("selective Deriver templates and gates", () => {
       for (const choice of ["mode", "format"])
         expect(requiredIds).toContain(`"mnemocode-${operation}-${choice}"`);
   });
+  it("offers Re-encode from Shamir shares only where MnemoCode's shares are built", () => {
+    const template = readFileSync("apps/key-derivation/src/index.html", "utf8");
+    const render = (enabled) =>
+      applyKeyDerivationFeatureTemplate(template, {
+        ...options(["bitcoin"], enabled),
+        hasRecovery: true,
+      });
+    const withShares = render(["mnemocode", "sskr"]);
+    const without = render(["mnemocode"]);
+    for (const id of ["mnemocode-reencode-shares-note", "mnemocode-reencode-stop"]) {
+      expect(withShares).toContain(`id="${id}"`);
+      expect(without).not.toContain(`id="${id}"`);
+    }
+    // Re-encode itself stays whole.
+    for (const id of ["mnemocode-reencode-input", "mnemocode-reencode-read"])
+      expect(without).toContain(`id="${id}"`);
+  });
 });
 
 describe("selective Deriver templates: the MHFE wallet check", () => {

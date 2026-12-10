@@ -11,9 +11,9 @@ import {
   MNEMOCODE_VERSION,
   mnemoCodeEncodedFingerprint,
   mnemoCodeFormAndMode,
-  mnemoCodeRecordHeader,
-  readMnemoCodeBackup,
+  mnemoCodeRecord,
 } from "../src/mnemocode.js";
+import { readMnemoCodeBackup } from "../src/mnemocode-reading.js";
 import { alwaysMasked, LAST_WORD_REFUSALS } from "../src/mnemocode-facts.js";
 
 // Public BIP39 test phrases and MnemoCode's published date-shift examples only.
@@ -127,18 +127,24 @@ describe("MnemoCode through its WebAssembly", () => {
 
   it("lets a record decide the mode, and gives the codes' fingerprint before the dates", () => {
     const encoded = encodeMnemoCode(zeroMnemonic, "seedshift", "english", dates);
-    expect(mnemoCodeRecordHeader(encoded.record)).toEqual({ mode: "seedshift", format: "english" });
-    expect(mnemoCodeRecordHeader(encoded.payload)).toBeUndefined();
+    expect(mnemoCodeRecord(encoded.record)).toEqual({
+      mode: "seedshift",
+      format: "english",
+      repaired: false,
+    });
+    expect(mnemoCodeRecord(encoded.payload)).toBeUndefined();
     expect(effectiveMnemoCodeMode(encoded.record, "direct")).toBe("seedshift");
     expect(effectiveMnemoCodeMode(encoded.payload, "direct")).toBe("direct");
-    expect(mnemoCodeFormAndMode(encoded.record, "direct", "auto")).toEqual({
+    expect(mnemoCodeFormAndMode(encoded.record, { mode: "direct", format: "auto" })).toEqual({
       format: "english",
       mode: "seedshift",
     });
-    expect(mnemoCodeEncodedFingerprint(encoded.record, "direct", "auto")).toBe(
+    expect(mnemoCodeEncodedFingerprint(encoded.record, { mode: "direct", format: "auto" })).toBe(
       encoded.encodedFingerprint,
     );
-    expect(mnemoCodeEncodedFingerprint("wool abuse", "seedshift", "english")).toBeUndefined();
+    expect(
+      mnemoCodeEncodedFingerprint("wool abuse", { mode: "seedshift", format: "english" }),
+    ).toBeUndefined();
   });
 
   it("names the shorter phrases that codes ending with decoys give", () => {
@@ -172,7 +178,7 @@ describe("the Original Seedshift through MnemoCode's WebAssembly", () => {
     expect(validateMnemonic(encoded.payload, wordlist)).toBe(true);
     expect(encoded.originalLastWord).toBe("hospital");
     expect(encoded.encodedFingerprint).toMatch(/^[0-9a-f]{8}$/u);
-    expect(mnemoCodeEncodedFingerprint(encoded.record, "direct", "auto")).toBe(
+    expect(mnemoCodeEncodedFingerprint(encoded.record, { mode: "direct", format: "auto" })).toBe(
       encoded.encodedFingerprint,
     );
   });
@@ -250,7 +256,11 @@ describe("the Original Seedshift through MnemoCode's WebAssembly", () => {
     });
     expect(decoded.mode).toBe("seedshift-legacy");
     expect(decoded.mnemonic).toBe(ORIGINAL_SOURCE);
-    expect(mnemoCodeRecordHeader(record)).toEqual({ mode: "seedshift-legacy", format: "english" });
+    expect(mnemoCodeRecord(record)).toEqual({
+      mode: "seedshift-legacy",
+      format: "english",
+      repaired: false,
+    });
   });
 
   it("keeps the word count with the last word", () => {
@@ -258,7 +268,8 @@ describe("the Original Seedshift through MnemoCode's WebAssembly", () => {
     // Codes typed from cards end with decoys: the word count reads only the phrase's codes.
     const withDecoys = `${encoded.payload} abandon zoo`;
     expect(
-      decodeMnemoCode(withDecoys, { ...original, lastWord: "hospital", words: 12 }).mnemonic,
+      decodeMnemoCode(withDecoys, { ...original, lastWord: "hospital", layout: { words: 12 } })
+        .mnemonic,
     ).toBe(ORIGINAL_SOURCE);
   });
 

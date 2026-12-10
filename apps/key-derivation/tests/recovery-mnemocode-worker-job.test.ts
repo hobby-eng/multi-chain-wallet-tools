@@ -81,6 +81,19 @@ describe("a MnemoCode job whose inputs changed while it ran", () => {
     expect(status.textContent).toBe(DROPPED);
   });
 
+  it("wipes the PDFs of share patterns made for older inputs, which hold their legends", async () => {
+    const { job, status, run, worker } = setup();
+    job.revise();
+    const pdfs = [Uint8Array.of(37, 80), Uint8Array.of(68, 70)];
+    worker.resolve({ legends: ["1:2", "3:4"], pdfs });
+    await expect(run).resolves.toBeUndefined();
+    expect(pdfs.map((pdf) => [...pdf])).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(status.textContent).toBe(DROPPED);
+  });
+
   it("shows no error of the older inputs either", async () => {
     const { job, status, run, worker } = setup();
     job.revise();

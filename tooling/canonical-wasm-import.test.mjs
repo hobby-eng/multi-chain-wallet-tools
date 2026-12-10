@@ -60,11 +60,11 @@ afterEach(() => {
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const text = (value) => Buffer.concat([Buffer.of(Buffer.byteLength(value)), Buffer.from(value)]);
 /**
- * What an install writes: the four generated files of each of the catalog's five modules, and the
+ * What an install writes: the four generated files of each of the catalog's four modules, and the
  * manifest. Counted here rather than derived from the catalog as the importer derives it, so that a
  * module the catalog loses is noticed (CORE-28).
  */
-const INSTALLED_FILES = 5 * 4 + 1;
+const INSTALLED_FILES = 4 * 4 + 1;
 // A literal public empty WebAssembly 1.0 module, with one specification-encoded producers section.
 function moduleBytes(version = "0.2.129") {
   const producer = Buffer.concat([

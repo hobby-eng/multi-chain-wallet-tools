@@ -121,9 +121,16 @@ export function decodeHarness(mode: "direct" | "seedshift" = "direct", install =
   page.add("mnemocode-decode-last-word", "input", lastWord);
   page.add("toggle-mnemocode-decode-last-word", "button", lastWord);
   addFilePick(page, "decode", panel);
-  for (const id of ["mnemocode-decode-mode", "mnemocode-decode-format", "mnemocode-decode-words"])
+  for (const id of [
+    "mnemocode-decode-mode",
+    "mnemocode-decode-format",
+    "mnemocode-decode-words",
+    "mnemocode-decode-repair",
+  ])
     page.add(id, "select", panel);
   for (const id of [
+    "mnemocode-decode-repair-label",
+    "mnemocode-decode-repair-note",
     "mnemocode-decode-record-note",
     "mnemocode-decode-codes-note",
     "mnemocode-decode-dates-field",

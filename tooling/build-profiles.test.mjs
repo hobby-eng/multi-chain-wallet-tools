@@ -93,7 +93,7 @@ describe("build profiles", () => {
           "packages/recovery-backup/src/mnemocode-reencoding.ts",
           "packages/recovery-backup/src/self-test-mnemocode-cards.ts",
           "packages/recovery-backup/src/mnemocode-heirs.ts",
-          "packages/recovery-backup/src/sskr-bridge.ts",
+          "packages/recovery-backup/src/sskr-groups.ts",
           "packages/recovery-mnemocode-wasm/generated/dash-community/key-derivation/mnemocode.wasm",
           "packages/recovery-mnemocode-wasm/generated/multi-chain/discovery-scanner/mnemocode.js",
           "packages/recovery-backup/src/mhfe-input-text.ts",

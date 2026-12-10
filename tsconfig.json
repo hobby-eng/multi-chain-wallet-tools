@@ -18,7 +18,6 @@
       "@ckd/secret-vault/*": ["./packages/secret-vault/src/*"],
       "@ckd/recovery/*": ["./packages/wallet-recovery/src/*"],
       "@ckd/recovery-backup/*": ["./packages/recovery-backup/src/*"],
-      "@ckd/recovery-sskr-wasm/*": ["./packages/recovery-sskr-wasm/generated/*"],
       "@ckd/recovery-envelope-wasm/*": ["./packages/recovery-envelope-wasm/generated/*"],
       "@ckd/recovery-mhfe-wasm/*": ["./packages/recovery-mhfe-wasm/generated/*"],
       "@ckd/mnemocode-wasm/*": [

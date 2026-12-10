@@ -7,10 +7,10 @@ import { HIDDEN_SEEDQR_CHECK } from "@ckd/recovery-backup/hidden-seedqr-self-tes
 import { HIDDEN_QR_NOTE_WITHOUT_DATES } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import type { HiddenQrReader } from "@ckd/ui/qr-image-import.js";
 import type { InputRevision } from "./recovery-input-revision.js";
-import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
-import { DecoyFields } from "./recovery-seedqr-decoy-fields.js";
-import { paragraph, required } from "./recovery-workspace-shared.js";
+import { DecoyFields } from "./recovery-decoy-fields.js";
+import { renderHiddenQrCard } from "./recovery-hidden-qr-card.js";
+import { required } from "./recovery-workspace-shared.js";
 
 /** Encode's hidden SeedQR: the choice of QR form, the decoy, and the one PNG shown. */
 export class HiddenSeedQrEncode {
@@ -47,37 +47,19 @@ export class HiddenSeedQrEncode {
     const kind = this.#fields.kind;
     const shown = new HiddenSeedQr(mnemonic, this.#fields.text());
     this.#shown = shown;
-    const card = document.createElement("article");
-    const title = document.createElement("strong");
-    title.textContent = "Standard SeedQR in a decoy QR";
-    const record = paragraph(shown.record, "concealed share-secret");
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "secret-action compact secret-copy-action";
-    save.textContent = "Save PNG";
-    save.setAttribute("aria-label", "Save the decoy QR as PNG");
-    save.disabled = true;
-    save.addEventListener("click", () => {
-      if (
-        this.#shown === shown &&
-        current() &&
-        card.isConnected &&
-        !record.classList.contains("concealed")
-      )
-        MnemoCodeDownload.bytes(shown.png, "image/png", `${kind.id}-qr.png`);
-    });
-    const actions = document.createElement("div");
-    actions.className = "share-secret-actions";
-    actions.append(save);
-    card.append(
-      title,
-      paragraph(`Decoy: ${kind.label}. Ordinary scanners show:`, "field-note"),
-      paragraph(shown.visible, "decoy-text"),
-      paragraph("Hidden record, the Standard SeedQR:", "field-note"),
-      record,
-      actions,
+    renderHiddenQrCard(
+      result,
+      shown,
+      {
+        title: "Standard SeedQR in a decoy QR",
+        visibleNote: `Decoy: ${kind.label}.`,
+        recordNote: "Hidden record, the Standard SeedQR:",
+        fileName: `${kind.id}-qr.png`,
+        saveLabel: "Save the decoy QR as PNG",
+      },
+      () => this.#shown,
+      current,
     );
-    result.append(card);
   }
 
   /** Wipes the PNG shown, as far as the runtime allows; its card goes with the tab's result. */

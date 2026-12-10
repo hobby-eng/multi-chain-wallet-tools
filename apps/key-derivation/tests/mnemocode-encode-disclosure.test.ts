@@ -31,7 +31,7 @@ function page() {
   const root = page.add("operation");
   root.className = "backup-operation";
   root.dataset.secretScope = "";
-  for (const id of ["mnemocode-encode-mode", "mnemocode-encode-format"])
+  for (const id of ["mnemocode-encode-mode", "mnemocode-encode-format", "mnemocode-encode-repair"])
     page.add(id, "select", root);
   page.require("mnemocode-encode-mode").value = "direct";
   page.require("mnemocode-encode-format").value = "colors";
@@ -40,6 +40,8 @@ function page() {
     "mnemocode-encode-dates-field",
     "mnemocode-encode-result",
     "mnemocode-encode-mask-note",
+    "mnemocode-encode-repair-label",
+    "mnemocode-encode-repair-note",
     "mnemocode-show-masked-words-field",
     "mnemocode-mode-help",
     "mnemocode-format-help",
@@ -50,6 +52,18 @@ function page() {
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
   page.add("encode-mnemocode", "button", root);
   page.add("toggle-mnemocode-created", "button", root);
+  // The record's hidden QR under the result, which a new result takes away.
+  const hidden = page.add("mnemocode-hidden-section", "details", root);
+  for (const [id, tag] of [
+    ["mnemocode-hidden-note", "p"],
+    ["mnemocode-hidden-make", "button"],
+    ["mnemocode-hidden-result", "div"],
+    ["mnemocode-hidden-decoy", "div"],
+    ["mnemocode-hidden-decoy-kind", "select"],
+    ["mnemocode-hidden-decoy-fields", "div"],
+  ] as const)
+    page.add(id, tag, hidden);
+  page.require("mnemocode-hidden-decoy-kind").value = "text";
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
   new MnemoCodeEncodeTab({

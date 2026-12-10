@@ -18,7 +18,7 @@ export async function runRecoveryBackupSelfTest(): Promise<CryptoSelfTestReport>
     await runMnemoCodeCardsSelfTest(),
     runSlip39SelfTest(),
     runCodex32SelfTest(),
-    runSskrSelfTest(),
+    await runSskrSelfTest(),
     runGordianEnvelopeSelfTest(),
   ];
   return combinedReports(reports);

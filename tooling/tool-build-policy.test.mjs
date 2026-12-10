@@ -18,9 +18,12 @@ describe("shared build admission before projection", () => {
       "derive",
       "wallet-matcher",
     ]);
-    expect(() => policy.features(["bitcoin"], ["derive", "mnemocode-cards"])).toThrow(
-      /requires the "mnemocode"/u,
-    );
+    for (const feature of ["mnemocode-cards", "sskr"])
+      expect(() => policy.features(["bitcoin"], ["derive", feature])).toThrow(
+        `The "${feature}" feature requires the "mnemocode" feature.`,
+      );
+    // Left out with MnemoCode where they were not asked for.
+    expect(policy.features(["bitcoin"], [], ["mnemocode"])).not.toContain("sskr");
     expect(() =>
       new ToolBuildPolicy("key-derivation", BUILD_PROFILES["dash-community"]).coins(["bitcoin"]),
     ).toThrow(/only Dash/u);

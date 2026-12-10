@@ -71,12 +71,13 @@ describe("dependency provenance verifier's questions to GitHub", () => {
         logger: { log: vi.fn(), warn: vi.fn() },
       });
       // The sources are asked at once; each tag only after its commit.
-      expect(fetchImpl.mock.calls.map(([url]) => url).sort()).toEqual(
+      const byText = (a, b) => a.localeCompare(b);
+      expect(fetchImpl.mock.calls.map(([url]) => url).sort(byText)).toEqual(
         GITHUB_SOURCES.flatMap((source) =>
           [source.commit, ...(source.tag === undefined ? [] : [source.tag])].map(
             (ref) => `https://api.github.com/repos/${source.repository}/commits/${ref}`,
           ),
-        ).sort(),
+        ).sort(byText),
       );
       // MHFE's browser package comes from its published release: its tag is asked too.
       expect(GITHUB_SOURCES.find((source) => source.id === "mhfe-browser-package")?.tag).toBe(
@@ -89,29 +90,41 @@ describe("dependency provenance verifier's questions to GitHub", () => {
       }
       const mnemocode = GITHUB_SOURCES.find((source) => source.id === "mnemocode-wasm");
       expect(mnemocode?.repository).toBe(MNEMOCODE_REPOSITORY);
+      // MnemoCode's files come from its published release: its tag is asked too, and none is
+      // unreleased, so CI admits them.
+      expect(mnemocode?.tag).toBe("v0.3.0");
+      expect(mnemocode?.unreleased).toBeUndefined();
       expect(report.github.every((entry) => entry.status === "verified")).toBe(true);
     } finally {
       vi.unstubAllEnvs();
     }
   });
 
-  it("fails when a release tag names another commit than the one recorded", async () => {
-    const root = fixtureRoot();
-    vi.stubEnv("CI", "");
-    try {
-      await expect(
-        verifyDependencyProvenance({
-          root,
-          writeReport: false,
-          verifyFixedSources: false,
-          fetchImpl: github(() => "8a15bed".padEnd(40, "0")),
-          logger: { log: vi.fn(), warn: vi.fn() },
-        }),
-      ).rejects.toThrow(/provenance mismatch for mhfe-browser-package at v0\.8\.0/u);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
+  it.each([
+    ["mhfe-browser-package", /provenance mismatch for mhfe-browser-package at v0\.8\.0/u],
+    ["mnemocode-wasm", /provenance mismatch for mnemocode-wasm at v0\.3\.0/u],
+  ])(
+    "fails when the release tag of %s names another commit than the one recorded",
+    async (id, error) => {
+      const root = fixtureRoot();
+      vi.stubEnv("CI", "");
+      try {
+        await expect(
+          verifyDependencyProvenance({
+            root,
+            writeReport: false,
+            verifyFixedSources: false,
+            fetchImpl: github((source) =>
+              source.id === id ? "8a15bed".padEnd(40, "0") : source.commit,
+            ),
+            logger: { log: vi.fn(), warn: vi.fn() },
+          }),
+        ).rejects.toThrow(error);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it("fails on an available upstream with a different commit", async () => {
     const root = fixtureRoot();
@@ -193,7 +206,6 @@ function fixtureRoot() {
   for (const path of [
     "packages/dash-shielded-wasm/rust/Cargo.lock",
     "packages/recovery-codex32-wasm/rust/Cargo.lock",
-    "packages/recovery-sskr-wasm/rust/Cargo.lock",
     "packages/recovery-envelope-wasm/rust/Cargo.lock",
     "packages/zcash-orchard-wasm/rust/Cargo.lock",
     "apps/key-derivation/launcher/Cargo.lock",

@@ -5,6 +5,11 @@ import { MnemoCodeShareFormsCase } from "./browser-cases/mnemocode-share-forms.m
 import { MnemoCodeSelfTestCase } from "./browser-cases/mnemocode-self-test.mjs";
 import { MnemoCodeCrossStitchCase } from "./browser-cases/mnemocode-cross-stitch.mjs";
 import { MnemoCodeBackupFilesCase } from "./browser-cases/mnemocode-backup-files.mjs";
+import { MnemoCodeMarksAndFilesCase } from "./browser-cases/mnemocode-marks-and-files.mjs";
+import { MnemoCodeEncodeExtrasCase } from "./browser-cases/mnemocode-encode-extras.mjs";
+import { MnemoCodeReEncodeSharesCase } from "./browser-cases/mnemocode-reencode-shares.mjs";
+import { SskrPanelCase } from "./browser-cases/sskr-panel.mjs";
+import { MnemoCodeRepairWordsCase } from "./browser-cases/mnemocode-repair-words.mjs";
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
 import { MhfePageDutiesCase } from "./browser-cases/mhfe-page-duties.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
@@ -463,6 +468,23 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
             waitText,
           ),
       });
+      for (const [name, [owner, method]] of [
+        ["mnemocode-one-word-marks", [MnemoCodeMarksAndFilesCase, "oneWordMarks"]],
+        ["mnemocode-qr-other-files", [MnemoCodeMarksAndFilesCase, "qrOfSomethingElse"]],
+        ["mnemocode-all-marked-shares", [MnemoCodeMarksAndFilesCase, "allMarkedShares"]],
+        ["mnemocode-dates-last", [MnemoCodeEncodeExtrasCase, "datesLast"]],
+        ["mnemocode-hidden-record", [MnemoCodeEncodeExtrasCase, "hiddenRecord"]],
+        ["mnemocode-reencode-shares", [MnemoCodeReEncodeSharesCase, "fromShares"]],
+        ["sskr-panel", [SskrPanelCase, "run"]],
+        ["mnemocode-repair-words", [MnemoCodeRepairWordsCase, "encodeAndDecode"]],
+        ["mnemocode-repair-record", [MnemoCodeRepairWordsCase, "recordAndTabs"]],
+        ["mnemocode-qr-read-whole", [MnemoCodeRepairWordsCase, "qrReadWhole"]],
+      ])
+        cases.push({
+          name,
+          execute: (context, run) =>
+            owner[method](context, profile, run, openWithLinkedPhrase, waitText),
+        });
       cases.push({
         name: "mnemocode-share-forms",
         execute: (context, run) =>

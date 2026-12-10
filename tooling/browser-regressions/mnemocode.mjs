@@ -229,7 +229,7 @@ async function mnemocodeRoundTrip(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MnemoCode Encode/Decode UI: all five representations; a record opened from a file; word hints with Tab completion, none for Unicode codes, a press below a hint still landing; Direct, Seedshift, legacy and legacy-valid modes; Forgotten word search in its worker and exact-legacy final-word replacements; MNC1/QR; storage/no HTTP",
+    "MnemoCode Encode/Decode UI: all five representations; a record opened from a file; word hints with Tab completion, none for Unicode codes, a press below a hint still landing; Direct, MnemoCode Seedshift, and the Original Seedshift with and without its word to remember; Forgotten word search in its worker; MNC1/QR; storage/no HTTP",
   );
 }
 

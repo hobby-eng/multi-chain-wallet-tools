@@ -6,7 +6,7 @@ const MAX_INPUT_LENGTH = 64 * KIBIBYTE;
 const ERRORS = new ErrorCatalog("wallet.mnemocode-input", {
   "too-large": (field: string) =>
     `${field} exceeds the ${MAX_INPUT_LENGTH} UTF-16 code-unit safety limit.`,
-  empty: () => "Enter a MnemoCode payload or MNC1 record.",
+  empty: () => "Enter a MnemoCode payload or record.",
 });
 
 /** Browser text admission shared by direct reads and retained re-encoding drafts. */

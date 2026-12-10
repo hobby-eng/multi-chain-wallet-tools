@@ -20,15 +20,6 @@
         "recovery_codex32_wasm_bg.wasm.d.ts": "7b4dfcc453b8a27d49b126b54cc5b00a6872f6d390d31d69343460e89e1e3741"
       }
     },
-    "recovery-sskr-wasm": {
-      "sourceSha256": "09859e7f8657426eac0649140caddce890751ce4e8f0e84a78333074359fa4fd",
-      "generated": {
-        "recovery_sskr_wasm.d.ts": "4fe377e3834fbd460e5aeaa668cd16c343c50bd50606cf9390a2491797bdb2ac",
-        "recovery_sskr_wasm.js": "e1b79a3c40e92704034b8bb72c4f8dff54746c53219d93eb01f952909f6c0f2c",
-        "recovery_sskr_wasm_bg.wasm": "e8ecd362366c34d5d0e04cc0d2eb96926c599037ae75a69d32a85ef10e76ad67",
-        "recovery_sskr_wasm_bg.wasm.d.ts": "1f6e5b11c744324af89ae32b2d7980644543def7cc26995592c411f989f5db04"
-      }
-    },
     "recovery-envelope-wasm": {
       "sourceSha256": "9907ff2ad89f12bf3913c4410db39bf271b1b7750acacd7a4f5988d52ab41cdd",
       "generated": {

@@ -39,13 +39,15 @@ export function installStitchPdfImport(
     if (file === undefined || field.disabled) return;
     const current = ++revision;
     void (async () => {
+      // The PDF's key page holds the legend line: its bytes are wiped on every path.
+      let pdf: Uint8Array | undefined;
       try {
         // MnemoCode copies the bytes into its memory before it can refuse them: its limit is
         // compared with the file's size before the file is read.
         const most = stitchPdfMaxBytes();
         if (file.size === 0 || file.size > most)
           throw new Error(`A pattern PDF must be between 1 byte and ${most / MEBIBYTE} MiB.`);
-        const pdf = new Uint8Array(await file.arrayBuffer());
+        pdf = new Uint8Array(await file.arrayBuffer());
         if (current !== revision) return;
         const legend = readStitchPdfLegend(pdf);
         if (legend === undefined) {
@@ -61,6 +63,8 @@ export function installStitchPdfImport(
         const message = cause instanceof Error ? cause.message : "The pattern could not be read.";
         // A legend that does not read may be one of a pattern made before MnemoCode 0.2.0.
         say(isStitchLegendRefusal(cause) ? `${message} ${EARLIER_LEGENDS_NOTE}` : message);
+      } finally {
+        pdf?.fill(0);
       }
     })();
   });

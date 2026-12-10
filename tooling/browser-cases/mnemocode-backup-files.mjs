@@ -134,7 +134,7 @@ export class MnemoCodeBackupFilesCase {
     );
     assert.match(
       await page.locator("#mnemocode-decode-files-status").innerText(),
-      /^3 found\. 2 files hold nothing MnemoCode reads\. Too large to read: large\.pdf\.$/u,
+      /^3 found\. 2 files gave nothing: no backup MnemoCode reads, such as a QR code of something else, or past the most card codes one pick reads\. Too large to read: large\.pdf\.$/u,
     );
     assert.equal(await entries.count(), 3);
     // The pattern's legend: the legend does not say the Seedshift, which the mode chosen says.

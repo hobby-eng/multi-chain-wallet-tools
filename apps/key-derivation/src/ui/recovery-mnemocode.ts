@@ -42,6 +42,12 @@ function installMnemoCode(context: RecoveryFeatureContext): void {
     "Hide records",
   );
   installSecretToggle(
+    "#toggle-mnemocode-hidden-result",
+    "#mnemocode-hidden-result .share-secret",
+    "Show record",
+    "Hide record",
+  );
+  installSecretToggle(
     "#toggle-mnemocode-stitch-result",
     shownTextsIn("#mnemocode-stitch-result"),
     "Show legend",

@@ -7,8 +7,6 @@ import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.m
 import { formatEnglishList, PRODUCT_FACTS, readReleaseMetadata } from "./project-metadata.mjs";
 import { renderDashDistributionDocs } from "./sync-dash-distribution-docs.mjs";
 import { checkMnemoCodeWasm } from "./sync-mnemocode-wasm.mjs";
-import { MnemoCodeSskrSource } from "./sync-mnemocode-sskr.mjs";
-import { MnemoCodeSskrLayout } from "./mnemocode-sskr-layout.mjs";
 import { UNICODE_VERSION as NFKD_UNICODE_VERSION } from "./generate-unicode-nfkd.mjs";
 import { ACCOUNT_COINS, accountProviderHost } from "./account-coins.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
@@ -20,7 +18,6 @@ import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
 const MNEMOCODE_VERSION = checkMnemoCodeWasm(root).version;
-new MnemoCodeSskrSource(root).verify();
 verifyToolchainProjections(root);
 const release = readReleaseMetadata(root);
 renderDashDistributionDocs(root, "0".repeat(40));
@@ -191,7 +188,7 @@ const VENDORED_UPSTREAM_MARKDOWN = new Set([
 ]);
 /**
  * Links of hash-bound audit records whose targets are gone, each named here and kept as it was:
- * the reports of AUD-024 and AUD-033, collected in the 0.1.5 record, link two source files that
+ * the reports of AUD-024 and AUD-033, collected in the 0.1.5 record, link three source files that
  * later changes removed; the AUD-030 parity matrix, whose bytes AUD-030 and AUD-034 record, links a
  * sibling repository's file that the sibling's current history no longer holds (MnemoCode's AUD-021
  * harness notes; MnemoCode's audits now run from AUD-001 again). Every other link is checked, the
@@ -203,6 +200,8 @@ const FROZEN_LINKS = new Map([
     new Set([
       "../../apps/discovery-scanner/src/coins/ethereum/shared.ts",
       "../../packages/coin-protocols/src/coins/bitcoin/legacy.ts",
+      // The SSKR module's build script, gone with the module when MnemoCode took SSKR over.
+      "../../tooling/build-recovery-sskr-wasm.mjs",
     ]),
   ],
   [
@@ -320,11 +319,6 @@ const FROZEN_MARKDOWN = [
   "packages/recovery-mhfe-wasm/notices/",
   "packages/recovery-mnemocode-wasm/",
 ];
-const IMPORTED_SSKR_MARKDOWN = new Set(
-  MnemoCodeSskrLayout.files
-    .filter(({ target }) => target.endsWith(".md"))
-    .map(({ target }) => `${MnemoCodeSskrLayout.directory}/${target}`),
-);
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/u;
 const CODE_FENCE = /^\s*(?:```|~~~)/u;
 const INDENTED_TEXT = /^\s{2,}\S/u;
@@ -362,11 +356,7 @@ function looseListLine(lines) {
 }
 for (const path of markdownFiles(root)) {
   const relativePath = path.slice(root.length + 1);
-  if (
-    FROZEN_MARKDOWN.some((prefix) => relativePath.startsWith(prefix)) ||
-    IMPORTED_SSKR_MARKDOWN.has(relativePath)
-  )
-    continue;
+  if (FROZEN_MARKDOWN.some((prefix) => relativePath.startsWith(prefix))) continue;
   const line = looseListLine(readFileSync(path, "utf8").split("\n"));
   if (line !== undefined)
     throw new Error(

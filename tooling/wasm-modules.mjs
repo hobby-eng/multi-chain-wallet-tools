@@ -14,15 +14,6 @@ const FIRST_PARTY_MODULES = [
     buildScript: "tooling/build-recovery-codex32-wasm.mjs",
   }),
   Object.freeze({
-    label: "SSKR WASM",
-    archiveDirectory: "sskr",
-    packageDirectory: "recovery-sskr-wasm",
-    // The shared SSKR bridge has its own compatibility version for external hosts.
-    releaseManaged: false,
-    stem: "recovery_sskr_wasm",
-    buildScript: "tooling/build-recovery-sskr-wasm.mjs",
-  }),
-  Object.freeze({
     label: "Gordian Envelope WASM",
     archiveDirectory: "envelope",
     packageDirectory: "recovery-envelope-wasm",

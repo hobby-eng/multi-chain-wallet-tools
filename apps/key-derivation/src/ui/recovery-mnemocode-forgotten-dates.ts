@@ -1,7 +1,7 @@
 import {
   effectiveMnemoCodeMode,
-  mnemoCodeCodesText,
-  mnemoCodeFormAndMode,
+  mnemoCodeEntryCodes,
+  mnemoCodeRecord,
   type MnemoCodeFormat,
   type MnemoCodeMode,
 } from "@ckd/recovery-backup/mnemocode.js";
@@ -25,6 +25,11 @@ import {
 import { MnemoCodeSearchSettingsFields } from "./recovery-mnemocode-search-settings.js";
 import { attachMnemoCodeWordHints } from "./recovery-mnemocode-word-hints.js";
 import {
+  LEGEND_REPAIR_WORDS,
+  recordRepairWords,
+  RepairWordsChoice,
+} from "./recovery-mnemocode-repair-words.js";
+import {
   installFieldImports,
   installSecretToggle,
   RECORD_FILE_IMPORT,
@@ -46,6 +51,7 @@ export class MnemoCodeForgottenDates {
   readonly #mode = required<HTMLSelectElement>(`#${PREFIX}-mode`);
   readonly #format = required<HTMLSelectElement>(`#${PREFIX}-format`);
   readonly #dates = new DatesField("forgotten");
+  readonly #repair = new RepairWordsChoice("forgotten", "read");
   readonly #settings = new MnemoCodeSearchSettingsFields(PREFIX, "dates");
 
   constructor(status: HTMLElement) {
@@ -62,7 +68,8 @@ export class MnemoCodeForgottenDates {
   onEdit(listener: () => void): void {
     this.#settings.onEdit(listener);
     const edits = new FieldEdits();
-    for (const field of [this.#codes, this.#words, this.#mode, this.#format, this.#dates.input])
+    const fields = [this.#codes, this.#words, this.#mode, this.#format, this.#repair.select];
+    for (const field of [...fields, this.#dates.input])
       for (const type of ["input", "change"])
         field.addEventListener(type, (event) => {
           if (edits.isNew(event)) listener();
@@ -83,16 +90,27 @@ export class MnemoCodeForgottenDates {
     return legend === undefined ? { text: this.#codes.value } : { text: legend.codes, legend };
   }
 
-  /** The form and mode of the codes; a legend holds a whole phrase, so every code is read. */
-  #formAndMode(codes: ForgottenCodes) {
+  /**
+   * The codes as MnemoCode's date search takes them, with their form and mode; a legend holds a
+   * whole phrase, so every code is read, and it has no repair words.
+   */
+  #entryCodes(codes: ForgottenCodes) {
+    const mode = this.#mode.value as MnemoCodeMode;
+    const format = this.#format.value as MnemoCodeFormat | "auto";
+    this.#repair.fitTo(
+      mode,
+      codes.legend === undefined ? format : STITCH_LEGEND_FORM,
+      codes.legend === undefined
+        ? recordRepairWords(mnemoCodeRecord(codes.text))
+        : LEGEND_REPAIR_WORDS,
+    );
     return codes.legend === undefined
-      ? mnemoCodeFormAndMode(
-          codes.text,
-          this.#mode.value as MnemoCodeMode,
-          this.#format.value as MnemoCodeFormat | "auto",
-          chosenPhraseWords(this.#words),
-        )
-      : mnemoCodeFormAndMode(codes.text, this.#mode.value as MnemoCodeMode, STITCH_LEGEND_FORM);
+      ? mnemoCodeEntryCodes(codes.text, {
+          mode,
+          format,
+          layout: { words: chosenPhraseWords(this.#words), repair: this.#repair.value },
+        })
+      : mnemoCodeEntryCodes(codes.text, { mode, format: STITCH_LEGEND_FORM });
   }
 
   get mode(): MnemoCodeMode {
@@ -113,12 +131,12 @@ export class MnemoCodeForgottenDates {
     if (this.#codes.value.trim() === "") return "";
     try {
       const codes = this.#codesText();
-      const { format, mode } = this.#formAndMode(codes);
+      const entry = this.#entryCodes(codes);
       using recovery = mnemocode().Recovery.withoutWallet();
       using search = recovery.dateSearch(
-        mnemoCodeCodesText(codes.text),
-        format,
-        mode,
+        entry.text,
+        entry.format,
+        entry.mode,
         dates,
         Number.NaN,
         0,
@@ -136,8 +154,7 @@ export class MnemoCodeForgottenDates {
   }
 
   request(wallet: WalletEvidenceRequest | undefined) {
-    const codes = this.#codesText();
-    const { format, mode } = this.#formAndMode(codes);
+    const { text, format, mode } = this.#entryCodes(this.#codesText());
     // MnemoCode's date search needs the wallet in every Seedshift mode (its wallet_needed).
     if (Masking.of(mode).dateSearchNeedsWallet && wallet === undefined)
       throw new Error(
@@ -145,7 +162,7 @@ export class MnemoCodeForgottenDates {
       );
     return {
       type: "dates" as const,
-      codes: codes.text,
+      codes: text,
       format,
       mode,
       dates: this.#dates.input.value,

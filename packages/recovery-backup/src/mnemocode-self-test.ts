@@ -32,7 +32,11 @@ const PARTS: Readonly<
     { readonly name: string; readonly detail: string; readonly check: keyof MnemoCodeBinding }
   >
 > = {
-  phrase: { name: "Phrase", detail: "forms, modes, records and backups", check: "selfCheckPhrase" },
+  phrase: {
+    name: "Phrase",
+    detail: "forms, modes, records, backups and repair words",
+    check: "selfCheckPhrase",
+  },
   wallet: {
     name: "Wallet",
     detail: "fingerprints, keys and coin addresses",
@@ -51,7 +55,7 @@ const PARTS: Readonly<
   },
   recovery: {
     name: "Recovery",
-    detail: "decoding, backup checks and searches",
+    detail: "decoding, repair words, backup checks and searches",
     check: "selfCheckRecovery",
   },
   cards: {

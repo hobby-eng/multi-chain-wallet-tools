@@ -1,9 +1,9 @@
 {
-  "buildId": "05c67b5cdb840f28",
+  "buildId": "459219342e5a1eaa",
   "files": {
-    "mnemocode.d.ts": "3cf186491ac9195cf46a8fb18ae62f197c57d09f8ae0c19b7cf70bbd74d6fe6e",
-    "mnemocode.js": "b9a5b5c60e5848ae2d31b483a2df490ec7af8229c86b054a79e6894df7477e07",
-    "mnemocode.wasm": "d9134100bd3a9f092a46d424f379be7431d17c3d2c8679d33296b1f44c1e29b3"
+    "mnemocode.d.ts": "0d6530ec300d1bda92307acc40afe7248dd7d7604284f26a44f812f96a8e90f7",
+    "mnemocode.js": "4855a8f0eb697148287ec20338ccd81eb96e675695c7d9f4a804023a20f216ab",
+    "mnemocode.wasm": "4f2a39a935386c51d7c3c34c96fb8d33c03be9c661d40bd3d27b4dfa3a78e241"
   },
   "modules": [
     "phrase",
@@ -33,5 +33,5 @@
     "template-material-kitchen",
     "coin-dash"
   ],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

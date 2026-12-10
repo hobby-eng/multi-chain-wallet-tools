@@ -36,7 +36,7 @@ self.onmessage = ({ data }: MessageEvent<MnemoCodeWorkerMessage<MnemoCodeSearchR
       return;
     }
     if (request.type === "stitch-shares") {
-      const patterns = makeStitchShares(binding, request);
+      const patterns = makeStitchShares(binding, request, progress);
       postMessage(
         { type: "result", outcome: patterns },
         { transfer: patterns.pdfs.map((pdf) => pdf.buffer) },

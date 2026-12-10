@@ -33,11 +33,6 @@ export const ACCEPTED_RUSTSEC = Object.freeze({
     CHRONO_UNMAINTAINED,
     PASTE_UNMAINTAINED,
   ]),
-  "packages/recovery-sskr-wasm/rust/Cargo.lock": Object.freeze([
-    CURVE25519_AVX512,
-    CHRONO_UNMAINTAINED,
-    PASTE_UNMAINTAINED,
-  ]),
 });
 
 /**

@@ -203,12 +203,13 @@ export class BackupFiles {
         wasm.__wbg_backupfiles_free(ptr, 0);
     }
     /**
-     * Takes in the file of `bytes` named `name`, its path below the folder picked where the page
-     * knows it ("cards/card-designs.pdf"), which the notes name. What kind it is: "cards", "qr" or
-     * "pattern"; undefined where it holds nothing MnemoCode reads, which [`FoundBackups::other`]
-     * counts. Refused above [`backup_file_max_bytes`] (code ending `files.too-large`).
+     * Takes in the file of `bytes` named `name`, its path below the folder picked ("cards/a.pdf").
+     * Its kind: "cards", "qr" or "pattern"; undefined where it holds nothing MnemoCode reads,
+     * which [`FoundBackups::other`] counts. Refused above [`backup_file_max_bytes`] and where
+     * `name` is no text, checked here: a string the glue converted after the bytes could throw
+     * with them copied in and owned by nothing (AUD-012-SEC002).
      * @param {Uint8Array} bytes
-     * @param {string} name
+     * @param {any} name
      * @returns {string | undefined}
      */
     add(bytes, name) {
@@ -216,9 +217,7 @@ export class BackupFiles {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
             const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.backupfiles_add(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            wasm.backupfiles_add(retptr, this.__wbg_ptr, ptr0, len0, addHeapObject(name));
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -226,28 +225,39 @@ export class BackupFiles {
             if (r3) {
                 throw takeObject(r2);
             }
-            let v3;
+            let v2;
             if (r0 !== 0) {
-                v3 = getStringFromWasm0(r0, r1);
+                v2 = getStringFromWasm0(r0, r1);
                 wasm.__wbindgen_export4(r0, r1 * 1, 1);
             }
-            return v3;
+            return v2;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
     /**
      * Everything taken in, each backup or set once: the sets of shares first, then the backups.
-     * The notes name the files by their place below `root`, the folder picked; none: as given.
+     * The notes name the files by their place below `root`, the folder picked; none (null or
+     * undefined): as given. A `root` that is no text is refused here, where the files taken in go
+     * with this object, not lost by the glue before it (AUD-020-SEC003).
      * @param {string | null} [root]
      * @returns {FoundBackups}
      */
     finish(root) {
-        const ptr = this.__destroy_into_raw();
-        var ptr0 = isLikeNone(root) ? 0 : passStringToWasm0(root, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        var len0 = WASM_VECTOR_LEN;
-        const ret = wasm.backupfiles_finish(ptr, ptr0, len0);
-        return FoundBackups.__wrap(ret);
+        try {
+            const ptr = this.__destroy_into_raw();
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.backupfiles_finish(retptr, ptr, addHeapObject(root));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return FoundBackups.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * No file taken yet.
@@ -1158,6 +1168,66 @@ export class EncodedBackup {
             wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
         }
     }
+    /**
+     * The codes followed by `repair` repair words (3 or 6), apart: for the modes direct and
+     * seedshift and the forms english, indexes and unicode.
+     * @param {number} repair
+     * @returns {string}
+     */
+    repairCodes(repair) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.encodedbackup_repairCodes(retptr, this.__wbg_ptr, repair);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr1 = r0;
+            var len1 = r1;
+            if (r3) {
+                ptr1 = 0; len1 = 0;
+                throw takeObject(r2);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * The MNC2 record of the codes and `repair` repair words, which names the mode, the form, the
+     * words and the repair words.
+     * @param {number} repair
+     * @returns {string}
+     */
+    repairRecord(repair) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.encodedbackup_repairRecord(retptr, this.__wbg_ptr, repair);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr1 = r0;
+            var len1 = r1;
+            if (r3) {
+                ptr1 = 0; len1 = 0;
+                throw takeObject(r2);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+        }
+    }
 }
 if (Symbol.dispose) EncodedBackup.prototype[Symbol.dispose] = EncodedBackup.prototype.free;
 
@@ -1279,6 +1349,15 @@ export class FoundBackups {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
+    }
+    /**
+     * Whether the cards of the files held more codes than are read, so that a backup past them
+     * may be missing: a page then chooses none of these as the only one (AUD-024-FUN001).
+     * @returns {boolean}
+     */
+    get incomplete() {
+        const ret = wasm.foundbackups_incomplete(this.__wbg_ptr);
+        return ret !== 0;
     }
     /**
      * Whether it is a set of shares.
@@ -1519,21 +1598,22 @@ export class HeirPage {
     }
     /**
      * The sheet for an encoded backup of `words` words in `form`, masked in `mode` with `dates`
-     * dates.
+     * dates, whose codes `repair` repair words follow, where it has them: 3 or 6 (AUD-012-API005).
      * @param {string} form
      * @param {number} words
      * @param {string} mode
      * @param {number} dates
+     * @param {number | null} [repair]
      * @returns {Uint8Array}
      */
-    encodedSheet(form, words, mode, dates) {
+    encodedSheet(form, words, mode, dates, repair) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             const ptr0 = passStringToWasm0(form, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len1 = WASM_VECTOR_LEN;
-            wasm.heirpage_encodedSheet(retptr, this.__wbg_ptr, ptr0, len0, words, ptr1, len1, dates);
+            wasm.heirpage_encodedSheet(retptr, this.__wbg_ptr, ptr0, len0, words, ptr1, len1, dates, !isLikeNone(repair), isLikeNone(repair) ? 0 : repair);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -2500,6 +2580,108 @@ export class ReadBackup {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.readbackup_read(retptr, addHeapObject(backup), seedshift_only, addHeapObject(share_reader), words);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return ReadBackup.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The places the repair words filled, counted from 1; undefined without repair words.
+     * @returns {Uint32Array | undefined}
+     */
+    get repairFilled() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.readbackup_repairFilled(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getArrayU32FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The codes read beyond the words, less twice the places replaced: what was left to check the
+     * result with; undefined without repair words.
+     * @returns {number | undefined}
+     */
+    get repairMargin() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.readbackup_repairMargin(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r2 = getDataViewMemory0().getFloat64(retptr + 8 * 1, true);
+            return r0 === 0 ? undefined : r2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The codes read and all the codes, words and repair words; undefined without repair words.
+     * @returns {Uint32Array | undefined}
+     */
+    get repairRead() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.readbackup_repairRead(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getArrayU32FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The places the repair words replaced, counted from 1; undefined without repair words.
+     * @returns {Uint32Array | undefined}
+     */
+    get repairReplaced() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.readbackup_repairReplaced(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getArrayU32FromWasm0(r0, r1).slice();
+                wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Reads `backup`, codes without a record that end with `repair` repair words (3 or 6) after
+     * `words` words, in `mode` and `form` as the person names them, put right by the repair words;
+     * a ? stands for a code that cannot be read. Refused as the repair words refuse them.
+     * @param {any} backup
+     * @param {any} mode
+     * @param {any} form
+     * @param {number} words
+     * @param {number} repair
+     * @returns {ReadBackup}
+     */
+    static repaired(backup, mode, form, words, repair) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.readbackup_repaired(retptr, addHeapObject(backup), addHeapObject(mode), addHeapObject(form), words, repair);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -3942,7 +4124,8 @@ export class SplitShares {
         }
     }
     /**
-     * The shares, each written in the form chosen, in member order.
+     * The shares, each written in the form chosen, in member order, a split into groups group by
+     * group.
      * @returns {string[]}
      */
     shares() {
@@ -3956,6 +4139,35 @@ export class SplitShares {
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * `phrase` itself split into groups, `group_threshold` of them needed: `groups` holds a
+     * threshold and a count for each group in turn, within SSKR's limits (up to 16 groups of up
+     * to 16 shares; a threshold of 1 only for a group of one share). Written in `format`, each
+     * group's shares in member order, the groups in order; restored and checked as `split`'s.
+     * `groups` is read in place, its length first: past 32 numbers it is refused before any is
+     * copied, and before the phrase is read.
+     * @param {any} phrase
+     * @param {number} group_threshold
+     * @param {Uint32Array} groups
+     * @param {any} format
+     * @returns {SplitShares}
+     */
+    static splitGroups(phrase, group_threshold, groups, format) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.splitshares_splitGroups(retptr, addHeapObject(phrase), group_threshold, addBorrowedObject(groups), addHeapObject(format));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return SplitShares.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
         }
     }
     /**
@@ -5333,7 +5545,9 @@ export function backupFolderMaxDepth() {
 }
 
 /**
- * The most files of a folder that Decode reads, as the command line does; a page stops there.
+ * The most files of a folder that Decode reads. The command line refuses a folder of more before
+ * reading any, as a backup past them would not be seen; a page that reads only these is to say
+ * that the rest were not, and offers no backup as the only one (AUD-023-FUN001, AUD-026-UI001).
  * @returns {number}
  */
 export function backupFolderMaxFiles() {
@@ -5396,19 +5610,21 @@ export function cardDesignCount() {
 
 /**
  * The check of the backup written down as `backup` and `written_dates` against the result of
- * `phrase` in `form` and `mode` under `dates`.
+ * `phrase` in `form` and `mode` under `dates`; `repair`, 3 or 6 where the result showed repair
+ * words after its codes, else undefined, has the codes read through them.
  * @param {any} phrase
  * @param {any} form
  * @param {any} mode
  * @param {any} dates
  * @param {any} backup
  * @param {any} written_dates
+ * @param {number | null} [repair]
  * @returns {BackupFinding}
  */
-export function checkBackup(phrase, form, mode, dates, backup, written_dates) {
+export function checkBackup(phrase, form, mode, dates, backup, written_dates, repair) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.checkBackup(retptr, addHeapObject(phrase), addHeapObject(form), addHeapObject(mode), addHeapObject(dates), addHeapObject(backup), addHeapObject(written_dates));
+        wasm.checkBackup(retptr, addHeapObject(phrase), addHeapObject(form), addHeapObject(mode), addHeapObject(dates), addHeapObject(backup), addHeapObject(written_dates), !isLikeNone(repair), isLikeNone(repair) ? 0 : repair);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -6201,6 +6417,10 @@ export function writeShare(share, format) {
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
+        __wbg___wbindgen_is_null_e343b7d08827ba72: function(arg0) {
+            const ret = getObject(arg0) === null;
+            return ret;
+        },
         __wbg___wbindgen_is_undefined_8865fb403f8fe9d8: function(arg0) {
             const ret = getObject(arg0) === undefined;
             return ret;
@@ -6216,26 +6436,34 @@ function __wbg_get_imports() {
         __wbg___wbindgen_throw_41e9ee4f547fc59a: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
-        __wbg_defineProperty_af3c40b79455b005: function(arg0, arg1, arg2, arg3) {
+        __wbg_defineProperty_d83616b49b75ef6a: function(arg0, arg1, arg2, arg3) {
             const ret = Object.defineProperty(getObject(arg0), getStringFromWasm0(arg1, arg2), getObject(arg3));
             return addHeapObject(ret);
         },
-        __wbg_getRandomValues_436a51d0629d84e1: function() { return handleError(function (arg0, arg1) {
+        __wbg_getRandomValues_a63995337205433d: function() { return handleError(function (arg0, arg1) {
             globalThis.crypto.getRandomValues(getArrayU8FromWasm0(arg0, arg1));
         }, arguments); },
-        __wbg_new_326a53335b5742d6: function(arg0, arg1) {
+        __wbg_get_7c35bb3257274715: function(arg0, arg1) {
+            const ret = getObject(arg0)[arg1 >>> 0];
+            return ret;
+        },
+        __wbg_length_54ce488bc0271a1c: function(arg0) {
+            const ret = getObject(arg0).length;
+            return ret;
+        },
+        __wbg_new_5127d7fde88f744b: function(arg0, arg1) {
             const ret = new RangeError(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         },
-        __wbg_new_51ab822ed52292a7: function(arg0, arg1) {
+        __wbg_new_6db713b2fee5a328: function(arg0, arg1) {
             const ret = new Error(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         },
-        __wbg_new_674f04dfa229da29: function(arg0, arg1) {
+        __wbg_new_c74c52684655fde2: function(arg0, arg1) {
             const ret = new TypeError(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         },
-        __wbg_parse_5d50bd5ab8f57306: function(arg0, arg1) {
+        __wbg_parse_8e5e17eb19358276: function(arg0, arg1) {
             const ret = JSON.parse(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         },
@@ -6384,6 +6612,12 @@ function _assertClass(instance, klass) {
     }
 }
 
+function addBorrowedObject(obj) {
+    if (stack_pointer == 1) throw new Error('out of js stack');
+    heap[--stack_pointer] = obj;
+    return stack_pointer;
+}
+
 function dropObject(idx) {
     if (idx < 1028) return;
     heap[idx] = heap_next;
@@ -6525,6 +6759,8 @@ function passStringToWasm0(arg, malloc, realloc) {
     WASM_VECTOR_LEN = offset;
     return ptr;
 }
+
+let stack_pointer = 1024;
 
 function takeObject(idx) {
     const ret = getObject(idx);

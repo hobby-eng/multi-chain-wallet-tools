@@ -50,7 +50,7 @@ function routeText(build: HeirRouteBuild, facts: HeirSheetFacts) {
   const { backup } = facts;
   const steps =
     backup.kind === "encoded"
-      ? route.decode(facts.mode, backup.words)
+      ? route.decode(facts.mode, backup.words, backup.repair)
       : backup.kind === "pattern"
         ? route.pattern(facts.mode)
         : backup.kind === "shares"
@@ -84,9 +84,36 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
 
   it("leaves the place of the dates to MnemoCode", () => {
     const route = deriverHeirRoute(MULTI_CHAIN);
-    expect(route.decode("seedshift", 24).join("\n")).toContain("{dates}");
+    expect(route.decode("seedshift", 24, undefined).join("\n")).toContain("{dates}");
     expect(route.restore("direct", 2).join("\n")).toContain("{dates}");
     expect(route.address).toBe(MULTI_CHAIN.releaseRepository);
+  });
+
+  it("tells the heir to choose the repair words in Decode, where the backup has them", () => {
+    const route = deriverHeirRoute(MULTI_CHAIN);
+    const steps = route.decode("seedshift", 12, 6).join("\n");
+    expect(steps).toContain(
+      'to "How many words does the seed phrase have?" choose "12 words", and to "Do the codes end with repair words?" choose "6 repair words".',
+    );
+    expect(route.decode("seedshift", 12, undefined).join("\n")).not.toContain("repair words");
+  });
+
+  it("names the repair words on MnemoCode's sheet, and refuses a count MnemoCode does not take", () => {
+    const sheets = new MnemoCodeHeirSheets(deriverHeirRoute(MULTI_CHAIN));
+    const facts = {
+      backup: { kind: "encoded", format: "english", words: 12, repair: 3 },
+      mode: "seedshift",
+      dates: 1,
+    } as const;
+    for (const size of ["a5", "a6"] as const)
+      expect(new TextDecoder().decode(sheets.render(facts, size).bytes.subarray(0, 5))).toBe(
+        "%PDF-",
+      );
+    // A count other than 3 or 6, fed on purpose: MnemoCode refuses it.
+    const four = { ...facts, backup: { ...facts.backup, repair: 4 } } as unknown as HeirSheetFacts;
+    expect(() => sheets.render(four, "a6")).toThrow(
+      expect.objectContaining({ code: "repair.count" }),
+    );
   });
 
   it("is taken by MnemoCode for every kind of backup, in both sizes", () => {
@@ -115,12 +142,14 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
     }
     expect(page).toContain("<legend>Was Seedshift used before it was split?</legend>");
     const original = [
-      ...route.decode("seedshift-legacy", 12),
+      ...route.decode("seedshift-legacy", 12, undefined),
       ...route.restore("seedshift-legacy", 2),
     ];
     for (const step of original.filter((line) => line.startsWith("Type")))
       expect(step).toContain(`"${LAST_WORD_TEXTS.question}"`);
-    expect(route.decode("seedshift", 12).join("\n")).not.toContain(LAST_WORD_TEXTS.question);
+    expect(route.decode("seedshift", 12, undefined).join("\n")).not.toContain(
+      LAST_WORD_TEXTS.question,
+    );
   });
 
   it("sends heirs of a pattern to Decode's PDF import, and of share patterns to Restore's files", () => {

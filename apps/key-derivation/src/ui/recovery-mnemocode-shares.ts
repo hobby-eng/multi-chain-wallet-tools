@@ -2,7 +2,7 @@ import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js"
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { fingerprintWithoutPassphrase } from "@ckd/recovery-backup/fingerprint.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import type { RepairOutcome, RestoreOutcome, Stop } from "@ckd/recovery-backup/mnemocode-shares.js";
+import type { RepairOutcome, RestoreOutcome } from "@ckd/recovery-backup/mnemocode-shares.js";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import {
   alwaysMasked,
@@ -17,7 +17,6 @@ import {
   type ShareFormat,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { formatLabel } from "./recovery-mnemocode-results.js";
-import type { MnemoCodeSearchRequest } from "../workers/mnemocode-search-worker.js";
 import { renderCandidateListSave } from "./recovery-mnemocode-candidates.js";
 import { CandidateListField } from "./recovery-mnemocode-list.js";
 import { showShareRepairTimes } from "./recovery-mnemocode-repair-times.js";
@@ -26,6 +25,7 @@ import { latestShares } from "./recovery-mnemocode-share-store.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { MnemoCodeWorkerJob } from "./recovery-mnemocode-worker-job.js";
+import { runSharesJob, type MnemoCodeSharesRequest } from "./recovery-mnemocode-shares-job.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { MnemoCodeSearchSettingsFields } from "./recovery-mnemocode-search-settings.js";
 import {
@@ -51,9 +51,6 @@ import { BackupFilePick } from "./recovery-mnemocode-file-pick.js";
 
 // The MnemoCode worker's script, bundled and embedded by build-key-derivation-html.mjs.
 declare const __MNEMOCODE_SEARCH_WORKER_SOURCE__: string;
-type MnemoCodeSharesRequest = Extract<MnemoCodeSearchRequest, { type: "restore" | "repair" }>;
-
-const grouped = (count: number): string => count.toLocaleString("en-US");
 
 /** Restore and Repair read the same share files and several QR images into their own fields. */
 function installShareImports(input: HTMLTextAreaElement, status: HTMLElement): void {
@@ -114,47 +111,6 @@ function splitBackup(
 
 function chosenRadio(name: string): string | undefined {
   return document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
-}
-
-/** Keep each operation's optional fields when omitting the factor added by the job. */
-type WithoutJobFactors<Request> = Request extends unknown ? Omit<Request, "confirmed"> : never;
-
-/**
- * Runs a restore or a repair of shares for the `inputs` given, and settles what every outcome
- * says: its lines under `result`, a question that the next press answers ("Search anyway"), and a
- * trouble on the status line. Only a result comes back; undefined for everything else.
- */
-async function runSharesJob<
-  Outcome extends { readonly kind: string; readonly lines: readonly string[] },
->(
-  job: MnemoCodeWorkerJob<MnemoCodeSharesRequest, Outcome | Stop>,
-  request: WithoutJobFactors<MnemoCodeSharesRequest>,
-  inputs: string,
-  elements: { readonly status: HTMLElement; readonly result: HTMLElement },
-): Promise<Exclude<Outcome, Stop> | undefined> {
-  const { status, result } = elements;
-  const done = await job.run(
-    { ...request, confirmed: job.confirmed(inputs) } as MnemoCodeSharesRequest,
-    (progress, elapsed) =>
-      `Searching · ${grouped(progress.checked)} of ${grouped(progress.total)} · ${elapsed} elapsed`,
-    "Reading the shares.",
-  );
-  if (done === undefined) return undefined;
-  status.textContent = `Done in ${done.elapsed}.`;
-  const outcome = done.outcome;
-  result.append(...ShareResultView.notes(outcome.lines));
-  if (outcome.kind === "question") {
-    job.ask((outcome as Extract<Stop, { kind: "question" }>).question, inputs);
-    return undefined;
-  }
-  job.revise();
-  if (outcome.kind === "trouble") {
-    status.classList.add("warning");
-    status.textContent = (outcome as Extract<Stop, { kind: "trouble" }>).message;
-    return undefined;
-  }
-  // Questions/trouble were handled above; the common worker owner already discarded stops.
-  return outcome as typeof outcome & Exclude<Outcome, Stop>;
 }
 
 /**

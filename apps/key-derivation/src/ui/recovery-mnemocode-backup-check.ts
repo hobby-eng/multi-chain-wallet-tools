@@ -2,6 +2,7 @@
 // paper, and MnemoCode says whether it restores the same seed phrase, without showing it. Most
 // losses come from a backup written wrongly. The rules and their lines are MnemoCode's
 // (checkBackup, checkShareBackup); one section serves both kinds of backup through its BackupCheck.
+// Codes written with repair words are typed with them, and the check reads them through them.
 import {
   BackupCheckSession,
   type BackupCheck,
@@ -11,6 +12,8 @@ import {
   attachMnemoCodeWordHints,
   type MnemoCodeHintList,
 } from "./recovery-mnemocode-word-hints.js";
+import { repairWordsToType } from "./recovery-mnemocode-repair-words.js";
+import type { RepairWords } from "@ckd/recovery-backup/mnemocode-repair.js";
 import { installSecretToggle, paragraph, required } from "./recovery-workspace-shared.js";
 
 export class BackupCheckSection {
@@ -19,6 +22,8 @@ export class BackupCheckSection {
   readonly #datesField: HTMLElement;
   readonly #dates: HTMLInputElement;
   readonly #result: HTMLElement;
+  /** Says that the codes are typed with their repair words, where the backup has them. */
+  readonly #repairNote: HTMLElement;
   #check: BackupCheckSession | undefined;
   /** Counts edits, offers and presses, so that a late verdict of an older one is not shown. */
   #revision = 0;
@@ -33,6 +38,7 @@ export class BackupCheckSection {
     this.#datesField = required<HTMLElement>(`#${prefix}-check-dates-field`);
     this.#dates = required<HTMLInputElement>(`#${prefix}-check-dates`);
     this.#result = required<HTMLElement>(`#${prefix}-check-result`);
+    this.#repairNote = required<HTMLElement>(`#${prefix}-check-repair-note`);
     installSecretToggle(
       `#toggle-${prefix}-check-backup`,
       `#${prefix}-check-backup`,
@@ -62,20 +68,25 @@ export class BackupCheckSection {
       },
     };
     let dated = false;
+    let repair: RepairWords;
     {
       using _previous = this.#check;
       this.#check = undefined;
       // Revoke the old verdict before any backend getter or retirement can fail.
       this.#section.hidden = true;
       this.#datesField.hidden = true;
+      this.#repairNote.hidden = true;
       this.#backup.value = "";
       this.#dates.value = "";
       // Setting a value from code fires no input event, so the offer moves the revision itself.
       this.#invalidate();
       dated = incoming?.dated === true;
+      repair = incoming?.repair;
     }
     this.#section.hidden = incoming === undefined;
     this.#datesField.hidden = !dated;
+    this.#repairNote.hidden = repair === undefined;
+    this.#repairNote.textContent = repair === undefined ? "" : repairWordsToType(repair);
     this.#check = incoming;
     transferred = true;
   }

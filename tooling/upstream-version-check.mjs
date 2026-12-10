@@ -169,10 +169,6 @@ export function readPinnedVersions(root) {
     resolve(root, "packages/recovery-codex32-wasm/rust/Cargo.toml"),
     "utf8",
   );
-  const sskrManifest = readFileSync(
-    resolve(root, "packages/recovery-sskr-wasm/rust/Cargo.toml"),
-    "utf8",
-  );
   const envelopeManifest = readFileSync(
     resolve(root, "packages/recovery-envelope-wasm/rust/Cargo.toml"),
     "utf8",
@@ -206,12 +202,6 @@ export function readPinnedVersions(root) {
     "wasm-bindgen version",
   );
   const codex32 = capture(codex32Manifest, /codex32 = "=(\d+\.\d+\.\d+)"/u, "Codex32 version");
-  // MnemoCode's engine links its reviewed copy of sskr by path, with the exact version beside it.
-  const sskr = capture(
-    sskrManifest,
-    /^sskr = (?:"=|\{ version = "=)(\d+\.\d+\.\d+)"/mu,
-    "SSKR version",
-  );
   const envelope = capture(
     envelopeManifest,
     /bc-envelope = \{ version = "=(\d+\.\d+\.\d+)"/u,
@@ -253,7 +243,6 @@ export function readPinnedVersions(root) {
     noteEncryptionCommit,
     wasmBindgen,
     codex32,
-    sskr,
     envelope,
     components,
     zcashOrchard,
@@ -278,7 +267,6 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     noteEncryptionCommit,
     wasmBindgen,
     codex32,
-    sskr,
     envelope,
     components,
     zcashOrchard,
@@ -300,7 +288,6 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     latestWasmBindgen,
     noteEncryption,
     latestCodex32,
-    latestSskr,
     latestEnvelope,
     latestComponents,
     latestZcashOrchard,
@@ -320,7 +307,6 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
     fetchWasmBindgenMaxStableVersion(fetchImpl),
     inspectNoteEncryption(fetchImpl, noteEncryptionCommit),
     fetchCrateVersion(fetchImpl, "codex32"),
-    fetchCrateVersion(fetchImpl, "sskr"),
     fetchCrateVersion(fetchImpl, "bc-envelope"),
     fetchCrateVersion(fetchImpl, "bc-components"),
     fetchCrateVersion(fetchImpl, "orchard"),
@@ -401,12 +387,6 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
       current: codex32,
       latest: latestCodex32,
       matches: codex32 === latestCodex32,
-    },
-    {
-      label: "[SSKR](https://github.com/BlockchainCommons/bc-sskr-rust)",
-      current: sskr,
-      latest: latestSskr,
-      matches: sskr === latestSskr,
     },
     {
       label: "[Gordian Envelope](https://github.com/BlockchainCommons/bc-envelope-rust)",

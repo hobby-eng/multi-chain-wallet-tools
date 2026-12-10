@@ -6,7 +6,7 @@
 // worker, which frees all it kept.
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
 import type { EncodedFormat, MaskingMode } from "./mnemocode-facts.js";
-import { mnemoCodeCodesText, type MnemoCodePhraseWords } from "./mnemocode.js";
+import type { MnemoCodePhraseWords } from "./mnemocode-reading.js";
 import { walletRecovery, type WalletEvidenceRequest } from "./mnemocode-wallet.js";
 
 export type { WalletEvidenceRequest } from "./mnemocode-wallet.js";
@@ -233,7 +233,10 @@ function listed(
   }
 }
 
-/** The words at the places that the typed phrase left open, as "3: zoo". */
+/**
+ * The words at the places that the typed phrase left open, as "3: zoo": each place marked with ?, a
+ * prefix with * or a choice with |, which MnemoCode searches even where the mark allows one word.
+ */
 function foundWords(typed: string, phrase: string, kind: MnemoCodeWordSearchKind): string {
   const words = phrase.split(" ");
   const given = typed.trim().split(/\s+/u);
@@ -242,14 +245,16 @@ function foundWords(typed: string, phrase: string, kind: MnemoCodeWordSearchKind
     return place === -1 ? "" : `${place + 1}: ${words[place]}`;
   }
   return given
-    .flatMap((word, at) => (word.includes("?") ? [`${at + 1}: ${words[at] ?? ""}`] : []))
+    .flatMap((word, at) => (/[?*|]/u.test(word) ? [`${at + 1}: ${words[at] ?? ""}`] : []))
     .join(", ");
 }
 
-/** Which codes of `text` are marked, as "Code 3" or "Codes 3, 5". */
-function markedPlaces(text: string): string {
-  const body = text.trim().replace(/^MNC1:[a-z-]+:[a-z-]+:/u, "");
-  const places = body.split(/[\s,;]+/u).flatMap((code, at) => (code.includes("?") ? [at + 1] : []));
+/** Which of the marked codes `codes`, a record's header left out, are marked: "Code 3", "Codes 3, 5". */
+function markedPlaces(codes: string): string {
+  const places = codes
+    .trim()
+    .split(/[\s,;]+/u)
+    .flatMap((code, at) => (code.includes("?") ? [at + 1] : []));
   return places.length === 1 ? `Code ${places[0]}` : `Codes ${places.join(", ")}`;
 }
 
@@ -283,13 +288,13 @@ export class MnemoCodeSearches {
     const search =
       request.way === "encoded"
         ? recovery.markedByFingerprint(
-            mnemoCodeCodesText(request.text),
+            request.text,
             request.format,
             request.mode,
             request.encodedFingerprint ?? "",
           )
         : recovery.markedSearch(
-            mnemoCodeCodesText(request.text),
+            request.text,
             request.format,
             request.mode,
             request.dates,
@@ -374,7 +379,7 @@ export class MnemoCodeSearches {
   /** The phrases that dates with forgotten digits allow, compared with the wallet. */
   dates(
     request: MnemoCodeDateSearchSettings & {
-      /** The codes as typed, a record's header included. */
+      /** The codes, as MnemoCode's entries that read no record take them (entryCodes). */
       readonly codes: string;
       readonly format: EncodedFormat;
       readonly mode: MaskingMode;
@@ -390,7 +395,7 @@ export class MnemoCodeSearches {
     using recovery = walletRecovery(this.#binding, request.wallet);
     // MnemoCode's searches read the codes themselves; a record named their form and mode.
     const search = recovery.dateSearch(
-      mnemoCodeCodesText(request.codes),
+      request.codes,
       request.format,
       request.mode,
       request.dates,

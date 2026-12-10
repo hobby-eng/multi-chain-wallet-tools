@@ -3,9 +3,10 @@ import { RenderedSecrets } from "./secrets.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
-// The Encode tab of the MnemoCode panel: a BIP39 phrase into an MNC1 record in one of five
+// The Encode tab of the MnemoCode panel: a BIP39 phrase into a record in one of five
 // representations, directly or shifted by dates (MnemoCode Seedshift or the Original Seedshift,
-// whose last word Encode names for the person to remember).
+// whose last word Encode names for the person to remember), with 3 or 6 repair words after the
+// codes where the mode and form take them, and then an MNC2 record that names them.
 import {
   encodeMnemoCode,
   type MnemoCodeEncodeResult,
@@ -22,6 +23,8 @@ import {
   Masking,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
+import { RepairWordsChoice, repairWordsWritten } from "./recovery-mnemocode-repair-words.js";
+import { MnemoCodeHiddenRecord } from "./recovery-mnemocode-hidden-record.js";
 import { MNEMOCODE_FORMAT_HELP, MNEMOCODE_MODE_HELP } from "./recovery-mnemocode-help.js";
 import {
   DatesField,
@@ -39,6 +42,7 @@ import {
   mncFileName,
 } from "./recovery-mnemocode-results.js";
 import {
+  paragraph,
   renderSensitiveShares,
   installFieldImports,
   PHRASE_FILE_IMPORT,
@@ -54,6 +58,10 @@ export class MnemoCodeEncodeTab {
   readonly #result = required<HTMLElement>("#mnemocode-encode-result");
   readonly #backupCheck = new BackupCheckSection("mnemocode-encode", "codes");
   readonly #maskNote = required<HTMLElement>("#mnemocode-encode-mask-note");
+  readonly #repair = new RepairWordsChoice("encode", "add");
+  readonly #hidden = new MnemoCodeHiddenRecord();
+  /** Counts the results shown: a hidden QR belongs to the one it was offered for. */
+  #shown = 0;
   readonly #disclosure = new MnemoCodeDisclosureFields();
 
   constructor(context: RecoveryFeatureContext) {
@@ -83,7 +91,7 @@ export class MnemoCodeEncodeTab {
     this.#showMasking();
     this.#disclosure.masked.addEventListener("change", () => this.#clear());
     // A record shown for other inputs would be mistaken for the current one.
-    for (const control of [this.#mode, this.#format]) {
+    for (const control of [this.#mode, this.#format, this.#repair.select]) {
       control.addEventListener("change", () => this.#clear());
     }
     for (const field of [required<HTMLTextAreaElement>("#mnemocode-source"), this.#dates.input]) {
@@ -111,12 +119,15 @@ export class MnemoCodeEncodeTab {
       option.disabled = direct && isEncodedFormat(option.value) && alwaysMasked(option.value);
     if (options.find((option) => option.value === this.#format.value)?.disabled === true)
       this.#format.value = options.find((option) => !option.disabled)?.value ?? "";
+    this.#repair.fitTo(selectedMode(this.#mode), selectedFormat(this.#format));
     this.#maskNote.hidden = !direct;
     this.#maskNote.className = "field-note";
     this.#maskNote.textContent = `Direct: ${UNMASKED_NOTE}. ${ALWAYS_MASKED_NOTE.replace("this form shows", "English words and word numbers show")}`;
   }
 
   #clear(): void {
+    this.#shown += 1;
+    this.#hidden.offer(undefined, () => false);
     this.#backupCheck.offer(undefined);
     RenderedSecrets.replace(this.#result);
     RecoverySecretLifecycle.concealControl(
@@ -129,19 +140,24 @@ export class MnemoCodeEncodeTab {
     try {
       const mode = selectedMode(this.#mode);
       const dates = this.#dates.values(mode);
+      const repair = this.#repair.value;
       const result = encodeMnemoCode(
         this.#context.readMnemonic("mnemocode", "#mnemocode-source"),
         mode,
         selectedFormat(this.#format),
         dates,
+        repair,
       );
       this.#show(result);
+      const shown = this.#shown;
+      this.#hidden.offer(result.record, () => shown === this.#shown);
       this.#backupCheck.offer(
         new EncodedBackupCheck({
           mnemonic: result.mnemonic,
           format: result.format,
           mode: result.mode,
           dates,
+          repair,
         }),
       );
     } catch (cause) {
@@ -152,12 +168,18 @@ export class MnemoCodeEncodeTab {
 
   #show(result: MnemoCodeEncodeResult): void {
     appendMetadata(this.#result, result.mode, result.format);
+    const label = `${formatLabel(result.format)} of ${Masking.of(result.mode).holds}`;
+    // With repair words the codes are written apart, the repair words last, as MnemoCode shows them.
     const recordActions = renderSensitiveShares(
       this.#result,
-      [result.payload],
+      [result.repair?.codes ?? result.payload],
       this.#context.writeClipboard,
-      [`${formatLabel(result.format)} of ${Masking.of(result.mode).holds}`],
-      [EncodedForm.of(result.format).apartCodes(result.payload)],
+      [result.repair === undefined ? label : `${label}, then ${result.repair.count} repair words`],
+      [
+        result.repair === undefined
+          ? EncodedForm.of(result.format).apartCodes(result.payload)
+          : undefined,
+      ],
       () => this.#context.jobs.ready,
     );
     const save = document.createElement("button");
@@ -177,7 +199,11 @@ export class MnemoCodeEncodeTab {
     const saveNote = document.createElement("p");
     saveNote.className = "field-note";
     saveNote.textContent =
-      "The saved text record includes the mode, representation, and payload. Dates are not saved.";
+      result.repair === undefined
+        ? "The saved text record includes the mode, representation, and payload. Dates are not saved."
+        : `The saved MNC2 record includes the mode, representation, the words and the ${result.repair.count} repair words, and the codes. Dates are not saved.`;
+    if (result.repair !== undefined)
+      this.#result.append(paragraph(repairWordsWritten(result.repair.count), "field-note"));
     this.#result.append(saveNote);
     // The Original Seedshift's own last word, which Decode and Restore ask for.
     appendRememberedWord(

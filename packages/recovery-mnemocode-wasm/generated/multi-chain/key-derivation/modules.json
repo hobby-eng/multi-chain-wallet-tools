@@ -1,9 +1,9 @@
 {
-  "buildId": "9201becb1fc54271",
+  "buildId": "272ec7de1192f548",
   "files": {
-    "mnemocode.d.ts": "f12a04c2c2068e757824888bd5873a5f720afa0cc9714c879f351cf275c90fc5",
-    "mnemocode.js": "66525c507ab93f7c9c6e95a4bd0338b1f798d7fc937bbec0191ae3cdae927496",
-    "mnemocode.wasm": "20b044232c86202dce097d3a6cb45f082d072363f62e0aaade05f19f3ac5914d"
+    "mnemocode.d.ts": "1114163a2404f3c6a341345d780754f9c58066adca046b16b680ef8df9d22163",
+    "mnemocode.js": "3900e0b8374385559efe83c62d725af74f6aba6e1b0148e3b1b89994a76572e6",
+    "mnemocode.wasm": "9d38bb639eaee10e55e3cc63f113a582a8fc7d2b8d5fcdba77206b6151ebd5bb"
   },
   "modules": [
     "phrase",
@@ -44,5 +44,5 @@
     "coin-xrp",
     "coin-zcash"
   ],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

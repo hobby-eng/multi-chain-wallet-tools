@@ -6,7 +6,8 @@ import { SecretValue } from "@ckd/core/secret-value.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { mnemocode } from "./mnemocode-engine.js";
 import type { EncodedFormat, MaskingMode } from "./mnemocode-facts.js";
-import { MNEMOCODE_DECODE_ENTRY } from "./mnemocode.js";
+import { MNEMOCODE_DECODE_ENTRY, withPageRefusals } from "./mnemocode.js";
+import type { RepairWords } from "./mnemocode-repair.js";
 
 const ERRORS = new ErrorCatalog("wallet.mnemocode-backup-check", {
   retired: () => "This written-backup check no longer belongs to the current result.",
@@ -29,6 +30,8 @@ export interface BackupResult {
 export interface BackupCheck {
   /** Whether the backup has dates, which the person types too. */
   readonly dated: boolean;
+  /** The repair words the codes end with, which the person types too; none for shares. */
+  readonly repair: RepairWords;
   check(written: WrittenBackup): BackupResult;
   wipe(): void;
 }
@@ -66,21 +69,28 @@ class Expected {
   }
 }
 
-/** The check of codes against the encoded result they were written from. */
+/**
+ * The check of codes against the encoded result they were written from: with its repair words,
+ * MnemoCode reads the codes through them, and each place they replaced or filled, a miswritten
+ * repair word included, is a finding.
+ */
 export class EncodedBackupCheck implements BackupCheck {
   readonly #expected: Expected;
   readonly #format: EncodedFormat;
   readonly #mode: MaskingMode;
+  readonly repair: RepairWords;
 
   constructor(result: {
     readonly mnemonic: string;
     readonly format: EncodedFormat;
     readonly mode: MaskingMode;
     readonly dates: string | undefined;
+    readonly repair?: RepairWords;
   }) {
     this.#expected = new Expected(result.mnemonic, result.dates);
     this.#format = result.format;
     this.#mode = result.mode;
+    this.repair = result.repair;
   }
 
   get dated(): boolean {
@@ -89,13 +99,16 @@ export class EncodedBackupCheck implements BackupCheck {
 
   check(written: WrittenBackup): BackupResult {
     return finding(
-      mnemocode().checkBackup(
-        this.#expected.mnemonic,
-        this.#format,
-        this.#mode,
-        this.#expected.dates,
-        written.backup,
-        written.dates,
+      withPageRefusals(() =>
+        mnemocode().checkBackup(
+          this.#expected.mnemonic,
+          this.#format,
+          this.#mode,
+          this.#expected.dates,
+          written.backup,
+          written.dates,
+          this.repair,
+        ),
       ),
     );
   }
@@ -107,6 +120,8 @@ export class EncodedBackupCheck implements BackupCheck {
 
 /** The check of shares written down against the split they came from. */
 export class ShareBackupCheck implements BackupCheck {
+  /** Shares take no repair words. */
+  readonly repair = undefined;
   readonly #expected: Expected;
   readonly #mode: MaskingMode;
   readonly #threshold: number;
@@ -161,6 +176,12 @@ export class BackupCheckSession implements Disposable {
   get dated(): boolean {
     if (this.#check === undefined) throw ERRORS.create("retired", []);
     return this.#check.dated;
+  }
+
+  /** The repair words the written codes end with; refuses reads after retirement. */
+  get repair(): RepairWords {
+    if (this.#check === undefined) throw ERRORS.create("retired", []);
+    return this.#check.repair;
   }
 
   /** Compares a written answer with the result. */

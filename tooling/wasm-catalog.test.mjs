@@ -24,7 +24,6 @@ describe("RustSec catalog bootstrap without installed npm dependencies", () => {
     expect(JSON.parse(result.stdout).include.map(({ lockfile }) => lockfile)).toEqual([
       "packages/dash-shielded-wasm/rust/Cargo.lock",
       "packages/recovery-codex32-wasm/rust/Cargo.lock",
-      "packages/recovery-sskr-wasm/rust/Cargo.lock",
       "packages/recovery-envelope-wasm/rust/Cargo.lock",
       "packages/zcash-orchard-wasm/rust/Cargo.lock",
       "apps/key-derivation/launcher/Cargo.lock",
