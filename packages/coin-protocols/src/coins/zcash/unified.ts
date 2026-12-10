@@ -4,11 +4,11 @@
 // typecode, a CompactSize length and the item's bytes, in ascending typecode order; the HRP padded to
 // 16 bytes is appended, F4Jumble mixes the whole ("Jumbling"), and Bech32m writes it without BIP-350's
 // length limit. Decoding refuses whatever ZIP-316 says a consumer must refuse; it reads the items
-// this version knows (P2PKH, P2SH and Sapling) and keeps every other item unread, with its typecode,
-// as ZIP-316 asks of items a consumer does not recognise. Orchard (typecode 3) is kept unread too,
-// once its length is that of its encoding, and it counts as the shielded item that Revision 0
-// requires. Accepted: Orchard's points and keys are not checked, since they need Pallas and
-// Sinsemilla, which come with Orchard itself (wave 4); no Orchard item is used here. Revision 2 (zu,
+// this version knows (P2PKH, P2SH, Sapling and Orchard) and keeps every other item unread, with its
+// typecode, as ZIP-316 asks of items a consumer does not recognise. An Orchard item is checked for
+// the length of its encoding only: its points are checked by the Orchard WebAssembly module where a
+// receiver is used (the Wallet Matcher's check in the derivation worker), and the Orchard items it
+// writes come from that module, the program's own output. Revision 2 (zu,
 // tu, uvf, uvi) and testnet encodings are refused, not guessed at. Viewing keys are secrets here:
 // every working copy is wiped, and the decoded items have an owner that wipes them, as far as the
 // runtime allows (the text itself cannot be wiped).
@@ -67,6 +67,11 @@ export interface UnifiedItems {
    * incomingViewingKeyEncoding()).
    */
   readonly sapling?: Uint8Array;
+  /**
+   * The raw Orchard receiver d ‖ pk_d (43 bytes), FVK Encoding ak ‖ nk ‖ rivk (96 bytes) or IVK
+   * Encoding dk ‖ ivk (64 bytes), as the Orchard WebAssembly module writes them; length checked only.
+   */
+  readonly orchard?: Uint8Array;
 }
 
 /** An item this version does not read: its typecode and bytes, as found. */
@@ -83,6 +88,7 @@ export class DecodedUnified implements UnifiedItems, Disposable {
   readonly p2pkh?: Uint8Array;
   readonly p2sh?: Uint8Array;
   readonly sapling?: Uint8Array;
+  readonly orchard?: Uint8Array;
   readonly unrecognised: readonly UnrecognisedItem[];
 
   /** Takes ownership of the items' bytes, as decodeUnified hands them over. */
@@ -90,12 +96,19 @@ export class DecodedUnified implements UnifiedItems, Disposable {
     if (items.p2pkh !== undefined) this.p2pkh = items.p2pkh;
     if (items.p2sh !== undefined) this.p2sh = items.p2sh;
     if (items.sapling !== undefined) this.sapling = items.sapling;
+    if (items.orchard !== undefined) this.orchard = items.orchard;
     this.unrecognised = unrecognised;
   }
 
   /** Erases the bytes of every item, read or not. */
   wipe(): void {
-    wipe(this.p2pkh, this.p2sh, this.sapling, ...this.unrecognised.map(({ bytes }) => bytes));
+    wipe(
+      this.p2pkh,
+      this.p2sh,
+      this.sapling,
+      this.orchard,
+      ...this.unrecognised.map(({ bytes }) => bytes),
+    );
   }
 
   [Symbol.dispose](): void {
@@ -107,7 +120,7 @@ export class DecodedUnified implements UnifiedItems, Disposable {
 interface KindRules {
   readonly hrp: string;
   readonly noun: string;
-  /** The bytes of an Orchard item: a raw address, an FVK Encoding or an IVK Encoding. */
+  /** The bytes of an Orchard item: a raw receiver, an FVK Encoding or an IVK Encoding. */
   readonly orchardBytes: number;
   readonly p2pkh: (bytes: Uint8Array) => boolean;
   readonly p2sh: ((bytes: Uint8Array) => boolean) | undefined;
@@ -164,7 +177,7 @@ const REVISION_2_PREFIXES: readonly string[] = ["zu", "tu", "uvf", "uvi"].flatMa
 /** The suffix of a testnet HRP. */
 const TESTNET_SUFFIX = "test";
 
-const ITEM_NAMES: Readonly<Record<keyof UnifiedItems | "orchard", string>> = Object.freeze({
+const ITEM_NAMES: Readonly<Record<keyof UnifiedItems, string>> = Object.freeze({
   p2pkh: "P2PKH",
   p2sh: "P2SH",
   sapling: "Sapling",
@@ -331,6 +344,10 @@ function ruleOf(
       valid:
         pointChecks === "deferred" && kind === "address" ? isSaplingAddressLength : rules.sapling,
     };
+  // Orchard's encodings have fixed lengths ("Encoding of Unified Full/Incoming Viewing Keys";
+  // librustzcash's zcash_address reads a receiver as [u8; 43]).
+  if (typecode === TYPECODE.orchard)
+    return { name: "orchard", valid: (bytes) => bytes.length === rules.orchardBytes };
   return undefined;
 }
 
@@ -341,14 +358,16 @@ function assertOneTransparent(items: UnifiedItems): void {
 
 /**
  * The Bech32m text of a unified `kind` holding `items` (ZIP-316 Revision 0, mainnet). Refuses
- * (zcash.unified.shielded) items without a Sapling item, the one shielded item this version writes;
+ * (zcash.unified.shielded) items with neither a Sapling nor an Orchard item;
  * (zcash.unified.transparent) a P2PKH and a P2SH item together; (zcash.unified.p2sh) a P2SH item in
- * a viewing key; and (zcash.unified.item) an item that is not valid for its kind. The items are
+ * a viewing key; and (zcash.unified.item) an item that is not valid for its kind, an Orchard item
+ * being checked for its encoding's length only. The items are
  * read, not kept; the caller wipes those of a viewing key.
  */
 export function encodeUnified(kind: UnifiedKind, items: UnifiedItems): string {
   const rules = KINDS[kind];
-  if (items.sapling === undefined) throw ERRORS.create("shielded", []);
+  if (items.sapling === undefined && items.orchard === undefined)
+    throw ERRORS.create("shielded", []);
   if (items.p2sh !== undefined && rules.p2sh === undefined) throw ERRORS.create("p2sh", []);
   assertOneTransparent(items);
   const parts: Uint8Array[] = [];
@@ -356,6 +375,7 @@ export function encodeUnified(kind: UnifiedKind, items: UnifiedItems): string {
     ["p2pkh", TYPECODE.p2pkh],
     ["p2sh", TYPECODE.p2sh],
     ["sapling", TYPECODE.sapling],
+    ["orchard", TYPECODE.orchard],
   ] as const) {
     const bytes = items[name];
     if (bytes === undefined) continue;
@@ -435,7 +455,7 @@ function fieldAt(
  * parse, are not CompactSize's shortest form, exceed 0x2000000 or leave bytes over
  * (zcash.unified.encoding); typecodes out of order (zcash.unified.order) or repeated
  * (zcash.unified.duplicate); a MUST-understand metadata item (zcash.unified.must-understand); an
- * item it reads that is not valid, or an Orchard item of another length than its encoding's
+ * item it reads that is not valid, an Orchard item being of another length than its encoding's
  * (zcash.unified.item); both transparent receivers (zcash.unified.transparent); and no shielded
  * item (zcash.unified.shielded), which also refuses an encoding of metadata items only. The result
  * owns copies of the items; the caller wipes it (DecodedUnified.wipe) when they are a viewing
@@ -465,13 +485,9 @@ export function decodeUnified(
         throw ERRORS.create("must-understand", []);
       const bytes = raw.slice(length.end, end);
       const rule = ruleOf(kind, typecode.value, pointChecks);
-      // Orchard's encodings have fixed lengths ("Encoding of Unified Full/Incoming Viewing Keys";
-      // librustzcash's zcash_address reads a receiver as [u8; 43]), checked before it counts.
-      const orchard = typecode.value === TYPECODE.orchard;
-      const valid = rule?.valid(bytes) ?? (!orchard || bytes.length === KINDS[kind].orchardBytes);
-      if (!valid) {
+      if (rule !== undefined && !rule.valid(bytes)) {
         wipe(bytes);
-        throw ERRORS.create("item", [ITEM_NAMES[rule?.name ?? "orchard"], KINDS[kind].noun]);
+        throw ERRORS.create("item", [ITEM_NAMES[rule.name], KINDS[kind].noun]);
       }
       if (rule === undefined) unrecognised.push({ typecode: typecode.value, bytes });
       else items[rule.name] = bytes;

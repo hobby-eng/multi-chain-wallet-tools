@@ -236,8 +236,8 @@ describe("the wallet SDKs' asserted values", () => {
       try {
         expect(ours.sapling).toEqual(theirs.sapling);
         expect(ours.p2pkh).toEqual(theirs.p2pkh);
-        // The SDK's UFVK also holds an Orchard item, which is not derived here.
-        expect(theirs.unrecognised.map(({ typecode }) => typecode)).toEqual([3]);
+        // The SDK's UFVK also holds an Orchard item, which this tab does not derive yet (O3).
+        expect([theirs.orchard?.length, ours.orchard]).toEqual([96, undefined]);
         // Declared in the same file, not asserted there.
         expect(summaryValue(result, "saplingFullViewingKey")).toBe(SWIFT_ZXVIEWS);
         expect(fieldsOf(result.rows[0]).address).toBe(SWIFT_ZS);

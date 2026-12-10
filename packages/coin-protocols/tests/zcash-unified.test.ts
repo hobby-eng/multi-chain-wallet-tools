@@ -18,6 +18,8 @@ import {
 } from "../src/coins/zcash/unified.js";
 import { SaplingExtendedSpendingKey } from "../src/zip32-sapling.js";
 import {
+  ANDROID_ITEMS,
+  ANDROID_UA,
   bytesOf,
   type Cell,
   FIXTURES,
@@ -36,24 +38,26 @@ const UNIFIED = [
     file: "unified_address",
     kind: "address",
     text: "unified_addr",
-    items: { p2pkh: "p2pkh_bytes", p2sh: "p2sh_bytes", sapling: "sapling_raw_addr" },
-    orchard: "orchard_raw_addr",
+    items: {
+      p2pkh: "p2pkh_bytes",
+      p2sh: "p2sh_bytes",
+      sapling: "sapling_raw_addr",
+      orchard: "orchard_raw_addr",
+    },
     unknown: "unknown",
   },
   {
     file: "unified_full_viewing_keys",
     kind: "full-viewing-key",
     text: "unified_fvk",
-    items: { p2pkh: "t_key_bytes", sapling: "sapling_fvk_bytes" },
-    orchard: "orchard_fvk_bytes",
+    items: { p2pkh: "t_key_bytes", sapling: "sapling_fvk_bytes", orchard: "orchard_fvk_bytes" },
     unknown: "unknown_fvk",
   },
   {
     file: "unified_incoming_viewing_keys",
     kind: "incoming-viewing-key",
     text: "unified_ivk",
-    items: { p2pkh: "t_key_bytes", sapling: "sapling_ivk_bytes" },
-    orchard: "orchard_ivk_bytes",
+    items: { p2pkh: "t_key_bytes", sapling: "sapling_ivk_bytes", orchard: "orchard_ivk_bytes" },
     unknown: "unknown_ivk",
   },
 ] as const;
@@ -66,8 +70,6 @@ function unifiedRow(file: (typeof UNIFIED)[number], row: Record<string, Cell>) {
     if (bytes !== undefined) items[name] = bytes;
   }
   const others: { typecode: number; bytes: Uint8Array }[] = [];
-  const orchard = bytesOf(row, file.orchard);
-  if (orchard !== undefined) others.push({ typecode: 3, bytes: orchard });
   const unknown = bytesOf(row, `${file.unknown}_bytes`);
   const typecode = row[`${file.unknown}_typecode`];
   if (unknown !== undefined && typeof typecode === "number")
@@ -132,8 +134,8 @@ describe.each(UNIFIED)("$file", (file) => {
     "reads row $index, and writes it again where it holds only items this version writes",
     ({ text, items, others }) => {
       const decoded = decodeUnified(file.kind, text);
-      const { p2pkh, p2sh, sapling } = decoded;
-      expect({ p2pkh, p2sh, sapling }).toEqual(items);
+      const { p2pkh, p2sh, sapling, orchard } = decoded;
+      expect({ p2pkh, p2sh, sapling, orchard }).toEqual(items);
       expect(decoded.unrecognised).toEqual(others);
       // BIP-350 text may also be all upper case.
       expect(decodeUnified(file.kind, text.toUpperCase())).toEqual(decoded);
@@ -182,11 +184,53 @@ describe("decoded items", () => {
     if (row === undefined) throw new Error("No published UFVK with Sapling and Orchard items.");
     for (const end of ["wipe", "dispose"] as const) {
       const decoded = decodeUnified("full-viewing-key", textOf(row, "unified_fvk"));
-      const arrays = [decoded.p2pkh, decoded.sapling, ...decoded.unrecognised.map((i) => i.bytes)];
-      expect(arrays.some((bytes) => bytes?.some((byte) => byte !== 0))).toBe(true);
+      const arrays = [
+        decoded.p2pkh,
+        decoded.sapling,
+        decoded.orchard,
+        ...decoded.unrecognised.map((i) => i.bytes),
+      ];
+      expect(decoded.orchard?.some((byte) => byte !== 0)).toBe(true);
       if (end === "wipe") decoded.wipe();
       else decoded[Symbol.dispose]();
       for (const bytes of arrays) expect(bytes?.every((byte) => byte === 0) ?? true).toBe(true);
+    }
+  });
+});
+
+describe("Orchard items", () => {
+  const android = {
+    p2pkh: hexToBytes(ANDROID_ITEMS.p2pkh),
+    sapling: hexToBytes(ANDROID_ITEMS.sapling),
+    orchard: hexToBytes(ANDROID_ITEMS.orchard),
+  };
+
+  it("reads the Android SDK's asserted address as its P2PKH, Sapling and Orchard items, and writes it", () => {
+    const decoded = decodeUnified("address", ANDROID_UA);
+    expect({ ...decoded }).toEqual({ ...android, unrecognised: [] });
+    expect(encodeUnified("address", android)).toBe(ANDROID_UA);
+  });
+
+  it.each([
+    ["Android Orchard and Sapling", { sapling: android.sapling, orchard: android.orchard }],
+    ["Android Orchard only", { orchard: android.orchard }],
+  ] as const)("writes and reads %s", (name, items) => {
+    expect(encodeUnified("address", items)).toBe(own(name));
+    expect({ ...decodeUnified("address", own(name)) }).toEqual({ ...items, unrecognised: [] });
+  });
+
+  it("reads a crafted address of Android's shielded receivers and another phrase's P2PKH", () => {
+    const decoded = decodeUnified("address", own("crafted"));
+    expect([decoded.sapling, decoded.orchard]).toEqual([android.sapling, android.orchard]);
+    expect(decoded.p2pkh).toHaveLength(20);
+    expect(decoded.p2pkh).not.toEqual(android.p2pkh);
+  });
+
+  it("checks an Orchard receiver's length only: its points are the Orchard module's to check", () => {
+    for (const name of ["Orchard pk_d 0xff", "Orchard pk_d zero"]) {
+      const decoded = decodeUnified("address", own(name));
+      expect(decoded.orchard?.subarray(0, 11)).toEqual(android.orchard.subarray(0, 11));
+      expect(decoded.orchard).toHaveLength(43);
     }
   });
 });
@@ -283,9 +327,22 @@ describe("refusals of items to write", () => {
   const key = rows("unified_full_viewing_keys").find((row) => row.sapling_fvk_bytes !== null) ?? {};
   const fvk = bytesOf(key, "sapling_fvk_bytes") ?? new Uint8Array(0);
 
-  it("writes no encoding without a Sapling item, the one shielded item it writes", () => {
+  it("writes no encoding with neither a Sapling nor an Orchard item", () => {
     expectRefusal(() => encodeUnified("address", { p2pkh }), "shielded");
     expectRefusal(() => encodeUnified("full-viewing-key", {}), "shielded");
+  });
+
+  it("writes no Orchard item of another length than its kind's encoding", () => {
+    for (const [kind, length] of [
+      ["address", 43],
+      ["full-viewing-key", 96],
+      ["incoming-viewing-key", 64],
+    ] as const)
+      for (const wrong of [0, length - 1, length + 1, 43 + 96 + 64 - length])
+        expectRefusal(
+          () => encodeUnified(kind, { orchard: new Uint8Array(wrong).fill(7) }),
+          "item",
+        );
   });
 
   it("writes no address with both transparent receivers, and no viewing key with P2SH", () => {

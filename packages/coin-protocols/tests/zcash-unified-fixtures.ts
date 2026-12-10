@@ -44,9 +44,49 @@ export function textOf(row: Record<string, Cell>, column: string): string {
   return value;
 }
 
+// The Android SDK's asserted unified address (zcash-android-wallet-sdk @1aaf2c4, TransparentTest.kt,
+// uAddr at j = 1) and its items; zcash_unified_oracle.py reads it and checks them.
+export const ANDROID_UA =
+  "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h";
+export const ANDROID_ITEMS = Object.freeze({
+  p2pkh: "8d53aef7eb6999ccde9c77f5473923a4d521d53b",
+  sapling: "262b042d2e7085a3260451a03eb443d6ebd20506ba5ca66271bf563bd0640406f3c101cefe88958db96c9e",
+  orchard: "dc17d8d56665a0744ee69f5a116167b4f117962b1c558c0cd40bb462296184539e230bda9fa9161e565eb7",
+});
+
 // The own fixtures: name, kind, the code of the refusal (null where it is read) and the text.
 // Each is built from published items by test/oracles/zcash_unified_oracle.py, which checks it.
 export const OWN_FIXTURES: readonly (readonly [string, UnifiedKind, string | null, string])[] = [
+  [
+    "Android Orchard and Sapling",
+    "address",
+    null,
+    "u1yke0dd4pvuttkw6j5247xc3mgmyg2vggtlr04tjmc5gq90qluyknef58xhfg28wh83qz23l3fc6hdm7tunn8lcfcjnqq989zry3x09trxf5d5f0k3chgw7lzyqm8ctjancgfemzd8fg27jg6u79uylt9xmyx5pn4g9g0vxs7jc3u39ze",
+  ],
+  [
+    "Android Orchard only",
+    "address",
+    null,
+    "u183wc6cmkakk03cden5ja9f8wyypkm8dxlxn0vf2e7lhwm3a0d0c3tjk35wmtzhqymnm2r8g8sw2da2c7u8fr6r3cfyewf6g0hgq7lsvy",
+  ],
+  [
+    "Orchard pk_d 0xff",
+    "address",
+    null,
+    "u12lkcv7p3vnc0g7g8e3sg47y74dmp5yyg45g4d3c0d07q593mrtlnagxw0gmvvehql2jq6qz86ulj3a74el2fvy6yh7s9u5td65g9lrpx",
+  ],
+  [
+    "Orchard pk_d zero",
+    "address",
+    null,
+    "u12xfrz947a7aala2ddhnvl2mkcva393cu7myujmlqn0yfkgxq426cyq69kvfjjkwgl60fhts7wv86rwvyj692xylplaywumueguammeyc",
+  ],
+  [
+    "crafted",
+    "address",
+    null,
+    "u1ajz3y6mp7v532rzysh8xzwj4l5exp4c0z6z60dx33kjppka9guj4ux4zsvc5xmq8l7zxx07sgq8thkzfqja25en2xfl6lnduwx8ww7v842ap809cy22ht5ukmn982r8g5mh8epnr3phxdw2tp7dr4s5sqfaf3k2dxtr7mnse7gmmw3quv8fph7te9cnvjcttfsj4xqt50u0kjlk4hhq",
+  ],
   [
     "unordered",
     "address",

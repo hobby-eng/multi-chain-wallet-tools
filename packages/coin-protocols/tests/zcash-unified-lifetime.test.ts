@@ -92,6 +92,28 @@ describe("the viewing keys of unified encodings", () => {
     expect(left(secrets)).toEqual([]);
   });
 
+  it("leaves no part of an Orchard viewing key item in the arrays it worked with", () => {
+    const row = rows("unified_full_viewing_keys").find(
+      (candidate) =>
+        candidate.orchard_fvk_bytes !== null &&
+        candidate.sapling_fvk_bytes === null &&
+        candidate.t_key_bytes === null &&
+        candidate.unknown_fvk_bytes === null,
+    );
+    const orchard = row === undefined ? undefined : bytesOf(row, "orchard_fvk_bytes");
+    if (row === undefined || orchard === undefined) throw new Error("No Orchard-only UFVK.");
+    const text = textOf(row, "unified_fvk");
+    // ak, nk and rivk of the Orchard item.
+    const secrets = partsOf(orchard);
+    expect(encodeUnified("full-viewing-key", { orchard })).toBe(text);
+    const decoded = decodeUnified("full-viewing-key", text);
+    expect(decoded.orchard).toEqual(orchard);
+    orchard.fill(0);
+    decoded.wipe();
+    expect(decoded.orchard?.every((byte) => byte === 0)).toBe(true);
+    expect(left(secrets)).toEqual([]);
+  });
+
   it("wipes the item it refuses and the ones read before it", () => {
     // The oracle's "P2PKH key, then identity ak": a published P2PKH item, then a published Sapling
     // item whose ak is the identity, so that its nk, ovk and dk are real.

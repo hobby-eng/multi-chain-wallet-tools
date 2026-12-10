@@ -200,6 +200,36 @@ def published():
             check(f"{name} row {index} read back", read(kind, row[text_column]), items)
 
 
+# The Android SDK's asserted unified address (zcash-android-wallet-sdk @1aaf2c4, TransparentTest.kt,
+# uAddr at j = 1) and its items, which ANDROID_ITEMS publishes in DESIGN-ORCHARD.md's Appendix B.
+ANDROID_UA = "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h"
+ANDROID_ITEMS = {
+    P2PKH: bytes.fromhex("8d53aef7eb6999ccde9c77f5473923a4d521d53b"),
+    SAPLING: bytes.fromhex("262b042d2e7085a3260451a03eb443d6ebd20506ba5ca66271bf563bd0640406f3c101cefe88958db96c9e"),
+    ORCHARD: bytes.fromhex("dc17d8d56665a0744ee69f5a116167b4f117962b1c558c0cd40bb462296184539e230bda9fa9161e565eb7"),
+}
+# "abandon … about"'s transparent address #0 on Zcash mainnet, m/44'/133'/0'/0/0.
+ABANDON_ABOUT_T1 = "t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F"
+BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def base58check_hash(text):
+    """The 20-byte hash of a t1 address: Base58Check, a two-byte version 1CB8, then the hash."""
+    value = 0
+    for character in text:
+        value = value * 58 + BASE58.index(character)
+    raw = value.to_bytes(26, "big")
+    payload, checksum = raw[:-4], raw[-4:]
+    assert hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4] == checksum
+    assert payload[:2] == b"\x1c\xb8"
+    return payload[2:]
+
+
+def orchard():
+    """The Android SDK's address reads as its published items, which are the Orchard fixtures' source."""
+    check("Android unified address read", read("address", ANDROID_UA), ANDROID_ITEMS)
+
+
 def fixtures():
     """The own fixtures of zcash-unified-fixtures.ts: each built from published items, its literal, and
     the reason it is refused for (None when it is read)."""
@@ -219,7 +249,14 @@ def fixtures():
     words = _words(jumbled)
     padded_bits = len(words) * 5 - len(jumbled) * 8
     words[-1] |= (1 << padded_bits) - 1
+    android_sapling, android_orchard = ANDROID_ITEMS[SAPLING], ANDROID_ITEMS[ORCHARD]
+    about_t1 = base58check_hash(ABANDON_ABOUT_T1)
     return [
+        ("Android Orchard and Sapling", "address", unified("u", item(SAPLING, android_sapling) + item(ORCHARD, android_orchard)), None),
+        ("Android Orchard only", "address", unified("u", item(ORCHARD, android_orchard)), None),
+        ("Orchard pk_d 0xff", "address", unified("u", item(ORCHARD, android_orchard[:11] + b"\xff" * 32)), None),
+        ("Orchard pk_d zero", "address", unified("u", item(ORCHARD, android_orchard[:11] + bytes(32))), None),
+        ("crafted", "address", unified("u", item(P2PKH, about_t1) + item(SAPLING, android_sapling) + item(ORCHARD, android_orchard)), None),
         ("unordered", "address", unified("u", item(SAPLING, sapling) + item(P2PKH, p2pkh)), "order"),
         ("duplicate", "address", unified("u", item(SAPLING, sapling) * 2), "duplicate"),
         ("Orchard before Sapling", "address", unified("u", item(ORCHARD, sapling) + item(SAPLING, sapling)), "order"),
@@ -267,6 +304,11 @@ def own():
 
 # The literals of the own fixtures in zcash-unified-fixtures.ts.
 LITERALS = {
+    "Android Orchard and Sapling": "u1yke0dd4pvuttkw6j5247xc3mgmyg2vggtlr04tjmc5gq90qluyknef58xhfg28wh83qz23l3fc6hdm7tunn8lcfcjnqq989zry3x09trxf5d5f0k3chgw7lzyqm8ctjancgfemzd8fg27jg6u79uylt9xmyx5pn4g9g0vxs7jc3u39ze",
+    "Android Orchard only": "u183wc6cmkakk03cden5ja9f8wyypkm8dxlxn0vf2e7lhwm3a0d0c3tjk35wmtzhqymnm2r8g8sw2da2c7u8fr6r3cfyewf6g0hgq7lsvy",
+    "Orchard pk_d 0xff": "u12lkcv7p3vnc0g7g8e3sg47y74dmp5yyg45g4d3c0d07q593mrtlnagxw0gmvvehql2jq6qz86ulj3a74el2fvy6yh7s9u5td65g9lrpx",
+    "Orchard pk_d zero": "u12xfrz947a7aala2ddhnvl2mkcva393cu7myujmlqn0yfkgxq426cyq69kvfjjkwgl60fhts7wv86rwvyj692xylplaywumueguammeyc",
+    "crafted": "u1ajz3y6mp7v532rzysh8xzwj4l5exp4c0z6z60dx33kjppka9guj4ux4zsvc5xmq8l7zxx07sgq8thkzfqja25en2xfl6lnduwx8ww7v842ap809cy22ht5ukmn982r8g5mh8epnr3phxdw2tp7dr4s5sqfaf3k2dxtr7mnse7gmmw3quv8fph7te9cnvjcttfsj4xqt50u0kjlk4hhq",
     "unordered": "u1rans3uu7cj0xyc7t7wfwqh65pau3aslpksy8jxpay5jf0q4cak9p4masfgl88tsnkh5nr9ly8cp29kv6q2qsdvxcjkc4x78540my82enpg4xv7zpwqeycwvcru38fq4eeqlv5dsfuz6",
     "duplicate": "u1kdqxafj5ev2hln8y7wr9k77gd4jg4gjhnjnsa3vxs4eylz6xpsksf20638ed0uqs3f2wzcfl8vq90h25t0p75t009ljt4k3g7j5rwc6rnmk6gl87zv3vkz3tgp23274kgzwmvhl3sqgeak45wskyhky90ue333ya4s4ul53zhuzjy83g",
     "Orchard before Sapling": "u1hyc9pxt3kjr7a0e2a2faays9x07ze75zfjaqruz9f82at7w6fmxzxkuq8sgzdw54vrdzafkzge3yccu03upjpjah4nrk8d96qmsx08gfj3rqxqweg3u0p43vhfwwq3p00ku4p28rqwjpn804hhdql9mgxp8tgsm764mau0l0ly6t242s",
@@ -303,4 +345,5 @@ LITERALS = {
 
 if __name__ == "__main__":
     published()
+    orchard()
     own()
