@@ -72,6 +72,8 @@ const WORKER: MatcherWorker = {
   searchMany: (adapterId, base, requests, start, count) =>
     findDerivedAddresses(getRuntimeCoinAdapter(adapterId), base, requests, start, count),
   derive: async (adapterId, request) => await getRuntimeCoinAdapter(adapterId).derive(request),
+  checkAddresses: async (adapterId, addresses) =>
+    getRuntimeCoinAdapter(adapterId).checkAddresses?.(addresses) ?? addresses.map(() => null),
 };
 
 const NO_PROGRESS = (): void => undefined;
@@ -134,6 +136,7 @@ describe("Cardano in the Wallet Matcher", () => {
     };
     const seen = new Map<string, number[]>();
     const recording: MatcherWorker = {
+      ...WORKER,
       searchMany: async (adapterId, base, requests, start, count) => {
         seen.set(adapterId, [...(seen.get(adapterId) ?? []), base.seed.length]);
         return WORKER.searchMany(adapterId, base, requests, start, count);

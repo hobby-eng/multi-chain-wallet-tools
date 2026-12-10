@@ -781,10 +781,12 @@
               keys too when change addresses are searched; a stake address (stake1…) with the stake keys in the index
               range. A base address is found only when its stake key is the same wallet's too.</span
             ><span id="matcher-zcash-note">
-              For Zcash, a Sapling address (zs1…), or the Sapling receiver of a unified address (u1…), is found at any
-              diversifier index up to 2^31 − 1 of the searched accounts, beyond the index range too; a unified address
-              without a Sapling receiver cannot be searched, since Orchard is not derived. Showing a Sapling match's
-              private keys shows its account's spending key, which spends from every address of the account.</span
+              For Zcash, each receiver of a unified address (u1…) is searched on its own, as a Sapling address (zs1…)
+              is: an Orchard or Sapling receiver at any diversifier index up to 2^31 − 1 of the searched accounts,
+              beyond the index range too, and a transparent receiver among the receive addresses of the index range.
+              Each receiver found is a match of its own, and a unified address some of whose receivers are not found
+              says so. Showing a shielded match's private keys shows its account's viewing keys and Sapling spending
+              key, which spends from every Sapling address of the account; no Orchard spending key is shown.</span
             >
           </p>
           <div class="actions">

@@ -1,9 +1,7 @@
 import { ZCASH_ADDRESS, ZCASH_SHIELDED_PROFILE } from "@ckd/coins/zcash/profiles.js";
-import {
-  isSaplingAddressEncoding,
-  readSaplingAddress,
-  saplingAddressText,
-} from "@ckd/coins/zcash/sapling-address.js";
+import { orchardAddressText } from "@ckd/coins/zcash/orchard-address.js";
+import { readSaplingAddress, saplingAddressText } from "@ckd/coins/zcash/sapling-address.js";
+import { zcashTransparentAddress } from "@ckd/coins/zcash/transparent.js";
 import { decodeUnified, type DecodedUnified } from "@ckd/coins/zcash/unified.js";
 import { base58Hash } from "@ckd/core/crypto.js";
 import {
@@ -14,46 +12,44 @@ import {
 
 /**
  * Zcash's part of the Wallet Matcher, mainnet only. A transparent t1… address is searched under the
- * transparent variant. A Sapling address (zs1…), and the Sapling receiver of a unified address
- * (u1…, ZIP-316 Revision 0) whatever other receivers it holds, are searched under the Sapling
- * variant as that zs1 text: first among the rows of the index range, then by the ownership test of
- * each searched account's keys (WalletMatcherTarget.ownership), which finds it at any diversifier
- * index up to 2^31 − 1, the rows' own bound. Only the Sapling receiver of a unified address is
- * compared; its transparent or other receivers are not. A unified address without a Sapling
- * receiver, such as one of an Orchard receiver alone, is refused: Orchard is not derived here. A
- * unified address that ZIP-316 makes a consumer refuse is refused with the decoder's reason, and a
- * zs1 text whose bytes are no Sapling address as malformed. The receiver's point checks cost a few
- * milliseconds each, so recognition reads only its form and leaves them to the plan's turns
- * (WalletMatcherTarget.check). Testnet texts are not recognized.
+ * transparent variant. A Sapling address (zs1…) is searched under the shielded variant by the
+ * ownership test of each searched account's keys (WalletMatcherTarget.ownership), which finds it at
+ * any diversifier index up to 2^31 − 1, the rows' own bound. A unified address (u1…, ZIP-316
+ * Revision 0) gives a target per receiver, each searched on its own: its Orchard receiver as the
+ * unified address of that receiver alone and its Sapling receiver as its zs1 text, both by
+ * ownership, and its transparent P2PKH receiver as its t1 text among the receive addresses of the
+ * index range. A P2SH receiver gives none, since no phrase derives a script, and items of unknown
+ * typecodes none, since ZIP-316 has a consumer ignore them. A unified address that ZIP-316 makes a
+ * consumer refuse is refused with the decoder's reason, and a zs1 text whose bytes are no Sapling
+ * address as malformed. The shielded receivers' point checks are left to the worker
+ * (WalletMatcherTarget.checkedBy), where the Orchard module is. Testnet texts are not recognized.
  */
 const TRANSPARENT = ["zcash"];
-const SAPLING = [ZCASH_SHIELDED_PROFILE.adapterId];
+const SHIELDED = [ZCASH_SHIELDED_PROFILE.adapterId];
 /** The HRP of a unified address on mainnet, and the decoder's codes of a text that is none. */
 const UNIFIED_PREFIX = "u1";
 const NOT_UNIFIED: readonly string[] = ["zcash.unified.bech32m", "zcash.unified.prefix"];
+/** A unified address's transparent receiver: searched among the receive rows of the range. */
+const RECEIVE_ONLY = Object.freeze({ receive: Object.freeze([0]), change: Object.freeze([]) });
 
-/** The refusal of a zs1 text, or a unified address's Sapling receiver, that is no address. */
+/** The refusal of a zs1 text whose bytes are no Sapling address. */
 const MALFORMED =
   "a malformed Sapling address: its bytes are no diversifier and transmission key of an address.";
 
-/** Refuses the raw Sapling receiver `raw` when it is no payment address (its point checks). */
-function checkSaplingReceiver(raw: Uint8Array): void {
-  if (!isSaplingAddressEncoding(raw)) throw new UnsearchableAddressError(MALFORMED);
-}
-
-/**
- * The target that the raw Sapling receiver `raw` (of the right length; a copy the target keeps)
- * gives the line `value`, its point checks left to the plan.
- */
-function saplingTarget(value: string, raw: Uint8Array): RecognizedTarget {
-  const receiver = raw.slice();
+/** The target of a shielded receiver whose text is `normalized`, its checks left to the worker. */
+function shieldedTarget(
+  value: string,
+  normalized: string,
+  receiver?: "orchard" | "sapling",
+): RecognizedTarget {
   return {
     input: value,
     network: "mainnet",
-    normalized: saplingAddressText(receiver),
-    adapterIds: SAPLING,
+    normalized,
+    adapterIds: SHIELDED,
     ownership: true,
-    check: () => checkSaplingReceiver(receiver),
+    checkedBy: ZCASH_SHIELDED_PROFILE.adapterId,
+    ...(receiver === undefined ? {} : { receiver }),
   };
 }
 
@@ -70,17 +66,35 @@ function decodedUnified(value: string): DecodedUnified | null {
   }
 }
 
-/** The target of the unified address `value`: its Sapling receiver's. */
-function unifiedTarget(value: string): RecognizedTarget | null {
+/**
+ * The targets of the unified address `value`, one per receiver searched. Revision 0 always holds a
+ * Sapling or an Orchard receiver, so there is at least one.
+ */
+function unifiedTargets(value: string): readonly RecognizedTarget[] | null {
   const decoded = decodedUnified(value);
   if (decoded === null) return null;
   try {
-    // The decoder admits only an address with a shielded receiver: without Sapling's, Orchard's.
-    if (decoded.sapling === undefined)
-      throw new UnsearchableAddressError(
-        "a unified address with an Orchard receiver and no Sapling receiver, which cannot be searched: Orchard keys are not derived here.",
-      );
-    return saplingTarget(value, decoded.sapling);
+    const { orchard, sapling, p2pkh } = decoded;
+    return [
+      ...(orchard === undefined
+        ? []
+        : [shieldedTarget(value, orchardAddressText(orchard), "orchard")]),
+      ...(sapling === undefined
+        ? []
+        : [shieldedTarget(value, saplingAddressText(sapling), "sapling")]),
+      ...(p2pkh === undefined
+        ? []
+        : [
+            {
+              input: value,
+              network: "mainnet" as const,
+              normalized: zcashTransparentAddress(p2pkh),
+              adapterIds: TRANSPARENT,
+              branches: RECEIVE_ONLY,
+              receiver: "transparent" as const,
+            },
+          ]),
+    ];
   } finally {
     decoded.wipe();
   }
@@ -93,8 +107,14 @@ export const ZCASH_MATCHER: MatcherCoin = {
       return { input: value, network, normalized: value, adapterIds: TRANSPARENT };
     const sapling = readSaplingAddress(value, "deferred");
     if (sapling === "malformed") throw new UnsearchableAddressError(MALFORMED);
-    if (sapling instanceof Uint8Array) return saplingTarget(value, sapling);
-    return value.toLowerCase().startsWith(UNIFIED_PREFIX) ? unifiedTarget(value) : null;
+    if (sapling instanceof Uint8Array) {
+      try {
+        return shieldedTarget(value, saplingAddressText(sapling));
+      } finally {
+        sapling.fill(0);
+      }
+    }
+    return value.toLowerCase().startsWith(UNIFIED_PREFIX) ? unifiedTargets(value) : null;
   },
   addressAdapters: TRANSPARENT,
 };

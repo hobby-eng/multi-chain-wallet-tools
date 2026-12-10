@@ -27,30 +27,39 @@ const CARDANO = [
 /** CIP-19's enterprise address of a script (cardano-foundation/CIPs @7720fed CIP-0019/README.md). */
 const SCRIPT_ADDRESS = "addr1w8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcyjy7wx";
 /**
- * Zcash's shielded addresses and the rows the Matcher must find them at: the unified address that
+ * Zcash's addresses and the rows the Matcher must find each receiver at: the unified address that
  * zcash-android-wallet-sdk @1aaf2c4 TransparentTest.kt asserts for its PHRASE (P2PKH, Sapling and
- * Orchard receivers; its Sapling receiver is the row at j = 1), and own values of
- * test/oracles/zcash_sapling_oracle.py for "abandon … about": the unified address of Sapling and
- * P2PKH receivers at j = 0 and the zs1 address at j = 3, past a range of two indexes, which only
- * the account's keys find. The unified address of an Orchard receiver alone is account 9's at
- * j = 0 in zcash/zcash-test-vectors @78321be unified_address.json.
+ * Orchard receivers, all at j = 1), and own values of test/oracles/zcash_sapling_oracle.py for
+ * "abandon … about": the unified address of Sapling and P2PKH receivers at j = 0 and the zs1
+ * address at j = 3, past a range of two indexes, which only the account's keys find. The unified
+ * address of an Orchard receiver alone is account 9's at j = 0 in zcash/zcash-test-vectors @78321be
+ * unified_address.json, which "abandon … about" does not own. test/oracles/zcash_unified_oracle.py
+ * builds the rest from the Android receivers: its Orchard receiver alone, one whose transmission
+ * key is 0xff…, and a crafted address that adds "abandon … about"'s t1 receiver to them.
  */
 const ZCASH_ANDROID_PHRASE =
   "deputy visa gentle among clean scout farm drive comfort patch skin salt ranch cool ramp warrior drink narrow normal lunch behind salt deal person";
+const ZCASH_ANDROID_UA =
+  "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h";
+const ZCASH_ABOUT_UA =
+  "u1jl6ww3ud2f6dsu5ekr5cf2myfputgz0s3tqt8ur8zesq3fs6vudh9xyne8p8yha2cd56kzlnrjunc822ue97shduwcnnhyfdlmnh2dzp7jnd0u70tedenafz036flat3jfc273rdj32";
+const ZCASH_ABOUT_ZS3 =
+  "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr";
+/** Each line's known target as the results name it, and the path it is found at. */
 const ZCASH = [
-  [
-    "u1jl6ww3ud2f6dsu5ekr5cf2myfputgz0s3tqt8ur8zesq3fs6vudh9xyne8p8yha2cd56kzlnrjunc822ue97shduwcnnhyfdlmnh2dzp7jnd0u70tedenafz036flat3jfc273rdj32",
-    "m/32'/133'/0' · diversifier index 0",
-  ],
-  [
-    "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h",
-    "m/32'/133'/0' · diversifier index 1",
-  ],
-  [
-    "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
-    "m/32'/133'/0' · diversifier index 3",
-  ],
+  [`#1 · ${ZCASH_ABOUT_UA} · its Sapling receiver`, "m/32'/133'/0' · diversifier index 0"],
+  [`#1 · ${ZCASH_ABOUT_UA} · its transparent receiver`, "m/44'/133'/0'/0/0"],
+  [`#2 · ${ZCASH_ANDROID_UA} · its Orchard receiver`, "m/32'/133'/0' · diversifier index 1"],
+  [`#2 · ${ZCASH_ANDROID_UA} · its Sapling receiver`, "m/32'/133'/0' · diversifier index 1"],
+  [`#2 · ${ZCASH_ANDROID_UA} · its transparent receiver`, "m/44'/133'/0'/0/1"],
+  [`#3 · ${ZCASH_ABOUT_ZS3}`, "m/32'/133'/0' · diversifier index 3"],
 ];
+const ZCASH_ANDROID_ORCHARD =
+  "u183wc6cmkakk03cden5ja9f8wyypkm8dxlxn0vf2e7lhwm3a0d0c3tjk35wmtzhqymnm2r8g8sw2da2c7u8fr6r3cfyewf6g0hgq7lsvy";
+const ZCASH_INVALID_ORCHARD =
+  "u12lkcv7p3vnc0g7g8e3sg47y74dmp5yyg45g4d3c0d07q593mrtlnagxw0gmvvehql2jq6qz86ulj3a74el2fvy6yh7s9u5td65g9lrpx";
+const ZCASH_CRAFTED =
+  "u1ajz3y6mp7v532rzysh8xzwj4l5exp4c0z6z60dx33kjppka9guj4ux4zsvc5xmq8l7zxx07sgq8thkzfqja25en2xfl6lnduwx8ww7v842ap809cy22ht5ukmn982r8g5mh8epnr3phxdw2tp7dr4s5sqfaf3k2dxtr7mnse7gmmw3quv8fph7te9cnvjcttfsj4xqt50u0kjlk4hhq";
 const ZCASH_ORCHARD_ONLY =
   "u1ddnjsdcpm36r6aq79n3s68shjweksnmwtdltrh046s8m6xcws9ygyawalxx8n6hg6vegk0wh8zjnafxgh6msppjsljvyt0ynece3lvm0";
 /** Dash Core's first address of "abandon … about", the startup vector of Dash's derivation. */
@@ -115,37 +124,75 @@ async function cancelWhilePreparing(page, { target, coin }) {
   return page.evaluate(() => globalThis.matcherStatusLines);
 }
 
+/** A row of the results table, as its cells' text joined by tabs. */
+async function resultRows(page) {
+  return page
+    .locator("#wallet-matcher-results tbody tr")
+    .evaluateAll((rows) =>
+      rows.map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent).join("\t")),
+    );
+}
+
 /**
- * Zcash's Sapling variant: two unified addresses found by their Sapling receivers among the rows of
- * a range of two indexes, a zs1 address past it found by the account's keys, the private keys of
- * a finding (the account's, which a Sapling row has not), and an Orchard-only address refused.
+ * Zcash's receivers, each searched on its own: two unified addresses and a zs1 address give six
+ * findings, Orchard and Sapling receivers by the account's keys (one past a range of two indexes)
+ * and transparent ones in the range; the private keys of a finding (its account's, which a row has
+ * not); the Android Orchard receiver alone found at j = 1; a crafted address's transparent receiver
+ * named as not found; an Orchard receiver that is no Orchard address refused in the worker's
+ * checks; and the vectors' Orchard-only address searched and not found in "abandon … about".
  */
 async function zcashSearch(page) {
   assert.equal(
     await search(page, {
       phrases: `${ABOUT}\n${ZCASH_ANDROID_PHRASE}`,
-      targets: ZCASH.map(([address]) => address).join("\n"),
+      targets: [ZCASH_ABOUT_UA, ZCASH_ANDROID_UA, ZCASH_ABOUT_ZS3].join("\n"),
       coin: "zcash",
       count: "2",
     }),
-    "3 matches found.",
+    "6 matches found.",
   );
+  const rows = await resultRows(page);
+  assert.equal(rows.length, ZCASH.length, rows.join(" | "));
+  for (const [target, path] of ZCASH)
+    assert.ok(
+      rows.some((row) => row.includes(`\t${target}\t`) && row.endsWith(`\t${path}`)),
+      `${target} at ${path}`,
+    );
   const results = page.locator("#wallet-matcher-results");
-  const text = await results.innerText();
-  for (const [address, path] of ZCASH) {
-    assert.ok(text.includes(address), address);
-    assert.ok(text.includes(path), path);
-  }
   await results.getByRole("button", { name: "Show private keys" }).click();
   await results.getByRole("button", { name: "Hide private keys" }).waitFor();
-  assert.match(
-    await results.innerText(),
-    /Sapling extended spending key[^\n]*\n?\s*secret-extended-key-main1/u,
-  );
+  const revealed = await results.innerText();
+  assert.match(revealed, /uview1[02-9ac-hj-np-z]{504}/u);
+  assert.match(revealed, /Sapling extended spending key[^\n]*\n?\s*secret-extended-key-main1/u);
   await results.getByRole("button", { name: "Hide private keys" }).click();
   assert.equal(
+    await search(page, {
+      phrases: ZCASH_ANDROID_PHRASE,
+      targets: ZCASH_ANDROID_ORCHARD,
+      coin: "zcash",
+    }),
+    "1 match found.",
+  );
+  assert.ok((await resultRows(page))[0]?.endsWith("\tm/32'/133'/0' · diversifier index 1"));
+  assert.equal(
+    await search(page, { phrases: ZCASH_ANDROID_PHRASE, targets: ZCASH_CRAFTED, coin: "zcash" }),
+    "2 matches found.",
+  );
+  assert.equal(
+    await page.locator("#wallet-matcher-results .matcher-unmatched-receivers").innerText(),
+    "Address 1: its transparent receiver was not found in the searched accounts and index range.",
+  );
+  assert.equal(
+    await search(page, { phrases: ABOUT, targets: ZCASH_INVALID_ORCHARD, coin: "zcash" }),
+    "Address 1: its Orchard receiver is not an Orchard address: its transmission key is no Pallas point other than the identity.",
+  );
+  assert.equal(
     await search(page, { phrases: ABOUT, targets: ZCASH_ORCHARD_ONLY, coin: "zcash" }),
-    "Address 1: a unified address with an Orchard receiver and no Sapling receiver, which cannot be searched: Orchard keys are not derived here.",
+    "0 matches found.",
+  );
+  assert.equal(
+    await page.locator("#wallet-matcher-results").innerText(),
+    "No supplied address was found in the selected account and index ranges.",
   );
 }
 
@@ -167,7 +214,7 @@ export class WalletMatcherCase {
         /m\/44'\/5'\/0'\/0\/0/u,
       );
       // Dash Community holds no Cardano and no Zcash: their addresses are none of its coins'.
-      for (const target of [CARDANO[1][0], ZCASH[1][0], ZCASH[2][0]])
+      for (const target of [CARDANO[1][0], ZCASH_ANDROID_UA, ZCASH_ABOUT_ZS3])
         assert.equal(
           await search(page, { phrases: ABOUT, targets: target, count: "1" }),
           "Address 1 is not recognized for the selected network.",
@@ -211,6 +258,6 @@ export class WalletMatcherCase {
       coin: "cardano",
     });
     assert.ok(!lines.some((line) => line.startsWith("Scanning")), lines.join(" | "));
-    return "The Matcher finds Zcash's Sapling receivers in rows and by its keys past the range, refuses an Orchard-only address, finds Cardano's published and oracle addresses under Icarus, Icarus-Trezor and Ledger on roles 0, 1 (with change addresses) and 2, names the line of a script address, and shows the seeds' progress of 100 phrases until Cancel stops it";
+    return "The Matcher finds each receiver of Zcash's unified addresses on its own (Orchard and Sapling by the account's keys, transparent in the range), names a receiver not found, refuses an Orchard receiver that is no point, finds Cardano's published and oracle addresses under Icarus, Icarus-Trezor and Ledger on roles 0, 1 (with change addresses) and 2, names the line of a script address, and shows the seeds' progress of 100 phrases until Cancel stops it";
   }
 }

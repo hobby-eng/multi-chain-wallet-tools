@@ -49,6 +49,7 @@ function input(overrides: Partial<MatcherPlanInput> = {}): MatcherPlanInput {
 /** A worker that finds nothing and derives nothing. */
 const NO_MATCH: MatcherWorker = {
   searchMany: async () => [],
+  checkAddresses: async (_adapterId, addresses) => addresses.map(() => null),
   derive: async () => {
     throw new Error("Unexpected derive");
   },
@@ -161,7 +162,7 @@ it("reports progress before the first seed is made and before the first derivati
       events.push("turn");
     },
   );
-  expect(outcome).toEqual({ kind: "complete", findings: [] });
+  expect(outcome).toEqual({ kind: "complete", findings: [], unmatchedReceivers: [] });
   // Each phrase's seeds in a turn of their own, then one search per phrase.
   expect(events).toEqual([
     "seeds 0/2",
@@ -257,7 +258,7 @@ it.each([true, false])("retires derived result fields on match=%s", async (match
       },
     ],
   };
-  const worker: MatcherWorker = { searchMany: async () => [], derive: async () => derived };
+  const worker: MatcherWorker = { ...NO_MATCH, derive: async () => derived };
   const pending = plan.privateValues([FINDING], worker, () => true);
   if (matches) {
     using values = await pending;
@@ -306,7 +307,7 @@ it("refuses a reveal of a row without a key, never widening it to its result's s
       },
     ],
   };
-  const worker: MatcherWorker = { searchMany: async () => [], derive: async () => derived };
+  const worker: MatcherWorker = { ...NO_MATCH, derive: async () => derived };
   await expect(plan.privateValues([FINDING], worker, () => true)).rejects.toHaveProperty(
     "code",
     "wallet.matcher-plan.private",
@@ -323,7 +324,7 @@ it("reveals a BIP32 row's own keys alone, never the master or account keys of it
     mnemonicToSeed,
   });
   const worker: MatcherWorker = {
-    searchMany: async () => [],
+    ...NO_MATCH,
     derive: async (adapterId, request) => await getRuntimeCoinAdapter(adapterId).derive(request),
   };
   using secrets = await plan.privateValues([FINDING], worker, () => true);
@@ -334,64 +335,77 @@ it("reveals a BIP32 row's own keys alone, never the master or account keys of it
   ]);
 });
 
-it("makes the targets' costly checks in turns, with progress before the first, and Cancel stops them", async () => {
-  // 40 targets, each with a check: 16 checks a turn, then the seeds.
-  const checked: number[] = [];
+it("has the worker make the targets' costly checks in batches before any seed, and Cancel stops them", async () => {
+  // 140 targets checked by one adapter: batches of 64, 64 and 12, then the seeds.
+  const batches: string[][] = [];
   const events: string[] = [];
   let current = true;
   const target = (place: number) => ({
     id: `address-${place}`,
+    line: place,
     input: ADDRESS,
     normalized: `${ADDRESS}-${place}`,
     network: "mainnet" as const,
     adapterIds: ["bitcoin-legacy"],
-    check: () => {
-      checked.push(place);
-    },
+    checkedBy: "bitcoin-legacy",
   });
   const fixture = services();
   const host = {
     ...fixture.host,
-    detectTargets: () => Array.from({ length: 40 }, (_, at) => target(at + 1)),
+    detectTargets: () => Array.from({ length: 140 }, (_, at) => target(at + 1)),
   };
+  const worker = (refuse?: number): MatcherWorker => ({
+    ...NO_MATCH,
+    checkAddresses: async (adapterId, addresses) => {
+      expect(adapterId).toBe("bitcoin-legacy");
+      batches.push([...addresses]);
+      return addresses.map((address) =>
+        address === `${ADDRESS}-${refuse}` ? "a synthetic refusal." : null,
+      );
+    },
+  });
   {
     using plan = new WalletMatcherPlan(input(), host);
     const outcome = await plan.search(
-      NO_MATCH,
+      worker(),
       () => current,
       ({ stage, completed, total }) => events.push(`${stage} ${completed}/${total}`),
-      async () => {
-        events.push(`turn after ${checked.length}`);
-      },
+      NO_TURN,
     );
     expect(outcome.kind).toBe("complete");
   }
-  expect(events.slice(0, 7)).toEqual([
-    "addresses 0/40",
-    "turn after 0",
-    "addresses 16/40",
-    "turn after 16",
-    "addresses 32/40",
-    "turn after 32",
-    "addresses 40/40",
+  expect(events.slice(0, 5)).toEqual([
+    "addresses 0/140",
+    "addresses 64/140",
+    "addresses 128/140",
+    "addresses 140/140",
+    "seeds 0/1",
   ]);
-  expect(checked).toEqual(Array.from({ length: 40 }, (_, at) => at + 1));
-  // Cancel in the turn after the first 16: no later check, no seed.
-  checked.length = 0;
+  expect(batches.map(({ length }) => length)).toEqual([64, 64, 12]);
+  // A refusal names its line, before any seed is made.
+  batches.length = 0;
   const seeds = fixture.seed.mock.calls.length;
   {
     using plan = new WalletMatcherPlan(input(), host);
+    await expect(plan.search(worker(70), () => true, NO_PROGRESS, NO_TURN)).rejects.toThrow(
+      "Address 70: a synthetic refusal.",
+    );
+  }
+  // Cancel after the first batch: no later batch, no seed.
+  batches.length = 0;
+  {
+    using plan = new WalletMatcherPlan(input(), host);
     const outcome = await plan.search(
-      NO_MATCH,
+      worker(),
       () => current,
-      NO_PROGRESS,
-      async () => {
-        if (checked.length === 16) current = false;
+      ({ stage, completed }) => {
+        if (stage === "addresses" && completed === 64) current = false;
       },
+      NO_TURN,
     );
     expect(outcome).toEqual({ kind: "stopped" });
   }
-  expect(checked).toHaveLength(16);
+  expect(batches).toHaveLength(1);
   expect(fixture.seed.mock.calls).toHaveLength(seeds);
 });
 

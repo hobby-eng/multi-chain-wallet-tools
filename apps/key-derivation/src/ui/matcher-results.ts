@@ -80,7 +80,7 @@ export class MatcherResults implements Disposable {
       const row = document.createElement("tr");
       for (const text of [
         `#${finding.seedNumber}`,
-        `#${finding.addressNumber} · ${finding.address}`,
+        WalletMatcherPlan.knownTarget(finding),
         finding.adapter,
         finding.path,
       ]) {

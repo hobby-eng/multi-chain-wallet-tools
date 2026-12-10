@@ -27,6 +27,7 @@ interface PendingRequest {
       | CryptoSelfTestReport
       | AddressSearchMatch
       | AddressSearchResult[]
+      | (string | null)[]
       | MessageSignature
       | SilentPaymentResult
       | Bip85Result
@@ -195,6 +196,18 @@ export class DerivationWorkerClient {
     );
   }
 
+  async checkAddresses(
+    adapterId: string,
+    addresses: readonly string[],
+  ): Promise<readonly (string | null)[]> {
+    return this.#request<(string | null)[]>({
+      id: this.#nextId,
+      type: "check-addresses",
+      adapterId,
+      addresses: [...addresses],
+    });
+  }
+
   async signMessage(
     adapterId: string,
     input: CoinDerivationInput,
@@ -325,6 +338,7 @@ export class DerivationWorkerClient {
       | CryptoSelfTestReport
       | AddressSearchMatch
       | AddressSearchResult[]
+      | (string | null)[]
       | MessageSignature
       | SilentPaymentResult
       | Bip85Result

@@ -1,4 +1,9 @@
-import { WalletMatcherPlan, type MatcherProgress } from "@ckd/recovery/matcher-plan.js";
+import {
+  RECEIVER_NAMES,
+  WalletMatcherPlan,
+  type MatcherProgress,
+  type MatcherSearchOutcome,
+} from "@ckd/recovery/matcher-plan.js";
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { installNumberedInput, updateLineNumbers } from "@ckd/ui/dom.js";
 import { MnemonicEntries } from "@ckd/core/mnemonic-entries.js";
@@ -187,6 +192,7 @@ export class WalletMatcher {
           current,
           () => this.#plan(),
         );
+      if (outcome.unmatchedReceivers.length > 0) this.#root.append(unmatchedList(outcome));
       this.#status.textContent = `${findings.length} match${findings.length === 1 ? "" : "es"} found.`;
     } catch (cause) {
       if (current())
@@ -200,6 +206,23 @@ export class WalletMatcher {
       }
     }
   }
+}
+
+/**
+ * The receivers of unified addresses with a finding that were not found, one line each: "Address 2:
+ * its transparent receiver was not found in the searched accounts and index range."
+ */
+function unmatchedList(
+  outcome: Extract<MatcherSearchOutcome, { kind: "complete" }>,
+): HTMLUListElement {
+  const list = document.createElement("ul");
+  list.className = "matcher-unmatched-receivers";
+  for (const { addressNumber, receiver } of outcome.unmatchedReceivers) {
+    const item = document.createElement("li");
+    item.textContent = `Address ${addressNumber}: its ${RECEIVER_NAMES[receiver]} receiver was not found in the searched accounts and index range.`;
+    list.append(item);
+  }
+  return list;
 }
 
 /** Matcher composition only; all operation state is owned by WalletMatcher. */

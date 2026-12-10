@@ -461,7 +461,7 @@ function fieldAt(
  * owns copies of the items; the caller wipes it (DecodedUnified.wipe) when they are a viewing
  * key's. With `pointChecks` "deferred", an address's Sapling receiver is checked for its length
  * alone, and the caller makes its point checks (isSaplingAddressEncoding), a few milliseconds each,
- * when it can afford them, as the Wallet Matcher does in turns of the page.
+ * when it can afford them, as the Wallet Matcher has its worker do (RuntimeCoinAdapter.checkAddresses).
  */
 export function decodeUnified(
   kind: UnifiedKind,

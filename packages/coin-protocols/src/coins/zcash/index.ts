@@ -29,7 +29,10 @@ export function zcashDerivation(id: string) {
   return bip44CoinDerivation(ZCASH_PROFILES, () => ZCASH_KEYS, id) ?? zcashShieldedDerivation(id);
 }
 
-/** The ownership test of a Zcash adapter id: the shielded variant's; undefined for any other. */
+/**
+ * The Wallet Matcher's tests of a Zcash adapter id, its ownership test and its address checks: the
+ * shielded variant's; undefined for any other.
+ */
 export function zcashOwnership(id: string) {
   return zcashShieldedOwnership(id);
 }

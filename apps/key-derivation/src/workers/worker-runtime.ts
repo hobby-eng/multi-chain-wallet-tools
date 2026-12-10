@@ -211,6 +211,15 @@ export function startDerivationWorker(dependencies: WorkerDependencies): void {
           }
           return;
         }
+        if (request.type === "check-addresses") {
+          // A variant without costly checks (every one in Dash Community) admits every address.
+          const adapter = dependencies.getRuntimeCoinAdapter(request.adapterId);
+          const result = [
+            ...(adapter.checkAddresses?.(request.addresses) ?? request.addresses.map(() => null)),
+          ];
+          workerScope.postMessage({ id: request.id, ok: true, type: "check-addresses", result });
+          return;
+        }
         try {
           const adapter = dependencies.getRuntimeCoinAdapter(request.adapterId);
           if (request.type === "search") {

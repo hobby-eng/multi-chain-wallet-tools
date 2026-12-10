@@ -1,7 +1,26 @@
 import type { NetworkName } from "@ckd/core/types.js";
 
+/** The receiver of a unified address that a target stands for (MatcherReceiver of a Zcash u1…). */
+export type MatcherReceiver = "orchard" | "sapling" | "transparent";
+
+/** A receiver of a unified address line that an earlier line already holds. */
+export interface SharedReceiver {
+  readonly receiver: MatcherReceiver;
+  readonly normalized: string;
+}
+
 export interface WalletMatcherTarget {
   readonly id: string;
+  /** The input line that the target comes from, counted from 1, which findings and refusals name. */
+  readonly line: number;
+  /** When present, the receiver of the line's unified address that the target stands for. */
+  readonly receiver?: MatcherReceiver;
+  /**
+   * The receivers of the line's unified address that an earlier line already holds, on the line's
+   * first target: they are searched as that line's targets, and a finding of their address counts
+   * for this line too, so that one not found is named for this line as well.
+   */
+  readonly sharedReceivers?: readonly SharedReceiver[];
   readonly input: string;
   readonly normalized: string;
   readonly network: NetworkName;
@@ -20,18 +39,18 @@ export interface WalletMatcherTarget {
    */
   readonly branches?: TargetBranches;
   /**
-   * When present, an address that no row of the index range shows is then tested by ownership
-   * (address-search.ts ResultTarget.ownership), at any index that each searched account's rows can
-   * have. Such a target keeps its own adapters in a search of every coin.
+   * When present, the address is tested by ownership alone (address-search.ts
+   * ResultTarget.ownership), at any index that each searched account's rows can have, and no row is
+   * derived for it. Such a target keeps its own adapters in a search of every coin.
    */
   readonly ownership?: true;
   /**
-   * When present, the costly part of the address's checks, which recognition leaves for later (a
-   * Zcash Sapling receiver's point checks, a few milliseconds each): the plan makes it once per
-   * search, in turns of the host, before any seed is made. It throws, naming the address's line,
-   * for an address it refuses.
+   * When present, the adapter whose worker makes the address's costly checks
+   * (RuntimeCoinAdapter.checkAddresses, such as a Zcash receiver's point checks): the plan has them
+   * made in the worker before any seed is made, and refuses the search, naming the line, for an
+   * address they refuse.
    */
-  readonly check?: () => void;
+  readonly checkedBy?: string;
 }
 
 /** The branches of a target's rows: receive ones, and change ones searched only on request. */

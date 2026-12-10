@@ -24,10 +24,5 @@ export function getRuntimeCoinAdapter(id: string): RuntimeCoinAdapter {
   const dash = DashRuntimeRegistry.adapter(id, registry);
   if (dash !== undefined) return dash;
   const metadata = registry.getCoinAdapter(id);
-  const ownedAddresses = singleKeyCoinOwnershipFor(id);
-  return {
-    ...metadata,
-    derive: deriveForAdapter(id),
-    ...(ownedAddresses === undefined ? {} : { ownedAddresses }),
-  };
+  return { ...metadata, derive: deriveForAdapter(id), ...singleKeyCoinOwnershipFor(id) };
 }

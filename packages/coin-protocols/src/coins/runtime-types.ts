@@ -19,4 +19,10 @@ export interface RuntimeCoinAdapter extends CoinAdapter {
     input: Omit<CoinDerivationInput, "start" | "count">,
     addresses: readonly string[],
   ): readonly (OwnedAddressRow | null)[];
+  /**
+   * For each of `addresses` (a target's normalized text), null when it is an address this variant
+   * can own, else why not, without the line: the costly checks that the Wallet Matcher leaves to the
+   * worker (WalletMatcherTarget.checkedBy), such as a Zcash receiver's point checks.
+   */
+  checkAddresses?(addresses: readonly string[]): readonly (string | null)[];
 }

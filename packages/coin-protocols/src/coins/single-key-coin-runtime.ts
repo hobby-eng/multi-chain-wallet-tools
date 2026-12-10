@@ -36,14 +36,19 @@ const DERIVATIONS = [
   cardanoDerivation,
 ];
 
-/** The ownership tests of the coins whose variants offer one (RuntimeCoinAdapter.ownedAddresses). */
+/**
+ * The Wallet Matcher's tests of the coins whose variants offer them: an ownership test
+ * (RuntimeCoinAdapter.ownedAddresses) and the address checks it comes with (checkAddresses).
+ */
 const OWNERSHIPS = [zcashOwnership];
 
-/** The ownership test of a single-key coin's adapter id, or undefined when it offers none. */
-export function singleKeyCoinOwnershipFor(id: string): RuntimeCoinAdapter["ownedAddresses"] {
+/** The Matcher tests of a single-key coin's adapter id, or undefined when it offers none. */
+export function singleKeyCoinOwnershipFor(
+  id: string,
+): Pick<RuntimeCoinAdapter, "ownedAddresses" | "checkAddresses"> | undefined {
   for (const ownership of OWNERSHIPS) {
-    const ownedAddresses = ownership(id);
-    if (ownedAddresses !== undefined) return ownedAddresses;
+    const tests = ownership(id);
+    if (tests !== undefined) return tests;
   }
   return undefined;
 }

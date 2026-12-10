@@ -348,7 +348,7 @@ function checkWallets(): void {
  * with the transmission key of the Android phrase's ivk.
  */
 function checkOwnership(): void {
-  const owned = zcashOwnership("zcash-shielded");
+  const owned = zcashOwnership("zcash-shielded")?.ownedAddresses;
   const decoded = decodeUnified("address", ANDROID_UA);
   const seed = hexToBytes(ZCASH_ANDROID_SEED);
   try {

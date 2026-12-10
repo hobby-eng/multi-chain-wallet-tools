@@ -56,9 +56,9 @@ export interface ResultTarget {
   /** Compare named public result fields instead of the payment-address field. */
   readonly fieldKeys?: readonly string[];
   /**
-   * A payment address that no row of the range shows is then tested by ownership: the adapter's
-   * keys of the searched account are asked whether they own it (RuntimeCoinAdapter.ownedAddresses),
-   * which finds it at any index the adapter's rows can have, beyond the range.
+   * A payment address tested by ownership alone: the adapter's keys of the searched account are
+   * asked whether they own it (RuntimeCoinAdapter.ownedAddresses), which finds it at any index the
+   * adapter's rows can have, beyond the range, and no row is derived for it.
    */
   readonly ownership?: true;
 }
@@ -158,9 +158,9 @@ function ownedRows(
 }
 
 /**
- * Derives each range once and resolves every requested address found in it; a request that no row
- * shows and that is compared by ownership (ResultTarget.ownership) is then tested by the adapter's
- * keys, at any index the adapter's rows can have.
+ * Resolves every requested address: one compared by ownership (ResultTarget.ownership) by the
+ * adapter's keys, at any index the adapter's rows can have, and every other by the rows of the
+ * range, derived once and only when such a request remains.
  */
 export async function findDerivedAddresses(
   adapter: RuntimeCoinAdapter,
@@ -172,8 +172,15 @@ export async function findDerivedAddresses(
 ): Promise<AddressSearchResult[]> {
   if (requests.length === 0) throw new Error("Enter at least one expected address.");
   assertSearchRange(adapter, start, count);
-  const remaining = new Map(requests.map((request) => [request.id, request]));
-  const matches: AddressSearchResult[] = [];
+  const matches = ownedRows(
+    adapter,
+    baseInput,
+    requests.filter(({ ownership }) => ownership === true),
+  );
+  const remaining = new Map(
+    requests.filter(({ ownership }) => ownership !== true).map((request) => [request.id, request]),
+  );
+  if (remaining.size === 0) return matches;
   await visitDerivedRows(adapter, baseInput, start, count, signal, (rows) => {
     for (const row of rows) {
       const fields = rowFields(row);
@@ -187,13 +194,5 @@ export async function findDerivedAddresses(
     }
     return remaining.size === 0;
   });
-  signal?.throwIfAborted();
-  matches.push(
-    ...ownedRows(
-      adapter,
-      baseInput,
-      [...remaining.values()].filter(({ ownership }) => ownership === true),
-    ),
-  );
   return matches;
 }

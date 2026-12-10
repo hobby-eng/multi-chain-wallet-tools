@@ -32,8 +32,8 @@ import {
   ZIP32_PURPOSE,
   type ZcashShieldedProfile,
 } from "./profiles.js";
-import { OrchardAccount } from "./orchard.js";
-import { orchardAddressText } from "./orchard-address.js";
+import { OrchardAccount, orchardOwnedIndexes, orchardReceiversValid } from "./orchard.js";
+import { orchardAddressText, readOrchardAddress } from "./orchard-address.js";
 import { readSaplingAddress, saplingAddressText } from "./sapling-address.js";
 import { zcashTransparentAddress } from "./transparent.js";
 import { encodeUnified } from "./unified.js";
@@ -306,20 +306,107 @@ function ownedRow(
   return { index: Number(index), path: profile.path(account, Number(index)) };
 }
 
-/** The ownership test of the Zcash shielded adapter id, by its Sapling receivers (RuntimeCoinAdapter.ownedAddresses). */
-export function zcashShieldedOwnership(id: string): RuntimeCoinAdapter["ownedAddresses"] {
-  if (id !== ZCASH_SHIELDED_PROFILE.adapterId) return undefined;
-  return (input, addresses) => {
-    // The account's keys once, for every address asked about.
-    const key = accountKey(input.seed, input.account);
-    try {
-      return addresses.map((address) =>
-        ownedRow(ZCASH_SHIELDED_PROFILE, key, input.account, address),
-      );
-    } finally {
-      key.wipe();
+/** The row of `account` at diversifier index `index`, or null past every row's index (2^31 or more). */
+function rowAt(account: number, index: bigint): OwnedAddressRow | null {
+  if (index > BigInt(MAX_BIP32_INDEX)) return null;
+  return { index: Number(index), path: ZCASH_SHIELDED_PROFILE.path(account, Number(index)) };
+}
+
+/**
+ * For each of `addresses`, the row of the input's account that the account's own keys find: a zs1
+ * text by the Sapling key (ownedRow), an Orchard-only unified address by the Orchard module, all of
+ * them in one call (orchardOwnedIndexes). Null for any other text, for an address the account does
+ * not own and for one whose index is 2^31 or more; an Orchard receiver that is no Orchard address
+ * is null too, since the worker's checks (zcashShieldedAddressChecks) have already refused it.
+ */
+function ownedShieldedAddresses(
+  input: Parameters<NonNullable<RuntimeCoinAdapter["ownedAddresses"]>>[0],
+  addresses: readonly string[],
+): readonly (OwnedAddressRow | null)[] {
+  const rows: (OwnedAddressRow | null)[] = addresses.map(() => null);
+  const orchard: { at: number; raw: Uint8Array }[] = [];
+  const sapling: number[] = [];
+  try {
+    addresses.forEach((address, at) => {
+      const raw = readOrchardAddress(address);
+      if (raw !== undefined) orchard.push({ at, raw });
+      else sapling.push(at);
+    });
+    if (sapling.length > 0) {
+      // The account's Sapling keys once, for every zs1 text asked about.
+      const key = accountKey(input.seed, input.account);
+      try {
+        for (const at of sapling)
+          rows[at] = ownedRow(ZCASH_SHIELDED_PROFILE, key, input.account, addresses[at] ?? "");
+      } finally {
+        key.wipe();
+      }
     }
-  };
+    if (orchard.length > 0) {
+      const indexes = orchardOwnedIndexes(
+        input.seed,
+        input.account,
+        orchard.map(({ raw }) => raw),
+      );
+      orchard.forEach(({ at }, place) => {
+        const index = indexes[place];
+        rows[at] = typeof index === "bigint" ? rowAt(input.account, index) : null;
+      });
+    }
+    return rows;
+  } finally {
+    for (const { raw } of orchard) raw.fill(0);
+  }
+}
+
+/** The worker's refusal of an Orchard receiver whose bytes are no Orchard address. */
+const NOT_ORCHARD =
+  "its Orchard receiver is not an Orchard address: its transmission key is no Pallas point other than the identity.";
+/** The worker's refusal of a zs1 text whose bytes are no Sapling address. */
+const NOT_SAPLING =
+  "a malformed Sapling address: its bytes are no diversifier and transmission key of an address.";
+
+/**
+ * The costly checks of the Matcher's shielded targets (RuntimeCoinAdapter.checkAddresses): for each
+ * of `addresses`, null when it is a payment address, else why not. An Orchard-only unified address
+ * is checked by the Orchard module, all of them in one call, and a zs1 text by its Sapling point
+ * checks; any other text is refused as a malformed Sapling address.
+ */
+function zcashShieldedAddressChecks(addresses: readonly string[]): readonly (string | null)[] {
+  const results: (string | null)[] = addresses.map(() => null);
+  const orchard: { at: number; raw: Uint8Array }[] = [];
+  try {
+    addresses.forEach((address, at) => {
+      const raw = readOrchardAddress(address);
+      if (raw !== undefined) orchard.push({ at, raw });
+      else {
+        const sapling = readSaplingAddress(address);
+        if (sapling instanceof Uint8Array) sapling.fill(0);
+        else results[at] = NOT_SAPLING;
+      }
+    });
+    if (orchard.length > 0) {
+      const valid = orchardReceiversValid(orchard.map(({ raw }) => raw));
+      orchard.forEach(({ at }, place) => {
+        if (valid[place] !== true) results[at] = NOT_ORCHARD;
+      });
+    }
+    return results;
+  } finally {
+    for (const { raw } of orchard) raw.fill(0);
+  }
+}
+
+/**
+ * The Wallet Matcher's tests of the Zcash shielded adapter id: the ownership test by its Orchard
+ * and Sapling receivers (RuntimeCoinAdapter.ownedAddresses) and the receivers' costly checks
+ * (RuntimeCoinAdapter.checkAddresses); undefined for another id.
+ */
+export function zcashShieldedOwnership(
+  id: string,
+): Pick<Required<RuntimeCoinAdapter>, "ownedAddresses" | "checkAddresses"> | undefined {
+  if (id !== ZCASH_SHIELDED_PROFILE.adapterId) return undefined;
+  return { ownedAddresses: ownedShieldedAddresses, checkAddresses: zcashShieldedAddressChecks };
 }
 
 /** The derivation of the Zcash shielded adapter id; undefined for another id. */

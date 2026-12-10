@@ -33,10 +33,10 @@ export class MatcherScope {
     const detected = detector(input, network, true);
     if (!allCoins) {
       const family = registry.getCoinFamily(coinId);
-      for (const [place, target] of detected.entries()) {
+      for (const target of detected) {
         const own = target.coinAdapterIds ?? target.adapterIds;
         if (!own.some((id) => familyFor(id) === coinId)) {
-          throw ERRORS.create("coin", [place + 1, family.label]);
+          throw ERRORS.create("coin", [target.line, family.label]);
         }
       }
     }

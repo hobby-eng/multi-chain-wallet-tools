@@ -69,6 +69,8 @@ export type WorkerRequest =
       start: number;
       count: number;
     }
+  /** The Wallet Matcher's costly checks of target addresses (RuntimeCoinAdapter.checkAddresses). */
+  | { id: number; type: "check-addresses"; adapterId: string; addresses: string[] }
   | {
       id: number;
       type: "sign-message";
@@ -116,6 +118,7 @@ type WorkerSuccess =
   | { id: number; ok: true; type: "derive"; result: DerivationResult }
   | { id: number; ok: true; type: "search"; result: AddressSearchMatch | null }
   | { id: number; ok: true; type: "search-many"; result: AddressSearchResult[] }
+  | { id: number; ok: true; type: "check-addresses"; result: (string | null)[] }
   | { id: number; ok: true; type: "sign-message"; result: MessageSignature }
   | { id: number; ok: true; type: "verify-message"; result: boolean }
   | { id: number; ok: true; type: "silent-payment"; result: SilentPaymentResult }

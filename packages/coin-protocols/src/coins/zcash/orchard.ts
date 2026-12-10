@@ -207,7 +207,12 @@ export function orchardOwnedIndexes(
   assertAccount(account);
   assertReceivers(receivers);
   const joined = concatBytes(...receivers);
-  const records = withSeedCopy(seed, (copy) => orchardOwnedIndexRecords(copy, account, joined));
+  let records: Uint8Array;
+  try {
+    records = withSeedCopy(seed, (copy) => orchardOwnedIndexRecords(copy, account, joined));
+  } finally {
+    wipe(joined);
+  }
   if (records.length !== RECORD_BYTES * receivers.length)
     throw new Error("The Orchard module returned records of an unexpected length.");
   return receivers.map((_, at) => {
@@ -231,10 +236,13 @@ export function orchardReceiversValid(receivers: readonly Uint8Array[]): readonl
   assertReceivers(receivers);
   initModule();
   let checks: Uint8Array;
+  const joined = concatBytes(...receivers);
   try {
-    checks = orchardReceiverChecks(concatBytes(...receivers));
+    checks = orchardReceiverChecks(joined);
   } catch (error) {
     throw coded(error);
+  } finally {
+    wipe(joined);
   }
   if (checks.length !== receivers.length)
     throw new Error("The Orchard module returned checks of an unexpected length.");

@@ -24,7 +24,11 @@ import {
   type AddressSearchRequest,
   type AddressSearchResult,
 } from "./address-search.js";
-import type { WalletMatcherTarget, WalletMatcherTargetDetector } from "./matcher-types.js";
+import type {
+  MatcherReceiver,
+  WalletMatcherTarget,
+  WalletMatcherTargetDetector,
+} from "./matcher-types.js";
 
 const MAX_ACCOUNTS = 21;
 const ERRORS = new ErrorCatalog("wallet.matcher-plan", {
@@ -46,6 +50,8 @@ export interface MatcherFinding {
   readonly seedNumber: number;
   readonly addressNumber: number;
   readonly address: string;
+  /** When present, the receiver of the line's unified address that was found. */
+  readonly receiver?: MatcherReceiver;
   readonly normalizedAddress: string;
   readonly fieldKeys?: readonly string[];
   readonly adapterId: string;
@@ -66,6 +72,14 @@ export interface MatcherWorker {
     count: number,
   ): Promise<AddressSearchResult[]>;
   derive(adapterId: string, input: CoinDerivationInput): Promise<DerivationResult>;
+  /**
+   * For each of `addresses`, null when the adapter's costly checks admit it, else why not
+   * (RuntimeCoinAdapter.checkAddresses); all null for an adapter without checks.
+   */
+  checkAddresses(
+    adapterId: string,
+    addresses: readonly string[],
+  ): Promise<readonly (string | null)[]>;
 }
 
 /**
@@ -103,8 +117,8 @@ export interface MatcherServices {
 const BIP39_SEED = "bip39";
 type SeedKey = SeedSource | typeof BIP39_SEED;
 type SeedReader = (phrase: string, passphrase: string) => Uint8Array;
-/** The targets' costly checks (WalletMatcherTarget.check) made in one turn of the host. */
-const CHECKS_PER_TURN = 16;
+/** The targets' costly checks (WalletMatcherTarget.checkedBy) sent to the worker in one request. */
+const CHECK_BATCH = 64;
 
 /**
  * Where a search is: first the addresses whose costly checks are made ("addresses", only when some
@@ -117,10 +131,28 @@ export interface MatcherProgress {
   readonly total: number;
 }
 
+/** A receiver of a unified address line with a finding that no searched structure showed. */
+export interface UnmatchedReceiver {
+  readonly addressNumber: number;
+  readonly receiver: MatcherReceiver;
+}
+
+/** How the page names each receiver of a unified address. */
+export const RECEIVER_NAMES: Readonly<Record<MatcherReceiver, string>> = Object.freeze({
+  orchard: "Orchard",
+  sapling: "Sapling",
+  transparent: "transparent",
+});
+
 /** A stopped search cannot be mistaken for a complete no-match result. */
 export type MatcherSearchOutcome =
   | { readonly kind: "stopped" }
-  | { readonly kind: "complete"; readonly findings: readonly MatcherFinding[] };
+  | {
+      readonly kind: "complete";
+      readonly findings: readonly MatcherFinding[];
+      /** The receivers not found of each unified address line that has a finding. */
+      readonly unmatchedReceivers: readonly UnmatchedReceiver[];
+    };
 
 interface SearchJob {
   readonly seedIndex: number;
@@ -292,10 +324,10 @@ export class WalletMatcherPlan implements Disposable {
   }
 
   /**
-   * Makes the targets' costly checks and every phrase's seeds, then searches public targets. The
-   * checks are made a few per `yieldTurn` and the seeds one phrase per `yieldTurn`, each with
-   * progress before the first, so that the host stays responsive and can stop the search while
-   * they are made; cancellation is explicit and publishes no later progress.
+   * Has the worker make the targets' costly checks, then makes every phrase's seeds, then searches
+   * public targets. The checks go to the worker in batches and the seeds are made one phrase per
+   * `yieldTurn`, each with progress before the first, so that the host stays responsive and can
+   * stop the search while they are made; cancellation is explicit and publishes no later progress.
    */
   async search(
     worker: MatcherWorker,
@@ -303,8 +335,9 @@ export class WalletMatcherPlan implements Disposable {
     progress: (progress: MatcherProgress) => void,
     yieldTurn: () => Promise<void>,
   ): Promise<MatcherSearchOutcome> {
-    const checks = this.#targets.flatMap(({ check }) => (check === undefined ? [] : [check]));
-    if (checks.length > 0 && !(await this.#checkTargets(checks, current, progress, yieldTurn)))
+    // Awaited only where there is something to check, so that the seeds' progress stays at once.
+    const checked = this.#targets.filter(({ checkedBy }) => checkedBy !== undefined);
+    if (checked.length > 0 && !(await this.#checkTargets(checked, worker, current, progress)))
       return { kind: "stopped" };
     const phrases = this.#phrases.length;
     progress({ stage: "seeds", completed: 0, total: phrases });
@@ -342,8 +375,9 @@ export class WalletMatcherPlan implements Disposable {
         const target = defined(this.#targets.find(({ id }) => id === result.id));
         findings.push({
           seedNumber: job.seedIndex + 1,
-          addressNumber: Number(target.id.slice("address-".length)),
+          addressNumber: target.line,
           address: target.input,
+          ...(target.receiver === undefined ? {} : { receiver: target.receiver }),
           normalizedAddress: target.normalized,
           ...(target.fieldKeys === undefined ? {} : { fieldKeys: target.fieldKeys }),
           adapterId: job.adapter.id,
@@ -358,28 +392,69 @@ export class WalletMatcherPlan implements Disposable {
     }
     this.#assertLive();
     if (!current()) return { kind: "stopped" };
-    return { kind: "complete", findings };
+    return { kind: "complete", findings, unmatchedReceivers: this.#unmatchedReceivers(findings) };
   }
 
   /**
-   * Makes the targets' costly checks (WalletMatcherTarget.check), CHECKS_PER_TURN per turn of the
-   * host; false when the search was stopped meanwhile. A check's refusal names its line.
+   * The receivers not found of each unified address line that has a finding, in input order: its
+   * own receivers' targets, and those it shares with an earlier line (sharedReceivers), whose
+   * findings count for it too.
+   */
+  #unmatchedReceivers(findings: readonly MatcherFinding[]): UnmatchedReceiver[] {
+    const addresses = new Set(findings.map(({ normalizedAddress }) => normalizedAddress));
+    const lines = new Set(findings.map(({ addressNumber }) => addressNumber));
+    for (const { line, sharedReceivers = [] } of this.#targets)
+      if (sharedReceivers.some(({ normalized }) => addresses.has(normalized))) lines.add(line);
+    return this.#targets.flatMap(({ line, receiver, normalized, sharedReceivers = [] }) =>
+      lines.has(line)
+        ? [
+            ...(receiver !== undefined && !addresses.has(normalized) ? [{ receiver }] : []),
+            ...sharedReceivers.filter((shared) => !addresses.has(shared.normalized)),
+          ].map(({ receiver: missing }) => ({ addressNumber: line, receiver: missing }))
+        : [],
+    );
+  }
+
+  /**
+   * Has the worker make the targets' costly checks (WalletMatcherTarget.checkedBy), CHECK_BATCH
+   * addresses per request, before any seed is made; false when the search was stopped meanwhile.
+   * The first refusal throws, naming its line. A plan without such targets skips the stage.
+   * `checked` is those targets.
    */
   async #checkTargets(
-    checks: readonly (() => void)[],
+    checked: readonly WalletMatcherTarget[],
+    worker: MatcherWorker,
     current: () => boolean,
     progress: (progress: MatcherProgress) => void,
-    yieldTurn: () => Promise<void>,
   ): Promise<boolean> {
-    progress({ stage: "addresses", completed: 0, total: checks.length });
-    for (let done = 0; done < checks.length;) {
-      await yieldTurn();
-      this.#assertLive();
-      if (!current()) return false;
-      for (const check of checks.slice(done, done + CHECKS_PER_TURN)) check();
-      done = Math.min(done + CHECKS_PER_TURN, checks.length);
-      progress({ stage: "addresses", completed: done, total: checks.length });
+    const groups = new Map<string, WalletMatcherTarget[]>();
+    for (const target of checked) {
+      const id = defined(target.checkedBy);
+      groups.set(id, [...(groups.get(id) ?? []), target]);
     }
+    let done = 0;
+    progress({ stage: "addresses", completed: 0, total: checked.length });
+    for (const [adapterId, targets] of groups)
+      for (let start = 0; start < targets.length; start += CHECK_BATCH) {
+        this.#assertLive();
+        if (!current()) return false;
+        const batch = targets.slice(start, start + CHECK_BATCH);
+        const reasons = await worker.checkAddresses(
+          adapterId,
+          batch.map(({ normalized }) => normalized),
+        );
+        this.#assertLive();
+        if (!current()) return false;
+        if (reasons.length !== batch.length)
+          throw new Error("The derivation worker answered the address checks incompletely.");
+        batch.forEach(({ line }, at) => {
+          const reason = reasons[at];
+          if (reason !== null && reason !== undefined)
+            throw new Error(`Address ${line}: ${reason}`);
+        });
+        done += batch.length;
+        progress({ stage: "addresses", completed: done, total: checked.length });
+      }
     return true;
   }
 
@@ -447,9 +522,24 @@ export class WalletMatcherPlan implements Disposable {
     ];
   }
 
+  /**
+   * The known target a finding is of: its line and input, and for a receiver of a unified address
+   * which receiver, "#2 · u1… · its Orchard receiver".
+   */
+  static knownTarget(finding: MatcherFinding): string {
+    const receiver =
+      finding.receiver === undefined ? "" : ` · its ${RECEIVER_NAMES[finding.receiver]} receiver`;
+    return `#${finding.addressNumber} · ${finding.address}${receiver}`;
+  }
+
   /** One row identity shared by private/public exports. */
   static row(finding: MatcherFinding): string[] {
-    return [String(finding.seedNumber), finding.address, finding.adapter, finding.path];
+    return [
+      String(finding.seedNumber),
+      WalletMatcherPlan.knownTarget(finding),
+      finding.adapter,
+      finding.path,
+    ];
   }
 
   /** Public TSV contains no generated private fields. */

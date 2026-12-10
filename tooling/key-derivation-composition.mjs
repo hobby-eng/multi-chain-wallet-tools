@@ -93,7 +93,8 @@ if (bitcoin !== undefined) return { ...metadata, derive: (input) => deriveBitcoi
     dispatch.push(`const dash = DashRuntimeRegistry.derivationFor(id);
 if (dash !== undefined) return { ...metadata, derive: dash };`);
   }
-  // Each single-key coin's derivation, and its ownership test, answer only its own adapter ids.
+  // Each single-key coin's derivation, and its Matcher tests (ownership and address checks), answer
+  // only its own adapter ids.
   for (const coin of coins.filter((selected) => Object.hasOwn(SINGLE_KEY_COINS, selected))) {
     const { derivation, ownership } = SINGLE_KEY_COINS[coin];
     const names = ownership === undefined ? derivation : `${derivation}, ${ownership}`;
@@ -103,7 +104,7 @@ if (dash !== undefined) return { ...metadata, derive: dash };`);
     const owned =
       ownership === undefined
         ? ""
-        : ` const ownedAddresses = ${ownership}(id); if (ownedAddresses !== undefined) return { ...metadata, derive, ownedAddresses };`;
+        : ` const tests = ${ownership}(id); if (tests !== undefined) return { ...metadata, derive, ...tests };`;
     dispatch.push(`{ const derive = ${derivation}(id);
 if (derive !== undefined) {${owned} return { ...metadata, derive }; } }`);
   }

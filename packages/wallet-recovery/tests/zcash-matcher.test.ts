@@ -1,20 +1,27 @@
-// Zcash in the Wallet Matcher: zs1 addresses and the Sapling receivers of u1 unified addresses,
-// found among the Deriver's own Sapling rows over the index range and then by the ownership test
-// of each searched account's keys, at any diversifier index; t1 addresses as before. Values:
+// Zcash in the Wallet Matcher: zs1 addresses, and each receiver of a u1 unified address on its own,
+// the Orchard and Sapling ones found by the ownership test of each searched account's keys at any
+// diversifier index and the transparent one among the receive rows of the index range; t1
+// addresses as before. Values:
 // zcash-android-wallet-sdk @1aaf2c4 TransparentTest.kt (its PHRASE and the unified address it
 // asserts, whose Sapling receiver is the Sapling row at j = 1, and its declared zAddr), the unified
 // addresses of zcash/zcash-test-vectors @78321be unified_address.json (test/fixtures), the oracle's
-// "unordered" refusal (test/oracles/zcash_unified_oracle.py) and own values of "abandon … about"
+// "unordered" refusal and the re-encodings of the Android receivers (test/oracles/
+// zcash_unified_oracle.py, packages/coin-protocols/tests/zcash-unified-fixtures.ts) and own values of "abandon … about"
 // from test/oracles/zcash_sapling_oracle.py (own() and matcher()). Public test data only.
 import { readFileSync } from "node:fs";
 import { bech32, bech32m } from "@scure/base";
 import { describe, expect, it, vi } from "vitest";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
+import { defined } from "@ckd/core/defined.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import { createCoinRegistry } from "@ckd/coins/registry-base.js";
 import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { DecodedUnified, f4Jumble } from "@ckd/coins/zcash/unified.js";
+import { OrchardAccount } from "@ckd/coins/zcash/orchard.js";
+import { orchardAddressText } from "@ckd/coins/zcash/orchard-address.js";
+import { zcashTransparentAddress } from "@ckd/coins/zcash/transparent.js";
+import { ANDROID_ITEMS, own } from "../../coin-protocols/tests/zcash-unified-fixtures.js";
 import { SaplingExtendedSpendingKey } from "../../coin-protocols/src/zip32-sapling.js";
 import { findDerivedAddresses } from "../src/address-search.js";
 import {
@@ -68,8 +75,18 @@ const TRANSPARENT_AND_ORCHARD =
 const UNORDERED =
   "u1rans3uu7cj0xyc7t7wfwqh65pau3aslpksy8jxpay5jf0q4cak9p4masfgl88tsnkh5nr9ly8cp29kv6q2qsdvxcjkc4x78540my82enpg4xv7zpwqeycwvcru38fq4eeqlv5dsfuz6";
 
+const targetsOf = (value: string, network: "mainnet" | "testnet" = "mainnet") =>
+  detectMultiChainMatcherTargets(value, network, false);
 const targetOf = (value: string, network: "mainnet" | "testnet" = "mainnet") =>
-  detectMultiChainMatcherTargets(value, network, false)[0];
+  targetsOf(value, network)[0];
+/** The Android receivers as targets: its Orchard-only re-encoding, its zs1 and its t1. */
+const ANDROID_ORCHARD = own("Android Orchard only");
+const ANDROID_T1 = zcashTransparentAddress(hexToBytes(ANDROID_ITEMS.p2pkh));
+/** The worker's refusals of a shielded receiver. */
+const NOT_ORCHARD =
+  "its Orchard receiver is not an Orchard address: its transmission key is no Pallas point other than the identity.";
+const MALFORMED =
+  "a malformed Sapling address: its bytes are no diversifier and transmission key of an address.";
 
 /** The raw Sapling receiver of a zs1 text, for texts built here. */
 const rawOf = (zs: string): Uint8Array => bech32.decodeToBytes(zs).bytes;
@@ -86,6 +103,7 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
   it("reads a t1 address under the transparent variant, as before", () => {
     expect(targetOf(OWN.t1)).toEqual({
       id: "address-1",
+      line: 1,
       input: OWN.t1,
       network: "mainnet",
       normalized: OWN.t1,
@@ -93,47 +111,91 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
     });
   });
 
-  it("reads a zs1 address, and the Sapling receiver of a u1 address, under the Sapling variant", () => {
-    for (const [value, normalized] of [
-      [OWN.zs0, OWN.zs0],
-      [OWN.zs0.toUpperCase(), OWN.zs0],
-      [OWN.saplingOnly0, OWN.zs0],
-      // A transparent receiver beside it changes nothing: the Sapling receiver is searched.
-      [OWN.withTransparent0, OWN.zs0],
-      // P2PKH, Sapling and Orchard receivers: the Sapling one.
-      [ANDROID_UA, ANDROID_ZS],
-    ] as const)
-      expect(targetOf(value)).toMatchObject({
+  it("reads a zs1 address under the shielded variant, checked by its worker", () => {
+    for (const value of [OWN.zs0, OWN.zs0.toUpperCase()])
+      expect(targetOf(value)).toEqual({
+        id: "address-1",
+        line: 1,
         input: value,
-        normalized,
+        network: "mainnet",
+        normalized: OWN.zs0,
         adapterIds: ["zcash-shielded"],
         ownership: true,
+        checkedBy: "zcash-shielded",
       });
-    // A search of every coin keeps the Sapling variant alone: no other row shows a zs1 address.
-    expect(detectMultiChainMatcherTargets(ANDROID_UA, "mainnet", true)[0]?.adapterIds).toEqual([
-      "zcash-shielded",
+  });
+
+  it("reads each receiver of a unified address as a target of its own", () => {
+    const shielded = {
+      adapterIds: ["zcash-shielded"],
+      ownership: true,
+      checkedBy: "zcash-shielded",
+    };
+    const transparent = { adapterIds: ["zcash"], branches: { receive: [0], change: [] } };
+    expect(targetsOf(ANDROID_UA)).toMatchObject([
+      {
+        id: "address-1-orchard",
+        line: 1,
+        receiver: "orchard",
+        normalized: ANDROID_ORCHARD,
+        ...shielded,
+      },
+      {
+        id: "address-1-sapling",
+        line: 1,
+        receiver: "sapling",
+        normalized: ANDROID_ZS,
+        ...shielded,
+      },
+      {
+        id: "address-1-transparent",
+        line: 1,
+        receiver: "transparent",
+        normalized: ANDROID_T1,
+        ...transparent,
+      },
+    ]);
+    expect(
+      targetsOf(OWN.withTransparent0).map(({ receiver, normalized }) => [receiver, normalized]),
+    ).toEqual([
+      ["sapling", OWN.zs0],
+      ["transparent", OWN.t1],
+    ]);
+    expect(targetsOf(OWN.saplingOnly0).map(({ id }) => id)).toEqual(["address-1-sapling"]);
+    // Orchard alone, and Orchard with P2PKH, are searched now.
+    expect(targetsOf(ORCHARD_ONLY).map(({ id }) => id)).toEqual(["address-1-orchard"]);
+    expect(targetsOf(TRANSPARENT_AND_ORCHARD).map(({ id }) => id)).toEqual([
+      "address-1-orchard",
+      "address-1-transparent",
+    ]);
+    // A search of every coin keeps each receiver's own variant.
+    expect(
+      detectMultiChainMatcherTargets(ANDROID_UA, "mainnet", true).map(
+        ({ adapterIds }) => adapterIds,
+      ),
+    ).toEqual([["zcash-shielded"], ["zcash-shielded"], ["zcash"]]);
+    expect(targetsOf(ANDROID_UA).every(({ input }) => input === ANDROID_UA)).toBe(true);
+  });
+
+  it("counts duplicates per receiver: a line keeps only its new receivers", () => {
+    expect(() => targetsOf(`${ANDROID_UA}\n${ANDROID_ORCHARD}`)).toThrow(
+      "Address 2 duplicates an earlier address.",
+    );
+    expect(targetsOf(`${ANDROID_ZS}\n${ANDROID_UA}`).map(({ id }) => id)).toEqual([
+      "address-1",
+      "address-2-orchard",
+      "address-2-transparent",
     ]);
   });
 
-  it("refuses a unified address without a Sapling receiver, naming its line", () => {
-    for (const address of [ORCHARD_ONLY, TRANSPARENT_AND_ORCHARD])
-      expect(() =>
-        detectMultiChainMatcherTargets(`${OWN.t1}\n${address}`, "mainnet", false),
-      ).toThrow(
-        "Address 2: a unified address with an Orchard receiver and no Sapling receiver, which cannot be searched: Orchard keys are not derived here.",
-      );
-  });
-
   it("reads every unified address of the vectors, up to 509 characters, and refuses a longer line", () => {
-    // Each refused for its lack of a Sapling receiver, or read as it: none is too long.
     for (const { unified, sapling } of VECTORS) {
-      const target = (): unknown => targetOf(unified);
-      if (sapling === null)
-        expect(target).toThrow(/^Address 1: a unified address with an Orchard/u);
-      else
-        expect(target()).toMatchObject({
-          normalized: bech32.encode("zs", bech32.toWords(sapling), false),
-        });
+      const targets = targetsOf(unified);
+      expect(targets.length).toBeGreaterThan(0);
+      const saplingTarget = targets.find(({ receiver }) => receiver === "sapling");
+      expect(saplingTarget?.normalized).toBe(
+        sapling === null ? undefined : bech32.encode("zs", bech32.toWords(sapling), false),
+      );
     }
     expect(Math.max(...VECTORS.map(({ unified }) => unified.length))).toBe(509);
     expect(() => targetOf(`u1${"q".repeat(511)}`)).toThrow(/longer than any supported address/u);
@@ -143,25 +205,27 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
     expect(() => targetOf(UNORDERED)).toThrow(
       "Address 1: The items of a unified encoding come in ascending order of typecode (ZIP-316).",
     );
-    // A zs1 text of the wrong length is refused as it is read; one whose pk_d is no point (0xff…)
-    // by its check, which the plan makes in its turns (the point checks cost milliseconds).
+    // A zs1 text of the wrong length is refused as it is read; one whose pk_d is no point (0xff…),
+    // and an Orchard receiver that is none, by the worker's checks (checkAddresses).
     const raw = rawOf(OWN.zs0);
-    const malformed =
-      "Address 2: a malformed Sapling address: its bytes are no diversifier and transmission key of an address.";
     const text = (bytes: Uint8Array) => bech32.encode("zs", bech32.toWords(bytes), false);
     expect(() =>
       detectMultiChainMatcherTargets(`${OWN.t1}\n${text(raw.subarray(0, 42))}`, "mainnet", false),
-    ).toThrow(malformed);
-    const late = detectMultiChainMatcherTargets(
-      `${OWN.t1}\n${text(Uint8Array.of(...raw.subarray(0, 11), ...new Uint8Array(32).fill(0xff)))}`,
-      "mainnet",
-      false,
-    )[1];
-    expect(late?.check).toBeTypeOf("function");
-    expect(() => late?.check?.()).toThrow(malformed);
-    // The valid receivers pass theirs.
-    for (const value of [OWN.zs0, OWN.saplingOnly0, ANDROID_UA])
-      expect(() => targetOf(value)?.check?.()).not.toThrow();
+    ).toThrow(`Address 2: ${MALFORMED}`);
+    const late = text(Uint8Array.of(...raw.subarray(0, 11), ...new Uint8Array(32).fill(0xff)));
+    const checks = getRuntimeCoinAdapter("zcash-shielded").checkAddresses;
+    const normalized = (value: string) => targetsOf(value).map((target) => target.normalized);
+    expect(
+      checks?.([
+        late,
+        ...normalized(own("Orchard pk_d 0xff")),
+        ...normalized(own("Orchard pk_d zero")),
+        OWN.zs0,
+        ANDROID_ORCHARD,
+        ANDROID_ZS,
+      ]),
+    ).toEqual([MALFORMED, NOT_ORCHARD, NOT_ORCHARD, null, null, null]);
+    expect(getRuntimeCoinAdapter("zcash").checkAddresses).toBeUndefined();
   });
 
   it("reads at most 1,000 address lines", () => {
@@ -190,6 +254,8 @@ const WORKER: MatcherWorker = {
   searchMany: (adapterId, base, requests, start, count) =>
     findDerivedAddresses(getRuntimeCoinAdapter(adapterId), base, requests, start, count),
   derive: async (adapterId, request) => await getRuntimeCoinAdapter(adapterId).derive(request),
+  checkAddresses: async (adapterId, addresses) =>
+    getRuntimeCoinAdapter(adapterId).checkAddresses?.(addresses) ?? addresses.map(() => null),
 };
 
 function input(overrides: Partial<MatcherPlanInput> = {}): MatcherPlanInput {
@@ -215,7 +281,7 @@ const SERVICES = {
 };
 
 describe("Zcash's Sapling variant in the Wallet Matcher", () => {
-  it("finds a receiver among the rows of the range, and one past the range by the account's keys", async () => {
+  it("finds each receiver on its own: shielded ones by the account's keys, transparent ones in the range", async () => {
     using plan = new WalletMatcherPlan(input(), SERVICES);
     const outcome = await plan.search(
       WORKER,
@@ -224,24 +290,32 @@ describe("Zcash's Sapling variant in the Wallet Matcher", () => {
       async () => undefined,
     );
     if (outcome.kind !== "complete") throw new Error("The search must complete.");
-    // Rows j = 0 and 1 hold the first two; j = 3 of "abandon … about" is past them.
+    // The Android address gives three findings at j = 1; j = 3 of "abandon … about" is past the
+    // range of two indexes, which only its transparent receivers need.
     expect(
-      outcome.findings.map(({ seedNumber, addressNumber, adapterId, index, path }) => [
+      outcome.findings.map(({ seedNumber, addressNumber, receiver, adapterId, path }) => [
         seedNumber,
         addressNumber,
+        receiver,
         adapterId,
-        index,
         path,
       ]),
     ).toEqual([
-      [1, 1, "zcash-shielded", 0, "m/32'/133'/0' · diversifier index 0"],
-      [1, 3, "zcash-shielded", 3, "m/32'/133'/0' · diversifier index 3"],
-      [2, 2, "zcash-shielded", 1, "m/32'/133'/0' · diversifier index 1"],
+      [1, 1, "sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 0"],
+      [1, 3, undefined, "zcash-shielded", "m/32'/133'/0' · diversifier index 3"],
+      [1, 1, "transparent", "zcash", "m/44'/133'/0'/0/0"],
+      [2, 2, "orchard", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
+      [2, 2, "sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
+      [2, 2, "transparent", "zcash", "m/44'/133'/0'/0/1"],
     ]);
+    expect(outcome.unmatchedReceivers).toEqual([]);
+    expect(WalletMatcherPlan.knownTarget(defined(outcome.findings[3]))).toBe(
+      `#2 · ${ANDROID_UA} · its Orchard receiver`,
+    );
     // The reveal re-derives the row of each, and gives the account's keys that the Sapling variant
     // names (accountKeyFields), which a row has not.
     const secrets = await plan.privateValues(outcome.findings, WORKER, () => true);
-    expect(secrets?.size).toBe(3);
+    expect(secrets?.size).toBe(6);
     const fields = secrets?.fields(1) ?? [];
     expect(fields.map(({ key }) => key)).toEqual([
       "unifiedFullViewingKey",
@@ -323,7 +397,7 @@ describe("Zcash's Sapling variant in the Wallet Matcher", () => {
         () => undefined,
         async () => undefined,
       ),
-    ).toEqual({ kind: "complete", findings: [] });
+    ).toEqual({ kind: "complete", findings: [], unmatchedReceivers: [] });
   });
 });
 
@@ -346,7 +420,7 @@ describe("Zcash's Sapling ownership test in the Wallet Matcher", () => {
         () => undefined,
         async () => undefined,
       ),
-    ).toEqual({ kind: "complete", findings: [] });
+    ).toEqual({ kind: "complete", findings: [], unmatchedReceivers: [] });
   });
 
   it("tests by ownership only a request that asks for it, and only under an adapter that has one", async () => {
@@ -419,18 +493,147 @@ describe("Zcash's Sapling ownership test in the Wallet Matcher", () => {
     const keys = deriveHardened.mock.results.map(
       ({ value }) => value as SaplingExtendedSpendingKey,
     );
-    // One account key for the row of the range, and one for both ownership tests.
-    expect(keys).toHaveLength(2);
+    // One account key for both ownership tests, and none for rows: no row is derived for a job
+    // whose requests are all tested by ownership.
+    expect(keys).toHaveLength(1);
     for (const key of keys)
       expect(() => key.bytes()).toThrow(expect.objectContaining({ code: "sapling.key.wiped" }));
     deriveHardened.mockRestore();
   });
 
-  it("wipes the unified address it decodes, read or refused", () => {
+  it("wipes the unified address it decodes", () => {
     const wipe = vi.spyOn(DecodedUnified.prototype, "wipe");
     targetOf(ANDROID_UA);
-    expect(() => targetOf(ORCHARD_ONLY)).toThrow(/Orchard/u);
+    targetOf(ORCHARD_ONLY);
     expect(wipe).toHaveBeenCalledTimes(2);
     wipe.mockRestore();
+  });
+});
+
+/** The seed of zcash-test-vectors: the bytes 0 to 31, which a test phrase stands for. */
+const VECTOR_SEED = Uint8Array.from({ length: 32 }, (_, at) => at);
+const VECTOR_PHRASE = `${"zoo ".repeat(11)}wrong`;
+
+/** A search of `targets` in `phrase`'s account range, its outcome complete. */
+async function searched(overrides: Partial<MatcherPlanInput>, seeds = SERVICES) {
+  using plan = new WalletMatcherPlan(input(overrides), seeds);
+  const outcome = await plan.search(
+    WORKER,
+    () => true,
+    () => undefined,
+    async () => undefined,
+  );
+  if (outcome.kind !== "complete") throw new Error("The search must complete.");
+  return outcome;
+}
+
+describe("Zcash's Orchard receivers in the Wallet Matcher", () => {
+  const android = { kind: "lists", phrases: ANDROID_PHRASE, passphrases: "" } as const;
+
+  it("finds the Android SDK's Orchard receiver, re-encoded alone, at j = 1", async () => {
+    const outcome = await searched({ source: android, targets: ANDROID_ORCHARD });
+    expect(outcome.findings.map(({ index, path }) => [index, path])).toEqual([
+      [1, "m/32'/133'/0' · diversifier index 1"],
+    ]);
+  });
+
+  it("finds the vectors' Orchard-only address of account 9 by the vectors' seed", async () => {
+    const vectorSeed = vi.fn((phrase: string, passphrase = "") =>
+      phrase === VECTOR_PHRASE ? VECTOR_SEED.slice() : mnemonicToSeed(phrase, passphrase),
+    );
+    const outcome = await searched(
+      {
+        source: { kind: "lists", phrases: VECTOR_PHRASE, passphrases: "" },
+        targets: ORCHARD_ONLY,
+        accountStart: 8,
+        accountEnd: 9,
+      },
+      { ...SERVICES, mnemonicToSeed: vectorSeed },
+    );
+    expect(outcome.findings.map(({ account, index }) => [account, index])).toEqual([[9, 0]]);
+  });
+
+  it("names the receivers of a found unified address that were not found", async () => {
+    // The crafted address: the Android phrase's Sapling and Orchard receivers, another t1.
+    const outcome = await searched({ source: android, targets: `${OWN.zs3}\n${own("crafted")}` });
+    expect(
+      outcome.findings.map(({ addressNumber, receiver }) => [addressNumber, receiver]),
+    ).toEqual([
+      [2, "orchard"],
+      [2, "sapling"],
+    ]);
+    expect(outcome.unmatchedReceivers).toEqual([{ addressNumber: 2, receiver: "transparent" }]);
+  });
+
+  it("names a receiver not found that an earlier line already holds", async () => {
+    // Line 1 is the crafted address's t1 receiver alone, so line 2 keeps its shielded receivers,
+    // and its transparent one, searched as line 1, is still named for it.
+    const outcome = await searched({ source: android, targets: `${OWN.t1}\n${own("crafted")}` });
+    expect(
+      outcome.findings.map(({ addressNumber, receiver }) => [addressNumber, receiver]),
+    ).toEqual([
+      [2, "orchard"],
+      [2, "sapling"],
+    ]);
+    expect(outcome.unmatchedReceivers).toEqual([{ addressNumber: 2, receiver: "transparent" }]);
+  });
+
+  it("names the line, not the receiver's place, of an address of another coin than the selected one", () => {
+    expect(
+      () =>
+        new WalletMatcherPlan(
+          input({ targets: `${ANDROID_UA}\n1BitcoinEaterAddressDontSendf59kuE` }),
+          {
+            ...SERVICES,
+            detectTargets: (value, network, all) => [
+              ...detectMultiChainMatcherTargets(value.split("\n")[0] ?? "", network, all),
+              {
+                id: "address-2",
+                line: 2,
+                input: "synthetic",
+                normalized: "synthetic",
+                network: "mainnet",
+                adapterIds: ["bitcoin-legacy"],
+              },
+            ],
+          },
+        ),
+    ).toThrow(/^Target 2 does not belong to Zcash/u);
+  });
+
+  it("refuses an Orchard receiver that is no Orchard address in the worker's checks, naming its line", async () => {
+    for (const name of ["Orchard pk_d 0xff", "Orchard pk_d zero"]) {
+      const seed = vi.fn(mnemonicToSeed);
+      using plan = new WalletMatcherPlan(input({ targets: `${OWN.zs3}\n${own(name)}` }), {
+        ...SERVICES,
+        mnemonicToSeed: seed,
+      });
+      await expect(
+        plan.search(
+          WORKER,
+          () => true,
+          () => undefined,
+          async () => undefined,
+        ),
+      ).rejects.toThrow(`Address 2: ${NOT_ORCHARD}`);
+      expect(seed).not.toHaveBeenCalled();
+    }
+  });
+
+  it("finds an Orchard receiver at the rows' last index, 2^31 - 1, and none past it", async () => {
+    const seed = mnemonicToSeed(ABOUT, "");
+    const account = OrchardAccount.derive(seed, 0, 2 ** 31 - 1, 2);
+    const [last, beyond] = [2 ** 31 - 1, 2 ** 31].map((j) =>
+      orchardAddressText(account.receiverAt(j)),
+    );
+    account.wipe();
+    seed.fill(0);
+    const outcome = await searched({
+      source: { kind: "lists", phrases: ABOUT, passphrases: "" },
+      targets: `${defined(last)}\n${defined(beyond)}`,
+    });
+    expect(outcome.findings.map(({ addressNumber, index }) => [addressNumber, index])).toEqual([
+      [1, 2 ** 31 - 1],
+    ]);
   });
 });

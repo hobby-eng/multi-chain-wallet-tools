@@ -159,6 +159,7 @@ describe("optional protocol metadata", () => {
     const detector: WalletMatcherTargetDetector = () => [
       {
         id: "address-1",
+        line: 1,
         input: "synthetic",
         normalized: "synthetic",
         network: "mainnet",
