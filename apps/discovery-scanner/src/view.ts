@@ -6,6 +6,7 @@ import { isTabKey, markTab, tabIndexAfter } from "@ckd/ui/tabs.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { installSynchronizedNumberedInputs, requireQueryElement } from "@ckd/ui/dom.js";
+import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { RecoveryExportFormat } from "./export.js";
 import type {
@@ -107,6 +108,11 @@ export interface RecoveryInputSnapshot {
   addressSearchTargets?: string;
   addressSearchStart?: string;
   addressSearchCount?: string;
+  /**
+   * The text of each provider key's field, by the id of its coin, read at the start; the scan
+   * reads it once into its own checked form, and the snapshot's wipe drops it.
+   */
+  providerKeyTexts?: Readonly<Record<string, string>>;
 }
 
 const progressSectionLabels: Record<RecoveryProgress["section"], string> = {
@@ -502,9 +508,9 @@ export function createDiscoveryScannerView(
       for (const elements of Object.values(componentSettings)) {
         for (const element of elements) element.hidden = true;
       }
-      receiveField.hidden = false;
+      receiveField.hidden = standardScan.receiveLabel === undefined;
       changeField.hidden = standardScan.changeLabel === undefined;
-      receiveLabel.textContent = standardScan.receiveLabel;
+      receiveLabel.textContent = standardScan.receiveLabel ?? "";
       changeLabel.textContent = standardScan.changeLabel ?? "";
       scanCoverageDescription.textContent = standardScan.coverage;
       genericCoinScanNote.textContent = standardScan.note;
@@ -529,6 +535,20 @@ export function createDiscoveryScannerView(
     ] as const) {
       for (const element of componentSettings[component]) element.hidden = !enabled;
     }
+  }
+
+  /** The fields of the person's provider keys, by the id of the coin that reads with one. */
+  const providerKeyFields = new Map<string, { field: ProviderKeyField; block: HTMLElement }>();
+
+  /** Shows a provider key's field while its coin is chosen for a seed scan, and hides it else. */
+  function showProviderKeyFields(): void {
+    const chosen =
+      sourceMode !== "seed"
+        ? []
+        : candidateMode()
+          ? candidatePicker.selectedIds()
+          : [coinInput?.value ?? profileCoinId ?? ""];
+    for (const [coinId, { block }] of providerKeyFields) block.hidden = !chosen.includes(coinId);
   }
 
   function showError(message: string): void {
@@ -673,6 +693,9 @@ export function createDiscoveryScannerView(
         addressSearchTargets: addressSearchTargets?.value ?? "",
         addressSearchStart: addressSearchStart?.value ?? "",
         addressSearchCount: addressSearchCount?.value ?? "",
+        providerKeyTexts: Object.fromEntries(
+          [...providerKeyFields].map(([coinId, { field }]) => [coinId, field.read((text) => text)]),
+        ),
       };
     },
     setMode(mode: RecoveryInputMode): void {
@@ -699,6 +722,7 @@ export function createDiscoveryScannerView(
       batchMnemonics.value = "";
       batchPassphrases.value = "";
       watchOnlyKeys.value = "";
+      for (const { field } of providerKeyFields.values()) field.clear();
       this.updateEstimate();
     },
     showError,
@@ -735,6 +759,7 @@ export function createDiscoveryScannerView(
           : coinAdapters.get(coinInput?.value ?? profileCoinId ?? "")?.networks,
       );
       setComponentSettings();
+      showProviderKeyFields();
       publicPanel.hidden = !publicInput;
       seedSourcePanel.hidden = publicInput;
       seedModeTabs.hidden = publicInput;
@@ -1048,7 +1073,15 @@ export function createDiscoveryScannerView(
       if (coins.length === 0) throw new Error("Recovery coin registry is empty.");
       automaticCandidates.closest<HTMLElement>(".candidate-choice")!.hidden =
         features.seedDiscovery === false || coins.length < 2;
-      for (const coin of coins) coinAdapters.set(coin.id, coin);
+      for (const coin of coins) {
+        coinAdapters.set(coin.id, coin);
+        const need = coin.providerKey;
+        if (need !== undefined)
+          providerKeyFields.set(coin.id, {
+            field: ProviderKeyField.install(document, need.fieldId),
+            block: required<HTMLElement>(`#${need.fieldId}-block`),
+          });
+      }
       candidatePicker.populate(coins);
       if (coinInput === null) {
         if (coins.length !== 1)

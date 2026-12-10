@@ -3,7 +3,7 @@
 // candidate scan's coin boxes with one box per group, and the networks a chosen coin offers.
 import type { RecoveryCoinAdapter, RecoveryNetwork } from "./types.js";
 
-type CoinChoice = Pick<RecoveryCoinAdapter, "id" | "label" | "group" | "groupNote">;
+type CoinChoice = Pick<RecoveryCoinAdapter, "id" | "label" | "group" | "groupNote" | "providerKey">;
 
 /** Appends an option per coin to `select`, each grouped coin under its group's <optgroup>. */
 export function appendCoinOptions(select: HTMLSelectElement, coins: readonly CoinChoice[]): void {
@@ -75,13 +75,17 @@ function mirror(box: HTMLInputElement, members: readonly HTMLInputElement[]): vo
 
 /**
  * The coins a candidate scan checks: a box per coin, an "All <group>" box per coin group (unchecked
- * at first) and the picker's "All supported coins" box. Only the first coin starts checked.
+ * at first) and the picker's "All supported coins" box. Only the first coin starts checked. A coin
+ * read with the person's own provider key is never chosen by an "All" box or at first: its scan
+ * cannot run without the key, so only its own box chooses it.
  */
 export class CandidateCoinPicker {
   readonly #list: HTMLElement;
   readonly #all: HTMLInputElement;
   readonly #changed: () => void;
   readonly #inputs: HTMLInputElement[] = [];
+  /** The boxes of the coins that an "All" box chooses: those that need no provider key. */
+  readonly #implicit: HTMLInputElement[] = [];
   readonly #groups = new Map<
     string,
     { box: HTMLInputElement; members: HTMLInputElement[]; list: HTMLElement }
@@ -92,18 +96,20 @@ export class CandidateCoinPicker {
     this.#list = list;
     this.#all = all;
     this.#changed = changed;
-    all.addEventListener("change", () => this.#set(this.#inputs, all.checked));
+    all.addEventListener("change", () => this.#set(this.#implicit, all.checked));
   }
 
   /** Adds a box per coin, in the registry's order, each grouped coin inside its group. */
   populate(coins: readonly CoinChoice[]): void {
     for (const coin of coins) {
-      const { label, checkbox } = this.#box(coin.label, this.#inputs.length === 0);
+      const implicit = coin.providerKey === undefined;
+      const { label, checkbox } = this.#box(coin.label, implicit && this.#implicit.length === 0);
       checkbox.value = coin.id;
       checkbox.addEventListener("change", () => this.#set([], false));
       this.#inputs.push(checkbox);
+      if (implicit) this.#implicit.push(checkbox);
       if (coin.group === undefined) this.#list.append(label);
-      else this.#group(coin.group, coin.groupNote, label, checkbox);
+      else this.#group(coin.group, coin.groupNote, label, implicit ? checkbox : undefined);
     }
     this.#sync();
   }
@@ -118,7 +124,7 @@ export class CandidateCoinPicker {
     name: string,
     note: string | undefined,
     label: HTMLElement,
-    checkbox: HTMLInputElement,
+    checkbox: HTMLInputElement | undefined,
   ): void {
     let group = this.#groups.get(name);
     if (group === undefined) {
@@ -143,7 +149,7 @@ export class CandidateCoinPicker {
       group = { box, members, list };
       this.#groups.set(name, group);
     }
-    group.members.push(checkbox);
+    if (checkbox !== undefined) group.members.push(checkbox);
     group.list.append(label);
   }
 
@@ -167,6 +173,6 @@ export class CandidateCoinPicker {
 
   #sync(): void {
     for (const { box, members } of this.#groups.values()) mirror(box, members);
-    mirror(this.#all, this.#inputs);
+    mirror(this.#all, this.#implicit);
   }
 }

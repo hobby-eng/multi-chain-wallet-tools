@@ -40,6 +40,24 @@ export class SeedScanSecrets {
     return seed;
   }
 
+  /**
+   * Holds `bytes` that a coin derives from the phrase itself rather than from BIP39's seed (the
+   * CIP-3 roots of Cardano): registered with both guards and wiped at close.
+   */
+  hold(label: string, bytes: Uint8Array): Uint8Array {
+    this.#seeds.push(bytes);
+    this.#secrets.registerBytes(label, bytes);
+    return bytes;
+  }
+
+  /**
+   * Registers a credential of the person's that no public request argument and no export may
+   * hold, such as the key to a provider, which travels only in its own operations' payloads.
+   */
+  registerCredential(label: string, value: string): void {
+    this.#secrets.registerString(label, value);
+  }
+
   gateway(context: Pick<RecoveryScanContext, "networkApi" | "networkLimiter">) {
     return this.#secrets.gateway(context);
   }

@@ -1,4 +1,12 @@
 import { isAccountCoin } from "./account-coins.mjs";
+
+/**
+ * Whether the Discovery Scanner scans `coin` from seed phrases only: an account coin, or Cardano,
+ * whose scan reads its stake keys. Neither has a public-key scan.
+ */
+export function scannedFromSeedOnly(coin) {
+  return isAccountCoin(coin) || coin === "cardano";
+}
 import { messageSigningCoinsOf } from "./message-signing-coins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
@@ -69,9 +77,9 @@ export class ToolBuildPolicy {
 
   defaultFeatures(coins) {
     return this.#definition.features.filter((feature) => {
-      // Public-key scans need a coin that has them; an account coin has none.
+      // Public-key scans need a coin that has them; an account coin and Cardano have none.
       if (this.#toolId === "discovery-scanner" && feature === "watch-only-discovery")
-        return !coins.every(isAccountCoin);
+        return !coins.every(scannedFromSeedOnly);
       if (this.#toolId !== "key-derivation") return true;
       if (feature === "silent-payments")
         return this.#profile.capabilities.bitcoinSilentPayments && coins.includes("bitcoin");
@@ -84,11 +92,11 @@ export class ToolBuildPolicy {
 
   /**
    * The coins of `coins` that `features` can scan: a Discovery Scanner without seed-discovery
-   * leaves out the account coins, which it scans from seed phrases only.
+   * leaves out the account coins and Cardano, which it scans from seed phrases only.
    */
   scannableCoins(coins, features) {
     if (this.#toolId !== "discovery-scanner" || features.includes("seed-discovery")) return coins;
-    return coins.filter((coin) => !isAccountCoin(coin));
+    return coins.filter((coin) => !scannedFromSeedOnly(coin));
   }
 
   /**
@@ -162,15 +170,16 @@ export class ToolBuildPolicy {
         refuse("Discovery Scanner requires seed-discovery, watch-only-discovery, or both.");
       if (selected.has("wallet-matcher") && !selected.has("seed-discovery"))
         refuse("Discovery Scanner wallet-matcher requires seed-discovery.");
-      // An account coin is scanned from a phrase only; a single address belongs to the Viewer.
-      const accountCoins = coins.filter(isAccountCoin);
-      if (accountCoins.length > 0 && !selected.has("seed-discovery"))
+      // An account coin and Cardano are scanned from a phrase only; a single address belongs to
+      // the Viewer.
+      const seedOnly = coins.filter(scannedFromSeedOnly);
+      if (seedOnly.length > 0 && !selected.has("seed-discovery"))
         refuse(
-          `Discovery Scanner scans the account coins (${accountCoins.join(", ")}) from seed phrases only: add seed-discovery or leave them out with --exclude-coins.`,
+          `Discovery Scanner scans these coins (${seedOnly.join(", ")}) from seed phrases only: add seed-discovery or leave them out with --exclude-coins.`,
         );
-      if (accountCoins.length === coins.length && selected.has("watch-only-discovery"))
+      if (seedOnly.length === coins.length && selected.has("watch-only-discovery"))
         refuse(
-          "Discovery Scanner watch-only-discovery needs a coin with public-key scans; the account coins have none.",
+          "Discovery Scanner watch-only-discovery needs a coin with public-key scans; the account coins and Cardano have none.",
         );
     }
     if (this.#toolId === "psbt-inspector" && features.length === 0)

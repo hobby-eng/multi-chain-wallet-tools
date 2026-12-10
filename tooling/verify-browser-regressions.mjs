@@ -24,6 +24,7 @@ import { SingleKeyCoinsCase } from "./browser-cases/single-key-coins.mjs";
 import { CardanoCase } from "./browser-cases/cardano.mjs";
 import { ZcashShieldedCase } from "./browser-cases/zcash-shielded.mjs";
 import { CardanoConnectedCase } from "./browser-cases/cardano-connected.mjs";
+import { CardanoScannerCase } from "./browser-cases/cardano-scanner.mjs";
 import { WalletMatcherCase } from "./browser-cases/wallet-matcher.mjs";
 import { MessageSigningCoinsCase } from "./browser-cases/message-signing-coins.mjs";
 import { EvmNetworkCandidatesCase } from "./browser-cases/evm-network-candidates.mjs";
@@ -221,6 +222,19 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
             await (profile.id === "multi-chain"
               ? CardanoConnectedCase.run(page)
               : CardanoConnectedCase.absent(page)),
+          );
+        },
+      });
+      // Cardano in the Scanner, with a fake Blockfrost project ID, in the Multi-Chain Edition;
+      // Dash Community has none of it.
+      cases.push({
+        name: "cardano-scanner",
+        execute: async (context, run) => {
+          const page = await open(context, profile, "discovery-scanner", run);
+          run.checks.push(
+            await (profile.id === "multi-chain"
+              ? CardanoScannerCase.run(context, page, run.requests)
+              : CardanoScannerCase.absent(page)),
           );
         },
       });

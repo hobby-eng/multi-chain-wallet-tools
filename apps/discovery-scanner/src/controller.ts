@@ -3,7 +3,11 @@ import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-er
 import { resultIncomplete } from "./wallet-result.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
 import { enrichRecoveryHistory } from "./history.js";
-import type { RecoveryExportBrokerFormat } from "@ckd/network-boundary/protocol.js";
+import type {
+  RecoveryExportBrokerFormat,
+  RevealedOnRequest,
+} from "@ckd/network-boundary/protocol.js";
+import { openProviderKeys } from "./provider-keys.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import type { DiscoveryScannerView, RecoveryInputSnapshot } from "./view.js";
@@ -351,10 +355,13 @@ export function createDiscoveryScannerController(
   function startCandidateScan(snapshot: RecoveryInputSnapshot): void {
     if (dependencies.recoveryScanConfig === undefined)
       throw new Error("Seed discovery is not included in this build.");
-    const config = dependencies.recoveryScanConfig(snapshot);
     const adapters = [...new Set(snapshot.candidateCoinIds ?? [])].map((id) =>
       dependencies.getRecoveryCoin(id),
     );
+    const config = {
+      ...dependencies.recoveryScanConfig(snapshot),
+      providerKeys: openProviderKeys(snapshot, adapters),
+    };
     if (adapters.length === 0) {
       wipeInputSnapshot(snapshot);
       throw new Error("Select at least one coin for candidate scanning.");
@@ -467,8 +474,10 @@ export function createDiscoveryScannerController(
         }
         return;
       }
+      let providerKeys: Map<string, RevealedOnRequest>;
       try {
         assertLargeScanConfirmed(snapshot, [snapshot.coinId]);
+        providerKeys = openProviderKeys(snapshot, [dependencies.getRecoveryCoin(snapshot.coinId)]);
         inputs = recoveryInputs(snapshot);
       } finally {
         // The controller retains only the individually wipeable input objects;
@@ -477,7 +486,7 @@ export function createDiscoveryScannerController(
       }
       if (dependencies.recoveryScanConfig === undefined)
         throw new Error("Seed discovery is not included in this build.");
-      const config = dependencies.recoveryScanConfig(snapshot);
+      const config = { ...dependencies.recoveryScanConfig(snapshot), providerKeys };
       if (config.scanCustomPath && dependencies.customScanPaths === undefined)
         throw new Error("Custom paths are not included in this build.");
       dependencies.customScanPaths?.(config); // Validate both endpoints before starting scan queries.

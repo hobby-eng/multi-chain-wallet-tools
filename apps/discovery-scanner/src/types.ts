@@ -1,7 +1,7 @@
 import type { SeedLookupSettings, StandardEstimateOptions } from "./scan-estimate.js";
 import type { NetworkName } from "@ckd/core/types.js";
 import type { RecoveryTaskLimiter } from "./concurrency.js";
-import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
+import type { RecoveryNetworkApi, RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
 import type { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryInputSnapshot, DiscoveryScannerView } from "./view.js";
 import type {
@@ -81,6 +81,11 @@ export interface RecoveryScanConfig {
   identityScanLimit: number;
   includeUsedZeroBalance: boolean;
   scanShieldedPool: boolean;
+  /**
+   * The person's own keys to the providers of the chosen coins that read with one (Cardano's), by
+   * coin id: read once from their fields at the start, and held only by the scan.
+   */
+  providerKeys?: ReadonlyMap<string, RevealedOnRequest>;
 }
 
 export interface RecoveryMetric {
@@ -172,8 +177,8 @@ export interface RecoveryScanContext {
  * shows for a coin, and how it estimates a scan.
  */
 export interface RecoveryStandardScan {
-  /** The label of the receive-address minimum. */
-  readonly receiveLabel: string;
+  /** The label of the receive-address minimum; none for a coin whose scan takes no minimum. */
+  readonly receiveLabel?: string;
   /** The label of the change-address minimum, for a coin that scans change addresses. */
   readonly changeLabel?: string;
   /** One line on what a scan covers. */
@@ -186,6 +191,20 @@ export interface RecoveryStandardScan {
   estimate(receiveCount: string, changeCount: string, options: StandardEstimateOptions): string;
 }
 
+/**
+ * A coin read with the person's own key to its provider (Cardano's Blockfrost project ID): the
+ * vault's field for it, shown while the coin is chosen. Such a coin is never chosen implicitly,
+ * since its scan cannot run without the key.
+ */
+export interface RecoveryProviderKeyNeed {
+  /** The field's id; its toggle is `${fieldId}-toggle` and its block `${fieldId}-block`. */
+  readonly fieldId: string;
+  /** What the key is called where a check refuses an export that holds it. */
+  readonly label: string;
+  /** The key that `text` holds, checked before any request; a refusal never repeats the text. */
+  open(text: string): RevealedOnRequest;
+}
+
 export interface RecoveryCoinAdapter {
   readonly id: string;
   readonly label: string;
@@ -196,6 +215,8 @@ export interface RecoveryCoinAdapter {
   readonly groupNote?: string;
   /** The standard seed-scan form of the coin; absent for Dash, whose components have their own. */
   readonly standardScan?: RecoveryStandardScan;
+  /** The person's own provider key that the coin's scan reads with, where it needs one. */
+  readonly providerKey?: RecoveryProviderKeyNeed;
   /** Native balance units, independent of optional history availability. */
   amountUnit?(section: RecoverySectionId): RecoveryAmountUnit;
   /** Optional public-resource enrichment. The common runner handles failures,

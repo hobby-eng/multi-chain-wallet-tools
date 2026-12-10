@@ -6,7 +6,7 @@
 // address. Bech32 here has no length limit: "Cardano does not impose a length limit" (CIP-19).
 import { blake2b } from "@noble/hashes/blake2.js";
 import { bech32 } from "@scure/base";
-import { concatBytes } from "@ckd/core/crypto.js";
+import { bytesToHex, concatBytes } from "@ckd/core/crypto.js";
 
 /** CIP-19's network id of mainnet, the header's low four bits. */
 const MAINNET = 0b0001;
@@ -240,6 +240,25 @@ export function readCardanoMainnetAddress(text: string): CardanoAddressReading |
   }
   if (type >= ADDRESS_TYPE.reward) return { kind: "reward", script, stakeAddress: text };
   return { kind: "enterprise", script, stakeAddress: null };
+}
+
+/** The payment credential of an address: whether it is a script's hash, and the hash in hex. */
+export interface CardanoPaymentCredential {
+  readonly script: boolean;
+  readonly hash: string;
+}
+
+/**
+ * The payment credential (the first credential) of the Cardano mainnet base, pointer or enterprise
+ * address `text` in its canonical form: the hash that a wallet's payment key or a script makes;
+ * undefined for a reward address, which has none, and for any other text.
+ */
+export function cardanoPaymentCredential(text: string): CardanoPaymentCredential | undefined {
+  const reading = readCardanoMainnetAddress(text);
+  if (reading === undefined || reading.kind === "reward") return undefined;
+  const bytes = mainnetAddress(text)?.bytes;
+  if (bytes === undefined) return undefined;
+  return { script: reading.script, hash: bytesToHex(bytes.subarray(1, 1 + KEY_HASH_BYTES)) };
 }
 
 /** The CIP-5 bech32 text of a key, such as acct_xvk1…, from its bytes. */

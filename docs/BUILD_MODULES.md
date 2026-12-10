@@ -59,7 +59,7 @@ Future optional modules are tracked in `ROADMAP.md`: watch-only activity, transa
 
 ## Discovery Scanner
 
-Coins: `bitcoin`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`. The account coins (`solana` to `ton`) need `seed-discovery`; without it and without `--coins`, the default coins leave them out, and a selection that then holds no coin is refused with that reason.
+Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`. Cardano and the account coins (`solana` to `ton`) need `seed-discovery`; without it and without `--coins`, the default coins leave them out, and a selection that then holds no coin is refused with that reason.
 
 | Feature                | Purpose                                                                           | Secret Vault                              |
 | ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------- |

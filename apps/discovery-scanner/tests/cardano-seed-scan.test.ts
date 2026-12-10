@@ -1,0 +1,303 @@
+// Cardano's seed scan against a served stake account view of the public phrase "abandon … about":
+// which stake keys it looks up, how it sorts the addresses under a seen one, what counts in the
+// total, and that the person's provider key reaches only the Cardano reads. The addresses of
+// another key and of a script are made here, under the phrase's own stake key.
+import { describe, expect, it, vi } from "vitest";
+import { bech32 } from "@scure/base";
+import { cardanoIcarusRoot } from "@ckd/core/cardano-icarus.js";
+import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
+import { CardanoSeedKeys } from "@ckd/coins/cardano/addresses.js";
+import type {
+  CardanoStakeAccountDetailView,
+  CardanoStakeAccountView,
+  CardanoUtxoView,
+} from "@ckd/network-boundary/data-types.js";
+import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
+import { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
+import {
+  CARDANO_PAYMENT_KEY_CEILING,
+  CardanoPaymentKeys,
+  classifyStakeKey,
+  paymentKeyBound,
+} from "../src/coins/cardano/classify.js";
+import { CARDANO_SEED_RECOVERY_ADAPTER } from "../src/coins/cardano/seed.js";
+import { runCardanoScanSelfTest } from "../src/coins/cardano/self-test.js";
+import { wipeRecoveryInputSnapshot } from "../src/input-snapshot.js";
+import { openProviderKeys } from "../src/provider-keys.js";
+import type { RecoveryScanConfig, RecoveryScanContext } from "../src/types.js";
+import type { RecoveryInputSnapshot } from "../src/view.js";
+
+const PHRASE = `${"abandon ".repeat(11)}about`;
+const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+
+/** A mainnet base address of a payment credential and a stake key hash (CIP-19 types 0 and 1). */
+function baseAddress(script: boolean, payment: string, stakeAddress: string): string {
+  const stake = bech32.decodeToBytes(stakeAddress, false).bytes.subarray(1);
+  const bytes = Uint8Array.of(((script ? 1 : 0) << 4) | 1, ...hexToBytes(payment), ...stake);
+  return bech32.encode("addr", bech32.toWords(bytes), false);
+}
+
+const icarusRoot = cardanoIcarusRoot(PHRASE, "", "icarus");
+const keys = CardanoSeedKeys.open("icarus", icarusRoot);
+const STAKE = keys.rewardAddress(0, 0);
+const SECOND_STAKE = keys.rewardAddress(0, 1);
+const OWN = {
+  receive: baseAddress(false, keys.paymentKeyHash(0, 0, 0), STAKE),
+  later: baseAddress(false, keys.paymentKeyHash(0, 0, 33), STAKE),
+  change: baseAddress(false, keys.paymentKeyHash(0, 1, 2), STAKE),
+  delegated: baseAddress(false, keys.paymentKeyHash(0, 0, 0), SECOND_STAKE),
+};
+keys.wipe();
+const SCRIPT = baseAddress(true, "ab".repeat(28), STAKE);
+const OTHER = baseAddress(false, "cd".repeat(28), STAKE);
+const UNIT = `${"ef".repeat(28)}74657374`;
+
+const utxo = (address: string, lovelace: string, assets: CardanoUtxoView["assets"] = []) => ({
+  address,
+  txHash: bytesToHex(new TextEncoder().encode(address).subarray(-32)).padStart(64, "0"),
+  outputIndex: 0,
+  lovelace,
+  assets,
+});
+
+const DETAILS: Record<string, CardanoStakeAccountDetailView> = {
+  [STAKE]: {
+    stakeAddress: STAKE,
+    height: "100",
+    addresses: [OWN.receive, OWN.later, OWN.change, SCRIPT, OTHER],
+    addressesComplete: true,
+    utxos: [
+      utxo(OWN.receive, "5000000", [{ unit: UNIT, quantity: "7" }]),
+      utxo(OWN.later, "1000000"),
+      utxo(OWN.change, "2500000"),
+      utxo(SCRIPT, "40000000"),
+      utxo(OTHER, "3000000"),
+    ],
+    utxosComplete: true,
+  },
+  [SECOND_STAKE]: {
+    stakeAddress: SECOND_STAKE,
+    height: "101",
+    addresses: [OWN.delegated],
+    addressesComplete: true,
+    utxos: [utxo(OWN.delegated, "9000000")],
+    utxosComplete: false,
+  },
+};
+
+const account = (stakeAddress: string): CardanoStakeAccountView =>
+  DETAILS[stakeAddress] === undefined
+    ? {
+        stakeAddress,
+        seen: false,
+        registered: false,
+        controlled: "0",
+        withdrawable: "0",
+        pool: null,
+        drep: null,
+      }
+    : {
+        stakeAddress,
+        seen: true,
+        registered: stakeAddress === STAKE,
+        controlled: stakeAddress === STAKE ? "51700000" : "9000000",
+        withdrawable: stakeAddress === STAKE ? "200000" : "0",
+        pool: null,
+        drep: null,
+      };
+
+/** A network that serves the views above and records what it was asked with which key. */
+function served() {
+  const asked: string[][] = [];
+  const keys: string[] = [];
+  const api = {
+    cardanoStakeAccounts: vi.fn(
+      async (_network: string, stakeAddresses: string[], key: { reveal(): string }) => {
+        asked.push(stakeAddresses);
+        keys.push(key.reveal());
+        return stakeAddresses.map(account);
+      },
+    ),
+    cardanoStakeAccountDetail: vi.fn(
+      async (_network: string, stakeAddress: string, key: { reveal(): string }) => {
+        keys.push(key.reveal());
+        return DETAILS[stakeAddress]!;
+      },
+    ),
+  };
+  return { api, asked, keys };
+}
+
+function context(api: object): RecoveryScanContext {
+  return {
+    signal: new AbortController().signal,
+    networkApi: api as unknown as RecoveryNetworkApi,
+    onProgress: () => undefined,
+    onFinding: () => undefined,
+  };
+}
+
+const config = (providerKeys?: RecoveryScanConfig["providerKeys"]) =>
+  ({
+    network: "mainnet",
+    account: 0,
+    includeUsedZeroBalance: false,
+    ...(providerKeys === undefined ? {} : { providerKeys }),
+  }) as RecoveryScanConfig;
+
+const input = (mnemonic = PHRASE) => ({
+  id: "seed-1",
+  label: "Seed phrase #1",
+  mnemonic,
+  passphrase: "",
+});
+
+/** A stake key's detail that lists `addresses` and has no outputs; only for the bound's count. */
+const listing = (addresses: string[]): CardanoStakeAccountDetailView => ({
+  ...DETAILS[STAKE]!,
+  addresses,
+  utxos: [],
+});
+
+describe("Cardano's seed scan", () => {
+  it("looks up each root's accounts through their gap and a used account's further stake keys", async () => {
+    const { api, asked, keys } = served();
+    const key = new ProviderKey(TEST_KEY);
+    await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(),
+      config(new Map([["cardano", key]])),
+      context(api),
+    );
+    // Icarus: account 0 is used, so 20 more accounts; its stake keys /2/1 (used) to /2/7, the 7th
+    // after /2/1 was found in the first 6. Ledger:
+    // account 0 only.
+    expect(asked.map((batch) => batch.length)).toEqual([1, 10, 10, 6, 1, 1]);
+    expect(asked[0]?.[0]).toBe(STAKE);
+    expect(asked[3]?.[0]).toBe(SECOND_STAKE);
+    expect(new Set(keys)).toEqual(new Set([TEST_KEY]));
+  });
+
+  it("counts own keys' ADA and rewards, and shows script and other keys' ADA apart", async () => {
+    const { api } = served();
+    const result = await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(),
+      config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+      context(api),
+    );
+    const [section] = result.sections;
+    expect(section?.state).toBe("partial");
+    const findings = section?.findings ?? [];
+    expect(findings.map(({ title }) => title)).toEqual([STAKE, SECOND_STAKE]);
+    const [first, second] = findings;
+    expect(first?.balanceAtomic).toBe(8_500_000n + 200_000n);
+    expect(second?.balanceAtomic).toBe(9_000_000n);
+    const fields = Object.fromEntries(first!.fields.map(({ label, value }) => [label, value]));
+    expect(fields["ADA at this phrase's addresses"]).toBe("8.5 ADA · 1 native asset");
+    expect(fields["At script addresses under this stake key (not in the total)"]).toMatch(
+      /^40 ADA;/u,
+    );
+    expect(fields["At other keys' addresses under this stake key (not in the total)"]).toMatch(
+      /^3 ADA;/u,
+    );
+    expect(fields["Blockfrost's controlled amount (for comparison)"]).toBe("51.7 ADA");
+    expect(fields["Native assets (this phrase's addresses) · unit and quantity"]).toBe(`${UNIT} 7`);
+    const addresses = first!.fields.filter(({ label }) => label.startsWith("Address · "));
+    expect(addresses.map(({ label }) => label)).toEqual([
+      "Address · own key m/1852'/1815'/0'/0/0",
+      "Address · own key m/1852'/1815'/0'/0/33",
+      "Address · own key m/1852'/1815'/0'/1/2",
+      "Address · script",
+      "Address · other key",
+    ]);
+    expect(result.overview[0]?.value).toBe("17.7 ADA");
+    expect(
+      JSON.stringify(result, (_key, value) => (typeof value === "bigint" ? `${value}` : value)),
+    ).not.toContain(TEST_KEY);
+  });
+
+  it("refuses to start without the person's provider key, before any request", async () => {
+    const { api } = served();
+    await expect(
+      CARDANO_SEED_RECOVERY_ADAPTER.scan(input(), config(), context(api)),
+    ).rejects.toThrow(/Blockfrost project ID/u);
+    expect(api.cardanoStakeAccounts).not.toHaveBeenCalled();
+  });
+
+  it("refuses a build whose network API has no Cardano reads", async () => {
+    await expect(
+      CARDANO_SEED_RECOVERY_ADAPTER.scan(
+        input(),
+        config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+        context({}),
+      ),
+    ).rejects.toThrow(/cannot read Cardano/u);
+  });
+
+  it("reads the three roots of a 24-word phrase, Icarus-Trezor's among them", async () => {
+    const { api, asked } = served();
+    const result = await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(`${"abandon ".repeat(23)}art`),
+      config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+      context(api),
+    );
+    expect(asked.map((batch) => batch.length)).toEqual([1, 1, 1]);
+    expect(new Set(asked.flat()).size).toBe(3);
+    expect(result.overview.find(({ label }) => label === "Wallet roots")?.value).toBe("3");
+  });
+
+  it("searches an account's payment keys to one bound for all its stake keys, up to the ceiling", () => {
+    const named = (count: number, from = 0) =>
+      Array.from({ length: count }, (_, index) => `addr-${from + index}`);
+    expect(paymentKeyBound([listing(named(5)), listing(named(3, 4))])).toEqual({
+      bound: 20 * 8,
+      capped: false,
+    });
+    expect(paymentKeyBound([listing(named(99))])).toEqual({ bound: 2_000, capped: false });
+    expect(paymentKeyBound([listing(named(60)), listing(named(40, 60))])).toEqual({
+      bound: CARDANO_PAYMENT_KEY_CEILING,
+      capped: true,
+    });
+  });
+
+  it("shows an own key past the bound as another key's, and stops when cancelled", async () => {
+    const opened = CardanoSeedKeys.open("icarus", cardanoIcarusRoot(PHRASE, "", "icarus"));
+    try {
+      const detail = DETAILS[STAKE]!;
+      const owners = async (bound: number) =>
+        (
+          await classifyStakeKey(
+            detail,
+            new CardanoPaymentKeys(opened, 0, new AbortController().signal),
+            bound,
+          )
+        ).addresses.map(({ owner }) => owner.kind);
+      expect(await owners(34)).toEqual(["own", "own", "own", "script", "other"]);
+      expect(await owners(33)).toEqual(["own", "other", "own", "script", "other"]);
+      const cancelled = new AbortController();
+      cancelled.abort();
+      await expect(
+        classifyStakeKey(detail, new CardanoPaymentKeys(opened, 0, cancelled.signal), 34),
+      ).rejects.toThrow(/cancelled/u);
+    } finally {
+      opened.wipe();
+    }
+  });
+
+  it("opens a selected coin's provider key from its field, refuses a missing one, and the wipe drops the texts", () => {
+    const adapters = [CARDANO_SEED_RECOVERY_ADAPTER, { id: "bitcoin" }];
+    const keys = openProviderKeys({ providerKeyTexts: { cardano: TEST_KEY } }, adapters);
+    expect([...keys.keys()]).toEqual(["cardano"]);
+    expect(keys.get("cardano")?.reveal()).toBe(TEST_KEY);
+    expect(() => openProviderKeys({}, adapters)).toThrow();
+    expect(openProviderKeys({}, [{ id: "bitcoin" }]).size).toBe(0);
+    const snapshot = {
+      providerKeyTexts: { cardano: TEST_KEY },
+    } as unknown as RecoveryInputSnapshot;
+    wipeRecoveryInputSnapshot(snapshot);
+    expect(snapshot.providerKeyTexts).toBeUndefined();
+  });
+
+  it("reads the stake keys the Deriver shows (startup self-test)", () => {
+    expect(runCardanoScanSelfTest().checks).toHaveLength(1);
+  });
+});

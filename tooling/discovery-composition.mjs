@@ -6,7 +6,6 @@ import {
 import {
   ACCOUNT_SHARED_MARKERS,
   accountReadersSource,
-  isAccountCoin,
   selectedAccountCoins,
   unselectedAccountMarkers,
 } from "./account-coins.mjs";
@@ -26,6 +25,15 @@ import {
   singleKeyCoinMarkers,
 } from "./single-key-coins.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
+import {
+  CARDANO_DISCOVERY_MARKERS,
+  CARDANO_SEED_ADAPTER,
+  CARDANO_SELF_TEST,
+  cardanoNetworkRuntime,
+  cardanoNetworkService,
+  removeUnselectedKeyFields,
+} from "./discovery-cardano-composition.mjs";
+import { scannedFromSeedOnly } from "./tool-build-policy.mjs";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 
@@ -95,6 +103,8 @@ export function discoveryRegistrySource(root, options) {
   const walletCoins = selectedEvmWalletCoins(options);
   const imports = new Map();
   const entries = options.coins.map((coin) => {
+    // Cardano is scanned from seed phrases only, whatever else the build scans.
+    if (coin === "cardano") return imports.set(...CARDANO_SEED_ADAPTER) && CARDANO_SEED_ADAPTER[0];
     const account = accounts.get(coin);
     if (account !== undefined) {
       // Each account coin is its row, inlined, and the Deriver's derivation of the same coin.
@@ -218,15 +228,10 @@ function networkServiceSource(root, options) {
     );
   }
   if (options.hasCoin("cardano")) {
-    // One Blockfrost reader for every scan the worker serves: one pace, one stop after 402 or 418.
-    imports.push(
-      `import { CardanoStakeService } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/cardano/stake-service.ts"))};`,
-    );
-    setup.push("const cardano = new CardanoStakeService();");
-    methods.push(
-      "cardanoStakeAccounts(network, stakeAddresses, key, signal) { return cardano.stakeAccounts(network, stakeAddresses, key, signal); }",
-      "cardanoStakeAccountDetail(network, stakeAddress, key, signal) { return cardano.stakeAccountDetail(network, stakeAddress, key, signal); }",
-    );
+    const cardano = cardanoNetworkService(root);
+    imports.push(...cardano.imports);
+    setup.push(...cardano.setup);
+    methods.push(...cardano.methods);
   }
   methods.push(
     options.hasCoin("dash")
@@ -301,19 +306,10 @@ export function discoveryNetworkRuntimeSource(root, options) {
   }
   const cardanoImport = [];
   if (options.hasCoin("cardano")) {
-    // The payload's provider key is checked for its shape before any request and reaches the
-    // service as a ProviderKey, which no text or JSON shows.
-    cardanoImport.push(
-      `import { payloadProviderKey, validateCardanoStakeAccountDetailPayload, validateCardanoStakeAccountsPayload } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/cardano/stake-service.ts"))};`,
-    );
-    validators.push(
-      `'cardano.stake-accounts': validateCardanoStakeAccountsPayload`,
-      `'cardano.stake-account-detail': validateCardanoStakeAccountDetailPayload`,
-    );
-    cases.push(
-      `case 'cardano.stake-accounts': return service.cardanoStakeAccounts(request.payload.network, request.payload.stakeAddresses, payloadProviderKey(request.payload.providerKey), signal);`,
-      `case 'cardano.stake-account-detail': return service.cardanoStakeAccountDetail(request.payload.network, request.payload.stakeAddress, payloadProviderKey(request.payload.providerKey), signal);`,
-    );
+    const cardano = cardanoNetworkRuntime(root);
+    cardanoImport.push(...cardano.imports);
+    validators.push(...cardano.validators);
+    cases.push(...cardano.cases);
   }
   if (historyCoins.length > 0) {
     validators.push(
@@ -420,6 +416,7 @@ function selfTestSource(root, options) {
         walletCoins.includes(coin),
     )
     .map(([, module]) => module);
+  if (options.hasCoin("cardano")) modules.push(CARDANO_SELF_TEST);
   // The candidate lists come with seed discovery, which is the only build of this self-test.
   modules.push([
     "runCandidateListSelfTest",
@@ -458,8 +455,8 @@ function watchOnlyProfileSource(root, options) {
   const evmIds = selectedEvmNetworks(options).map(({ id }) => id);
   if (evmIds.length > 0)
     depthCases.push(`if (${JSON.stringify(evmIds)}.includes(adapterId)) return [3, 4, 5];`);
-  // An account coin has no public-key scan: the coins of this profile are the others.
-  const watchCoins = options.coins.filter((coin) => !isAccountCoin(coin));
+  // An account coin and Cardano have no public-key scan: the coins of this profile are the others.
+  const watchCoins = options.coins.filter((coin) => !scannedFromSeedOnly(coin));
   return `const prefixCoins = ${JSON.stringify(prefixCoins)};
 export const SELECTED_WATCH_ONLY_PROFILE = { prefixCoins, multiChain: ${watchCoins.length > 1}, networklessAdapterIds: ${JSON.stringify(evmIds)}, supportedDepths: (adapterId) => { ${depthCases.join(" ")} throw new Error('Unsupported watch-only adapter.'); }, singleChainCoinId: ${JSON.stringify(watchCoins[0])} };`;
 }
@@ -528,8 +525,9 @@ const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Discovery template");
 
 export function applyDiscoveryFeatureTemplate(template, options) {
-  if (options.has("seed-discovery")) return template;
-  let rendered = template;
+  const keyed = removeUnselectedKeyFields(template, options, replaceBalancedElement);
+  if (options.has("seed-discovery")) return keyed;
+  let rendered = keyed;
   for (const id of ["seed-source-tab", "seed-source-panel"]) {
     rendered = replaceBalancedElement(
       rendered,
@@ -650,6 +648,7 @@ function assertExcludedDiscoveryModules(options, normalized) {
       "/@dashevo/evo-sdk/",
     ],
     ethereum: ["/discovery-scanner/src/coins/ethereum/"],
+    cardano: CARDANO_DISCOVERY_MARKERS,
   };
   const evm = selectedEvmNetworks(options).length > 0;
   // Without any EVM network, Ethereum's derivation and every shared EVM module stay out too, but

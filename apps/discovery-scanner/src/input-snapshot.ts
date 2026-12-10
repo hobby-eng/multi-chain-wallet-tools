@@ -9,4 +9,5 @@ export function wipeRecoveryInputSnapshot(snapshot: RecoveryInputSnapshot): void
   snapshot.watchOnlyKeys = "";
   // Only the reference: the list stays in its panel until it is removed or the input is cleared.
   delete snapshot.candidateList;
+  delete snapshot.providerKeyTexts;
 }
