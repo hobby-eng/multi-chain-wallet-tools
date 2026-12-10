@@ -44,7 +44,7 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | `zcash_note_encryption` | 0.4.1, revision `9f7e93d42cef839d02b9d75918117941d453f8cb`                        | `dashpay/zcash_note_encryption`        | MIT OR Apache-2.0   | Locked Orchard transitive dependency                                                                      |
 | `wasm-bindgen`          | 0.2.129                                                                           | `rustwasm/wasm-bindgen` / crates.io    | MIT OR Apache-2.0   | Browser WASM ABI                                                                                          |
 | `codex32`               | 0.1.0                                                                             | `apoelstra/rust-codex32` / crates.io   | CC0-1.0             | BIP93 Codex32 checksum, master-seed encoding, and GF(32) share interpolation                              |
-| `sskr`                  | 0.12.0                                                                            | `BlockchainCommons/bc-sskr-rust`       | BSD-2-Clause-Patent | Standard grouped SSKR share creation and recovery with `ur:sskr` transport                                |
+| `sskr`                  | 0.12.0                                                                            | `BlockchainCommons/bc-sskr-rust`       | BSD-2-Clause-Patent | SSKR shares of Gordian Seed Envelope's SSKR permits; MnemoCode links its own for the SSKR panel           |
 | `bc-envelope`           | 0.43.0                                                                            | `BlockchainCommons/bc-envelope-rust`   | BSD-2-Clause-Patent | Gordian Seed Envelope encoding, encryption, password/recipient permits, and SSKR permits                  |
 | `bc-components`         | 0.31.1                                                                            | `BlockchainCommons/bc-components-rust` | BSD-2-Clause-Patent | X25519 recipient keys, symmetric content keys, SSKR specs, and standard Blockchain Commons key derivation |
 | `zeroize`               | 1.9.2                                                                             | `RustCrypto/utils` / crates.io         | MIT OR Apache-2.0   | Rust recovery-boundary secret-buffer clearing                                                             |
@@ -104,7 +104,6 @@ corez 0.1.1                     cpufeatures 0.2.17
 critical-section 1.2.0          crypto-common 0.1.7
 dash-shielded-wasm 0.1.5
 recovery-codex32-wasm 0.1.5
-recovery-sskr-wasm 0.1.9
 recovery-envelope-wasm 0.1.5
 document-features 0.2.12
 either 1.19.0                   embedded-io 0.4.0
@@ -247,7 +246,6 @@ phf 0.11.3                                       MIT
 phf_generator 0.11.3                             MIT
 phf_macros 0.11.3                                MIT
 phf_shared 0.11.3                                MIT
-pin-project-lite 0.2.17                          Apache-2.0 OR MIT
 pkcs8 0.10.2                                     Apache-2.0 OR MIT
 potential_utf 0.1.6                              Unicode-3.0
 ppv-lite86 0.2.21                                MIT OR Apache-2.0
@@ -295,7 +293,6 @@ zerocopy 0.8.62                                  BSD-2-Clause OR Apache-2.0 OR M
 zerocopy-derive 0.8.59                           BSD-2-Clause OR Apache-2.0 OR MIT
 zerofrom 0.1.8                                   Unicode-3.0
 zerofrom-derive 0.1.8                            Unicode-3.0
-zeroize 1.9.1                                    Apache-2.0 OR MIT
 zerotrie 0.2.5                                   Unicode-3.0
 zerovec 0.11.8                                   Unicode-3.0
 zerovec-derive 0.11.6                            Unicode-3.0
@@ -419,10 +416,6 @@ TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### MnemoCode SSKR engine
-
-The SSKR WebAssembly (`recovery-sskr-wasm`, MnemoCode's SSKR engine) also links code whose licences ask for their texts: libsecp256k1, the C library that `secp256k1-sys` compiles, `ur` and `phf` under MIT, the `dalek` crates and `subtle` under BSD-3-Clause, and `minicbor` under BlueOak-1.0.0. The licence texts of every crate it links, with their copyright lines, are in `packages/recovery-sskr-wasm/LINKED_LICENSES.txt`, released as `MnemoCode-SSKR-LINKED_LICENSES.txt`. MnemoCode's `scripts/sskr-licenses.mjs` writes that file from the crates' own sources, and the MnemoCode intake brings it with the engine.
-
 ### Licence texts of the linked Rust crates
 
 MIT, the BSD licences and Blue Oak ask for their copyright and permission texts to travel with the binary. `tooling/linked-licenses.mjs` writes the licence texts of every crate that each of this project's Rust products links, read from the crates' own sources: the crates that `cargo metadata` gives for the product's targets through normal dependencies, procedural macros left out. Of a crate offered under several licences, MIT is taken where it is one of them; a crate under CC0-1.0 is only listed. Four crates were published without their licence files (`blake2b_simd`, `frost-core`, `frost-rerandomized`, and `halo2_poseidon` in its versions 0.1.0 and 0.2.1); their texts are kept in `tooling/linked-license-texts/` as they are at the commit each package was published from.
@@ -433,9 +426,9 @@ MIT, the BSD licences and Blue Oak ask for their copyright and permission texts 
 - Zcash Orchard WebAssembly: `packages/zcash-orchard-wasm/LINKED_LICENSES.txt`, released as `zcash-orchard-wasm-LINKED_LICENSES.txt`.
 - Executable Key Derivation Tool, for the crates of its five platforms: `apps/key-derivation/launcher/LINKED_LICENSES.txt`, released as `key-derivation-launcher-LINKED_LICENSES.txt`.
 
-Each of these products, and the MHFE, MnemoCode and SSKR WebAssembly too, also links the Rust standard library of Rust 1.99.1. Its own notices, which the toolchain writes for binaries that link it, are kept byte for byte as `notices/rust-1.99.1-library-NOTICE.html`, released as `Rust-library-NOTICE.html`.
+Each of these products, and the MHFE and MnemoCode WebAssembly too, also links the Rust standard library of Rust 1.99.1. Its own notices, which the toolchain writes for binaries that link it, are kept byte for byte as `notices/rust-1.99.1-library-NOTICE.html`, released as `Rust-library-NOTICE.html`.
 
-`pnpm check` refuses a file written from another `Cargo.lock`, or a library notice of another Rust; `pnpm check:licenses` writes every file again offline and compares it. The MHFE WebAssembly's crates are in `MHFE-THIRD_PARTY_NOTICES.md`, MnemoCode's in `MnemoCode-THIRD_PARTY_NOTICES.md` and the SSKR engine's in `MnemoCode-SSKR-LINKED_LICENSES.txt`.
+`pnpm check` refuses a file written from another `Cargo.lock`, or a library notice of another Rust; `pnpm check:licenses` writes every file again offline and compares it. The MHFE WebAssembly's crates are in `MHFE-THIRD_PARTY_NOTICES.md`, and MnemoCode's, the SSKR panel's among them, in `MnemoCode-THIRD_PARTY_NOTICES.md`.
 
 ### MIT notices
 

@@ -7,7 +7,7 @@ import {
   typedShares,
   type RestoreOutcome,
 } from "../src/mnemocode-shares.js";
-import { LAST_WORD_REFUSALS, sharesGiveNoPhrase } from "../src/mnemocode-facts.js";
+import { LAST_WORD_REFUSALS, SHARE_REFUSALS, sharesGiveNoPhrase } from "../src/mnemocode-facts.js";
 
 // Public BIP39 test phrases, MnemoCode's published date example and synthetic passphrases only.
 const PHRASE =
@@ -293,5 +293,33 @@ describe("Original Seedshift shares in the Deriver", () => {
       "That last word fits no seed phrase of these shares and dates: check it against the word Encode named, then the Seedshift dates, the shares (change one, or add more) and whether Seedshift was used.",
     );
     expect(sharesGiveNoPhrase(undefined, "seedshift-legacy")).toBeUndefined();
+  });
+});
+
+describe("shares of a set that keeps no digest", () => {
+  it("are refused a joint repair of marked shares, and each is repaired alone", () => {
+    // One group of one share, which restores the phrase alone: the set keeps no digest.
+    using split = binding.SplitShares.splitGroups(PHRASE, 1, Uint32Array.of(1, 1), "words");
+    const [share] = split.shares();
+    const marked = share!.split(" ");
+    marked[10] = "?";
+    const answer = marked.join(" ");
+    const restored = jobs.restore(
+      { answer, mode: "direct", dates: undefined, confirmed: false },
+      ignore,
+    );
+    expect(restored).toMatchObject({
+      kind: "trouble",
+      code: "sskr.share-input.no-digest",
+      message: SHARE_REFUSALS["sskr.share-input.no-digest"],
+    });
+    // MnemoCode's share repair writes it again alone, by its own checksum, and says so.
+    const repaired = jobs.repair(
+      { answer, mode: "direct", dates: undefined, confirmed: false },
+      ignore,
+    );
+    expect(repaired.kind).toBe("shares");
+    if (repaired.kind === "shares") expect(repaired.shares.map((one) => one.text)).toEqual([share]);
+    expect(repaired.lines.join(" ")).toMatch(/keeps no digest/u);
   });
 });

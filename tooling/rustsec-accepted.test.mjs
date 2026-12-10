@@ -110,7 +110,7 @@ describe("the RustSec advisories the audit job ignores", () => {
 
   it("refuses an accepted lockfile that no native crate has", () => {
     const crates = WASM_CATALOG.nativeCrates().filter(
-      ({ lockPath }) => lockPath !== "packages/recovery-sskr-wasm/rust/Cargo.lock",
+      ({ lockPath }) => lockPath !== "packages/recovery-envelope-wasm/rust/Cargo.lock",
     );
     expect(() => rustsecMatrix(crates)).toThrow(/lockfile of no native crate/u);
   });

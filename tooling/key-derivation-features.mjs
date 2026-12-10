@@ -191,7 +191,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   ])
     for (const part of parts)
       rendered = removeBalancedElement(rendered, `${prefix}-wallet-${part}`);
-  // MnemoCode's shares need the SSKR library: without it, MnemoCode has no share tabs.
+  // MnemoCode's shares come with the sskr feature: without it, MnemoCode has no share tabs.
   if (features.has("mnemocode") && !features.has("sskr")) {
     rendered = removeBalancedElement(rendered, "mnemocode-split-section");
     rendered = removeBalancedElement(rendered, "mnemocode-restore-panel");
@@ -201,6 +201,8 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     rendered = removeBalancedElement(rendered, "mnemocode-card-source-field");
     rendered = removeBalancedElement(rendered, "mnemocode-card-share-qr-row");
     rendered = removeBalancedElement(rendered, "mnemocode-forgotten-share");
+    rendered = removeBalancedElement(rendered, "mnemocode-reencode-shares-note");
+    rendered = removeBalancedElement(rendered, "mnemocode-reencode-stop");
   }
   // A SeedQR hidden in a decoy QR keeps its record with MnemoCode's hidden QR: without MnemoCode,
   // the SeedQR tab makes and reads ordinary SeedQRs only.

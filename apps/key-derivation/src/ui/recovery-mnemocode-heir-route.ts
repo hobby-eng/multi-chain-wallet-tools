@@ -4,6 +4,7 @@
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { HeirRoute } from "@ckd/recovery-backup/mnemocode-heirs.js";
 import { LAST_WORD_TEXTS, Masking } from "@ckd/recovery-backup/mnemocode-facts.js";
+import { REPAIR_WORD_TEXTS, repairWordsLabel } from "@ckd/recovery-backup/mnemocode-repair.js";
 import { MNEMOCODE_MODE_HELP } from "./recovery-mnemocode-help.js";
 
 /** The facts of the build that the route names. */
@@ -50,9 +51,13 @@ export function deriverHeirRoute(build: HeirRouteBuild): HeirRoute {
       `On a computer you trust, find ${build.releaseRepository} on GitHub, download the Wallet Key Derivation Tool of the ${build.edition} from its Releases, and check it as its README says.`,
       "Go offline, then open the downloaded file in a web browser.",
     ],
-    decode(mode, words) {
+    decode(mode, words, repair) {
+      const repaired =
+        repair === undefined
+          ? ""
+          : `, and to "${REPAIR_WORD_TEXTS.read}" choose "${repairWordsLabel(repair)}"`;
       return [
-        `Open "Recover & Back Up", then "MnemoCode" and its "Decode" tab. As the transformation mode choose ${decodeModeLabel(mode)}, and to "${DECODE_WORDS_QUESTION}" choose "${words} words".`,
+        `Open "Recover & Back Up", then "MnemoCode" and its "Decode" tab. As the transformation mode choose ${decodeModeLabel(mode)}, to "${DECODE_WORDS_QUESTION}" choose "${words} words"${repaired}.`,
         `Type ${typed(mode, "the backup")}, and press "Restore phrase". The page shows the seed phrase.`,
       ];
     },

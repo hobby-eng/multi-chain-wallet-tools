@@ -157,12 +157,17 @@ export class BackupFilePick {
     }
   }
 
+  /**
+   * Lists what was found, each entry chosen by the person alone: none is filled in by itself, also
+   * where only one was found, as a pick read in part may hold others.
+   */
   #show(found: FoundBackupList): void {
     const aside = found.aside.join(" ");
+    const where = found.readInPart ? " in what was read" : "";
     this.#status.textContent =
       found.entries.length === 0
-        ? `No backup and no share found. ${aside}`.trim()
-        : `${found.entries.length} found. ${aside}`.trim();
+        ? `No backup and no share found${where}. ${aside}`.trim()
+        : `${found.entries.length} found${where}. ${aside}`.trim();
     for (const [at, entry] of found.entries.entries()) {
       const item = document.createElement("article");
       item.className = "mnemocode-file-entry";

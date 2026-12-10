@@ -14,12 +14,14 @@ import {
   stitchFabricNote,
   type StitchedPattern,
   type StitchedShares,
-  typedStitchShareSet,
+  type StitchProgress,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
+import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
 import {
   concealedSaveButton,
   seenApart,
   showStitchShares,
+  stitchSharesLine,
 } from "./recovery-mnemocode-stitch-shares.js";
 import { mnemoCodeDatesFor } from "@ckd/recovery-backup/mnemocode.js";
 import type { MnemoCodeSearchRequest } from "../workers/mnemocode-search-worker.js";
@@ -75,14 +77,15 @@ export class MnemoCodeStitchSection {
   readonly #split = required<HTMLInputElement>("#mnemocode-stitch-split");
   readonly #threshold = required<HTMLInputElement>("#mnemocode-stitch-threshold");
   readonly #count = required<HTMLInputElement>("#mnemocode-stitch-count");
-  readonly #job = new MnemoCodeWorkerJob<MnemoCodeSearchRequest, StitchedPattern | StitchedShares>(
-    __MNEMOCODE_SEARCH_WORKER_SOURCE__,
-    {
-      button: required<HTMLButtonElement>("#mnemocode-stitch-make"),
-      cancel: required<HTMLButtonElement>("#mnemocode-stitch-stop"),
-      status: this.#status,
-    },
-  );
+  readonly #job = new MnemoCodeWorkerJob<
+    MnemoCodeSearchRequest,
+    StitchedPattern | StitchedShares,
+    StitchProgress
+  >(__MNEMOCODE_SEARCH_WORKER_SOURCE__, {
+    button: required<HTMLButtonElement>("#mnemocode-stitch-make"),
+    cancel: required<HTMLButtonElement>("#mnemocode-stitch-stop"),
+    status: this.#status,
+  });
   /** The PDF of the pattern shown; it holds the legend, so it is wiped with it. */
   #pdf: Uint8Array | undefined;
   /** The PDFs of the share patterns shown, wiped with them. */
@@ -252,18 +255,19 @@ export class MnemoCodeStitchSection {
     const dates = mode === "direct" ? "" : (mnemoCodeDatesFor(mode, this.#dates.value) ?? "");
     const fabric = this.#fabric.value;
     const set = this.#split.checked
-      ? typedStitchShareSet(this.#threshold.value, this.#count.value)
+      ? ShareSetChoice.typed(this.#threshold.value, this.#count.value)
       : undefined;
     this.#status.textContent = "Reading the picture…";
     const picture = new Uint8Array(await file.arrayBuffer());
     if (!current()) return;
     const request = { phrase, dates, picture, stitchesAcross, mode, fabric };
     const making = set === undefined ? "Making the pattern…" : "Making the share patterns…";
+    // One pattern takes about a second and says no more; share patterns say how far they are.
     const done = await this.#job.run(
       set === undefined
         ? { type: "stitch", ...request }
         : { type: "stitch-shares", ...request, set },
-      () => making,
+      stitchSharesLine,
       making,
     );
     if (done === undefined) return;

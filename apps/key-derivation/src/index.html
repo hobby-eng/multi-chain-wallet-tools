@@ -3599,19 +3599,19 @@
               <h3>SSKR</h3>
               <p>
                 Interoperable Sharded Secret Key Reconstruction with share thresholds inside groups and a threshold
-                across groups. Encode and Decode support Compact UR and full Bytewords representations of the same
-                standard SSKR share.
+                across groups. Encode writes Compact UR or full Bytewords representations of the same standard SSKR
+                share, and Decode reads either, mixed. MnemoCode makes and reads the shares.
               </p>
               <p>
                 SSKR splits a secret; it does not encrypt one. To protect mnemonic entropy together with its BIP39
                 passphrase, use Seed Envelope with an SSKR permit.
               </p>
               <p class="upstream-links">
-                An open-source module is used for standard SSKR and Bytewords support. Source code is available from
+                MnemoCode's WebAssembly makes and reads the shares with
                 <a href="https://github.com/BlockchainCommons/bc-sskr-rust" target="_blank" rel="noopener noreferrer"
                   >Blockchain Commons bc-sskr-rust</a
-                >. Every build verifies locked dependency checksums. When GitHub is available, it also verifies the
-                exact pinned upstream commit; a mismatch stops the build.
+                >; the MnemoCode panel's help links MnemoCode's source. Every build checks MnemoCode's files against the
+                SHA-256 values of its signed release.
               </p>
             </div>
           </details>
@@ -3650,8 +3650,8 @@
             <div>
               <label for="sskr-create-encoding">Share encoding</label>
               <select id="sskr-create-encoding">
-                <option value="compact-ur">Compact UR · best for QR</option>
-                <option value="bytewords">Bytewords · full words</option>
+                <option value="ur">Compact UR · best for QR</option>
+                <option value="words">Bytewords · full words</option>
               </select>
               <p class="field-note">Both choices carry the same standard SSKR share data.</p>
             </div>
@@ -3671,13 +3671,6 @@
             <div id="sskr-create-result" class="share-results"></div>
           </section>
           <section id="sskr-restore-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
-            <div>
-              <label for="sskr-restore-encoding">Share encoding</label>
-              <select id="sskr-restore-encoding">
-                <option value="compact-ur">Compact UR</option>
-                <option value="bytewords">Bytewords · full words</option>
-              </select>
-            </div>
             <div class="field-heading-row">
               <label for="sskr-shares">SSKR shares</label>
               <button id="toggle-sskr-shares" class="danger-outline compact" type="button" aria-pressed="false">
@@ -3685,6 +3678,9 @@
               </button>
             </div>
             <textarea id="sskr-shares" class="concealed" rows="7"></textarea>
+            <p class="field-note">
+              One share per line, in Compact UR, Bytewords or any other form MnemoCode writes shares in, mixed.
+            </p>
             <div class="actions">
               <button id="restore-sskr" class="primary" type="button">Restore phrase</button>
             </div>
@@ -4063,8 +4059,9 @@
                 the representation; Seedshift modes apply reversible date-derived shifts.
               </p>
               <p>
-                These representations and date shifts are obfuscation, not encryption. MNC1 records contain the mode and
-                format, but never contain the dates. Preserve every date separately and in exact DD-MM-YYYY form.
+                These representations and date shifts are obfuscation, not encryption. Records contain the mode and
+                format, MNC2 records the repair words too, but never the dates. Preserve every date separately and in
+                exact DD-MM-YYYY form.
               </p>
               <p class="upstream-links">
                 This module is compatible with
@@ -4189,14 +4186,10 @@
               </div>
             </div>
             <p id="mnemocode-encode-mask-note" class="field-note" role="status" aria-live="polite" hidden></p>
-            <div id="mnemocode-encode-dates-field">
-              <label for="mnemocode-encode-dates">Seedshift dates</label>
-              <textarea
-                id="mnemocode-encode-dates"
-                rows="2"
-                autocomplete="off"
-                placeholder="23-09-2026 · separate multiple dates with spaces or new lines"
-              ></textarea>
+            <div id="mnemocode-encode-repair-field">
+              <label id="mnemocode-encode-repair-label" for="mnemocode-encode-repair"></label>
+              <select id="mnemocode-encode-repair"></select>
+              <p id="mnemocode-encode-repair-note" class="field-note"></p>
             </div>
             <div id="mnemocode-show-masked-words-field" hidden>
               <label class="checkbox-row" for="mnemocode-show-masked-words">
@@ -4208,6 +4201,18 @@
                 These words still need the same dates to recover the original wallet. This choice does not add words to
                 a share file.
               </p>
+            </div>
+            <div id="mnemocode-encode-dates-field">
+              <label for="mnemocode-encode-dates">Seedshift dates</label>
+              <p class="field-note">
+                The split, the cards, the pattern and the sheet for heirs below use these dates too.
+              </p>
+              <textarea
+                id="mnemocode-encode-dates"
+                rows="2"
+                autocomplete="off"
+                placeholder="23-09-2026 · separate multiple dates with spaces or new lines"
+              ></textarea>
             </div>
             <div class="actions">
               <button id="encode-mnemocode" class="primary" type="button">Create record</button>
@@ -4227,8 +4232,9 @@
                 Type the codes or the record again from your paper, not from the screen. The check says whether they
                 restore this seed phrase, and shows nothing of it.
               </p>
+              <p id="mnemocode-encode-check-repair-note" class="field-note" hidden></p>
               <div class="field-heading-row">
-                <label for="mnemocode-encode-check-backup">Codes or MNC1 record, as written</label>
+                <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
                 <button
                   id="toggle-mnemocode-encode-check-backup"
                   class="danger-outline compact"
@@ -4244,7 +4250,7 @@
                 rows="3"
                 autocomplete="off"
                 autocapitalize="none"
-                placeholder="The codes or the MNC1 record, typed from paper"
+                placeholder="The codes or the record, typed from paper"
               ></textarea>
               <div id="mnemocode-encode-check-dates-field" hidden>
                 <label for="mnemocode-encode-check-dates">
@@ -4262,6 +4268,29 @@
               </div>
               <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
             </section>
+            <details id="mnemocode-hidden-section" class="mnemocode-cards" data-secret-scope hidden>
+              <summary>QR code with the record hidden</summary>
+              <div class="operation-block">
+                <p class="field-note">
+                  Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible text you
+                  choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the QR imports of this
+                  page and of MnemoCode read the record.
+                </p>
+                <p id="mnemocode-hidden-note" class="warning-callout"></p>
+                <div id="mnemocode-hidden-decoy">
+                  <label for="mnemocode-hidden-decoy-kind">Visible text</label>
+                  <select id="mnemocode-hidden-decoy-kind"></select>
+                  <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
+                </div>
+                <div class="actions">
+                  <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
+                  <button id="toggle-mnemocode-hidden-result" class="danger-outline" type="button" aria-pressed="false">
+                    Show record
+                  </button>
+                </div>
+                <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
+              </div>
+            </details>
             <details id="mnemocode-split-section" class="mnemocode-cards" data-secret-scope>
               <summary>Split into Shamir shares</summary>
               <div class="operation-block">
@@ -4347,6 +4376,7 @@
                     Type the shares again from your paper, not from the screen. The check says whether they restore this
                     seed phrase, and shows nothing of it. Type as many shares as restore it.
                   </p>
+                  <p id="mnemocode-split-check-repair-note" class="field-note" hidden></p>
                   <div class="field-heading-row">
                     <label for="mnemocode-split-check-backup">Shares, as written</label>
                     <button
@@ -4694,7 +4724,7 @@
             </p>
             <div id="mnemocode-reencode-inputs">
               <div class="field-heading-row">
-                <label for="mnemocode-reencode-input">Old MNC1 record or raw representation</label>
+                <label for="mnemocode-reencode-input">Old record or raw representation</label>
                 <button
                   id="toggle-mnemocode-reencode-input"
                   class="danger-outline compact"
@@ -4712,7 +4742,12 @@
                 autocapitalize="none"
               ></textarea>
               <p class="field-note">
-                An MNC1 record names its own mode and representation. Supply every old date in full.
+                A record names its own mode and representation, and an MNC2 record its repair words. Supply every old
+                date in full.
+              </p>
+              <p id="mnemocode-reencode-shares-note" class="field-note">
+                Shamir shares typed here, one per line, are restored first with the old mode, dates and last word, as
+                Restore does; where they give several phrases, you choose the one to re-encode.
               </p>
               <details id="mnemocode-reencode-files" class="mnemocode-file-pick">
                 <summary>From files or a folder</summary>
@@ -4751,7 +4786,15 @@
               <select id="mnemocode-reencode-words">
                 <option value="">Read every code typed</option>
               </select>
-              <p class="field-note">Choose the word count when codes from printed cards end with decorative decoys.</p>
+              <p class="field-note">
+                Choose the word count when codes from printed cards end with decorative decoys. A record, and the codes
+                of a QR code or a file other than cards, are read whole.
+              </p>
+              <div id="mnemocode-reencode-repair-field">
+                <label id="mnemocode-reencode-repair-label" for="mnemocode-reencode-repair"></label>
+                <select id="mnemocode-reencode-repair"></select>
+                <p id="mnemocode-reencode-repair-note" class="field-note"></p>
+              </div>
               <div id="mnemocode-reencode-dates-field">
                 <label for="mnemocode-reencode-dates">Old Seedshift dates</label>
                 <textarea id="mnemocode-reencode-dates" rows="2" autocomplete="off"></textarea>
@@ -4772,7 +4815,10 @@
                 <p id="mnemocode-reencode-last-word-note" class="field-note"></p>
               </div>
             </div>
-            <button id="mnemocode-reencode-read" class="primary" type="button">Read old backup</button>
+            <div class="actions">
+              <button id="mnemocode-reencode-read" class="primary" type="button" data-heavy-job>Read old backup</button>
+              <button id="mnemocode-reencode-stop" class="secondary" type="button" hidden>Cancel</button>
+            </div>
             <div id="mnemocode-reencode-result" class="share-results" role="status" aria-live="polite"></div>
             <div id="mnemocode-reencode-confirmation" class="operation-block" hidden>
               <h3>Confirm the old phrase</h3>
@@ -4803,7 +4849,7 @@
           </section>
           <section id="mnemocode-decode-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <div class="field-heading-row">
-              <label for="mnemocode-input">MNC1 record or raw representation</label>
+              <label for="mnemocode-input">Record or raw representation</label>
               <button id="toggle-mnemocode-input" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
@@ -4814,11 +4860,11 @@
               rows="7"
               autocomplete="off"
               autocapitalize="none"
-              placeholder="Paste an MNC1 record or raw representation, or import a local QR image"
+              placeholder="Paste a record or raw representation, or import a local QR image"
             ></textarea>
             <p class="field-note">
-              An MNC1 record names its own mode and representation. Dates are never stored in it: enter them below for a
-              Seedshift record.
+              A record names its own mode and representation, and an MNC2 record its repair words. Dates are never
+              stored in it: enter them below for a Seedshift record.
             </p>
             <p id="mnemocode-decode-record-note" class="field-note" role="status" aria-live="polite" hidden></p>
             <details id="mnemocode-decode-files" class="mnemocode-file-pick">
@@ -4883,8 +4929,14 @@
                 <option value="">Read every code typed</option>
               </select>
               <p class="field-note">
-                Printed cards end with codes that belong to nothing: the word count leaves them out.
+                Printed cards end with codes that belong to nothing: the word count leaves them out. A record, and the
+                codes of a QR code or a file other than cards, are read whole.
               </p>
+            </div>
+            <div id="mnemocode-decode-repair-field">
+              <label id="mnemocode-decode-repair-label" for="mnemocode-decode-repair"></label>
+              <select id="mnemocode-decode-repair"></select>
+              <p id="mnemocode-decode-repair-note" class="field-note"></p>
             </div>
             <div id="mnemocode-decode-dates-field">
               <label for="mnemocode-decode-dates">Seedshift dates</label>
@@ -5254,11 +5306,6 @@
                       Without the place, every place and every word is tried for the missing word: about 1,500
                       candidates for 12 words.
                     </p>
-                    <p>
-                      For an old Original Seedshift phrase, every last word that passes the checksum is listed; the one
-                      marked preserved keeps the old word's data. These are replacements of the stored phrase, not
-                      wallets.
-                    </p>
                   </div>
                 </details>
               </div>
@@ -5292,7 +5339,7 @@
             </div>
             <div id="mnemocode-forgotten-date" class="operation-block" hidden>
               <div class="field-heading-row">
-                <label for="mnemocode-forgotten-codes">MNC1 record or the codes</label>
+                <label for="mnemocode-forgotten-codes">Record or the codes</label>
                 <button
                   id="toggle-mnemocode-forgotten-codes"
                   class="danger-outline compact"
@@ -5308,7 +5355,7 @@
                 rows="4"
                 autocomplete="off"
                 autocapitalize="none"
-                placeholder="Paste an MNC1 record or the codes, or import a local QR image"
+                placeholder="Paste a record or the codes, or import a local QR image"
               ></textarea>
               <div class="backup-options-grid two-options">
                 <label for="mnemocode-forgotten-mode">
@@ -5321,7 +5368,8 @@
                 </label>
               </div>
               <p class="field-note">
-                An MNC1 record names its own mode and representation; the two selectors are for raw codes.
+                A record names its own mode and representation, and an MNC2 record its repair words; the selectors are
+                for raw codes.
               </p>
               <label for="mnemocode-forgotten-words">
                 How many words does the seed phrase have?
@@ -5329,6 +5377,11 @@
                   <option value="">Read every code typed</option>
                 </select>
               </label>
+              <div id="mnemocode-forgotten-repair-field">
+                <label id="mnemocode-forgotten-repair-label" for="mnemocode-forgotten-repair"></label>
+                <select id="mnemocode-forgotten-repair"></select>
+                <p id="mnemocode-forgotten-repair-note" class="field-note"></p>
+              </div>
               <div id="mnemocode-forgotten-dates-field">
                 <label for="mnemocode-forgotten-dates">Seedshift dates</label>
                 <textarea
@@ -5469,9 +5522,6 @@
                 Save the candidates for the Discovery Scanner
                 <span class="answer-note">an encrypted list that the Scanner checks online</span>
               </label>
-              <p id="mnemocode-forgotten-list-unavailable" class="field-note" hidden>
-                These are replacements of a stored phrase, not wallets: no candidate list.
-              </p>
               <div id="mnemocode-forgotten-list-protect-field" hidden>
                 <fieldset class="choice-group">
                   <legend>How should the list be encrypted?</legend>
@@ -5979,7 +6029,7 @@
         2.4.0 — MIT; uqr 0.1.3 — MIT; qr 0.7.2 — MIT OR Apache-2.0; Unicode 18.0.0 normalization data — Unicode License
         v3.
         <span id="passport-mnemocode-dependency"
-          >MnemoCode 0.2.0 — MIT OR Apache-2.0, a WebAssembly file with the DejaVu Sans font subset — Bitstream Vera
+          >MnemoCode 0.3.0 — MIT OR Apache-2.0, a WebAssembly file with the DejaVu Sans font subset — Bitstream Vera
           license, Natural Earth map data — public domain, and card artwork — MIT OR Apache-2.0, generated images; the
           licences of its Rust crates are in MnemoCode-THIRD_PARTY_NOTICES.md; fflate 0.8.4 — MIT.</span
         >

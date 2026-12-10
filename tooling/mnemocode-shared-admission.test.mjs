@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { assertKeyDerivationComposition } from "./key-derivation-composition.mjs";
-import { MnemoCodeSskrSource } from "./sync-mnemocode-sskr.mjs";
 
 const options = (enabled = []) => ({
   coins: ["bitcoin", "dash", "ethereum"],
@@ -8,7 +7,6 @@ const options = (enabled = []) => ({
   has: (feature) => enabled.includes(feature),
 });
 const groups = "packages/recovery-backup/src/sskr-groups.ts";
-const bridge = "packages/recovery-backup/src/sskr-bridge.ts";
 const limits = "packages/recovery-backup/src/sskr-limits.ts";
 const binding =
   "packages/recovery-mnemocode-wasm/generated/multi-chain/key-derivation/mnemocode.js";
@@ -39,30 +37,40 @@ describe("Shared MnemoCode admission boundaries", () => {
     }
   });
 
-  it("admits the standard SSKR bridge and its limits without MnemoCode", () => {
-    for (const enabled of [["sskr"], ["gordian-envelope"], []])
+  it("admits SSKR's group policy and limits without MnemoCode, for Seed Envelope", () => {
+    for (const enabled of [["gordian-envelope"], []])
       expect(() =>
-        assertKeyDerivationComposition(options(enabled), [groups, bridge, limits]),
+        assertKeyDerivationComposition(options(enabled), [groups, limits]),
       ).not.toThrow();
     expect(() =>
-      assertKeyDerivationComposition(options(["sskr"]), [
+      assertKeyDerivationComposition(options(["gordian-envelope"]), [
         groups,
         "packages/recovery-backup/src/mnemocode-facts.ts",
       ]),
     ).toThrow("mnemocode is excluded");
+    // The SSKR panel's shares are MnemoCode's: they come with sskr, which needs mnemocode.
+    const panel = "packages/recovery-backup/src/sskr.ts";
+    const sharesTabs = [
+      "apps/key-derivation/src/ui/recovery-mnemocode-shares.ts",
+      "apps/key-derivation/src/ui/recovery-mnemocode-reencode-shares.ts",
+    ];
     expect(() =>
-      assertKeyDerivationComposition(options(), ["packages/recovery-backup/src/sskr.ts", bridge]),
-    ).toThrow("sskr is excluded");
+      assertKeyDerivationComposition(options(["mnemocode", "sskr"]), [
+        panel,
+        binding,
+        ...sharesTabs,
+      ]),
+    ).not.toThrow();
+    expect(() => assertKeyDerivationComposition(options(["mnemocode"]), [panel])).toThrow(
+      "sskr is excluded",
+    );
   });
 
   it("keeps the hidden SeedQR with seedqr and mnemocode both, and requires it there", () => {
     const hidden = [
       "apps/key-derivation/src/ui/recovery-seedqr-hidden.ts",
-      "apps/key-derivation/src/ui/recovery-seedqr-decoy-fields.ts",
       "packages/recovery-backup/src/hidden-seedqr.ts",
       "packages/recovery-backup/src/hidden-seedqr-self-test.ts",
-      "packages/recovery-backup/src/decoy-qr-text.ts",
-      "packages/recovery-backup/src/self-test-decoy-qr-text.ts",
     ];
     expect(() =>
       assertKeyDerivationComposition(options(["seedqr", "mnemocode"]), [...hidden, binding]),
@@ -81,8 +89,42 @@ describe("Shared MnemoCode admission boundaries", () => {
     }
   });
 
-  it("checks every imported bridge input and its package version", () => {
-    expect(new MnemoCodeSskrSource().verify().version).toBe("0.1.9");
+  it("keeps a hidden QR's visible text with MnemoCode, which a record's QR and a SeedQR's decoy share", () => {
+    for (const file of [
+      "apps/key-derivation/src/ui/recovery-mnemocode-hidden-record.ts",
+      "apps/key-derivation/src/ui/recovery-hidden-qr-card.ts",
+      "apps/key-derivation/src/ui/recovery-decoy-fields.ts",
+      "packages/recovery-backup/src/decoy-qr-text.ts",
+      "packages/recovery-backup/src/self-test-decoy-qr-text.ts",
+    ]) {
+      expect(() => assertKeyDerivationComposition(options(["mnemocode"]), [file])).not.toThrow();
+      expect(() => assertKeyDerivationComposition(options(["seedqr"]), [file])).toThrow(
+        "mnemocode is excluded",
+      );
+    }
+  });
+
+  it("keeps Restore's and Re-encode's share jobs with mnemocode and sskr both, and requires them there", () => {
+    const shares = [
+      "apps/key-derivation/src/ui/recovery-mnemocode-shares.ts",
+      "apps/key-derivation/src/ui/recovery-mnemocode-shares-job.ts",
+      "apps/key-derivation/src/ui/recovery-mnemocode-reencode-shares.ts",
+      "apps/key-derivation/src/ui/recovery-mnemocode-repair-times.ts",
+    ];
+    expect(() =>
+      assertKeyDerivationComposition(options(["mnemocode", "sskr"]), [...shares, binding]),
+    ).not.toThrow();
+    for (const file of shares)
+      expect(() => assertKeyDerivationComposition(options(["mnemocode"]), [file])).toThrow(
+        "MnemoCode shares (mnemocode with sskr) is excluded",
+      );
+    for (const file of [shares[0], shares[2]])
+      expect(() =>
+        assertKeyDerivationComposition(
+          options(["mnemocode", "sskr"]),
+          shares.filter((other) => other !== file),
+        ),
+      ).toThrow("MnemoCode shares (mnemocode with sskr) is selected");
   });
 });
 

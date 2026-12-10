@@ -1,24 +1,23 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { smoothPicture } from "../../../test/support/synthetic-png.mjs";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import { cardQrChoice, MnemoCodeCardExporter } from "../src/mnemocode-cards.js";
 import {
   admitPick,
+  FoundBackupList,
   membersFound,
+  otherFilesNote,
+  READ_IN_PART_NOTE,
   pickBounds,
   pickBoundsNote,
   readBackupFiles,
   type ChosenBackup,
   type FoundBackup,
-  type FoundBackupList,
 } from "../src/mnemocode-files.js";
 import { encodeMnemoCode } from "../src/mnemocode.js";
-import {
-  makeStitchPattern,
-  makeStitchShares,
-  typedStitchShareSet,
-} from "../src/mnemocode-stitch.js";
+import { makeStitchPattern, makeStitchShares } from "../src/mnemocode-stitch.js";
+import { ShareSetChoice } from "../src/mnemocode-share-set.js";
 import { MnemoCodeShareJobs } from "../src/mnemocode-shares.js";
 
 // A public BIP39 test phrase, MnemoCode's published date example and synthetic pictures only.
@@ -30,6 +29,9 @@ const FOREIGN_PDF = new TextEncoder().encode("%PDF-1.7\n%%EOF\n");
 let binding: MnemoCodeBinding;
 beforeAll(async () => {
   binding = await loadMnemoCode();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 interface NamedBytes {
@@ -134,6 +136,20 @@ describe("the bounds of a pick", () => {
     expect(pick).toMatchObject({ otherEndings: 3, beyondMost: 1, tooDeep: 0 });
   });
 
+  it("gives no ending to a file name whose only dot is its first character, as MnemoCode's walk does", () => {
+    const pick = admitPick(
+      [
+        { name: "backup/.png", size: 1 },
+        { name: ".pdf", size: 1 },
+        { name: "backup/.hidden.jpg", size: 1 },
+        { name: "backup.d/x.png", size: 1 },
+      ],
+      bounds,
+    );
+    expect(pick.read.map((file) => file.name)).toEqual(["backup/.hidden.jpg", "backup.d/x.png"]);
+    expect(pick.otherEndings).toBe(2);
+  });
+
   it("sets aside each file over MnemoCode's limit by name, and skips empty files", () => {
     const pick = admitPick(
       [
@@ -166,11 +182,38 @@ describe("the bounds of a pick", () => {
     expect(list.entries).toEqual([]);
     expect(list.other).toBe(1);
     expect(list.aside).toEqual([
-      "1 file holds nothing MnemoCode reads.",
+      "1 file gave nothing: no backup MnemoCode reads, such as a QR code of something else, or past the most card codes one pick reads.",
       "Too large to read: backup/a.pdf, backup/b.pdf, backup/c.pdf.",
       "1 file more than 1 folder down was left aside.",
       "Only the first 3 files were read; 1 more was left aside.",
+      READ_IN_PART_NOTE,
     ]);
+    // More files than MnemoCode reads: none found is the only one.
+    expect(list.readInPart).toBe(true);
+  });
+
+  it("says that a pick was read in part where MnemoCode read fewer card codes than the cards hold", () => {
+    // Fault: cards that hold more than 16,384 codes, which MnemoCode reports with
+    // FoundBackups.incomplete; drawing that many cards is too slow for a unit test, so the list
+    // gets only what it reads of MnemoCode's answer.
+    const fromLaterBuild = {
+      count: 0,
+      other: 0,
+      incomplete: true,
+      free: () => undefined,
+    } as unknown as ConstructorParameters<typeof FoundBackupList>[0];
+    using list = new FoundBackupList(fromLaterBuild, admitPick([], bounds));
+    expect(list.readInPart).toBe(true);
+    expect(list.aside).toEqual([READ_IN_PART_NOTE]);
+  });
+});
+
+describe("the note on files that gave nothing", () => {
+  it("names what MnemoCode counts there, for one file and for several", () => {
+    expect(otherFilesNote(1)).toBe(
+      "1 file gave nothing: no backup MnemoCode reads, such as a QR code of something else, or past the most card codes one pick reads.",
+    );
+    expect(otherFilesNote(1200)).toMatch(/^1,200 files gave nothing: /u);
   });
 });
 
@@ -236,15 +279,22 @@ describe("backups found in files and folders", () => {
   }, 120_000);
 
   it("lists a complete set of share patterns, restored from its shares, and an incomplete one", async () => {
-    const patterns = makeStitchShares(binding, {
-      phrase: PHRASE,
-      dates: "",
-      picture: smoothPicture(),
-      stitchesAcross: 0,
-      mode: "direct",
-      fabric: "14",
-      set: typedStitchShareSet("2", "3"),
-    });
+    const progress: unknown[] = [];
+    const patterns = makeStitchShares(
+      binding,
+      {
+        phrase: PHRASE,
+        dates: "",
+        picture: smoothPicture(),
+        stitchesAcross: 0,
+        mode: "direct",
+        fabric: "14",
+        set: ShareSetChoice.typed("2", "3"),
+      },
+      (step) => progress.push(step),
+    );
+    // Each PDF is counted as it is written, after the shares are laid out.
+    expect(progress).toEqual([0, 1, 2, 3].map((made) => ({ made, total: 3 })));
     expect(patterns.pdfs).toHaveLength(3);
     expect(patterns.legends).toHaveLength(3);
     // Each share's pattern reports its rows and how far it looks from the picture, as one pattern.
@@ -292,28 +342,50 @@ describe("backups found in files and folders", () => {
     expect(typed.kind === "phrases" && typed.phrases.map((row) => row.mnemonic)).toEqual([PHRASE]);
   }, 180_000);
 
-  it("stops between files when asked, and keeps nothing", async () => {
-    let read = 0;
+  it("stops between files when asked, wipes what it read and frees what it took in", async () => {
+    const free = vi.spyOn(binding.BackupFiles.prototype, "free");
+    const given: Uint8Array[] = [];
     const list = await readBackupFiles(
       admitPick([named("a.pdf", FOREIGN_PDF), named("b.pdf", FOREIGN_PDF)]),
       async (file) => {
-        read += 1;
-        return new Uint8Array(file.bytes);
+        given.push(new Uint8Array(file.bytes));
+        return given.at(-1)!;
       },
-      { root: undefined, onProgress: () => undefined, stopped: () => read >= 1 },
+      { root: undefined, onProgress: () => undefined, stopped: () => given.length >= 1 },
     );
     expect(list).toBeUndefined();
-    expect(read).toBe(1);
+    expect(given).toHaveLength(1);
+    expect(given[0]!.every((byte) => byte === 0)).toBe(true);
+    expect(free).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses share sets that no restore takes", () => {
-    for (const [threshold, count] of [
-      ["1", "3"],
-      ["3", "2"],
-      ["2", "17"],
-      ["2.5", "3"],
-    ] as const)
-      expect(() => typedStitchShareSet(threshold, count)).toThrow(/from 2 to 16 shares/u);
-    expect(typedStitchShareSet("16", "16")).toEqual({ threshold: 16, count: 16 });
+  it("wipes every file it handed over once the pick is read", async () => {
+    const given: Uint8Array[] = [];
+    using list = (await readBackupFiles(
+      admitPick([named("a.pdf", FOREIGN_PDF), named("b.pdf", FOREIGN_PDF)]),
+      async (file) => {
+        given.push(new Uint8Array(file.bytes));
+        return given.at(-1)!;
+      },
+      { root: undefined, onProgress: () => undefined, stopped: () => false },
+    ))!;
+    expect(list.other).toBe(2);
+    // Every file read and MnemoCode's build saying nothing of more codes: read whole.
+    expect(list.readInPart).toBe(false);
+    expect(list.aside).not.toContain(READ_IN_PART_NOTE);
+    expect(given).toHaveLength(2);
+    for (const bytes of given) expect(bytes.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it("lets MnemoCode's refusal of the folder through, without freeing what finish consumed", async () => {
+    const free = vi.spyOn(binding.BackupFiles.prototype, "free");
+    const read = readBackupFiles(
+      admitPick([named("a.pdf", FOREIGN_PDF)]),
+      async (file) => new Uint8Array(file.bytes),
+      // A folder that is no text, fed on purpose: MnemoCode refuses it inside `finish`.
+      { root: 7 as unknown as string, onProgress: () => undefined, stopped: () => false },
+    );
+    await expect(read).rejects.toMatchObject({ code: "core.secret-value.text" });
+    expect(free).not.toHaveBeenCalled();
   });
 });

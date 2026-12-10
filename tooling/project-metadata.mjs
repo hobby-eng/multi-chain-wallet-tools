@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { englishList } from "../packages/crypto-core/src/listing.ts";
-import { WASM_CATALOG } from "./wasm-modules.mjs";
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/u;
 
@@ -11,30 +10,16 @@ function versionOf(manifest, label) {
   return version;
 }
 
-/** Application release metadata and independently versioned reusable bridges. */
+/** Application release metadata: every package of the project carries the release's version. */
 export class ProjectMetadata {
-  #root;
   #release;
-  #independent;
 
   constructor(root) {
-    this.#root = root;
     this.#release = readReleaseMetadata(root);
-    this.#independent = new Set(
-      WASM_CATALOG.firstParty()
-        .filter((module) => module.releaseManaged === false)
-        .map((module) => `packages/${module.packageDirectory}`),
-    );
   }
 
   get release() {
     return this.#release;
-  }
-
-  packageVersion(directory) {
-    if (!this.#independent.has(directory)) return this.#release.version;
-    const path = resolve(this.#root, directory, "package.json");
-    return versionOf(JSON.parse(readFileSync(path, "utf8")), directory);
   }
 }
 

@@ -1,7 +1,11 @@
 // The patterns of a phrase split into Shamir shares, as MnemoCode's `stitch --threshold --shares`
 // makes them: each share's legend, concealed like every legend, a Save button for each share's PDF
 // and one for every legend line in one text file, and the Original Seedshift's word to remember.
-import type { StitchedShares, StitchShareSet } from "@ckd/recovery-backup/mnemocode-stitch.js";
+import type {
+  StitchedShares,
+  StitchProgress,
+  StitchShareSet,
+} from "@ckd/recovery-backup/mnemocode-stitch.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import {
@@ -13,6 +17,13 @@ import {
 /** File names that say nothing of what the patterns hold, as MnemoCode's command line names them. */
 const LEGENDS_NAME = "cross-stitch-legends.txt";
 const shareName = (share: number): string => `share-${share}-pattern.pdf`;
+
+/** The status line while share patterns are made: the PDFs written, of all, and the time. */
+export function stitchSharesLine({ made, total }: StitchProgress, elapsed: string): string {
+  return made === 0
+    ? `Making the share patterns · ${total} laid out, writing their PDFs · ${elapsed} elapsed`
+    : `Making the share patterns · ${made} of ${total} PDFs written · ${elapsed} elapsed`;
+}
 
 /** How far a pattern is from its picture, as MnemoCode measures it. */
 export function seenApart(difference: number): string {

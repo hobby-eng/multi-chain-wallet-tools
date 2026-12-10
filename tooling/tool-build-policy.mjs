@@ -120,13 +120,11 @@ export class ToolBuildPolicy {
     excluded = this.normalize(excluded, "--exclude");
     const selected = new Set(included.length > 0 ? included : this.defaultFeatures(coins));
     for (const feature of excluded) selected.delete(feature);
-    // Implicit card export follows MnemoCode; an explicit unsupported request is refused.
-    if (
-      this.#toolId === "key-derivation" &&
-      !selected.has("mnemocode") &&
-      !included.includes("mnemocode-cards")
-    )
-      selected.delete("mnemocode-cards");
+    // Implicit card export and SSKR shares follow MnemoCode, which makes them; an explicit
+    // unsupported request is refused.
+    if (this.#toolId === "key-derivation" && !selected.has("mnemocode"))
+      for (const feature of ["mnemocode-cards", "sskr"])
+        if (!included.includes(feature)) selected.delete(feature);
     return this.#definition.features.filter((feature) => selected.has(feature));
   }
 
@@ -142,8 +140,9 @@ export class ToolBuildPolicy {
         refuse(
           'The base "derive" feature is required by the Key Derivation Tool and cannot be excluded.',
         );
-      if (selected.has("mnemocode-cards") && !selected.has("mnemocode"))
-        refuse('The "mnemocode-cards" feature requires the "mnemocode" feature.');
+      for (const feature of ["mnemocode-cards", "sskr"])
+        if (selected.has(feature) && !selected.has("mnemocode"))
+          refuse(`The "${feature}" feature requires the "mnemocode" feature.`);
       if (
         selected.has("silent-payments") &&
         (!this.#profile.capabilities.bitcoinSilentPayments || !coins.includes("bitcoin"))

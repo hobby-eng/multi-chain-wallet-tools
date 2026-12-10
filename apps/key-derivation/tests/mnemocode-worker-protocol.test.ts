@@ -58,6 +58,13 @@ describe("MnemoCode worker refusal and stop boundary", () => {
     expect([...pdf]).toEqual([0, 0, 0, 0]);
   });
 
+  it("wipes every PDF of share patterns whose result is dropped", () => {
+    const first = Uint8Array.of(37, 80, 68, 70);
+    const second = Uint8Array.of(37, 80, 68, 71);
+    MnemoCodeWorkerProtocol.discard({ legends: ["a", "b"], pdfs: [first, second] });
+    expect([...first, ...second]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
   it.each([selectedMode, selectedFormat])(
     "refuses invalid selectors without showing supplied text",
     (select) => {

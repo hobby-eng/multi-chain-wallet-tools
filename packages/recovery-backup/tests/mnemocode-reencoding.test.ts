@@ -80,6 +80,31 @@ describe("MnemoCode re-encoding confirmation", () => {
     draft.wipe();
     expect(() => draft.open()).toThrow();
   });
+  it("confirms a phrase that shares restored as it is, the dates not applied twice", () => {
+    // Shares give back the original phrase, their Seedshift removed with the dates already.
+    using draft = MnemoCodeReEncodingDraft.ofRestoredPhrase(PUBLIC_PHRASE);
+    using session = draft.open();
+    expect(session.phrase).toBe(PUBLIC_PHRASE);
+    expect(() => session.confirmedPhrase()).toThrow();
+    session.confirmByPerson();
+    expect(session.confirmedPhrase()).toBe(PUBLIC_PHRASE);
+    // A text that is no phrase is refused as MnemoCode refuses it.
+    using wrong = MnemoCodeReEncodingDraft.ofRestoredPhrase("abandon zoo");
+    expect(() => wrong.open()).toThrow();
+  });
+
+  it("reads codes that end with repair words, and says what they put right", () => {
+    const codes = encodeMnemoCode(PUBLIC_PHRASE, "seedshift", "indexes", DATE, 3).repair!.codes;
+    const damaged = codes.split(" ");
+    damaged[2] = "?";
+    using session = MnemoCodeReEncoding.of({
+      ...OLD,
+      input: damaged.join(" "),
+      layout: { repair: 3 },
+    });
+    expect(session.phrase).toBe(PUBLIC_PHRASE);
+    expect(session.repair?.filled).toEqual([3]);
+  });
 });
 
 describe("the words MnemoCode says of a confirmation", () => {

@@ -63,14 +63,6 @@ export class CandidateListField {
     return this.#wanted.checked;
   }
 
-  /** Disables the list where its candidates would not be wallets, with the reason. */
-  set available(available: boolean) {
-    this.#wanted.disabled = !available;
-    if (!available) this.#wanted.checked = false;
-    required<HTMLElement>(`#${this.#prefix}-list-unavailable`).hidden = available;
-    this.#show();
-  }
-
   onChange(listener: (wanted: boolean) => void): void {
     this.#listeners.push(listener);
   }

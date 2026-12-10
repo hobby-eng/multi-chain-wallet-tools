@@ -61,6 +61,43 @@ export function hiddenQrPng(visible: string, record: string): Uint8Array {
   return mnemocode().hiddenQrPng(visible, record);
 }
 
+/**
+ * One QR code with a hidden record, as MnemoCode's qr-hide makes it: the text ordinary scanners
+ * show, the record kept after the QR's terminator, and the PNG MnemoCode made of them, which holds
+ * the record. The PNG is borrowed by its readers and wiped by wipe() as far as the runtime allows.
+ */
+export class HiddenQr implements Disposable {
+  /** What ordinary scanners show: not secret. */
+  readonly visible: string;
+  /** The hidden record: secret, and text that no wipe() can reach. */
+  readonly record: string;
+  readonly #png: Uint8Array;
+
+  /**
+   * `record` hidden behind `visible`. Refused as MnemoCode refuses them: an empty text, or texts
+   * that do not fit one QR together (at most 2324 bytes at version 40-M, code
+   * export.qr-image.capacity).
+   */
+  constructor(visible: string, record: string) {
+    this.visible = visible;
+    this.record = record;
+    this.#png = hiddenQrPng(visible, record);
+  }
+
+  /** The PNG, borrowed until wipe(): print or save it as it is, never a QR made again. */
+  get png(): Uint8Array {
+    return this.#png;
+  }
+
+  wipe(): void {
+    this.#png.fill(0);
+  }
+
+  [Symbol.dispose](): void {
+    this.wipe();
+  }
+}
+
 /** The note beside a hidden QR in MnemoCode's words, naming what to keep out of its visible text. */
 function hiddenQrNote(keptOut: string): string {
   return `A hidden QR is camouflage, not encryption: a raw-codeword tool can detect its padding and anyone who knows the public format reads the record. Never put ${keptOut} in the visible text. Print the original QR at actual size: a QR made again from its visible text loses the hidden record.`;

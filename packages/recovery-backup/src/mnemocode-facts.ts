@@ -84,6 +84,8 @@ interface ModeFacts {
   readonly masked: boolean;
   readonly keepsChecksum: boolean;
   readonly namesLastWord: boolean;
+  /** MnemoCode writes repair words in the modes direct and seedshift only (`repair.mode`). */
+  readonly takesRepairWords: boolean;
 }
 
 const MODES: Readonly<Record<MaskingMode, ModeFacts>> = Object.freeze({
@@ -92,12 +94,14 @@ const MODES: Readonly<Record<MaskingMode, ModeFacts>> = Object.freeze({
     masked: false,
     keepsChecksum: false,
     namesLastWord: false,
+    takesRepairWords: true,
   },
   seedshift: {
     name: "MnemoCode Seedshift",
     masked: true,
     keepsChecksum: true,
     namesLastWord: false,
+    takesRepairWords: true,
   },
   // MnemoCode 0.2.0 writes its codes with a last word that passes the checksum and names the word
   // the shift gave, to remember (MnemoCode's docs/LIBRARY.md); codes of the original program, whose
@@ -107,6 +111,7 @@ const MODES: Readonly<Record<MaskingMode, ModeFacts>> = Object.freeze({
     masked: true,
     keepsChecksum: false,
     namesLastWord: true,
+    takesRepairWords: false,
   },
 });
 
@@ -156,6 +161,11 @@ export class Masking {
    */
   get namesLastWord(): boolean {
     return this.#facts.namesLastWord;
+  }
+
+  /** Whether its codes may be followed by repair words: the Original Seedshift's may not. */
+  get takesRepairWords(): boolean {
+    return this.#facts.takesRepairWords;
   }
 
   /** Whether a search of forgotten date digits needs the wallet, as MnemoCode's wallet_needed says. */
@@ -233,6 +243,50 @@ export const LAST_WORD_REFUSALS: Readonly<Record<string, string>> = Object.freez
   "core.encoded-backup.codes-give-several-phrases": `These Original Seedshift codes give two seed phrases: type “${LAST_WORD_TEXTS.question}”, or leave it empty to see both with their fingerprints.`,
 });
 
+/**
+ * What the page says where MnemoCode refuses repair words in its own names of modes and forms, by
+ * MnemoCode's refusal code; its other repair refusals (the count of codes, too few readable, beyond
+ * their reach, another mode) read as they are.
+ */
+export const REPAIR_REFUSALS: Readonly<Record<string, string>> = Object.freeze({
+  "repair.form":
+    "Repair words go with English words, word numbers and Unicode codes: colors take none.",
+  "repair.mode":
+    "Repair words go with Direct and MnemoCode Seedshift: the Original Seedshift takes none.",
+  "record.repair-mode":
+    "A record with repair words is made only with Direct or MnemoCode Seedshift: this one names the Original Seedshift.",
+});
+
+/**
+ * What the page says where marked shares of a set that one share restores are to be repaired
+ * together: such a set keeps no SSKR digest to check a joint repair by, so MnemoCode refuses it
+ * (`sskr.share-set.no-digest` where shares are combined, `sskr.share-input.no-digest` where typed
+ * shares are restored) and repairs each share alone, by its own checksum. One text for both codes.
+ */
+const NO_DIGEST =
+  "Each share of this set restores the phrase alone, so the set keeps no digest to check marked shares repaired together: read the marked elements again from the written share, or repair the share alone, by its own checksum, with MnemoCode's share repair (Forgotten › “A code of a Shamir share”).";
+
+/** The page's words for the refusals of shares, by MnemoCode's refusal code. */
+export const SHARE_REFUSALS: Readonly<Record<string, string>> = Object.freeze({
+  "sskr.share-set.no-digest": NO_DIGEST,
+  "sskr.share-input.no-digest": NO_DIGEST,
+});
+
+/**
+ * The page's words for the MnemoCode refusals that name its own terms or need the page's advice:
+ * last words, repair words, shares without a digest. One source for every tab (CORE-23).
+ */
+export const PAGE_REFUSALS: Readonly<Record<string, string>> = Object.freeze({
+  ...LAST_WORD_REFUSALS,
+  ...REPAIR_REFUSALS,
+  ...SHARE_REFUSALS,
+});
+
+/** The page's words for MnemoCode's refusal `code`; undefined where its own words stand. */
+export function pageRefusal(code: string | undefined): string | undefined {
+  return code !== undefined && Object.hasOwn(PAGE_REFUSALS, code) ? PAGE_REFUSALS[code] : undefined;
+}
+
 /** How a form prints on cards: colours, or none. */
 export type CardKind = "colors";
 
@@ -243,14 +297,28 @@ interface FormFacts {
   readonly colors: boolean;
   /** English words and word numbers are the phrase itself unless masked. */
   readonly alwaysMasked: boolean;
+  /** Repair words go with one code a word: not with colors (`repair.form`). */
+  readonly takesRepairWords: boolean;
 }
 
 const FORMS: Readonly<Record<EncodedFormat, FormFacts>> = Object.freeze({
-  english: { colors: false, alwaysMasked: true },
-  indexes: { colors: false, alwaysMasked: true },
-  unicode: { joinedWidth: 4, cardKind: "colors", colors: false, alwaysMasked: false },
-  "colors-unicode": { joinedWidth: 4, cardKind: "colors", colors: true, alwaysMasked: false },
-  colors: { cardKind: "colors", colors: true, alwaysMasked: false },
+  english: { colors: false, alwaysMasked: true, takesRepairWords: true },
+  indexes: { colors: false, alwaysMasked: true, takesRepairWords: true },
+  unicode: {
+    joinedWidth: 4,
+    cardKind: "colors",
+    colors: false,
+    alwaysMasked: false,
+    takesRepairWords: true,
+  },
+  "colors-unicode": {
+    joinedWidth: 4,
+    cardKind: "colors",
+    colors: true,
+    alwaysMasked: false,
+    takesRepairWords: false,
+  },
+  colors: { cardKind: "colors", colors: true, alwaysMasked: false, takesRepairWords: false },
 });
 
 /** One form's facts. */
@@ -296,6 +364,11 @@ export class EncodedForm {
   /** Whether MnemoCode writes a phrase in it only masked. */
   get alwaysMasked(): boolean {
     return this.#facts.alwaysMasked;
+  }
+
+  /** Whether its codes may be followed by repair words: one code a word, not colors. */
+  get takesRepairWords(): boolean {
+    return this.#facts.takesRepairWords;
   }
 }
 

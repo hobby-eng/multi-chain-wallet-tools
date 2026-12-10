@@ -181,7 +181,7 @@ const variants = [
   {
     id: "deriver-minimal-recovery",
     script: "apps/key-derivation/scripts/build-key-derivation-html.mjs",
-    args: ["--coins", "bitcoin", "--features", "derive,sskr,gordian-envelope"],
+    args: ["--coins", "bitcoin", "--features", "derive,mnemocode,sskr,gordian-envelope"],
     selfTest: "#crypto-self-test-status.passed",
     fingerprint: "#build-fingerprint",
     inspect: async (page) => {

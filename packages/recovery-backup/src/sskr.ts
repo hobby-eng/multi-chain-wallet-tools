@@ -1,50 +1,57 @@
-// The page's SSKR library, made from the WASM module that the build embeds, and the share
-// functions of the SSKR panel and the startup check.
-import { secureRandomBytes } from "@ckd/core/secure-random.js";
-import wasmBytes from "@ckd/recovery-sskr-wasm/recovery_sskr_wasm_bg.wasm";
-import { SskrCodec, type SskrShareEncoding } from "./sskr-codec.js";
-import type { SskrGroupSpec } from "./sskr-groups.js";
+// The SSKR panel's shares, made and read by MnemoCode's WebAssembly: standard SSKR shares
+// (Blockchain Commons, BCR-2020-011) of a BIP39 phrase's entropy, in groups, written as Compact UR
+// (ur:sskr) or Bytewords (SplitShares.splitGroups), and the phrase that shares in any form restore
+// (RestoredShares.restore). MnemoCode draws the split's randomness from the browser's
+// crypto.getRandomValues; its shares are byte for byte those of the SSKR module that the page
+// used before, for the same randomness (tests/sskr.test.ts).
+import { mnemocode } from "./mnemocode-engine.js";
+import { SskrGroupPolicy, type SskrGroupSpec } from "./sskr-groups.js";
 
-export type { SskrShareEncoding } from "./sskr-codec.js";
 export type { SskrGroupSpec } from "./sskr-groups.js";
 
-// esbuild's binary loader gives the module's bytes (packages/build-security/types/wasm.d.ts); the
-// .d.ts that wasm-bindgen writes beside the file describes an instantiated module instead.
-const embeddedWasm = wasmBytes as unknown as Uint8Array<ArrayBuffer>;
+/** The forms the panel writes shares in, as MnemoCode names them: Compact UR and Bytewords. */
+export const SSKR_SHARE_FORMATS = Object.freeze(["ur", "words"] as const);
+export type SskrShareFormat = (typeof SSKR_SHARE_FORMATS)[number];
 
-/** The random bytes the engine takes for one split (sskr-wasm's split entry). */
-const SEED_BYTES = 32;
-
-let codec: SskrCodec | undefined;
-
-/** The SSKR library of this page, set up on first use. */
-export function sskrCodec(): SskrCodec {
-  codec ??= new SskrCodec(embeddedWasm);
-  return codec;
+/** The phrase that shares restore, and what MnemoCode says of the shares. */
+export interface RestoredSskr {
+  readonly phrase: string;
+  /** Why the phrase is not checked by every share or by a digest, where it is not. */
+  readonly warning: string | undefined;
 }
 
-/** A copy of the embedded WASM module, for a worker that runs the SSKR library itself. */
-export function sskrWasmBytes(): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(embeddedWasm);
-}
-
-export function createSskrShares(
-  secret: Uint8Array,
+/**
+ * Shares of `phrase` in `groups`, `groupThreshold` of the groups needed, written in `format`,
+ * group by group. The page admits the groups first (SskrGroupPolicy); MnemoCode refuses with
+ * sskr.split.groups what SSKR's limits or its own rule refuse: a threshold of 1 only for a group of
+ * one share.
+ */
+export function splitSskrShares(
+  phrase: string,
   groupThreshold: number,
   groups: readonly SskrGroupSpec[],
-  encoding: SskrShareEncoding = "compact-ur",
+  format: SskrShareFormat,
 ): string[] {
-  const random = secureRandomBytes(SEED_BYTES);
+  if (!SSKR_SHARE_FORMATS.includes(format)) throw new TypeError("Choose a share form.");
+  const policy = new SskrGroupPolicy(groupThreshold, groups);
+  const packed = policy.pack();
+  const numbers = Uint32Array.from(packed);
   try {
-    return sskrCodec().create(secret, groupThreshold, groups, random, encoding);
+    using split = mnemocode().SplitShares.splitGroups(
+      phrase,
+      policy.groupThreshold,
+      numbers,
+      format,
+    );
+    return split.shares();
   } finally {
-    random.fill(0);
+    packed.fill(0);
+    numbers.fill(0);
   }
 }
 
-export function recoverSskrShares(
-  shares: readonly string[],
-  encoding: SskrShareEncoding = "compact-ur",
-): Uint8Array {
-  return sskrCodec().recover(shares, encoding);
+/** The phrase that `shares` restore, each in any form MnemoCode reads. */
+export function restoreSskrShares(shares: readonly string[]): RestoredSskr {
+  using restored = mnemocode().RestoredShares.restore([...shares]);
+  return { phrase: restored.phrase(), warning: restored.uncheckedNote() };
 }

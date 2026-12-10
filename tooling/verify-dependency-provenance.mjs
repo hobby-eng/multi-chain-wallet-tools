@@ -4,7 +4,6 @@ import {
   MNEMOCODE_WASM_SOURCE,
   mnemocodeWasmFiles,
 } from "./sync-mnemocode-wasm.mjs";
-import { MnemoCodeSskrSource } from "./sync-mnemocode-sskr.mjs";
 import { MhfeIntegrationModules } from "./mhfe-integration.mjs";
 import { isMainScript } from "./run-script.mjs";
 import {
@@ -31,6 +30,8 @@ export const GITHUB_SOURCES = [
     repository: mnemocodeManifest.repository,
     reference: `${mnemocodeManifest.version} page WebAssembly, ${mnemocodeManifest.tag ?? "commit"} ${mnemocodeManifest.commit.slice(0, 12)}`,
     commit: mnemocodeManifest.commit,
+    // A release's tag must name the commit recorded with it (checkGithubSource).
+    ...(mnemocodeManifest.tag === undefined ? {} : { tag: mnemocodeManifest.tag }),
     ...(mnemocodeManifest.unreleased === undefined
       ? {}
       : { unreleased: mnemocodeManifest.unreleased }),
@@ -75,12 +76,6 @@ export const GITHUB_SOURCES = [
     ...(mhfeManifest.unreleased === undefined ? {} : { unreleased: mhfeManifest.unreleased }),
   },
   {
-    id: "sskr-0.12.0",
-    repository: "BlockchainCommons/bc-sskr-rust",
-    reference: "crates.io 0.12.0 VCS revision",
-    commit: "177cd9305c152b6cc1b9768651e65e7d563b4e8e",
-  },
-  {
     id: "bc-envelope-0.43.0",
     repository: "BlockchainCommons/bc-envelope-rust",
     reference: "crates.io 0.43.0 VCS revision",
@@ -119,7 +114,8 @@ function mnemocodeIntegrationFiles(root) {
   const groups = [
     {
       directory: "apps/key-derivation/src/ui",
-      belongs: (name) => name.startsWith("recovery-mnemocode"),
+      // The SSKR panel's shares are MnemoCode's too.
+      belongs: (name) => name.startsWith("recovery-mnemocode") || name === "recovery-sskr.ts",
     },
     {
       directory: "apps/key-derivation/tests",
@@ -131,11 +127,14 @@ function mnemocodeIntegrationFiles(root) {
     },
     {
       directory: "packages/recovery-backup/src",
-      belongs: (name) => name.startsWith("mnemocode") || name.startsWith("self-test-mnemocode"),
+      belongs: (name) =>
+        name.startsWith("mnemocode") ||
+        name.startsWith("self-test-mnemocode") ||
+        ["sskr.ts", "self-test-sskr.ts"].includes(name),
     },
     {
       directory: "packages/recovery-backup/tests",
-      belongs: (name) => name.startsWith("mnemocode"),
+      belongs: (name) => name.startsWith("mnemocode") || name === "sskr.test.ts",
     },
     {
       directory: "apps/discovery-scanner/src",
@@ -200,16 +199,6 @@ export const LOCAL_IMPLEMENTATIONS = [
       "packages/recovery-backup/src/codex32.ts",
       "packages/recovery-backup/tests/codex32.test.ts",
       "packages/recovery-backup/tests/fixtures/bip93-vectors.json",
-    ],
-  },
-  {
-    id: "sskr-codec",
-    upstream: "sskr-0.12.0",
-    files: [
-      "packages/recovery-sskr-wasm/rust/src/lib.rs",
-      "packages/recovery-backup/src/sskr.ts",
-      "packages/recovery-backup/src/sskr-codec.ts",
-      "packages/recovery-backup/src/self-test-sskr.ts",
     ],
   },
   {
@@ -378,7 +367,6 @@ export async function verifyDependencyProvenance({
 } = {}) {
   if (verifyFixedSources) {
     checkMnemoCodeWasm(root);
-    new MnemoCodeSskrSource(root).verify();
     verifyMhfePackage(root);
   }
   const pnpmPackages = verifyPnpmLock(readFileSync(resolve(root, "pnpm-lock.yaml"), "utf8"));

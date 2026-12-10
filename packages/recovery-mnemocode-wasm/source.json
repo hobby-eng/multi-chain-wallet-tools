@@ -1,29 +1,34 @@
 {
   "schemaVersion": 1,
   "repository": "hobby-eng/mnemocode",
-  "commit": "02c903c94afa5b5b08731b7300714df4d23784d1",
-  "version": "0.2.0",
-  "tag": "v0.2.0",
+  "commit": "adab8974a0f7a8b87e85d798573120a42e0ec795",
+  "version": "0.3.0",
+  "tag": "v0.3.0",
+  "release": "https://github.com/hobby-eng/mnemocode/releases/tag/v0.3.0",
   "archive": {
-    "name": "mnemocode-0.2.0-wasm.tar",
-    "sha256": "c7ac5012b43519d23d8d4059fc76d44aec2806f244432116836d70c02b9dd47f"
+    "name": "mnemocode-0.3.0-wasm.tar",
+    "sha256": "392f9e494343846dfb314a330016a4aaa3bb7df14b5aa0b1f37f57cbddebe659",
+    "signingKey": "28FC51B1DB80DF2101128CB30EDD4814591DD095"
+  },
+  "sums": {
+    "sha256": "8a0bb110efd9f6e4bd7f6f67698a0766aa7d89ae0061f67d56461cfe59e91b87"
   },
   "files": {
     "LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "LICENSE-MIT": "9c44407fa4ecf62d982f0244a4a3afbc3d5d74afbd93d6bc4bba3d1d5c3e5044",
     "NOTICE": "58cbf585ef5a6e71719923d66f3e26785b764f76700cf30110956b92268ae8a1",
-    "THIRD_PARTY_NOTICES.md": "9313989dfd3c62bc6ddafbd214c60ace905d30db311a830f4370c4100b9a9a91",
-    "generated/dash-community/key-derivation/mnemocode.d.ts": "3cf186491ac9195cf46a8fb18ae62f197c57d09f8ae0c19b7cf70bbd74d6fe6e",
-    "generated/dash-community/key-derivation/mnemocode.js": "b9a5b5c60e5848ae2d31b483a2df490ec7af8229c86b054a79e6894df7477e07",
-    "generated/dash-community/key-derivation/mnemocode.wasm": "d9134100bd3a9f092a46d424f379be7431d17c3d2c8679d33296b1f44c1e29b3",
-    "generated/dash-community/key-derivation/modules.json": "776ebf479f1bd78189b9485416759c42007489f04481320b1836e45243436ee3",
+    "THIRD_PARTY_NOTICES.md": "ac36922ed83164d061f2244a6cd74291ddc13ad2f09f917c42d96f05a81811c4",
+    "generated/dash-community/key-derivation/mnemocode.d.ts": "0d6530ec300d1bda92307acc40afe7248dd7d7604284f26a44f812f96a8e90f7",
+    "generated/dash-community/key-derivation/mnemocode.js": "4855a8f0eb697148287ec20338ccd81eb96e675695c7d9f4a804023a20f216ab",
+    "generated/dash-community/key-derivation/mnemocode.wasm": "4f2a39a935386c51d7c3c34c96fb8d33c03be9c661d40bd3d27b4dfa3a78e241",
+    "generated/dash-community/key-derivation/modules.json": "974a24b8429aecce9f126f1f498205b1126496410667b8f1df11db1eed945d7c",
     "generated/multi-chain/discovery-scanner/mnemocode.d.ts": "095c774232caeab8efe2c7e492856095dd8ce37635dbe3e68de6a3b8e2ebc457",
-    "generated/multi-chain/discovery-scanner/mnemocode.js": "da2b9eba078252470c3e5f84d159b868f6cd21a0bf6d435e6d5ac965b2a45952",
-    "generated/multi-chain/discovery-scanner/mnemocode.wasm": "7fed394972218938f11eb1cdf5273ab6dbea0eaeebe1a1b91f7959c7d3b2cf9c",
-    "generated/multi-chain/discovery-scanner/modules.json": "93d71af37682c592f4f557b853269fff04ea64f8828aec33659118dc11914fba",
-    "generated/multi-chain/key-derivation/mnemocode.d.ts": "f12a04c2c2068e757824888bd5873a5f720afa0cc9714c879f351cf275c90fc5",
-    "generated/multi-chain/key-derivation/mnemocode.js": "66525c507ab93f7c9c6e95a4bd0338b1f798d7fc937bbec0191ae3cdae927496",
-    "generated/multi-chain/key-derivation/mnemocode.wasm": "20b044232c86202dce097d3a6cb45f082d072363f62e0aaade05f19f3ac5914d",
-    "generated/multi-chain/key-derivation/modules.json": "69b85250bde01543f4c40c54c35ceff36bb89aa2c7652034344ac168c969ff65"
+    "generated/multi-chain/discovery-scanner/mnemocode.js": "7d62f182696e9546719c47e0cafb7d580849f477cc213150654e47362aff0cab",
+    "generated/multi-chain/discovery-scanner/mnemocode.wasm": "fbe70a148c9b6357c3530a88647db8c7da6cd35368978111837298689aa2cd1c",
+    "generated/multi-chain/discovery-scanner/modules.json": "c0a22d984537342f64096edf5e0a38bcc59def3dc6738366d2cc76716dd660e1",
+    "generated/multi-chain/key-derivation/mnemocode.d.ts": "1114163a2404f3c6a341345d780754f9c58066adca046b16b680ef8df9d22163",
+    "generated/multi-chain/key-derivation/mnemocode.js": "3900e0b8374385559efe83c62d725af74f6aba6e1b0148e3b1b89994a76572e6",
+    "generated/multi-chain/key-derivation/mnemocode.wasm": "9d38bb639eaee10e55e3cc63f113a582a8fc7d2b8d5fcdba77206b6151ebd5bb",
+    "generated/multi-chain/key-derivation/modules.json": "e25b3adcd23dc75e5149961a3df461b04828f0d48ba690011c67f624d326d30f"
   }
 }

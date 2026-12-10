@@ -220,19 +220,17 @@ describe("selected worker self-tests", () => {
     }
   });
 
-  it("keeps the decoy text startup row selected only with seedqr and mnemocode both", () => {
+  it("keeps the decoy text startup row selected with mnemocode, whose hidden QR takes the texts", () => {
     const row = "runDecoyQrTextSelfTest()";
     for (const coins of [["dash"], ["bitcoin", "dash", "ethereum"]]) {
-      const both = keySource(
-        options(coins, ["seedqr", "mnemocode"]),
-        "ckd:selected-recovery-self-test",
-      );
-      expect(both).toContain("/self-test-decoy-qr-text.ts");
-      expect(occurrences(both, row)).toBe(1);
-      for (const one of [["seedqr"], ["mnemocode"]])
-        expect(keySource(options(coins, one), "ckd:selected-recovery-self-test")).not.toContain(
-          "runDecoyQrTextSelfTest",
-        );
+      for (const enabled of [["seedqr", "mnemocode"], ["mnemocode"]]) {
+        const source = keySource(options(coins, enabled), "ckd:selected-recovery-self-test");
+        expect(source).toContain("/self-test-decoy-qr-text.ts");
+        expect(occurrences(source, row)).toBe(1);
+      }
+      expect(
+        keySource(options(coins, ["seedqr"]), "ckd:selected-recovery-self-test"),
+      ).not.toContain("runDecoyQrTextSelfTest");
     }
   });
 

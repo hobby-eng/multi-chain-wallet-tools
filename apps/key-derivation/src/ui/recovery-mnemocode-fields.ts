@@ -180,3 +180,28 @@ export function installPhraseWordCounts(select: HTMLSelectElement): void {
 export function chosenPhraseWords(select: HTMLSelectElement): MnemoCodePhraseWords {
   return MNEMOCODE_PHRASE_WORD_COUNTS.find((words) => String(words) === select.value);
 }
+
+/**
+ * The text that a QR code image or a file other than printed cards put into a field: it holds all
+ * its codes, so no word count cuts it, as MnemoCode's command line reads such a file
+ * (AUD-019-FUN001). Codes typed, and those of printed cards, may end with decoys.
+ */
+export class WholeRead {
+  #text: string | undefined;
+
+  /** Remembers `text` as read whole, and gives it back, for an import's own result. */
+  remember(text: string): string {
+    this.#text = text.trim();
+    return text;
+  }
+
+  /** Forgets what was read whole, as when the field is filled from printed cards. */
+  forget(): void {
+    this.#text = undefined;
+  }
+
+  /** Whether `field` holds what was read whole, unchanged. */
+  holds(field: HTMLTextAreaElement): boolean {
+    return this.#text !== undefined && field.value.trim() === this.#text;
+  }
+}

@@ -1,10 +1,5 @@
-import {
-  mnemoCodeCodesText,
-  readMnemoCodeBackup,
-  type MnemoCodeFormat,
-  type MnemoCodeMode,
-  type MnemoCodePhraseWords,
-} from "./mnemocode.js";
+import type { MnemoCodeFormat, MnemoCodeMode } from "./mnemocode.js";
+import { entryCodes, readMnemoCodeBackup, type MnemoCodePhraseWords } from "./mnemocode-reading.js";
 import { mnemocode } from "./mnemocode-engine.js";
 import { isMaskingMode, type EncodedFormat, type MaskingMode } from "./mnemocode-facts.js";
 import type { MissingCodesWay } from "./mnemocode-search.js";
@@ -51,19 +46,17 @@ export class MnemoCodeMarkedCodes implements Disposable {
   ): MnemoCodeMarkedCodes | undefined {
     MnemoCodeInputAdmission.assertSize(text, "MnemoCode input");
     using source = SecretValue.text(text);
-    using reading = readMnemoCodeBackup(source.value, false, words);
+    using reading = readMnemoCodeBackup(source.value, { layout: { words } });
     if (!reading.marked) return undefined;
     const formats = reading.markedForms(format === "auto" ? undefined : format);
     if (formats.length > 1) throw ERRORS.create("ambiguous", []);
     const read = reading.mode(mode);
     const admittedMode = isMaskingMode(read) ? read : mode;
     const admittedFormat = defined(formats[0]) as EncodedFormat;
+    // The codes, a record's header left out, which MarkedCodes and the search take.
+    using codes = SecretValue.text(entryCodes(reading, source.value, admittedFormat).text);
     // Only what MnemoCode says of the codes is kept here; the worker makes the search itself.
-    using marked = mnemocode().MarkedCodes.read(
-      mnemoCodeCodesText(source.value),
-      admittedFormat,
-      admittedMode,
-    );
+    using marked = mnemocode().MarkedCodes.read(codes.value, admittedFormat, admittedMode);
     const ways = Array.from({ length: marked.ways }, (_, at) => {
       using way = defined(marked.way(at));
       return Object.freeze({
@@ -81,9 +74,12 @@ export class MnemoCodeMarkedCodes implements Disposable {
       unreadable: marked.unreadable,
       ways: Object.freeze(ways),
     };
-    return new MnemoCodeMarkedCodes(source.copy(), facts);
+    return new MnemoCodeMarkedCodes(codes.copy(), facts);
   }
-  /** Temporary decoded view; refuses with core.secret-value.wiped after disposal. */
+  /**
+   * The marked codes, without a record's header; a temporary decoded view, refused with
+   * core.secret-value.wiped after disposal.
+   */
   get text(): string {
     return this.#text.value;
   }

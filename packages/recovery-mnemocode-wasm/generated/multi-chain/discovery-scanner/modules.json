@@ -1,14 +1,14 @@
 {
-  "buildId": "43d8c350cc7c5c3b",
+  "buildId": "43aef6e2af551820",
   "files": {
     "mnemocode.d.ts": "095c774232caeab8efe2c7e492856095dd8ce37635dbe3e68de6a3b8e2ebc457",
-    "mnemocode.js": "da2b9eba078252470c3e5f84d159b868f6cd21a0bf6d435e6d5ac965b2a45952",
-    "mnemocode.wasm": "7fed394972218938f11eb1cdf5273ab6dbea0eaeebe1a1b91f7959c7d3b2cf9c"
+    "mnemocode.js": "7d62f182696e9546719c47e0cafb7d580849f477cc213150654e47362aff0cab",
+    "mnemocode.wasm": "fbe70a148c9b6357c3530a88647db8c7da6cd35368978111837298689aa2cd1c"
   },
   "modules": [
     "candidates"
   ],
   "profile": "multi-chain/discovery-scanner",
   "units": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

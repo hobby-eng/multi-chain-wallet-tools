@@ -117,7 +117,7 @@ export const MNEMOCODE_AUTO_FORMAT_HELP: MnemoCodeHelp = {
   title: "Auto-detect",
   introduction: "MnemoCode works out the representation from the input itself.",
   steps: [
-    "An MNC1 record names its own mode and representation, so both are read from the record.",
+    "A record names its own mode and representation, and an MNC2 record its repair words, so they are read from the record.",
     "Any other input is tried as every representation in turn.",
     "The input is accepted only when exactly one representation gives a complete phrase of 12, 15, 18, 21 or 24 words.",
   ],

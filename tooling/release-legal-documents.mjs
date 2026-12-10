@@ -33,10 +33,6 @@ export const RELEASE_LEGAL_DOCUMENTS = Object.freeze(
       name: "MnemoCode-THIRD_PARTY_NOTICES.md",
       source: "packages/recovery-mnemocode-wasm/THIRD_PARTY_NOTICES.md",
     },
-    {
-      name: "MnemoCode-SSKR-LINKED_LICENSES.txt",
-      source: "packages/recovery-sskr-wasm/LINKED_LICENSES.txt",
-    },
     // The license texts of the crates in this project's own Rust products (linked-licenses.mjs).
     {
       name: "recovery-envelope-wasm-LINKED_LICENSES.txt",

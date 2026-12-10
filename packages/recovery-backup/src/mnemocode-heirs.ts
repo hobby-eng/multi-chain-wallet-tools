@@ -3,6 +3,7 @@
 // its route, the way through its own page to the seed phrase. The sheet holds no secret.
 import { mnemocode } from "./mnemocode-engine.js";
 import type { EncodedFormat, MaskingMode, ShareFormat } from "./mnemocode-facts.js";
+import type { RepairWords } from "./mnemocode-repair.js";
 
 /**
  * The way through a page, as an heir finds it. Each step that is followed by the dates writes
@@ -16,8 +17,11 @@ export interface HeirRoute {
   readonly address: string;
   /** The steps that get the program and start it offline. */
   readonly start: readonly string[];
-  /** The steps that open the restore of an encoded backup of `words` words made in `mode`. */
-  decode(mode: MaskingMode, words: number): readonly string[];
+  /**
+   * The steps that open the restore of an encoded backup of `words` words made in `mode`, its codes
+   * followed by `repair` repair words where it has them.
+   */
+  decode(mode: MaskingMode, words: number, repair: RepairWords): readonly string[];
   /** The steps that open the restore from shares and type `threshold` of them. */
   restore(mode: MaskingMode, threshold: number): readonly string[];
   /** The steps that read a cross-stitch pattern's legend in Decode. */
@@ -31,7 +35,13 @@ export interface HeirRoute {
 /** What the sheet says of the backup: its kind and form, its mode and how many dates. */
 export interface HeirSheetFacts {
   readonly backup:
-    | { readonly kind: "encoded"; readonly format: EncodedFormat; readonly words: number }
+    | {
+        readonly kind: "encoded";
+        readonly format: EncodedFormat;
+        readonly words: number;
+        /** The repair words after the codes, which the sheet names; none where it has none. */
+        readonly repair?: RepairWords;
+      }
     | {
         readonly kind: "shares";
         readonly format: ShareFormat;
@@ -62,7 +72,7 @@ export class MnemoCodeHeirSheets {
   #steps({ backup, mode }: HeirSheetFacts): readonly string[] {
     switch (backup.kind) {
       case "encoded":
-        return this.#route.decode(mode, backup.words);
+        return this.#route.decode(mode, backup.words, backup.repair);
       case "shares":
         return this.#route.restore(mode, backup.threshold);
       case "pattern":
@@ -88,7 +98,7 @@ export class MnemoCodeHeirSheets {
     );
     const bytes =
       backup.kind === "encoded"
-        ? page.encodedSheet(backup.format, backup.words, mode, dates)
+        ? page.encodedSheet(backup.format, backup.words, mode, dates, backup.repair)
         : backup.kind === "shares"
           ? page.sharesSheet(
               backup.format,

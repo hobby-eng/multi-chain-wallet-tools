@@ -176,7 +176,7 @@ fs.appendFileSync(${JSON.stringify(calls)}, process.argv.slice(2).join(' ') + '\
     );
     expect(result.status).not.toBe(0);
     expect(existsSync(calls)).toBe(false);
-    for (const module of ["dash-shielded-wasm", "recovery-codex32-wasm", "recovery-sskr-wasm"])
+    for (const module of ["dash-shielded-wasm", "recovery-codex32-wasm", "recovery-envelope-wasm"])
       expect(existsSync(join(root, "packages", module, "generated"))).toBe(false);
     expect(existsSync(join(root, "tooling/wasm-canonical-manifest.json"))).toBe(false);
   });

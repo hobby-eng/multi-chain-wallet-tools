@@ -20,12 +20,8 @@ import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
 import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
-import {
-  OTHER_SET,
-  ShareSetChoice,
-  chosenSetValue,
-  chosenShareSet,
-} from "./recovery-mnemocode-share-choice.js";
+import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
+import { OTHER_SET, chosenSetValue, chosenShareSet } from "./recovery-mnemocode-share-choice.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import {
   installSecretToggle,

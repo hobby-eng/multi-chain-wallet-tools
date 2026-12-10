@@ -1,6 +1,7 @@
-import { CheckedSskrBridge } from "./sskr-bridge.js";
+// The two-level quorum of SSKR (Blockchain Commons, BCR-2020-011) that the SSKR panel and Seed
+// Envelope's SSKR permit take: a threshold across groups and, in each group, a threshold of its
+// members, within SSKR's limits, captured once and packed as [threshold, count] bytes per group.
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
-import { errorCode } from "@ckd/core/refusal.js";
 import { MAX_GROUPS, MAX_GROUP_MEMBERS, MIN_RECORDED_THRESHOLD } from "./sskr-limits.js";
 
 /** A member quorum, captured once before any narrowing to WASM bytes. */
@@ -29,6 +30,17 @@ const ERRORS = new ErrorCatalog("sskr.groups", {
   "member-quorum": (label: string, index: number) =>
     `${label} group ${index + 1} must use an integer threshold/count from ${GROUP_PARAMETERS.minimum} to ${GROUP_PARAMETERS.maximumMembers}.`,
 });
+
+/** Whether a member threshold and count form a quorum that SSKR records. */
+function isRecordedQuorum(threshold: number, count: number): boolean {
+  return (
+    Number.isSafeInteger(threshold) &&
+    Number.isSafeInteger(count) &&
+    threshold >= MIN_RECORDED_THRESHOLD &&
+    count >= threshold &&
+    count <= MAX_GROUP_MEMBERS
+  );
+}
 
 /** An admitted two-level policy and the protocol limits that every editor uses. */
 export class SskrGroupPolicy {
@@ -66,14 +78,12 @@ export class SskrGroupPolicy {
     if (groups.length < minimum || groups.length > maximumGroups) {
       throw ERRORS.create("group-count", [options.label]);
     }
+    // Each group is read once, so that a getter cannot give a checked value and then another.
     const specifications = groups.map((group, index) => {
       const { threshold, count } = group;
-      try {
-        return CheckedSskrBridge.groupSpecifications(threshold, count);
-      } catch (cause) {
-        if (errorCode(cause) !== "sskr.bridge.member-quorum") throw cause;
-        throw ERRORS.create("member-quorum", [options.label, index], { cause });
-      }
+      if (!isRecordedQuorum(threshold, count))
+        throw ERRORS.create("member-quorum", [options.label, index]);
+      return [threshold, count];
     });
     this.#groupThreshold = groupThreshold;
     this.#packed = Uint8Array.from(specifications.flatMap((group) => [...group]));

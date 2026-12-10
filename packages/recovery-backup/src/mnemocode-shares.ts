@@ -6,9 +6,10 @@
 // being shown. MnemoCode's WebAssembly does each (SplitShares, Recovery.restoreShares and
 // repairShares); a restore and a repair run in a worker, stepped as a search is.
 import { mnemocode, type MnemoCodeBinding } from "./mnemocode-engine.js";
-import { lastWordOf, MNEMOCODE_DECODE_ENTRY, withLastWordRefusals } from "./mnemocode.js";
+import { lastWordOf, MNEMOCODE_DECODE_ENTRY, withPageRefusals } from "./mnemocode.js";
 import {
   Masking,
+  pageRefusal,
   sharesGiveNoPhrase,
   type MaskingMode,
   type ShareFormat,
@@ -238,7 +239,8 @@ function stopOf(result: Result): Stop | undefined {
     case "none":
       return {
         kind: "trouble",
-        message: result.message ?? "",
+        // A trouble whose code the page words itself, as a thrown refusal of it is (CORE-23).
+        message: pageRefusal(result.code) ?? result.message ?? "",
         ...(result.code === undefined ? {} : { code: result.code }),
         lines,
       };
@@ -285,7 +287,7 @@ export class MnemoCodeShareJobs {
   restore(request: RestoreRequest, onProgress: (progress: SearchProgress) => void): RestoreOutcome {
     using recovery = this.#recovery(request, request.list === undefined ? Number.NaN : LIST_KEEP);
     const typed = sharesOfAnswer(this.#binding, request.answer);
-    using result = withLastWordRefusals(() =>
+    using result = withPageRefusals(() =>
       run(
         recovery.restoreShares(
           typed.shares,

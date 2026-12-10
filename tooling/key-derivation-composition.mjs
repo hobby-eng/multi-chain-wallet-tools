@@ -167,8 +167,8 @@ export function detectSelectedMatcherTargets(input, network, forceAllProfiles) {
 function selectedRecoverySelfTestSource(root, features) {
   const definitions = [
     ["seedqr", "runSeedQrSelfTest", "self-test-seedqr.ts"],
-    // The decoy texts of a SeedQR hidden in a decoy QR, which needs MnemoCode's hidden QR.
-    ["seedqr+mnemocode", "runDecoyQrTextSelfTest", "self-test-decoy-qr-text.ts"],
+    // The visible texts of MnemoCode's hidden QR: a record's chosen text, or a SeedQR's decoy.
+    ["mnemocode", "runDecoyQrTextSelfTest", "self-test-decoy-qr-text.ts"],
     ["mnemocode", "runMnemoCodeSelfTest", "self-test-mnemocode.ts"],
     ["mnemocode-cards", "runMnemoCodeCardsSelfTest", "self-test-mnemocode-cards.ts"],
     ["slip39", "runSlip39SelfTest", "self-test-slip39.ts"],
@@ -496,6 +496,11 @@ const featureSourceMarkers = {
     "/recovery-mnemocode-disclosure.ts",
     "/recovery-backup/src/mnemocode-disclosure.ts",
     "/recovery-mnemocode-decode.ts",
+    "/recovery-mnemocode-decode-input.ts",
+    "/recovery-mnemocode-decode-result.ts",
+    "/recovery-mnemocode-repair-words.ts",
+    "/recovery-backup/src/mnemocode-reading.ts",
+    "/recovery-backup/src/mnemocode-repair.ts",
     "/recovery-mnemocode-reencode.ts",
     "/recovery-mnemocode-forgotten.ts",
     "/recovery-mnemocode-forgotten-dates.ts",
@@ -524,12 +529,18 @@ const featureSourceMarkers = {
     "/recovery-mnemocode-stitch-pdf.ts",
     "/recovery-mnemocode-stitch-shares.ts",
     "/recovery-backup/src/mnemocode-stitch.ts",
+    "/recovery-backup/src/mnemocode-share-set.ts",
     // Backups read from files and folders: cards, QR images and patterns' PDFs.
     "/recovery-mnemocode-file-pick.ts",
     "/recovery-backup/src/mnemocode-files.ts",
     "/recovery-mnemocode-section-run.ts",
-    // MnemoCode's QR codes with a hidden record.
+    // MnemoCode's QR codes with a hidden record, and the visible text chosen for one.
     "/recovery-backup/src/mnemocode-hidden-qr.ts",
+    "/recovery-mnemocode-hidden-record.ts",
+    "/recovery-hidden-qr-card.ts",
+    "/recovery-decoy-fields.ts",
+    "/recovery-backup/src/decoy-qr-text.ts",
+    "/recovery-backup/src/self-test-decoy-qr-text.ts",
     "/mnemocode-search-worker.ts",
     "/mnemocode-worker-client.ts",
     "/recovery-backup/src/mnemocode.ts",
@@ -559,13 +570,8 @@ const featureSourceMarkers = {
     "/slip39-wordlist.ts",
     "/self-test-slip39.ts",
   ],
-  sskr: [
-    "/recovery-sskr.ts",
-    "/recovery-backup/src/sskr.ts",
-    "/recovery-backup/src/sskr-codec.ts",
-    "/recovery-sskr-wasm/",
-    "/self-test-sskr.ts",
-  ],
+  // The SSKR panel, whose shares MnemoCode's WebAssembly makes and reads: sskr needs mnemocode.
+  sskr: ["/recovery-sskr.ts", "/recovery-backup/src/sskr.ts", "/self-test-sskr.ts"],
   "gordian-envelope": [
     "/recovery-gordian-envelope.ts",
     "/recovery-backup/src/gordian-envelope.ts",
@@ -580,14 +586,22 @@ const featureSourceMarkers = {
   ],
 };
 
-/** The SeedQR tab's hidden form and its library, which only seedqr with mnemocode builds. */
+/**
+ * The SeedQR tab's hidden form and its library, which only seedqr with mnemocode builds. Its decoy
+ * fields are MnemoCode's hidden QR's visible text, which come with mnemocode.
+ */
 const HIDDEN_SEEDQR_MARKERS = [
   "/recovery-seedqr-hidden.ts",
-  "/recovery-seedqr-decoy-fields.ts",
   "/recovery-backup/src/hidden-seedqr.ts",
   "/recovery-backup/src/hidden-seedqr-self-test.ts",
-  "/recovery-backup/src/decoy-qr-text.ts",
-  "/recovery-backup/src/self-test-decoy-qr-text.ts",
+];
+
+/** Re-encode's and Restore's share jobs, which need MnemoCode and SSKR both. */
+const MNEMOCODE_SHARES_MARKERS = [
+  "/recovery-mnemocode-shares.ts",
+  "/recovery-mnemocode-shares-job.ts",
+  "/recovery-mnemocode-reencode-shares.ts",
+  "/recovery-mnemocode-repair-times.ts",
 ];
 
 /** Sources that a pair of features needs: absent unless both are built. */
@@ -638,7 +652,7 @@ const sharedSourceMarkers = [
   {
     label: "MnemoCode shares (mnemocode with sskr)",
     needed: (features) => features.has("mnemocode") && features.has("sskr"),
-    markers: ["/recovery-mnemocode-shares.ts", "/recovery-mnemocode-repair-times.ts"],
+    markers: MNEMOCODE_SHARES_MARKERS,
   },
   {
     // A Standard SeedQR kept as the hidden record of MnemoCode's hidden QR behind a decoy.
@@ -709,7 +723,11 @@ export function assertKeyDerivationComposition(features, inputPaths) {
     for (const marker of LOCAL_SEARCH_SELF_TEST.sourceMarkers)
       requireInput("Wallet Matcher startup self-test", marker);
   if (features.has("mnemocode") && features.has("sskr"))
-    requireInput("MnemoCode shares (mnemocode with sskr)", "/recovery-mnemocode-shares.ts");
+    for (const marker of [
+      "/recovery-mnemocode-shares.ts",
+      "/recovery-mnemocode-reencode-shares.ts",
+    ])
+      requireInput("MnemoCode shares (mnemocode with sskr)", marker);
   if (features.has("seedqr") && features.has("mnemocode"))
     for (const marker of HIDDEN_SEEDQR_MARKERS)
       requireInput("Hidden SeedQR (seedqr with mnemocode)", marker);

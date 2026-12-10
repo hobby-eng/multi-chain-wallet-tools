@@ -63,7 +63,7 @@ class FakeElement extends EventTarget {
 
 /** A section on a fake page, with the fields a person types into and the result it shows. */
 function page() {
-  const ids = ["section", "backup", "dates-field", "dates", "result"].map(
+  const ids = ["section", "backup", "dates-field", "dates", "result", "repair-note"].map(
     (field) => `#${PREFIX}-check-${field}`,
   );
   const elements = new Map<string, FakeElement>(
@@ -91,6 +91,7 @@ function page() {
     datesField: element(`#${PREFIX}-check-dates-field`),
     backup: element(`#${PREFIX}-check-backup`),
     dates: element(`#${PREFIX}-check-dates`),
+    repairNote: element(`#${PREFIX}-check-repair-note`),
     type(field: FakeElement, value: string): void {
       field.value = value;
       field.dispatchEvent(new Event("input"));
@@ -171,6 +172,52 @@ describe("Check the written backup in the Deriver", () => {
     view.type(view.backup, split.shares.join("\n"));
     view.press();
     expect(view.shown()[0]).toMatchObject({ className: "success-callout" });
+  });
+
+  it("reads codes written with their repair words through them, and names each place they put right", () => {
+    const view = page();
+    const encoded = encodeMnemoCode(PHRASE, "seedshift", "english", DATES, 3);
+    const written = encoded.repair!.codes.split(" ");
+    view.section.offer(
+      new EncodedBackupCheck({
+        mnemonic: PHRASE,
+        format: "english",
+        mode: "seedshift",
+        dates: DATES,
+        repair: 3,
+      }),
+    );
+    expect(view.repairNote.hidden).toBe(false);
+    expect(view.repairNote.textContent).toMatch(/^Type the codes with their 3 repair words/u);
+    view.type(view.backup, written.join(" "));
+    view.type(view.dates, DATES);
+    view.press();
+    expect(view.shown()[0]).toMatchObject({ className: "success-callout" });
+    // A code miswritten within the repair words' reach is put right and named; so is a repair word.
+    for (const [place, finding] of [
+      [4, "The word at place 5 differs from the result."],
+      [13, "The word at place 14 differs from the result."],
+    ] as const) {
+      const miswritten = [...written];
+      miswritten[place] = miswritten[place] === "zoo" ? "abandon" : "zoo";
+      view.type(view.backup, miswritten.join(" "));
+      view.press();
+      expect(view.shown()[0]).toEqual({ className: "warning-callout", text: finding });
+    }
+    // Without repair words, the same fifteen codes are too many.
+    view.section.offer(
+      new EncodedBackupCheck({
+        mnemonic: PHRASE,
+        format: "english",
+        mode: "seedshift",
+        dates: DATES,
+      }),
+    );
+    expect(view.repairNote.hidden).toBe(true);
+    view.type(view.backup, written.join(" "));
+    view.type(view.dates, DATES);
+    view.press();
+    expect(view.shown()[0]?.text).toBe("The backup has 12 words; these are 15.");
   });
 
   it("clears what was typed and hides the section when the result goes", () => {

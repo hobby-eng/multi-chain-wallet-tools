@@ -564,9 +564,10 @@ describe("MnemoCode Decode of a SeedStitch legend line", () => {
         mode: "seedshift",
         format: "indexes",
         dates: fixture.date,
-        words: undefined,
       }),
     );
+    // A legend holds a whole phrase: no word count and no repair words read it.
+    expect(trace.decode.mock.lastCall?.[1]).not.toHaveProperty("layout");
     expect(
       harness.result
         .querySelectorAll("p")

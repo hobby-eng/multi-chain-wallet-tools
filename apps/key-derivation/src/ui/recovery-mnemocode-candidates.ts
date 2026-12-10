@@ -48,6 +48,11 @@ function listNote(outcome: ListOutcome): HTMLElement[] {
   return [];
 }
 
+/** A count of candidates, as a sentence says it: "1 candidate", "128 candidates". */
+function candidates(count: number): string {
+  return `${grouped(count)} ${count === 1 ? "candidate" : "candidates"}`;
+}
+
 /** The summary lines, from MnemoCode's command line. */
 function summary(outcome: SearchOutcome, view: CandidateView): HTMLElement[] {
   if (outcome.count === 0)
@@ -62,14 +67,14 @@ function summary(outcome: SearchOutcome, view: CandidateView): HTMLElement[] {
   if (view.evidence === undefined)
     lines.push(
       paragraph(
-        `${grouped(outcome.count)} candidates. A valid checksum does not prove the wallet: compare an address.`,
+        `${candidates(outcome.count)}. A valid checksum does not prove the wallet: compare an address.`,
         "warning-callout",
       ),
     );
   else
     lines.push(
       paragraph(
-        `Matched ${grouped(outcome.matched)} of ${grouped(outcome.count)} candidates against ${view.evidence} locally.`,
+        `Matched ${grouped(outcome.matched)} of ${candidates(outcome.count)} against ${view.evidence} locally.`,
         outcome.matched > 0 ? "success-callout" : "warning-callout",
       ),
     );

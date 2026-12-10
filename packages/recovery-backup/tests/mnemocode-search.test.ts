@@ -48,6 +48,27 @@ describe("a forgotten word, searched by MnemoCode in the worker", () => {
     expect(progress.at(-1)?.found).toBe(128);
   });
 
+  it("searches a mark that allows one word, as MnemoCode now does, and names the word found", () => {
+    for (const mark of ["abou*", "about|about"]) {
+      const result = searches.words(
+        { text: PHRASE.replace(/about$/u, mark), kind: "unknown-words" },
+        onProgress,
+      );
+      expect(result.count).toBe(1);
+      expect(result.shown.map((row) => [row.phrase, row.found])).toEqual([[PHRASE, "12: about"]]);
+    }
+  });
+
+  it("names every marked place it filled: ?, a prefix and a choice", () => {
+    const typed = PHRASE.split(" ");
+    typed[0] = "?";
+    typed[5] = "aban*";
+    typed[11] = "about|above";
+    const result = searches.words({ text: typed.join(" "), kind: "unknown-words" }, onProgress);
+    const row = result.shown.find((candidate) => candidate.phrase === PHRASE);
+    expect(row?.found).toBe("1: abandon, 6: abandon, 12: about");
+  });
+
   it("compares with the wallet's fingerprint, and keeps its warning", () => {
     const result = searches.words(
       {

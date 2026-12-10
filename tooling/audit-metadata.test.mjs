@@ -13,13 +13,10 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "tooling/project-metadata.mjs",
       "tooling/wasm-modules.mjs",
       "packages/crypto-core/src/listing.ts",
-      "packages/recovery-sskr-wasm/package.json",
       "packages/dash-shielded-wasm/rust/Cargo.toml",
       "packages/dash-shielded-wasm/rust/Cargo.lock",
       "packages/recovery-codex32-wasm/rust/Cargo.toml",
       "packages/recovery-codex32-wasm/rust/Cargo.lock",
-      "packages/recovery-sskr-wasm/rust/Cargo.toml",
-      "packages/recovery-sskr-wasm/rust/Cargo.lock",
       "packages/recovery-envelope-wasm/rust/Cargo.toml",
       "packages/recovery-envelope-wasm/rust/Cargo.lock",
       "packages/zcash-orchard-wasm/rust/Cargo.toml",
@@ -57,20 +54,16 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
         readFileSync(resolve(source, path), "utf8"),
       );
     }
-    // The SSKR engine keeps MnemoCode's own version, which its intake brings, not the release's.
-    const bridge = JSON.parse(
-      readFileSync(resolve(source, "packages/recovery-sskr-wasm/package.json"), "utf8"),
-    ).version;
+    // Every WebAssembly package carries the release's version.
     for (const rustPackage of [
       "dash-shielded-wasm",
       "recovery-codex32-wasm",
-      "recovery-sskr-wasm",
       "recovery-envelope-wasm",
       "zcash-orchard-wasm",
     ]) {
       expect(
         readFileSync(resolve(root, `packages/${rustPackage}/rust/Cargo.toml`), "utf8"),
-      ).toContain(`version = "${rustPackage === "recovery-sskr-wasm" ? bridge : "9.9.9"}"`);
+      ).toContain(`version = "9.9.9"`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

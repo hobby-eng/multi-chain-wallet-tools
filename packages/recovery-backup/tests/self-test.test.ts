@@ -7,12 +7,6 @@ vi.mock("@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm", async () => 
   ),
 }));
 
-vi.mock("@ckd/recovery-sskr-wasm/recovery_sskr_wasm_bg.wasm", async () => ({
-  default: readFileSync(
-    new URL("../../recovery-sskr-wasm/generated/recovery_sskr_wasm_bg.wasm", import.meta.url),
-  ),
-}));
-
 vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", async () => ({
   default: readFileSync(
     new URL(
@@ -32,7 +26,7 @@ describe("embedded recovery startup self-test", () => {
       "SeedQR encode/decode",
       "Decoy QR texts: vCard and Wi-Fi escaping",
       expect.stringMatching(
-        /^MnemoCode v\d+\.\d+\.\d+ WebAssembly: phrase, wallet, QR, candidate, share, recovery and cross-stitch known answers$/u,
+        /^MnemoCode v\d+\.\d+\.\d+ WebAssembly: phrase, wallet, QR, candidate, share, recovery and cross-stitch known answers, repair words in the phrase and recovery parts$/u,
       ),
       "MnemoCode encode and decode round trips in every form",
       "MnemoCode SeedStitch: the specification's legend read back",

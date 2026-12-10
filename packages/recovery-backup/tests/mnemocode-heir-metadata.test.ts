@@ -53,7 +53,10 @@ describe("MnemoCode's sheet for heirs in the Deriver", () => {
     const asked: string[] = [];
     const sheets = new MnemoCodeHeirSheets({
       ...ROUTE,
-      decode: (mode, words) => (asked.push(`decode ${mode}`), ROUTE.decode(mode, words)),
+      decode: (mode, words, repair) => (
+        asked.push(`decode ${mode}`),
+        ROUTE.decode(mode, words, repair)
+      ),
       restore: (mode, threshold) => (asked.push(`restore ${mode}`), ROUTE.restore(mode, threshold)),
     });
     const encoded = sheets.render(

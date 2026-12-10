@@ -5,8 +5,6 @@ import { API } from "typescript/unstable/sync";
 import * as ts from "typescript/unstable/ast";
 import { beforeAll, describe, expect, it } from "vitest";
 import { BundledAssets } from "./bundled-assets.mjs";
-import { MnemoCodeSskrLayout } from "./mnemocode-sskr-layout.mjs";
-import { MnemoCodeSskrSource } from "./sync-mnemocode-sskr.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const productionRoots = ["apps", "packages", "tooling"];
@@ -60,7 +58,7 @@ class ModuleBoundaryGraph {
   #root;
   #edges = new Map();
 
-  constructor(paths, cwd, provenance = new Set()) {
+  constructor(paths, cwd) {
     this.#root = cwd;
     const config = JSON.parse(readFileSync(join(cwd, "tsconfig.json"), "utf8"));
     const assets = new BundledAssets(cwd, config.compilerOptions.paths ?? {});
@@ -98,8 +96,6 @@ class ModuleBoundaryGraph {
             // source-code edges always use the compiler's module resolution above.
             const assetTarget = assets.resolve(file, specifier);
             const resolvedTarget = assetTarget ?? target;
-            if (provenance.has(resolvedTarget))
-              throw new Error("Provenance snapshots cannot be imported by host modules.");
             if (
               resolvedTarget === undefined &&
               (specifier.startsWith(".") || isAbsolute(specifier) || specifier.startsWith("@ckd/"))
@@ -170,21 +166,11 @@ class ModuleBoundaryGraph {
 }
 
 describe("module boundaries", () => {
-  const provenance = new Set(
-    MnemoCodeSskrLayout.provenanceTargets.map((path) =>
-      join(root, MnemoCodeSskrLayout.directory, path),
-    ),
-  );
-  const files = productionRoots
-    .flatMap((directory) => sourceFiles(join(root, directory)))
-    .filter((file) => !provenance.has(file));
+  const files = productionRoots.flatMap((directory) => sourceFiles(join(root, directory)));
   let graph;
   // Parsing every production module takes seconds, longer while other test files run beside it.
   beforeAll(() => {
-    // Original recipes refer to the producer checkout. Verify their imported bytes instead of
-    // treating them as executable host modules; importing one from host code remains a refusal.
-    new MnemoCodeSskrSource(root).verify();
-    graph = new ModuleBoundaryGraph(files, root, provenance);
+    graph = new ModuleBoundaryGraph(files, root);
   }, 60_000);
 
   it("keeps applications and packages pointing inward", () => {
@@ -241,13 +227,6 @@ describe("module boundaries", () => {
     });
   });
 
-  it("separates only the producer's pinned original recipes from the host graph", () => {
-    expect([...provenance]).toEqual([
-      join(root, "packages/recovery-sskr-wasm/producer-recipe/Dockerfile.sskr"),
-      join(root, "packages/recovery-sskr-wasm/producer-recipe/build-sskr-wasm.mjs"),
-    ]);
-  });
-
   it("allows the reviewed Node verification loader without executing it", () => {
     const file = join(root, "apps/discovery-scanner/scripts/verify-shielded-stream.mjs");
     expect(graph.dependencies(file).map(({ specifier }) => specifier)).toContain("esbuild");
@@ -286,17 +265,6 @@ describe("module-boundary parser regressions", () => {
 
   it("includes dynamic and aliased edges in package-cycle rejection", () => {
     expect(() => graph.assertAcyclic()).toThrow(/Package cycle: alpha -> beta -> alpha/u);
-  });
-
-  it("refuses an executable host import of a provenance-only snapshot", () => {
-    expect(
-      () =>
-        new ModuleBoundaryGraph(
-          [fixture("apps/alpha/static.ts")],
-          cwd,
-          new Set([fixture("apps/beta/entry.ts")]),
-        ),
-    ).toThrow("Provenance snapshots cannot be imported by host modules.");
   });
 
   it("ignores import-like comments and strings and permits same-application imports", () => {

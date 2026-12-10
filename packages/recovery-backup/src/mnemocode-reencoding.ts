@@ -5,13 +5,18 @@ import { SecretValue } from "@ckd/core/secret-value.js";
 import { mnemocode } from "./mnemocode-engine.js";
 import { MnemoCodeInputAdmission } from "./mnemocode-input.js";
 import {
-  mnemoCodeCodesText,
   mnemoCodeDatesFor,
-  mnemoCodeFormAndMode,
+  withPageRefusals,
   type MnemoCodeFormat,
   type MnemoCodeMode,
-  type MnemoCodePhraseWords,
 } from "./mnemocode.js";
+import {
+  entryCodes,
+  readingFormAndMode,
+  readMnemoCodeBackup,
+  type BackupLayout,
+} from "./mnemocode-reading.js";
+import { repairReport, type RepairReport } from "./mnemocode-repair.js";
 import {
   matchedBy,
   walletAnswer,
@@ -32,7 +37,8 @@ export interface ReEncodingInput {
   readonly mode: MnemoCodeMode;
   readonly format: MnemoCodeFormat | "auto";
   readonly dates: string;
-  readonly words?: MnemoCodePhraseWords;
+  /** The words of the phrase and the repair words after the codes, where the person gave them. */
+  readonly layout?: BackupLayout;
   readonly lastWord?: string;
 }
 
@@ -63,7 +69,7 @@ export class MnemoCodeReEncodingDraft {
   readonly #hasLastWord: boolean;
   readonly #mode: ReEncodingInput["mode"];
   readonly #format: ReEncodingInput["format"];
-  readonly #words: ReEncodingInput["words"];
+  readonly #layout: ReEncodingInput["layout"];
 
   constructor(input: ReEncodingInput) {
     MnemoCodeInputAdmission.backup(input.input);
@@ -74,7 +80,21 @@ export class MnemoCodeReEncodingDraft {
     this.#hasLastWord = input.lastWord !== undefined;
     this.#mode = input.mode;
     this.#format = input.format;
-    this.#words = input.words;
+    this.#layout = input.layout;
+  }
+
+  /**
+   * The draft of a phrase that Shamir shares restored, its Seedshift removed already: it is read as
+   * English words with no Seedshift, so that the dates are not applied twice, as MnemoCode's
+   * re-encode reads it, and confirmed like any old backup's phrase.
+   */
+  static ofRestoredPhrase(phrase: string): MnemoCodeReEncodingDraft {
+    return new MnemoCodeReEncodingDraft({
+      input: phrase,
+      mode: "direct",
+      format: "english",
+      dates: "",
+    });
   }
 
   /** Decodes a fresh confirmation from this snapshot. */
@@ -85,7 +105,7 @@ export class MnemoCodeReEncodingDraft {
       dates,
       mode: this.#mode,
       format: this.#format,
-      ...(this.#words === undefined ? {} : { words: this.#words }),
+      ...(this.#layout === undefined ? {} : { layout: this.#layout }),
       ...(this.#hasLastWord ? { lastWord } : {}),
     });
   }
@@ -101,30 +121,38 @@ export class MnemoCodeReEncodingDraft {
 
 /** Owns MnemoCode's confirmation; the phrase leaves it only once confirmed. */
 export class MnemoCodeReEncoding {
-  readonly #core: ReturnType<typeof MnemoCodeReEncoding.open>;
+  readonly #core: ReturnType<typeof MnemoCodeReEncoding.open>["core"];
+  /** What repair words put right in the old backup, where it was read with them. */
+  readonly repair: RepairReport | undefined;
   #confirmation: "person" | "wallet" | undefined;
   #retired = false;
 
-  private constructor(core: ReturnType<typeof MnemoCodeReEncoding.open>) {
-    this.#core = core;
+  private constructor(opened: ReturnType<typeof MnemoCodeReEncoding.open>) {
+    this.#core = opened.core;
+    this.repair = opened.repair;
   }
 
   private static open(input: ReEncodingInput) {
-    const { format, mode } = mnemoCodeFormAndMode(
-      input.input,
-      input.mode,
-      input.format,
-      input.words,
+    using reading = withPageRefusals(() =>
+      readMnemoCodeBackup(input.input, {
+        layout: input.layout,
+        mode: input.mode,
+        format: input.format,
+      }),
     );
-    // MnemoCode's re-encoding reads the codes themselves; a record names their form and mode.
-    return new (mnemocode().ReEncoding)(
-      mnemoCodeCodesText(input.input),
-      format,
+    const { format, mode } = readingFormAndMode(reading, input.mode, input.format);
+    // MnemoCode's re-encoding reads codes and no record: those the backup holds, as read, its
+    // repair words put right and decoys left out.
+    const codes = entryCodes(reading, input.input, format);
+    const core = new (mnemocode().ReEncoding)(
+      codes.text,
+      codes.format,
       mode,
       // Its dates are text, blank where the mode takes none.
       mnemoCodeDatesFor(mode, input.dates) ?? "",
       input.lastWord,
     );
+    return { core, repair: repairReport(reading) };
   }
 
   static of(input: ReEncodingInput): MnemoCodeReEncoding {

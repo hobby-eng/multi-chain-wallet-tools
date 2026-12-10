@@ -70,13 +70,22 @@ export interface AdmittedPick<File extends PickedFile> {
   readonly beyondMost: number;
 }
 
+// BACKUP_FILE_ENDINGS, hasBackupEnding, pathParts and folderOrder are a deliberate copy of how
+// MnemoCode's command line walks a folder (crates/mnemocode-cli/src/commands/card_files.rs, ENDINGS
+// and files_at; crates/mnemocode-cli/src/os/files.rs, files_ending): its binding exports only the
+// three bounds. A change goes to both.
+
 /** The endings of the files MnemoCode's command line reads in a folder: PDF, PNG and JPEG. */
 const BACKUP_FILE_ENDINGS = Object.freeze(["pdf", "png", "jpg", "jpeg"] as const);
 
-/** Whether `name` ends in one of `BACKUP_FILE_ENDINGS`, in any case. */
+/**
+ * Whether `name` ends in one of `BACKUP_FILE_ENDINGS`, in any case. A file name whose only dot is
+ * its first character, such as ".png", has no ending, as Rust's `Path::extension` reads it.
+ */
 function hasBackupEnding(name: string): boolean {
-  const dot = name.lastIndexOf(".");
-  const ending = dot < 0 ? "" : name.slice(dot + 1).toLowerCase();
+  const own = name.slice(name.lastIndexOf("/") + 1);
+  const dot = own.lastIndexOf(".");
+  const ending = dot < 1 ? "" : own.slice(dot + 1).toLowerCase();
   return (BACKUP_FILE_ENDINGS as readonly string[]).includes(ending);
 }
 
@@ -168,14 +177,39 @@ export function membersFound(entry: FoundBackup): string {
   return `Shares found: ${groups.join("; ")}${needed}.`;
 }
 
+/**
+ * What the page says of `other` files that gave nothing, as MnemoCode counts them in
+ * `FoundBackups.other`: files of another kind, QR codes that hold no backup, and files past the
+ * card codes that one pick reads at most.
+ */
+export function otherFilesNote(other: number): string {
+  const files = other === 1 ? "1 file gave" : `${other.toLocaleString("en-US")} files gave`;
+  return `${files} nothing: no backup MnemoCode reads, such as a QR code of something else, or past the most card codes one pick reads.`;
+}
+
+/**
+ * What the page says where a pick was read only in part: a backup or a share may be among what was
+ * not read, so the page offers none of those found as the only one or as complete.
+ */
+export const READ_IN_PART_NOTE =
+  "The files hold more than was read: other backups or shares may be among what was not read, so none of those found is the only one, nor known to be complete.";
+
+/**
+ * Whether a pick was read only in part: its cards held more codes than one pick reads, which
+ * MnemoCode says (`FoundBackups.incomplete`), or it held more files than MnemoCode reads
+ * (`backupFolderMaxFiles`), which the page left aside. The one rule for both: a backup past what
+ * was read may be missing.
+ */
+function readInPart(found: FoundBackups, pick: AdmittedPick<PickedFile>): boolean {
+  return found.incomplete || pick.beyondMost > 0;
+}
+
 /** What the page says of the files of `pick` that gave nothing: `other` of them, or were not read. */
 function asideNotes(other: number, pick: AdmittedPick<PickedFile>): string[] {
   const { bounds, tooLarge, tooDeep, beyondMost } = pick;
   const were = (count: number): string => (count === 1 ? "was" : "were");
   return [
-    ...(other === 0
-      ? []
-      : [`${other} ${other === 1 ? "file holds" : "files hold"} nothing MnemoCode reads.`]),
+    ...(other === 0 ? [] : [otherFilesNote(other)]),
     ...(tooLarge.length === 0 ? [] : [`Too large to read: ${tooLarge.join(", ")}.`]),
     ...(tooDeep === 0
       ? []
@@ -214,7 +248,15 @@ export interface PickProgress {
 export class FoundBackupList implements Disposable {
   readonly #found: FoundBackups;
   readonly entries: readonly FoundBackup[];
-  /** Files that hold nothing MnemoCode reads: read and found empty, or of another ending. */
+  /**
+   * Whether the pick was read only in part (READ_IN_PART_NOTE): none of the entries is then the
+   * only one, nor known to be complete, and the page chooses none of them by itself.
+   */
+  readonly readInPart: boolean;
+  /**
+   * Files that gave nothing: of another ending, or read and found to hold no backup, a QR code of
+   * something else and a file past the most card codes of a pick included.
+   */
   readonly other: number;
   /** What the page says of the files of the pick that were not read; empty where all were. */
   readonly aside: readonly string[];
@@ -222,7 +264,8 @@ export class FoundBackupList implements Disposable {
   constructor(found: FoundBackups, pick: AdmittedPick<PickedFile>) {
     this.#found = found;
     this.other = found.other + pick.otherEndings;
-    this.aside = asideNotes(this.other, pick);
+    this.readInPart = readInPart(found, pick);
+    this.aside = [...asideNotes(this.other, pick), ...(this.readInPart ? [READ_IN_PART_NOTE] : [])];
     this.entries = Array.from({ length: found.count }, (_, at) => ({
       label: found.label(at) ?? "",
       note: found.note(at) ?? "",
@@ -290,9 +333,9 @@ export async function readBackupFiles<File extends PickedFile>(
       if (options.stopped()) return undefined;
     }
     options.onProgress({ read: pick.read.length, total: pick.read.length });
-    const found = files.finish(options.root);
+    // `finish` consumes the object before MnemoCode reads `root`: freed by it even when it refuses.
     finished = true;
-    return new FoundBackupList(found, pick);
+    return new FoundBackupList(files.finish(options.root), pick);
   } finally {
     if (!finished) files.free();
   }
