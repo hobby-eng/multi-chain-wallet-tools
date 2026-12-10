@@ -119,7 +119,7 @@ const DERIVATION_TYPE_COPY = {
   },
   zcash: {
     name: "Zcash",
-    text: "Transparent BIP44 gives the public t1… addresses; Shielded Sapling ZIP-32 gives a row for each diversifier index j of the account m/32'/133'/a': its zs1… address where j has one, also as a unified address (u1…) of that receiver alone. Orchard is not derived.",
+    text: "Transparent BIP44 gives the public t1… addresses. Shielded Orchard and Sapling ZIP-32 gives a row for each diversifier index j of the account m/32'/133'/a': the unified address (u1…) of its Orchard receiver alone and, where j has a Sapling receiver, the one of its Orchard and Sapling receivers, its zs1… Sapling address and in Advanced mode the one with the transparent receiver too.",
   },
   xrp: {
     name: "XRP",

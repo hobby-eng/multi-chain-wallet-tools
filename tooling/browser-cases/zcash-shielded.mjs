@@ -6,67 +6,76 @@ const ABANDON_ABOUT =
 /**
  * Own values (CORE-27) of test/oracles/zcash_sapling_oracle.py, which first reproduces the published
  * Sapling and ZIP-316 vectors of zcash/zcash-test-vectors and the Swift and Android SDKs' values:
- * "abandon … about", account 0, diversifier indexes 0 to 3, where index 2 has no Sapling address
- * (packages/coin-protocols/tests/zcash-shielded.test.ts holds the same values).
+ * "abandon … about", account 0, diversifier indexes 0 to 3, where index 2 has no Sapling receiver
+ * (packages/coin-protocols/tests/zcash-shielded.test.ts holds the same values). No published
+ * Orchard value of this phrase exists: its Orchard forms are checked by their shape here, and the
+ * Orchard keys by the published vectors in the unit tests and the self-tests.
  */
 const ROWS = [
   {
     j: 0,
-    address: "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
-    unifiedAddress:
-      "u1rzu6upvddzeedfl66g2lykaturxws9xxjlc2vdz8hyu2n0qymcfjd4ufrgafp9kxpe8r20wpessjsjf6gpsre6chkvayj53gycuyr55r",
-    unifiedTransparentAddress:
-      "u1jl6ww3ud2f6dsu5ekr5cf2myfputgz0s3tqt8ur8zesq3fs6vudh9xyne8p8yha2cd56kzlnrjunc822ue97shduwcnnhyfdlmnh2dzp7jnd0u70tedenafz036flat3jfc273rdj32",
+    saplingAddress:
+      "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
     // The Transparent tab's address #0 of the same phrase.
     transparentReceiver: "t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F",
   },
   {
     j: 1,
-    address: "zs18mf5cfxk86548936crvphcfsfemgq20j67sgdgn9wu465hgwy8n3jmavx55pmezxkutrj98kjqf",
-    unifiedAddress:
-      "u1k52dmgg6wt2vavju2f7latk9808h9t6a5teeyex7ndadz2j4utpk0w4zdlnd4t6dpe9jdpvfredp37hx8493ccdf49fdc940ygrwhcwn",
+    saplingAddress:
+      "zs18mf5cfxk86548936crvphcfsfemgq20j67sgdgn9wu465hgwy8n3jmavx55pmezxkutrj98kjqf",
   },
   { j: 2 },
   {
     j: 3,
-    address: "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
-    unifiedAddress:
-      "u1tugn8hee4xku237444radlr7ptz5fs8t7cqcpzcmvvxan5ts835ah62nvs9jn4pxaamgn966v9mgfdepldqzr36334kxm4naxsvqll73",
+    saplingAddress:
+      "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
   },
 ];
 
-/** The same oracle's account keys of that phrase, hidden until shown; Basic mode shows the first. */
-const SUMMARY = {
-  unifiedFullViewingKey:
-    "uview1ug8krfwhlae5gs222wu5skekpjarn7garssal4zldex6dkdhgespjcq0cdf53j5y066mv6lnkznv2u3gke2vjxv9m5aq4tsu33wh2y3xuqu9evkmh4z0a3xgjgqxfh09qv7jq3mdf0j3dcyn0tckxgjtfmhrv3f2z7ap9ngjzzglla2x6hz6p9ln7g2hsljpk6aaafmut65sj2ma9d38t2ryn0cntapgrg5m4d24mcs6wa8ty6z0zzhsupr2vmpmfe7x2ng0ujplthjzw2ydllzmfw9rrmrqttlwl50gs4as8k9r06yxwkw3v0v72lpagxq2efjjz0ejy65tnpwd6g7wlux",
+/** The same oracle's Sapling keys of that phrase, hidden until shown. */
+const SAPLING_KEYS = {
   saplingFullViewingKey:
     "zxviews1q00pkhghqqqqpqpjr7aphsx37860r2y85wfgq66meql6jw69ls69aztxjhq8cmnjd5k8kq2gx555yanx7mv0hsgyw8nn4dmsl44afssw5whnkfqxrgcs343rpv59a97w4320fa3m6jderp4y8rhywd3edkvqetmt9wtde7yx0se3lftqty8gvymk3097nzt4mdy34ftxea0yfwg84tgmyjckvpngs4zkwfleqwvd9n870zkjgt5d5s4uxyqcwsh8t298lgl5vf95g9qw2wx7h",
-  unifiedIncomingViewingKey:
-    "uivk1lsy9eyhhrm7s6sl283xle9z6k7e072jsaurtwxyhhd0937wq6v92gfm86pc53y0es4nrq0jj9w6rhytfxf4kcz34ngt3xunt706plxclnf9tyt6r36em9y7m3fuf4gt80vdp4nnw6f43jgke4wxjcxkwlzdqlk6z9r8actg5sjjj0h8vxnmqjgauffac6ev2p6ae0q7r0peyckp70yt4se8mxj3td3sygk7lusc3xam0tnqzlq8u7",
   saplingSpendingKey:
     "secret-extended-key-main1q00pkhghqqqqpqpjr7aphsx37860r2y85wfgq66meql6jw69ls69aztxjhq8cmnjdhc9v7jnk3utf4g66ddp6cll6fw0vqthr9vnczdjqkxyelkjxgtq2a5g5w6ngqj4rnewvnf3ehh7fzftv4jpkgzrtv4jqjej6zdge4gr0se3lftqty8gvymk3097nzt4mdy34ftxea0yfwg84tgmyjckvpngs4zkwfleqwvd9n870zkjgt5d5s4uxyqcwsh8t298lgl5vf95g9qdtz6vv",
+};
+/** The unified viewing keys, by their prefix and the length of three items (P2PKH, Sapling, Orchard). */
+const UNIFIED_KEYS = {
+  unifiedFullViewingKey: /^uview1[02-9ac-hj-np-z]{504}$/u,
+  unifiedIncomingViewingKey: /^uivk1[02-9ac-hj-np-z]{350}$/u,
 };
 
 /**
  * zcash-android-wallet-sdk's PHRASE (@1aaf2c4 sdk-lib/src/androidTest/java/cash/z/ecc/android/sdk/
- * jni/TransparentTest.kt L49-51) and the zAddr it declares (L58). Its index 0 has no Sapling
- * address: the unified address that the SDK asserts holds the Sapling receiver of j = 1.
+ * jni/TransparentTest.kt L49-51), the unified address it asserts at j = 1 (L59) and the zAddr it
+ * declares (L58). Its index 0 has no Sapling receiver. The Orchard and Sapling form and the
+ * Orchard-only form of that j are test/oracles/zcash_unified_oracle.py's re-encodings of the
+ * asserted address's receivers.
  */
 const ANDROID_PHRASE =
   "deputy visa gentle among clean scout farm drive comfort patch skin salt ranch cool ramp warrior drink narrow normal lunch behind salt deal person";
-const ANDROID_ZS = "zs1yc4sgtfwwzz6xfsy2xsradzr6m4aypgxhfw2vcn3hatrh5ryqsr08sgpemlg39vdh9kfupx20py";
+const ANDROID = {
+  unifiedTransparentAddress:
+    "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h",
+  address:
+    "u1yke0dd4pvuttkw6j5247xc3mgmyg2vggtlr04tjmc5gq90qluyknef58xhfg28wh83qz23l3fc6hdm7tunn8lcfcjnqq989zry3x09trxf5d5f0k3chgw7lzyqm8ctjancgfemzd8fg27jg6u79uylt9xmyx5pn4g9g0vxs7jc3u39ze",
+  orchardAddress:
+    "u183wc6cmkakk03cden5ja9f8wyypkm8dxlxn0vf2e7lhwm3a0d0c3tjk35wmtzhqymnm2r8g8sw2da2c7u8fr6r3cfyewf6g0hgq7lsvy",
+  saplingAddress: "zs1yc4sgtfwwzz6xfsy2xsradzr6m4aypgxhfw2vcn3hatrh5ryqsr08sgpemlg39vdh9kfupx20py",
+};
 
-const NOTE =
-  "No Sapling address at this index: its diversifier is not valid (ZIP-32), and wallets skip it.";
-/** The notices of the tab, as the coin module words them. */
+/** A unified address of `characters` Bech32m characters after u1. */
+const unified = (characters) => new RegExp(`^u1[02-9ac-hj-np-z]{${characters}}$`, "u");
+/** The three forms of a row: Orchard and Sapling (178), Orchard alone (106), with transparent (213). */
+const FORM = Object.freeze({ both: unified(176), orchard: unified(104), all: unified(211) });
+
+/** The notices of the tab, each by one exact sentence as the coin module words it. */
 const NOTICES = [
-  /Where a wallet's unified address holds a Sapling receiver, it is the row's zs1 address/u,
-  /A unified address with only an Orchard receiver, as Zingo shows by default, has no counterpart/u,
-  /About half of the diversifier indexes have no Sapling address/u,
-  /Every export leaves such a row out, except that in Advanced mode Copy selected/u,
-  /holds the Transparent tab's address #j, m\/44'\/133'\/account'\/0\/j/u,
-  /ZIP 304, Zcash's Sapling address signatures, is a Draft/u,
-  /at least 256 bits of entropy, as a 24-word phrase has/u,
+  "Each receiver of a wallet's unified address is the receiver of a row at its own index.",
+  "About half of the indexes have no Sapling receiver.",
+  "Since the NU6.3 upgrade (Ironwood, July 2026), payments to an Orchard receiver go to the Ironwood pool: there is no separate Ironwood address.",
+  "No Orchard spending key is shown; the phrase restores it.",
+  "ZIP-32 asks for a seed of at least 256 bits of entropy, as a 24-word phrase has; a phrase of fewer words derives these keys too, below that strength.",
 ];
 
 /** The shown values of the fields `key` in `scope`, in the page's order. */
@@ -87,14 +96,14 @@ async function derive(page, count, expected) {
   await page.waitForFunction(
     ({ count, address }) =>
       document.querySelectorAll("#address-list tbody tr").length === count &&
-      [...document.querySelectorAll('#address-list [data-copy-field="address"]')].some(
+      [...document.querySelectorAll('#address-list [data-copy-field="saplingAddress"]')].some(
         (button) => button.parentElement?.querySelector(".value")?.textContent === address,
       ),
     { count, address: expected },
   );
 }
 
-/** The Basic table's header and its rows' address cells, or the note a row shows in their place. */
+/** The Basic table's header and its rows' address cells, "—" where a row has no such form. */
 async function basicTable(page) {
   return page.locator("#address-list table").evaluate((table) => ({
     headers: [...table.querySelectorAll("th")].map((cell) => cell.textContent),
@@ -104,13 +113,13 @@ async function basicTable(page) {
         .map(
           (cell) =>
             cell.querySelector(".value")?.textContent ??
-            `${cell.querySelector(".table-empty")?.textContent} (${cell.colSpan})`,
+            cell.querySelector(".table-empty")?.textContent,
         ),
     ),
   }));
 }
 
-/** The payload of the QR code of the first row's Sapling address: a ZIP-321 zcash: URI. */
+/** The payload of the QR code of the first row's Orchard and Sapling address: a ZIP-321 zcash: URI. */
 async function firstQrPayload(page) {
   const cell = page
     .locator('#address-list [data-copy-field="address"]')
@@ -122,7 +131,7 @@ async function firstQrPayload(page) {
   return payload;
 }
 
-/** The summary's keys `keys`: hidden and not copyable until shown, then the oracle's texts. */
+/** The summary's keys `keys`: hidden and not copyable until shown, then the oracle's texts or forms. */
 async function checkHiddenKeys(page, keys) {
   for (const key of keys) {
     // A viewing key's label says why it is hidden.
@@ -137,8 +146,11 @@ async function checkHiddenKeys(page, keys) {
     assert.equal(await page.locator(`#summary [data-copy-field="${key}"]`).isDisabled(), true, key);
   }
   await page.locator("#toggle-result-secrets").click();
-  for (const key of keys)
-    assert.deepEqual(await values(page, "#summary", key), [SUMMARY[key]], key);
+  for (const key of keys) {
+    const [shown] = await values(page, "#summary", key);
+    if (key in SAPLING_KEYS) assert.equal(shown, SAPLING_KEYS[key], key);
+    else assert.match(shown ?? "", UNIFIED_KEYS[key], key);
+  }
   await page.locator("#toggle-result-secrets").click();
   assert.doesNotMatch(
     await page.locator("#summary").innerText(),
@@ -146,12 +158,12 @@ async function checkHiddenKeys(page, keys) {
   );
 }
 
-/** Zcash's Sapling tab in the Multi-Chain Deriver, and nowhere in Dash Community's. */
-export class ZcashSaplingCase {
+/** Zcash's shielded tab in the Multi-Chain Deriver, and nowhere in Dash Community's. */
+export class ZcashShieldedCase {
   /**
-   * The Sapling tab derives the oracle's rows of "abandon … about" (index 2 without an address)
-   * in Basic and Advanced mode with its notices, a zcash: QR and hidden account keys, and the Android
-   * SDK's declared address at index 1 of its phrase, whose index 0 has none, under the right column.
+   * The shielded tab derives the rows of "abandon … about" (index 2 with its Orchard-only form
+   * alone) in Basic and Advanced mode with its notices, a zcash: QR and hidden account keys, and the
+   * Android SDK's asserted address at index 1 of its phrase, whose index 0 is Orchard only.
    */
   static async run(page) {
     await page.locator("#crypto-self-test-status.passed").waitFor();
@@ -164,71 +176,89 @@ export class ZcashSaplingCase {
         .evaluateAll((tabs) => tabs.map((tab) => [tab.dataset.adapterId, tab.textContent.trim()])),
       [
         ["zcash", "Transparent · BIP44"],
-        ["zcash-shielded", "Shielded Sapling · ZIP-32"],
+        ["zcash-shielded", "Shielded Orchard and Sapling · ZIP-32"],
       ],
     );
-    assert.match(await page.content(), /Shielded Sapling ZIP-32 gives a row for each diversifier/u);
+    assert.match(
+      await page.content(),
+      /Shielded Orchard and Sapling ZIP-32 gives a row for each diversifier index j/u,
+    );
     await page.locator('#protocol-tabs [data-adapter-id="zcash-shielded"]').click();
     // The tab sets its own default count; the case then asks for four indexes.
     await page.locator("#count").fill("4");
     assert.equal(await page.locator("#start-label").innerText(), "First diversifier index");
     assert.equal(await page.locator("#count-label").innerText(), "Number of indexes");
-    await derive(page, 4, ROWS[3].address);
+    await derive(page, 4, ROWS[3].saplingAddress);
     assert.equal(
       await page.locator("#path-preview").innerText(),
       "m/32'/133'/0' · diversifier index 0…3",
     );
-    assert.deepEqual(await basicTable(page), {
-      headers: ["Use", "Path", "Sapling address", "Unified address (Sapling only)"],
-      rows: ROWS.map((row) =>
-        row.address === undefined ? [`${NOTE} (2)`] : [row.address, row.unifiedAddress],
-      ),
+    const table = await basicTable(page);
+    assert.deepEqual(table.headers, [
+      "Use",
+      "Path",
+      "Unified address (Orchard and Sapling)",
+      "Unified address (Orchard only)",
+      "Sapling address",
+    ]);
+    ROWS.forEach((row, at) => {
+      const [both, orchard, sapling] = table.rows[at] ?? [];
+      assert.match(orchard ?? "", FORM.orchard, `row ${at}`);
+      if (row.saplingAddress === undefined) assert.deepEqual([both, sapling], ["—", "—"]);
+      else {
+        assert.match(both ?? "", FORM.both, `row ${at}`);
+        assert.equal(sapling, row.saplingAddress);
+      }
     });
     const notices = await page.locator("#result-notices").innerText();
-    for (const notice of NOTICES) assert.match(notices, notice);
-    assert.equal(await firstQrPayload(page), `zcash:${ROWS[0].address}`);
+    for (const notice of NOTICES) assert.ok(notices.includes(notice), notice);
+    assert.equal(await firstQrPayload(page), `zcash:${table.rows[0]?.[0]}`);
     await checkHiddenKeys(page, ["unifiedFullViewingKey"]);
 
     await page.locator("#mode-advanced").click();
     const cards = page.locator("#address-list .address-card");
     await cards.first().waitFor();
     assert.equal(await cards.count(), 4);
-    // Rows 0, 1 and 3 have addresses; the first one's receivers are the oracle's.
-    const unified = await values(page, "#address-list", "unifiedTransparentAddress");
-    assert.equal(unified.length, 3);
-    assert.equal(unified[0], ROWS[0].unifiedTransparentAddress);
+    // Rows 0, 1 and 3 have a Sapling receiver and so the form with every receiver.
+    const all = await values(page, "#address-list", "unifiedTransparentAddress");
+    assert.equal(all.length, 3);
+    for (const text of all) assert.match(text ?? "", FORM.all);
     const [receiver] = await values(page, "#address-list", "transparentReceiver");
     assert.equal(receiver, ROWS[0].transparentReceiver);
-    assert.equal(await cards.nth(2).locator(".row-note").innerText(), NOTE);
-    assert.equal(await cards.nth(2).locator('[data-copy-field="address"]').count(), 0);
-    await checkHiddenKeys(page, Object.keys(SUMMARY));
+    assert.match(await cards.nth(2).innerText(), /Address #2 · Orchard only/u);
+    assert.equal(await cards.nth(2).locator('[data-copy-field="saplingAddress"]').count(), 0);
+    assert.equal(await cards.nth(2).locator('[data-copy-field="orchardAddress"]').count(), 1);
+    await checkHiddenKeys(page, [...Object.keys(UNIFIED_KEYS), ...Object.keys(SAPLING_KEYS)]);
     await page.locator("#mode-basic").click();
 
-    // The Android SDK's phrase: index 0 has no address, so the first row is a note.
+    // The Android SDK's phrase: index 0 is Orchard only; index 1 holds the SDK's receivers.
     await page.locator("#count").fill("2");
     await page.locator("#mnemonic").fill(ANDROID_PHRASE);
-    await derive(page, 2, ANDROID_ZS);
+    await derive(page, 2, ANDROID.saplingAddress);
     const android = await basicTable(page);
-    assert.deepEqual(android.headers, [
-      "Use",
-      "Path",
-      "Sapling address",
-      "Unified address (Sapling only)",
+    assert.deepEqual(android.rows[0]?.[0], "—");
+    assert.match(android.rows[0]?.[1] ?? "", FORM.orchard);
+    assert.deepEqual(android.rows[1], [
+      ANDROID.address,
+      ANDROID.orchardAddress,
+      ANDROID.saplingAddress,
     ]);
-    assert.deepEqual(android.rows[0], [`${NOTE} (2)`]);
-    assert.equal(android.rows[1]?.[0], ANDROID_ZS);
-    assert.match(android.rows[1]?.[1] ?? "", /^u1[02-9ac-hj-np-z]+$/u);
-    return "Zcash's Sapling tab derives the oracle's zs1 and unified addresses of abandon … about with index 2 shown as having none, in Basic and Advanced mode with its notices, a zcash: QR and account keys hidden until shown, and the Android SDK's declared address at index 1 of its phrase under the address column while index 0 shows its note";
+    await page.locator("#mode-advanced").click();
+    assert.deepEqual(await values(page, "#address-list", "unifiedTransparentAddress"), [
+      ANDROID.unifiedTransparentAddress,
+    ]);
+    await page.locator("#mode-basic").click();
+    return "Zcash's shielded tab derives abandon … about's Orchard and Sapling forms with index 2 Orchard only, in Basic and Advanced mode with its notices, a zcash: QR and account keys hidden until shown, and the Android SDK's asserted unified address and its receivers' forms at index 1 of its phrase, whose index 0 is Orchard only";
   }
 
-  /** Dash Community's Deriver has no Zcash: no coin, no Sapling tab, no word of it. */
+  /** Dash Community's Deriver has no Zcash: no coin, no shielded tab, no word of it. */
   static async absent(page) {
     await page.locator("#crypto-self-test-status.passed").waitFor();
     assert.equal(await page.locator('#coin option[value="zcash"]').count(), 0);
     assert.doesNotMatch(
       await page.content(),
-      /\bsapling\b|\bzxviews1|secret-extended-key-main|\bzs1[02-9ac-hj-np-z]{75}\b/iu,
+      /\bsapling\b|\bzxviews1|secret-extended-key-main|\bzs1[02-9ac-hj-np-z]{75}\b|zcash\.orchard\.|Shielded Orchard and Sapling/iu,
     );
-    return "Dash Community's Deriver offers no Zcash and names no Sapling";
+    return "Dash Community's Deriver offers no Zcash and names no Sapling or Zcash Orchard";
   }
 }
