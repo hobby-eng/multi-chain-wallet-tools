@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CardanoStakeClient } from "@ckd/public-data-providers/cardano/stake-client.js";
 import { RECOVERY_VAULT_CHANNEL } from "../src/iframe-protocol.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
 // EIP-55's own example address.
 const ADDRESS = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+// Ledger account 0's stake address of "abandon … about", and a visibly fake project ID.
+const STAKE = "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29";
+const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
 // The first XRP address of the public "abandon … about" phrase.
 const XRP = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3";
 
 describe("the vault's network boundary client", () => {
-  it("names the coin of evm.accounts and account.states requests by its id, beside the network", async () => {
+  it("names the coin of evm.accounts and account.states requests by its id, and carries Cardano's key in its payload", async () => {
     // A frame whose parent hands it the network channel, as the isolation shell does.
     const listeners: Array<(event: { source: unknown; data: unknown; ports: unknown[] }) => void> =
       [];
@@ -19,7 +23,8 @@ describe("the vault's network boundary client", () => {
       addEventListener: (_type: string, listener: (typeof listeners)[number]) =>
         listeners.push(listener),
     });
-    const { installNetworkBoundaryListener, recoveryNetworkApi } = await import("../src/client.js");
+    const { installNetworkBoundaryListener, recoveryNetworkApi, recoveryNetworkInvoker } =
+      await import("../src/client.js");
     installNetworkBoundaryListener();
     const { port1, port2 } = new MessageChannel();
     const shell = new MessageChannel();
@@ -64,6 +69,44 @@ describe("the vault's network boundary client", () => {
       const view = { coin: "xrp", height: null, entries: [] };
       port2.postMessage({ id: request.request.id, ok: true, value: view });
       await expect(states).resolves.toEqual(view);
+      // Cardano's provider key is revealed into its payload alone, once per request.
+      const key = { reveal: vi.fn(() => TEST_KEY), toString: () => "[Blockfrost project ID]" };
+      sent = next();
+      // Only builds with Cardano hold the module that asks for its operations.
+      const cardano = new CardanoStakeClient(await recoveryNetworkInvoker());
+      const accounts = cardano.cardanoStakeAccounts("mainnet", [STAKE], key);
+      const asked = await sent;
+      expect(asked).toEqual({
+        type: "invoke",
+        request: {
+          id: asked.request.id,
+          operation: "cardano.stake-accounts",
+          payload: { network: "mainnet", stakeAddresses: [STAKE], providerKey: TEST_KEY },
+        },
+      });
+      expect(key.reveal).toHaveBeenCalledTimes(1);
+      // Its answer is checked again against what was asked.
+      const account = {
+        stakeAddress: STAKE,
+        seen: false,
+        registered: false,
+        controlled: "0",
+        withdrawable: "0",
+        pool: null,
+        drep: null,
+      };
+      port2.postMessage({ id: asked.request.id, ok: true, value: [account] });
+      await expect(accounts).resolves.toEqual([account]);
+      sent = next();
+      void cardano.cardanoStakeAccountDetail("mainnet", STAKE, key);
+      const detail = await sent;
+      expect(detail).toMatchObject({
+        request: {
+          operation: "cardano.stake-account-detail",
+          payload: { network: "mainnet", stakeAddress: STAKE, providerKey: TEST_KEY },
+        },
+      });
+      port2.postMessage({ id: detail.request.id, ok: false, error: "Refused." });
     } finally {
       port1.close();
       port2.close();

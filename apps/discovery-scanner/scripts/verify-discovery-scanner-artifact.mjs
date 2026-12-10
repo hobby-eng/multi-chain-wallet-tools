@@ -527,6 +527,8 @@ for (const operation of [
   "platform.identity-by-public-key-hash",
   "platform.identity-history",
   "shielded.page",
+  "cardano.stake-accounts",
+  "cardano.stake-account-detail",
 ]) {
   // Either quote: the check reads source code, whose formatting may change.
   if (

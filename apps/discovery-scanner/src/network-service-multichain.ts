@@ -1,3 +1,4 @@
+import { CardanoStakeService } from "@ckd/public-data-providers/cardano/stake-service.js";
 import { PublicMultiChainDataService } from "@ckd/public-data-providers/multi-chain-service.js";
 import type {
   AccountStatesView,
@@ -6,10 +7,20 @@ import type {
   UtxoAddressView,
 } from "@ckd/public-data-providers/types.js";
 import { DirectRecoveryNetworkService } from "./network-service.js";
-import type { RecoveryNetwork } from "@ckd/network-boundary/protocol.js";
+import type {
+  CardanoStakeAccountDetailView,
+  CardanoStakeAccountView,
+  CardanoStakeNetworkApi,
+  RecoveryNetwork,
+  RevealedOnRequest,
+} from "@ckd/network-boundary/protocol.js";
 
-export class MultiChainRecoveryNetworkService extends DirectRecoveryNetworkService {
+export class MultiChainRecoveryNetworkService
+  extends DirectRecoveryNetworkService
+  implements CardanoStakeNetworkApi
+{
   readonly #public = new PublicMultiChainDataService();
+  readonly #cardano = new CardanoStakeService();
 
   override addressHistory(
     coin: string,
@@ -44,5 +55,23 @@ export class MultiChainRecoveryNetworkService extends DirectRecoveryNetworkServi
     signal?: AbortSignal,
   ): Promise<AccountStatesView> {
     return this.#public.accountStates(coin, network, addresses, signal);
+  }
+
+  cardanoStakeAccounts(
+    network: RecoveryNetwork,
+    stakeAddresses: string[],
+    key: RevealedOnRequest,
+    signal?: AbortSignal,
+  ): Promise<CardanoStakeAccountView[]> {
+    return this.#cardano.stakeAccounts(network, stakeAddresses, key, signal);
+  }
+
+  cardanoStakeAccountDetail(
+    network: RecoveryNetwork,
+    stakeAddress: string,
+    key: RevealedOnRequest,
+    signal?: AbortSignal,
+  ): Promise<CardanoStakeAccountDetailView> {
+    return this.#cardano.stakeAccountDetail(network, stakeAddress, key, signal);
   }
 }

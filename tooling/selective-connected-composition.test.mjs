@@ -297,6 +297,29 @@ describe("public-address Activity templates", () => {
   });
 });
 
+describe("Discovery's Cardano network composition", () => {
+  it("composes Cardano's two operations with their payload checks only where Cardano is chosen", () => {
+    const plugin = createDiscoveryCompositionPlugin(
+      "/workspace",
+      options(["cardano"], ["seed-discovery"]),
+    );
+    const service = composedSource(plugin, "ckd:selected-discovery-network-service");
+    expect(service).toContain("const cardano = new CardanoStakeService();");
+    expect(service).toContain("cardanoStakeAccounts(network, stakeAddresses, key, signal)");
+    expect(service).toContain("cardanoStakeAccountDetail(network, stakeAddress, key, signal)");
+    const runtime = composedSource(plugin, "ckd:selected-discovery-network-runtime");
+    expect(runtime).toContain("'cardano.stake-accounts': validateCardanoStakeAccountsPayload");
+    expect(runtime).toContain(
+      "'cardano.stake-account-detail': validateCardanoStakeAccountDetailPayload",
+    );
+    // The key reaches the service as a ProviderKey, read from the checked payload.
+    expect(runtime).toContain("payloadProviderKey(request.payload.providerKey)");
+    expect(runtime).not.toMatch(/core\.|platform\.|shielded\.|utxo\.|evm\.|account\.states/u);
+    const bitcoin = discoveryNetworkRuntimeSource("/workspace", options(["bitcoin"]));
+    expect(bitcoin).not.toMatch(/cardano/iu);
+  });
+});
+
 describe("Discovery and EVM network composition", () => {
   it("generates only the network operations selected for each Discovery coin set", () => {
     const dash = discoveryNetworkRuntimeSource("/workspace", options(["dash"]));

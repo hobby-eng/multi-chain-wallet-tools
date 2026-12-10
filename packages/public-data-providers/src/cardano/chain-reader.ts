@@ -53,6 +53,11 @@ export interface CardanoUtxo {
  */
 export interface CardanoStakeAccountDetail {
   readonly stakeAddress: string;
+  /**
+   * The latest block's height, as decimal text, read before the unspent outputs: they are the
+   * outputs of that block or of a later one.
+   */
+  readonly height: string;
   /** Every address that ever named the stake key: base addresses of that key and pointer addresses. */
   readonly addresses: readonly string[];
   readonly addressesComplete: boolean;

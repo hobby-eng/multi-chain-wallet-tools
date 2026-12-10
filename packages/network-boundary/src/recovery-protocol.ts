@@ -89,6 +89,16 @@ export interface RecoveryNetworkApi {
   ): Promise<AccountStatesView>;
 }
 
+/**
+ * Sends one request of the protocol and resolves with its answer: how an operation that only some
+ * builds compose (Cardano's) is asked, from a module that only those builds hold, so that the
+ * shared client names no coin's operation of its own.
+ */
+export interface NetworkRequestInvoker {
+  /** The answer as it crossed the boundary, which the caller checks before it uses it. */
+  invoke(request: RecoveryNetworkRequestInput, signal?: AbortSignal): Promise<unknown>;
+}
+
 export type RecoveryNetworkRequestInput =
   | { operation: "ping"; payload: Record<string, never> }
   | DashRecoveryRequestInput

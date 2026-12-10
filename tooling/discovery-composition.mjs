@@ -217,6 +217,17 @@ function networkServiceSource(root, options) {
       "validateAccountStates(value) { accounts.validatePayload(value); }",
     );
   }
+  if (options.hasCoin("cardano")) {
+    // One Blockfrost reader for every scan the worker serves: one pace, one stop after 402 or 418.
+    imports.push(
+      `import { CardanoStakeService } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/cardano/stake-service.ts"))};`,
+    );
+    setup.push("const cardano = new CardanoStakeService();");
+    methods.push(
+      "cardanoStakeAccounts(network, stakeAddresses, key, signal) { return cardano.stakeAccounts(network, stakeAddresses, key, signal); }",
+      "cardanoStakeAccountDetail(network, stakeAddress, key, signal) { return cardano.stakeAccountDetail(network, stakeAddress, key, signal); }",
+    );
+  }
   methods.push(
     options.hasCoin("dash")
       ? "ping(signal) { return dash.ping(signal); }"
@@ -288,6 +299,22 @@ export function discoveryNetworkRuntimeSource(root, options) {
       `case 'account.states': return service.accountStates(request.payload.coin, request.payload.network, request.payload.addresses, signal);`,
     );
   }
+  const cardanoImport = [];
+  if (options.hasCoin("cardano")) {
+    // The payload's provider key is checked for its shape before any request and reaches the
+    // service as a ProviderKey, which no text or JSON shows.
+    cardanoImport.push(
+      `import { payloadProviderKey, validateCardanoStakeAccountDetailPayload, validateCardanoStakeAccountsPayload } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/cardano/stake-service.ts"))};`,
+    );
+    validators.push(
+      `'cardano.stake-accounts': validateCardanoStakeAccountsPayload`,
+      `'cardano.stake-account-detail': validateCardanoStakeAccountDetailPayload`,
+    );
+    cases.push(
+      `case 'cardano.stake-accounts': return service.cardanoStakeAccounts(request.payload.network, request.payload.stakeAddresses, payloadProviderKey(request.payload.providerKey), signal);`,
+      `case 'cardano.stake-account-detail': return service.cardanoStakeAccountDetail(request.payload.network, request.payload.stakeAddress, payloadProviderKey(request.payload.providerKey), signal);`,
+    );
+  }
   if (historyCoins.length > 0) {
     validators.push(
       `'address.history': (value) => { const body = exactNetworkPayload(value, ['coin', 'network', 'address']); assertOneOf(body.coin, ${JSON.stringify(historyCoins)}, 'Public history coin'); assertRecoveryNetwork(body.network); assertPublicToken(body.address, 'Address'); }`,
@@ -307,6 +334,7 @@ export function discoveryNetworkRuntimeSource(root, options) {
   }
   return `import { selectedRecoveryNetworkService as service } from 'ckd:selected-discovery-network-service';
 ${evmImport.join("\n")}
+${cardanoImport.join("\n")}
 import { RECOVERY_CORE_ADDRESS_BATCH, RECOVERY_PLATFORM_ADDRESS_BATCH, RECOVERY_UTXO_ADDRESS_BATCH } from ${protocol};
 import { assertHex, assertOneOf, assertPublicToken, assertPublicTokenBatch, assertRecoveryNetwork, exactNetworkPayload, validateNetworkRequest, validateShieldedPagePayload } from ${validation};
 const networkOnly = (value) => { const body = exactNetworkPayload(value, ['network']); assertRecoveryNetwork(body.network); };

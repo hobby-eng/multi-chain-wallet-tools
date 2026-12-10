@@ -13,6 +13,7 @@ import {
   type RecoveryNetwork,
   type RecoveryNetworkApi,
   type RecoveryNetworkRequestInput,
+  type NetworkRequestInvoker,
   type RecoveryNetworkResponse,
   type ShieldedPageView,
   type UtxoAddressView,
@@ -25,7 +26,7 @@ interface PendingRequest {
   abort?: () => void;
 }
 
-class NetworkBoundaryClient implements RecoveryNetworkApi {
+class NetworkBoundaryClient implements RecoveryNetworkApi, NetworkRequestInvoker {
   readonly #pending = new Map<string, PendingRequest>();
   #sequence = 0;
   #closed = false;
@@ -101,6 +102,10 @@ class NetworkBoundaryClient implements RecoveryNetworkApi {
         reject(cause);
       }
     });
+  }
+
+  invoke(request: RecoveryNetworkRequestInput, signal?: AbortSignal): Promise<unknown> {
+    return this.#request<unknown>(request, signal);
   }
 
   ping(signal?: AbortSignal): Promise<string> {
@@ -301,5 +306,10 @@ export function installNetworkBoundaryListener(): void {
 }
 
 export function recoveryNetworkApi(): Promise<RecoveryNetworkApi> {
+  return clientPromise;
+}
+
+/** The vault's request invoker, for the operations that only some builds compose. */
+export function recoveryNetworkInvoker(): Promise<NetworkRequestInvoker> {
   return clientPromise;
 }

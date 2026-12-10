@@ -98,8 +98,19 @@ function isBech32Id(value: unknown, pattern: RegExp): value is string {
   }
 }
 
+/** Whether `value` is a pool's bech32 id with a valid checksum. */
+export const isPoolId = (value: unknown): value is string => isBech32Id(value, POOL_ID);
+
+/** Whether `value` is a native asset's unit: a policy id and a name of at most 32 bytes, in hex. */
+export const isAssetUnit = (value: unknown): value is string =>
+  typeof value === "string" && ASSET_UNIT.test(value);
+
+/** Whether `value` is a transaction's or a block's hash in lower-case hex. */
+export const isHash = (value: unknown): value is string =>
+  typeof value === "string" && HASH.test(value);
+
 /** Whether `value` is a DRep: one of the two predefined DReps or a bech32 id. */
-function isDrep(value: unknown): value is string {
+export function isDrep(value: unknown): value is string {
   return (
     (typeof value === "string" && PREDEFINED_DREPS.includes(value)) || isBech32Id(value, DREP_ID)
   );
@@ -169,7 +180,7 @@ export function stakeAccountOf(body: unknown, stakeAddress: string): CardanoStak
   if (answer.stake_address !== stakeAddress) throw malformed("an account of another stake address");
   const { registered, pool_id: pool, drep_id: drep } = answer;
   if (typeof registered !== "boolean") throw malformed("malformed account data");
-  if (pool !== null && !isBech32Id(pool, POOL_ID)) throw malformed("a malformed pool id");
+  if (pool !== null && !isPoolId(pool)) throw malformed("a malformed pool id");
   if (drep !== null && !isDrep(drep)) throw malformed("a malformed DRep id");
   return {
     stakeAddress,
@@ -208,7 +219,7 @@ export function unseenStakeAccount(stakeAddress: string): CardanoStakeAccount {
  * or a pointer address, whose stake key only the chain resolves. Any other address (another stake
  * key's, an enterprise or a reward address) is refused.
  */
-function addressUnder(value: unknown, stakeAddress: string): string {
+export function addressUnder(value: unknown, stakeAddress: string): string {
   if (typeof value !== "string") throw malformed("malformed address data");
   const reading = readCardanoMainnetAddress(value);
   if (reading === undefined) throw malformed("an address that is not a Cardano mainnet address");

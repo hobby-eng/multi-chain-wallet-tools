@@ -65,6 +65,11 @@ interface ListRead<T> {
  * One pass over a list's pages: what it read and how many pages it asked for, and whether it
  * stopped at an entry that came again (`repeated`, the list then incomplete).
  */
+/** A read of a list whose entries can move (#movingList), with the latest block's height before it. */
+interface MovingListRead<T> extends ListRead<T> {
+  readonly height: string;
+}
+
 interface PagesRead<T> extends ListRead<T> {
   readonly pages: number;
   readonly repeated: boolean;
@@ -232,10 +237,11 @@ export class BlockfrostReader {
   }
 
   /**
-   * The addresses and unspent outputs under a stake address the chain has seen. The addresses are
-   * read in one pass: Blockfrost orders them by the first output that named each, so the list
-   * grows only at its end and no address moves onto a page already read. The unspent outputs are
-   * read as #movingList says.
+   * The addresses and unspent outputs under a stake address the chain has seen. The unspent outputs
+   * are read first, as #movingList says; the addresses after them, in one pass: Blockfrost orders
+   * them by the first output that named each, so the list grows only at its end and no address
+   * moves onto a page already read. Every address that held one of the outputs is therefore in a
+   * complete address list, and an output at an address it lacks fails the read.
    */
   async stakeAccountDetail(
     stakeAddress: string,
@@ -243,10 +249,18 @@ export class BlockfrostReader {
     signal?: AbortSignal,
   ): Promise<CardanoStakeAccountDetail> {
     const account = canonicalStakeAddress(stakeAddress);
-    const addresses = await this.#onePassList(addressList(account), key, signal);
     const utxos = await this.#movingList(utxoList(account), key, signal);
+    const addresses = await this.#onePassList(addressList(account), key, signal);
+    if (addresses.complete) {
+      const listed = new Set(addresses.entries);
+      if (!utxos.entries.every(({ address }) => listed.has(address)))
+        throw CARDANO_ERRORS.response(
+          "an unspent output at an address the stake key does not list",
+        );
+    }
     return {
       stakeAddress: account,
+      height: utxos.height,
       addresses: addresses.entries,
       addressesComplete: addresses.complete,
       utxos: utxos.entries,
@@ -505,17 +519,18 @@ export class BlockfrostReader {
     list: PagedList<T>,
     key: ProviderKey,
     signal: AbortSignal | undefined,
-  ): Promise<ListRead<T>> {
+  ): Promise<MovingListRead<T>> {
     let before = await this.#latestBlock(key, signal);
     for (let read = 1; ; read += 1) {
       const { entries, complete, pages, repeated } = await this.#pass(list, key, signal);
-      if (!repeated && (pages === 1 || !complete)) return { entries, complete };
+      const { height } = before;
+      if (!repeated && (pages === 1 || !complete)) return { entries, complete, height };
       const after = await this.#latestBlock(key, signal);
       if (sameBlock(before, after)) {
         if (repeated) throw repeatedEntry();
-        return { entries, complete };
+        return { entries, complete, height };
       }
-      if (read === CARDANO_FACTS.listReads) return { entries, complete: false };
+      if (read === CARDANO_FACTS.listReads) return { entries, complete: false, height };
       before = after;
     }
   }

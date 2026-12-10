@@ -1,6 +1,11 @@
 import { ACCOUNT_COIN_READERS } from "@ckd/public-data-providers/account-coins.js";
 import { AccountStatesService } from "@ckd/public-data-providers/account-states-service.js";
 import {
+  payloadProviderKey,
+  validateCardanoStakeAccountDetailPayload,
+  validateCardanoStakeAccountsPayload,
+} from "@ckd/public-data-providers/cardano/stake-service.js";
+import {
   hasEvmHistory,
   validateEvmAccountsPayload,
 } from "@ckd/public-data-providers/evm-network-facts.js";
@@ -9,6 +14,7 @@ import {
   RECOVERY_CORE_ADDRESS_BATCH,
   RECOVERY_PLATFORM_ADDRESS_BATCH,
   RECOVERY_UTXO_ADDRESS_BATCH,
+  type CardanoStakeNetworkApi,
   type RecoveryNetworkApi,
   type RecoveryNetworkRequest,
 } from "@ckd/network-boundary/protocol.js";
@@ -81,14 +87,30 @@ const ALL_OPERATION_VALIDATORS: NetworkOperationValidators = {
       EVM_NETWORKS.map(({ id }) => id),
     ),
   "account.states": (value) => ALL_ACCOUNT_STATES.validatePayload(value),
+  "cardano.stake-accounts": validateCardanoStakeAccountsPayload,
+  "cardano.stake-account-detail": validateCardanoStakeAccountDetailPayload,
 };
 
 /** Reference validator for the unfiltered development worker; release builds generate a smaller allowlist. */
 export const validateRecoveryNetworkRequest = (value: unknown): RecoveryNetworkRequest =>
   validateNetworkRequest(value, ALL_OPERATION_VALIDATORS);
 
+/** A service of the development worker: Cardano's reads where it has them (the Multi-Chain one). */
+export type DevelopmentNetworkService = RecoveryNetworkApi & Partial<CardanoStakeNetworkApi>;
+
+/** The Cardano reads of `service`, or the refusal of a service without them. */
+function cardanoReads(service: DevelopmentNetworkService): CardanoStakeNetworkApi {
+  const { cardanoStakeAccounts, cardanoStakeAccountDetail } = service;
+  if (cardanoStakeAccounts === undefined || cardanoStakeAccountDetail === undefined)
+    throw new Error("This build rejected an unsupported network operation.");
+  return {
+    cardanoStakeAccounts: cardanoStakeAccounts.bind(service),
+    cardanoStakeAccountDetail: cardanoStakeAccountDetail.bind(service),
+  };
+}
+
 export async function executeRecoveryNetworkRequest(
-  service: RecoveryNetworkApi,
+  service: DevelopmentNetworkService,
   request: RecoveryNetworkRequest,
   signal?: AbortSignal,
 ): Promise<unknown> {
@@ -153,6 +175,20 @@ export async function executeRecoveryNetworkRequest(
         request.payload.coin,
         request.payload.network,
         request.payload.addresses,
+        signal,
+      );
+    case "cardano.stake-accounts":
+      return cardanoReads(service).cardanoStakeAccounts(
+        request.payload.network,
+        request.payload.stakeAddresses,
+        payloadProviderKey(request.payload.providerKey),
+        signal,
+      );
+    case "cardano.stake-account-detail":
+      return cardanoReads(service).cardanoStakeAccountDetail(
+        request.payload.network,
+        request.payload.stakeAddress,
+        payloadProviderKey(request.payload.providerKey),
         signal,
       );
     default:

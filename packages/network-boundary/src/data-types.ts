@@ -71,3 +71,44 @@ export interface AccountStatesView {
 }
 export const RECOVERY_UTXO_ADDRESS_BATCH = 100;
 export const RECOVERY_EVM_ACCOUNT_BATCH = 100;
+/** The most stake addresses one cardano.stake-accounts request asks for. */
+export const RECOVERY_CARDANO_STAKE_BATCH = 10;
+/** One native asset of a Cardano amount: its unit (policy id and name, hex) and its quantity. */
+export interface CardanoAssetView {
+  readonly unit: string;
+  readonly quantity: string;
+}
+/** A Cardano stake account (cardano.stake-accounts), one per stake address asked, in order. */
+export interface CardanoStakeAccountView {
+  readonly stakeAddress: string;
+  /** Whether the chain has ever seen it; an unseen account holds nothing. */
+  readonly seen: boolean;
+  readonly registered: boolean;
+  /** Lovelace at every address naming the stake key plus withdrawable rewards, as decimal text. */
+  readonly controlled: string;
+  readonly withdrawable: string;
+  readonly pool: string | null;
+  readonly drep: string | null;
+}
+/** One unspent output at an address that names a stake key. */
+export interface CardanoUtxoView {
+  readonly address: string;
+  readonly txHash: string;
+  readonly outputIndex: number;
+  readonly lovelace: string;
+  readonly assets: readonly CardanoAssetView[];
+}
+/**
+ * The addresses and unspent outputs under one stake key (cardano.stake-account-detail), each list
+ * marked incomplete when it may hold more than was read; the height of the latest block read
+ * before its unspent outputs, as decimal text: they are the outputs of that block or a later one.
+ * In a complete address list, every output's address is listed.
+ */
+export interface CardanoStakeAccountDetailView {
+  readonly stakeAddress: string;
+  readonly height: string;
+  readonly addresses: readonly string[];
+  readonly addressesComplete: boolean;
+  readonly utxos: readonly CardanoUtxoView[];
+  readonly utxosComplete: boolean;
+}

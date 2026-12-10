@@ -7,6 +7,10 @@ export * from "./recovery-protocol.js";
 export type {
   AccountStatesView,
   AccountStateView,
+  CardanoAssetView,
+  CardanoStakeAccountDetailView,
+  CardanoStakeAccountView,
+  CardanoUtxoView,
   EvmAccountBatchView,
   EvmAccountView,
   NumberedAccountView,
@@ -14,4 +18,8 @@ export type {
   UtxoAddressView,
 } from "./data-types.js";
 // These ceilings are part of the reviewed public-provider request contract.
-export { RECOVERY_UTXO_ADDRESS_BATCH, RECOVERY_EVM_ACCOUNT_BATCH } from "./data-types.js";
+export {
+  RECOVERY_UTXO_ADDRESS_BATCH,
+  RECOVERY_EVM_ACCOUNT_BATCH,
+  RECOVERY_CARDANO_STAKE_BATCH,
+} from "./data-types.js";

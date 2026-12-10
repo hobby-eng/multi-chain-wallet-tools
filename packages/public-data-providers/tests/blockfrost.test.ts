@@ -8,6 +8,7 @@ import {
   STAKE,
   UNIT,
   changed,
+  fixture,
   key,
   paths,
   reader,
@@ -90,15 +91,26 @@ describe("Blockfrost's stake account reads", () => {
 });
 
 describe("Blockfrost's lists under a stake key", () => {
+  it("refuses an unspent output at an address that the stake key's complete list leaves out", async () => {
+    const listed = (fixture("account-addresses.json") as { address: string }[]).filter(
+      ({ address }) => address !== ADDRESS.pointer,
+    );
+    serve({ [`/accounts/${STAKE.ledger}/addresses`]: { body: listed } });
+    await expect(reader().stakeAccountDetail(STAKE.ledger, key)).rejects.toThrow(
+      /an unspent output at an address the stake key does not list/u,
+    );
+  });
+
   it("lists every address and UTxO under a stake key: its own, a script's, another key's, a pointer's", async () => {
     const { sent } = serve();
     const detail = await reader().stakeAccountDetail(STAKE.ledger, key);
     // The latest block comes before the UTxOs, whose entries can leave the list while it is read
-    // (blockfrost-lists.test.ts); one page needs no second block.
+    // (blockfrost-lists.test.ts); one page needs no second block. The addresses come after the
+    // UTxOs, so a complete list names every address an output was read at.
     expect(paths(sent)).toEqual([
-      `/accounts/${STAKE.ledger}/addresses?count=100&page=1`,
       "/blocks/latest",
       `/accounts/${STAKE.ledger}/utxos?count=100&page=1`,
+      `/accounts/${STAKE.ledger}/addresses?count=100&page=1`,
     ]);
     expect(detail.addresses).toEqual([
       ADDRESS.ledgerReceive,
