@@ -36,7 +36,7 @@ export const TOOL_MANIFESTS = Object.freeze({
   // (tooling/evm-networks.mjs) and the account coins of the account coin table
   // (tooling/account-coins.mjs).
   "activity-viewer": manifest(
-    ["bitcoin", "dash", "ethereum", ...EVM_NETWORK_IDS, ...ACCOUNT_COIN_IDS],
+    ["bitcoin", "cardano", "dash", "ethereum", ...EVM_NETWORK_IDS, ...ACCOUNT_COIN_IDS],
     [],
   ),
   "discovery-scanner": manifest(

@@ -34,6 +34,9 @@ const DASH_FORBIDDEN_ARTIFACT_PATTERNS = [
     /\b(?:Cardano|Icarus|CIP-1852)\b|\b(?:addr|stake)1|\b(?:root|acct|addr|stake)_x?[sv]k1/iu,
     "Cardano",
   ],
+  // Cardano's provider in the connected tools: its name and host, the header of the person's
+  // project ID, and that key's field.
+  [/\bBlockfrost\b|blockfrost\.io|\bproject_id\b|cardano-provider-key/iu, "Cardano provider"],
   [/\bzcash\b|Zcash transparent|\bTransparent · BIP44\b/u, "Zcash transparent adapter"],
   // Zcash's Sapling keys, by their ZIP-32 personalization, the word Sapling of the tab and its texts,
   // the prefixes of their key texts and a zs1 address (75 Bech32 characters after its prefix); Dash's

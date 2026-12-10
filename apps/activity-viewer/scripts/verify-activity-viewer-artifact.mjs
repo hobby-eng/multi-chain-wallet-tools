@@ -19,6 +19,7 @@ import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs"
 import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
+import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -214,6 +215,23 @@ for (const marker of profile.id === "multi-chain" ? accountMarkers.required : []
 for (const marker of profile.id === "dash-community" ? accountMarkers.forbidden : []) {
   if (html.includes(marker))
     throw new Error(`Dash Community Viewer artifact names account coin marker ${marker}.`);
+}
+// Cardano's provider, its key header and field in the Multi-Chain Edition, none of them in the
+// Dash Community one, and no embedded key or key in a URL in either.
+const cardanoMarkers = cardanoArtifactMarkers();
+for (const marker of profile.id === "multi-chain" ? cardanoMarkers.required : []) {
+  if (!html.includes(marker))
+    throw new Error(`Multi-Chain Viewer artifact is missing Cardano provider marker ${marker}.`);
+}
+for (const marker of profile.id === "dash-community" ? cardanoMarkers.forbidden : []) {
+  if (html.includes(marker))
+    throw new Error(`Dash Community Viewer artifact names Cardano provider marker ${marker}.`);
+}
+for (const pattern of cardanoMarkers.leaks) {
+  if (pattern.test(html))
+    throw new Error(
+      `Viewer artifact holds a Blockfrost project ID or a key in a URL (${pattern}).`,
+    );
 }
 const runtimeMarker =
   profile.id === "dash-community"

@@ -20,8 +20,9 @@ describe("exhaustive standalone build matrix", () => {
     // before), and its message signing 768 more, message-signing with Cardano alone (155,953
     // before); the sets of all the table's coins only gain its name. MnemoCode makes the SSKR
     // panel's shares, so sskr needs mnemocode: the 25,984 Deriver builds with sskr and without
-    // mnemocode are refused (156,721 before).
-    expect(plan).toHaveLength(130737);
+    // mnemocode are refused (156,721 before). Cardano in the Viewer adds 1 Viewer coin set
+    // (130,737 before).
+    expect(plan).toHaveLength(130738);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 
@@ -74,8 +75,8 @@ describe("bounded standalone build smoke matrix", () => {
 
   it("selects a stable unique subset of valid builds", () => {
     // Each of the nine account coins and of the EVM networks alone, in the Scanner and in the
-    // Viewer; Cardano alone in the Deriver (120 before).
-    expect(smoke).toHaveLength(121);
+    // Viewer; Cardano alone in the Deriver (120 before), and in the Viewer (121 before).
+    expect(smoke).toHaveLength(122);
     expect(new Set(smoke.map(({ relativePath }) => relativePath)).size).toBe(smoke.length);
     for (const job of smoke) {
       expect(

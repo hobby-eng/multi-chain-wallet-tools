@@ -1,15 +1,16 @@
-import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
 import { downloadBlob } from "@ckd/export/download.js";
 import { createPublicActivityExport, type PublicActivityExport } from "./export-public.js";
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
+import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
 import { runPublicInputGuardSelfTest } from "@ckd/secret-boundary/public-input-guard-self-test.js";
 import {
   assertBatchWithinLimit,
   assertLookupTextSize,
   distinctViewerBatchInputs,
 } from "./batch.js";
+import { formatAtomic, resultCard, stat } from "./external-result-cards.js";
 import { readLookupInput, type LookupForm } from "./lookup-input.js";
 import type { QueryScope, ViewerQueryFields } from "./query-fields.js";
 
@@ -32,7 +33,34 @@ export interface AddressResult {
    * address found with their balances, which `balanceAtomic` sums; absent on other coins.
    */
   accounts?: readonly { readonly id: string; readonly balance: bigint }[];
+  /** The count of native assets the address holds, where the coin has them (Cardano's). */
+  assetCount?: number;
+  /**
+   * The value whose lookup already counts this one's balance and totals, where one does (the stake
+   * address that a Cardano address names): when both are loaded, the summary counts them once.
+   */
+  includedIn?: string;
+  /** The coin's own rows of the card, after the shared ones: Cardano's stake key and assets. */
+  details?: readonly (readonly [string, string])[];
   history: RecoveryHistory;
+}
+
+/** How a lookup of a coin reads one checked value. */
+type AddressQuery = Pick<ExternalActivityAdapter, "query">;
+
+/**
+ * The person's own provider key that a coin's reads need (Cardano's Blockfrost project ID): the
+ * page's field for it (ProviderKeyField), shown while the coin is selected, and the query that
+ * reads with the key.
+ */
+export interface ProviderKeyNeed {
+  /** The id of the field; its toggle is `${fieldId}-toggle` and its block `${fieldId}-block`. */
+  readonly fieldId: string;
+  /**
+   * The lookup's query with the key that `text` holds, read once at the start of a lookup; throws,
+   * before any request, a refusal that does not repeat the text.
+   */
+  open(text: string): AddressQuery;
 }
 
 /** A coin of the Viewer besides Dash: its lookup check (LookupForm) and how it is read. */
@@ -56,6 +84,13 @@ export interface ExternalActivityAdapter extends LookupForm {
   query(address: string, network: PublicDataNetwork, signal: AbortSignal): Promise<AddressResult>;
   /** The known answers of the address checks, at startup; throws when one differs. */
   selfTest(): readonly string[];
+  /**
+   * What the page says when every lookup's history is complete, where the coin reads less than a
+   * complete history (Cardano's lifetime totals without dates or transactions).
+   */
+  completeHistoryText?: string;
+  /** Where the coin's reads need the person's own provider key; its lookups then go through it. */
+  providerKey?: ProviderKeyNeed;
 }
 
 /** What a lookup of `adapter` reads besides any history: the balance, and its nonce or sequence. */
@@ -145,118 +180,6 @@ function required<T extends HTMLElement>(document: Document, selector: string): 
   if (element === null)
     throw new Error(`Required Multi-Chain viewer element is missing: ${selector}`);
   return element;
-}
-
-function formatAtomic(value: bigint | string | null, asset: string, decimals: number): string {
-  if (value === null) return "Unavailable";
-  const atomic = typeof value === "bigint" ? value : BigInt(value);
-  return `${AtomicAmount.format(atomic, decimals, { negativeSign: "−", whole: (value) => value.toLocaleString() })} ${asset}`;
-}
-
-function formatDate(value: string | null): string {
-  if (value === null) return "Unavailable";
-  return (
-    new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "medium",
-      timeZone: "UTC",
-    }).format(new Date(value)) + " UTC"
-  );
-}
-
-function textElement(document: Document, className: string, text: string): HTMLElement {
-  const element = document.createElement("span");
-  element.className = className;
-  element.textContent = text;
-  return element;
-}
-
-function stat(
-  document: Document,
-  label: string,
-  value: string,
-  icon: string,
-  emphasis = false,
-): HTMLElement {
-  const card = document.createElement("div");
-  card.className = emphasis ? "viewer-stat viewer-stat-balance" : "viewer-stat";
-  card.append(
-    textElement(document, "viewer-stat-icon", icon),
-    textElement(document, "viewer-stat-label", label),
-    textElement(document, "viewer-stat-value", value),
-  );
-  return card;
-}
-
-function resultCard(
-  document: Document,
-  result: AddressResult,
-  metadata: ExternalActivityAdapter,
-): HTMLElement {
-  const { label, asset, decimals } = metadata;
-  const card = document.createElement("article");
-  card.className = "viewer-activity-card viewer-address-card direction-neutral";
-  const head = document.createElement("div");
-  head.className = "viewer-activity-head";
-  const title = document.createElement("div");
-  title.append(
-    textElement(document, "viewer-direction", `${label} public address`),
-    textElement(document, "viewer-position", result.address),
-  );
-  head.append(
-    title,
-    textElement(document, "viewer-amount", formatAtomic(result.balanceAtomic, asset, decimals)),
-  );
-  const details = document.createElement("dl");
-  const rows: Array<readonly [string, string]> = [
-    ["Current balance", formatAtomic(result.balanceAtomic, asset, decimals)],
-    ["Total received", formatAtomic(result.history.totalReceivedAtomic, asset, decimals)],
-    ["Total sent", formatAtomic(result.history.totalSentAtomic, asset, decimals)],
-    ["Total fees", formatAtomic(result.history.totalFeesAtomic, asset, decimals)],
-    ["Transactions", result.history.transactionCount?.toLocaleString() ?? "Unavailable"],
-    [
-      "Pending transactions",
-      result.history.pendingTransactionCount?.toLocaleString() ?? "Unavailable",
-    ],
-    ["First seen", formatDate(result.history.firstSeen)],
-    ["Last seen", formatDate(result.history.lastSeen)],
-    ...(result.accounts === undefined
-      ? []
-      : [
-          [
-            "Account IDs",
-            result.accounts.length === 0
-              ? "None on the network"
-              : result.accounts.map(({ id }) => id).join(", "),
-          ] as const,
-        ]),
-    ...(result.accounts === undefined || result.accounts.length < 2
-      ? []
-      : [
-          [
-            "Account balances",
-            result.accounts
-              .map(({ id, balance }) => `${id}: ${formatAtomic(balance, asset, decimals)}`)
-              .join(", "),
-          ] as const,
-        ]),
-    ...(result.nonce === null || metadata.nonceLabel === undefined
-      ? []
-      : [[metadata.nonceLabel, result.nonce.toLocaleString()] as const]),
-    ...(result.blockHeight === null
-      ? []
-      : [["Account query block height", result.blockHeight.toLocaleString()] as const]),
-    ["History source", result.history.source],
-  ];
-  for (const [name, value] of rows) {
-    const term = document.createElement("dt");
-    term.textContent = name;
-    const definition = document.createElement("dd");
-    definition.textContent = value;
-    details.append(term, definition);
-  }
-  card.append(head, details);
-  return card;
 }
 
 /** The page elements that the lookups of the coins besides Dash read and write. */
@@ -395,22 +318,32 @@ function knownTotal<Value extends string | number>(
   return total;
 }
 
-/** The summary cards of `loaded` lookups of `metadata`'s coin. */
+/**
+ * The lookups of `loaded` that the summary sums: all but those that another loaded lookup already
+ * counts (includedIn), such as a Cardano address beside its stake address.
+ */
+function countedOnce(loaded: readonly AddressResult[]): AddressResult[] {
+  const values = new Set(loaded.map(({ address }) => address));
+  return loaded.filter(({ includedIn }) => includedIn === undefined || !values.has(includedIn));
+}
+
+/** The summary cards of `loaded` lookups of `metadata`'s coin, `counted` of them summed. */
 function summaryStats(
   document: Document,
   metadata: ExternalActivityAdapter,
   loaded: readonly AddressResult[],
+  counted: readonly AddressResult[],
   balance: bigint,
 ): HTMLElement[] {
   const { asset, decimals } = metadata;
-  const transactions = knownTotal(loaded, (history) => history.transactionCount);
+  const transactions = knownTotal(counted, (history) => history.transactionCount);
   return [
     stat(document, "Current balance", formatAtomic(balance, asset, decimals), "◎", true),
     stat(
       document,
       "Total received",
       formatAtomic(
-        knownTotal(loaded, (history) => history.totalReceivedAtomic),
+        knownTotal(counted, (history) => history.totalReceivedAtomic),
         asset,
         decimals,
       ),
@@ -420,7 +353,7 @@ function summaryStats(
       document,
       "Total sent",
       formatAtomic(
-        knownTotal(loaded, (history) => history.totalSentAtomic),
+        knownTotal(counted, (history) => history.totalSentAtomic),
         asset,
         decimals,
       ),
@@ -432,7 +365,11 @@ function summaryStats(
 }
 
 /** The notes of `loaded` lookups, and how many accounts more than one of them reached. */
-function resultHelpText(loaded: readonly AddressResult[], repeated: number): string {
+function resultHelpText(
+  loaded: readonly AddressResult[],
+  repeated: number,
+  included: number,
+): string {
   return [
     ...new Set(loaded.map(({ history }) => history.note)),
     ...(repeated === 0
@@ -440,13 +377,21 @@ function resultHelpText(loaded: readonly AddressResult[], repeated: number): str
       : [
           `${repeated.toLocaleString()} account${repeated === 1 ? " was" : "s were"} reached by more than one lookup and ${repeated === 1 ? "counts" : "count"} once in the current balance.`,
         ]),
+    ...(included === 0
+      ? []
+      : [
+          `${included.toLocaleString()} address${included === 1 ? " is" : "es are"} also counted in a stake address of this batch, so the summary counts ${included === 1 ? "it" : "them"} there only.`,
+        ]),
   ].join(" ");
 }
 
 /** How complete the histories of `loaded` lookups are. */
-function completenessText(loaded: readonly AddressResult[]): string {
+function completenessText(
+  metadata: Pick<ExternalActivityAdapter, "completeHistoryText">,
+  loaded: readonly AddressResult[],
+): string {
   if (loaded.every(({ history }) => history.status === "complete"))
-    return "Complete provider history was read for every address.";
+    return metadata.completeHistoryText ?? "Complete provider history was read for every address.";
   if (loaded.every(({ history }) => history.status === "unsupported"))
     return "Address history is not read for this network; received and sent totals and dates are unknown, not zero.";
   return "At least one provider history reached its bounded pagination limit; unavailable lifetime dates or sums are not inferred.";
@@ -459,17 +404,22 @@ function renderResults(
   metadata: ExternalActivityAdapter,
   loaded: readonly AddressResult[],
 ): void {
-  const { balance, repeated } = loadedBalance(loaded);
+  const counted = countedOnce(loaded);
+  const { balance, repeated } = loadedBalance(counted);
   const count = loaded.length.toLocaleString();
   const [only] = loaded;
   elements.resultsHeading.textContent = `${metadata.label} address activity`;
   elements.resultsDescription.textContent =
     loaded.length === 1 && only !== undefined ? only.address : `${count} public addresses`;
-  elements.summary.replaceChildren(...summaryStats(document, metadata, loaded, balance));
+  elements.summary.replaceChildren(...summaryStats(document, metadata, loaded, counted, balance));
   elements.ledgerTitle.textContent = "Address history summaries";
   elements.ledgerOrder.textContent = `${count} loaded`;
-  elements.resultHelp.textContent = resultHelpText(loaded, repeated);
-  elements.completeness.textContent = completenessText(loaded);
+  elements.resultHelp.textContent = resultHelpText(
+    loaded,
+    repeated,
+    loaded.length - counted.length,
+  );
+  elements.completeness.textContent = completenessText(metadata, loaded);
   elements.activity.replaceChildren(...loaded.map((item) => resultCard(document, item, metadata)));
   elements.diagnosticSource.textContent = [
     ...new Set(loaded.map(({ history }) => history.source)),
@@ -485,6 +435,7 @@ function renderResults(
  */
 async function loadAddresses(
   adapter: ExternalActivityAdapter,
+  reader: AddressQuery,
   values: readonly string[],
   network: PublicDataNetwork,
   signal: AbortSignal,
@@ -494,7 +445,7 @@ async function loadAddresses(
   const unique = [...new Map(values.map((value) => [adapter.dedupeKey(value), value])).values()];
   for (const value of unique) {
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    const result = await adapter.query(value, network, signal);
+    const result = await reader.query(value, network, signal);
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
     loaded.push(result);
   }
@@ -578,6 +529,7 @@ class ExternalLookup {
   readonly #host: ExternalActivityHostView;
   readonly #elements: ExternalElements;
   readonly #export: ExternalExport;
+  readonly #keyFields: ReadonlyMap<string, ProviderKeyField>;
   #active: { controller: AbortController; cleared: boolean } | null = null;
 
   constructor(
@@ -585,11 +537,13 @@ class ExternalLookup {
     host: ExternalActivityHostView,
     elements: ExternalElements,
     exports: ExternalExport,
+    keyFields: ReadonlyMap<string, ProviderKeyField>,
   ) {
     this.#document = document;
     this.#host = host;
     this.#elements = elements;
     this.#export = exports;
+    this.#keyFields = keyFields;
   }
 
   /** Whether a lookup's requests are running. */
@@ -599,18 +553,45 @@ class ExternalLookup {
 
   /** Looks up the fields of `selected`'s coin in `mode` on the selected network, and shows them. */
   async run(selected: ExternalActivityAdapter, mode: QueryScope): Promise<void> {
+    if (this.#active !== null) return;
+    // The lookup owns the page from here: a second submit while its input is read (a round trip
+    // to the Orchard boundary in a build with Dash) starts nothing, and Clear or Cancel stops it.
+    const operation = { controller: new AbortController(), cleared: false };
+    this.#active = operation;
+    try {
+      await this.#load(selected, mode, operation);
+    } finally {
+      if (this.#active === operation) {
+        this.#active = null;
+        this.#host.setExternalRunning(false);
+      }
+    }
+  }
+
+  /** The body of run: reads the input and the key, then loads and shows the lookups. */
+  async #load(
+    selected: ExternalActivityAdapter,
+    mode: QueryScope,
+    operation: { controller: AbortController; cleared: boolean },
+  ): Promise<void> {
     this.#elements.error.hidden = true;
     this.#elements.results.hidden = true;
     this.#export.replace(null);
     const network = this.#elements.network.value as PublicDataNetwork;
     const values = await this.#read(selected, network, mode);
-    if (values === null) return;
-    const operation = { controller: new AbortController(), cleared: false };
-    this.#active = operation;
+    if (values === null || operation.controller.signal.aborted) return;
+    const reader = this.#reader(selected);
+    if (reader === null) return;
     this.#host.setExternalRunning(true);
     this.#announce(selected, values.length);
     try {
-      const loaded = await loadAddresses(selected, values, network, operation.controller.signal);
+      const loaded = await loadAddresses(
+        selected,
+        reader,
+        values,
+        network,
+        operation.controller.signal,
+      );
       renderResults(this.#document, this.#elements, selected, loaded);
       this.#export.replace({
         coin: selected.id,
@@ -626,9 +607,6 @@ class ExternalLookup {
       if (operation.controller.signal.aborted)
         this.#elements.status.textContent = "Query cancelled.";
       else this.#showError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      this.#active = null;
-      this.#host.setExternalRunning(false);
     }
   }
 
@@ -693,6 +671,23 @@ class ExternalLookup {
     return values;
   }
 
+  /**
+   * How the lookup reads `selected`'s values: with the provider key of its field, read once here,
+   * where the coin needs one; null when the key is refused, after the refusal is shown.
+   */
+  #reader(selected: ExternalActivityAdapter): AddressQuery | null {
+    const need = selected.providerKey;
+    if (need === undefined) return selected;
+    try {
+      const field = this.#keyFields.get(need.fieldId);
+      if (field === undefined) throw new Error("This page has no field for the provider key.");
+      return field.read((text) => need.open(text));
+    } catch (cause) {
+      this.#showError(cause instanceof Error ? cause.message : "The provider key was refused.");
+      return null;
+    }
+  }
+
   /** Says what the lookup of `count` values of `selected`'s coin loads. */
   #announce(selected: ExternalActivityAdapter, count: number): void {
     const { status, diagnosticDetail } = this.#elements;
@@ -718,7 +713,14 @@ export function installExternalActivity(
   const selfTest = adapterSelfTests(adapters);
   showSelfTest(document, selfTest);
   const exports = new ExternalExport(document, view, elements);
-  const lookup = new ExternalLookup(document, view, elements, exports);
+  const keyFields = new Map(
+    adapters.flatMap(({ providerKey }) =>
+      providerKey === undefined
+        ? []
+        : [[providerKey.fieldId, ProviderKeyField.install(document, providerKey.fieldId)] as const],
+    ),
+  );
+  const lookup = new ExternalLookup(document, view, elements, exports, keyFields);
   const externalCoin = (): ExternalActivityAdapter | null =>
     adapterById.get(elements.coin.value) ?? null;
   const queryMode = (): QueryScope =>
@@ -726,7 +728,11 @@ export function installExternalActivity(
   const configure = (): void => {
     if (view.isQueryRunning()) return;
     exports.replace(null);
-    presentCoin(document, elements, view.fields, externalCoin(), queryMode() === "batch");
+    const selected = externalCoin();
+    presentCoin(document, elements, view.fields, selected, queryMode() === "batch");
+    // A coin's key field shows while it is selected; switching away keeps the value until Clear.
+    for (const fieldId of keyFields.keys())
+      required(document, `#${fieldId}-block`).hidden = selected?.providerKey?.fieldId !== fieldId;
   };
   exports.install(() => externalCoin() !== null);
   elements.form.addEventListener(
@@ -752,6 +758,15 @@ export function installExternalActivity(
       if (!lookup.running) return;
       event.stopImmediatePropagation();
       lookup.cancel();
+    },
+    true,
+  );
+  // Clear empties the key fields whichever coin is selected; registered first, it runs before a
+  // handler below stops the click.
+  elements.clearButton.addEventListener(
+    "click",
+    () => {
+      for (const field of keyFields.values()) field.clear();
     },
     true,
   );

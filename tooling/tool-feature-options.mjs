@@ -2,6 +2,7 @@ import { basename, isAbsolute, relative, resolve } from "node:path";
 
 import { ACCOUNT_COIN_IDS, accountProviderOrigins } from "./account-coins.mjs";
 import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
+import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
@@ -68,6 +69,8 @@ const FIXED_PROVIDER_ORIGINS = Object.freeze({
   ],
   // Each EVM network's JSON-RPC and history origins, from the EVM network table.
   ...Object.fromEntries(EVM_NETWORKS.map(({ id }) => [id, evmProviderOrigins(id)])),
+  // Blockfrost's Cardano mainnet origin (cardano-provider.mjs).
+  cardano: [CARDANO_PROVIDER.origin],
   // Each account coin's provider origin, from the account coin table.
   ...Object.fromEntries(ACCOUNT_COIN_IDS.map((id) => [id, accountProviderOrigins(id)])),
   // Dash's Core and Platform indexes and the quorum hosts the Dash SDK asks for its evonode list,

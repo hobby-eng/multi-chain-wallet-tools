@@ -14,6 +14,7 @@ import {
   selectedEvmHistoryNetworks,
   selectedEvmNetworks,
 } from "./evm-networks.mjs";
+import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
 import { resolve } from "node:path";
@@ -82,6 +83,7 @@ function selectedLookupFormsSource(root, options) {
   const evm = selectedEvmNetworks(options);
   const accounts = selectedAccountCoins(options);
   if (options.hasCoin("bitcoin")) forms.push("BITCOIN_LOOKUP_FORM");
+  if (options.hasCoin("cardano")) forms.push("CARDANO_LOOKUP_FORM");
   for (const { id } of evm) forms.push(`evmLookupForm(${JSON.stringify(id)})`);
   const apis = [...new Set(accounts.map(({ api }) => api))].map(accountFormModule);
   const formOf = new Map(apis.map((form) => [form.api, form.symbol]));
@@ -91,6 +93,11 @@ function selectedLookupFormsSource(root, options) {
     ...(options.hasCoin("bitcoin")
       ? [
           `import { BITCOIN_LOOKUP_FORM } from ${module("apps/activity-viewer/src/bitcoin-lookup-form.ts")};`,
+        ]
+      : []),
+    ...(options.hasCoin("cardano")
+      ? [
+          `import { CARDANO_LOOKUP_FORM } from ${module("apps/activity-viewer/src/cardano-lookup-form.ts")};`,
         ]
       : []),
     ...(evm.length > 0
@@ -119,6 +126,15 @@ function selectedAdaptersSource(root, options) {
       `import { BITCOIN_ACTIVITY_ADAPTER } from ${module("apps/activity-viewer/src/activity-bitcoin.ts")};`,
     );
     adapters.push("BITCOIN_ACTIVITY_ADAPTER");
+  }
+  // Cardano reads Blockfrost with the person's own project ID, through one reader for the page, so
+  // that its pace and its stop after a 402 or 418 hold across lookups.
+  if (options.hasCoin("cardano")) {
+    lines.push(
+      `import { createCardanoActivityAdapter } from ${module("apps/activity-viewer/src/activity-cardano.ts")};`,
+      `import { BlockfrostReader } from ${module("packages/public-data-providers/src/cardano/blockfrost.ts")};`,
+    );
+    adapters.push("createCardanoActivityAdapter(new BlockfrostReader())");
   }
   const evm = selectedEvmNetworks(options);
   if (evm.length > 0) {
@@ -211,12 +227,23 @@ export function activityProviderSummary(options) {
   const histories = names(selectedEvmHistoryNetworks(options));
   return [
     ...(options.hasCoin("bitcoin") ? ["Bitcoin: Blockstream Esplora"] : []),
+    ...(options.hasCoin("cardano") ? ["Cardano: Blockfrost, with your own project ID"] : []),
     ...[...operators].map(([operator, rows]) => `${names(rows).join(", ")}: ${operator} JSON-RPC`),
     ...(histories.length > 0 ? [`${histories.join(", ")} history: Blockscout`] : []),
     ...orderCoins(selectedAccountCoins(options), ({ label }) => label).map(
       ({ label, endpoint }) => `${label}: ${new URL(endpoint).host}`,
     ),
   ].join(" · ");
+}
+
+/** The page without the field of the person's Cardano provider key, in a build without Cardano. */
+function removeUnselectedKeyFields(template, options) {
+  if (options.hasCoin("cardano")) return template;
+  return replaceBalancedElement(
+    template,
+    new RegExp(`<div\\b[^>]*id=["']${CARDANO_PROVIDER.fieldId}-block["'][^>]*>`, "iu"),
+    "",
+  );
 }
 
 export function applyActivityCoinTemplate(template, options) {
@@ -230,6 +257,7 @@ export function applyActivityCoinTemplate(template, options) {
   }
   // A coin group none of whose coins was selected leaves no empty <optgroup>.
   rendered = rendered.replace(/<optgroup\b[^>]*>\s*<\/optgroup>/giu, "");
+  rendered = removeUnselectedKeyFields(rendered, options);
   if (!options.hasCoin("dash")) {
     const evm = selectedEvmNetworks(options);
     const accounts = selectedAccountCoins(options);
@@ -237,6 +265,7 @@ export function applyActivityCoinTemplate(template, options) {
     const labels = orderCoins(
       [
         ...(options.hasCoin("bitcoin") ? ["Bitcoin"] : []),
+        ...(options.hasCoin("cardano") ? ["Cardano"] : []),
         ...[...evm, ...accounts].map(({ label }) => label),
       ],
       (label) => label,
@@ -370,6 +399,11 @@ export function assertActivityViewerComposition(options, inputs) {
   const normalized = inputs.map((input) => input.replaceAll("\\", "/"));
   const markers = {
     bitcoin: ["/activity-bitcoin.ts", "/bitcoin-service.ts"],
+    cardano: [
+      "/activity-cardano.ts",
+      "/cardano-lookup-form.ts",
+      "/public-data-providers/src/cardano/",
+    ],
     dash: [
       "/dash-network/",
       "/activity-viewer/src/start.ts",
@@ -396,6 +430,10 @@ export function assertActivityViewerComposition(options, inputs) {
       );
   };
   if (options.hasCoin("bitcoin")) requireInput("Bitcoin", "/activity-bitcoin.ts");
+  if (options.hasCoin("cardano")) {
+    requireInput("Cardano", "/activity-cardano.ts");
+    requireInput("Cardano", "/public-data-providers/src/cardano/blockfrost.ts");
+  }
   // Each selected network whose row names a history endpoint reads it; without one, no EVM history
   // service stays.
   const histories = selectedEvmHistoryNetworks(options);

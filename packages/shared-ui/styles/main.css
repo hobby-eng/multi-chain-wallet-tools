@@ -523,6 +523,12 @@ select:disabled {
 .concealed {
   -webkit-text-security: disc;
 }
+/* A provider key field and its Show/Hide toggle (provider-key-field.ts). */
+.provider-key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
 textarea.concealed {
   color: transparent;
   text-shadow: 0 0 10px rgba(255, 255, 255, 0.45);

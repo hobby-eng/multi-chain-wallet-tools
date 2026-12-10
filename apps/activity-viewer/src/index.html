@@ -227,6 +227,45 @@
                 </select>
                 <p class="field-note">OVK mode is explicit because a spending key has the same 32-byte length.</p>
               </div>
+              <div id="cardano-provider-key-block" hidden>
+                <label class="viewer-capability-label" for="cardano-provider-key"
+                  >Your Blockfrost project ID (Cardano mainnet)</label
+                >
+                <div class="provider-key-row">
+                  <input
+                    id="cardano-provider-key"
+                    class="concealed"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="64"
+                    placeholder="mainnet…"
+                    aria-describedby="cardano-provider-key-note"
+                    data-1p-ignore="true"
+                    data-lpignore="true"
+                    data-form-type="other"
+                  />
+                  <button
+                    id="cardano-provider-key-toggle"
+                    class="secondary"
+                    type="button"
+                    aria-controls="cardano-provider-key"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+                <p id="cardano-provider-key-note" class="field-note">
+                  Cardano is read from Blockfrost, which answers only requests that carry a project ID. Enter your own
+                  Cardano mainnet project ID (Blockfrost gives one with a free account). This page sends it only to
+                  cardano-mainnet.blockfrost.io, in the project_id header of its Cardano requests. It stays in this
+                  field while the page is open and is never saved, exported or shown in results; Clear or reloading the
+                  page removes it. Blockfrost then sees each address and stake address looked up, your IP address, and
+                  that the lookups came from your Blockfrost account. Your use of the key is under your own agreement
+                  with Blockfrost.
+                </p>
+              </div>
               <div id="viewer-history-field">
                 <label class="viewer-capability-label" for="viewer-history-limit">Newest history entries to load</label>
                 <input id="viewer-history-limit" type="number" step="1" />

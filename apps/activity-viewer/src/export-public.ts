@@ -43,6 +43,7 @@ export class PublicActivityReport {
         "source",
         "note",
         "account_ids",
+        "assets",
       ],
       ...state.results.map((result) => [
         state.coin,
@@ -66,6 +67,9 @@ export class PublicActivityReport {
         // The accounts a Hedera lookup found, by number; null where the coin has none apart from
         // the address.
         result.accounts?.map(({ id }) => id).join(" ") ?? null,
+        // The count of native assets held, where the coin has them (Cardano); the units are in the
+        // JSON's details.
+        result.assetCount ?? null,
       ]),
     ];
   }

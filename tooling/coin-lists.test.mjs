@@ -60,7 +60,7 @@ describe("coin lists", () => {
   it("orders the Viewer's coin menu: Bitcoin first, then coins and groups alphabetically, Bitcoin selected", () => {
     const html = render("__ACTIVITY_COIN_CONTROL__", "activity-viewer");
     const { top, groups } = menu(html);
-    expect(top).toEqual(["Bitcoin", "Dash", "EVM networks", "Other networks"]);
+    expect(top).toEqual(["Bitcoin", "Cardano", "Dash", "EVM networks", "Other networks"]);
     expect(top).toEqual(listOrder(top));
     for (const coins of groups.values()) {
       expect(coins.length).toBeGreaterThan(1);

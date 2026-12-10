@@ -56,6 +56,7 @@ function inCoinListOrder(parts) {
  */
 export const ACTIVITY_VIEWER_COINS = Object.freeze([
   { id: "bitcoin", label: "Bitcoin" },
+  { id: "cardano", label: "Cardano" },
   ...EVM_NETWORKS.map(({ id, label }) => ({ id, label, group: EVM_NETWORK_GROUP })),
   { id: "dash", label: "Dash" },
   ...ACCOUNT_COINS.map(({ id, label }) => ({ id, label, group: ACCOUNT_COIN_GROUP })),
