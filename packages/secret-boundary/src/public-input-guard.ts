@@ -20,10 +20,14 @@ import {
   compactText,
   confirmsBase58Key,
   ED25519_KEYPAIR_BYTES,
+  hexLineDigits,
+  holdsKeyFile,
   isBase58KeyLength,
+  isCborKeyHex,
   isEd25519Keypair,
+  isExtendedEd25519Hex,
   looksLikeDerPrivateKey,
-  SECRET_KEY_PREFIX,
+  startsWithSecretKeyPrefix,
 } from "./key-forms.js";
 import {
   containsSplitBase58Key,
@@ -268,9 +272,10 @@ function looksLikeFamilySeed(value: string): boolean {
  * Whether `input`, one trimmed value, holds private material: a raw, extended or labelled private
  * key, a PEM private key, a phrase spaced, joined or run together, an Ed25519 secret key, a private
  * key in DER; and, read without white space and hyphens, the shape of a WIF, a BIP38 key, a StrKey
- * secret seed or a codex32 record whatever its checksum, a family seed, a spending key with a known
- * prefix (SECRET_KEY_PREFIX), or a WIF, a BIP38 key, an extended private key or an Ed25519 keypair
- * that a check confirms. `shapes` false leaves out the checks of a key's shape alone, for a line of
+ * secret seed or a codex32 record whatever its checksum, a family seed, a secret key with a known
+ * Bech32 prefix (startsWithSecretKeyPrefix), a key file's signing key (holdsKeyFile), a key's CBOR
+ * or a BIP32-Ed25519 extended private key in hex (isCborKeyHex, isExtendedEd25519Hex), or a WIF, a
+ * BIP38 key, an extended private key or an Ed25519 keypair that a check confirms. `shapes` false leaves out the checks of a key's shape alone, for a line of
  * a public extended key (publicExtendedKeyLines).
  */
 function holdsPrivateMaterial(input: string, shapes: boolean): boolean {
@@ -295,9 +300,16 @@ function holdsPrivateMaterial(input: string, shapes: boolean): boolean {
     looksLikeKeypairHex(input) ||
     looksLikeDerPrivateKey(input) ||
     looksLikeFamilySeed(compact) ||
-    SECRET_KEY_PREFIX.test(compact) ||
+    startsWithSecretKeyPrefix(compact) ||
+    holdsKeyFile(input) ||
+    isPrivateHex(hexLineDigits(input)) ||
     isBase58Key(compact)
   );
+}
+
+/** Whether `hex`, a line's hex digits, is a key's CBOR or a BIP32-Ed25519 extended private key. */
+function isPrivateHex(hex: string | undefined): boolean {
+  return hex !== undefined && (isCborKeyHex(hex) || isExtendedEd25519Hex(hex));
 }
 
 /**

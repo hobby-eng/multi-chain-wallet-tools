@@ -5,9 +5,11 @@
 // about"'s first keys: Solana's base58 keypair, NEAR's "ed25519:" secret key, Stellar's secret seed,
 // also with a digit that base32 lacks (0 for O), the XRP Ledger family seed of 16 zero bytes (that
 // phrase's entropy), Hedera's DER private key and TON's 64-byte secret key in hex; BIP38's first
-// published test vector, also in lower case; BIP93's first codex32 record; and the start of a Bech32
-// spending key of each known prefix, which holds no key. The samples carry no coin name, since the
-// guard ships in the Dash Community edition.
+// published test vector, also in lower case; BIP93's first codex32 record; the start of a Bech32
+// secret key of each known kind of prefix, which holds no key; a key file's signing key; and
+// cardano-signer's published 128-byte extended signing key (@3cc4a74 README.md) with its 96-byte
+// form. The samples carry no coin name, and their prefixes are neutral ones, since the guard ships
+// in the Dash Community edition.
 import { assertPublicBatchLookupInput, assertPublicLookupInput } from "./public-input-guard.js";
 
 const SECRET_SAMPLES: readonly [string, string][] = [
@@ -59,13 +61,33 @@ const PREFIXED_SAMPLES: readonly [string, string][] = [
   ],
   ["the start of a spending key with a known prefix", "secret-extended-key-test1qqqqqqqq"],
   ["the start of an extended signing key", "xsk1qqqqqqqq"],
+  ["the start of a key whose prefix ends in _xsk", "ab_xsk1qqqqqqqq"],
+  ["the start of a key whose prefix ends in _sk", "ab-cd_sk1-qqqq-qqqq"],
+  ["the start of a legacy extended secret key", "xprv1qqqqqqqq"],
+];
+/** Key files and BIP32-Ed25519 extended private keys in hex. */
+const KEY_FILE_SAMPLES: readonly [string, string][] = [
+  ["a key file whose type names a signing key", '{"type": "ExampleSigningKey_ed25519"}'],
+  [
+    "a key file's CBOR of a key",
+    '"cborHex": "58201111111111111111111111111111111111111111111111111111111111111111"',
+  ],
+  [
+    "an extended Ed25519 private key with its public key in hex",
+    "60f0a79e0776b4063d7bff8ada6a37b5fb79168d5e844b51e45fa5088eac6558f858251fdfd2fc55488fceb448c5d8f5d1c93cea5505df05efed86efd90ded6d4db6843876f0154e7d5ab14ddec3dacb353b44d38b9a5a03bde142b5cedf52479eeb435bd154d50e80b2980900ac2d8237408ae373daf68d19b6013f5fcd2ef2",
+  ],
+  [
+    "an extended Ed25519 private key in hex",
+    "60f0a79e0776b4063d7bff8ada6a37b5fb79168d5e844b51e45fa5088eac6558f858251fdfd2fc55488fceb448c5d8f5d1c93cea5505df05efed86efd90ded6d9eeb435bd154d50e80b2980900ac2d8237408ae373daf68d19b6013f5fcd2ef2",
+  ],
 ];
 /**
  * Public values, which must pass: a Dash address; the public counterparts of the keys above (the
  * Solana address, the NEAR public key, the Stellar account ID, the Hedera public key in DER, the
  * TON raw address); Tron and Dash addresses that start with an extended private key's letters in
  * another case; and 64 bytes in hex that are not a keypair, the first Ethereum key's public point,
- * as Dash's 64-byte Orchard viewing keys are not.
+ * as Dash's 64-byte Orchard viewing keys are not; and a 96-byte Orchard full viewing key, whose
+ * first bytes are no extended Ed25519 private key's.
  */
 const PUBLIC_SAMPLES = [
   "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5",
@@ -77,14 +99,17 @@ const PUBLIC_SAMPLES = [
   "TPRVtcLaaiBQHd6Fsc34PDoCWnqDGBimp6",
   "XprVT2gUJdj9uXoFGRktsv6eGqsd15pT4a",
   "37b0bb7a8288d38ed49a524b5dc98cff3eb5ca824c9f9dc0dfdb3d9cd600f299a6179912b7451c09896c4098eca7ce6b2e58330672795e847c4d6af44e024230",
+  "4c66f3082f8300045544e392f9c83394ab80180a3146eee090506544b414e12feb9db9dc54b0110925d7e7f11948d8dd0cc775c588f4ce22e17046f4d338e81073eab1a0268a2b75beef1d23230b8eccc28baa08eebd6abfc78627271f428608",
 ] as const;
 
 /**
  * Batches: the private key 1 in hex wrapped over two lines, which the guard refuses; and the public
  * key and the EVM address of that key on consecutive lines, complete values, which pass. The WIF,
  * the extended private key and the keypair above wrapped over two lines, no line of which the
- * one-line checks refuse, which the guard refuses by their checksum or key check;
- * and two 44-character base58 public keys on consecutive lines (the Solana address and the NEAR
+ * one-line checks refuse, which the guard refuses by their checksum or key check; a key file's
+ * CBOR wrapped over two lines, and the 128-byte extended key above as two lines of a viewing key's
+ * length, which the guard refuses as they join, while an Orchard full and an incoming viewing key
+ * pass; and two 44-character base58 public keys on consecutive lines (the Solana address and the NEAR
  * public key above), whose 88 characters decode to 64 bytes that are no keypair, which pass.
  */
 const SPLIT_SAMPLES = [
@@ -103,6 +128,15 @@ const SPLIT_SAMPLES = [
     ],
     public:
       "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk\n6j4b6zUaty6fD1awqcGCCU9JYGCWYUgdJhQrzfZhqE25",
+  },
+  {
+    kind: "hex of a key file or an extended Ed25519 key",
+    secrets: [
+      "5820111111111111111111111111111111\n1111111111111111111111111111111111",
+      "60f0a79e0776b4063d7bff8ada6a37b5fb79168d5e844b51e45fa5088eac6558f858251fdfd2fc55488fceb448c5d8f5d1c93cea5505df05efed86efd90ded6d\n4db6843876f0154e7d5ab14ddec3dacb353b44d38b9a5a03bde142b5cedf52479eeb435bd154d50e80b2980900ac2d8237408ae373daf68d19b6013f5fcd2ef2",
+    ],
+    public:
+      "4c66f3082f8300045544e392f9c83394ab80180a3146eee090506544b414e12feb9db9dc54b0110925d7e7f11948d8dd0cc775c588f4ce22e17046f4d338e81073eab1a0268a2b75beef1d23230b8eccc28baa08eebd6abfc78627271f428608\n4c66f3082f8300045544e392f9c83394ab80180a3146eee090506544b414e12feb9db9dc54b0110925d7e7f11948d8dd0cc775c588f4ce22e17046f4d338e810",
   },
 ] as const;
 
@@ -138,7 +172,7 @@ function checkSplitKeys(): void {
 
 /** The checks' names; throws when the guard lets a secret through or refuses a public value. */
 export function runPublicInputGuardSelfTest(): readonly string[] {
-  for (const [kind, sample] of [...SECRET_SAMPLES, ...PREFIXED_SAMPLES]) {
+  for (const [kind, sample] of [...SECRET_SAMPLES, ...PREFIXED_SAMPLES, ...KEY_FILE_SAMPLES]) {
     let refused = false;
     try {
       assertPublicLookupInput(sample);
@@ -162,5 +196,6 @@ export function runPublicInputGuardSelfTest(): readonly string[] {
     "Public-input guard refuses a key wrapped over lines of hex",
     "Public-input guard refuses a WIF, an extended private key or a keypair wrapped over lines of base58",
     "Public-input guard refuses BIP38 keys and spending keys with a known prefix",
+    "Public-input guard refuses key files, secret-key prefixes that end in _sk or _xsk, and extended Ed25519 private keys in hex",
   ];
 }

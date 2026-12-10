@@ -8,6 +8,7 @@ describe("the public-input guard self-test", () => {
       "Public-input guard refuses a key wrapped over lines of hex",
       "Public-input guard refuses a WIF, an extended private key or a keypair wrapped over lines of base58",
       "Public-input guard refuses BIP38 keys and spending keys with a known prefix",
+      "Public-input guard refuses key files, secret-key prefixes that end in _sk or _xsk, and extended Ed25519 private keys in hex",
     ]);
   });
 });

@@ -1,21 +1,23 @@
 // Private keys split over the lines of a batch, as a document wraps them or a person writes them in
 // groups, each line of which a one-line check would pass: lines of hex that hold a key's number of
-// digits or join into a private key in DER, base58 parts that join into a key that a checksum or a
-// key check confirms, and the start of a spending key with a known prefix. public-input-guard.ts
-// runs them on a batch's non-empty lines after its one-line checks. What they do not join, the
-// documents list (SECURITY.md).
+// digits or join into a private key in DER, a key file's CBOR or an extended Ed25519 key, base58
+// parts that join into a key that a checksum or a key check confirms, and the start of a secret
+// key with a known prefix. public-input-guard.ts runs them on a batch's non-empty lines after its
+// one-line checks. What they do not join, the documents list (SECURITY.md).
 import {
   base58Part,
   compactText,
   confirmsBase58Key,
   hexLineDigits,
   isBase58KeyLength,
+  isCborKeyHex,
+  isExtendedEd25519Hex,
   isPublicExtendedKey,
   LONGEST_BASE58_KEY,
   looksLikeDerPrivateKey,
-  SECRET_KEY_PREFIX,
   SECRET_PREFIX_CHARACTERS,
   SHORTEST_EXTENDED_KEY,
+  startsWithSecretKeyPrefix,
 } from "./key-forms.js";
 import { SEC1_KEY_HEX } from "@ckd/core/key-text.js";
 
@@ -51,6 +53,16 @@ function isCompleteHexValue(hex: string): boolean {
   );
 }
 
+/**
+ * Whether `hex`, lines of hex joined, is a private key of a form that need not hold a whole number
+ * of 32-byte keys, or whose parts can each be a complete value: a private key in DER, a key's CBOR
+ * as a key file holds it (5820… is 34 bytes), or a BIP32-Ed25519 extended private key with its
+ * public key, whose two halves have an Orchard incoming viewing key's length.
+ */
+function joinsPrivateKey(hex: string): boolean {
+  return looksLikeDerPrivateKey(hex) || isCborKeyHex(hex) || isExtendedEd25519Hex(hex);
+}
+
 /** Lines of hex, consecutive or with single other lines between them (containsSplitHexKey). */
 class HexLineRun {
   #lines = 0;
@@ -64,8 +76,8 @@ class HexLineRun {
    * Adds the line `hex`; whether the lines after the first line count with the same remainder, up to
    * this one, are two or more and hold a part of something longer. They hold a multiple of
    * SPLIT_KEY_HEX_LENGTH, and every shorter such stretch that ends here lies inside them. Or whether
-   * two or more lines that end here join into a private key in DER, of any length, in their order or
-   * in reverse order (a key whose lines were pasted from its last).
+   * two or more lines that end here join into a private key of a joined form (joinsPrivateKey), in
+   * their order or in reverse order (a key whose lines were pasted from its last).
    */
   endsSplitKey(hex: string): boolean {
     this.#lines += 1;
@@ -76,10 +88,10 @@ class HexLineRun {
     const start = this.#firstAt.get(remainder);
     if (start === undefined) this.#firstAt.set(remainder, this.#lines);
     else if (this.#lines - start >= 2 && this.#lastPart > start) return true;
-    return this.#endsDerPrivateKey();
+    return this.#endsJoinedPrivateKey();
   }
 
-  #endsDerPrivateKey(): boolean {
+  #endsJoinedPrivateKey(): boolean {
     let joined = this.#parts.at(-1) ?? "";
     let reversed = joined;
     for (let at = this.#parts.length - 2; at >= 0; at -= 1) {
@@ -87,7 +99,7 @@ class HexLineRun {
       joined = `${part}${joined}`;
       reversed = `${reversed}${part}`;
       if (joined.length > LONGEST_DER_PRIVATE_KEY_HEX) return false;
-      if (looksLikeDerPrivateKey(joined) || looksLikeDerPrivateKey(reversed)) return true;
+      if (joinsPrivateKey(joined) || joinsPrivateKey(reversed)) return true;
     }
     return false;
   }
@@ -213,7 +225,7 @@ export function publicExtendedKeyLines(lines: readonly string[]): ReadonlySet<nu
 }
 
 /**
- * Whether a line of `lines` starts a spending key with a known secret prefix (SECRET_KEY_PREFIX),
+ * Whether a line of `lines` starts a secret key with a known prefix (startsWithSecretKeyPrefix),
  * alone or with the lines after it when the prefix itself is wrapped, as the first part of a key
  * split over lines.
  */
@@ -222,6 +234,6 @@ export function startsSecretKey(lines: readonly string[]): boolean {
     let joined = "";
     for (let next = at; next < lines.length && joined.length < SECRET_PREFIX_CHARACTERS; next += 1)
       joined += compactText(lines[next] ?? "");
-    return SECRET_KEY_PREFIX.test(joined);
+    return startsWithSecretKeyPrefix(joined);
   });
 }

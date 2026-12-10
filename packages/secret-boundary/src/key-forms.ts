@@ -4,9 +4,9 @@
 // them to one line, and split-secrets.ts to a key split over the lines of a batch.
 import { base58 } from "@scure/base";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { equalBytes } from "@noble/curves/utils.js";
+import { bytesToNumberLE, equalBytes } from "@noble/curves/utils.js";
 import { decodeBase58CheckPayload } from "@ckd/core/base58check-payload.js";
-import { wipe } from "@ckd/core/crypto.js";
+import { hexToBytes, wipe } from "@ckd/core/crypto.js";
 
 /** White space and hyphens, which a person puts between the groups of a key. */
 const GROUP_SEPARATORS = /[\s-]+/gu;
@@ -53,14 +53,130 @@ const DER_PRIVATE_KEY_PATTERN =
   /^(?:0x)?30(?:([0-7][0-9a-f])|81([0-9a-f]{2})|82([0-9a-f]{4}))(02010[01](?:[0-9a-f]{2})*)$/iu;
 const DER_PRIVATE_KEY_SMALLEST_BODY = 3 + 32;
 /**
- * The start of a spending key that the Deriver writes in Bech32, read without white space and
+ * The start of a secret key in Bech32 whose prefix holds "_" or "-", read without white space and
  * hyphens and in either letter case: Zcash's Sapling extended spending key
- * (secret-extended-key-main1…, -test1…) and Cardano's extended signing keys of CIP-5 (xsk1…,
- * root_xsk1…, acct_xsk1…, addr_xsk1…, stake_xsk1…). No public input of the tools starts so.
+ * (secret-extended-key-main1…, -test1…) and every prefix that ends in "_sk" or "_xsk", CIP-5's
+ * convention for secret keys (root_xsk1…, acct_xsk1…, addr_xsk1…, stake_xsk1…, addr_sk1…,
+ * policy_sk1…, drep_sk1…, cc_cold_sk1… and those to come). The prefix is enough, whatever follows:
+ * a mistyped secret is still secret. No public input of the tools starts so: no address or name
+ * holds "_" (CIP-5's public keys end in "_vk" or "_xvk", and addresses' prefixes in neither).
  */
-export const SECRET_KEY_PREFIX = /^(?:secretextendedkey[a-z]*|(?:[a-z]+_)?xsk)1/iu;
-/** Enough characters to hold the longest of those prefixes ("secretextendedkeyregtest1"). */
+const SECRET_KEY_PREFIX = /^(?:secretextendedkey[a-z]*|(?:[a-z]+_)+x?sk)1/iu;
+/**
+ * The bare prefixes of a secret key in Bech32: the extended signing key xsk1… and the legacy
+ * extended secret key xprv1…. In lower case the prefix is enough. A base58 address can start with
+ * them in another case (a Dash address "XSK1…", "Xsk1…" or "XPRV1…"), so in upper case they count
+ * only when the text is upper-case Bech32 throughout (UPPER_CASE_BARE_KEY), or longer than any
+ * address (BARE_UPPER_CASE_LENGTH); Bech32 is never in mixed case, so "Xsk1…" never counts. BIP32's
+ * base58 xprv… keys are EXTENDED_PRIVATE_PATTERN's (public-input-guard.ts), and never start "xprv1".
+ */
+const BARE_SECRET_PREFIX = /^(?:xsk|xprv)1/u;
+const UPPER_CASE_BARE_PREFIX = /^(?:XSK|XPRV)1/u;
+/**
+ * A bare prefix in upper case followed only by Bech32's data characters in upper case. A base58
+ * address so written is rare beyond reach: each of its characters after the prefix has 31 of 58
+ * values that fit.
+ */
+const UPPER_CASE_BARE_KEY = /^(?:XSK|XPRV)1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]*$/u;
+/** Longer than every address the tools take (TON's 48 characters) with room to spare. */
+const BARE_UPPER_CASE_LENGTH = 64;
+/** Enough characters to hold the longest of the known prefixes ("secretextendedkeyregtest1"). */
 export const SECRET_PREFIX_CHARACTERS = 32;
+
+/**
+ * Whether `compact`, a text without white space and hyphens (compactText), starts a secret key in
+ * Bech32 (SECRET_KEY_PREFIX, BARE_SECRET_PREFIX). `compact` is one value, or the first characters
+ * of lines joined (startsSecretKey), which UPPER_CASE_BARE_KEY reads as well.
+ */
+export function startsWithSecretKeyPrefix(compact: string): boolean {
+  return (
+    SECRET_KEY_PREFIX.test(compact) ||
+    BARE_SECRET_PREFIX.test(compact) ||
+    UPPER_CASE_BARE_KEY.test(compact) ||
+    (compact.length > BARE_UPPER_CASE_LENGTH && UPPER_CASE_BARE_PREFIX.test(compact))
+  );
+}
+
+/**
+ * A key file of a command-line wallet as JSON (cardano-cli's .skey among them): its "type" names a
+ * signing key, whatever the key's kind. Read on the text as typed, one line or a line of a batch.
+ * The type's text starts with no space and is bounded, so a long run of spaces costs one pass.
+ */
+const SIGNING_KEY_TYPE_PATTERN =
+  /(?:^|[{,\s])"?type"?\s*:\s*"?(?:[\w^-][\w^ -]{0,63})?signing\s*key/iu;
+/**
+ * The CBOR of a key as such a file's "cborHex" holds it: a byte string of 32, 64 or 128 bytes
+ * (5820, 5840, 5880) and exactly those bytes. Read without white space and hyphens, as a field of
+ * the JSON or as a line of only hex. A verification key's CBOR has the same form and is refused too:
+ * no lookup of the tools takes one.
+ */
+const CBOR_KEY_HEX = /^(?:5820[0-9a-f]{64}|5840[0-9a-f]{128}|5880[0-9a-f]{256})$/iu;
+const CBOR_KEY_FIELD_PATTERN =
+  /cborhex"?:"?(?:5820[0-9a-f]{64}|5840[0-9a-f]{128}|5880[0-9a-f]{256})(?![0-9a-f])/iu;
+
+/** Whether `input`, one line or value, holds a key file's signing key (the two patterns above). */
+export function holdsKeyFile(input: string): boolean {
+  return SIGNING_KEY_TYPE_PATTERN.test(input) || CBOR_KEY_FIELD_PATTERN.test(compactText(input));
+}
+
+/** Whether `hex`, digits only, is a key's CBOR as a key file holds it (CBOR_KEY_HEX). */
+export function isCborKeyHex(hex: string): boolean {
+  return CBOR_KEY_HEX.test(hex);
+}
+
+/** BIP32-Ed25519's extended private key: kL ‖ kR ‖ chain code, or with the public key A after kR. */
+const EXTENDED_ED25519_BYTES = 96;
+const EXTENDED_ED25519_WITH_PUBLIC_BYTES = 128;
+const ED25519_PART_BYTES = 32;
+/** kL's lowest three bits are clear, and its top two bits are 01 (2^254 ≤ kL < 2^255). */
+const KL_LOW_BITS = 0x07;
+const KL_TOP_BITS = 0xc0;
+const KL_TOP_VALUE = 0x40;
+const ED25519_ORDER = ed25519.Point.Fn.ORDER;
+
+/**
+ * Whether `bytes` are a BIP32-Ed25519 extended private key: 96 bytes kL ‖ kR ‖ cc whose kL has the
+ * bits that every such key has (its first byte a multiple of 8, the top two bits of its 32nd byte
+ * 01), or 128 bytes kL ‖ kR ‖ A ‖ cc, as cardano-cli's extended .skey holds it, whose A is kL·B with
+ * kL taken as the scalar itself (not hashed as RFC 8032's seed is). A 96-byte Orchard full viewing
+ * key starts with a Pallas x-coordinate, below p ≈ 2^254, so its 32nd byte has those top bits only
+ * with a probability of about 2^-129.
+ */
+export function isExtendedEd25519PrivateKey(bytes: Uint8Array): boolean {
+  if (bytes.length === EXTENDED_ED25519_BYTES)
+    return (
+      ((bytes[0] ?? 1) & KL_LOW_BITS) === 0 &&
+      ((bytes[ED25519_PART_BYTES - 1] ?? 0) & KL_TOP_BITS) === KL_TOP_VALUE
+    );
+  if (bytes.length !== EXTENDED_ED25519_WITH_PUBLIC_BYTES) return false;
+  const scalar = bytesToNumberLE(bytes.subarray(0, ED25519_PART_BYTES)) % ED25519_ORDER;
+  if (scalar === 0n) return false;
+  let publicKey: Uint8Array | undefined;
+  try {
+    publicKey = ed25519.Point.BASE.multiply(scalar).toBytes();
+    return equalBytes(publicKey, bytes.subarray(2 * ED25519_PART_BYTES, 3 * ED25519_PART_BYTES));
+  } finally {
+    wipe(publicKey);
+  }
+}
+
+/** Whether `hex`, digits only, is a BIP32-Ed25519 extended private key (isExtendedEd25519PrivateKey). */
+export function isExtendedEd25519Hex(hex: string): boolean {
+  if (
+    hex.length !== 2 * EXTENDED_ED25519_BYTES &&
+    hex.length !== 2 * EXTENDED_ED25519_WITH_PUBLIC_BYTES
+  )
+    return false;
+  let bytes: Uint8Array | undefined;
+  try {
+    bytes = hexToBytes(hex.toLowerCase());
+    return isExtendedEd25519PrivateKey(bytes);
+  } catch {
+    return false;
+  } finally {
+    wipe(bytes);
+  }
+}
 
 /** `text` without the white space and hyphens between a key's groups. */
 export function compactText(text: string): string {
