@@ -4,6 +4,7 @@ import { runDashBip38FullSelfTest } from "../src/workers/bip38-self-test-dash.js
 import { runDashMasternodeFullSelfTest } from "../src/workers/masternode-self-test-dash.js";
 import { runTonKeyFullSelfTest } from "../src/workers/ton-key-self-test.js";
 import { runCardanoKeyFullSelfTest } from "../src/workers/cardano-key-self-test.js";
+import { runZcashOrchardKeyFullSelfTest } from "../src/workers/zcash-orchard-key-self-test.js";
 import { runZcashSaplingKeyFullSelfTest } from "../src/workers/zcash-sapling-key-self-test.js";
 import { encryptDerivedP2pkhKey } from "../src/workers/bip38-encrypter.js";
 import { encryptDerivedP2pkhKey as encryptDashP2pkhKey } from "../src/workers/bip38-encrypter-dash.js";
@@ -79,6 +80,12 @@ describe("the known answers of the Deriver's optional features", () => {
       "Zcash viewing keys of the Swift SDK and addresses of the Android SDK's phrase",
       "Zcash Sapling ownership: the Android SDK's receiver found at j = 1 by its account's keys, a forged one by none",
       "Zcash Sapling extended spending key text · own value",
+    ]);
+    expect(runZcashOrchardKeyFullSelfTest().checks).toEqual([
+      "Zcash Orchard receivers of the unified address vectors · ZIP-316 vectors",
+      "Zcash unified viewing keys with Orchard items · ZIP-316 vectors",
+      "Zcash viewing key of the Swift SDK and address of the Android SDK, with Orchard",
+      "Zcash Orchard ownership: the Android SDK's receiver found at j = 1, a forged one and an invalid one not found",
     ]);
   }, 60_000);
 

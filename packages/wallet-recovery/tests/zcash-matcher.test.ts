@@ -106,12 +106,12 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
       expect(targetOf(value)).toMatchObject({
         input: value,
         normalized,
-        adapterIds: ["zcash-sapling"],
+        adapterIds: ["zcash-shielded"],
         ownership: true,
       });
     // A search of every coin keeps the Sapling variant alone: no other row shows a zs1 address.
     expect(detectMultiChainMatcherTargets(ANDROID_UA, "mainnet", true)[0]?.adapterIds).toEqual([
-      "zcash-sapling",
+      "zcash-shielded",
     ]);
   });
 
@@ -209,7 +209,7 @@ function input(overrides: Partial<MatcherPlanInput> = {}): MatcherPlanInput {
 }
 
 const SERVICES = {
-  registry: createCoinRegistry([getCoinAdapter("zcash"), getCoinAdapter("zcash-sapling")]),
+  registry: createCoinRegistry([getCoinAdapter("zcash"), getCoinAdapter("zcash-shielded")]),
   detectTargets: detectMultiChainMatcherTargets,
   mnemonicToSeed,
 };
@@ -234,9 +234,9 @@ describe("Zcash's Sapling variant in the Wallet Matcher", () => {
         path,
       ]),
     ).toEqual([
-      [1, 1, "zcash-sapling", 0, "m/32'/133'/0' · diversifier index 0"],
-      [1, 3, "zcash-sapling", 3, "m/32'/133'/0' · diversifier index 3"],
-      [2, 2, "zcash-sapling", 1, "m/32'/133'/0' · diversifier index 1"],
+      [1, 1, "zcash-shielded", 0, "m/32'/133'/0' · diversifier index 0"],
+      [1, 3, "zcash-shielded", 3, "m/32'/133'/0' · diversifier index 3"],
+      [2, 2, "zcash-shielded", 1, "m/32'/133'/0' · diversifier index 1"],
     ]);
     // The reveal re-derives the row of each, and gives the account's keys that the Sapling variant
     // names (accountKeyFields), which a row has not.
@@ -357,7 +357,7 @@ describe("Zcash's Sapling ownership test in the Wallet Matcher", () => {
       branch: 0,
     } as const;
     const request = { id: "address-1", address: OWN.zs3 };
-    const sapling = getRuntimeCoinAdapter("zcash-sapling");
+    const sapling = getRuntimeCoinAdapter("zcash-shielded");
     expect(await findDerivedAddresses(sapling, base, [request], 0, 1)).toEqual([]);
     expect(
       await findDerivedAddresses(sapling, base, [{ ...request, ownership: true }], 0, 1),
@@ -378,7 +378,7 @@ describe("Zcash's Sapling ownership test in the Wallet Matcher", () => {
 
   it("hands the ownership test its own copy of the seed, wipes it, and wipes the account's keys", async () => {
     const seeds: Uint8Array[] = [];
-    const sapling = getRuntimeCoinAdapter("zcash-sapling");
+    const sapling = getRuntimeCoinAdapter("zcash-shielded");
     const adapter = {
       ...sapling,
       ownedAddresses: (

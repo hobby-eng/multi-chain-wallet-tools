@@ -7,7 +7,7 @@ const ABANDON_ABOUT =
  * Own values (CORE-27) of test/oracles/zcash_sapling_oracle.py, which first reproduces the published
  * Sapling and ZIP-316 vectors of zcash/zcash-test-vectors and the Swift and Android SDKs' values:
  * "abandon … about", account 0, diversifier indexes 0 to 3, where index 2 has no Sapling address
- * (packages/coin-protocols/tests/zcash-sapling.test.ts holds the same values).
+ * (packages/coin-protocols/tests/zcash-shielded.test.ts holds the same values).
  */
 const ROWS = [
   {
@@ -164,11 +164,11 @@ export class ZcashSaplingCase {
         .evaluateAll((tabs) => tabs.map((tab) => [tab.dataset.adapterId, tab.textContent.trim()])),
       [
         ["zcash", "Transparent · BIP44"],
-        ["zcash-sapling", "Shielded Sapling · ZIP-32"],
+        ["zcash-shielded", "Shielded Sapling · ZIP-32"],
       ],
     );
     assert.match(await page.content(), /Shielded Sapling ZIP-32 gives a row for each diversifier/u);
-    await page.locator('#protocol-tabs [data-adapter-id="zcash-sapling"]').click();
+    await page.locator('#protocol-tabs [data-adapter-id="zcash-shielded"]').click();
     // The tab sets its own default count; the case then asks for four indexes.
     await page.locator("#count").fill("4");
     assert.equal(await page.locator("#start-label").innerText(), "First diversifier index");

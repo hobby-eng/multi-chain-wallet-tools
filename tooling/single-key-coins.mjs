@@ -198,9 +198,14 @@ export const CARDANO_PAGE_MODULES = Object.freeze([
   "/key-derivation/src/workers/cardano-key-self-test.ts",
 ]);
 
-/** Zcash's modules beyond its coin modules: the worker's slower Sapling known answers. */
+/**
+ * Zcash's modules beyond its coin modules: the worker's slower Sapling and Orchard known answers,
+ * and the Orchard WebAssembly module.
+ */
 export const ZCASH_PAGE_MODULES = Object.freeze([
   "/key-derivation/src/workers/zcash-sapling-key-self-test.ts",
+  "/key-derivation/src/workers/zcash-orchard-key-self-test.ts",
+  "/zcash-orchard-wasm/",
 ]);
 
 /** The graph markers of a single-key coin's own modules, which no build without it may hold. */

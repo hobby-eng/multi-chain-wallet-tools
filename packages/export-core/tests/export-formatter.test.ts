@@ -224,18 +224,18 @@ describe("generic export formatter of grouped fields and chunks", () => {
   });
 });
 
-describe("the TSV export of Zcash Sapling rows, some without an address", () => {
-  const saplingAdapter = getCoinAdapter("zcash-sapling");
-  // "abandon … about", account 0: index 2 has no Sapling address (zcash-sapling.test.ts).
+describe("the TSV export of Zcash shielded rows, some without a Sapling receiver", () => {
+  const saplingAdapter = getCoinAdapter("zcash-shielded");
+  // "abandon … about", account 0: index 2 has no Sapling receiver (zcash-shielded.test.ts).
   const seed = mnemonicToSeed(
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
     "",
   );
-  const derive = zcashDerivation("zcash-sapling");
+  const derive = zcashDerivation("zcash-shielded");
 
   /** The TSV lines of every row from `start`, in `mode`. */
   function tsv(start: number, mode: "basic" | "advanced", action: "allDisplayed" | "addresses") {
-    if (derive === undefined) throw new Error("Zcash's Sapling variant is not derived.");
+    if (derive === undefined) throw new Error("Zcash's shielded variant is not derived.");
     const rows = derive({
       seed: seed.slice(),
       network: "mainnet",
@@ -249,7 +249,7 @@ describe("the TSV export of Zcash Sapling rows, some without an address", () => 
   }
 
   it.each(["basic", "advanced"] as const)(
-    "has the same header in %s mode when the first row has no address, each column once",
+    "has the same header in %s mode when the first row has no Sapling receiver, each column once",
     (mode) => {
       const [fromTwo, fromZero] = [
         tsv(2, mode, "allDisplayed")[0],
@@ -261,32 +261,35 @@ describe("the TSV export of Zcash Sapling rows, some without an address", () => 
     },
   );
 
-  it("writes the address of the row after one without an address under the address columns", () => {
+  it("writes an Orchard-only row and the next row's forms under their columns", () => {
     const lines = tsv(2, "basic", "allDisplayed");
-    expect(lines[0]).toBe("Index\tPath\tSapling address\tUnified address (Sapling only)");
-    // A row without an address has no value in Basic mode, so it is not exported.
-    expect(lines).toHaveLength(2);
-    expect(lines[1]?.split("\t").slice(0, 3)).toEqual([
-      "3",
-      "m/32'/133'/0' · diversifier index 3",
+    expect(lines[0]).toBe(
+      "Index\tPath\tUnified address (Orchard and Sapling)\tUnified address (Orchard only)\tSapling address",
+    );
+    expect(lines).toHaveLength(3);
+    const [none, first] = [lines[1]?.split("\t"), lines[2]?.split("\t")];
+    expect([none?.[0], none?.[2], none?.[3]?.slice(0, 2), none?.[4]]).toEqual(["2", "", "u1", ""]);
+    expect(first?.[4]).toBe(
       "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
-    ]);
+    );
   });
 
-  it("keeps each Advanced column on its own field, with an empty address cell for an index without one", () => {
+  it("keeps each Advanced column on its own field, with empty Sapling cells for an Orchard-only index", () => {
     const [header, none, first] = tsv(2, "advanced", "allDisplayed");
     expect(header?.split("\t")).toEqual([
       "Index",
       "Path",
+      "Unified address (Orchard and Sapling)",
+      "Unified address (Orchard only)",
       "Sapling address",
-      "Unified address (Sapling only)",
       "Derivation path",
-      "Unified address (Sapling and transparent)",
+      "Unified address (Orchard, Sapling and transparent)",
       "Its transparent receiver (t1, m/44'/133'/0'/0/j)",
       "Diversifier index j",
-      "Diversifier d (hex)",
+      "Sapling diversifier d (hex)",
     ]);
-    expect(none?.split("\t")).toEqual([
+    const cells = none?.split("\t") ?? [];
+    expect([...cells.slice(0, 3), ...cells.slice(4)]).toEqual([
       "2",
       "m/32'/133'/0' · diversifier index 2",
       "",
@@ -297,7 +300,7 @@ describe("the TSV export of Zcash Sapling rows, some without an address", () => 
       "2",
       "",
     ]);
-    expect(first?.split("\t")[6]).toBe("t1M4FWL2VYmWy5qEuPUHrhEEcxsdkZ79xYn");
+    expect(first?.split("\t")[7]).toBe("t1M4FWL2VYmWy5qEuPUHrhEEcxsdkZ79xYn");
   });
 
   it("exports one address kind per column in the addresses TSV", () => {
@@ -305,11 +308,12 @@ describe("the TSV export of Zcash Sapling rows, some without an address", () => 
     expect(header?.split("\t")).toEqual([
       "Index",
       "Path",
+      "Unified address (Orchard and Sapling)",
+      "Unified address (Orchard only)",
       "Sapling address",
-      "Unified address (Sapling only)",
-      "Unified address (Sapling and transparent)",
+      "Unified address (Orchard, Sapling and transparent)",
       "Its transparent receiver (t1, m/44'/133'/0'/0/j)",
     ]);
-    expect(rows.map((row) => row.split("\t")[0])).toEqual(["3"]);
+    expect(rows.map((row) => row.split("\t")[0])).toEqual(["2", "3"]);
   });
 });

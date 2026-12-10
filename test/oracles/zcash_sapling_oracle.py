@@ -9,7 +9,7 @@ addresses and viewing keys), the UFVK that zcash-swift-wallet-sdk @01eb750 asser
 the zxviews it declares, and the unified address that zcash-android-wallet-sdk @1aaf2c4 asserts for
 its phrase. Then it checks the own values that the Deriver holds: the BIP39 seed of that phrase
 (apps/key-derivation/src/workers/zcash-sapling-key-self-test.ts), and the rows and summary of the
-"abandon … about" phrase (packages/coin-protocols/tests/zcash-sapling.test.ts; its first address also
+"abandon … about" phrase (packages/coin-protocols/tests/zcash-shielded.test.ts; its first address also
 in packages/verification/src/derivation-self-test-zcash.ts, its spending key in the worker's full
 self-test), and the Wallet Matcher's own values of that phrase (matcher()). Run from this folder."""
 import base64
@@ -386,7 +386,7 @@ def published():
 
 
 def own():
-    """The own values of "abandon … about" (no passphrase), account 0, that zcash-sapling.test.ts holds."""
+    """The own values of "abandon … about" (no passphrase), account 0, that zcash-shielded.test.ts holds."""
     seed = bip39_seed("abandon " * 11 + "about")
     key = derive(seed, [32, 133, 0])
     for j in range(4):
@@ -454,7 +454,7 @@ MATCHER_OWN = {
     "forged": "zs1yjx25acnu8kzlhg2t63evmvess8l4g2565nl6g550ktp3pqa79ycgzu8ecydflluuw5vz5hczlh",
 }
 
-# The own values of zcash-sapling.test.ts: rows j = 0 to 3 (None: no Sapling address) and the summary.
+# The own values of zcash-shielded.test.ts: rows j = 0 to 3 (None: no Sapling address) and the summary.
 OWN_ROWS = {
     0: {
         "address": "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",

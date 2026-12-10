@@ -27,11 +27,6 @@ export interface DerivedRow {
   index: number;
   path: string;
   title: string;
-  /**
-   * Why the row has no value to show, shown in the place of its values: an index that has no
-   * address (a Zcash Sapling diversifier index). Such a row has no basic fields.
-   */
-  note?: string;
   basic: ResultField[];
   advanced: ResultField[];
   /** Related fields rendered together while the row remains the selection/export unit. */

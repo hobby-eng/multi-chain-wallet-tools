@@ -18,7 +18,7 @@ in its folder `test-vectors/json/`. Each file is made by the generator that its 
 | `orchard_key_components.json`        | The key components of ten Orchard spending keys                       |
 
 `SHA256SUMS` holds the SHA-256 of each file. `packages/coin-protocols/tests/zcash-unified.test.ts`,
-`packages/coin-protocols/tests/zcash-sapling.test.ts`, `test/oracles/zcash_unified_oracle.py`,
+`packages/coin-protocols/tests/zcash-shielded.test.ts`, `test/oracles/zcash_unified_oracle.py`,
 `test/oracles/zcash_sapling_oracle.py`, the Zcash Orchard module's Rust tests
 (`packages/zcash-orchard-wasm/rust/tests/vectors.rs`) and its verifier
 (`tooling/verify-zcash-orchard-wasm.mjs`) read them. The Zcash self-tests of the Key Derivation Tool

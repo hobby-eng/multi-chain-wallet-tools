@@ -39,7 +39,7 @@ const ABANDON_ABOUT =
 
 /** The Sapling rows j = 0 to 3 of account 0 (j = 2 has no address); the caller clears them. */
 function rows(): DerivationResult {
-  const derive = zcashDerivation("zcash-sapling");
+  const derive = zcashDerivation("zcash-shielded");
   if (derive === undefined) throw new Error("Zcash's Sapling variant is not derived.");
   const seed = hexToBytes(ABANDON_ABOUT);
   return derive({ seed, network: "mainnet", account: 0, branch: 0, start: 0, count: 4 });

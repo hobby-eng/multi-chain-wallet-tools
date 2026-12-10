@@ -105,13 +105,13 @@ const BITCOIN_CASH = Object.freeze([
 const ZCASH = Object.freeze([
   "zcash mainnet path metadata",
   "zcash path boundary refusal",
-  "zcash-sapling mainnet path metadata",
-  "zcash-sapling path boundary refusal",
+  "zcash-shielded mainnet path metadata",
+  "zcash-shielded path boundary refusal",
   "Zcash Transparent · BIP44 / P2PKH",
-  "Zcash Shielded Sapling · ZIP-32",
+  "Zcash Shielded Orchard and Sapling · ZIP-32",
   "Zcash master/account extended-key integrity",
   "Zcash Sapling generators, ZIP-32 master and child keys and an address's index · zcash-test-vectors",
-  "Zcash unified address of a Sapling row · ZIP-316 vectors",
+  "Zcash unified address of a shielded row with Orchard, Sapling and transparent receivers · ZIP-316 vectors",
   "Zcash unified address refusal of unordered typecodes",
 ]);
 const XRP = Object.freeze([

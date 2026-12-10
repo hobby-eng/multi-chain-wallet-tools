@@ -42,6 +42,15 @@ const wasmPaths = [
     resolve(root, "packages/recovery-envelope-wasm/generated/recovery_envelope_wasm_bg.wasm"),
   ],
   ["MHFE", resolve(root, "packages/recovery-mhfe-wasm/generated/runtime/mhfe.wasm")],
+  // Zcash comes with the Multi-Chain Edition only; the Dash Community scan refuses its module.
+  ...(profile.id === "multi-chain"
+    ? [
+        [
+          "Zcash Orchard",
+          resolve(root, "packages/zcash-orchard-wasm/generated/zcash_orchard_wasm_bg.wasm"),
+        ],
+      ]
+    : []),
 ];
 const rootPackage = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
@@ -332,8 +341,10 @@ if (profile.id === "multi-chain")
     "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC",
     "bitcoincash:qqyx49mu0kkn9ftfj6hje6g2wfer34yfnq5tahq3q6",
     "t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F",
-    // Zcash Sapling's: the first address of the phrase (an own value of zcash_sapling_oracle.py).
+    // Zcash's shielded tab: the first Sapling address of the phrase (an own value of
+    // zcash_sapling_oracle.py), and unified_address.json row 51, the startup check through Orchard.
     "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
+    "u1xjkw3lwwf9crx8cz050gdwfejufzhcusc37ged99w8fyj7tyx3e7hgmauyuv538dak2sepq6wjv4tyyjnhcef02dr682y5dsuzuftsx83lrvfc6dxd0kk260m4p3c9ka96vf3z9u6axvsj47mfd6kszy39e5gma28yg88yp92kxjt8ah0x329j4gxjdfyn0n2wp3urwrxxz6z0ynx82",
     "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3",
     "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH",
     "0xFA22515E43658ce56A7682B801e9B5456f511420",

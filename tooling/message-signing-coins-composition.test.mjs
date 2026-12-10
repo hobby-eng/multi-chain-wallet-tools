@@ -21,8 +21,9 @@ describe("the compact coins' message signing composes with each coin alone", () 
     ["litecoin", "LITECOIN", "Litecoin", ""],
     ["dogecoin", "DOGECOIN", "Dogecoin", ""],
     ["bitcoin-cash", "BITCOIN_CASH", "BitcoinCash", ""],
-    // Zcash's own full known answers, of its Sapling keys, come with the coin, not the feature.
-    ["zcash", "ZCASH", "Zcash", ", runZcashSaplingKeyFullSelfTest"],
+    // Zcash's own full known answers, of its Sapling and Orchard keys, come with the coin, not the
+    // feature.
+    ["zcash", "ZCASH", "Zcash", ", runZcashSaplingKeyFullSelfTest, runZcashOrchardKeyFullSelfTest"],
   ])("composes only %s's policy, signer and known answers", (coin, prefix, name, coinTests) => {
     const alone = build([coin]);
     const page = selectedMessageSigningInstaller(ROOT, alone);

@@ -10,9 +10,6 @@ import { createPaymentQrAction, paymentQrPayload } from "@ckd/ui/payment-qr.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
 import { RenderedSecrets } from "./secrets.js";
 
-/** The heading of the Basic table's one column when every row shows a note instead of values. */
-const NOTE_HEADING = "Note";
-
 /** Display facts and owner-bound callbacks borrowed for one rendered result. */
 export interface ResultsRenderOptions {
   mode: DisplayMode;
@@ -218,19 +215,6 @@ export class ResultRendering {
     }
   }
 
-  /** The cell of a row's note, across the field columns and the BIP38 one beside an address. */
-  static #noteCell(
-    note: string,
-    fieldKeys: readonly string[],
-    options: ResultsRenderOptions,
-  ): HTMLTableCellElement {
-    const cell = ResultRendering.#element("td", "row-note");
-    const bip38 = fieldKeys.includes("address") && options.encryptedBip38.size > 0 ? 1 : 0;
-    cell.colSpan = Math.max(1, fieldKeys.length + bip38);
-    cell.append(ResultRendering.#element("span", "table-empty", note));
-    return cell;
-  }
-
   static #appendBasicRows(
     body: HTMLTableSectionElement,
     rows: readonly DerivedRow[],
@@ -254,9 +238,7 @@ export class ResultRendering {
       pathCell.title = derived.path;
       pathCell.setAttribute("aria-label", `Derivation path ${derived.path}`);
       row.append(selectionCell, pathCell);
-      if (derived.note === undefined)
-        ResultRendering.#appendFieldCells(row, derived, fieldKeys, options);
-      else row.append(ResultRendering.#noteCell(derived.note, fieldKeys, options));
+      ResultRendering.#appendFieldCells(row, derived, fieldKeys, options);
       fragment.append(row);
     }
     body.append(fragment);
@@ -384,8 +366,6 @@ export class ResultRendering {
     head.append(identity, right);
 
     const body = ResultRendering.#element("div", "address-body");
-    if (derived.note !== undefined)
-      body.append(ResultRendering.#element("div", "row-note table-empty", derived.note));
     for (const field of derived.basic) {
       body.append(ResultRendering.#fieldRow(field, { scope: "row", row: derived.index }, options));
     }
@@ -561,10 +541,6 @@ export class ResultRendering {
           );
         }
       }
-      // Rows that all show a note in place of their values, such as Sapling indexes without an
-      // address, still get a heading over the notes.
-      if (columns.length === 0 && renderedRows.some(({ note }) => note !== undefined))
-        headerRow.append(ResultRendering.#element("th", undefined, NOTE_HEADING));
       head.append(headerRow);
       const body = ResultRendering.#element("tbody");
       const fieldKeys = columns.map(({ key }) => key);

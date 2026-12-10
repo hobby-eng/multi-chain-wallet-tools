@@ -1,12 +1,13 @@
-// Zcash's shielded Sapling rows: the ZIP-32 account m_Sapling/32'/133'/account' (zip32-sapling.ts),
-// one row per diversifier index j. A row of an index with an address shows it as zs1… (Bech32,
-// "Sapling Payment Addresses") and as ZIP-316 unified addresses (unified.ts): one of the Sapling
-// receiver alone, and, in Advanced mode, one that adds the transparent P2PKH receiver at the same
-// j, m/44'/133'/account'/0/j. About half of the indexes have no address; their rows have no address
-// field and say so in their note, so that a row's index is always j. The account's viewing keys
-// (the UFVK, the UIVK and ZIP-32's zxviews) show every payment of its shielded addresses, so they
-// are secrets like its spending key. Every key and working copy is wiped when the result is built,
-// as far as the runtime allows.
+// Zcash's shielded rows: the ZIP-32 accounts m_Orchard/32'/133'/account' (the Orchard WebAssembly
+// module, orchard.ts) and m_Sapling/32'/133'/account' (zip32-sapling.ts), one row per diversifier
+// index j. Every j has an Orchard receiver; about half of them have a Sapling receiver too. A row
+// shows its ZIP-316 unified addresses (unified.ts): Orchard and Sapling, where j has a Sapling
+// receiver; Orchard alone, at every j; its zs1… Sapling address (Bech32, "Sapling Payment
+// Addresses"); and, in Advanced mode, the unified address that adds the transparent P2PKH receiver
+// at the same j, m/44'/133'/account'/0/j. The account's viewing keys (the UFVK, the UIVK and
+// ZIP-32's zxviews) show every payment of its shielded addresses, so they are secrets like its
+// spending key. No Orchard spending key is shown. Every key and working copy is wiped when the
+// result is built, as far as the runtime allows.
 import { bech32 } from "@scure/base";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { BIP32_MAINNET_VERSIONS } from "@ckd/core/networks.js";
@@ -26,11 +27,13 @@ import { variantDerivation, type VariantDerivation } from "../coin-variant.js";
 import type { OwnedAddressRow, RuntimeCoinAdapter } from "../runtime-types.js";
 import {
   ZCASH_COIN_TYPE,
-  ZCASH_SAPLING_PROFILE,
+  ZCASH_SHIELDED_PROFILE,
   ZCASH_TRANSPARENT_PROFILE,
   ZIP32_PURPOSE,
-  type ZcashSaplingProfile,
+  type ZcashShieldedProfile,
 } from "./profiles.js";
+import { OrchardAccount } from "./orchard.js";
+import { orchardAddressText } from "./orchard-address.js";
 import { readSaplingAddress, saplingAddressText } from "./sapling-address.js";
 import { zcashTransparentAddress } from "./transparent.js";
 import { encodeUnified } from "./unified.js";
@@ -41,23 +44,23 @@ const HRP = Object.freeze({
   spendingKey: "secret-extended-key-main",
 });
 
-/** What the row of an index without a Sapling address says in the place of its addresses. */
-const NO_ADDRESS_NOTE =
-  "No Sapling address at this index: its diversifier is not valid (ZIP-32), and wallets skip it.";
-
-/** The external branch of the transparent account, whose index j is the Sapling row's (ZIP-316). */
+/** The external branch of the transparent account, whose index j is the shielded row's (ZIP-316). */
 const EXTERNAL_BRANCH = 0;
 
 const NOTICES = Object.freeze([
-  "zcashd and YWallet add an Orchard receiver to their unified addresses, so their texts differ from these. Where a wallet's unified address holds a Sapling receiver, it is the row's zs1 address at the same index. A unified address with only an Orchard receiver, as Zingo shows by default, has no counterpart here.",
-  "About half of the diversifier indexes have no Sapling address. Wallets skip them; here each has a row that says so, so that a row's number is always its index j. Every export leaves such a row out, except that in Advanced mode Copy selected, Copy all displayed fields and Save selected give its path and index.",
-  "The unified address with a transparent receiver (Advanced mode) holds the Transparent tab's address #j, m/44'/133'/account'/0/j. Sapling addresses sign no messages: ZIP 304, Zcash's Sapling address signatures, is a Draft that this page does not offer.",
+  "Zodl and Zkool show the Orchard and Sapling form, zcashd and Zallet the form with the transparent receiver too (Advanced mode), and Zingo the Orchard-only form, whose address #n is the row of index n. Each receiver of a wallet's unified address is the receiver of a row at its own index.",
+  "About half of the indexes have no Sapling receiver. Wallets that put a Sapling receiver into their addresses skip such an index; here its row has the Orchard-only form alone.",
+  "Since the NU6.3 upgrade (Ironwood, July 2026), payments to an Orchard receiver go to the Ironwood pool: there is no separate Ironwood address. A wallet account made with ZIP 2005's quantum-recoverable keys (use_qsk = true) has other Orchard addresses, which this page does not derive.",
+  "The form with the transparent receiver holds the Transparent tab's address #j, m/44'/133'/account'/0/j. Shielded addresses sign no messages (ZIP 304, Zcash's Sapling address signatures, is a Draft that this page does not offer). No Orchard spending key is shown; the phrase restores it.",
   "ZIP-32 asks for a seed of at least 256 bits of entropy, as a 24-word phrase has; a phrase of fewer words derives these keys too, below that strength.",
 ]);
 
-/** Why a viewing key is hidden like the spending key: the payments it shows. */
-function viewingKeyDescription(payments: "incoming" | "incoming and outgoing"): string {
-  return `It shows every ${payments} payment of the account's shielded addresses, so it is hidden like the spending key.`;
+/** Why a viewing key is hidden like the spending key: the payments of the `protocols` it shows. */
+function viewingKeyDescription(
+  payments: "incoming" | "incoming and outgoing",
+  protocols = "Orchard and Sapling",
+): string {
+  return `It shows every ${payments} payment of the account's ${protocols} addresses, so it is hidden like the spending key.`;
 }
 
 /** The Bech32 text of `bytes` under `hrp`, without BIP-173's 90-character limit (ZIP-173). */
@@ -105,48 +108,58 @@ function transparentReceiverLabel(account: number): string {
   return `Its transparent receiver (t1, ${branch}/j)`;
 }
 
-/** The row of diversifier index j: its addresses, or the statement that it has none. */
+/** The row of diversifier index j: its Orchard address, and its Sapling forms where j has one. */
 function rowOf(
-  profile: ZcashSaplingProfile,
+  profile: ZcashShieldedProfile,
   key: SaplingExtendedSpendingKey,
+  orchard: OrchardAccount,
   account: number,
   child: BranchChild,
 ): DerivedRow {
   const index = child.index;
   const path = profile.path(account, index);
   const indexField = field("diversifierIndex", "Diversifier index j", String(index));
-  const address = key.addressAt(BigInt(index));
-  if (address === null)
-    return {
-      index,
-      path,
-      title: `Index #${index} · no Sapling address`,
-      note: NO_ADDRESS_NOTE,
-      basic: [],
-      advanced: [field("path", "Derivation path", path), indexField],
-    };
-  const raw = concatBytes(address.diversifier, address.transmissionKey);
-  const receiver = hash160(child.publicKey);
+  const orchardRaw = orchard.receiverAt(index);
+  let raw: Uint8Array | undefined;
+  let receiver: Uint8Array | undefined;
   try {
+    const orchardField = paymentAddressField(
+      "orchardAddress",
+      "Unified address (Orchard only)",
+      orchardAddressText(orchardRaw),
+      "zcash",
+    );
+    const address = key.addressAt(BigInt(index));
+    if (address === null)
+      return {
+        index,
+        path,
+        title: `Address #${index} · Orchard only`,
+        basic: [orchardField],
+        advanced: [field("path", "Derivation path", path), indexField],
+      };
+    raw = concatBytes(address.diversifier, address.transmissionKey);
+    receiver = hash160(child.publicKey);
     return {
       index,
       path,
       title: `Address #${index}`,
       basic: [
-        paymentAddressField("address", "Sapling address", saplingAddressText(raw), "zcash"),
         paymentAddressField(
-          "unifiedAddress",
-          "Unified address (Sapling only)",
-          encodeUnified("address", { sapling: raw }),
+          "address",
+          "Unified address (Orchard and Sapling)",
+          encodeUnified("address", { sapling: raw, orchard: orchardRaw }),
           "zcash",
         ),
+        orchardField,
+        paymentAddressField("saplingAddress", "Sapling address", saplingAddressText(raw), "zcash"),
       ],
       advanced: [
         field("path", "Derivation path", path),
         paymentAddressField(
           "unifiedTransparentAddress",
-          "Unified address (Sapling and transparent)",
-          encodeUnified("address", { p2pkh: receiver, sapling: raw }),
+          "Unified address (Orchard, Sapling and transparent)",
+          encodeUnified("address", { p2pkh: receiver, sapling: raw, orchard: orchardRaw }),
           "zcash",
         ),
         field(
@@ -155,36 +168,41 @@ function rowOf(
           zcashTransparentAddress(receiver),
         ),
         indexField,
-        field("diversifier", "Diversifier d (hex)", bytesToHex(address.diversifier)),
+        field("saplingDiversifier", "Sapling diversifier d (hex)", bytesToHex(address.diversifier)),
       ],
     };
   } finally {
-    wipe(raw, receiver);
+    wipe(orchardRaw, raw, receiver);
   }
 }
 
 /** The account's viewing keys and spending key, all secrets. */
 function summaryOf(
   key: SaplingExtendedSpendingKey,
+  orchard: OrchardAccount,
   transparentAccount: HDKey,
   transparentExternal: HDKey,
   accountPath: string,
 ): { basicSummary: ResultField[]; summary: ResultField[] } {
   const fullViewingKey = written(transparentItem(transparentAccount), (p2pkh) =>
     written(key.fullViewingKeyEncoding(), (sapling) =>
-      encodeUnified("full-viewing-key", { p2pkh, sapling }),
+      written(orchard.fullViewingKeyEncoding(), (orchardItem) =>
+        encodeUnified("full-viewing-key", { p2pkh, sapling, orchard: orchardItem }),
+      ),
     ),
   );
   const incomingViewingKey = written(transparentItem(transparentExternal), (p2pkh) =>
     written(key.incomingViewingKeyEncoding(), (sapling) =>
-      encodeUnified("incoming-viewing-key", { p2pkh, sapling }),
+      written(orchard.incomingViewingKeyEncoding(), (orchardItem) =>
+        encodeUnified("incoming-viewing-key", { p2pkh, sapling, orchard: orchardItem }),
+      ),
     ),
   );
   return {
     basicSummary: [
       field(
         "unifiedFullViewingKey",
-        "Unified full viewing key (Sapling and transparent)",
+        "Unified full viewing key (Orchard, Sapling and transparent)",
         fullViewingKey,
         true,
         viewingKeyDescription("incoming and outgoing"),
@@ -196,11 +214,11 @@ function summaryOf(
         "Sapling extended full viewing key (zxviews)",
         written(key.extendedFullViewingKey(), (bytes) => bech32Text(HRP.fullViewingKey, bytes)),
         true,
-        viewingKeyDescription("incoming and outgoing"),
+        viewingKeyDescription("incoming and outgoing", "Sapling"),
       ),
       field(
         "unifiedIncomingViewingKey",
-        "Unified incoming viewing key",
+        "Unified incoming viewing key (Orchard, Sapling and transparent)",
         incomingViewingKey,
         true,
         viewingKeyDescription("incoming"),
@@ -214,7 +232,7 @@ function summaryOf(
       field(
         "derivation",
         "Derivation",
-        `ZIP-32 Sapling (BLAKE2b "ZcashIP32Sapling"), ${accountPath}`,
+        `ZIP-32 Orchard (BLAKE2b "ZcashIP32Orchard", use_qsk = false) and Sapling (BLAKE2b "ZcashIP32Sapling"), ${accountPath}`,
       ),
     ],
   };
@@ -231,8 +249,8 @@ function accountKey(seed: Uint8Array, account: number): SaplingExtendedSpendingK
 }
 
 /** The rows of `options`: diversifier indexes from `options.start`, of the account `options.account`. */
-export function deriveZcashSapling(
-  profile: ZcashSaplingProfile,
+export function deriveZcashShielded(
+  profile: ZcashShieldedProfile,
   options: Bip32BatchOptions,
 ): DerivationResult {
   const accountPath = profile.accountPath(options);
@@ -242,18 +260,27 @@ export function deriveZcashSapling(
     { versions: BIP32_MAINNET_VERSIONS, paths: ZCASH_TRANSPARENT_PROFILE.paths },
     (chain) => {
       const key = accountKey(options.seed, options.account);
+      let orchard: OrchardAccount | undefined;
       try {
+        orchard = OrchardAccount.derive(
+          options.seed,
+          options.account,
+          options.start,
+          options.count,
+        );
+        const account = orchard;
         return {
           id: profile.adapterId,
           title: profile.label,
           networkLabel: "Zcash mainnet",
           pathTemplate: `${accountPath} · diversifier index j`,
-          ...summaryOf(key, chain.account, chain.branch, accountPath),
-          rows: chain.rows((child) => rowOf(profile, key, options.account, child)),
+          ...summaryOf(key, account, chain.account, chain.branch, accountPath),
+          rows: chain.rows((child) => rowOf(profile, key, account, options.account, child)),
           notices: [...NOTICES],
         };
       } finally {
         key.wipe();
+        orchard?.wipe();
       }
     },
   );
@@ -263,11 +290,11 @@ export function deriveZcashSapling(
  * The row of `account` whose Sapling address is `address` (zs1…), found by the account's own keys
  * `key` (ownsAddress, then diversifierIndexOf) at any diversifier index, so beyond the indexes a
  * search derives; null when the account does not own it, and when its index is 2^31 or more, past
- * every row's index (ZcashSaplingProfile.path), so that the rows' bound of 2^31 − 1 is also the
+ * every row's index (ZcashShieldedProfile.path), so that the rows' bound of 2^31 − 1 is also the
  * Matcher's.
  */
 function ownedRow(
-  profile: ZcashSaplingProfile,
+  profile: ZcashShieldedProfile,
   key: SaplingExtendedSpendingKey,
   account: number,
   address: string,
@@ -279,15 +306,15 @@ function ownedRow(
   return { index: Number(index), path: profile.path(account, Number(index)) };
 }
 
-/** The ownership test of the Zcash Sapling adapter id (RuntimeCoinAdapter.ownedAddresses). */
-export function zcashSaplingOwnership(id: string): RuntimeCoinAdapter["ownedAddresses"] {
-  if (id !== ZCASH_SAPLING_PROFILE.adapterId) return undefined;
+/** The ownership test of the Zcash shielded adapter id, by its Sapling receivers (RuntimeCoinAdapter.ownedAddresses). */
+export function zcashShieldedOwnership(id: string): RuntimeCoinAdapter["ownedAddresses"] {
+  if (id !== ZCASH_SHIELDED_PROFILE.adapterId) return undefined;
   return (input, addresses) => {
     // The account's keys once, for every address asked about.
     const key = accountKey(input.seed, input.account);
     try {
       return addresses.map((address) =>
-        ownedRow(ZCASH_SAPLING_PROFILE, key, input.account, address),
+        ownedRow(ZCASH_SHIELDED_PROFILE, key, input.account, address),
       );
     } finally {
       key.wipe();
@@ -295,7 +322,7 @@ export function zcashSaplingOwnership(id: string): RuntimeCoinAdapter["ownedAddr
   };
 }
 
-/** The derivation of the Zcash Sapling adapter id; undefined for another id. */
-export function zcashSaplingDerivation(id: string): VariantDerivation | undefined {
-  return variantDerivation([ZCASH_SAPLING_PROFILE], id, deriveZcashSapling);
+/** The derivation of the Zcash shielded adapter id; undefined for another id. */
+export function zcashShieldedDerivation(id: string): VariantDerivation | undefined {
+  return variantDerivation([ZCASH_SHIELDED_PROFILE], id, deriveZcashShielded);
 }

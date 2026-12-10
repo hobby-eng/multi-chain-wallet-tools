@@ -19,13 +19,15 @@ import { singleKeyCoinSelfTest } from "./single-key-coin-self-test.js";
 // zcash/zcash-test-vectors @78321be test-vectors/json/ (test/fixtures/zcash-test-vectors):
 // sapling_generators.json (skb and pkb, ak and nk of ask = nsk = 1), sapling_zip32_hard.json (the
 // master key m of bytes(range(32)), its ivk and diversifiers d0 and d2, and m/1'), and
-// unified_address.json (account 0, j = 0, P2PKH and Sapling). The refused unified address is the
+// unified_address.json (row 51: account 17, j = 0, P2PKH, Sapling and Orchard, which also runs the
+// Orchard WebAssembly module). The refused unified address is the
 // "unordered" fixture of test/oracles/zcash_unified_oracle.py (Sapling, then P2PKH).
 
 /** Check names of Sapling's published known answers. */
 const CHECKS = Object.freeze({
   keys: "Zcash Sapling generators, ZIP-32 master and child keys and an address's index · zcash-test-vectors",
-  unified: "Zcash unified address of a Sapling row · ZIP-316 vectors",
+  unified:
+    "Zcash unified address of a shielded row with Orchard, Sapling and transparent receivers · ZIP-316 vectors",
   refusal: "Zcash unified address refusal of unordered typecodes",
 });
 
@@ -43,9 +45,9 @@ const CHILD = Object.freeze({
   xsk: "0114c2713a010000806fccaa45a8206b063ebb68c610e05927aa94d61be93ec25eb4f82efd68caaedbd5f7e92efb7abe04dc8c148b0b3b0fc23e0429f00208ff93b68d21a6e131bd04372a7c6822cbe603f3465c4b9b6558f3a3512decd434012e67bffcf657e5750a2530761933348c1fcf14355433a8d291167fbb37b2ce37ca97160a47ec331c69f288400fd65f9adfe3a7c3720aceee0dae050d0a819d619f92e9e2cb4434d526",
   xfvk: "0114c2713a010000806fccaa45a8206b063ebb68c610e05927aa94d61be93ec25eb4f82efd68caaedbcfca79d337bc689813e409a54e3e72ad8e2f703ae6f8223c9becbde9a8a35f53513de64085d35a3adf23d89d5a21cdee4db4c625bd6a3c3c624bef4344141deb2530761933348c1fcf14355433a8d291167fbb37b2ce37ca97160a47ec331c69f288400fd65f9adfe3a7c3720aceee0dae050d0a819d619f92e9e2cb4434d526",
 });
-/** unified_address.json: account 0, j = 0, P2PKH and Sapling receivers. */
-const UNIFIED_ADDRESS =
-  "u1l8xunezsvhq8fgzfl7404m450nwnd76zshscn6nfys7vyz2ywyh4cc5daaq0c7q2su5lqfh23sp7fkf3kt27ve5948mzpfdvckzaect2jtte308mkwlycj2u0eac077wu70vqcetkxf";
+/** unified_address.json row 51: account 17, j = 0, P2PKH, Sapling and Orchard receivers. */
+export const ZCASH_STARTUP_UNIFIED_ADDRESS =
+  "u1xjkw3lwwf9crx8cz050gdwfejufzhcusc37ged99w8fyj7tyx3e7hgmauyuv538dak2sepq6wjv4tyyjnhcef02dr682y5dsuzuftsx83lrvfc6dxd0kk260m4p3c9ka96vf3z9u6axvsj47mfd6kszy39e5gma28yg88yp92kxjt8ah0x329j4gxjdfyn0n2wp3urwrxxz6z0ynx82";
 /** The oracle's "unordered" unified address: its Sapling item before its P2PKH item. */
 export const ZCASH_UNORDERED_ADDRESS =
   "u1rans3uu7cj0xyc7t7wfwqh65pau3aslpksy8jxpay5jf0q4cak9p4masfgl88tsnkh5nr9ly8cp29kv6q2qsdvxcjkc4x78540my82enpg4xv7zpwqeycwvcru38fq4eeqlv5dsfuz6";
@@ -56,15 +58,15 @@ const UNORDERED_REFUSAL = "zcash.unified.order";
 /** The seed of zcash-test-vectors' generators: bytes(range(32)). */
 export const ZCASH_VECTOR_SEED = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 
-/** `read` of the Sapling rows of `seed` (hex) from `start`, `count` of them; the result is cleared. */
-export function zcashSaplingValue<T>(
+/** `read` of the shielded rows of `seed` (hex) from `start`, `count` of them; the result is cleared. */
+export function zcashShieldedValue<T>(
   seed: string,
   input: { readonly account: number; readonly start: number; readonly count: number },
   read: (result: DerivationResult) => T,
 ): T {
-  const derive = zcashDerivation("zcash-sapling");
+  const derive = zcashDerivation("zcash-shielded");
   if (derive === undefined)
-    throw new Error("Cryptographic self-test failed: zcash-sapling is not derived.");
+    throw new Error("Cryptographic self-test failed: zcash-shielded is not derived.");
   const result = derive({ seed: hexToBytes(seed), network: "mainnet", branch: 0, ...input });
   try {
     return read(result);
@@ -124,14 +126,14 @@ function checkKeys(): string {
   return CHECKS.keys;
 }
 
-/** The unified address with the transparent receiver of account 0, j = 0, of bytes(range(32)). */
+/** The unified address with every receiver of account 17, j = 0, of bytes(range(32)). */
 function checkUnifiedAddress(): string {
-  const address = zcashSaplingValue(
+  const address = zcashShieldedValue(
     ZCASH_VECTOR_SEED,
-    { account: 0, start: 0, count: 1 },
+    { account: 17, start: 0, count: 1 },
     (result) => resultValue(result, "unifiedTransparentAddress"),
   );
-  expectEqual(CHECKS.unified, address, UNIFIED_ADDRESS);
+  expectEqual(CHECKS.unified, address, ZCASH_STARTUP_UNIFIED_ADDRESS);
   return CHECKS.unified;
 }
 
@@ -162,9 +164,10 @@ export const runZcashDerivationSelfTest = singleKeyCoinSelfTest({
         "xpub6CLX6bXDznyoBCRaHYmzfApq4dLc34UydL1gRHQTG55pNwbKSC2GvXjTQ4VS3n6P24fRd14uKz7P92xJQ3MWdRzUxGkqiftZf3riboiJLJs",
     },
     {
-      adapterId: "zcash-sapling",
+      adapterId: "zcash-shielded",
       path: "m/32'/133'/0' · diversifier index 0",
       address: "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
+      addressField: "saplingAddress",
     },
   ],
   checks: [checkKeys, checkUnifiedAddress, checkRefusal],

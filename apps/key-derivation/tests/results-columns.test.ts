@@ -16,11 +16,10 @@ const ANDROID_PHRASE =
   "deputy visa gentle among clean scout farm drive comfort patch skin salt ranch cool ramp warrior drink narrow normal lunch behind salt deal person";
 /** Its Sapling address at j = 1, which the SDK declares as its zAddr. */
 const ANDROID_ZS = "zs1yc4sgtfwwzz6xfsy2xsradzr6m4aypgxhfw2vcn3hatrh5ryqsr08sgpemlg39vdh9kfupx20py";
-const NOTE = "No address at this index.";
 
-/** The Sapling rows of `phrase`, account 0, from diversifier index `start`. */
+/** The shielded rows of `phrase`, account 0, from diversifier index `start`. */
 function sapling(phrase: string, start: number, count: number): DerivationResult {
-  const derive = zcashDerivation("zcash-sapling");
+  const derive = zcashDerivation("zcash-shielded");
   if (derive === undefined) throw new Error("Zcash's Sapling variant is not derived.");
   const seed = mnemonicToSeed(phrase, "");
   try {
@@ -50,17 +49,19 @@ function addressRow(index: number): DerivedRow {
   };
 }
 
-/** A row of an index without an address. */
-function noteRow(index: number): DerivedRow {
+/** A row of an index without the first form, which has the second alone. */
+function otherRow(index: number): DerivedRow {
   return {
     index,
     path: `m/${index}`,
-    title: `Index #${index}`,
-    note: NOTE,
-    basic: [],
+    title: `Address #${index} · other form only`,
+    basic: [paymentAddressField("otherAddress", "Other form", `synthetic-other-${index}`)],
     advanced: [],
   };
 }
+
+/** The text of a missing value in the Basic table. */
+const MISSING = "—";
 
 /** The rendered list of `result` in `mode`. */
 function render(
@@ -136,28 +137,12 @@ function cells(list: RecoveryTestElement): { text: string; span: number }[][] {
 }
 
 describe("the Basic results table", () => {
-  it("takes its columns from later rows when the first row has no address, and shows its note across them", () => {
-    const list = render(synthetic([noteRow(0), addressRow(1)]), "basic");
+  it("takes its columns from later rows when the first row lacks a field, and marks it missing", () => {
+    const list = render(synthetic([otherRow(0), addressRow(1)]), "basic");
     expect(headers(list)).toEqual(["Use", "Path", "Address", "Other form"]);
     const [none, first] = cells(list);
-    expect(none).toEqual([{ text: NOTE, span: 2 }]);
+    expect(none?.map(({ text }) => text)).toEqual([MISSING, "synthetic-other-0"]);
     expect(first?.map(({ text }) => text)).toEqual(["synthetic-address-1", "synthetic-other-1"]);
-  });
-
-  it("spans the note over the BIP38 column beside the address too", () => {
-    const list = render(
-      synthetic([noteRow(0), addressRow(1)]),
-      "basic",
-      new Map([[1, "synthetic-bip38"]]),
-    );
-    expect(headers(list)).toEqual([
-      "Use",
-      "Path",
-      "Address",
-      "Encrypted private key · BIP38",
-      "Other form",
-    ]);
-    expect(cells(list)[0]).toEqual([{ text: NOTE, span: 3 }]);
   });
 
   it("keeps the columns of rows that share their fields", () => {
@@ -169,57 +154,39 @@ describe("the Basic results table", () => {
     ]);
   });
 
-  it("shows the Android SDK phrase's Sapling address at j = 1 under its column when j = 0 has none", () => {
+  it("shows the Android SDK phrase's Sapling address at j = 1, and j = 0's Orchard-only address", () => {
     const list = render(sapling(ANDROID_PHRASE, 0, 2), "basic");
     expect(headers(list)).toEqual([
       "Use",
       "Path",
+      "Unified address (Orchard and Sapling)",
+      "Unified address (Orchard only)",
       "Sapling address",
-      "Unified address (Sapling only)",
     ]);
     const [none, first] = cells(list);
-    expect(none).toEqual([
-      {
-        text: "No Sapling address at this index: its diversifier is not valid (ZIP-32), and wallets skip it.",
-        span: 2,
-      },
-    ]);
-    expect(first?.[0]?.text).toBe(ANDROID_ZS);
-    expect(first?.[1]?.text).toMatch(/^u1/u);
+    expect(none?.[0]?.text).toBe(MISSING);
+    expect(none?.[1]?.text).toMatch(/^u1/u);
+    expect(none?.[2]?.text).toBe(MISSING);
+    expect(first?.[0]?.text).toMatch(/^u1/u);
+    expect(first?.[2]?.text).toBe(ANDROID_ZS);
   });
 
-  it("gives the same columns to rows of abandon … about from an index without an address as from 0", () => {
+  it("gives the same columns to rows of abandon … about from an index without Sapling as from 0", () => {
     const fromTwo = render(sapling(ABANDON_ABOUT, 2, 2), "basic");
     expect(headers(fromTwo)).toEqual(headers(render(sapling(ABANDON_ABOUT, 0, 2), "basic")));
-    expect(cells(fromTwo)[1]?.[0]?.text).toBe(
+    expect(cells(fromTwo)[1]?.[2]?.text).toBe(
       "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
     );
   });
 });
 
 describe("the Basic results table's pages", () => {
-  const rows = [addressRow(0), addressRow(1), noteRow(2), noteRow(3)];
+  const rows = [addressRow(0), addressRow(1), otherRow(2), otherRow(3)];
 
-  it("keep every page's columns when a page holds only rows without an address", () => {
+  it("keep every page's columns when a page holds only rows without the first form", () => {
     const first = render(synthetic(rows), "basic", new Map(), { start: 0, size: 2 });
     const second = render(synthetic(rows), "basic", new Map(), { start: 2, size: 2 });
     expect(headers(second)).toEqual(headers(first));
     expect(headers(second)).toEqual(["Use", "Path", "Address", "Other form"]);
-    expect(cells(second)).toEqual([[{ text: NOTE, span: 2 }], [{ text: NOTE, span: 2 }]]);
-  });
-
-  it("head the notes when no row has a value to show", () => {
-    const list = render(synthetic([noteRow(2), noteRow(3)]), "basic");
-    expect(headers(list)).toEqual(["Use", "Path", "Note"]);
-    expect(cells(list)).toEqual([[{ text: NOTE, span: 1 }], [{ text: NOTE, span: 1 }]]);
-  });
-});
-
-describe("the Advanced result cards", () => {
-  it("show a row's note in its card", () => {
-    const notes = render(synthetic([noteRow(0), addressRow(1)]), "advanced")
-      .descendants()
-      .filter((element) => element.classList.contains("row-note"));
-    expect(notes.map(({ textContent }) => textContent)).toEqual([NOTE]);
   });
 });

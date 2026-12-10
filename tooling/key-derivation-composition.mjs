@@ -343,6 +343,7 @@ export function selectedWorkerEntry(root, profile, features) {
     [null, "ton", "full", "runTonKeyFullSelfTest", "ton-key-self-test.ts"],
     [null, "cardano", "full", "runCardanoKeyFullSelfTest", "cardano-key-self-test.ts"],
     [null, "zcash", "full", "runZcashSaplingKeyFullSelfTest", "zcash-sapling-key-self-test.ts"],
+    [null, "zcash", "full", "runZcashOrchardKeyFullSelfTest", "zcash-orchard-key-self-test.ts"],
   ].filter(
     ([feature, coin]) =>
       (feature === null || features.has(feature)) && (coin === null || features.hasCoin(coin)),

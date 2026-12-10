@@ -5,7 +5,9 @@
 //   rows), sapling_key_components.json (its first two rows), unified_address.json (account 0 at
 //   j = 0 and 3 with P2PKH and Sapling receivers, account 15 at j = 0 with Sapling alone),
 //   unified_full_viewing_keys.json and unified_incoming_viewing_keys.json (accounts 2 and 3) and
-//   f4jumble.json (its 48- and 64-byte messages).
+//   f4jumble.json (its 48- and 64-byte messages). The page's unified texts now hold an Orchard item
+//   that these vectors lack, so their P2PKH and Sapling items are compared; the whole texts of the
+//   vectors with Orchard are zcash-orchard-key-self-test.ts's.
 // - zcash-swift-wallet-sdk @01eb750 Tests/OfflineTests/DerivationToolTests/
 //   DerivationToolMainnetTests.swift: the Sapling and P2PKH items of the UFVK it asserts for its
 //   seedData (L14, L32-38), and the zxviews text it declares for that account (L41-46).
@@ -29,7 +31,7 @@ import {
 } from "../../../../packages/coin-protocols/src/zip32-sapling.js";
 import {
   ZCASH_VECTOR_SEED,
-  zcashSaplingValue,
+  zcashShieldedValue,
 } from "../../../../packages/verification/src/derivation-self-test-zcash.js";
 import {
   ABANDON_ABOUT_SEED_HEX,
@@ -103,7 +105,7 @@ const KEY_COMPONENTS = [
   },
 ] as const;
 
-/** unified_address.json: the Sapling row field of each account and j that holds its text. */
+/** unified_address.json: the row field of each account and j whose P2PKH and Sapling items it holds. */
 const UNIFIED_ADDRESSES = [
   {
     account: 0,
@@ -120,7 +122,7 @@ const UNIFIED_ADDRESSES = [
   {
     account: 15,
     j: 0,
-    field: "unifiedAddress",
+    field: "address",
     text: "u187vrwl4ampyxd5m6aj38n4ndkmj8v6gs97hkt23aps3sn5k89a0gk2smluexgdprcrtm56ezc5c7tjwlrnnl79tjtrxmqd42c5mpyz7g",
   },
 ] as const;
@@ -189,8 +191,8 @@ const OWNED_ROWS = JSON.stringify([
   { index: 1, path: "m/32'/133'/0' · diversifier index 1" },
   null,
 ]);
-/** The fields of the row of an index without an address: no address, only where it is. */
-const NO_ADDRESS_FIELDS = "path,diversifierIndex";
+/** The fields of the row of an index without a Sapling receiver: its Orchard address and place. */
+const NO_SAPLING_FIELDS = "orchardAddress,path,diversifierIndex";
 /** "abandon … about"'s extended spending key of account 0 (own value, see above). */
 const ABANDON_SPENDING_KEY =
   "secret-extended-key-main1q00pkhghqqqqpqpjr7aphsx37860r2y85wfgq66meql6jw69ls69aztxjhq8cmnjdhc9v7jnk3utf4g66ddp6cll6fw0vqthr9vnczdjqkxyelkjxgtq2a5g5w6ngqj4rnewvnf3ehh7fzftv4jpkgzrtv4jqjej6zdge4gr0se3lftqty8gvymk3097nzt4mdy34ftxea0yfwg84tgmyjckvpngs4zkwfleqwvd9n870zkjgt5d5s4uxyqcwsh8t298lgl5vf95g9qdtz6vv";
@@ -245,24 +247,26 @@ function checkComponents(): void {
   }
 }
 
-/** The unified addresses of Sapling rows, and the viewing keys of their accounts' summaries. */
+/**
+ * The P2PKH and Sapling items of the rows' unified addresses and of the accounts' viewing keys,
+ * against the published texts without Orchard.
+ */
 function checkUnified(): void {
-  for (const { account, j, field, text } of UNIFIED_ADDRESSES)
-    expectEqual(
-      CHECKS.unified,
-      zcashSaplingValue(ZCASH_VECTOR_SEED, { account, start: j, count: 1 }, (result) =>
-        resultValue(result, field),
-      ),
-      text,
+  for (const { account, j, field, text } of UNIFIED_ADDRESSES) {
+    const ours = zcashShieldedValue(ZCASH_VECTOR_SEED, { account, start: j, count: 1 }, (result) =>
+      resultValue(result, field),
     );
-  for (const { account, field, text } of VIEWING_KEYS)
-    expectEqual(
-      CHECKS.unified,
-      zcashSaplingValue(ZCASH_VECTOR_SEED, { account, start: 0, count: 1 }, (result) =>
-        resultValue(result, field),
-      ),
-      text,
+    if (!sameItems("address", ours, text))
+      throw new Error(`Cryptographic self-test failed: ${CHECKS.unified}.`);
+  }
+  for (const { account, field, text } of VIEWING_KEYS) {
+    const kind = field === "unifiedFullViewingKey" ? "full-viewing-key" : "incoming-viewing-key";
+    const ours = zcashShieldedValue(ZCASH_VECTOR_SEED, { account, start: 0, count: 1 }, (result) =>
+      resultValue(result, field),
     );
+    if (!sameItems(kind, ours, text))
+      throw new Error(`Cryptographic self-test failed: ${CHECKS.unified}.`);
+  }
 }
 
 /** F4Jumble of f4jumble.json's two shortest messages, both ways. */
@@ -274,7 +278,11 @@ function checkJumble(): void {
 }
 
 /** Whether the P2PKH and Sapling items of two decoded unified texts are equal; both are wiped. */
-function sameItems(kind: "address" | "full-viewing-key", ours: string, theirs: string): boolean {
+function sameItems(
+  kind: "address" | "full-viewing-key" | "incoming-viewing-key",
+  ours: string,
+  theirs: string,
+): boolean {
   const left = decodeUnified(kind, ours);
   const right = decodeUnified(kind, theirs);
   try {
@@ -300,38 +308,33 @@ function diversifierOf(address: string): string {
   }
 }
 
-/** The note and the public fields, by key, of the row of diversifier index `index`. */
-function rowOf(
-  result: DerivationResult,
-  index: number,
-): { note: string | undefined; fields: Map<string, string> } {
+/** The public fields, by key, of the row of diversifier index `index`. */
+function rowOf(result: DerivationResult, index: number): { fields: Map<string, string> } {
   const row = result.rows.find((candidate) => candidate.index === index);
   if (row === undefined) throw new Error(`Cryptographic self-test failed: ${CHECKS.wallets}.`);
   return {
-    note: row.note,
     fields: new Map([...row.basic, ...row.advanced].map(({ key, value }) => [key, value])),
   };
 }
 
 /**
  * The wallet SDKs' UFVK, zxviews and unified address, the UFVK and the address compared item by
- * item (theirs add Orchard), and the Android phrase's index 0, which has no Sapling address.
+ * item, and the Android phrase's index 0, which has no Sapling receiver.
  */
 function checkWallets(): void {
-  const swift = zcashSaplingValue(SWIFT_SEED, { account: 0, start: 0, count: 1 }, (result) => ({
+  const swift = zcashShieldedValue(SWIFT_SEED, { account: 0, start: 0, count: 1 }, (result) => ({
     ufvk: resultValue(result, "unifiedFullViewingKey"),
     zxviews: resultValue(result, "saplingFullViewingKey"),
   }));
   expectEqual(CHECKS.wallets, swift.zxviews, SWIFT_ZXVIEWS);
-  const [none, first] = zcashSaplingValue(
+  const [none, first] = zcashShieldedValue(
     ZCASH_ANDROID_SEED,
     { account: 0, start: 0, count: 2 },
     (result) => [rowOf(result, 0), rowOf(result, 1)] as const,
   );
   if (
-    none.note === undefined ||
-    [...none.fields.keys()].join(",") !== NO_ADDRESS_FIELDS ||
-    first.fields.get("diversifier") !== diversifierOf(ANDROID_UA) ||
+    [...none.fields.keys()].join(",") !== NO_SAPLING_FIELDS ||
+    first.fields.get("saplingDiversifier") !== diversifierOf(ANDROID_UA) ||
     !sameItems("full-viewing-key", swift.ufvk, SWIFT_UFVK) ||
     !sameItems("address", first.fields.get("unifiedTransparentAddress") ?? "", ANDROID_UA)
   )
@@ -345,7 +348,7 @@ function checkWallets(): void {
  * with the transmission key of the Android phrase's ivk.
  */
 function checkOwnership(): void {
-  const owned = zcashOwnership("zcash-sapling");
+  const owned = zcashOwnership("zcash-shielded");
   const decoded = decodeUnified("address", ANDROID_UA);
   const seed = hexToBytes(ZCASH_ANDROID_SEED);
   try {
@@ -374,7 +377,7 @@ function checkOwnership(): void {
 function checkSpendingKey(): void {
   expectEqual(
     CHECKS.spendingKey,
-    zcashSaplingValue(ABANDON_ABOUT_SEED_HEX, { account: 0, start: 0, count: 1 }, (result) =>
+    zcashShieldedValue(ABANDON_ABOUT_SEED_HEX, { account: 0, start: 0, count: 1 }, (result) =>
       resultValue(result, "saplingSpendingKey"),
     ),
     ABANDON_SPENDING_KEY,

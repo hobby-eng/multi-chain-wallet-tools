@@ -1,4 +1,4 @@
-import { ZCASH_ADDRESS, ZCASH_SAPLING_PROFILE } from "@ckd/coins/zcash/profiles.js";
+import { ZCASH_ADDRESS, ZCASH_SHIELDED_PROFILE } from "@ckd/coins/zcash/profiles.js";
 import {
   isSaplingAddressEncoding,
   readSaplingAddress,
@@ -27,7 +27,7 @@ import {
  * (WalletMatcherTarget.check). Testnet texts are not recognized.
  */
 const TRANSPARENT = ["zcash"];
-const SAPLING = [ZCASH_SAPLING_PROFILE.adapterId];
+const SAPLING = [ZCASH_SHIELDED_PROFILE.adapterId];
 /** The HRP of a unified address on mainnet, and the decoder's codes of a text that is none. */
 const UNIFIED_PREFIX = "u1";
 const NOT_UNIFIED: readonly string[] = ["zcash.unified.bech32m", "zcash.unified.prefix"];

@@ -1,6 +1,7 @@
-// Zcash's Sapling rows (coins/zcash/sapling.ts) against published values and own ones.
+// Zcash's shielded rows (coins/zcash/shielded.ts) against published values and own ones.
 // - zcash/zcash-test-vectors @78321be (test/fixtures/zcash-test-vectors): every unified address,
-//   UFVK and UIVK of seed bytes(range(32)) that holds only the items a row writes.
+//   UFVK and UIVK of seed bytes(range(32)): whole texts where they hold the items of a form the
+//   page writes, with Orchard, and the P2PKH and Sapling items of the others.
 // - zcash-swift-wallet-sdk @01eb750 Tests/OfflineTests/DerivationToolTests/
 //   DerivationToolMainnetTests.swift: the UFVK of its seedData (L14), asserted by
 //   testDeriveViewingKeysFromSeed (L51-58); its zxviews and zs1 (L41-46) are declared there but not
@@ -13,7 +14,7 @@
 // Public test data only.
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
-import { hexToBytes } from "@ckd/core/crypto.js";
+import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import type { DerivationResult, DerivedRow } from "@ckd/core/types.js";
 import { ZCASH_COIN_ADAPTERS } from "../src/coins/adapters/zcash.js";
@@ -49,36 +50,40 @@ const ANDROID_UA =
   "u1t23erzgkn7c6c2jn66rspl4m45lg8rn3f7mn7le4yxk7693wr7sgx472jn95s00x8kx3hct5ej4tf76k59dfhsd809t7mzt9ldzw8f5083fw4xqvxfshl9u7ed2wyv6ypmzny0px0nvszslr5kr7fgk2zgfnlycddzqak4adsqjdzp76y7fl0k4ygamjr43t6rpxsf6xql8g20rdk0h";
 const ANDROID_ZS = "zs1yc4sgtfwwzz6xfsy2xsradzr6m4aypgxhfw2vcn3hatrh5ryqsr08sgpemlg39vdh9kfupx20py";
 
-// Own values: "abandon … about", account 0, rows j = 0 to 3 (null: no Sapling address) and the
-// summary, from test/oracles/zcash_sapling_oracle.py.
+// Own values: "abandon … about", account 0, rows j = 0 to 3 (null: no Sapling receiver) and the
+// summary, from test/oracles/zcash_sapling_oracle.py. Its unified texts hold no Orchard item, so
+// the rows' texts, which do, are compared with them by their P2PKH and Sapling items.
 const OWN_ROWS: Readonly<Record<number, Readonly<Record<string, string>> | null>> = {
   0: {
-    address: "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
-    unifiedAddress:
+    saplingAddress:
+      "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
+    address:
       "u1rzu6upvddzeedfl66g2lykaturxws9xxjlc2vdz8hyu2n0qymcfjd4ufrgafp9kxpe8r20wpessjsjf6gpsre6chkvayj53gycuyr55r",
     unifiedTransparentAddress:
       "u1jl6ww3ud2f6dsu5ekr5cf2myfputgz0s3tqt8ur8zesq3fs6vudh9xyne8p8yha2cd56kzlnrjunc822ue97shduwcnnhyfdlmnh2dzp7jnd0u70tedenafz036flat3jfc273rdj32",
     transparentReceiver: "t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F",
-    diversifier: "39dc2e050f7ac1089283c9",
+    saplingDiversifier: "39dc2e050f7ac1089283c9",
   },
   1: {
-    address: "zs18mf5cfxk86548936crvphcfsfemgq20j67sgdgn9wu465hgwy8n3jmavx55pmezxkutrj98kjqf",
-    unifiedAddress:
+    saplingAddress:
+      "zs18mf5cfxk86548936crvphcfsfemgq20j67sgdgn9wu465hgwy8n3jmavx55pmezxkutrj98kjqf",
+    address:
       "u1k52dmgg6wt2vavju2f7latk9808h9t6a5teeyex7ndadz2j4utpk0w4zdlnd4t6dpe9jdpvfredp37hx8493ccdf49fdc940ygrwhcwn",
     unifiedTransparentAddress:
       "u1503wmgy5rgyqd4kdumd353qu6hycvx6kzsg0d5u29gynxcz083l7yfayexqj8c568pz46d0svvn2m8x4pjk0crw06zdwh3m3t87gtq5y6yfk0fznqknmnygqgnujc5v3f2yvj0c3e27",
     transparentReceiver: "t1aQ2b1XszNVo15BguYLbQGqETBL9QZA8Jq",
-    diversifier: "3ed34c24d63ea953963ac0",
+    saplingDiversifier: "3ed34c24d63ea953963ac0",
   },
   2: null,
   3: {
-    address: "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
-    unifiedAddress:
+    saplingAddress:
+      "zs1c2wlrsejawrdxcmz4sn84ms5myyhs59ez9dpjfjh5rf674hkpwfqgj8qy95q6euj6p82w33psvr",
+    address:
       "u1tugn8hee4xku237444radlr7ptz5fs8t7cqcpzcmvvxan5ts835ah62nvs9jn4pxaamgn966v9mgfdepldqzr36334kxm4naxsvqll73",
     unifiedTransparentAddress:
       "u1l6cnsly2vzfjhjfnmg904qakqp9yjw2scjmvy3lj34954eztny02d2erkw3t8k0nc75d9v2j8g8uhtx6e8ealhdm9gujzwmhrzwzufl8ag0pwujzq7dckpv6e8k6udcu9v8uzpf7apz",
     transparentReceiver: "t1M4FWL2VYmWy5qEuPUHrhEEcxsdkZ79xYn",
-    diversifier: "c29df1c332eb86d36362ac",
+    saplingDiversifier: "c29df1c332eb86d36362ac",
   },
 };
 const OWN_SUMMARY: Readonly<Record<string, string>> = {
@@ -92,19 +97,19 @@ const OWN_SUMMARY: Readonly<Record<string, string>> = {
     "secret-extended-key-main1q00pkhghqqqqpqpjr7aphsx37860r2y85wfgq66meql6jw69ls69aztxjhq8cmnjdhc9v7jnk3utf4g66ddp6cll6fw0vqthr9vnczdjqkxyelkjxgtq2a5g5w6ngqj4rnewvnf3ehh7fzftv4jpkgzrtv4jqjej6zdge4gr0se3lftqty8gvymk3097nzt4mdy34ftxea0yfwg84tgmyjckvpngs4zkwfleqwvd9n870zkjgt5d5s4uxyqcwsh8t298lgl5vf95g9qdtz6vv",
 };
 
-/** The Sapling result of `seed` for `account` and the rows from `start`, which the caller clears. */
+/** The shielded result of `seed` for `account` and the rows from `start`, which the caller clears. */
 function sapling(
   seed: Uint8Array,
   account: number,
   start: number,
   count: number,
 ): DerivationResult {
-  const derive = zcashDerivation("zcash-sapling");
+  const derive = zcashDerivation("zcash-shielded");
   if (derive === undefined) throw new Error("Zcash's Sapling variant is not derived.");
   return derive({ seed: seed.slice(), network: "mainnet", account, branch: 0, start, count });
 }
 
-/** `read` of a Sapling result, which is cleared afterwards. */
+/** `read` of a shielded result, which is cleared afterwards. */
 function withResult<T>(
   seed: Uint8Array,
   input: { account: number; start: number; count: number },
@@ -131,8 +136,27 @@ function summaryValue(result: DerivationResult, key: string): string {
   return found.value;
 }
 
-describe("Zcash's Sapling rows", () => {
-  it("give the own values of abandon … about, row by index, with no address at j = 2", () => {
+/** The P2PKH and Sapling items of a unified `kind` text, as hex. */
+function itemsOf(kind: "address" | "full-viewing-key" | "incoming-viewing-key", text: string) {
+  const decoded = decodeUnified(kind, text);
+  try {
+    const hex = (bytes: Uint8Array | undefined) => (bytes === undefined ? null : bytesToHex(bytes));
+    return { p2pkh: hex(decoded.p2pkh), sapling: hex(decoded.sapling) };
+  } finally {
+    decoded.wipe();
+  }
+}
+
+/** The kind of a unified field of a row or the summary. */
+const KIND_OF: Readonly<Record<string, "address" | "full-viewing-key" | "incoming-viewing-key">> = {
+  address: "address",
+  unifiedTransparentAddress: "address",
+  unifiedFullViewingKey: "full-viewing-key",
+  unifiedIncomingViewingKey: "incoming-viewing-key",
+};
+
+describe("Zcash's shielded rows", () => {
+  it("give the own values of abandon … about, row by index, with Orchard alone at j = 2", () => {
     withResult(hexToBytes(ABANDON_ABOUT), { account: 0, start: 0, count: 4 }, (result) => {
       expect(result.rows.map(({ index }) => index)).toEqual([0, 1, 2, 3]);
       for (const row of result.rows) {
@@ -140,21 +164,33 @@ describe("Zcash's Sapling rows", () => {
         const fields = fieldsOf(row);
         expect(fields.diversifierIndex).toBe(String(row.index));
         expect(fields.path).toBe(`m/32'/133'/0' · diversifier index ${row.index}`);
+        expect(fields.orchardAddress).toMatch(/^u1/u);
+        expect(fields.orchardAddress).toHaveLength(106);
         if (own === null || own === undefined) {
-          expect(row.basic).toEqual([]);
-          expect(Object.keys(fields)).toEqual(["path", "diversifierIndex"]);
-          expect(row.title).toBe(`Index #${row.index} · no Sapling address`);
-          expect(row.note).toBe(
-            "No Sapling address at this index: its diversifier is not valid (ZIP-32), and wallets skip it.",
-          );
+          expect(Object.keys(fields)).toEqual(["orchardAddress", "path", "diversifierIndex"]);
+          expect(row.title).toBe(`Address #${row.index} · Orchard only`);
         } else {
-          expect(row.note).toBeUndefined();
-          for (const [key, value] of Object.entries(own))
-            expect([key, fields[key]]).toEqual([key, value]);
+          expect(row.title).toBe(`Address #${row.index}`);
+          expect([fields.address?.length, fields.unifiedTransparentAddress?.length]).toEqual([
+            178, 213,
+          ]);
+          for (const [key, value] of Object.entries(own)) {
+            const kind = KIND_OF[key];
+            if (kind === undefined) expect([key, fields[key]]).toEqual([key, value]);
+            else
+              expect([key, itemsOf(kind, fields[key] ?? "")]).toEqual([key, itemsOf(kind, value)]);
+          }
         }
       }
-      for (const [key, value] of Object.entries(OWN_SUMMARY))
-        expect([key, summaryValue(result, key)]).toEqual([key, value]);
+      for (const [key, value] of Object.entries(OWN_SUMMARY)) {
+        const kind = KIND_OF[key];
+        if (kind === undefined) expect([key, summaryValue(result, key)]).toEqual([key, value]);
+        else
+          expect([key, itemsOf(kind, summaryValue(result, key))]).toEqual([
+            key,
+            itemsOf(kind, value),
+          ]);
+      }
     });
   });
 
@@ -179,90 +215,107 @@ describe("Zcash's Sapling rows", () => {
   });
 });
 
-describe("published unified encodings through the Sapling rows", () => {
+/** The row field of a published address's form, or undefined when the page writes no such form. */
+function formOf(row: Record<string, unknown>): string | undefined {
+  const [t, s, o] = [row.p2pkh_bytes, row.sapling_raw_addr, row.orchard_raw_addr].map(
+    (cell) => cell !== null,
+  );
+  if (row.unknown_bytes !== null || row.p2sh_bytes !== null || !o) return undefined;
+  if (t && s) return "unifiedTransparentAddress";
+  if (s) return "address";
+  return t ? undefined : "orchardAddress";
+}
+
+describe("published unified encodings through the shielded rows", () => {
+  it.each(
+    rows("unified_address").filter(
+      (row) => row.root_seed === bytesToHex(VECTOR_SEED) && formOf(row) !== undefined,
+    ),
+  )("give unified_address.json's text of account $account at j = $diversifier_index", (row) => {
+    const j = Number(row.diversifier_index);
+    withResult(VECTOR_SEED, { account: Number(row.account), start: j, count: 1 }, (result) => {
+      expect(fieldsOf(result.rows[0])[formOf(row) ?? ""]).toBe(textOf(row, "unified_addr"));
+    });
+  });
+
   it.each(
     rows("unified_address").filter(
       (row) =>
         row.sapling_raw_addr !== null &&
         row.orchard_raw_addr === null &&
+        row.p2sh_bytes === null &&
         row.unknown_bytes === null,
     ),
-  )("give unified_address.json's text of account $account at j = $diversifier_index", (row) => {
-    const j = Number(row.diversifier_index);
-    const field = row.p2pkh_bytes === null ? "unifiedAddress" : "unifiedTransparentAddress";
-    withResult(VECTOR_SEED, { account: Number(row.account), start: j, count: 1 }, (result) => {
-      expect(fieldsOf(result.rows[0])[field]).toBe(textOf(row, "unified_addr"));
-    });
-  });
+  )(
+    "give the P2PKH and Sapling items of unified_address.json's account $account at j = $diversifier_index",
+    (row) => {
+      const j = Number(row.diversifier_index);
+      const field = row.p2pkh_bytes === null ? "address" : "unifiedTransparentAddress";
+      withResult(VECTOR_SEED, { account: Number(row.account), start: j, count: 1 }, (result) => {
+        const ours = itemsOf("address", fieldsOf(result.rows[0])[field] ?? "");
+        expect(ours).toEqual(itemsOf("address", textOf(row, "unified_addr")));
+      });
+    },
+  );
 
   it.each(
     [
-      ["unified_full_viewing_keys", "unifiedFullViewingKey", "unified_fvk", "unknown_fvk_bytes"],
-      [
-        "unified_incoming_viewing_keys",
-        "unifiedIncomingViewingKey",
-        "unified_ivk",
-        "unknown_ivk_bytes",
-      ],
-    ].flatMap(([file, field, text, unknown]) =>
+      ["unified_full_viewing_keys", "unifiedFullViewingKey", "unified_fvk", "fvk"],
+      ["unified_incoming_viewing_keys", "unifiedIncomingViewingKey", "unified_ivk", "ivk"],
+    ].flatMap(([file, field, text, item]) =>
       rows(file ?? "")
         .filter(
           (row) =>
+            row.root_seed === bytesToHex(VECTOR_SEED) &&
             row.t_key_bytes !== null &&
-            row[`sapling_${file === "unified_full_viewing_keys" ? "fvk" : "ivk"}_bytes`] !== null &&
-            row[`orchard_${file === "unified_full_viewing_keys" ? "fvk" : "ivk"}_bytes`] === null &&
-            row[unknown ?? ""] === null,
+            row[`sapling_${item}_bytes`] !== null &&
+            row[`unknown_${item}_bytes`] === null,
         )
         .map((row) => ({
           file,
           field: field ?? "",
           text: textOf(row, text ?? ""),
           account: Number(row.account),
+          whole: row[`orchard_${item}_bytes`] !== null,
         })),
     ),
-  )("give $file's text of account $account", ({ field, text, account }) => {
+  )("give $file's account $account (whole text: $whole)", ({ field, text, account, whole }) => {
     withResult(VECTOR_SEED, { account, start: 0, count: 1 }, (result) => {
-      expect(summaryValue(result, field)).toBe(text);
+      const ours = summaryValue(result, field);
+      if (whole) expect(ours).toBe(text);
+      else {
+        const kind = KIND_OF[field] ?? "address";
+        expect(itemsOf(kind, ours)).toEqual(itemsOf(kind, text));
+      }
     });
   });
 });
 
 describe("the wallet SDKs' asserted values", () => {
-  it("give the Sapling and P2PKH items of the UFVK that the Swift SDK asserts for its seed", () => {
+  it("give the UFVK that the Swift SDK asserts for its seed", () => {
     const seed = Uint8Array.from(atob(SWIFT_SEED), (character) => character.charCodeAt(0));
     withResult(seed, { account: 0, start: 0, count: 1 }, (result) => {
-      const ours = decodeUnified("full-viewing-key", summaryValue(result, "unifiedFullViewingKey"));
-      const theirs = decodeUnified("full-viewing-key", SWIFT_UFVK);
-      try {
-        expect(ours.sapling).toEqual(theirs.sapling);
-        expect(ours.p2pkh).toEqual(theirs.p2pkh);
-        // The SDK's UFVK also holds an Orchard item, which this tab does not derive yet (O3).
-        expect([theirs.orchard?.length, ours.orchard]).toEqual([96, undefined]);
-        // Declared in the same file, not asserted there.
-        expect(summaryValue(result, "saplingFullViewingKey")).toBe(SWIFT_ZXVIEWS);
-        expect(fieldsOf(result.rows[0]).address).toBe(SWIFT_ZS);
-      } finally {
-        ours.wipe();
-        theirs.wipe();
-      }
+      expect(summaryValue(result, "unifiedFullViewingKey")).toBe(SWIFT_UFVK);
+      expect(summaryValue(result, "unifiedFullViewingKey")).toHaveLength(510);
+      // Declared in the same file, not asserted there.
+      expect(summaryValue(result, "saplingFullViewingKey")).toBe(SWIFT_ZXVIEWS);
+      expect(fieldsOf(result.rows[0]).saplingAddress).toBe(SWIFT_ZS);
     });
   });
 
-  it("give the receivers of the unified address that the Android SDK asserts, at j = 1", () => {
+  it("give the unified address that the Android SDK asserts, at j = 1", () => {
     const seed = mnemonicToSeed(ANDROID_PHRASE, "");
     try {
       withResult(seed, { account: 0, start: 0, count: 2 }, (result) => {
         expect(fieldsOf(result.rows[0]).address).toBeUndefined();
         const row = fieldsOf(result.rows[1]);
-        const ours = decodeUnified("address", row.unifiedTransparentAddress ?? "");
+        expect(row.unifiedTransparentAddress).toBe(ANDROID_UA);
         const theirs = decodeUnified("address", ANDROID_UA);
-        expect(ours.sapling).toEqual(theirs.sapling);
-        expect(ours.p2pkh).toEqual(theirs.p2pkh);
         expect(row.transparentReceiver).toBe(
           zcashTransparentAddress(theirs.p2pkh ?? new Uint8Array(0)),
         );
         // Declared in the same file, not asserted there.
-        expect(row.address).toBe(ANDROID_ZS);
+        expect(row.saplingAddress).toBe(ANDROID_ZS);
       });
     } finally {
       seed.fill(0);
@@ -276,15 +329,15 @@ describe("the startup self-test's refused unified address", () => {
   });
 });
 
-describe("the Sapling tab", () => {
-  const adapter = ZCASH_COIN_ADAPTERS.find(({ id }) => id === "zcash-sapling");
+describe("the shielded tab", () => {
+  const adapter = ZCASH_COIN_ADAPTERS.find(({ id }) => id === "zcash-shielded");
 
   it("comes after the transparent tab, which stays the coin's default", () => {
     expect(ZCASH_COIN_ADAPTERS.map(({ id, defaultVariant }) => [id, defaultVariant])).toEqual([
       ["zcash", true],
-      ["zcash-sapling", false],
+      ["zcash-shielded", false],
     ]);
-    expect(adapter?.label).toBe("Zcash Shielded Sapling · ZIP-32");
+    expect(adapter?.label).toBe("Zcash Shielded Orchard and Sapling · ZIP-32");
   });
 
   it("previews ZIP-32's account path with the diversifier indexes, and refuses a range past 2^31 - 1", () => {

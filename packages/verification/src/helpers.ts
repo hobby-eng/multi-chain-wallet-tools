@@ -52,6 +52,8 @@ export interface DerivationVector {
   readonly name: string;
   derive(seed: Uint8Array): DerivationResult;
   readonly address: string;
+  /** The row field that `address` is, where it is not "address". */
+  readonly addressField?: string;
   /** The account's extended public key, which checks the master and the account path too. */
   readonly accountXpub?: string;
   /** The master extended public key, where the coin serializes it under its own version. */
@@ -81,7 +83,11 @@ export function checkDerivationVectors(
     for (const vector of vectors) {
       const result = vector.derive(seed);
       try {
-        expectEqual(vector.name, resultValue(result, "address"), vector.address);
+        expectEqual(
+          vector.name,
+          resultValue(result, vector.addressField ?? "address"),
+          vector.address,
+        );
         if (vector.publicAddress !== undefined)
           expectEqual(
             `${vector.name} public address`,

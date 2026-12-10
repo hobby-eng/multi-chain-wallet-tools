@@ -14,6 +14,8 @@ export interface SingleKeyVector {
   readonly adapterId: string;
   readonly path: string;
   readonly address: string;
+  /** The row field that `address` is, where it is not "address". */
+  readonly addressField?: string;
   readonly accountXpub?: string;
   /** The master extended public key, where the coin serializes it under its own version. */
   readonly masterXpub?: string;
@@ -72,7 +74,7 @@ export function singleKeyCoinSelfTest(
     ]);
     const { addresses } = spec;
     const vectors: DerivationVector[] = spec.vectors.map((vector) => {
-      const { adapterId, address, accountXpub, masterXpub, publicLookup } = vector;
+      const { adapterId, address, addressField, accountXpub, masterXpub, publicLookup } = vector;
       const adapter = spec.adapters.find(({ id }) => id === adapterId);
       const derive = spec.derivation(adapterId);
       if (adapter === undefined || derive === undefined)
@@ -81,6 +83,7 @@ export function singleKeyCoinSelfTest(
         name: adapter.label,
         derive: (seed) => derive(firstAddressOf(seed, "mainnet")),
         address,
+        ...(addressField === undefined ? {} : { addressField }),
         ...(accountXpub === undefined ? {} : { accountXpub }),
         ...(masterXpub === undefined ? {} : { masterXpub }),
         ...(publicLookup === undefined ? {} : { publicLookup }),

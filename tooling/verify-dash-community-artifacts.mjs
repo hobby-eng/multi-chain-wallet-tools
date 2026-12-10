@@ -42,6 +42,9 @@ const DASH_FORBIDDEN_ARTIFACT_PATTERNS = [
     /ZcashIP32Sapling|\bSapling\b|\bzxviews1|secret-extended-key-main|\bzs1[02-9ac-hj-np-z]{75}\b/u,
     "Zcash Sapling",
   ],
+  // Zcash's Orchard keys: the binding's error codes, the module's name and the tab's label. Dash's
+  // own Orchard module names none of these.
+  [/zcash\.orchard\.|zcash_orchard_wasm|\bShielded Orchard and Sapling\b/u, "Zcash Orchard"],
   // The EVM networks of the connected tools, by name ("Base" is too common a word; the endpoint
   // pattern finds it), by endpoint and by their chain-id request.
   ...EVM_NETWORKS.filter(({ label }) => label !== "Base").map(({ label }) => [
@@ -255,6 +258,12 @@ function verifyDashCommunityArtifacts(projectRoot = root) {
     resolve(projectRoot, "dist", keyTool.artifactRelativePath),
     "utf8",
   );
+  // Zcash's Orchard module, by its bytes: the lexical scan leaves embedded base64 out.
+  const zcashOrchardWasm = readFileSync(
+    resolve(projectRoot, "packages/zcash-orchard-wasm/generated/zcash_orchard_wasm_bg.wasm"),
+  ).toString("base64");
+  if (keyArtifact.includes(zcashOrchardWasm.slice(0, 4096)))
+    throw new Error("Dash Community key derivation artifact embeds the Zcash Orchard module.");
   for (const adapterId of [
     "dash-core",
     "dash-legacy-mobile",
