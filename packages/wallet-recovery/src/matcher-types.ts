@@ -1,7 +1,10 @@
 import type { NetworkName } from "@ckd/core/types.js";
 
-/** The receiver of a unified address that a target stands for (MatcherReceiver of a Zcash u1…). */
-export type MatcherReceiver = "orchard" | "sapling" | "transparent";
+/**
+ * The receiver of a unified address that a target stands for, as the page names it: only the
+ * coin's own target module spells these, so an edition without that coin ships none of them.
+ */
+export type MatcherReceiver = "Orchard" | "Sapling" | "transparent";
 
 /** A receiver of a unified address line that an earlier line already holds. */
 export interface SharedReceiver {

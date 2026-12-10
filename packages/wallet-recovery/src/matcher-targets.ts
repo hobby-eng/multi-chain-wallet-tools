@@ -135,7 +135,9 @@ export function detectMatcherTargets(
       return {
         ...target,
         id:
-          target.receiver === undefined ? `address-${line}` : `address-${line}-${target.receiver}`,
+          target.receiver === undefined
+            ? `address-${line}`
+            : `address-${line}-${target.receiver.toLowerCase()}`,
         line,
         adapterIds: widened ? allAdapters : target.adapterIds,
         ...(widened ? { coinAdapterIds: target.adapterIds } : {}),

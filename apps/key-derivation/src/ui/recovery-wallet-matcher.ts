@@ -1,5 +1,4 @@
 import {
-  RECEIVER_NAMES,
   WalletMatcherPlan,
   type MatcherProgress,
   type MatcherSearchOutcome,
@@ -219,7 +218,7 @@ function unmatchedList(
   list.className = "matcher-unmatched-receivers";
   for (const { addressNumber, receiver } of outcome.unmatchedReceivers) {
     const item = document.createElement("li");
-    item.textContent = `Address ${addressNumber}: its ${RECEIVER_NAMES[receiver]} receiver was not found in the searched accounts and index range.`;
+    item.textContent = `Address ${addressNumber}: its ${receiver} receiver was not found in the searched accounts and index range.`;
     list.append(item);
   }
   return list;

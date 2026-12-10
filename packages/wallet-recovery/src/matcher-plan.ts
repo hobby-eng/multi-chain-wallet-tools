@@ -137,13 +137,6 @@ export interface UnmatchedReceiver {
   readonly receiver: MatcherReceiver;
 }
 
-/** How the page names each receiver of a unified address. */
-export const RECEIVER_NAMES: Readonly<Record<MatcherReceiver, string>> = Object.freeze({
-  orchard: "Orchard",
-  sapling: "Sapling",
-  transparent: "transparent",
-});
-
 /** A stopped search cannot be mistaken for a complete no-match result. */
 export type MatcherSearchOutcome =
   | { readonly kind: "stopped" }
@@ -527,8 +520,7 @@ export class WalletMatcherPlan implements Disposable {
    * which receiver, "#2 · u1… · its Orchard receiver".
    */
   static knownTarget(finding: MatcherFinding): string {
-    const receiver =
-      finding.receiver === undefined ? "" : ` · its ${RECEIVER_NAMES[finding.receiver]} receiver`;
+    const receiver = finding.receiver === undefined ? "" : ` · its ${finding.receiver} receiver`;
     return `#${finding.addressNumber} · ${finding.address}${receiver}`;
   }
 

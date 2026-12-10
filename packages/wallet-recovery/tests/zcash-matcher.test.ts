@@ -136,14 +136,14 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
       {
         id: "address-1-orchard",
         line: 1,
-        receiver: "orchard",
+        receiver: "Orchard",
         normalized: ANDROID_ORCHARD,
         ...shielded,
       },
       {
         id: "address-1-sapling",
         line: 1,
-        receiver: "sapling",
+        receiver: "Sapling",
         normalized: ANDROID_ZS,
         ...shielded,
       },
@@ -158,7 +158,7 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
     expect(
       targetsOf(OWN.withTransparent0).map(({ receiver, normalized }) => [receiver, normalized]),
     ).toEqual([
-      ["sapling", OWN.zs0],
+      ["Sapling", OWN.zs0],
       ["transparent", OWN.t1],
     ]);
     expect(targetsOf(OWN.saplingOnly0).map(({ id }) => id)).toEqual(["address-1-sapling"]);
@@ -192,7 +192,7 @@ describe("Zcash's addresses in the Wallet Matcher's targets", () => {
     for (const { unified, sapling } of VECTORS) {
       const targets = targetsOf(unified);
       expect(targets.length).toBeGreaterThan(0);
-      const saplingTarget = targets.find(({ receiver }) => receiver === "sapling");
+      const saplingTarget = targets.find(({ receiver }) => receiver === "Sapling");
       expect(saplingTarget?.normalized).toBe(
         sapling === null ? undefined : bech32.encode("zs", bech32.toWords(sapling), false),
       );
@@ -301,11 +301,11 @@ describe("Zcash's Sapling variant in the Wallet Matcher", () => {
         path,
       ]),
     ).toEqual([
-      [1, 1, "sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 0"],
+      [1, 1, "Sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 0"],
       [1, 3, undefined, "zcash-shielded", "m/32'/133'/0' · diversifier index 3"],
       [1, 1, "transparent", "zcash", "m/44'/133'/0'/0/0"],
-      [2, 2, "orchard", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
-      [2, 2, "sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
+      [2, 2, "Orchard", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
+      [2, 2, "Sapling", "zcash-shielded", "m/32'/133'/0' · diversifier index 1"],
       [2, 2, "transparent", "zcash", "m/44'/133'/0'/0/1"],
     ]);
     expect(outcome.unmatchedReceivers).toEqual([]);
@@ -559,8 +559,8 @@ describe("Zcash's Orchard receivers in the Wallet Matcher", () => {
     expect(
       outcome.findings.map(({ addressNumber, receiver }) => [addressNumber, receiver]),
     ).toEqual([
-      [2, "orchard"],
-      [2, "sapling"],
+      [2, "Orchard"],
+      [2, "Sapling"],
     ]);
     expect(outcome.unmatchedReceivers).toEqual([{ addressNumber: 2, receiver: "transparent" }]);
   });
@@ -572,8 +572,8 @@ describe("Zcash's Orchard receivers in the Wallet Matcher", () => {
     expect(
       outcome.findings.map(({ addressNumber, receiver }) => [addressNumber, receiver]),
     ).toEqual([
-      [2, "orchard"],
-      [2, "sapling"],
+      [2, "Orchard"],
+      [2, "Sapling"],
     ]);
     expect(outcome.unmatchedReceivers).toEqual([{ addressNumber: 2, receiver: "transparent" }]);
   });

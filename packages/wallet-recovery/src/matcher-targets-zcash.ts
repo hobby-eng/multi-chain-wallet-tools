@@ -40,7 +40,7 @@ const MALFORMED =
 function shieldedTarget(
   value: string,
   normalized: string,
-  receiver?: "orchard" | "sapling",
+  receiver?: "Orchard" | "Sapling",
 ): RecognizedTarget {
   return {
     input: value,
@@ -78,10 +78,10 @@ function unifiedTargets(value: string): readonly RecognizedTarget[] | null {
     return [
       ...(orchard === undefined
         ? []
-        : [shieldedTarget(value, orchardAddressText(orchard), "orchard")]),
+        : [shieldedTarget(value, orchardAddressText(orchard), "Orchard")]),
       ...(sapling === undefined
         ? []
-        : [shieldedTarget(value, saplingAddressText(sapling), "sapling")]),
+        : [shieldedTarget(value, saplingAddressText(sapling), "Sapling")]),
       ...(p2pkh === undefined
         ? []
         : [
