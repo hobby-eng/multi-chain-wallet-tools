@@ -10,6 +10,7 @@ import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js"
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
 import { CARDANO_FACTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import type {
+  CardanoAddressHistory,
   CardanoAddressSummary,
   CardanoAsset,
   CardanoStakeAccountSummary,
@@ -18,16 +19,23 @@ import type {
 import { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
 import type { RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { CARDANO_LOOKUP_FORM } from "./cardano-lookup-form.js";
-import type { AddressResult, ExternalActivityAdapter } from "./external-activity.js";
+import type {
+  AddressResult,
+  ExternalActivityAdapter,
+  PublicTransactionRecord,
+} from "./external-activity.js";
 
-type CardanoReader = Pick<BlockfrostReader, "tip" | "addressSummary" | "stakeAccountSummary">;
+type CardanoReader = Pick<
+  BlockfrostReader,
+  "tip" | "addressSummary" | "addressHistory" | "stakeAccountSummary"
+>;
 
 /** The page's field of the project ID (packages/shared-ui/src/provider-key-field.ts). */
 export const CARDANO_PROVIDER_KEY_FIELD = "cardano-provider-key";
 
 const SOURCE = "Blockfrost · Cardano mainnet";
 const TOTALS_NOTE =
-  "Cardano: lifetime received and sent ADA and the transaction count are Blockfrost's totals; dates and single transactions are not read.";
+  "Cardano: lifetime received and sent ADA and the transaction count are Blockfrost's totals. An address's newest transactions are read up to the history limit; a stake address has no transaction list.";
 const STAKE_NOTE =
   "A stake address's totals and assets cover every address that names its stake key. Without the recovery phrase this Viewer cannot tell which of them belong to the phrase's wallet: a script or another key's payment part can name the same stake key.";
 /** The length of a policy id in hex: a 28-byte script hash. */
@@ -113,7 +121,45 @@ function totalsHistory(totals: CardanoTotals | null, note: string): RecoveryHist
   };
 }
 
-function addressResult(summary: CardanoAddressSummary, height: string): AddressResult {
+/** The ISO text of a block time in seconds. */
+const isoTime = (seconds: number): string => new Date(seconds * 1000).toISOString();
+
+/** `history`'s transactions as the Viewer's transaction records. */
+function transactionRecords(history: CardanoAddressHistory): PublicTransactionRecord[] {
+  return history.transactions.map((transaction) => ({
+    hash: transaction.hash,
+    height: transaction.height,
+    time: isoTime(transaction.time),
+    direction: transaction.direction,
+    valid: transaction.valid,
+    receivedAtomic: transaction.received,
+    sentAtomic: transaction.spent,
+    netAtomic: transaction.net,
+    feeAtomic: transaction.fee,
+    assetsMoved: transaction.assetsMoved,
+  }));
+}
+
+/** Which of an address's transactions its card shows. */
+function historyShown({ transactions, total }: CardanoAddressHistory): string {
+  if (total === 0) return "None: the address has no transaction";
+  return transactions.length === total
+    ? `All ${total.toLocaleString()}, newest first; they add up to the totals and the balance`
+    : `The newest ${transactions.length.toLocaleString()} of ${total.toLocaleString()}`;
+}
+
+/** The times of an address's first and newest transactions, when it has any. */
+function seenTimes({ transactions: [newest], firstTime }: CardanoAddressHistory) {
+  return newest === undefined || firstTime === null
+    ? {}
+    : { firstSeen: isoTime(firstTime), lastSeen: isoTime(newest.time) };
+}
+
+function addressResult(
+  summary: CardanoAddressSummary,
+  history: CardanoAddressHistory,
+  height: string,
+): AddressResult {
   const reading = readCardanoMainnetAddress(summary.address);
   const kind = reading?.kind === "enterprise" ? "Enterprise address" : "Base address";
   return {
@@ -122,7 +168,8 @@ function addressResult(summary: CardanoAddressSummary, height: string): AddressR
     balanceAtomic: BigInt(summary.balance.lovelace),
     nonce: null,
     blockHeight: BigInt(height),
-    history: totalsHistory(summary.totals, TOTALS_NOTE),
+    history: { ...totalsHistory(summary.totals, TOTALS_NOTE), ...seenTimes(history) },
+    transactions: transactionRecords(history),
     assetCount: summary.balance.assets.length,
     // Its stake address's lookup counts its ADA and totals too.
     ...(summary.stakeAddress === null ? {} : { includedIn: summary.stakeAddress }),
@@ -132,6 +179,7 @@ function addressResult(summary: CardanoAddressSummary, height: string): AddressR
         `${kind}, ${summary.script ? "script" : "key"} payment credential${summary.seen ? "" : " · never seen on chain"}`,
       ],
       ["Stake address", summary.stakeAddress ?? "None: an enterprise address names no stake key"],
+      ["Transactions shown", historyShown(history)],
       ...assetRows(summary.balance.assets, true),
     ],
   };
@@ -169,17 +217,23 @@ function stakeResult(summary: CardanoStakeAccountSummary, height: string): Addre
   };
 }
 
-/** The lookup of one checked value with `key`: an address, or a stake address. */
+/**
+ * The lookup of one checked value with `key`: an address with its newest `historyLimit`
+ * transactions, or a stake address.
+ */
 async function lookUp(
   reader: CardanoReader,
   key: ProviderKey,
   value: string,
   signal: AbortSignal,
+  historyLimit: number,
 ): Promise<AddressResult> {
   const height = await reader.tip(key, signal);
   if (readCardanoMainnetAddress(value)?.kind === "reward")
     return stakeResult(await reader.stakeAccountSummary(value, key, signal), height);
-  return addressResult(await reader.addressSummary(value, key, signal), height);
+  const summary = await reader.addressSummary(value, key, signal);
+  const history = await reader.addressHistory(summary, historyLimit, key, signal);
+  return addressResult(summary, history, height);
 }
 
 /** CIP-19's and the Deriver's public vectors of "abandon … about": a base address and its stake address. */
@@ -227,8 +281,14 @@ export function createCardanoActivityAdapter(reader: CardanoReader): ExternalAct
     decimals: CARDANO_FACTS.decimals,
     networks: ["mainnet"],
     readsHistory: true,
+    historyLimit: {
+      minimum: 1,
+      maximum: CARDANO_FACTS.historyMaximum,
+      defaultLimit: CARDANO_FACTS.historyDefault,
+      note: "Cardano: each transaction shown costs two Blockfrost requests, so an address lookup costs about 5 + 2 × this limit, and a batch that many times its addresses, from your Blockfrost plan's daily requests. Lifetime totals are read for every address whatever the limit.",
+    },
     completeHistoryText:
-      "Blockfrost's lifetime totals were read for every address; dates and single transactions are not read.",
+      "Blockfrost's lifetime totals were read for every address; each address card says how many of its newest transactions are shown.",
     inputName: "address or stake address",
     privateMaterialHint: "Enter a Cardano address (addr1…) or stake address (stake1…) instead.",
     singlePlaceholder: "Paste a Cardano address (addr1…) or stake address (stake1…)",
@@ -239,7 +299,16 @@ export function createCardanoActivityAdapter(reader: CardanoReader): ExternalAct
       fieldId: CARDANO_PROVIDER_KEY_FIELD,
       open(text) {
         const key = new ProviderKey(text);
-        return { query: (value, _network, signal) => lookUp(reader, key, value, signal) };
+        return {
+          query: (value, _network, signal, options) =>
+            lookUp(
+              reader,
+              key,
+              value,
+              signal,
+              options?.historyLimit ?? CARDANO_FACTS.historyDefault,
+            ),
+        };
       },
     },
     query() {

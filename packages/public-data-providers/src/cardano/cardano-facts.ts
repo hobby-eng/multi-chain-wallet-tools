@@ -33,6 +33,12 @@ export const CARDANO_FACTS = Object.freeze({
   listReads: 2,
   /** The most stake addresses one stake account lookup reads. */
   stakeBatch: 10,
+  /**
+   * The newest transactions of an address that a lookup reads by default and at most: each costs
+   * two requests (its content and its inputs and outputs) after the list's pages.
+   */
+  historyDefault: 20,
+  historyMaximum: 200,
 });
 
 /** The most lovelace there can ever be: Cardano's supply of 45 billion ADA. */

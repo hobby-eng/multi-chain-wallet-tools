@@ -10,7 +10,16 @@ import {
   assertLookupTextSize,
   distinctViewerBatchInputs,
 } from "./batch.js";
-import { formatAtomic, resultCard, stat } from "./external-result-cards.js";
+import { resultCard, transactionCard } from "./external-result-cards.js";
+import {
+  completenessText,
+  countedOnce,
+  loadedBalance,
+  lookupProof,
+  resultHelpText,
+  summaryStats,
+} from "./external-result-summary.js";
+import { HistoryLimitField } from "./history-limit-field.js";
 import { readLookupInput, type LookupForm } from "./lookup-input.js";
 import type { QueryScope, ViewerQueryFields } from "./query-fields.js";
 
@@ -42,7 +51,33 @@ export interface AddressResult {
   includedIn?: string;
   /** The coin's own rows of the card, after the shared ones: Cardano's stake key and assets. */
   details?: readonly (readonly [string, string])[];
+  /** The address's newest transactions, newest first, where the lookup read them (Cardano's). */
+  transactions?: readonly PublicTransactionRecord[];
   history: RecoveryHistory;
+}
+
+/** One transaction as the looked-up address saw it, its amounts in the coin's atomic unit. */
+export interface PublicTransactionRecord {
+  readonly hash: string;
+  readonly height: number;
+  /** The block's time, ISO 8601 in UTC. */
+  readonly time: string;
+  readonly direction: "received" | "sent" | "self" | "related";
+  /** False for a transaction whose script failed, which took its collateral instead. */
+  readonly valid: boolean;
+  readonly receivedAtomic: string;
+  readonly sentAtomic: string;
+  /** receivedAtomic − sentAtomic, as signed decimal text. */
+  readonly netAtomic: string;
+  /** The transaction's fee where the address funded it; null otherwise. */
+  readonly feeAtomic: string | null;
+  /** How many native assets the transaction changed the address's holding of. */
+  readonly assetsMoved: number;
+}
+
+/** What a lookup passes to a coin's read besides the value: the history entries to load. */
+export interface QueryOptions {
+  readonly historyLimit?: number;
 }
 
 /** How a lookup of a coin reads one checked value. */
@@ -81,14 +116,30 @@ export interface ExternalActivityAdapter extends LookupForm {
   singlePlaceholder: string;
   batchPlaceholder: string;
   dedupeKey(value: string): string;
-  query(address: string, network: PublicDataNetwork, signal: AbortSignal): Promise<AddressResult>;
+  query(
+    address: string,
+    network: PublicDataNetwork,
+    signal: AbortSignal,
+    options?: QueryOptions,
+  ): Promise<AddressResult>;
   /** The known answers of the address checks, at startup; throws when one differs. */
   selfTest(): readonly string[];
   /**
    * What the page says when every lookup's history is complete, where the coin reads less than a
-   * complete history (Cardano's lifetime totals without dates or transactions).
+   * complete history (Cardano's lifetime totals with only an address's newest transactions).
    */
   completeHistoryText?: string;
+  /**
+   * The bounds of the page's "Newest history entries to load" field, where the coin reads that many
+   * of an address's transactions (Cardano); the field shows them, and the note of what the limit
+   * costs, while the coin is selected.
+   */
+  historyLimit?: {
+    readonly minimum: number;
+    readonly maximum: number;
+    readonly defaultLimit: number;
+    readonly note: string;
+  };
   /** Where the coin's reads need the person's own provider key; its lookups then go through it. */
   providerKey?: ProviderKeyNeed;
 }
@@ -103,51 +154,6 @@ function stateRead(adapter: Pick<ExternalActivityAdapter, "nonceLabel">): string
 /** What a person enters for `adapter`: a public address, unless the coin names another form. */
 function inputName(adapter: Pick<ExternalActivityAdapter, "inputName">): string {
   return adapter.inputName ?? "public address";
-}
-
-/**
- * The proof line of `loaded` lookups: the heights the account reads named; without any, confirmed
- * history where it was read, else the provider's current state, which claims no history.
- */
-function lookupProof(
-  adapter: Pick<ExternalActivityAdapter, "readsHistory">,
-  loaded: readonly Pick<AddressResult, "blockHeight">[],
-): string {
-  const heights = [
-    ...new Set(
-      loaded.flatMap(({ blockHeight }) => (blockHeight === null ? [] : [blockHeight.toString()])),
-    ),
-  ];
-  if (heights.length > 0) return `Account query heights ${heights.join(", ")}`;
-  return adapter.readsHistory
-    ? "Confirmed history"
-    : "Current provider state; the provider reports no height";
-}
-
-/**
- * The current balance of `loaded` lookups: their sum, except that an account two lookups reached
- * (a Hedera account by its number and by its key, say) counts once, with its latest balance read.
- * How many distinct accounts more than one loaded lookup reached comes with it.
- */
-function loadedBalance(loaded: readonly Pick<AddressResult, "balanceAtomic" | "accounts">[]): {
-  balance: bigint;
-  repeated: number;
-} {
-  const accounts = new Map<string, bigint>();
-  const repeats = new Set<string>();
-  let balance = 0n;
-  for (const result of loaded) {
-    if (result.accounts === undefined) {
-      balance += result.balanceAtomic;
-      continue;
-    }
-    for (const { id, balance: held } of result.accounts) {
-      if (accounts.has(id)) repeats.add(id);
-      accounts.set(id, held);
-    }
-  }
-  for (const held of accounts.values()) balance += held;
-  return { balance, repeated: repeats.size };
 }
 
 /**
@@ -304,99 +310,6 @@ function presentCoinInput(
     : `Load ${selected.label} address activity`;
 }
 
-/** The sum of `read` over `loaded` histories, or null when one of them is unknown. */
-function knownTotal<Value extends string | number>(
-  loaded: readonly AddressResult[],
-  read: (history: RecoveryHistory) => Value | null,
-): bigint | null {
-  let total = 0n;
-  for (const { history } of loaded) {
-    const value = read(history);
-    if (value === null) return null;
-    total += BigInt(value);
-  }
-  return total;
-}
-
-/**
- * The lookups of `loaded` that the summary sums: all but those that another loaded lookup already
- * counts (includedIn), such as a Cardano address beside its stake address.
- */
-function countedOnce(loaded: readonly AddressResult[]): AddressResult[] {
-  const values = new Set(loaded.map(({ address }) => address));
-  return loaded.filter(({ includedIn }) => includedIn === undefined || !values.has(includedIn));
-}
-
-/** The summary cards of `loaded` lookups of `metadata`'s coin, `counted` of them summed. */
-function summaryStats(
-  document: Document,
-  metadata: ExternalActivityAdapter,
-  loaded: readonly AddressResult[],
-  counted: readonly AddressResult[],
-  balance: bigint,
-): HTMLElement[] {
-  const { asset, decimals } = metadata;
-  const transactions = knownTotal(counted, (history) => history.transactionCount);
-  return [
-    stat(document, "Current balance", formatAtomic(balance, asset, decimals), "◎", true),
-    stat(
-      document,
-      "Total received",
-      formatAtomic(
-        knownTotal(counted, (history) => history.totalReceivedAtomic),
-        asset,
-        decimals,
-      ),
-      "↓",
-    ),
-    stat(
-      document,
-      "Total sent",
-      formatAtomic(
-        knownTotal(counted, (history) => history.totalSentAtomic),
-        asset,
-        decimals,
-      ),
-      "↑",
-    ),
-    stat(document, "Transactions", transactions?.toLocaleString() ?? "Unavailable", "≡"),
-    stat(document, "Addresses", loaded.length.toLocaleString(), "◇"),
-  ];
-}
-
-/** The notes of `loaded` lookups, and how many accounts more than one of them reached. */
-function resultHelpText(
-  loaded: readonly AddressResult[],
-  repeated: number,
-  included: number,
-): string {
-  return [
-    ...new Set(loaded.map(({ history }) => history.note)),
-    ...(repeated === 0
-      ? []
-      : [
-          `${repeated.toLocaleString()} account${repeated === 1 ? " was" : "s were"} reached by more than one lookup and ${repeated === 1 ? "counts" : "count"} once in the current balance.`,
-        ]),
-    ...(included === 0
-      ? []
-      : [
-          `${included.toLocaleString()} address${included === 1 ? " is" : "es are"} also counted in a stake address of this batch, so the summary counts ${included === 1 ? "it" : "them"} there only.`,
-        ]),
-  ].join(" ");
-}
-
-/** How complete the histories of `loaded` lookups are. */
-function completenessText(
-  metadata: Pick<ExternalActivityAdapter, "completeHistoryText">,
-  loaded: readonly AddressResult[],
-): string {
-  if (loaded.every(({ history }) => history.status === "complete"))
-    return metadata.completeHistoryText ?? "Complete provider history was read for every address.";
-  if (loaded.every(({ history }) => history.status === "unsupported"))
-    return "Address history is not read for this network; received and sent totals and dates are unknown, not zero.";
-  return "At least one provider history reached its bounded pagination limit; unavailable lifetime dates or sums are not inferred.";
-}
-
 /** Shows `loaded` lookups of `metadata`'s coin: the summary, the cards and the diagnostics. */
 function renderResults(
   document: Document,
@@ -420,7 +333,12 @@ function renderResults(
     loaded.length - counted.length,
   );
   elements.completeness.textContent = completenessText(metadata, loaded);
-  elements.activity.replaceChildren(...loaded.map((item) => resultCard(document, item, metadata)));
+  elements.activity.replaceChildren(
+    ...loaded.flatMap((item) => [
+      resultCard(document, item, metadata),
+      ...(item.transactions ?? []).map((record) => transactionCard(document, record, metadata)),
+    ]),
+  );
   elements.diagnosticSource.textContent = [
     ...new Set(loaded.map(({ history }) => history.source)),
   ].join(" + ");
@@ -439,13 +357,14 @@ async function loadAddresses(
   values: readonly string[],
   network: PublicDataNetwork,
   signal: AbortSignal,
+  options: QueryOptions,
 ): Promise<AddressResult[]> {
   const loaded: AddressResult[] = [];
   // An EVM account is its 20-byte address, independent of display casing.
   const unique = [...new Map(values.map((value) => [adapter.dedupeKey(value), value])).values()];
   for (const value of unique) {
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    const result = await reader.query(value, network, signal);
+    const result = await reader.query(value, network, signal, options);
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
     loaded.push(result);
   }
@@ -530,6 +449,8 @@ class ExternalLookup {
   readonly #elements: ExternalElements;
   readonly #export: ExternalExport;
   readonly #keyFields: ReadonlyMap<string, ProviderKeyField>;
+  /** Gives the selected coin's controls back after a run (the page's own rules reset them). */
+  readonly #afterRun: () => void;
   #active: { controller: AbortController; cleared: boolean } | null = null;
 
   constructor(
@@ -538,12 +459,14 @@ class ExternalLookup {
     elements: ExternalElements,
     exports: ExternalExport,
     keyFields: ReadonlyMap<string, ProviderKeyField>,
+    afterRun: () => void,
   ) {
     this.#document = document;
     this.#host = host;
     this.#elements = elements;
     this.#export = exports;
     this.#keyFields = keyFields;
+    this.#afterRun = afterRun;
   }
 
   /** Whether a lookup's requests are running. */
@@ -564,6 +487,7 @@ class ExternalLookup {
       if (this.#active === operation) {
         this.#active = null;
         this.#host.setExternalRunning(false);
+        this.#afterRun();
       }
     }
   }
@@ -578,8 +502,13 @@ class ExternalLookup {
     this.#elements.results.hidden = true;
     this.#export.replace(null);
     const network = this.#elements.network.value as PublicDataNetwork;
+    // The limit as submitted: the coin menu stays open while the input is read.
+    const limitText =
+      this.#document.querySelector<HTMLInputElement>("#viewer-history-limit")?.value;
     const values = await this.#read(selected, network, mode);
     if (values === null || operation.controller.signal.aborted) return;
+    const options = this.#options(selected, limitText);
+    if (options === null) return;
     const reader = this.#reader(selected);
     if (reader === null) return;
     this.#host.setExternalRunning(true);
@@ -591,6 +520,7 @@ class ExternalLookup {
         values,
         network,
         operation.controller.signal,
+        options,
       );
       renderResults(this.#document, this.#elements, selected, loaded);
       this.#export.replace({
@@ -672,6 +602,23 @@ class ExternalLookup {
   }
 
   /**
+   * The history entries to load, `text` of the page's field, where `selected` reads them; null when
+   * it is no whole number within the coin's bounds, after the refusal is shown.
+   */
+  #options(selected: ExternalActivityAdapter, text: string | undefined): QueryOptions | null {
+    const bounds = selected.historyLimit;
+    if (bounds === undefined) return {};
+    const limit = Number(text);
+    if (!Number.isSafeInteger(limit) || limit < bounds.minimum || limit > bounds.maximum) {
+      this.#showError(
+        `Newest history entries to load: enter a whole number from ${bounds.minimum} to ${bounds.maximum} for ${selected.label}.`,
+      );
+      return null;
+    }
+    return { historyLimit: limit };
+  }
+
+  /**
    * How the lookup reads `selected`'s values: with the provider key of its field, read once here,
    * where the coin needs one; null when the key is refused, after the refusal is shown.
    */
@@ -720,15 +667,20 @@ export function installExternalActivity(
         : [[providerKey.fieldId, ProviderKeyField.install(document, providerKey.fieldId)] as const],
     ),
   );
-  const lookup = new ExternalLookup(document, view, elements, exports, keyFields);
+  const history = new HistoryLimitField(document);
   const externalCoin = (): ExternalActivityAdapter | null =>
     adapterById.get(elements.coin.value) ?? null;
+  const lookup = new ExternalLookup(document, view, elements, exports, keyFields, () =>
+    history.present(externalCoin()),
+  );
   const queryMode = (): QueryScope =>
     document.querySelector('[data-query-mode="batch"].active') === null ? "single" : "batch";
   const configure = (): void => {
     if (view.isQueryRunning()) return;
     exports.replace(null);
     const selected = externalCoin();
+    // Before Dash's own presentation, which presentCoin applies when Dash is selected.
+    history.present(selected);
     presentCoin(document, elements, view.fields, selected, queryMode() === "batch");
     // A coin's key field shows while it is selected; switching away keeps the value until Clear.
     for (const fieldId of keyFields.keys())

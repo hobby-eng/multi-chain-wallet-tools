@@ -6,6 +6,7 @@ import { CARDANO_LOOKUP_FORM } from "../src/cardano-lookup-form.js";
 import { publicActivityRows } from "../src/export-public.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
 import type {
+  CardanoAddressHistory,
   CardanoAddressSummary,
   CardanoStakeAccountSummary,
 } from "@ckd/public-data-providers/cardano/chain-reader.js";
@@ -113,10 +114,43 @@ const STAKE_SUMMARY: CardanoStakeAccountSummary = {
   assetsComplete: false,
 };
 
+/** The newest two of the address's three transactions. */
+const HISTORY: CardanoAddressHistory = {
+  transactions: [
+    {
+      hash: "3e".repeat(32),
+      height: 12_000_000,
+      time: 1_750_000_000,
+      valid: true,
+      direction: "received",
+      received: "500000",
+      spent: "0",
+      net: "500000",
+      fee: null,
+      assetsMoved: 1,
+    },
+    {
+      hash: "93".repeat(32),
+      height: 11_500_000,
+      time: 1_740_000_000,
+      valid: false,
+      direction: "self",
+      received: "1000000",
+      spent: "3000000",
+      net: "-2000000",
+      fee: "2000000",
+      assetsMoved: 0,
+    },
+  ],
+  total: 3,
+  firstTime: 1_730_000_000,
+};
+
 function reader() {
   return {
     tip: vi.fn<BlockfrostReader["tip"]>(async () => "15243593"),
     addressSummary: vi.fn<BlockfrostReader["addressSummary"]>(async () => ADDRESS_SUMMARY),
+    addressHistory: vi.fn<BlockfrostReader["addressHistory"]>(async () => HISTORY),
     stakeAccountSummary: vi.fn<BlockfrostReader["stakeAccountSummary"]>(async () => STAKE_SUMMARY),
   };
 }
@@ -160,11 +194,41 @@ describe("Cardano activity adapter", () => {
     expect(result.blockHeight).toBe(15_243_593n);
     expect(result.history.totalReceivedAtomic).toBe("4500000");
     expect(result.history.transactionCount).toBe(3);
-    expect(result.history.firstSeen).toBeNull();
+    expect(result.history.firstSeen).toBe("2024-10-27T03:33:20.000Z");
     expect(result.details).toContainEqual(["Stake address", STAKE]);
     expect(result.details).toContainEqual(["Native assets", "1"]);
     // Its stake address's lookup counts it too.
     expect(result.includedIn).toBe(STAKE);
+  });
+
+  it("gives an address's newest transactions up to the history limit, and its dates", async () => {
+    const provider = reader();
+    const adapter = createCardanoActivityAdapter(provider);
+    expect(adapter.historyLimit).toMatchObject({ minimum: 1, maximum: 200, defaultLimit: 20 });
+    expect(adapter.historyLimit?.note).toMatch(/two Blockfrost requests/u);
+    const lookup = adapter.providerKey!.open(KEY);
+    await lookup.query(ADDRESS, "mainnet", signal);
+    expect(provider.addressHistory.mock.calls[0]?.slice(0, 2)).toEqual([ADDRESS_SUMMARY, 20]);
+    const result = await lookup.query(ADDRESS, "mainnet", signal, { historyLimit: 2 });
+    expect(provider.addressHistory.mock.calls[1]?.[1]).toBe(2);
+    expect(result.history.firstSeen).toBe("2024-10-27T03:33:20.000Z");
+    expect(result.history.lastSeen).toBe("2025-06-15T15:06:40.000Z");
+    expect(result.details).toContainEqual(["Transactions shown", "The newest 2 of 3"]);
+    expect(result.transactions?.[1]).toEqual({
+      hash: "93".repeat(32),
+      height: 11_500_000,
+      time: "2025-02-19T21:20:00.000Z",
+      direction: "self",
+      valid: false,
+      receivedAtomic: "1000000",
+      sentAtomic: "3000000",
+      netAtomic: "-2000000",
+      feeAtomic: "2000000",
+      assetsMoved: 0,
+    });
+    // A stake address has no transaction list.
+    await lookup.query(STAKE, "mainnet", signal);
+    expect(provider.addressHistory).toHaveBeenCalledTimes(2);
   });
 
   it("gives a stake address's controlled ADA, delegation and every address naming its key", async () => {

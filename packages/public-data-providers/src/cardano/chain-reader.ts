@@ -98,3 +98,41 @@ export interface CardanoStakeAccountSummary {
   readonly assets: readonly CardanoAsset[];
   readonly assetsComplete: boolean;
 }
+
+/**
+ * How a transaction moved an address's funds: it received outputs only, it spent inputs and sent
+ * some elsewhere, every output it made went back to the address, or the address appears only as a
+ * referenced or unspent collateral input.
+ */
+export type CardanoDirection = "received" | "sent" | "self" | "related";
+
+/** One transaction as one address saw it. */
+export interface CardanoTransaction {
+  readonly hash: string;
+  readonly height: number;
+  /** The block's time, in seconds since the Unix epoch. */
+  readonly time: number;
+  /** False for a transaction whose script failed, which took its collateral instead. */
+  readonly valid: boolean;
+  readonly direction: CardanoDirection;
+  /** Lovelace that the address received, and spent, in this transaction. */
+  readonly received: string;
+  readonly spent: string;
+  /** received − spent, in lovelace, as signed decimal text. */
+  readonly net: string;
+  /** The transaction's fee, where the address funded inputs of it; null otherwise. */
+  readonly fee: string | null;
+  /** How many native assets the transaction changed the address's holding of. */
+  readonly assetsMoved: number;
+}
+
+/**
+ * The newest transactions of an address, newest first, up to the limit asked for, and how many it
+ * has in all. When they are all of them, they add up to the address's totals and balance.
+ */
+export interface CardanoAddressHistory {
+  readonly transactions: readonly CardanoTransaction[];
+  readonly total: number;
+  /** The block time of the address's first transaction, in seconds; null when it has none. */
+  readonly firstTime: number | null;
+}

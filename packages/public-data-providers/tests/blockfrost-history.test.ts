@@ -1,0 +1,247 @@
+// An address's transactions from Blockfrost: what the address received and spent in a valid
+// transaction, a failed script transaction and one that only references its output; the newest N
+// and the first date; the checks on the list's pages; and a whole history that must add up to the
+// address's totals and balance.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { addressTransaction } from "../src/cardano/blockfrost-history.js";
+import { transactionOf, transactionUtxosOf } from "../src/cardano/blockfrost-answers.js";
+import {
+  ADDRESS,
+  TX,
+  changed,
+  fixture,
+  fixtureAnswer,
+  key,
+  paths,
+  reader,
+  serve,
+  serveBlockfrost,
+} from "../../../test/support/blockfrost-fixture.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const RECEIVE = ADDRESS.ledgerReceive;
+const LIST = `/addresses/${RECEIVE}/transactions`;
+
+/** Ledger's receive address as addressSummary reads it from the fixtures. */
+async function summary() {
+  serve();
+  const read = await reader().addressSummary(RECEIVE, key);
+  vi.unstubAllGlobals();
+  return read;
+}
+
+/** The fixture transaction `name` as `address` saw it, with `change` made to its inputs and outputs. */
+function seen(
+  name: keyof typeof TX,
+  address: string = RECEIVE,
+  change: (io: Record<string, unknown[]>) => void = () => undefined,
+) {
+  const io = fixture(`tx-${name}-utxos.json`) as Record<string, unknown[]>;
+  change(io);
+  return addressTransaction(
+    address,
+    TX[name],
+    transactionOf(fixture(`tx-${name}.json`), TX[name]),
+    transactionUtxosOf(io, TX[name]),
+  );
+}
+
+describe("a transaction as an address saw it", () => {
+  it("counts a valid transaction's outputs, and never another address's collateral return", () => {
+    expect(seen("received")).toEqual({
+      hash: TX.received,
+      height: 11_000_000,
+      time: 1_730_000_000,
+      valid: true,
+      direction: "received",
+      received: "3000000",
+      spent: "0",
+      net: "3000000",
+      fee: null,
+      assetsMoved: 1,
+    });
+  });
+
+  it("counts only the collateral and its return of a failed script transaction", () => {
+    // The script's input and the output it would have made never happened.
+    expect(seen("failed-script")).toMatchObject({
+      valid: false,
+      direction: "self",
+      received: "1000000",
+      spent: "3000000",
+      net: "-2000000",
+      fee: "2000000",
+      // The 12 tokens went out as collateral and came back in its return.
+      assetsMoved: 0,
+    });
+    expect(seen("failed-script", ADDRESS.cip19Base)).toMatchObject({
+      direction: "related",
+      received: "0",
+      spent: "0",
+    });
+  });
+
+  it("never counts an input that is only referenced, nor unspent collateral", () => {
+    expect(seen("reference")).toMatchObject({
+      direction: "received",
+      received: "500000",
+      spent: "0",
+      fee: null,
+      assetsMoved: 1,
+    });
+    // Without its output the address appears only as a referenced input.
+    expect(seen("reference", RECEIVE, (io) => io.outputs?.splice(0, 1))).toMatchObject({
+      direction: "related",
+      net: "0",
+    });
+    // The other address's collateral was not taken: it spent 7 ADA and got 8.3 ADA back.
+    expect(seen("reference", ADDRESS.cip19Base)).toMatchObject({
+      direction: "sent",
+      spent: "7000000",
+      received: "8300000",
+      net: "1300000",
+      fee: "200000",
+    });
+  });
+
+  it("is sent when the address spent and some outputs went elsewhere", () => {
+    expect(seen("received", ADDRESS.cip19Base)).toMatchObject({
+      direction: "sent",
+      spent: "10170000",
+      received: "7000000",
+      net: "-3170000",
+      fee: "170000",
+      assetsMoved: 1,
+    });
+  });
+});
+
+describe("an address's history", () => {
+  it("reads the whole history newest first, which adds up to the totals and the balance", async () => {
+    const read = await summary();
+    const { sent } = serve();
+    const history = await reader().addressHistory(read, 20, key);
+    expect(history.total).toBe(3);
+    expect(history.firstTime).toBe(1_730_000_000);
+    expect(history.transactions.map(({ hash }) => hash)).toEqual([
+      TX.reference,
+      TX["failed-script"],
+      TX.received,
+    ]);
+    expect(paths(sent)).toEqual([
+      `${LIST}?count=100&page=1&order=desc`,
+      ...[TX.reference, TX["failed-script"], TX.received].flatMap((hash) => [
+        `/txs/${hash}`,
+        `/txs/${hash}/utxos`,
+      ]),
+    ]);
+  });
+
+  it("reads only the newest N, and the first date from the oldest entry", async () => {
+    const read = await summary();
+    const { sent } = serve();
+    const history = await reader().addressHistory(read, 2, key);
+    expect(history.transactions.map(({ hash }) => hash)).toEqual([
+      TX.reference,
+      TX["failed-script"],
+    ]);
+    expect(history.total).toBe(3);
+    expect(history.firstTime).toBe(1_730_000_000);
+    expect(paths(sent).at(-1)).toBe(`${LIST}?count=1&page=1&order=asc`);
+    expect(paths(sent)).not.toContain(`/txs/${TX.received}`);
+  });
+
+  it("refuses a whole history that does not add up", async () => {
+    const read = await summary();
+    const utxos = fixture("tx-reference-utxos.json") as { outputs: { amount: unknown[] }[] };
+    utxos.outputs[0]!.amount = [{ unit: "lovelace", quantity: "600000" }];
+    serve({ [`/txs/${TX.reference}/utxos`]: { body: utxos } });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/does not add up/u);
+    // The newest two alone are not checked against the totals.
+    serve({ [`/txs/${TX.reference}/utxos`]: { body: utxos } });
+    await expect(reader().addressHistory(read, 2, key)).resolves.toMatchObject({ total: 3 });
+  });
+
+  it("refuses a transaction whose content names another height", async () => {
+    const read = await summary();
+    serve({
+      [`/txs/${TX.reference}`]: { body: changed("tx-reference.json", { block_height: 1 }) },
+    });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/another height/u);
+  });
+
+  it("refuses a block time that no date can hold", async () => {
+    const read = await summary();
+    serve({
+      [`/txs/${TX.reference}`]: { body: changed("tx-reference.json", { block_time: 9e12 }) },
+    });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/malformed block time/u);
+  });
+
+  it("refuses a limit out of its bounds before any read", async () => {
+    const read = await summary();
+    const { sent } = serve();
+    for (const limit of [0, 201, 1.5, Number.NaN])
+      await expect(reader().addressHistory(read, limit, key)).rejects.toThrow(/out of range/u);
+    expect(sent).toEqual([]);
+  });
+
+  it("reads nothing for an address without transactions", async () => {
+    const read = await summary();
+    const { sent } = serve();
+    const empty = { ...read, seen: false, totals: null };
+    expect(await reader().addressHistory(empty, 20, key)).toEqual({
+      transactions: [],
+      total: 0,
+      firstTime: null,
+    });
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("the pages of an address's transaction list", () => {
+  /** An entry of a synthetic list, at `height` and `index`, whose hash is its number `n`. */
+  const entry = (n: number, height: number, index = 0) => ({
+    tx_hash: n.toString(16).padStart(64, "0"),
+    tx_index: index,
+    block_height: height,
+    block_time: 1_700_000_000 + height,
+  });
+  /** 100 entries, newest first, from `top` down. */
+  const fullPage = (top: number) => Array.from({ length: 100 }, (_, i) => entry(top - i, top - i));
+
+  /** The read of the receive address's newest `limit` of `count` transactions, on `pages`. */
+  async function readList(count: number, limit: number, pages: readonly unknown[][]) {
+    const read = await summary();
+    const counted = { ...read, totals: { ...read.totals!, transactions: count } };
+    const { sent } = serveBlockfrost((path, query) =>
+      path === LIST
+        ? { body: pages[Number(query.get("page")) - 1] ?? [] }
+        : fixtureAnswer(path, query),
+    );
+    return { result: reader().addressHistory(counted, limit, key), sent };
+  }
+
+  it("refuses a page that ends before the address's count", async () => {
+    const { result, sent } = await readList(150, 120, [fullPage(500), [entry(1, 1)]]);
+    await expect(result).rejects.toThrow(/shorter than the address's count/u);
+    expect(paths(sent)).toEqual([
+      `${LIST}?count=100&page=1&order=desc`,
+      `${LIST}?count=100&page=2&order=desc`,
+    ]);
+  });
+
+  it("refuses a transaction repeated on the next page", async () => {
+    const { result } = await readList(150, 120, [fullPage(500), [entry(401, 300)]]);
+    await expect(result).rejects.toThrow(/same entry twice/u);
+  });
+
+  it("refuses entries out of descending order", async () => {
+    const { result } = await readList(150, 120, [fullPage(500), [entry(1000, 600)]]);
+    await expect(result).rejects.toThrow(/out of order/u);
+    const sameBlock = [entry(2, 50, 1), entry(1, 50, 3)];
+    const { result: inBlock } = await readList(2, 2, [sameBlock]);
+    await expect(inBlock).rejects.toThrow(/out of order/u);
+  });
+});

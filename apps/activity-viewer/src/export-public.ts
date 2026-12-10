@@ -1,5 +1,5 @@
 import writeExcelFile, { type SheetData } from "write-excel-file/universal";
-import { encodeCsv } from "@ckd/export/csv.js";
+import { encodeCsv, type CsvValue } from "@ckd/export/csv.js";
 import type { PublicDataNetwork } from "@ckd/public-data-providers/types.js";
 import type { AddressResult } from "./external-activity.js";
 import { exactJson, fileStamp } from "./export-common.js";
@@ -16,6 +16,16 @@ export interface PublicActivityExport {
   network: PublicDataNetwork;
   mode: "single" | "batch";
   results: readonly AddressResult[];
+}
+
+/** `rows` as a sheet with a bold header; exact integers as text, which a sheet keeps exact. */
+function sheetData(rows: readonly (readonly CsvValue[])[]): SheetData {
+  return rows.map((row, index) =>
+    row.map((value) => ({
+      value: typeof value === "bigint" ? value.toString() : (value ?? ""),
+      ...(index === 0 ? { fontWeight: "bold" as const } : {}),
+    })),
+  );
 }
 
 /** Serializes adapter-independent public address history to admitted report formats. */
@@ -74,6 +84,48 @@ export class PublicActivityReport {
     ];
   }
 
+  /**
+   * The transaction records of the results that have them (Cardano's addresses), each as the
+   * looked-up address saw it; null when no result has any. Amounts stay exact integers, the net a
+   * signed one.
+   */
+  static transactionRows(state: PublicActivityExport): CsvValue[][] | null {
+    const rows = state.results.flatMap(({ address, transactions = [] }) =>
+      transactions.map((transaction): CsvValue[] => [
+        state.coin,
+        state.network,
+        address,
+        transaction.hash,
+        transaction.height,
+        transaction.time,
+        transaction.direction,
+        transaction.valid,
+        BigInt(transaction.receivedAtomic),
+        BigInt(transaction.sentAtomic),
+        BigInt(transaction.netAtomic),
+        transaction.feeAtomic === null ? null : BigInt(transaction.feeAtomic),
+        transaction.assetsMoved,
+      ]),
+    );
+    if (rows.length === 0) return null;
+    const header = [
+      "coin",
+      "network",
+      "address",
+      "transaction",
+      "block_height",
+      "time",
+      "direction",
+      "valid",
+      "received_atomic",
+      "sent_atomic",
+      "net_atomic",
+      "fee_atomic",
+      "assets_moved",
+    ];
+    return [header, ...rows];
+  }
+
   /** Creates a local file; unsupported format choices never select a fallback branch. */
   static async create(
     state: PublicActivityExport,
@@ -99,17 +151,16 @@ export class PublicActivityReport {
         ),
       };
     const rows = PublicActivityReport.rows(state);
+    const transactions = PublicActivityReport.transactionRows(state);
     if (format === "csv") {
-      const text = encodeCsv(rows);
+      // The transaction records follow the addresses' as a second table, after an empty line.
+      const text = encodeCsv(transactions === null ? rows : [...rows, [], ...transactions]);
       return { filename, blob: new Blob([text], { type: "text/csv;charset=utf-8" }) };
     }
-    const data: SheetData = rows.map((row, index) =>
-      row.map((value) => ({
-        value: value ?? "",
-        ...(index === 0 ? { fontWeight: "bold" as const } : {}),
-      })),
-    );
-    const blob = await writeExcelFile(data, { sheet: "Addresses", stickyRowsCount: 1 }).toBlob();
+    const sheets = [{ data: sheetData(rows), sheet: "Addresses", stickyRowsCount: 1 }];
+    if (transactions !== null)
+      sheets.push({ data: sheetData(transactions), sheet: "Transactions", stickyRowsCount: 1 });
+    const blob = await writeExcelFile(sheets).toBlob();
     return { filename, blob };
   }
 }

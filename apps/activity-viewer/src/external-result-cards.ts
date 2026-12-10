@@ -2,7 +2,11 @@
 // summary's stat cards, with their amounts and dates as text. Every value is set as text, never as
 // HTML, since a provider's answer (a native asset's name among them) is another party's text.
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
-import type { AddressResult, ExternalActivityAdapter } from "./external-activity.js";
+import type {
+  AddressResult,
+  ExternalActivityAdapter,
+  PublicTransactionRecord,
+} from "./external-activity.js";
 
 export function formatAtomic(
   value: bigint | string | null,
@@ -111,6 +115,67 @@ export function resultCard(
     ["History source", result.history.source],
   ];
   for (const [name, value] of rows) {
+    const term = document.createElement("dt");
+    term.textContent = name;
+    const definition = document.createElement("dd");
+    definition.textContent = value;
+    details.append(term, definition);
+  }
+  card.append(head, details);
+  return card;
+}
+
+/** The card class and title of each direction, as Dash Core's transaction cards name them. */
+const DIRECTIONS: Readonly<
+  Record<PublicTransactionRecord["direction"], { className: string; label: string }>
+> = Object.freeze({
+  received: { className: "direction-received", label: "Received" },
+  sent: { className: "direction-sent", label: "Sent / spent" },
+  self: { className: "direction-self", label: "Self / change" },
+  related: { className: "direction-neutral", label: "Related transaction" },
+});
+
+/** One transaction of a loaded address, as `metadata`'s coin writes its amounts. */
+export function transactionCard(
+  document: Document,
+  record: PublicTransactionRecord,
+  metadata: Pick<ExternalActivityAdapter, "asset" | "decimals">,
+): HTMLElement {
+  const { asset, decimals } = metadata;
+  const direction = DIRECTIONS[record.direction];
+  const net = BigInt(record.netAtomic);
+  const card = document.createElement("article");
+  card.className = `viewer-activity-card viewer-address-card ${direction.className}`;
+  const head = document.createElement("div");
+  head.className = "viewer-activity-head";
+  const title = document.createElement("div");
+  title.append(
+    textElement(document, "viewer-direction", direction.label),
+    textElement(document, "viewer-position", record.hash),
+  );
+  head.append(
+    title,
+    textElement(
+      document,
+      `viewer-amount${net < 0n ? " negative" : net > 0n ? " positive" : ""}`,
+      `${net > 0n ? "+" : ""}${formatAtomic(net, asset, decimals)}`,
+    ),
+  );
+  const details = document.createElement("dl");
+  for (const [name, value] of [
+    ["Date / time", formatDate(record.time)],
+    ["Block height", record.height.toLocaleString()],
+    ["Script result", record.valid ? "Valid" : "Script failed: only its collateral moved"],
+    ["Outputs received by address", formatAtomic(record.receivedAtomic, asset, decimals)],
+    ["Inputs spent from address", formatAtomic(record.sentAtomic, asset, decimals)],
+    [
+      "Transaction fee",
+      record.feeAtomic === null
+        ? "Not paid by this address"
+        : formatAtomic(record.feeAtomic, asset, decimals),
+    ],
+    ["Native assets moved", record.assetsMoved.toLocaleString()],
+  ] as const) {
     const term = document.createElement("dt");
     term.textContent = name;
     const definition = document.createElement("dd");

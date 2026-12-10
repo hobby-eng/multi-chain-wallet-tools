@@ -1,0 +1,77 @@
+{
+  "hash": "938986266f98c28185542f7b7252f0ef887581b987410a4cd207b423b66e7bb9",
+  "inputs": [
+    {
+      "address": "addr1w8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcyjy7wx",
+      "amount": [
+        {
+          "unit": "lovelace",
+          "quantity": "5000000"
+        }
+      ],
+      "tx_hash": "525ca902146b6e9cdee0d9304811091ddfc1202e5285f3fb0d240711bb9b3551",
+      "output_index": 0,
+      "data_hash": "c670ec593329cfe7071238484bd886dcf01f69a3ec6a89ac72f28689f3ab9ea4",
+      "inline_datum": null,
+      "reference_script_hash": null,
+      "collateral": false,
+      "reference": false
+    },
+    {
+      "address": "addr1qy2vzmtlgvjrhkq50rngh8d482zj3l20kyrc6kx4ffl3zfqayfawlf9hwv2fzuygt2km5v92kvf8e3s3mk7ynxw77cwqf7zhh2",
+      "amount": [
+        {
+          "unit": "lovelace",
+          "quantity": "3000000"
+        },
+        {
+          "unit": "b0d07d45fe9514f80213f4020e5a61241458be626841cde717cb38a76e7574636f696e",
+          "quantity": "12"
+        }
+      ],
+      "tx_hash": "225815a99860d7d48370ebb1b647486b0ddf905a4708aeea0414268f01859ad7",
+      "output_index": 0,
+      "data_hash": null,
+      "inline_datum": null,
+      "reference_script_hash": null,
+      "collateral": true,
+      "reference": false
+    }
+  ],
+  "outputs": [
+    {
+      "address": "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x",
+      "amount": [
+        {
+          "unit": "lovelace",
+          "quantity": "4800000"
+        }
+      ],
+      "output_index": 0,
+      "data_hash": null,
+      "inline_datum": null,
+      "collateral": false,
+      "reference_script_hash": null,
+      "consumed_by_tx": null
+    },
+    {
+      "address": "addr1qy2vzmtlgvjrhkq50rngh8d482zj3l20kyrc6kx4ffl3zfqayfawlf9hwv2fzuygt2km5v92kvf8e3s3mk7ynxw77cwqf7zhh2",
+      "amount": [
+        {
+          "unit": "lovelace",
+          "quantity": "1000000"
+        },
+        {
+          "unit": "b0d07d45fe9514f80213f4020e5a61241458be626841cde717cb38a76e7574636f696e",
+          "quantity": "12"
+        }
+      ],
+      "output_index": 1,
+      "data_hash": null,
+      "inline_datum": null,
+      "collateral": true,
+      "reference_script_hash": null,
+      "consumed_by_tx": null
+    }
+  ]
+}

@@ -290,6 +290,10 @@ describe("public-address Activity templates", () => {
     expect(rendered).toContain('id="viewer-advanced-modes" hidden');
     expect(rendered).toContain('id="viewer-capability-controls" hidden');
     expect(rendered).toContain('id="viewer-build-fingerprint"');
+    // Only Cardano reads single transactions: its builds keep the history limit, hidden at first.
+    expect(rendered).toContain('<div id="viewer-history-field" hidden></div>');
+    const cardano = applyActivityCoinTemplate(template, options(["bitcoin", "cardano"]));
+    expect(cardano).toContain('<div id="viewer-history-field" hidden><input></div>');
   });
 });
 

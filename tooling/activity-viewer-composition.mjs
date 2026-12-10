@@ -236,6 +236,18 @@ export function activityProviderSummary(options) {
   ].join(" · ");
 }
 
+/**
+ * The history limit of a build without Dash: Cardano's lookups read an address's newest
+ * transactions up to it, and the page shows it while Cardano is selected (history-limit-field.ts);
+ * the other coins read no single entries, so without Cardano it is an empty placeholder.
+ */
+function publicHistoryField(rendered, options) {
+  const opening = /<div\b[^>]*id=["']viewer-history-field["'][^>]*>/iu;
+  return options.hasCoin("cardano")
+    ? rendered.replace(opening, '<div id="viewer-history-field" hidden>')
+    : replaceBalancedElement(rendered, opening, '<div id="viewer-history-field" hidden></div>');
+}
+
 /** The page without the field of the person's Cardano provider key, in a build without Cardano. */
 function removeUnselectedKeyFields(template, options) {
   if (options.hasCoin("cardano")) return template;
@@ -286,11 +298,7 @@ export function applyActivityCoinTemplate(template, options) {
       /<div\b[^>]*id=["']viewer-capability-controls["'][^>]*>/iu,
       '<div id="viewer-capability-controls" hidden></div>',
     );
-    rendered = replaceBalancedElement(
-      rendered,
-      /<div\b[^>]*id=["']viewer-history-field["'][^>]*>/iu,
-      '<div id="viewer-history-field" hidden></div>',
-    );
+    rendered = publicHistoryField(rendered, options);
     rendered = replaceBalancedElement(
       rendered,
       /<div\b[^>]*id=["']viewer-batch-controls["'][^>]*>/iu,

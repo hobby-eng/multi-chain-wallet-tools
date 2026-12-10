@@ -8,7 +8,7 @@
 // provider request (PROVIDER_REQUEST_POLICY: no redirect, cookie, referrer or cache entry) and is
 // sent under them: the tip, two stake accounts of the public phrase "abandon … about" (one that
 // mainnet has seen and one it has not), the used account's addresses, UTxOs, totals and assets,
-// and the first address listed under it. It checks every answer against the vendored OpenAPI
+// and the first address listed under it with its newest 50 transactions. It checks every answer against the vendored OpenAPI
 // excerpt, that every answer allows any origin (access-control-allow-origin: *, without which a
 // page cannot read it), that one account is unseen and the other seen, and that the reader accepts
 // what Blockfrost sends. It prints, without checking them, the age and cache-control headers of
@@ -67,7 +67,8 @@ function excerptPath(url) {
   return new URL(url).pathname
     .replace(/^\/api\/v0/u, "")
     .replace(/\/stake1[0-9a-z]+/u, "/{stake_address}")
-    .replace(/\/addr1[0-9a-z]+/u, "/{address}");
+    .replace(/\/addr1[0-9a-z]+/u, "/{address}")
+    .replace(/^\/txs\/[0-9a-f]{64}/u, "/txs/{hash}");
 }
 
 // The reader's requests pass through this recorder, which notes the settings of
@@ -211,14 +212,34 @@ await withNodeModule(entry, async ({ BlockfrostReader, ProviderKey }) => {
       `${read.assets.length} assets`,
   );
   const first = detail?.addresses[0];
-  if (first !== undefined)
+  const address =
+    first === undefined
+      ? undefined
+      : await step(
+          "first listed address",
+          () => reader.addressSummary(first, key),
+          (read) =>
+            read.seen
+              ? `seen, stake address ${read.stakeAddress === USED_STAKE ? "the used account" : "another"}`
+              : "not as expected: not seen",
+        );
+  // Its newest transactions, two requests each; when they are all of them, the reader refuses a
+  // history that does not add up to the address's totals and balance.
+  if (address !== undefined)
     await step(
-      "first listed address",
-      () => reader.addressSummary(first, key),
-      (read) =>
-        read.seen
-          ? `seen, stake address ${read.stakeAddress === USED_STAKE ? "the used account" : "another"}`
-          : "not as expected: not seen",
+      "first listed address's history (newest 50)",
+      () => reader.addressHistory(address, 50, key),
+      ({ transactions, total }) => {
+        const directions = Object.entries(
+          Object.groupBy(transactions, ({ direction }) => direction),
+        ).map(([direction, list]) => `${list.length} ${direction}`);
+        const failed = transactions.filter(({ valid }) => !valid).length;
+        return (
+          `${transactions.length} of ${total} transactions` +
+          `${transactions.length === total ? ", which add up to its totals and balance" : ""}` +
+          ` (${directions.join(", ") || "none"}; ${failed} with a failed script)`
+        );
+      },
     );
   checkAnswers();
   printCaching();

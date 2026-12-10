@@ -22,12 +22,18 @@ import {
   seenAddressOf,
   stakeAccountOf,
   totalsOf,
+  transactionOf,
+  transactionPage,
+  transactionUtxosOf,
   unseenStakeAccount,
   utxoPage,
   type LatestBlock,
+  type TransactionEntry,
 } from "./blockfrost-answers.js";
+import { addressTransaction, assertWholeHistory } from "./blockfrost-history.js";
 import { CARDANO_ERRORS, CARDANO_FACTS, type CardanoProviderError } from "./cardano-facts.js";
 import type {
+  CardanoAddressHistory,
   CardanoAddressSummary,
   CardanoAsset,
   CardanoStakeAccount,
@@ -272,6 +278,104 @@ export class BlockfrostReader {
       address,
     );
     return { address, seen: true, ...seen, totals };
+  }
+
+  /**
+   * The newest `limit` transactions of the address that `summary` (addressSummary) read, newest
+   * first, each as the address saw it (blockfrost-history.ts); when they are all of them, they must
+   * add up to its totals and balance. The list is read in pages of the newest first; a repeated
+   * transaction, a page that ends before the address's transaction count, or entries out of
+   * descending order fail the read, as does a transaction whose content names another height.
+   */
+  async addressHistory(
+    summary: CardanoAddressSummary,
+    limit: number,
+    key: ProviderKey,
+    signal?: AbortSignal,
+  ): Promise<CardanoAddressHistory> {
+    const { address } = summary;
+    canonicalAddress(address);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > CARDANO_FACTS.historyMaximum)
+      throw CARDANO_ERRORS.response("a history limit out of range");
+    const total = summary.totals?.transactions ?? 0;
+    if (!summary.seen || total === 0) return { transactions: [], total: 0, firstTime: null };
+    const entries = await this.#newestTransactions(
+      address,
+      Math.min(limit, total),
+      total,
+      key,
+      signal,
+    );
+    const transactions = [];
+    for (const { hash, height } of entries) {
+      const content = transactionOf(await this.#get(`/txs/${hash}`, key, signal), hash);
+      if (content.height !== height)
+        throw CARDANO_ERRORS.response("a transaction at another height");
+      const io = transactionUtxosOf(await this.#get(`/txs/${hash}/utxos`, key, signal), hash);
+      transactions.push(addressTransaction(address, hash, content, io));
+    }
+    if (transactions.length === total) assertWholeHistory(summary, transactions);
+    const oldest = entries.at(-1);
+    const firstTime =
+      transactions.length === total || oldest === undefined
+        ? (oldest?.time ?? null)
+        : await this.#firstTime(address, oldest, key, signal);
+    return { transactions, total, firstTime };
+  }
+
+  /**
+   * The block time of the first transaction of `address`, whose newest transactions read end at
+   * `oldest`: the first can be no later than it.
+   */
+  async #firstTime(
+    address: string,
+    oldest: TransactionEntry,
+    key: ProviderKey,
+    signal: AbortSignal | undefined,
+  ): Promise<number> {
+    const [first] = transactionPage(
+      await this.#get(`/addresses/${address}/transactions?count=1&page=1&order=asc`, key, signal),
+    );
+    if (first === undefined || first.height > oldest.height || first.time > oldest.time)
+      throw CARDANO_ERRORS.response("a first transaction after the newest ones");
+    return first.time;
+  }
+
+  /** The newest `wanted` of the `total` transactions of `address`, checked as addressHistory says. */
+  async #newestTransactions(
+    address: string,
+    wanted: number,
+    total: number,
+    key: ProviderKey,
+    signal: AbortSignal | undefined,
+  ): Promise<TransactionEntry[]> {
+    const entries: TransactionEntry[] = [];
+    const hashes = new Set<string>();
+    for (let page = 1; entries.length < wanted; page += 1) {
+      const found = transactionPage(
+        await this.#get(
+          `/addresses/${address}/transactions${pageQuery(page)}&order=desc`,
+          key,
+          signal,
+        ),
+      );
+      for (const entry of found) {
+        const last = entries.at(-1);
+        if (hashes.has(entry.hash)) throw repeatedEntry();
+        if (
+          last !== undefined &&
+          (entry.height > last.height ||
+            (entry.height === last.height && entry.index >= last.index))
+        )
+          throw CARDANO_ERRORS.response("a transaction list out of order");
+        hashes.add(entry.hash);
+        entries.push(entry);
+      }
+      if (found.length < CARDANO_FACTS.pageSize && entries.length < Math.min(total, wanted))
+        throw CARDANO_ERRORS.response("a transaction list shorter than the address's count");
+      if (found.length < CARDANO_FACTS.pageSize) break;
+    }
+    return entries.slice(0, wanted);
   }
 
   /**

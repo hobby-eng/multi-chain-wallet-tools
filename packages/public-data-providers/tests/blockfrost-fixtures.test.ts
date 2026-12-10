@@ -20,6 +20,13 @@ const FIXTURES: readonly (readonly [file: string, path: string, status: string])
   ["account-addresses-assets.json", "/accounts/{stake_address}/addresses/assets", "200"],
   ["address.json", "/addresses/{address}", "200"],
   ["address-total.json", "/addresses/{address}/total", "200"],
+  ["address-transactions.json", "/addresses/{address}/transactions", "200"],
+  ["tx-received.json", "/txs/{hash}", "200"],
+  ["tx-received-utxos.json", "/txs/{hash}/utxos", "200"],
+  ["tx-failed-script.json", "/txs/{hash}", "200"],
+  ["tx-failed-script-utxos.json", "/txs/{hash}/utxos", "200"],
+  ["tx-reference.json", "/txs/{hash}", "200"],
+  ["tx-reference-utxos.json", "/txs/{hash}/utxos", "200"],
   ["error-400.json", "/accounts/{stake_address}", "400"],
   // The document lists 402 among its status codes but under no path; its answer has the shape of
   // every other error's.

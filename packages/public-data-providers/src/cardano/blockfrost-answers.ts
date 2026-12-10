@@ -342,3 +342,102 @@ export function isNotFoundAnswer(body: unknown): boolean {
   const { status_code: status, error, message } = body as Record<string, unknown>;
   return status === 404 && typeof error === "string" && typeof message === "string";
 }
+
+/** The latest time a JavaScript Date holds, in seconds: 8.64 × 10^15 ms after the epoch. */
+const LATEST_TIME = 8_640_000_000_000;
+
+/** A block's time in seconds since the Unix epoch, which a Date can hold. */
+function blockTime(value: unknown): number {
+  const time = count(value, "a malformed block time");
+  if (time > LATEST_TIME) throw malformed("a malformed block time");
+  return time;
+}
+
+/** One entry of `/addresses/{address}/transactions`: a transaction and its place in the chain. */
+export interface TransactionEntry {
+  readonly hash: string;
+  readonly height: number;
+  /** The transaction's place in its block. */
+  readonly index: number;
+  /** The block's time, in seconds since the Unix epoch. */
+  readonly time: number;
+}
+
+/** A page of `/addresses/{address}/transactions`. */
+export function transactionPage(body: unknown): TransactionEntry[] {
+  return page(body, "a malformed transaction list").map((entry) => {
+    const answer = record(entry, "a malformed transaction list");
+    if (typeof answer.tx_hash !== "string" || !HASH.test(answer.tx_hash))
+      throw malformed("a malformed transaction hash");
+    return {
+      hash: answer.tx_hash,
+      height: count(answer.block_height, "a malformed block height"),
+      index: count(answer.tx_index, "a malformed transaction index"),
+      time: blockTime(answer.block_time),
+    };
+  });
+}
+
+/** What `/txs/{hash}` says of a transaction that the reads use. */
+export interface TransactionContent {
+  readonly height: number;
+  /** The block's time, in seconds since the Unix epoch. */
+  readonly time: number;
+  /** The fee in lovelace. */
+  readonly fee: string;
+  /** False for a transaction whose script failed: it took its collateral instead. */
+  readonly valid: boolean;
+}
+
+/** The content of the transaction `hash` that `/txs/{hash}` gave. */
+export function transactionOf(body: unknown, hash: string): TransactionContent {
+  const answer = record(body, "malformed transaction data");
+  if (answer.hash !== hash) throw malformed("another transaction");
+  if (typeof answer.valid_contract !== "boolean") throw malformed("malformed transaction data");
+  return {
+    height: count(answer.block_height, "a malformed block height"),
+    time: blockTime(answer.block_time),
+    fee: decimalAtMost(answer.fees, MAX_LOVELACE, "a fee out of range"),
+    valid: answer.valid_contract,
+  };
+}
+
+/** An input or an output of a transaction: its address, its amount and its role. */
+export interface TransactionIo {
+  readonly address: string;
+  readonly amount: CardanoAmount;
+  /** An input offered as collateral, or an output that returns collateral. */
+  readonly collateral: boolean;
+  /** An input only referenced (CIP-31), never spent. */
+  readonly reference: boolean;
+}
+
+/** `value` as the inputs or outputs of a transaction. */
+function ioList(value: unknown, what: string): TransactionIo[] {
+  if (!Array.isArray(value)) throw malformed(what);
+  return value.map((entry) => {
+    const io = record(entry, what);
+    if (typeof io.address !== "string" || io.address.length === 0) throw malformed(what);
+    if (typeof io.collateral !== "boolean") throw malformed(what);
+    if (io.reference !== undefined && typeof io.reference !== "boolean") throw malformed(what);
+    return {
+      address: io.address,
+      amount: amountOf(io.amount, OUTPUT_AMOUNT),
+      collateral: io.collateral,
+      reference: io.reference === true,
+    };
+  });
+}
+
+/** The inputs and outputs of the transaction `hash` that `/txs/{hash}/utxos` gave. */
+export function transactionUtxosOf(
+  body: unknown,
+  hash: string,
+): { readonly inputs: TransactionIo[]; readonly outputs: TransactionIo[] } {
+  const answer = record(body, "malformed transaction inputs and outputs");
+  if (answer.hash !== hash) throw malformed("the inputs and outputs of another transaction");
+  return {
+    inputs: ioList(answer.inputs, "a malformed transaction input"),
+    outputs: ioList(answer.outputs, "a malformed transaction output"),
+  };
+}

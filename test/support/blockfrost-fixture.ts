@@ -59,6 +59,13 @@ export const UNIT = Object.freeze({
   b: "d5e6bf0500378d4f0da4e8dde6becec7621cd8cbf5cbb9b87013d4cc537061636542756433343132",
 });
 
+/** The synthetic transactions of the history fixtures, oldest first, by their fixture name. */
+export const TX = Object.freeze({
+  received: "225815a99860d7d48370ebb1b647486b0ddf905a4708aeea0414268f01859ad7",
+  "failed-script": "938986266f98c28185542f7b7252f0ef887581b987410a4cd207b423b66e7bb9",
+  reference: "3eb173536c30511b226a8f8fcf1bfa9ce4be22d8384e68cbeb03a55ddefe9f02",
+});
+
 const FIXTURES = new URL(
   "../../packages/public-data-providers/tests/fixtures/blockfrost/",
   import.meta.url,
@@ -131,8 +138,32 @@ export function serveBlockfrost(answer: (path: string, query: URLSearchParams) =
   return { sent, mostPending: () => mostPending };
 }
 
-/** The fixture answers of Ledger account 0, Icarus account 0 and the unseen account, by path. */
+/**
+ * The page of Ledger's receive address's transactions that `query` asks for: its count, its page
+ * and its order (oldest first by default, as Blockfrost's).
+ */
+function transactionsPage(query: URLSearchParams): Reply {
+  const entries = fixture("address-transactions.json") as unknown[];
+  const ordered = query.get("order") === "desc" ? entries : entries.reverse();
+  const count = Number(query.get("count") ?? 100);
+  const page = Number(query.get("page") ?? 1);
+  return { body: ordered.slice((page - 1) * count, page * count) };
+}
+
+/** The answers of the history fixtures' transactions, by path. */
+const TX_ANSWERS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(TX).flatMap(([name, hash]) => [
+    [`/txs/${hash}`, `tx-${name}.json`],
+    [`/txs/${hash}/utxos`, `tx-${name}-utxos.json`],
+  ]),
+);
+
+/**
+ * The fixture answers of Ledger account 0, Icarus account 0, the unseen account, and Ledger's
+ * receive address with its transactions, by path.
+ */
 export function fixtureAnswer(path: string, query: URLSearchParams): Reply {
+  if (path === `/addresses/${ADDRESS.ledgerReceive}/transactions`) return transactionsPage(query);
   const firstPage = query.get("page") === "1";
   const pages: Readonly<Record<string, string>> = {
     [`/accounts/${STAKE.ledger}/addresses`]: "account-addresses.json",
@@ -148,6 +179,7 @@ export function fixtureAnswer(path: string, query: URLSearchParams): Reply {
     [`/accounts/${STAKE.ledger}/addresses/total`]: "account-addresses-total.json",
     [`/addresses/${ADDRESS.ledgerReceive}`]: "address.json",
     [`/addresses/${ADDRESS.ledgerReceive}/total`]: "address-total.json",
+    ...TX_ANSWERS,
   };
   const name = single[path];
   return name === undefined ? errorReply(404) : { body: fixture(name) };

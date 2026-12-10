@@ -1,0 +1,34 @@
+{
+  "hash": "3eb173536c30511b226a8f8fcf1bfa9ce4be22d8384e68cbeb03a55ddefe9f02",
+  "block": "82bd3317e37b00a8c7d9f0de917f03576c0725bdbabfe065575b6dfcc46297e9",
+  "block_height": 12000000,
+  "block_time": 1750000000,
+  "slot": 158433709,
+  "index": 4,
+  "output_amount": [
+    {
+      "unit": "lovelace",
+      "quantity": "8800000"
+    },
+    {
+      "unit": "d5e6bf0500378d4f0da4e8dde6becec7621cd8cbf5cbb9b87013d4cc537061636542756433343132",
+      "quantity": "1"
+    }
+  ],
+  "fees": "200000",
+  "deposit": "0",
+  "size": 512,
+  "invalid_before": null,
+  "invalid_hereafter": "158440909",
+  "utxo_count": 6,
+  "withdrawal_count": 0,
+  "mir_cert_count": 0,
+  "delegation_count": 0,
+  "stake_cert_count": 0,
+  "pool_update_count": 0,
+  "pool_retire_count": 0,
+  "asset_mint_or_burn_count": 0,
+  "redeemer_count": 1,
+  "valid_contract": true,
+  "treasury_donation": "0"
+}
