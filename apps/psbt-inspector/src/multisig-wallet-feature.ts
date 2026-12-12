@@ -140,10 +140,13 @@ export function installMultisigWalletFeature(): void {
 
   function scheduleWalletBuild(): void {
     if (pendingWalletBuild !== null) window.clearTimeout(pendingWalletBuild);
+    // The shown wallet no longer matches the controls: it is hidden at once, so that its copies
+    // and its saved file cannot hand out the previous wallet; only the rebuild waits
+    // (R70 build-text L-2).
+    retireWallet();
     pendingWalletBuild = window.setTimeout(() => {
       pendingWalletBuild = null;
       if (walletKeys.value.trim().length > 0) buildWallet();
-      else retireWallet();
     }, 250);
   }
 
