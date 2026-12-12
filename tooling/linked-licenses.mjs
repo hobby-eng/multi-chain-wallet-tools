@@ -13,7 +13,10 @@ import { TOOLCHAIN_PINS } from "./toolchain-pins.mjs";
  * own sources: MIT, the BSD licenses and Blue Oak ask for their notices to travel with the
  * binary, which every flat release carries beside its files (release-legal-documents.mjs). The
  * crates are those that `cargo metadata` gives for a product's targets and that it reaches
- * through normal dependencies; procedural macros run only while it is built and are left out. Of
+ * through normal dependencies, kept only when `cargo tree` says a build of that target compiles
+ * them: the metadata graph also keeps an optional dependency that only a weak feature
+ * (`crate?/feature`) names, which nothing enables. Procedural macros run only while it is built
+ * and are left out. Of
  * a crate offered under several licenses, MIT is taken where it is one of them. A crate under CC0
  * asks for no notice and is only listed. The choice of licence and of licence files is a copy of
  * MnemoCode's scripts/sskr-licenses.mjs, whose file for the SSKR engine the MnemoCode intake
@@ -221,10 +224,44 @@ export function takenLicenseFiles(files, expression) {
   return files.filter((file) => LICENSE_FILE.test(file) && !names(file, notTaken)).sort();
 }
 
+/** The crates a build of `target` compiles, as "name version", with features resolved as cargo builds. */
+function compiledCrates(product, root, toolchain, target) {
+  const tree = execFileSync(
+    toolchain.cargo,
+    [
+      "tree",
+      "--offline",
+      "--locked",
+      "--target",
+      target,
+      "--edges",
+      "normal",
+      "--prefix",
+      "none",
+      "--format",
+      "{p}",
+    ],
+    {
+      cwd: resolve(root, product.crate),
+      env: toolchain.environment,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
+  const compiled = new Set();
+  for (const line of tree.split("\n")) {
+    const match = /^(\S+) v(\S+)/u.exec(line);
+    if (match !== null) compiled.add(`${match[1]} ${match[2]}`);
+  }
+  if (compiled.size === 0) throw new Error(`cargo tree listed no crate for ${product.crate}`);
+  return compiled;
+}
+
 /** The crates that `product` links on any of its targets, by name and version, with folders. */
 function linkedCrates(product, root, toolchain) {
   const crates = new Map();
   for (const target of product.targets) {
+    const compiled = compiledCrates(product, root, toolchain, target);
     const metadata = JSON.parse(
       execFileSync(
         toolchain.cargo,
@@ -253,13 +290,15 @@ function linkedCrates(product, root, toolchain) {
       }
     }
     reached.delete(metadata.resolve.root);
-    for (const item of [...reached].map((id) => packages.get(id)))
+    for (const item of [...reached].map((id) => packages.get(id))) {
+      if (!compiled.has(`${item.name} ${item.version}`)) continue;
       crates.set(`${item.name} ${item.version}`, {
         name: item.name,
         version: item.version,
         license: item.license ?? "",
         folder: dirname(item.manifest_path),
       });
+    }
   }
   // Plain code-unit order, the same on every system, as the file is compared byte for byte.
   return [...crates.values()].sort((a, b) =>
