@@ -54,7 +54,7 @@ pnpm test:coverage
 node tooling/coverage-table.mjs
 ```
 
-`pnpm test:coverage` writes `coverage/coverage-summary.json`, which Git ignores. `tooling/coverage-table.mjs` makes the scope table above and the tables by module below from it. On a machine that overheats, run fewer workers; the measured run used `--maxWorkers=2`.
+`pnpm test:coverage` writes `coverage/coverage-summary.json`, which Git ignores. `tooling/coverage-table.mjs` makes the scope table above and the tables by module below from it. On a machine that overheats, run fewer workers with `--maxWorkers=2`, as the 2026-11-15 run did; the 2026-12-12 run used Vitest's default.
 
 ## Coverage by module
 
