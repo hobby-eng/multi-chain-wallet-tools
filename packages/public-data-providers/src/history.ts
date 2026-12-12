@@ -191,7 +191,9 @@ async function evmPages(
     if (response.next_page_params === null) return true;
     const params = record(response.next_page_params, "EVM history pagination");
     const search = new URLSearchParams();
-    for (const [key, value] of Object.entries(params).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    for (const [key, value] of Object.entries(params).sort(([a], [b]) =>
+      a < b ? -1 : a > b ? 1 : 0,
+    )) {
       if (["block_number", "index", "items_count", "transaction_index"].includes(key))
         search.set(key, String(unsignedInteger(value, "history cursor")));
       else if (key === "value" || key === "fee")

@@ -203,7 +203,9 @@ export function addressCoinNames(binding: MnemoCodeBinding, address: string): re
       location: { account: 0, branch: 0, index: 0 },
       addresses: 1,
     });
-    return evidence.coins.map((id) => (Object.hasOwn(COIN_WORDS, id) ? defined(COIN_WORDS[id]).name : id));
+    return evidence.coins.map((id) =>
+      Object.hasOwn(COIN_WORDS, id) ? defined(COIN_WORDS[id]).name : id,
+    );
   } catch {
     return [];
   }

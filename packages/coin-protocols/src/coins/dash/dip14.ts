@@ -38,7 +38,8 @@ export class Dip14PrivateNode {
    */
   normalChild(index: Uint8Array): Dip14PrivateNode {
     if (index.length === 4) {
-      if ((defined(index[0]) & 0x80) !== 0) throw new Error("A normal 32-bit index must be below 2^31.");
+      if ((defined(index[0]) & 0x80) !== 0)
+        throw new Error("A normal 32-bit index must be below 2^31.");
     } else if (index.length !== 32 || isCompatibilityIndex(index)) {
       throw new Error("A DIP14 256-bit index must not start with 28 zero bytes.");
     }

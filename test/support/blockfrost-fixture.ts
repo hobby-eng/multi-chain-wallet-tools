@@ -84,7 +84,6 @@ export function fixture(name: string): unknown {
   return JSON.parse(fixtureText(name)) as unknown;
 }
 
-
 /** One request the fake fetch received. */
 export interface Sent {
   readonly url: string;

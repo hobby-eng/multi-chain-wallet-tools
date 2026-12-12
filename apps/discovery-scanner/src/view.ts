@@ -252,7 +252,8 @@ export function createDiscoveryScannerView(
     () => view.updateEstimate(),
   );
   const candidateMode = (): boolean => sourceMode === "seed" && automaticCandidates.checked;
-  defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden = !features.seedDiscovery;
+  defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
+    !features.seedDiscovery;
   customPathOptions.dataset.featureEnabled = String(features.customPaths);
   const addressSearchPanel = document.querySelector<HTMLElement>("#address-search-panel");
   if (addressSearchPanel !== null) addressSearchPanel.hidden = !features.walletMatcher;
@@ -387,7 +388,12 @@ export function createDiscoveryScannerView(
     scanShieldedInput,
     ...(addressSearchEnabled === null
       ? []
-      : [addressSearchEnabled, defined(addressSearchTargets), defined(addressSearchStart), defined(addressSearchCount)]),
+      : [
+          addressSearchEnabled,
+          defined(addressSearchTargets),
+          defined(addressSearchStart),
+          defined(addressSearchCount),
+        ]),
   ];
   const componentSettings: Record<
     | "core"

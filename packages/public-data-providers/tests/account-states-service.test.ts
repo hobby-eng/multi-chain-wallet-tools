@@ -187,7 +187,10 @@ describe("the account states check of a coin that numbers its accounts", () => {
 
   it.each([
     ["no account list", { ...state, accounts: undefined }],
-    ["an account list without its key", Object.fromEntries(Object.entries(state).filter(([key]) => key !== "accounts"))],
+    [
+      "an account list without its key",
+      Object.fromEntries(Object.entries(state).filter(([key]) => key !== "accounts")),
+    ],
     ["an existing address without accounts", { ...state, accounts: [] }],
     [
       "accounts of an address that does not exist",

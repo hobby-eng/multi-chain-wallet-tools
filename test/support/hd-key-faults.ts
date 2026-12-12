@@ -73,16 +73,14 @@ export class HdKeyFaults {
       sdkReceiver((node) => {
         if (node.depth === this.#refusePublicDepth) throw this.#refusal;
         const bytes = publicKey(node);
-        if (bytes !== null && !ownBytes(bytes))
-          throw new Error("Invalid public bytes.");
+        if (bytes !== null && !ownBytes(bytes)) throw new Error("Invalid public bytes.");
         return bytes;
       }),
     );
     vi.spyOn(HDKey.prototype, "privateKey", "get").mockImplementation(
       sdkReceiver((node) => {
         const bytes = privateKey(node);
-        if (bytes !== null && !ownBytes(bytes))
-          throw new Error("Invalid private bytes.");
+        if (bytes !== null && !ownBytes(bytes)) throw new Error("Invalid private bytes.");
         if (bytes !== null) this.#privateCopies.push(bytes);
         return bytes;
       }),

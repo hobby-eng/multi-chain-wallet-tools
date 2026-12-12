@@ -152,7 +152,10 @@ export class EvmNetworkCandidatesCase {
         "Ethereum Classic",
       ]);
       const hosts = new Set(requests.map(({ url }) => new URL(url).hostname));
-      assert.deepEqual([...hosts].toSorted(byCodeUnits), [...SCANNED.keys(), ETC_HISTORY].toSorted(byCodeUnits));
+      assert.deepEqual(
+        [...hosts].toSorted(byCodeUnits),
+        [...SCANNED.keys(), ETC_HISTORY].toSorted(byCodeUnits),
+      );
       const download = page.waitForEvent("download");
       await frame.locator("#export-recovery-json").click();
       const report = JSON.parse(readFileSync(await (await download).path(), "utf8"));
@@ -226,11 +229,10 @@ export class EvmNetworkCandidatesCase {
         await page.locator("#viewer-completeness").textContent(),
         /Complete provider history/u,
       );
-      assert.deepEqual([...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(byCodeUnits), [
-        "etc.blockscout.com",
-        "etc.etcdesktop.com",
-        "gnosis-rpc.publicnode.com",
-      ]);
+      assert.deepEqual(
+        [...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(byCodeUnits),
+        ["etc.blockscout.com", "etc.etcdesktop.com", "gnosis-rpc.publicnode.com"],
+      );
       return "Gnosis: Testnet disabled, xDAI balance and nonce from its own endpoint, history unsupported; Ethereum Classic: Mainnet only, ETC balance from its own endpoint and its Blockscout history";
     } finally {
       await context.unroute(HTTP, route);

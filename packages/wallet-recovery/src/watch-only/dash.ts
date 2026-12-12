@@ -66,7 +66,10 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
   if (descriptorChecksum(text.slice(0, text.lastIndexOf("#"))) !== checksum)
     throw new Error("Dash descriptor checksum does not match its content.");
   const account = HDKey.fromExtendedKey(defined(xpub), getDashNetwork(network).versions);
-  if (account.depth !== parts.length || account.index !== defined(parts.at(-1)) + BIP32_HARDENED_OFFSET)
+  if (
+    account.depth !== parts.length ||
+    account.index !== defined(parts.at(-1)) + BIP32_HARDENED_OFFSET
+  )
     throw new Error("Dash descriptor account depth or child index disagrees with its origin.");
   const branch = Number(branchText);
   return {

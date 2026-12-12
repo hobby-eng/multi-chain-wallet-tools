@@ -69,7 +69,12 @@ function expectedFacadeLists(facades, kinds) {
       else if (method === "masternodeVote") voteReads.push(property);
     }
   }
-  return { writes: writes.sort(byCodeUnits), secrets: secrets.sort(byCodeUnits), voteReads: voteReads.sort(byCodeUnits), unknown };
+  return {
+    writes: writes.sort(byCodeUnits),
+    secrets: secrets.sort(byCodeUnits),
+    voteReads: voteReads.sort(byCodeUnits),
+    unknown,
+  };
 }
 
 function withSource(path, change) {

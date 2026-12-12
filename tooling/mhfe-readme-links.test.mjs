@@ -35,7 +35,9 @@ describe("the MHFE help's links to MHFE's README", () => {
     it(`links every section the browser package names, each opened apart (${profileId})`, () => {
       const html = page(profileId);
       const { sections, scanned } = mhfeReadmeLinks(html, "#scanned");
-      expect([...new Set(sections)].sort(byCodeUnits)).toEqual([...MHFE_README_SECTIONS].sort(byCodeUnits));
+      expect([...new Set(sections)].sort(byCodeUnits)).toEqual(
+        [...MHFE_README_SECTIONS].sort(byCodeUnits),
+      );
       expect(scanned).not.toContain(`${MHFE_README_URL}#`);
       expect(html).not.toContain("__MHFE_README__");
       // No "More:" pointer of the MHFE panel is left as plain text.

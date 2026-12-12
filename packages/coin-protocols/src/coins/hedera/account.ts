@@ -44,7 +44,9 @@ export function hederaEcdsaAlias(publicKey: Uint8Array): string {
  * HIP's reference algorithm, which reproduces all of its published examples.
  */
 export function hederaMainnetChecksum(address: string): string {
-  const digits = Array.from(address).map((character) => (character === "." ? 10 : Number(character)));
+  const digits = Array.from(address).map((character) =>
+    character === "." ? 10 : Number(character),
+  );
   let evenSum = 0;
   let oddSum = 0;
   let weighted = 0;

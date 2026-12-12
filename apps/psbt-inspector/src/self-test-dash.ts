@@ -48,7 +48,11 @@ export const dashPsbtDecoder: InspectorCheck = {
     expectSame("Dash PSBT outputs", parsed.outputs.length, 1);
     const wire = hexToBytes(DASH_SPECIAL_WIRE);
     const special = readTransaction(wire, "dash");
-    expectSame("Dash wire payload", bytesToHex(defined(special.extraPayload)), DASH_SPECIAL_PAYLOAD);
+    expectSame(
+      "Dash wire payload",
+      bytesToHex(defined(special.extraPayload)),
+      DASH_SPECIAL_PAYLOAD,
+    );
     expectSame("Dash wire output", special.outputs[0]?.value, 1n);
     expectRefused("Dash wire truncation refusal", () =>
       readTransaction(wire.subarray(0, -1), "dash"),

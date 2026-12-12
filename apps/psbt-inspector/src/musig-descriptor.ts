@@ -181,12 +181,14 @@ export function analyzeMusigDescriptor(
   wildcardIndex: number,
   branch: 0 | 1 = 0,
 ): MusigDescriptorAnalysis | null {
-  const payload = defined(input
-    .trim()
-    .replaceAll("\\_", "_")
-    .replaceAll("\\*", "*")
-    .replaceAll(/\s+/gu, "")
-    .split("#")[0]);
+  const payload = defined(
+    input
+      .trim()
+      .replaceAll("\\_", "_")
+      .replaceAll("\\*", "*")
+      .replaceAll(/\s+/gu, "")
+      .split("#")[0],
+  );
   const type = /^(rawtr|tr|sp)\(/u.exec(payload)?.[1];
   const expressions = musigExpressions(payload);
   if (expressions.length === 0) return null;
@@ -252,7 +254,10 @@ export function compileTaprootDescriptor(
       const nodes = splitTopLevel(text.slice(1, -1));
       if (nodes.length !== 2)
         throw new Error("Taproot tree branches must have exactly two children.");
-      return tapBranchHash(treeHash(defined(nodes[0]), depth + 1), treeHash(defined(nodes[1]), depth + 1));
+      return tapBranchHash(
+        treeHash(defined(nodes[0]), depth + 1),
+        treeHash(defined(nodes[1]), depth + 1),
+      );
     }
     return tapLeafHash(
       compilePolicyMiniscript(fragment(text), { tapscript: true, context: "tapscript" }).script,

@@ -63,7 +63,10 @@ export function historyFields(h: RecoveryHistory): RecoveryField[] {
     ["totalSentAtomic", "Total sent"],
     ["totalFeesAtomic", "Fees paid"],
   ] as const) {
-    fields.push({ label, value: h[key] === null ? "Not available" : historyAmount(defined(h[key]), h) });
+    fields.push({
+      label,
+      value: h[key] === null ? "Not available" : historyAmount(defined(h[key]), h),
+    });
   }
   for (const [key, label] of [
     ["firstSeen", "First seen"],
@@ -74,7 +77,9 @@ export function historyFields(h: RecoveryHistory): RecoveryField[] {
       value:
         h[key] === null
           ? "Not available"
-          : `${defined(h[key]).replace("T", " ").replace(/(?:\.000)?Z$/u, "")} UTC`,
+          : `${defined(h[key])
+              .replace("T", " ")
+              .replace(/(?:\.000)?Z$/u, "")} UTC`,
     });
   }
   if (h.transactionCount !== null)

@@ -18,6 +18,7 @@ export function scriptNumberOf(hex: string, maxBytes = SCRIPT_NUMBER_BYTES): num
   const bytes = hexToBytes(hex);
   let value = 0;
   for (let index = 0; index < bytes.length; index += 1)
-    value += (defined(bytes[index]) & (index === bytes.length - 1 ? 0x7f : 0xff)) * 2 ** (8 * index);
+    value +=
+      (defined(bytes[index]) & (index === bytes.length - 1 ? 0x7f : 0xff)) * 2 ** (8 * index);
   return (defined(bytes.at(-1)) & 0x80) === 0 ? value : -value;
 }

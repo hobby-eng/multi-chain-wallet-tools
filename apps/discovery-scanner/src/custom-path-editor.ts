@@ -9,7 +9,11 @@ export function describeCustomPath(
   try {
     parseCustomAccountRange(template, template);
     const parts = template.trim().split("/");
-    if (parts.length !== 6 || parts[5] !== "{index}" || !/^(0|[1-9][0-9]*)$/u.test(defined(parts[4])))
+    if (
+      parts.length !== 6 ||
+      parts[5] !== "{index}" ||
+      !/^(0|[1-9][0-9]*)$/u.test(defined(parts[4]))
+    )
       return null;
     return {
       purpose: Number(defined(parts[1]).slice(0, -1)),

@@ -336,7 +336,11 @@ function aggregateRows(
       title: `Address #${index}`,
       basic: [...request.scheme.outputs(defined(child.publicKey), request.network)],
       advanced: [
-        field("aggregateKey", "Aggregate public key of this address", bytesToHex(defined(child.publicKey))),
+        field(
+          "aggregateKey",
+          "Aggregate public key of this address",
+          bytesToHex(defined(child.publicKey)),
+        ),
       ],
       groups: request.cosigners.map((cosigner, place) => participantGroup(cosigner, place)),
     });

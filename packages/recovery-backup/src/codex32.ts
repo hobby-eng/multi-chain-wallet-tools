@@ -48,7 +48,10 @@ export class Codex32Identifier {
     initialize();
     const value = input.trim().toLowerCase();
     const alphabet = `${parameters.shareIndices}s`;
-    if (value.length !== 4 || Array.from(value).some((character) => !alphabet.includes(character))) {
+    if (
+      value.length !== 4 ||
+      Array.from(value).some((character) => !alphabet.includes(character))
+    ) {
       throw new Error(
         "Codex32 identifier must contain exactly four Bech32 characters; b, i, o, and 1 are not available.",
       );
