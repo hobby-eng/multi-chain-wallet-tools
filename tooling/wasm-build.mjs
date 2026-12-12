@@ -94,11 +94,13 @@ export function offlineGlue(fullGlue, label) {
     label,
   )
     .replace(asyncExport, "\nexport { initSync };")
+    // wasm-bindgen 0.2.130 declares the async initializer's promise outside its function.
+    .replace("\nlet __wbg_init_promise;", "")
     .replace(
       "__wbg_init.__wbindgen_wasm_module = module;",
       "initSync.__wbindgen_wasm_module = module;",
     );
-  if (glue === fullGlue || /\bfetch\s*\(|import\.meta|__wbg_load|\b__wbg_init\b/u.test(glue))
+  if (glue === fullGlue || /\bfetch\s*\(|import\.meta|__wbg_load|__wbg_init/u.test(glue))
     throw new Error(`Failed to reduce ${label} wasm-bindgen glue to its synchronous offline API.`);
   return glue;
 }
