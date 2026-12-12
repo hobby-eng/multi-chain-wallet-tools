@@ -49,6 +49,30 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
     expect(fields.every((field) => field.value === "")).toBe(true);
   });
 
+  it("wipes the panel on pagehide and keeps Decrypt, Show and Clear working after a restore (R68 build-text L-3)", async () => {
+    page = new Bip38TestPage();
+    page.start();
+    await page.feature.whenIdle();
+    page.require("bip38-password").value = "synthetic password typed after the run";
+    page.window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    expect(page.secrets()).toBe(0);
+    expect(page.require("bip38-encrypted-key").value).toBe("");
+    expect(page.require("bip38-password").value).toBe("");
+    // The back-forward cache restores the same document and panel.
+    page.window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    page.require("bip38-password").value = "synthetic password typed after the restore";
+    page.require("toggle-bip38-password").click();
+    expect(page.require("bip38-password").type).toBe("text");
+    page.window.dispatchEvent(new Event("blur"));
+    expect(page.require("bip38-password").type).toBe("password");
+    page.require("clear-bip38").click();
+    expect(page.require("bip38-password").value).toBe("");
+    page.start();
+    await page.feature.whenIdle();
+    expect(page.secrets()).toBe(2);
+    expect(page.require("bip38-progress").textContent).toBe("Finished 1 keys · 1 recovered.");
+  });
+
   it("shows nothing of a key that arrives after Clear", async () => {
     page = new Bip38TestPage();
     page.start();

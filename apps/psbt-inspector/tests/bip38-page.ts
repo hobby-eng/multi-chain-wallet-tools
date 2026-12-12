@@ -31,7 +31,9 @@ export class Bip38TestPage extends CompleteIdPage {
   secrets(): number {
     return this.require("bip38-result-list").querySelectorAll("[data-bip38-secret]").length;
   }
+  /** Leaves the page as a browser does, then releases the feature's listeners. */
   dispose(): void {
     this.window.dispatchEvent(new Event("pagehide"));
+    this.feature.dispose();
   }
 }

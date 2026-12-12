@@ -63,7 +63,10 @@ export class Bip38Feature implements Disposable {
       if (document.visibilityState === "hidden") this.#conceal();
     });
     this.#events.listen(window, "blur", () => this.#conceal());
-    this.#events.listen(window, "pagehide", () => this.dispose());
+    // Wiped, not disposed: a page restored from the back-forward cache shows the same panel, whose
+    // Decrypt, Show and Clear must still work there (R68 build-text L-3). The wipe ends every run's
+    // publication and empties the typed and the shown secrets, as a disposal does.
+    this.#events.listen(window, "pagehide", () => this.wipe());
   }
 
   #passwordVisibility(show: boolean): void {
