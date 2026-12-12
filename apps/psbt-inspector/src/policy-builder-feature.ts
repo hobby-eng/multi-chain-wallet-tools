@@ -4,6 +4,7 @@ import { isRangedDescriptorKey, materializeDescriptorKey } from "@ckd/core/descr
 import { buildDashCoreImport, type DashCoreImportArtifacts } from "./dash-import.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import { buildPolicy, policyHex, type PolicyMode, type PolicyThreshold } from "./policy.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
@@ -147,7 +148,8 @@ export function installPolicyBuilderFeature(): void {
     dashDescriptorCommand,
     dashRpcMethod,
   ];
-  // Every input the Build button reads; the custom Miniscript fields are absent from Dash pages.
+  // Every input the Build button reads; the custom Miniscript fields are absent from pages without
+  // Bitcoin.
   const policyInputs = [
     builderChain,
     builderNetwork,
@@ -364,10 +366,10 @@ export function installPolicyBuilderFeature(): void {
       const enteredKeys = nonEmptyLines(publicKeys.value);
       const enteredRecoveryKeys = nonEmptyLines(recoveryPublicKey.value);
       const enteredEmergencyKeys = nonEmptyLines(emergencyPublicKeys.value);
-      const network = selectedNetwork(
-        builderNetwork,
-        builderChain.value === "dash" ? "dash" : "bitcoin",
-      );
+      // A chain the page does not offer, such as the blank value of a select without that option,
+      // is refused, not built as Bitcoin (R64 M-1).
+      const chain = InspectorNetworkChoice.chain(builderChain.value);
+      const network = selectedNetwork(builderNetwork, chain);
       const stagedRanged =
         policyMode.value === "staged-recovery" &&
         [...enteredKeys, ...enteredRecoveryKeys, ...enteredEmergencyKeys].some(
@@ -395,7 +397,7 @@ export function installPolicyBuilderFeature(): void {
           }
         : null;
       const policy = buildPolicy({
-        chain: builderChain.value === "dash" ? "dash" : "bitcoin",
+        chain,
         network,
         required: Number(requiredSignatures.value),
         publicKeys: keys,

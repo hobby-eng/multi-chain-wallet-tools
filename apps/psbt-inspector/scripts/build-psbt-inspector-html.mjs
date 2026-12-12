@@ -46,16 +46,10 @@ const embedsBtcutil = options.hasCoin("bitcoin") && options.has("message-verific
 // The embedded btcutil compiles its WebAssembly, which the page's CSP must allow.
 const wasmScriptSource = embedsBtcutil ? " 'wasm-unsafe-eval'" : "";
 const sourceTemplate = readFileSync(resolve(root, "apps/psbt-inspector/src/index.html"), "utf8");
-const customFields =
-  /[ \t]*<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->[\s\S]*?<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->\n?/u;
-const profileTemplate =
-  profile.id === "dash-community"
-    ? sourceTemplate.replace(customFields, "")
-    : sourceTemplate
-        .replace("<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->", "")
-        .replace("<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->", "");
+// The profile template keeps the Bitcoin-only controls, the custom Miniscript fields among them,
+// only in a build with Bitcoin (R64 M-1).
 const template = applyPsbtCompositionTemplate(
-  applyProfileTemplate(profileTemplate, profile, tool, options),
+  applyProfileTemplate(sourceTemplate, profile, tool, options),
   options,
 );
 const css = await toolCss(root, profile, ["apps/psbt-inspector/src/styles.css"]);
@@ -120,7 +114,7 @@ if (!options.hasCoin("bitcoin")) {
   );
   if (forbidden.length > 0)
     throw new Error(
-      `Dash Community PSBT bundle contains Bitcoin-only MuSig2, custom Tapscript, or BIP-322 inputs: ${forbidden.join(", ")}`,
+      `PSBT Inspector bundle without Bitcoin contains Bitcoin-only MuSig2, custom Tapscript, or BIP-322 inputs: ${forbidden.join(", ")}`,
     );
 }
 const javascript = bundleText(bundled, "PSBT & Multisig Inspector");

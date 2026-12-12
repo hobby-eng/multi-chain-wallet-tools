@@ -354,7 +354,7 @@ describe("PSBT inspector core", () => {
       /invalid/iu,
     );
     expect(() => buildDashDisabledCustomPolicy("", "p2wsh", "mainnet")).toThrow(
-      /unavailable in the Dash Community build/u,
+      "Custom Bitcoin P2WSH and Tapscript Miniscript construction is not included in this build.",
     );
   });
 

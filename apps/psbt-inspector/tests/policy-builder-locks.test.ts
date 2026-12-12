@@ -254,3 +254,18 @@ describe("the threshold row reads the compiled branches, not unused form fields 
     expect(element("policy-threshold").textContent).toBe("Primary: 2 of 2\nExpanded: 2 of 3");
   });
 });
+
+describe("the Build button reads the chain the page offers (R64 M-1)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("refuses a blank chain instead of building a Bitcoin output", () => {
+    // A select whose value has no option reads "": in a build without Bitcoin, setting the chain
+    // to "bitcoin" leaves it so.
+    setup("");
+    element("build-policy").click();
+    expect(element("builder-error").hidden).toBe(false);
+    expect(element("builder-error").textContent).toBe("Select a supported Inspector chain.");
+    expect(element("policy-results").hidden).toBe(true);
+    expect(element("policy-address").textContent).toBe("");
+  });
+});
