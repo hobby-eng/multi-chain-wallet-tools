@@ -6,6 +6,7 @@ import {
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { installNumberedInput, updateLineNumbers } from "@ckd/ui/dom.js";
 import { MnemonicEntries } from "@ckd/core/mnemonic-entries.js";
+import { textLines } from "@ckd/core/text-lines.js";
 import { DerivationCancelledError } from "../workers/derive-client.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoveryPanelRun } from "./recovery-panel-run.js";
@@ -102,6 +103,9 @@ export class WalletMatcher {
       try {
         const entries = MnemonicEntries.parse(this.#seeds.value);
         if (entries.length === 0) return;
+        // Compacting would move phrases away from the passphrases typed beside them: a search
+        // refuses such a list instead.
+        if (unpairedPhraseLine(this.#seeds.value, this.#passphrases.value) !== undefined) return;
         const normalized = entries.join("\n");
         if (normalized === this.#seeds.value) return;
         this.#seeds.value = normalized;
@@ -119,6 +123,10 @@ export class WalletMatcher {
 
   #plan(): WalletMatcherPlan {
     const linked = this.#context.linkedValue("matcher");
+    if (linked === null) {
+      const unpaired = unpairedPhraseLine(this.#seeds.value, this.#passphrases.value);
+      if (unpaired !== undefined) throw new Error(unpaired);
+    }
     return new WalletMatcherPlan(
       {
         source:
@@ -205,6 +213,24 @@ export class WalletMatcher {
       }
     }
   }
+}
+
+/**
+ * Why the passphrases cannot be paired with the phrases by numbered line, as the page promises, or
+ * undefined. The plan pairs passphrase line N with the Nth phrase that MnemonicEntries reads, which
+ * skips blank lines and joins a phrase wrapped over lines. So once a passphrase is typed, every
+ * line up to the last phrase must hold one whole phrase, as in the multisig panel (R63 L-1).
+ */
+function unpairedPhraseLine(phrases: string, passphrases: string): string | undefined {
+  if (textLines(passphrases).every((line) => line.length === 0)) return undefined;
+  const words = (text: string): string => text.trim().split(/\s+/u).join(" ");
+  const lines = textLines(phrases).map(words);
+  while (lines.at(-1) === "") lines.pop();
+  const entries = MnemonicEntries.parse(phrases);
+  const place = lines.findIndex((line, index) => line !== words(entries[index] ?? ""));
+  if (place === -1) return undefined;
+  const problem = lines[place] === "" ? "is empty" : "does not hold one whole phrase";
+  return `Phrase line ${place + 1} ${problem}. Each passphrase belongs to the phrase on its numbered line.`;
 }
 
 /**

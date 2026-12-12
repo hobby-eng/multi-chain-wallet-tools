@@ -186,26 +186,35 @@ function applyFixedWords(entropy: Uint8Array, p: Plan): void {
   }
 }
 
-/** The word indexes of the phrase for `entropy`, or null when it does not meet the wishes. */
+/**
+ * The word indexes of the phrase for `entropy`, or null when it does not meet the wishes. The
+ * caller clears the indexes it gets; those of a rejected draw are cleared here (TS-07, R63 L-1).
+ */
 function phraseIndexes(entropy: Uint8Array, p: Plan): number[] | null {
   const count = p.wordCount;
   const checksum = bip39ChecksumBits(count);
   const indexes: number[] = [];
-  for (let position = 0; position < count - 1; position += 1) {
-    const index = readBits(entropy, position * BIP39_WORD_BITS, BIP39_WORD_BITS);
-    if (p.neverUse.has(index)) return null;
-    indexes.push(index);
+  let handedOver = false;
+  try {
+    for (let position = 0; position < count - 1; position += 1) {
+      const index = readBits(entropy, position * BIP39_WORD_BITS, BIP39_WORD_BITS);
+      if (p.neverUse.has(index)) return null;
+      indexes.push(index);
+    }
+    const tail = readBits(entropy, (count - 1) * BIP39_WORD_BITS, BIP39_WORD_BITS - checksum);
+    const hash = sha256(entropy);
+    const last = (tail << checksum) | (defined(hash[0]) >> (8 - checksum));
+    hash.fill(0);
+    if (p.neverUse.has(last)) return null;
+    const fixedLast = p.fixed.get(count - 1);
+    if (fixedLast !== undefined && fixedLast !== last) return null;
+    indexes.push(last);
+    if (!p.anywhere.every((index) => indexes.includes(index))) return null;
+    handedOver = true;
+    return indexes;
+  } finally {
+    if (!handedOver) indexes.fill(0);
   }
-  const tail = readBits(entropy, (count - 1) * BIP39_WORD_BITS, BIP39_WORD_BITS - checksum);
-  const hash = sha256(entropy);
-  const last = (tail << checksum) | (defined(hash[0]) >> (8 - checksum));
-  hash.fill(0);
-  if (p.neverUse.has(last)) return null;
-  const fixedLast = p.fixed.get(count - 1);
-  if (fixedLast !== undefined && fixedLast !== last) return null;
-  indexes.push(last);
-  if (!p.anywhere.every((index) => indexes.includes(index))) return null;
-  return indexes;
 }
 
 export interface ChosenWordsOptions {
@@ -238,7 +247,12 @@ function search(request: ChosenWordsRequest, randomBytes: RandomBytes): string {
       const entropy = batch.subarray(slot * entropyBytes, (slot + 1) * entropyBytes);
       applyFixedWords(entropy, p);
       const indexes = phraseIndexes(entropy, p);
-      if (indexes !== null) return indexes.map((index) => defined(wordlist[index])).join(" ");
+      if (indexes !== null)
+        try {
+          return indexes.map((index) => defined(wordlist[index])).join(" ");
+        } finally {
+          indexes.fill(0);
+        }
     }
   } finally {
     batch.fill(0);

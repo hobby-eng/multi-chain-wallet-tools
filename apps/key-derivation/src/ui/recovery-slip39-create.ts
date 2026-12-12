@@ -1,8 +1,7 @@
 import { englishMnemonicToEntropy } from "@ckd/core/bip39.js";
 import { Slip39 } from "@ckd/recovery-backup/slip39.js";
 import { defined } from "@ckd/core/defined.js";
-import { InputRevision } from "./recovery-input-revision.js";
-import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
+import { SectionOutput } from "./recovery-section-output.js";
 import {
   integer,
   renderSensitiveShares,
@@ -15,24 +14,17 @@ import {
 export class Slip39Create {
   readonly #context: RecoveryFeatureContext;
   readonly #result = required<HTMLElement>("#slip39-create-result");
-  readonly #toggle = required<HTMLElement>("#toggle-slip39-created");
-  readonly #inputs: InputRevision;
+  readonly #output: SectionOutput;
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    this.#inputs = new InputRevision(required("#slip39-create-panel"), () => {
-      RecoverySecretLifecycle.concealControl(this.#toggle);
-      this.#result.replaceChildren();
-    });
-    this.#inputs.bindPageLifetime(() => {
-      required<HTMLTextAreaElement>("#slip39-source-mnemonic").value = "";
-      required<HTMLInputElement>("#slip39-create-passphrase").value = "";
-    });
-    document.addEventListener("recovery-source-change", (event) => {
-      if (event instanceof CustomEvent && event.detail === "slip39") this.#inputs.revise();
-    });
-    context.jobs.onChange((change) => {
-      if (change === "ready" && !context.jobs.ready) this.#inputs.revise();
+    this.#output = new SectionOutput(context.jobs, required("#slip39-create-panel"), this.#result, {
+      source: "slip39",
+      toggle: required("#toggle-slip39-created"),
+      clearFields: () => {
+        required<HTMLTextAreaElement>("#slip39-source-mnemonic").value = "";
+        required<HTMLInputElement>("#slip39-create-passphrase").value = "";
+      },
     });
     required<HTMLButtonElement>("#create-slip39-shares").addEventListener("click", () =>
       this.#run(),
@@ -41,10 +33,7 @@ export class Slip39Create {
 
   #run(): void {
     if (!this.#context.jobs.ready) return;
-    this.#inputs.revise();
-    const currentInputs = this.#inputs.capture();
-    const ready = this.#context.jobs.captureReadiness();
-    const current = (): boolean => currentInputs() && ready() && this.#result.isConnected;
+    const current = this.#output.begin();
     let entropy: Uint8Array | undefined;
     try {
       const parameters = Slip39.parameters();
