@@ -159,7 +159,7 @@ describe("the Viewer's release passport follows the build (R66 M-3)", () => {
 
 describe("the Scanner and the Viewer credit the recoloured Dash mark with its licence (R68 build-text L-1)", () => {
   const CREDIT =
-    "This independent %s is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Sources: github.com/dashpay/platform";
+    "This independent %s is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Sources: github.com/dashpay/platform";
   it.each([
     ["discovery-scanner", "scanner", ["--profile", "multi-chain"]],
     ["discovery-scanner", "scanner", ["--profile", "dash-community"]],

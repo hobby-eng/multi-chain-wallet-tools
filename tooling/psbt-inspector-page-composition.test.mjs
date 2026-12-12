@@ -403,7 +403,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
 describe("the Dash Community Inspector credits the Dash mark it shows (R67 L-1)", () => {
   // With the licence's URI and the note that the theme recolours it (R68 build-text L-1).
   const CREDIT =
-    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: dash.org/brand-guidelines.</p>';
+    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Source: dash.org/brand-guidelines.</p>';
   it("credits it in the Dash Community Edition only", () => {
     const dash = inspectorPage("--profile", "dash-community");
     expect(dash).toContain('<span class="profile-brand-mark" aria-hidden="true"><svg');
