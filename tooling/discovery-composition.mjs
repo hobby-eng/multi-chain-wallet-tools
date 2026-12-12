@@ -25,6 +25,7 @@ import {
   singleKeyCoinMarkers,
 } from "./single-key-coins.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
+import { applyDiscoveryBuildText, applyWatchOnlyText } from "./discovery-page-text.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 import {
   CARDANO_DISCOVERY_MARKERS,
@@ -505,20 +506,9 @@ function featureRuntimeSource(root, options) {
 const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Discovery template");
 
-/**
- * The Scanner's Dash instructions, as the template words them, each with what a build without Dash
- * keeps of it (R66 L-4).
- */
-const DASH_INSTRUCTIONS = [
-  [/; Dash component settings below apply only to Dash\./u, "."],
-  [/\s*<p class="field-note">\s*Dash Core public descriptors:[\s\S]*?<\/p>/u, ""],
-  [/\s*<p class="field-note">\s*For Dash legacy mobile keys,[\s\S]*?<\/p>/u, ""],
-];
-
 export function applyDiscoveryFeatureTemplate(template, options) {
   let keyed = removeUnselectedKeyFields(template, options, replaceBalancedElement);
-  if (!options.hasCoin("dash"))
-    for (const [text, kept] of DASH_INSTRUCTIONS) keyed = keyed.replace(text, kept);
+  keyed = applyDiscoveryBuildText(keyed, options);
   // The passport names the libraries that the build bundles (R66 M-2).
   keyed = applyReleasePassport(keyed, "discovery-scanner", options);
   if (options.has("seed-discovery")) return keyed;
@@ -533,35 +523,7 @@ export function applyDiscoveryFeatureTemplate(template, options) {
     rendered,
     /<div\b[^>]*class=["'][^"']*\bsecret-actions\b[^"']*["'][^>]*>/iu,
   );
-  rendered = rendered
-    .replace(
-      'class="recovery-mode-tab primary-mode-tab"',
-      'class="recovery-mode-tab primary-mode-tab active"',
-    )
-    .replace('aria-selected="false"', 'aria-selected="true"')
-    .replace(/\s+tabindex="-1"/u, "")
-    .replace(
-      "<strong>Enter locally</strong><small>BIP39 phrases or a public key</small>",
-      "<strong>Enter locally</strong><small>Public keys only</small>",
-    )
-    .replace(
-      /If funds are found,[\s\S]*?valuable funds on an untrusted computer\./u,
-      "If funds are found, copy the public address, derivation path, branch/index and balance into the recovery report, then use the original wallet backup on a trusted device.",
-    )
-    .replace(
-      /use your original recovery phrase or wallet backup,[\s\S]*?viewing key\./u,
-      "use your original wallet backup, confirm the listed derivation paths, and move funds to a newly generated wallet. The export contains public recovery metadata only; no private or spending material is included.",
-    )
-    .replace(
-      /For the broadest search across supported(?: Dash)? wallet schemes, use your seed phrase and original BIP39 passphrase, if any\.(?: Trying different formats for one xpub does not search the separate Legacy, SegWit and Taproot accounts\.)?/u,
-      "This watch-only build cannot search separate hardened accounts that are not reachable from the entered public key.",
-    )
-    .replace(
-      /No persistence, analytics, cookies, external scripts, or secret-bearing network requests\. Mnemonic, seed and Orchard FVK remain inside a CSP network-denied (?:Secret Vault|Public Input Boundary); Evo SDK runs in a separate Worker\./u,
-      "No persistence, analytics, cookies, external scripts, or private-key input. Entered public keys remain inside a CSP network-denied Public Input Boundary; only derived public requests cross into the Network Worker.",
-    )
-    .replaceAll("Secret Vault", "Public Input Boundary")
-    .replaceAll("secret candidates", "public inputs");
+  rendered = applyWatchOnlyText(rendered);
   for (const id of [
     "seed-source-tab",
     "seed-source-panel",

@@ -173,3 +173,17 @@ describe("each passport part is an element of its own tool's template", () => {
     expect(spans.filter((id) => !parts.has(id))).toEqual([]);
   });
 });
+
+// The Deriver's MnemoCode file embeds DMC's thread colours, which its passport credits
+// (key-derivation-passport.test.mjs); the Scanner's holds MnemoCode's candidate lists only
+// (R67 M-1).
+it("credits no DMC thread colours in the Scanner, whose MnemoCode file holds none", () => {
+  const wasm = readFileSync(
+    new URL(
+      "../packages/recovery-mnemocode-wasm/generated/multi-chain/discovery-scanner/mnemocode.wasm",
+      import.meta.url,
+    ),
+  );
+  expect(wasm.includes("Cornflower Blue Very Light")).toBe(false);
+  expect(page("discovery-scanner", "--profile", "multi-chain")).not.toContain("craft-color-codes");
+});

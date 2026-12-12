@@ -33,8 +33,10 @@ const OPENING =
 const QR = "qr 0.7.2 — MIT OR Apache-2.0.";
 const NOBLE_CIPHERS = "Noble Ciphers 2.5.0 — MIT.";
 const SCURE_BTC_SIGNER = "Scure BTC Signer 2.5.0 and micro-packed 0.12.0 — MIT.";
+// MnemoCode's WebAssembly embeds DMC's thread colours, CC BY 4.0 data credited by title, author,
+// source and licence, unchanged (R67 M-1).
 const MNEMOCODE =
-  "MnemoCode 0.3.0 — MIT OR Apache-2.0, a WebAssembly file with the DejaVu Sans font subset — Bitstream Vera license, Natural Earth map data — public domain, and card artwork — MIT OR Apache-2.0, generated images; the licences of its Rust crates are in MnemoCode-THIRD_PARTY_NOTICES.md; fflate 0.8.4 — MIT.";
+  "MnemoCode 0.3.0 — MIT OR Apache-2.0, a WebAssembly file with the DejaVu Sans font subset — Bitstream Vera license, Natural Earth map data — public domain, card artwork — MIT OR Apache-2.0, generated images, and the DMC thread colours of its cross-stitch patterns, unchanged — CC BY 4.0 (Color data: craft-color-codes by MakeBead, makebead.com; source: github.com/makebead/craft-color-codes); the licences of its Rust crates are in MnemoCode-THIRD_PARTY_NOTICES.md; fflate 0.8.4 — MIT.";
 const MHFE =
   "MHFE 0.8.0 — MIT, with the Argon2 reference implementation — Apache-2.0, and the EFF large wordlist — CC BY 4.0.";
 const BTCUTIL =
@@ -119,6 +121,54 @@ describe("the Deriver's release passport follows the build (R65 M-2, R66 L-2)", 
     // The Dash Orchard fork's attribution comes with Dash Orchard.
     expect(page.includes("<strong>Upstream attribution:</strong>")).toBe(
       parts.includes(DASH_ORCHARD),
+    );
+  });
+});
+
+describe("the Deriver credits the data its MnemoCode WebAssembly embeds (R67 M-1)", () => {
+  // A name of the DMC thread colour table that MnemoCode's cross-stitch patterns draw from.
+  const DMC_COLOUR = "Cornflower Blue Very Light";
+  it.each(["multi-chain", "dash-community"])(
+    "names the DMC thread colours with MnemoCode in the %s Deriver",
+    (edition) => {
+      const wasm = readFileSync(
+        new URL(
+          `../packages/recovery-mnemocode-wasm/generated/${edition}/key-derivation/mnemocode.wasm`,
+          import.meta.url,
+        ),
+      );
+      // Every Deriver build with MnemoCode embeds its edition's one file, whatever the features.
+      expect(wasm.includes(DMC_COLOUR)).toBe(true);
+      for (const features of ["derive,mnemocode", "derive,mnemocode,mnemocode-cards,sskr"])
+        expect(passportLines(deriverPage("--profile", edition, "--features", features))).toContain(
+          MNEMOCODE,
+        );
+      // A build without MnemoCode has neither its file nor its credits.
+      expect(deriverPage("--profile", edition, "--features", "derive")).not.toContain(
+        "craft-color-codes",
+      );
+    },
+  );
+});
+
+describe("the Dash Community pages credit the Dash mark they show (R67 L-1)", () => {
+  const CREDIT =
+    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset used under CC BY 4.0. Source: dash.org/brand-guidelines.</p>';
+  it("credits the mark in the Dash Community Deriver, after its upstream attribution", () => {
+    const page = deriverPage("--profile", "dash-community");
+    expect(page).toContain('<span class="dash-header-mark" aria-hidden="true"><svg');
+    expect(page).toContain(
+      `ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.\n      </p>\n      ${CREDIT}\n      <p class="field-note">\n        <strong>Project license:</strong>`,
+    );
+  });
+
+  it("leaves the Multi-Chain Deriver, which shows no mark, without the credit or its line", () => {
+    const page = deriverPage("--profile", "multi-chain");
+    expect(page).not.toContain("dash-header-mark");
+    expect(page).not.toContain("<strong>Dash mark:</strong>");
+    expect(page).not.toContain("__DASH_MARK_ATTRIBUTION__");
+    expect(page).toContain(
+      'ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.\n      </p>\n      <p class="field-note">\n        <strong>Project license:</strong>',
     );
   });
 });

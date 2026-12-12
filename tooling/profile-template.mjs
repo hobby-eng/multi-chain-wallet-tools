@@ -539,12 +539,6 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
   const psbtWalletWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
     : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Bitcoin Native P2WSH</option>';
-  const psbtDescriptorScope = !bitcoinPsbt
-    ? '<p class="field-note"><strong>Dash descriptor coverage:</strong> legacy <code>pk()</code>, <code>pkh()</code>, <code>sh()</code>, <code>multi()</code>, <code>sortedmulti()</code>, <code>addr()</code>, <code>raw()</code>, and supported legacy Miniscript/hashlock/timelock fragments, with BitcoinerLab Miniscript safety analysis. SegWit, Taproot, Schnorr, MuSig2, and their PSBT fields are rejected.</p>'
-    : '<p class="field-note"><strong>Bitcoin descriptor coverage:</strong> common wallet descriptors, Taproot/MuSig2, and Miniscript hashlock/timelock trees receive BitcoinerLab Miniscript safety analysis. Arbitrary descriptor address expansion and private-key descriptors remain unsupported.</p>';
-  const psbtMusigScope = !bitcoinPsbt
-    ? ""
-    : '<p class="field-note"><strong>MuSig2 scope:</strong> the BIP-390 descriptor spelling is <code>musig(...)</code>, but it represents the modern BIP-327 MuSig2 protocol—not legacy MuSig1. Pinned public-key routines from <code>@scure/btc-signer</code> calculate and cross-check KeySort/KeyAgg, Taproot outputs, and BIP-328 aggregate-key derivation; the PSBT inspector structurally recognizes BIP-373 fields. The dependency package name contains “Signer”, but this utility does not expose transaction signing, secret nonces, or interactive partial-signature rounds.</p>';
   const activityTrustItems =
     profile.id === "dash-community"
       ? "<span>Proof-verified Platform DAPI</span><span>Local Orchard note recovery</span><span>Public Dash L1 history</span>"
@@ -578,12 +572,6 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
           { name: EVM_NETWORK_GROUP, text: "Ethereum and EVM network account activity" },
           { name: ACCOUNT_COIN_GROUP, text: "account balances of other networks" },
         ]).join(" · ");
-  const psbtPolicyScope = !bitcoinPsbt
-    ? '<p class="field-note"><strong>Policy scope:</strong> Dash P2SH policies use legacy Script operations supported by Dash Core. Standard multisig is broadly interoperable; CLTV/CSV/hashlock branches require a separately tested custom signer and recovery procedure.</p>'
-    : `<p class="field-note"><strong>Policy scope:</strong> advanced script shapes are Bitcoin-Script style policies. ${dashPsbt ? "Dash L1 supports standard P2SH multisig and common CLTV/CSV script opcodes, but wallet auto-signing/recovery support is not guaranteed for custom branches. " : ""}Hashlock/preimage scripts are contract-style policies, not normal multisig wallet recovery; OP_RETURN outputs are not spendable wallet outputs.</p>`;
-  const psbtNunchukScope = !bitcoinPsbt
-    ? ""
-    : '<p class="field-note"><strong>Nunchuk-style templates:</strong> HODL/Zen HODL maps to M-of-N after a lock. Named presets cover common flexible, decaying, expanding, and staged recovery shapes. Use Custom Bitcoin Miniscript for another exact policy tree, then independently confirm wallet-specific descriptor and signing support before funding.</p>';
   const psbtCustomMiniscriptOption = !bitcoinPsbt
     ? ""
     : '<option value="custom-miniscript">Custom Bitcoin Miniscript · P2WSH or Tapscript</option>';
@@ -602,14 +590,10 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     psbtRangedKeysHelp,
     psbtScriptRoleHelp,
     psbtWalletWrapperOptions,
-    psbtDescriptorScope,
-    psbtMusigScope,
     activityTrustItems,
     activityCapabilityCard,
     activityRuntimeDescription,
     activityFooterProtocols,
-    psbtPolicyScope,
-    psbtNunchukScope,
     psbtCustomMiniscriptOption,
     psbtVerifyAddressPlaceholder,
     psbtVerifySignaturePlaceholder,
@@ -627,6 +611,14 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
 const BTCUTIL_NOTICE =
   "btcutil-js — MIT. Its WebAssembly is compiled Go code: the Go standard library, golang.org/x/crypto and golang.org/x/sys — BSD-3-Clause; btcd, btclog and dcrd — ISC; siphash and bstream — MIT. THIRD_PARTY_NOTICES.md gives their versions and licence texts.";
 
+/**
+ * The passport's credit of the Dash mark that the Dash Community Edition's headers show, in the
+ * Scanner's and the Viewer's words: the Deriver and the Inspector have it on a line of its own,
+ * `__DASH_MARK_ATTRIBUTION__`, which goes with it from the pages without the mark (R67 L-1).
+ */
+const DASH_MARK_ATTRIBUTION =
+  '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset used under CC BY 4.0. Source: dash.org/brand-guidelines.</p>';
+
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
@@ -637,14 +629,14 @@ export class ProfileTemplate {
     const bitcoinPsbt = profile.capabilities.advancedPsbt && coins.has("bitcoin");
     // Its Dash text needs Dash in the build: a `--coins bitcoin` build names no Dash (R65 L-1).
     const dashPsbt = coins.has("dash");
-    const dashBrandMark =
-      profile.id === "dash-community"
-        ? '<span class="dash-header-brand"><span class="dash-header-mark" aria-hidden="true"><svg viewBox="0 0 943 943"><circle cx="471.5" cy="471.5" r="471"/><path d="M572.3 207.7H335.6L316 317.3l213.6.3c105.2 0 136.3 38.2 135.4 101.5-.5 32.5-14.5 87.4-20.6 105.2-16.2 47.4-49.5 101.6-174.3 101.4l-207.6-.1-19.7 109.7h236.1c83.3 0 118.7-9.7 156.2-27 83.2-38.4 132.7-120.5 152.5-227.6 29.5-159.5-7.3-273-215.3-273"/><path d="M233.5 416.5c-62 0-70.9 40.4-76.7 64.8-7.7 32-10.2 44.9-10.2 44.9h242.3c62 0 70.9-40.4 76.7-64.8 7.7-32 10.2-44.9 10.2-44.9Z"/></svg></span><span>Dash Community Edition</span></span>'
-        : '<span class="profile-header-brand">Multi-Chain Wallet Tools</span>';
-    const profileBrandMark =
-      profile.id === "dash-community"
-        ? '<span class="profile-brand-mark" aria-hidden="true"><svg viewBox="0 0 943 943"><circle fill="#008de4" cx="471.5" cy="471.5" r="471"/><path fill="#fff" d="M572.3 207.7H335.6L316 317.3l213.6.3c105.2 0 136.3 38.2 135.4 101.5-.5 32.5-14.5 87.4-20.6 105.2-16.2 47.4-49.5 101.6-174.3 101.4l-207.6-.1-19.7 109.7h236.1c83.3 0 118.7-9.7 156.2-27 83.2-38.4 132.7-120.5 152.5-227.6 29.5-159.5-7.3-273-215.3-273"/><path fill="#fff" d="M233.5 416.5c-62 0-70.9 40.4-76.7 64.8-7.7 32-10.2 44.9-10.2 44.9h242.3c62 0 70.9-40.4 76.7-64.8 7.7-32 10.2-44.9 10.2-44.9Z"/></svg></span>'
-        : "";
+    // Only the Dash Community Edition shows the Dash mark, and its passport credits it.
+    const dashMark = profile.id === "dash-community";
+    const dashBrandMark = dashMark
+      ? '<span class="dash-header-brand"><span class="dash-header-mark" aria-hidden="true"><svg viewBox="0 0 943 943"><circle cx="471.5" cy="471.5" r="471"/><path d="M572.3 207.7H335.6L316 317.3l213.6.3c105.2 0 136.3 38.2 135.4 101.5-.5 32.5-14.5 87.4-20.6 105.2-16.2 47.4-49.5 101.6-174.3 101.4l-207.6-.1-19.7 109.7h236.1c83.3 0 118.7-9.7 156.2-27 83.2-38.4 132.7-120.5 152.5-227.6 29.5-159.5-7.3-273-215.3-273"/><path d="M233.5 416.5c-62 0-70.9 40.4-76.7 64.8-7.7 32-10.2 44.9-10.2 44.9h242.3c62 0 70.9-40.4 76.7-64.8 7.7-32 10.2-44.9 10.2-44.9Z"/></svg></span><span>Dash Community Edition</span></span>'
+      : '<span class="profile-header-brand">Multi-Chain Wallet Tools</span>';
+    const profileBrandMark = dashMark
+      ? '<span class="profile-brand-mark" aria-hidden="true"><svg viewBox="0 0 943 943"><circle fill="#008de4" cx="471.5" cy="471.5" r="471"/><path fill="#fff" d="M572.3 207.7H335.6L316 317.3l213.6.3c105.2 0 136.3 38.2 135.4 101.5-.5 32.5-14.5 87.4-20.6 105.2-16.2 47.4-49.5 101.6-174.3 101.4l-207.6-.1-19.7 109.7h236.1c83.3 0 118.7-9.7 156.2-27 83.2-38.4 132.7-120.5 152.5-227.6 29.5-159.5-7.3-273-215.3-273"/><path fill="#fff" d="M233.5 416.5c-62 0-70.9 40.4-76.7 64.8-7.7 32-10.2 44.9-10.2 44.9h242.3c62 0 70.9-40.4 76.7-64.8 7.7-32 10.2-44.9 10.2-44.9Z"/></svg></span>'
+      : "";
     const recoveryCoinField =
       profile.id === "dash-community"
         ? ""
@@ -725,11 +717,7 @@ export class ProfileTemplate {
       __PSBT_RANGED_KEYS_HELP__: secondaryMarkup.psbtRangedKeysHelp,
       __PSBT_SCRIPT_ROLE_HELP__: secondaryMarkup.psbtScriptRoleHelp,
       __PSBT_WALLET_WRAPPER_OPTIONS__: secondaryMarkup.psbtWalletWrapperOptions,
-      __PSBT_DESCRIPTOR_SCOPE__: secondaryMarkup.psbtDescriptorScope,
-      __PSBT_MUSIG_SCOPE__: secondaryMarkup.psbtMusigScope,
       ...psbtText.markers,
-      __PSBT_POLICY_SCOPE__: secondaryMarkup.psbtPolicyScope,
-      __PSBT_NUNCHUK_SCOPE__: secondaryMarkup.psbtNunchukScope,
       __PSBT_CUSTOM_MINISCRIPT_OPTION__: secondaryMarkup.psbtCustomMiniscriptOption,
       __PSBT_VERIFY_ADDRESS_PLACEHOLDER__: secondaryMarkup.psbtVerifyAddressPlaceholder,
       __PSBT_VERIFY_SIGNATURE_PLACEHOLDER__: secondaryMarkup.psbtVerifySignaturePlaceholder,
@@ -752,13 +740,18 @@ export class ProfileTemplate {
       hasCoin: (coin) => coins.has(coin),
     };
     rendered = applyReleasePassport(rendered, "psbt-inspector", passportSelection);
+    // The Dash mark's credit takes its own line, which a page without the mark drops (R67 L-1).
+    rendered = rendered.replace(
+      /^([ \t]*)__DASH_MARK_ATTRIBUTION__\n/gmu,
+      dashMark ? `$1${DASH_MARK_ATTRIBUTION}\n` : "",
+    );
     for (const [marker, value] of Object.entries(replacements)) {
       if (value !== undefined) rendered = rendered.replaceAll(marker, value);
     }
     // The MHFE help's links to MHFE's README, those of the markup above included.
     rendered = applyMhfeReadmeLinks(rendered);
     const remaining = rendered.match(
-      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
+      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );
     if (remaining !== null)
       throw new Error(`Unexpanded build-profile marker: ${remaining.join(", ")}`);

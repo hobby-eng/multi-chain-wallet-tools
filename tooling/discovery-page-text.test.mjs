@@ -81,3 +81,123 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
     });
   });
 });
+
+/** The hero's trust items, capabilities and second workflow step, and the footer's privacy text. */
+function heroAndFooter(page) {
+  const flat = (text) =>
+    text
+      .replace(/<[^>]*>/gu, " ")
+      .replace(/\s+/gu, " ")
+      .trim();
+  const items = (pattern) =>
+    [...pattern.exec(page)[1].matchAll(/<span>([^<]*)<\/span\s*>/gu)].map(([, item]) => item);
+  const footer = flat(/<footer>([\s\S]*?)<\/footer>/u.exec(page)[1]);
+  return {
+    trust: items(/<div class="recovery-trust-row"[^>]*>([\s\S]*?)<\/div>/u),
+    capabilities: items(/<div class="capability-list">([\s\S]*?)<\/aside>/u),
+    scan: flat(/<span>02<\/span>([\s\S]*?)<\/article>/u.exec(page)[1]),
+    privacy: footer.slice(footer.indexOf("No persistence"), footer.indexOf(" Build —")),
+  };
+}
+
+const WATCH_ONLY_PRIVACY =
+  "No persistence, analytics, cookies, external scripts, or private-key input. Entered public keys remain inside a CSP network-denied Public Input Boundary; only derived public requests cross into the Network Worker.";
+const DASH_HERO = {
+  capabilities: [
+    "Core receive + change",
+    "Platform addresses + identities",
+    "Orchard account pool",
+  ],
+  scan: "Scan through isolation Evo SDK receives public query data only",
+};
+
+describe("the Scanner's watch-only pages take no phrase, in their footer too (R67 L-2)", () => {
+  it.each([
+    ["Bitcoin", "multi-chain", ["--coins", "bitcoin"]],
+    ["Dash", "dash-community", []],
+  ])("words a %s watch-only page for its public keys", (_, profile, coins) => {
+    const page = vaultPage("--profile", profile, ...coins, "--features", "watch-only-discovery");
+    expect(heroAndFooter(page).privacy).toBe(WATCH_ONLY_PRIVACY);
+    expect(page).toContain("<strong>Enter locally</strong><small>Public keys only</small>");
+    expect(page).not.toMatch(
+      /seed-source|single-mnemonic|batch-mnemonics|Secret Vault|recovery phrase or|Mnemonic/u,
+    );
+  });
+
+  it("rewrites the footer wherever Prettier breaks its lines", () => {
+    // The template as Prettier reflowed it in 88cd8db, and as it might reflow it again.
+    const reflowed = VAULT.replace(
+      /Mnemonic, seed and\s+Orchard FVK remain/u,
+      "Mnemonic,\n          seed and Orchard FVK remain",
+    );
+    expect(reflowed).not.toBe(VAULT);
+    const command = ["--profile", "multi-chain", "--features", "watch-only-discovery"];
+    const profile = parseBuildProfile(command);
+    const options = parseToolFeatureOptions("discovery-scanner", profile, command);
+    const vault = applyProfileTemplate(
+      reflowed,
+      profile,
+      getToolBuild(profile, "discovery-scanner"),
+      options,
+    );
+    expect(heroAndFooter(applyDiscoveryFeatureTemplate(vault, options)).privacy).toBe(
+      WATCH_ONLY_PRIVACY,
+    );
+  });
+
+  it("fails the build when the template no longer holds a text it rewrites", () => {
+    const reworded = VAULT.replace("Evo SDK runs in a separate Worker.", "Evo SDK runs apart.");
+    const command = ["--profile", "multi-chain", "--coins", "bitcoin"];
+    const profile = parseBuildProfile(command);
+    const options = parseToolFeatureOptions("discovery-scanner", profile, command);
+    const vault = applyProfileTemplate(
+      reworded,
+      profile,
+      getToolBuild(profile, "discovery-scanner"),
+      options,
+    );
+    expect(() => applyDiscoveryFeatureTemplate(vault, options)).toThrow(
+      /^Discovery template no longer holds the text it rewrites: \/No\\s\+persistence,/u,
+    );
+  });
+});
+
+describe("the Scanner's hero and footer follow the build's coins (R67 L-4)", () => {
+  it("names no Platform, Orchard or Evo SDK in a seed build without Dash", () => {
+    const page = vaultPage("--profile", "multi-chain", "--coins", "bitcoin,ethereum");
+    expect(heroAndFooter(page)).toEqual({
+      trust: ["Opaque-origin Secret Vault", "Vault network disabled by CSP"],
+      capabilities: ["Standard wallet paths and address formats", "Balances by address or account"],
+      scan: "Scan through isolation Network Worker receives public query data only",
+      privacy:
+        "No persistence, analytics, cookies, external scripts, or secret-bearing network requests. Mnemonic and seed remain inside a CSP network-denied Secret Vault; only derived public requests cross into the Network Worker.",
+    });
+  });
+
+  it("keeps the Dash hero and footer of the builds with Dash", () => {
+    for (const args of [
+      ["--profile", "multi-chain"],
+      ["--profile", "dash-community"],
+    ])
+      expect(heroAndFooter(vaultPage(...args))).toEqual({
+        trust: [
+          "Opaque-origin Secret Vault",
+          "Vault network disabled by CSP",
+          "Proof-verified Platform state",
+        ],
+        ...DASH_HERO,
+        privacy:
+          "No persistence, analytics, cookies, external scripts, or secret-bearing network requests. Mnemonic, seed and Orchard FVK remain inside a CSP network-denied Secret Vault; Evo SDK runs in a separate Worker.",
+      });
+    const watchOnly = ["--coins", "dash", "--features", "watch-only-discovery"];
+    expect(heroAndFooter(vaultPage("--profile", "multi-chain", ...watchOnly))).toEqual({
+      trust: [
+        "Opaque-origin Public Input Boundary",
+        "Vault network disabled by CSP",
+        "Proof-verified Platform state",
+      ],
+      ...DASH_HERO,
+      privacy: WATCH_ONLY_PRIVACY,
+    });
+  });
+});

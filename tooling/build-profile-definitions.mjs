@@ -58,6 +58,8 @@ export const TOOL_DEFINITIONS = {
         "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the complete Orchard pool from one or several BIP39 phrases.",
     },
   },
+  // The Inspector's introduction follows the features of its build: psbtFeatureText
+  // (tooling/psbt-inspector-page-text.mjs) words it (R67 L-3).
   "psbt-inspector": {
     buildScript: "apps/psbt-inspector/scripts/build-psbt-inspector-html.mjs",
     multiChain: {
@@ -66,8 +68,6 @@ export const TOOL_DEFINITIONS = {
       documentTitle: "PSBT & Multisig Inspector",
       entryPoint: "apps/psbt-inspector/src/app.ts",
       eyebrow: "PSBT & MULTISIG INSPECTOR",
-      introduction:
-        "Decode PSBT and Script hex locally, then build auditable multisig or timelocked output policies without a network connection.",
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/psbt-inspector",
@@ -75,8 +75,6 @@ export const TOOL_DEFINITIONS = {
       documentTitle: "Dash Community Edition — PSBT & Multisig Inspector",
       entryPoint: "apps/psbt-inspector/src/app.ts",
       eyebrow: "DASH PSBT & MULTISIG INSPECTOR",
-      introduction:
-        "Decode Dash Core PSBT v0 and legacy Script locally, then build Dash P2SH multisig, hashlock, and timelocked recovery policies without a network connection.",
     },
   },
 };

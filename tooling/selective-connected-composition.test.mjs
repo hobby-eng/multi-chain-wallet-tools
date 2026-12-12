@@ -579,22 +579,18 @@ describe("EVM network tables in the Viewer and the Discovery Scanner", () => {
 });
 
 describe("Discovery inputs and PSBT engines", () => {
-  it("physically removes seed controls from watch-only Discovery HTML", () => {
+  // The watch-only page rewrites the template's seed wording: a template that no longer holds a
+  // text it rewrites fails the build, instead of keeping the seed page's words (R67 L-2). The real
+  // template's watch-only page, without its seed controls, is in discovery-page-text.test.mjs.
+  it("fails a watch-only Discovery build whose template lacks a text it rewrites", () => {
     const template = `<div><button id="seed-source-tab">Seed phrase</button><button id="public-source-tab" class="recovery-mode-tab primary-mode-tab" aria-selected="false" tabindex="-1">Public keys</button></div>
       <div id="seed-source-panel"><textarea id="single-mnemonic"></textarea><input id="single-passphrase"><textarea id="batch-mnemonics"></textarea><textarea id="batch-passphrases"></textarea></div>
       <div class="secret-actions"><button id="reveal-recovery-input">Show input</button></div>
       <p>Secret Vault</p>
-      <p>If funds are found, copy the address, then restore the phrase with a standard wallet. Never use a mnemonic that still protects valuable funds on an untrusted computer.</p>
       <p>use your original recovery phrase or wallet backup, confirm paths. The export intentionally contains no mnemonic, passphrase, seed, private key, spending key, or viewing key.</p>`;
-    const rendered = applyDiscoveryFeatureTemplate(
-      template,
-      options(["bitcoin"], ["watch-only-discovery"]),
-    );
-    expect(rendered).not.toMatch(
-      /seed-source|single-mnemonic|batch-mnemonics|Secret Vault|recovery phrase|mnemonic|passphrase/u,
-    );
-    expect(rendered).toContain("Public Input Boundary");
-    expect(rendered).toContain('aria-selected="true"');
+    expect(() =>
+      applyDiscoveryFeatureTemplate(template, options(["bitcoin"], ["watch-only-discovery"])),
+    ).toThrow(/^Discovery template no longer holds the text it rewrites: /u);
   });
 
   it("keeps Discovery seed and watch-only input runtimes independently selectable", () => {

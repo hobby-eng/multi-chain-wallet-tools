@@ -29,6 +29,8 @@ export const RELEASE_PASSPORT_PARTS = Object.freeze({
       "passport-scure-btc-signer-dependency",
       (f) => f.hasCoin("bitcoin") && (f.has("multisig") || f.has("message-signing")),
     ],
+    // MnemoCode's WebAssembly, one file per edition whatever the features, embeds the font, the
+    // map, the card artwork and the DMC thread colours (CC BY 4.0) that this part credits (R67 M-1).
     ["passport-mnemocode-dependency", (f) => f.has("mnemocode")],
     ["passport-mhfe-dependency", (f) => f.has("mhfe")],
     // btcutil-js verifies the BIP-322 messages of Bitcoin's message signing.
@@ -84,7 +86,8 @@ export const RELEASE_PASSPORT_PARTS = Object.freeze({
     ["psbt-passport-uqr-dependency", (f) => f.has("multisig-wallet")],
   ]),
   "discovery-scanner": Object.freeze([
-    // The phrase's NFKD tables and MnemoCode's candidate lists come with seed discovery.
+    // The phrase's NFKD tables and MnemoCode's candidate lists come with seed discovery. The
+    // Scanner's MnemoCode file holds the candidate lists only, none of the Deriver's embedded data.
     ["recovery-passport-unicode-dependency", (f) => f.has("seed-discovery")],
     ["recovery-passport-mnemocode-dependency", (f) => f.has("seed-discovery")],
     ["recovery-passport-evo-sdk-dependency", (f) => f.hasCoin("dash")],

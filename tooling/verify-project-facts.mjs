@@ -352,6 +352,21 @@ for (const [, name, version] of javascriptNotices.matchAll(/^\| `([^`]+)`\s*\| (
     );
 }
 
+// ATTRIBUTION.md names one version, that of the MHFE browser package that the Deriver embeds; the
+// notices hold every other one (R67 L-5).
+const attribution = read("ATTRIBUTION.md");
+requireText(
+  attribution,
+  `The embedded ${mhfeRelease} browser package`,
+  "ATTRIBUTION.md MHFE version",
+);
+for (const line of attribution.split("\n"))
+  for (const [version] of line.matchAll(VERSION))
+    if (!line.startsWith("- **MHFE**") || version !== mhfeRelease)
+      throw new Error(
+        `ATTRIBUTION.md names version ${version}; it names only MHFE's, ${mhfeRelease}.`,
+      );
+
 // GitHub renders a Markdown list "loose", as separate paragraphs with wider spacing than every other
 // list, when a blank line separates two of its items or two blocks of one item. Audit records are
 // frozen and vendored notices are upstream text, so both are left out.

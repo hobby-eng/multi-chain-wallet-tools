@@ -281,3 +281,134 @@ describe("the Inspector's decoder shows only its build's fields and notes (R66 L
     });
   });
 });
+
+describe("the Inspector's hero and notes follow the build's features (R67 L-3)", () => {
+  /** The hero's heading, introduction and trust items, and the labels of the notes under Scope. */
+  function heroText(page) {
+    const hero = /<div class="psbt-hero-copy">[\s\S]*?<\/div>\s*<\/div>/u.exec(page)[0];
+    const passport = page.slice(page.indexOf("<strong>Edition:</strong>"));
+    const notes = passport.slice(0, passport.indexOf('class="field-note passport-dependencies"'));
+    return {
+      heading: /<h1>([\s\S]*?)<\/h1>/u.exec(hero)[1],
+      introduction: /<\/h1>\s*<p>([^<]*)<\/p>/u.exec(hero)[1],
+      trust: [
+        .../<div class="psbt-trust-row">([\s\S]*?)<\/div>/u
+          .exec(hero)[1]
+          .matchAll(/<span>([^<]*)<\/span\s*>/gu),
+      ].map(([, item]) => item),
+      notes: [...notes.matchAll(/<p class="field-note"><strong>([^<]*):<\/strong>/gu)].map(
+        ([, label]) => label,
+      ),
+    };
+  }
+  const TRUST = (verification) => [
+    "Offline parsing",
+    ...(verification ? ["Message verification"] : []),
+    "Unknown fields preserved visibly",
+    "No transaction broadcast",
+  ];
+
+  it("claims no PSBT, builder, message verification or Scure BTC Signer in a Script-only build", () => {
+    const page = inspectorPage(
+      "--profile",
+      "multi-chain",
+      "--coins",
+      "bitcoin",
+      "--features",
+      "script-decoder",
+    );
+    expect(heroText(page)).toEqual({
+      heading: "Inspect scripts.<br /><span>Verify.</span>",
+      introduction: "Decode Script hex locally without a network connection.",
+      trust: TRUST(false),
+      notes: ["Scope"],
+    });
+    expect(page).not.toContain("@scure/btc-signer");
+  });
+
+  it("keeps the MuSig2 note with the descriptor decoder, without the PSBT decoder's fields", () => {
+    const args = ["--coins", "bitcoin", "--features", "descriptor-decoder,message-verification"];
+    const page = inspectorPage("--profile", "multi-chain", ...args);
+    expect(heroText(page)).toEqual({
+      heading: "Inspect scripts.<br /><span>Verify.</span>",
+      introduction: "Decode output descriptors locally without a network connection.",
+      trust: TRUST(true),
+      notes: ["Scope", "Bitcoin descriptor coverage", "MuSig2 scope"],
+    });
+    expect(page).toContain("BIP-328 aggregate-key derivation. The dependency package name");
+    expect(page).not.toContain("the PSBT inspector structurally recognizes");
+  });
+
+  it("names the policy builder's notes and the other workflows where the build has them", () => {
+    const builder = ["--coins", "bitcoin", "--features", "psbt-decoder,policy-builder"];
+    expect(heroText(inspectorPage("--profile", "multi-chain", ...builder))).toEqual({
+      heading: "Inspect PSBTs.<br /><span>Build multisig safely.</span><br />Verify.",
+      introduction:
+        "Decode PSBT locally, then build auditable multisig or timelocked output policies without a network connection.",
+      trust: TRUST(false),
+      notes: ["Scope", "Policy scope", "Nunchuk-style templates", "MuSig2 scope"],
+    });
+    const wallet = ["--features", "multisig-wallet,bip38-decrypt"];
+    expect(heroText(inspectorPage("--profile", "dash-community", ...wallet))).toMatchObject({
+      heading: "Build multisig safely.<br /><span>Verify.</span>",
+      introduction:
+        "Build Dash P2SH watch-only multisig wallets locally without a network connection.",
+      notes: ["Scope"],
+    });
+    const verifier = ["--features", "message-verification,bip38-decrypt"];
+    expect(heroText(inspectorPage("--profile", "dash-community", ...verifier))).toEqual({
+      heading: "Decrypt BIP38 keys.<br /><span>Verify.</span>",
+      introduction:
+        "Verify signed messages and decrypt BIP38 private keys locally without a network connection.",
+      trust: TRUST(true),
+      notes: [],
+    });
+    const messages = ["--features", "message-verification"];
+    expect(heroText(inspectorPage("--profile", "dash-community", ...messages))).toMatchObject({
+      heading: "Verify signed messages.",
+      introduction: "Verify signed messages locally without a network connection.",
+    });
+  });
+
+  it("keeps the canonical hero and notes where every workflow is built", () => {
+    expect(heroText(inspectorPage("--profile", "multi-chain"))).toEqual({
+      heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
+      introduction:
+        "Decode PSBT and Script hex locally, then build auditable multisig or timelocked output policies without a network connection.",
+      trust: TRUST(true),
+      notes: [
+        "Scope",
+        "Policy scope",
+        "Nunchuk-style templates",
+        "Bitcoin descriptor coverage",
+        "MuSig2 scope",
+      ],
+    });
+    expect(heroText(inspectorPage("--profile", "dash-community"))).toEqual({
+      heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
+      introduction:
+        "Decode Dash Core PSBT v0 and legacy Script locally, then build Dash P2SH multisig, hashlock, and timelocked recovery policies without a network connection.",
+      trust: TRUST(true),
+      notes: ["Scope", "Policy scope", "Dash descriptor coverage"],
+    });
+  });
+});
+
+describe("the Dash Community Inspector credits the Dash mark it shows (R67 L-1)", () => {
+  const CREDIT =
+    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset used under CC BY 4.0. Source: dash.org/brand-guidelines.</p>';
+  it("credits it in the Dash Community Edition only", () => {
+    const dash = inspectorPage("--profile", "dash-community");
+    expect(dash).toContain('<span class="profile-brand-mark" aria-hidden="true"><svg');
+    expect(dash).toContain(
+      `\n      ${CREDIT}\n      <p class="field-note">\n        The byte-for-byte`,
+    );
+    // The Multi-Chain page shows no mark, and the credit's line goes with it.
+    const multiChain = inspectorPage("--profile", "multi-chain");
+    expect(multiChain).not.toContain("profile-brand-mark");
+    expect(multiChain).not.toContain("<strong>Dash mark:</strong>");
+    expect(multiChain).toContain(
+      'licence texts.</p>\n      \n      <p class="field-note">\n        The byte-for-byte',
+    );
+  });
+});
