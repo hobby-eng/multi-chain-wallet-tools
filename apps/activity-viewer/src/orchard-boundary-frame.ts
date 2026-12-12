@@ -26,6 +26,7 @@ import {
 } from "@ckd/dash-network/shielded-stream-policy.js";
 import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { onParentMessage } from "@ckd/network-boundary/iframe-protocol.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import { isolatedFromParent } from "@ckd/ui/top-level-guard.js";
 import { FieldValues } from "./field-values.js";
@@ -118,9 +119,10 @@ function createRuntime(networkPort: MessagePort): OrchardBoundaryRuntime {
     pageSize: SHIELDED_PAGE_SIZE,
     emptyConfirmations: SHIELDED_EMPTY_CONFIRMATIONS,
     maxPagesPerScan: SHIELDED_MAX_PAGES_PER_SCAN,
-    // A timer, not requestAnimationFrame, which stops in a background tab and would stall a
-    // full-pool scan while the person waits elsewhere.
-    yieldTurn: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    // The shared turn, a posted message: a batch left running in another tab keeps its pace there,
+    // where requestAnimationFrame stops and a timer turn slows to one a minute, which failed the
+    // page's silence limit (R68 Scanner/Viewer M-1).
+    yieldTurn: () => BrowserTurn.yield(),
   });
 }
 

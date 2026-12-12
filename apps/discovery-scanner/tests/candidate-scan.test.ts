@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertValidMnemonic } from "@ckd/core/bip39.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
 import { candidateFailure, candidateSummary, scanCandidates } from "../src/candidate-scan.js";
@@ -63,6 +63,7 @@ beforeEach(() => {
   keyWork.keys = [];
   keyWork.onDerive = keyWork.onCheck = undefined;
 });
+afterEach(() => vi.useRealTimers());
 
 const config = {
   network: "mainnet",
@@ -392,6 +393,29 @@ describe("the Orchard pool in a search across coins", () => {
     expect(pageStarts).toEqual(["0"]);
     expect(keyWork.keys.map((key) => key.hex)).toEqual(["", "", ""]);
     expect(wiped(candidates)).toBe(true);
+  });
+
+  it("takes the pass's key turns while timers stand still, as they nearly do in a background tab (R68 Scanner/Viewer M-1)", async () => {
+    vi.useFakeTimers();
+    const candidates = vectorCandidates();
+    const pageStarts: string[] = [];
+    const results = vi.fn();
+    await scanCandidates(
+      candidates,
+      [DASH_SEED_RECOVERY_ADAPTER],
+      orchardOnly,
+      { ...context(), networkApi: poolApi(pageStarts, true) },
+      assertValidMnemonic,
+      results,
+    );
+    // Every phrase's key, and every key's check of the page with an action, each in its turn.
+    expect([keyWork.derived, keyWork.checked]).toEqual([3, 3]);
+    expect(pageStarts).toEqual(["0", "2048", "2048"]);
+    expect(
+      results.mock.calls.map(
+        ([result]) => result.sections.find(({ id }: RecoverySection) => id === "shielded")!.state,
+      ),
+    ).toEqual(["complete", "complete", "complete"]);
   });
 
   it.each(["0", "2048"])(

@@ -10,6 +10,7 @@ import { getCoinAdapter } from "@ckd/coins/registry.js";
 import { createCoinRegistry } from "@ckd/coins/registry-base.js";
 import { detectMultiChainMatcherTargets } from "@ckd/recovery/matcher-targets-multichain.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 
 const trace = { download: vi.fn() };
@@ -49,7 +50,7 @@ class PassiveWorker extends EventTarget {
 }
 
 /** One turn of the event loop, as the Matcher takes before making each phrase's seeds. */
-const nextTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const nextTurn = () => BrowserTurn.yield();
 
 function mount(seedOf: RecoveryFeatureContext["mnemonicToSeed"] = mnemonicToSeed) {
   const page = new PassiveQrPage();

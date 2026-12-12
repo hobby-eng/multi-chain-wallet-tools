@@ -7,6 +7,7 @@ import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import type { ScannedMatch, ShieldedEncryptedNote, ShieldedPage } from "@ckd/dash-network/types.js";
 import { normalizeViewingKey, type NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import type { LookupForm } from "../src/lookup-input.js";
 import { orchardLoopback, type OrchardLoopback } from "./orchard-boundary-loopback.js";
 
@@ -74,13 +75,13 @@ const loopbacks: OrchardLoopback[] = [];
 export const opened: NormalizedViewingKey[] = [];
 /**
  * The boundary over `text` with `forms` composed in; a scan yields its turn between pages, and
- * between two batch keys' checks of a page, with `yieldTurn`, which a test can hold to keep a scan
- * there. `checked` holds the page position of each key's check, in order.
+ * between two batch keys' checks of a page, with `yieldTurn`: the frame's BrowserTurn, unless a test
+ * holds it to keep a scan there. `checked` holds the page position of each key's check, in order.
  */
 export function boundary(
   text = { single: "", batch: "" },
   forms: readonly LookupForm[] = [],
-  yieldTurn: () => Promise<void> = () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+  yieldTurn: () => Promise<void> = () => BrowserTurn.yield(),
 ) {
   const fetched: bigint[] = [];
   const checked: bigint[] = [];

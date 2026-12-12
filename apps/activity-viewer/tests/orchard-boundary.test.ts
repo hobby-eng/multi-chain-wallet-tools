@@ -556,6 +556,25 @@ describe("the lifetime of the keys in the Orchard boundary", () => {
     expect(opened.map((key) => key.hex)).toEqual(["", "", "", "", "", ""]);
   });
 
+  it("checks a batch's keys while timers stand still, as they nearly do in a background tab (R68 Scanner/Viewer M-1)", async () => {
+    const fvk = fixture.recipientFullViewingKey!;
+    const loop = boundary();
+    loop.client.selectDashType("orchard", "testnet");
+    loop.type(
+      "batch",
+      [fvk, fvk.toUpperCase(), `${fvk[0]!.toUpperCase()}${fvk.slice(1)}`].join("\n"),
+    );
+    await loop.client.settle();
+    await loop.client.prepare("testnet", "automatic", "batch");
+    vi.useFakeTimers();
+    const { complete, snapshots } = await loop.client.scanBatch("testnet", true, view(), () => {});
+    // Each key's check of the page with the note, and of none after it, each in its own turn.
+    expect(complete).toBe(true);
+    expect(snapshots).toHaveLength(3);
+    expect(loop.checked).toEqual([0n, 0n, 0n]);
+    expect(loop.fetched).toEqual([0n, 2048n, 2048n]);
+  });
+
   it("stops a single scan that still runs when the next lookup starts, and drops its key", async () => {
     const fvk = fixture.recipientFullViewingKey!;
     const { loop, resume } = heldBoundary();
@@ -659,6 +678,27 @@ describe("the page's requests to the Orchard boundary", () => {
     await vi.advanceTimersByTimeAsync(0);
     await delivered();
     expect(commands.map(({ type }) => type)).toEqual(["scan", "cancel"]);
+  });
+
+  it("takes the next request's answer after a silence, as the silence's message says", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { client, commands, control } = bareClient();
+    const scan = client.scanSingle("testnet", view());
+    let failure: unknown;
+    scan.catch((cause: unknown) => (failure = cause));
+    await vi.advanceTimersByTimeAsync(BOUNDARY_SILENCE_LIMIT_MS);
+    // The silence ends this request alone: the boundary stays linked, and no reload is needed.
+    expect(failure).toMatchObject({
+      message:
+        "The lookup field did not answer within 60 seconds, so this lookup or scan was stopped. Try it again, and reload the Viewer if the field stays silent.",
+    });
+    const settle = client.settle();
+    await delivered();
+    const id = commands.find(({ type }) => type === "settle")!.id;
+    control.postMessage({ type: "settled", id });
+    await delivered();
+    await expect(settle).resolves.toBeUndefined();
+    expect(commands.map(({ type }) => type)).toEqual(["scan", "cancel", "settle"]);
   });
 
   it("counts no silence while the page still fetches a pool page for the boundary", async () => {

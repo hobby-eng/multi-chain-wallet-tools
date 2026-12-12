@@ -14,6 +14,7 @@ import { readShieldedPageWire } from "@ckd/dash-network/shielded-page-wire.js";
 import type { ShieldedPage } from "@ckd/dash-network/types.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { validateShieldedPagePayload } from "@ckd/network-boundary/request-validation.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type { RecoveryNetwork, RecoveryProgress } from "../../types.js";
 
@@ -23,10 +24,13 @@ export interface ShieldedParticipant {
   ledger: ShieldedActivityLedger;
 }
 
-/** The run's turns between two pages or two keys' work: a timer turn, and the run's Cancel. */
+/**
+ * The run's turns between two pages or two keys' work: the shared browser turn, which a background
+ * tab does not throttle as it throttles a timer (R68 Scanner/Viewer M-1), and the run's Cancel.
+ */
 function runTurns(signal: AbortSignal): ShieldedKeyTurns {
   return {
-    yieldTurn: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    yieldTurn: () => BrowserTurn.yield(),
     isCancelled: () => signal.aborted,
   };
 }

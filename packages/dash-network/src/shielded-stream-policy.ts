@@ -113,6 +113,10 @@ function stopIfCancelled(cancelled: boolean): void {
 
 /** How a pass that several keys share waits between two keys' work, and learns of a Cancel. */
 export interface ShieldedKeyTurns {
+  /**
+   * In the pages, the shared BrowserTurn: a pass takes one per key, so a turn that a background tab
+   * throttles, as it throttles timers, slows the pass there to its rate (R68 Scanner/Viewer M-1).
+   */
   yieldTurn(): Promise<void>;
   isCancelled(): boolean;
 }

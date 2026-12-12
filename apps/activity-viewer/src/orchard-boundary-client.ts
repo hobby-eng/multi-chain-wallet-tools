@@ -155,7 +155,11 @@ export const BOUNDARY_SILENCE_LIMIT_MS = 60_000;
 /** Why requests fail after the frame reloaded: its new document holds none of the ports. */
 const BOUNDARY_RELOADED =
   "The lookup field reloaded and lost its link to this page. Reload the Viewer to look up or scan again.";
-const BOUNDARY_SILENT = `The lookup field did not answer within ${BOUNDARY_SILENCE_LIMIT_MS / 1000} seconds. Reload the Viewer to look up or scan again.`;
+/**
+ * Why a request fails at its silence limit. It ends that request alone and the boundary stays
+ * linked, so a new lookup can work at once; only a boundary that stays silent needs a reload.
+ */
+const BOUNDARY_SILENT = `The lookup field did not answer within ${BOUNDARY_SILENCE_LIMIT_MS / 1000} seconds, so this lookup or scan was stopped. Try it again, and reload the Viewer if the field stays silent.`;
 const BOUNDARY_UNREADABLE = "The Orchard boundary sent an answer the page does not accept.";
 
 /**
