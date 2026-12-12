@@ -1,6 +1,7 @@
 // Script numbers (CScriptNum): a little-endian magnitude whose last byte carries the sign in its top
 // bit. One decoder for the asm view, the Miniscript comparison and the lock operands.
 import { hexToBytes } from "@ckd/core/crypto.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** The longest operand of an arithmetic opcode: 4 bytes (Bitcoin Core, nDefaultMaxNumSize). */
 export const SCRIPT_NUMBER_BYTES = 4;
@@ -17,6 +18,6 @@ export function scriptNumberOf(hex: string, maxBytes = SCRIPT_NUMBER_BYTES): num
   const bytes = hexToBytes(hex);
   let value = 0;
   for (let index = 0; index < bytes.length; index += 1)
-    value += (bytes[index]! & (index === bytes.length - 1 ? 0x7f : 0xff)) * 2 ** (8 * index);
-  return (bytes.at(-1)! & 0x80) === 0 ? value : -value;
+    value += (defined(bytes[index]) & (index === bytes.length - 1 ? 0x7f : 0xff)) * 2 ** (8 * index);
+  return (defined(bytes.at(-1)) & 0x80) === 0 ? value : -value;
 }

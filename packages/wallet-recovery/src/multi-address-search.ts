@@ -2,6 +2,7 @@ import type { AddressSearchMatch } from "./address-search.js";
 import type { AddressSearchTarget } from "./address-targets.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
 import { LocalSearchQueue } from "./local-search-queue.js";
+import { defined } from "@ckd/core/defined.js";
 
 export { MAX_LOCAL_SEARCH_CONCURRENCY } from "./local-search-admission.js";
 
@@ -38,7 +39,7 @@ export async function searchAcrossAddresses(
     signal: options.signal,
     onProgress: options.onProgress,
     execute: async (index) => {
-      const target = targets[index]!;
+      const target = defined(targets[index]);
       try {
         const match = await options.search(
           target.adapterId,

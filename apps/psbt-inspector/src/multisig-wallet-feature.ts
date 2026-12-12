@@ -17,6 +17,7 @@ import {
   syncNetworkChoice,
   textElement,
 } from "./ui-common.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function installMultisigWalletFeature(): void {
   const copyFeedback = new CopyFeedback(window);
@@ -226,7 +227,7 @@ export function installMultisigWalletFeature(): void {
   function walletExportRows(
     action: "addresses" | "publicKeys" | "selected" | "allDisplayed",
   ): string {
-    const rows = walletRowRecords(currentWallet!).filter((row) => selectedWalletRows.has(row.id));
+    const rows = walletRowRecords(defined(currentWallet)).filter((row) => selectedWalletRows.has(row.id));
     const format = walletExportFormat.value;
     const fields = (row: WalletDisplayRow): Array<readonly [string, string]> => {
       if (action === "addresses") return [["Address", row.address]];

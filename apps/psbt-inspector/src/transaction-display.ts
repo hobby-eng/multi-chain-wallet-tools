@@ -1,6 +1,7 @@
 import { decodeScript } from "./script.js";
 import { analyzeSighash } from "./signing-commitments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface PreviousScriptSigDetails {
   readonly signature: string | null;
@@ -49,7 +50,7 @@ export function describePreviousScriptSig(
   const publicKey =
     decoded.operations.length === 2 &&
     /^(?:02|03)[0-9a-f]{64}$|^04[0-9a-f]{128}$/u.test(decoded.operations[1]?.data ?? "")
-      ? decoded.operations[1]!.data
+      ? defined(decoded.operations[1]).data
       : null;
   const standardP2pkh =
     signature !== null && publicKey !== null && /^30[0-9a-f]{14,142}$/u.test(signature);

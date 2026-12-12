@@ -12,6 +12,7 @@ import { keyAggregate, sortKeys } from "@scure/btc-signer/musig2.js";
 import { bytesToHex, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
 import type { PsbtNetwork } from "./psbt.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface MusigKeyAnalysis {
   readonly participantCount: number;
@@ -56,11 +57,11 @@ function parseParticipant(
       "BIP-390 participants must be compressed public keys or public extended keys; private keys are not accepted.",
     );
   const expectedPrefix = network === "mainnet" ? "xpub" : "tpub";
-  if (!match[1]!.startsWith(expectedPrefix))
+  if (!defined(match[1]).startsWith(expectedPrefix))
     throw new Error(
       `The selected ${network} network requires ${expectedPrefix} MuSig2 participant keys.`,
     );
-  const suffix = match[2]!;
+  const suffix = defined(match[2]);
   const publicKey = hexToBytes(
     materializeDescriptorKey(expression, network, branch, wildcardIndex),
   );
@@ -163,10 +164,10 @@ function musigExpressions(text: string): string[] {
         if (closing === -1) throw new Error("MuSig2 multipath expression is unclosed.");
         end = closing + 1;
       } else {
-        while (end < text.length && /[0-9*hH']/u.test(text[end]!)) end += 1;
+        while (end < text.length && /[0-9*hH']/u.test(defined(text[end]))) end += 1;
       }
     }
-    if (end < text.length && ![",", ")", "}"].includes(text[end]!)) {
+    if (end < text.length && ![",", ")", "}"].includes(defined(text[end]))) {
       throw new Error(`Unexpected MuSig2 key suffix beginning with ${JSON.stringify(text[end])}.`);
     }
     expressions.push(text.slice(start, end));
@@ -180,12 +181,12 @@ export function analyzeMusigDescriptor(
   wildcardIndex: number,
   branch: 0 | 1 = 0,
 ): MusigDescriptorAnalysis | null {
-  const payload = input
+  const payload = defined(input
     .trim()
     .replaceAll("\\_", "_")
     .replaceAll("\\*", "*")
     .replaceAll(/\s+/gu, "")
-    .split("#")[0]!;
+    .split("#")[0]);
   const type = /^(rawtr|tr|sp)\(/u.exec(payload)?.[1];
   const expressions = musigExpressions(payload);
   if (expressions.length === 0) return null;
@@ -224,17 +225,17 @@ export function compileTaprootDescriptor(
     const open = match[0].length - 1;
     if (matchingClose(text, open) !== text.length - 1)
       throw new Error("Unexpected data after Tapscript fragment.");
-    const name = match[2]!;
+    const name = defined(match[2]);
     let args = splitTopLevel(text.slice(open + 1, -1));
     if (DESCRIPTOR_FRAGMENTS.has("scriptKeys", name)) {
       if (args.length !== 1) throw new Error("Invalid key fragment arity.");
-      args = [key(args[0]!)];
+      args = [key(defined(args[0]))];
     } else if (name === "multi_a" || name === "sortedmulti_a") {
       const threshold = Number(args[0]);
-      if (!/^[1-9][0-9]*$/u.test(args[0]!) || threshold > args.length - 1)
+      if (!/^[1-9][0-9]*$/u.test(defined(args[0])) || threshold > args.length - 1)
         throw new Error("Invalid Tapscript multisig threshold.");
       const keys = args.slice(1).map(key);
-      args = [args[0]!, ...(name === "sortedmulti_a" ? keys.sort() : keys)];
+      args = [defined(args[0]), ...(name === "sortedmulti_a" ? keys.sort() : keys)];
     } else args = args.map(fragment);
     return `${match[1] ?? ""}${name === "sortedmulti_a" ? "multi_a" : name}(${args.join(",")})`;
   }
@@ -251,7 +252,7 @@ export function compileTaprootDescriptor(
       const nodes = splitTopLevel(text.slice(1, -1));
       if (nodes.length !== 2)
         throw new Error("Taproot tree branches must have exactly two children.");
-      return tapBranchHash(treeHash(nodes[0]!, depth + 1), treeHash(nodes[1]!, depth + 1));
+      return tapBranchHash(treeHash(defined(nodes[0]), depth + 1), treeHash(defined(nodes[1]), depth + 1));
     }
     return tapLeafHash(
       compilePolicyMiniscript(fragment(text), { tapscript: true, context: "tapscript" }).script,
@@ -264,7 +265,7 @@ export function compileTaprootDescriptor(
   const args = splitTopLevel(payload.slice(open + 1, -1));
   if (args.length < 1 || args.length > (type === "tr" ? 2 : 1))
     throw new Error("Invalid Taproot descriptor arity.");
-  const internal = hexToBytes(key(args[0]!));
+  const internal = hexToBytes(key(defined(args[0])));
   const profile = new InspectorNetworkProfile("bitcoin", network);
   if (type === "rawtr")
     return {

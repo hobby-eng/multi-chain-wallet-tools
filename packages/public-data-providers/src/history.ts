@@ -4,6 +4,7 @@ import {
 } from "@ckd/network-boundary/recovery-history.js";
 import { decimal, fetchJson, record, unsignedInteger } from "./http.js";
 import type { RecoveryHistory } from "./types.js";
+import { defined } from "@ckd/core/defined.js";
 
 export const HISTORY_MAX_PAGES = 20;
 const HISTORY_TIMEOUT_MS = 15_000;
@@ -34,8 +35,8 @@ function activity(h: RecoveryHistory, date: string, received: bigint, spent: big
     first: "firstSeen" | "firstReceived" | "firstSpent",
     last: "lastSeen" | "lastReceived" | "lastSpent",
   ): void => {
-    if (h[first] === null || date < h[first]!) h[first] = date;
-    if (h[last] === null || date > h[last]!) h[last] = date;
+    if (h[first] === null || date < defined(h[first])) h[first] = date;
+    if (h[last] === null || date > defined(h[last])) h[last] = date;
   };
   range("firstSeen", "lastSeen");
   if (received > 0n) range("firstReceived", "lastReceived");

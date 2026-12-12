@@ -10,6 +10,7 @@ import {
 } from "./transaction.js";
 import type { PsbtChain, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function inputUtxo(
   rawMap: readonly PsbtPair[],
@@ -34,7 +35,7 @@ export function inputUtxo(
   const transaction = readTransaction(previous.value, chain, true, "wire");
   const id =
     txInput?.txid ??
-    (pair(map, 0x0e) === undefined ? undefined : reverseHex(pair(map, 0x0e)!.value));
+    (pair(map, 0x0e) === undefined ? undefined : reverseHex(defined(pair(map, 0x0e)).value));
   if (id === undefined || parsedTransactionId(transaction) !== id)
     throw new Error("Non-witness UTXO transaction ID does not match the referenced input.");
   const output = outputIndex === undefined ? undefined : transaction.outputs[outputIndex];

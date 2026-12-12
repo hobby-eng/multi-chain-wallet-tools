@@ -6,6 +6,7 @@ import {
 } from "@ckd/core/compact-message-internal.js";
 import type { PsbtNetwork } from "./psbt.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { defined } from "@ckd/core/defined.js";
 
 export interface MessageVerification {
   readonly valid: boolean;
@@ -39,7 +40,7 @@ export async function verifyDashSignedMessage(
   }
   if (signature.length !== 65)
     throw new Error("A compact message signature must decode to exactly 65 bytes.");
-  const header = signature[0]!;
+  const header = defined(signature[0]);
   if (header < 27 || header > 34)
     throw new Error("Dash compact signature header must be from 27 to 34.");
   const digest = compactMessageDigest(message, "DarkCoin Signed Message:\n");

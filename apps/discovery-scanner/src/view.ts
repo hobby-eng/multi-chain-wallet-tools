@@ -41,6 +41,7 @@ import {
   seedLookupsPerPhrase,
   type SeedLookupSettings,
 } from "./scan-estimate.js";
+import { defined } from "@ckd/core/defined.js";
 
 declare const __DASH_COMMUNITY__: boolean;
 
@@ -247,7 +248,7 @@ export function createDiscoveryScannerView(
     () => view.updateEstimate(),
   );
   const candidateMode = (): boolean => sourceMode === "seed" && automaticCandidates.checked;
-  automaticCandidates.closest<HTMLElement>(".candidate-choice")!.hidden = !features.seedDiscovery;
+  defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden = !features.seedDiscovery;
   customPathOptions.dataset.featureEnabled = String(features.customPaths);
   const addressSearchPanel = document.querySelector<HTMLElement>("#address-search-panel");
   if (addressSearchPanel !== null) addressSearchPanel.hidden = !features.walletMatcher;
@@ -382,7 +383,7 @@ export function createDiscoveryScannerView(
     scanShieldedInput,
     ...(addressSearchEnabled === null
       ? []
-      : [addressSearchEnabled, addressSearchTargets!, addressSearchStart!, addressSearchCount!]),
+      : [addressSearchEnabled, defined(addressSearchTargets), defined(addressSearchStart), defined(addressSearchCount)]),
   ];
   const componentSettings: Record<
     | "core"
@@ -484,7 +485,7 @@ export function createDiscoveryScannerView(
         if (document.activeElement !== pathEndAccount)
           pathEndAccount.value = end === null ? "" : String(end.account);
       }
-      pathEndAccount.parentElement!.hidden = !customRangeInput.checked;
+      defined(pathEndAccount.parentElement).hidden = !customRangeInput.checked;
       for (const input of [pathAccount, pathBranch]) input.disabled = customRangeInput.disabled;
       pathEndAccount.disabled = customRangeEndInput.disabled;
       customPathDescription.textContent = customPath.description;
@@ -514,16 +515,16 @@ export function createDiscoveryScannerView(
       changeLabel.textContent = standardScan.changeLabel ?? "";
       scanCoverageDescription.textContent = standardScan.coverage;
       genericCoinScanNote.textContent = standardScan.note;
-      networkInput.options[0]!.textContent = "Mainnet";
-      networkInput.options[1]!.textContent = "Testnet";
+      defined(networkInput.options[0]).textContent = "Mainnet";
+      defined(networkInput.options[1]).textContent = "Testnet";
       return;
     }
     receiveLabel.textContent = "Core receive minimum";
     changeLabel.textContent = "Core change minimum";
     scanCoverageDescription.textContent =
       "Select the Dash components and address ranges you want to check.";
-    networkInput.options[0]!.textContent = "Mainnet";
-    networkInput.options[1]!.textContent = "Testnet";
+    defined(networkInput.options[0]).textContent = "Mainnet";
+    defined(networkInput.options[1]).textContent = "Testnet";
     for (const [component, enabled] of [
       ["core", scanCoreInput.checked],
       ["legacyCore", scanCoreInput.checked && scanLegacyCoreInput.checked],
@@ -586,7 +587,7 @@ export function createDiscoveryScannerView(
     button.addEventListener("keydown", (event) => {
       if (!isTabKey(event.key)) return;
       event.preventDefault();
-      const next = sourceButtons[tabIndexAfter(event.key, index, sourceButtons.length)!];
+      const next = sourceButtons[defined(tabIndexAfter(event.key, index, sourceButtons.length))];
       if (next?.disabled === false) {
         next.click();
         next.focus();
@@ -771,8 +772,8 @@ export function createDiscoveryScannerView(
         const active = button.dataset.sourceMode === sourceMode;
         markTab(button, active);
       }
-      accountInput.parentElement!.hidden = publicInput;
-      if (coinInput !== null) coinInput.parentElement!.hidden = false;
+      defined(accountInput.parentElement).hidden = publicInput;
+      if (coinInput !== null) defined(coinInput.parentElement).hidden = false;
       sourceGrid.style.gridTemplateColumns = publicInput
         ? coinInput === null
           ? "1fr"
@@ -792,24 +793,24 @@ export function createDiscoveryScannerView(
         addressSearchPanel.hidden = publicInput || coinInput?.value !== "bitcoin";
       if (coinInput !== null) {
         coinInput.disabled = candidateMode();
-        coinInput.parentElement!.hidden = candidateMode();
+        defined(coinInput.parentElement).hidden = candidateMode();
       }
-      batchConcurrencyInput.closest<HTMLElement>(".batch-concurrency-row")!.hidden =
+      defined(batchConcurrencyInput.closest<HTMLElement>(".batch-concurrency-row")).hidden =
         candidateMode();
       requestConcurrencyInput.disabled = false;
-      requestConcurrencyInput.parentElement!.hidden = false;
+      defined(requestConcurrencyInput.parentElement).hidden = false;
       includeUsedZeroInput.disabled = false;
-      includeUsedZeroInput.parentElement!.hidden = false;
+      defined(includeUsedZeroInput.parentElement).hidden = false;
 
-      watchOnlyMinimum.parentElement!.hidden = !publicInput;
+      defined(watchOnlyMinimum.parentElement).hidden = !publicInput;
       watchOnlyDetection.textContent =
         "Select a coin, or use Auto-detect for formats that identify exactly one coin.";
       if (publicInput) {
         largeScanWarning.hidden = true;
         largeScanConfirm.checked = false;
         startButtonLabel.textContent = "Scan public keys";
-        networkInput.options[0]!.textContent = "Mainnet";
-        networkInput.options[1]!.textContent = "Testnet";
+        defined(networkInput.options[0]).textContent = "Mainnet";
+        defined(networkInput.options[1]).textContent = "Testnet";
         scanCoverageDescription.textContent =
           "Public-key discovery · detected coins and supported address types";
         try {
@@ -828,7 +829,7 @@ export function createDiscoveryScannerView(
           const candidateAdapters =
             selectedCoin === "auto"
               ? [...coinAdapters.values()]
-              : [coinAdapters.get(selectedCoin)!];
+              : [defined(coinAdapters.get(selectedCoin))];
           const targets = parseWatchOnlyLines(watchOnlyKeys.value).flatMap((line) =>
             resolveWatchOnlyTargets(line, candidateAdapters),
           );
@@ -836,7 +837,7 @@ export function createDiscoveryScannerView(
             ...new Set(
               targets.map(
                 ({ adapterId, material }) =>
-                  material.detectionLabel ?? coinAdapters.get(adapterId)!.label,
+                  material.detectionLabel ?? defined(coinAdapters.get(adapterId)).label,
               ),
             ),
           ];
@@ -874,8 +875,8 @@ export function createDiscoveryScannerView(
         return;
       }
       if (candidateMode()) {
-        coreReceiveInput.parentElement!.hidden = false;
-        coreChangeInput.parentElement!.hidden = false;
+        defined(coreReceiveInput.parentElement).hidden = false;
+        defined(coreChangeInput.parentElement).hidden = false;
         required<HTMLElement>('label[for="core-receive-count"]').textContent =
           "Receive addresses per standard family";
         required<HTMLElement>('label[for="core-change-count"]').textContent =
@@ -1071,7 +1072,7 @@ export function createDiscoveryScannerView(
     },
     populateCoins(coins: ReadonlyArray<RecoveryCoinAdapter>): void {
       if (coins.length === 0) throw new Error("Recovery coin registry is empty.");
-      automaticCandidates.closest<HTMLElement>(".candidate-choice")!.hidden =
+      defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
         features.seedDiscovery === false || coins.length < 2;
       for (const coin of coins) {
         coinAdapters.set(coin.id, coin);

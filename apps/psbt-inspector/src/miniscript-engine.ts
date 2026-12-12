@@ -2,6 +2,7 @@ import { scriptNumberOf } from "./script-number.js";
 import { analyzeMiniscript, compileMiniscript } from "@bitcoinerlab/miniscript";
 import { hash160, hexToBytes, secp256k1 } from "@ckd/core/crypto.js";
 import { validateMultisigConsensusLimits, type ScriptPolicyContext } from "./consensus-limits.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface CompiledMiniscript {
   readonly script: Uint8Array;
@@ -141,8 +142,8 @@ export function compilePolicyMiniscript(
   for (const match of miniscript.matchAll(
     /(?:^|[^a-z_])(?:pk|pk_k|pkh|pk_h|multi|multi_a)\(([^()]*)\)/gu,
   )) {
-    const values = match[1]!.split(",");
-    const keys = match[0]!.includes("multi") ? values.slice(1) : values;
+    const values = defined(match[1]).split(",");
+    const keys = defined(match[0]).includes("multi") ? values.slice(1) : values;
     for (const key of keys) {
       const expected =
         options.tapscript === true

@@ -4,6 +4,7 @@ import { reverseHex, type PsbtPair } from "./psbt-binary.js";
 import { isUnsupportedField, type PsbtMapScope } from "./psbt-field-registry.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function pairName(scope: PsbtMapScope, type: bigint, chain: PsbtChain = "bitcoin"): string {
   const names: Record<string, Record<string, string>> = {
@@ -82,7 +83,7 @@ export function pairSummary(
   const taprootDerivation =
     (scope === "input" && pair.type === 0x16n) || (scope === "output" && pair.type === 0x07n);
   if (taprootDerivation && pair.value.length > 0) {
-    const leafHashCount = pair.value[0]!;
+    const leafHashCount = defined(pair.value[0]);
     if (leafHashCount >= 0xfd)
       return "Taproot key origin uses an extended CompactSize leaf-hash count; inspect the raw value.";
     return derivationSummary(pair.value, 1 + leafHashCount * 32);

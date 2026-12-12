@@ -2,6 +2,7 @@ import { hexToBytes } from "@noble/hashes/utils.js";
 import type { CryptoSelfTestReport } from "@ckd/self-test-types";
 import { createCodex32Shares, recoverCodex32Shares } from "./codex32.js";
 import { expectBytes, expectText, now } from "./self-test-helpers.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function runCodex32SelfTest(): CryptoSelfTestReport {
   const started = now();
@@ -10,7 +11,7 @@ export function runCodex32SelfTest(): CryptoSelfTestReport {
   const expected = "ms10leetsllhdmn9m42vcsamx24zrxgs3qrl7ahwvhw4fnzrhve25gvezzyqqtum9pgv99ycma";
   try {
     const record = createCodex32Shares(seed, "leet", 0, 1);
-    expectText("official Codex32 encode vector", record.shares[0]!, expected);
+    expectText("official Codex32 encode vector", defined(record.shares[0]), expected);
     const recovered = recoverCodex32Shares(record.shares);
     const entropyRecord = createCodex32Shares(entropy, "seed", 0, 1);
     const recoveredEntropy = recoverCodex32Shares(entropyRecord.shares);

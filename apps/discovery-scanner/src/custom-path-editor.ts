@@ -1,5 +1,6 @@
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32.js";
 import { parseCustomAccountRange } from "./coins/custom-path.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** A visual helper only. Unsupported structures remain editable as full paths. */
 export function describeCustomPath(
@@ -8,12 +9,12 @@ export function describeCustomPath(
   try {
     parseCustomAccountRange(template, template);
     const parts = template.trim().split("/");
-    if (parts.length !== 6 || parts[5] !== "{index}" || !/^(0|[1-9][0-9]*)$/u.test(parts[4]!))
+    if (parts.length !== 6 || parts[5] !== "{index}" || !/^(0|[1-9][0-9]*)$/u.test(defined(parts[4])))
       return null;
     return {
-      purpose: Number(parts[1]!.slice(0, -1)),
-      coin: Number(parts[2]!.slice(0, -1)),
-      account: Number(parts[3]!.slice(0, -1)),
+      purpose: Number(defined(parts[1]).slice(0, -1)),
+      coin: Number(defined(parts[2]).slice(0, -1)),
+      account: Number(defined(parts[3]).slice(0, -1)),
       branch: Number(parts[4]),
     };
   } catch {

@@ -1,5 +1,6 @@
 import { hexToBytes } from "@noble/hashes/utils.js";
 import type { CryptoSelfTestReport } from "@ckd/self-test-types";
+import { defined } from "@ckd/core/defined.js";
 import { recoverSlip39Shares, createSlip39Shares } from "./slip39.js";
 import { deterministicRandom, expectBytes, now } from "./self-test-helpers.js";
 
@@ -22,7 +23,8 @@ export function runSlip39SelfTest(): CryptoSelfTestReport {
       iterationExponent: 0,
       randomBytes: deterministicRandom(),
     });
-    const recovered = recoverSlip39Shares([generated[0]![0]!, generated[0]![2]!], "runtime vector");
+    const [first, , third] = defined(generated[0]);
+    const recovered = recoverSlip39Shares([defined(first), defined(third)], "runtime vector");
     try {
       expectBytes("SLIP-39 encode/decode", recovered, secret);
     } finally {

@@ -5,6 +5,7 @@ import type { HDKey } from "@scure/bip32";
 import { bytesToNumber, concatBytes, numberTo32Bytes, secp256k1, wipe } from "@ckd/core/crypto.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha512 } from "@noble/hashes/sha2.js";
+import { defined } from "@ckd/core/defined.js";
 
 const CURVE_ORDER = secp256k1.Point.CURVE().n;
 
@@ -37,7 +38,7 @@ export class Dip14PrivateNode {
    */
   normalChild(index: Uint8Array): Dip14PrivateNode {
     if (index.length === 4) {
-      if ((index[0]! & 0x80) !== 0) throw new Error("A normal 32-bit index must be below 2^31.");
+      if ((defined(index[0]) & 0x80) !== 0) throw new Error("A normal 32-bit index must be below 2^31.");
     } else if (index.length !== 32 || isCompatibilityIndex(index)) {
       throw new Error("A DIP14 256-bit index must not start with 28 zero bytes.");
     }

@@ -2,6 +2,7 @@ import { LOCK_NUMBER_BYTES, scriptNumberOf } from "./script-number.js";
 import { bytesToHex, hash160, hexToBytes, sha256 } from "@ckd/core/crypto.js";
 import { describeScript, type PsbtChain, type PsbtNetwork } from "./psbt.js";
 import { CONSENSUS_LIMITS, RelativeSequence } from "./consensus-limits.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface ScriptOperation {
   readonly offset: number;
@@ -147,24 +148,24 @@ function parse(hexText: string): { bytes: Uint8Array; operations: ScriptOperatio
   let offset = 0;
   while (offset < bytes.length) {
     const start = offset;
-    const opcode = bytes[offset++]!;
+    const opcode = defined(bytes[offset++]);
     let length: number | null = opcode >= 1 && opcode <= 75 ? opcode : null;
     if (opcode === 0x4c) {
       if (offset >= bytes.length) throw new Error("Malformed Script: truncated OP_PUSHDATA1.");
-      length = bytes[offset++]!;
+      length = defined(bytes[offset++]);
     }
     if (opcode === 0x4d) {
       if (offset + 2 > bytes.length) throw new Error("Malformed Script: truncated OP_PUSHDATA2.");
-      length = bytes[offset]! | (bytes[offset + 1]! << 8);
+      length = defined(bytes[offset]) | (defined(bytes[offset + 1]) << 8);
       offset += 2;
     }
     if (opcode === 0x4e) {
       if (offset + 4 > bytes.length) throw new Error("Malformed Script: truncated OP_PUSHDATA4.");
       length =
-        (bytes[offset]! |
-          (bytes[offset + 1]! << 8) |
-          (bytes[offset + 2]! << 16) |
-          (bytes[offset + 3]! << 24)) >>>
+        (defined(bytes[offset]) |
+          (defined(bytes[offset + 1]) << 8) |
+          (defined(bytes[offset + 2]) << 16) |
+          (defined(bytes[offset + 3]) << 24)) >>>
         0;
       offset += 4;
     }

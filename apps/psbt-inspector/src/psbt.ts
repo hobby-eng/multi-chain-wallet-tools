@@ -6,6 +6,7 @@ import { validateMap, validateMusigPsbtFields, validateVersionFields } from "./p
 import { inputVerification } from "./psbt-verification.js";
 import type { ParsedPsbt, PsbtChain, PsbtVerificationCheck } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { defined } from "@ckd/core/defined.js";
 
 export type { PsbtPair } from "./psbt-binary.js";
 export { parsedTransactionId } from "./transaction.js";
@@ -100,7 +101,7 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
   );
   const commitmentFailures = suppliedUtxos.map((utxo, index) => {
     if (utxo !== null) validateMoney(utxo.value, chain, `Input ${index} value`);
-    return scriptCommitmentFailure(inputs[index]!, utxo, chain);
+    return scriptCommitmentFailure(defined(inputs[index]), utxo, chain);
   });
   const inputValues = suppliedUtxos.map((utxo) => utxo?.value ?? null);
   const outputValues =

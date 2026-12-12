@@ -18,6 +18,7 @@ import {
   formatDashFromCredits,
   object,
 } from "./util.js";
+import { defined } from "@ckd/core/defined.js";
 
 const DAPI_BATCH = RECOVERY_PLATFORM_ADDRESS_BATCH;
 
@@ -186,7 +187,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
             }),
           );
           for (let displayedIndex = 0; displayedIndex < displayed.length; displayedIndex += 1) {
-            const { derived, info } = displayed[displayedIndex]!;
+            const { derived, info } = defined(displayed[displayedIndex]);
             const history = histories[displayedIndex] ?? null;
             if (history !== null) {
               historyDetails += 1;

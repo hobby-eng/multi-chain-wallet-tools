@@ -23,7 +23,8 @@ export default defineConfig({
         replacement: `${root}test/support/zcash-orchard-wasm.ts`,
       },
       ...Object.entries(tsconfig.compilerOptions.paths).map(([name, targets]) => {
-        const target = targets[0]!;
+        const [target] = targets;
+        if (target === undefined) throw new Error(`tsconfig path ${name} names no target.`);
         const wildcard = name.includes("*");
         if (!wildcard) return { find: name, replacement: `${root}${target.slice(2)}` };
         const source = /\/(?:src|support)\//u.test(target);

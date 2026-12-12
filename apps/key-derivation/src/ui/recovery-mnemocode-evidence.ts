@@ -27,6 +27,7 @@ import { LiteralSecretField } from "@ckd/ui/literal-secret-field.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { inCoinMenuOrder } from "./coin-menu-order.js";
 import { installSecretToggle, PHRASE_FILE_IMPORT, required } from "./recovery-workspace-shared.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** The network named with a master fingerprint, which is the same on every network. */
 const MASTER_FINGERPRINT_NETWORK: BitcoinNetworkName = "mainnet";
@@ -232,9 +233,9 @@ export class WalletEvidenceField {
     // One coin, as in the Dash Community Edition, is named itself; several as MnemoCode's menu names
     // them, in the coin lists' order.
     if (coins.length === 1) {
-      label.textContent = `${coins[0]!.name} address`;
-      note.textContent = coins[0]!.addressForms;
-      this.#address.placeholder = coins[0]!.addressForms;
+      label.textContent = `${defined(coins[0]).name} address`;
+      note.textContent = defined(coins[0]).addressForms;
+      this.#address.placeholder = defined(coins[0]).addressForms;
       return;
     }
     const named = coins.slice(0, NAMED_COINS).map((coin) => coin.name);

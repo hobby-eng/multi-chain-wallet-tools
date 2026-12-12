@@ -1,6 +1,7 @@
 import { HDKey, HARDENED_OFFSET } from "@scure/bip32";
 import { bytesToHex, hexToBytes, secp256k1 } from "./crypto.js";
 import { bip32VersionsFor } from "./networks.js";
+import { defined } from "./defined.js";
 
 type DescriptorNetwork = "mainnet" | "testnet" | "regtest";
 
@@ -80,11 +81,11 @@ export function materializeDescriptorKey(
     throw new Error(
       "Staged recovery keys must be compressed public keys or public extended keys with numeric, multipath, and wildcard suffixes.",
     );
-  const xpub = match[2]!;
+  const xpub = defined(match[2]);
   const expectedPrefix = network === "mainnet" ? "xpub" : "tpub";
   if (!xpub.startsWith(expectedPrefix))
     throw new Error(`The selected ${network} network requires ${expectedPrefix} descriptor keys.`);
-  const suffix = match[3]!;
+  const suffix = defined(match[3]);
   const segments = suffix.length === 0 ? [] : suffix.slice(1).split("/");
   if (segments.filter((segment) => segment.startsWith("<")).length > 1)
     throw new Error("A BIP389 key may contain only one multipath tuple.");
@@ -105,7 +106,7 @@ export function materializeDescriptorKey(
         .some((value) => !Number.isSafeInteger(Number(value)) || Number(value) >= HARDENED_OFFSET)
     )
       throw new Error("Multipath child exceeds the unhardened BIP32 range.");
-    const selected = multipath === null ? segment : multipath[multipathChoice + 1]!;
+    const selected = multipath === null ? segment : defined(multipath[multipathChoice + 1]);
     const index = Number(selected);
     if (!Number.isSafeInteger(index) || index < 0 || index >= HARDENED_OFFSET)
       throw new Error(`Descriptor child step ${selected} is outside the unhardened BIP32 range.`);

@@ -33,6 +33,7 @@ import {
   formatBitcoin,
   type BitcoinMode,
 } from "./shared.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface CandidateProfile {
   id: string;
@@ -239,7 +240,7 @@ export async function scanBitcoinWatchOnly(
       for (const [position, candidate] of candidates.entries()) {
         if (seenAddress.has(candidate.address)) continue;
         seenAddress.add(candidate.address);
-        const entry = entries[position]!;
+        const entry = defined(entries[position]);
         const balance = BigInt(entry.balance);
         const used = balance > 0n || entry.transactionCount > 0;
         if (balance === 0n && !(config.includeUsedZeroBalance && used)) continue;
@@ -315,9 +316,9 @@ export async function scanBitcoinWatchOnly(
             {
               id: `${descriptorMode}:${branch}`,
               label: `${BITCOIN_MODES.find(({ mode: candidateMode }) => candidateMode === descriptorMode)?.label ?? descriptorMode} · branch ${branch}`,
-              mode: descriptorMode!,
+              mode: defined(descriptorMode),
               path: `descriptor/${branch}/i`,
-              deriveChild: (index: number) => account.deriveChild(branch!).deriveChild(index),
+              deriveChild: (index: number) => account.deriveChild(defined(branch)).deriveChild(index),
             },
           ]
         : candidateProfiles(node, descriptorMode);

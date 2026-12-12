@@ -8,6 +8,7 @@ import {
   interpolate_codex32 as interpolateWasm,
 } from "@ckd/recovery-codex32-wasm/recovery_codex32_wasm.js";
 import codex32WasmBytes from "@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm";
+import { defined } from "@ckd/core/defined.js";
 
 let initialized = false;
 interface Codex32Parameters {
@@ -138,8 +139,8 @@ export function createCodex32Shares(
             random.subarray(0, masterSeed.length),
             threshold,
             identifier,
-            shareIndices[index]!,
-            random[masterSeed.length]!,
+            defined(shareIndices[index]),
+            defined(random[masterSeed.length]),
           ),
         ),
       );
@@ -162,8 +163,8 @@ export function recoverCodex32Shares(values: readonly string[]): Uint8Array {
   if (shares.length === 0) throw new Error("Enter at least one Codex32 secret or share.");
   initialize();
   const master =
-    shares.length === 1 && shares[0]!.toLowerCase()[8] === "s"
-      ? shares[0]!
+    shares.length === 1 && defined(shares[0]).toLowerCase()[8] === "s"
+      ? defined(shares[0])
       : callCodex32("Codex32 restoration failed", () => interpolateWasm(shares.join("\n"), "s"));
   const seed = callCodex32("Codex32 decoding failed", () => decodeSeedWasm(master));
   try {

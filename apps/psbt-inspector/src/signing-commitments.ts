@@ -4,6 +4,7 @@ import type { ParsedPsbt, PsbtPair } from "./psbt.js";
 import { redeemScriptMatches } from "./psbt-utxo.js";
 import { PsbtV2Locktime, type TransactionLocktime } from "./psbt-locktime.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { defined } from "@ckd/core/defined.js";
 
 type SighashProtocol = "legacy" | "segwit-v0" | "taproot";
 
@@ -196,7 +197,7 @@ export function analyzeSighash(
 }
 
 function agreedText(analyses: readonly SighashCommitments[], key: CommitmentText): string {
-  const first = analyses[0]![key];
+  const first = defined(analyses[0])[key];
   return analyses.every((analysis) => analysis[key] === first) ? first : PROTOCOL_DEPENDENT;
 }
 
@@ -227,10 +228,10 @@ function signatureState(map: readonly PsbtPair[]): string {
 function signatureSighashes(map: readonly PsbtPair[]): number[] {
   const values: number[] = [];
   for (const item of map) {
-    if (item.type === 0x02n && item.value.length > 0) values.push(item.value.at(-1)!);
+    if (item.type === 0x02n && item.value.length > 0) values.push(defined(item.value.at(-1)));
     if ((item.type === 0x13n || item.type === 0x14n) && item.value.length === 64) values.push(0);
     if ((item.type === 0x13n || item.type === 0x14n) && item.value.length === 65)
-      values.push(item.value[64]!);
+      values.push(defined(item.value[64]));
   }
   return values;
 }
@@ -307,7 +308,7 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
   const signatureValues = signatureSighashes(map);
   const inferred =
     signatureValues.length > 0 && signatureValues.every((value) => value === signatureValues[0])
-      ? signatureValues[0]!
+      ? defined(signatureValues[0])
       : null;
   const correspondingOutput = index < parsed.outputValues.length;
   const analyze = (value: number | null): SighashCommitments =>

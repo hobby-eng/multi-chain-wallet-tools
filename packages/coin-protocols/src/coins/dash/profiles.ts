@@ -8,6 +8,7 @@ import {
   type PathRange,
 } from "../../derivation-path.js";
 import { indexRange } from "../registry-base.js";
+import { defined } from "@ckd/core/defined.js";
 
 export interface DashIdentityStandardKey {
   keyId: 0 | 1 | 2 | 3;
@@ -98,8 +99,8 @@ export class DashIdentityPathProfile {
     const { network, start, count } = input;
     assertPathRange(start, count);
     const identity = count > 1 ? `{${start}'…${start + count - 1}'}` : `${start}'`;
-    const firstKey = DASH_IDENTITY_STANDARD_KEYS[0]!.keyId;
-    const lastKey = DASH_IDENTITY_STANDARD_KEYS.at(-1)!.keyId;
+    const firstKey = defined(DASH_IDENTITY_STANDARD_KEYS[0]).keyId;
+    const lastKey = defined(DASH_IDENTITY_STANDARD_KEYS.at(-1)).keyId;
     return `${this.profilePath(network)}/${identity}/{${firstKey}'…${lastKey}'}`;
   }
 }

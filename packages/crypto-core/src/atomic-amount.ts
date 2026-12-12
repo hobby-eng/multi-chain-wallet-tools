@@ -1,3 +1,4 @@
+import { defined } from "./defined.js";
 export interface AtomicAmountPresentation {
   readonly signed?: boolean;
   readonly negativeSign?: string;
@@ -48,7 +49,7 @@ export class AtomicAmount {
     const match = /^(-?)(\d+)(?:\.(\d*))?$/u.exec(text);
     if (match === null || (match[3]?.length ?? 0) > decimals) return null;
     const magnitude =
-      BigInt(match[2]!) * scale + BigInt((match[3] ?? "").padEnd(decimals, "0") || "0");
+      BigInt(defined(match[2])) * scale + BigInt((match[3] ?? "").padEnd(decimals, "0") || "0");
     return match[1] === "-" ? -magnitude : magnitude;
   }
 }

@@ -1,3 +1,4 @@
+import { defined } from "@ckd/core/defined.js";
 interface BalancedSyntaxOptions {
   readonly context: string;
   readonly includeAngles?: boolean;
@@ -65,7 +66,7 @@ export function fragmentBodies(text: string, name: string, context: string): str
   while (from < text.length) {
     const start = text.indexOf(`${name}(`, from);
     if (start === -1) break;
-    const previous = start === 0 ? "" : text[start - 1]!;
+    const previous = start === 0 ? "" : defined(text[start - 1]);
     if (/[a-z0-9_]/u.test(previous)) {
       from = start + name.length;
       continue;

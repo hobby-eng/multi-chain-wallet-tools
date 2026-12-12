@@ -14,6 +14,7 @@ import {
 import { getBitcoinNetwork } from "@ckd/core/networks.js";
 import { field, paymentAddressField, type NetworkName } from "@ckd/core/types.js";
 import type { MultisigCosignerPath, MultisigScheme } from "../multisig-wallet.js";
+import { defined } from "@ckd/core/defined.js";
 
 function bip48(scriptType: 0 | 1 | 2 | 3, label: string): MultisigCosignerPath {
   return {
@@ -149,7 +150,7 @@ export const BITCOIN_P2TR_MULTI_A_MULTISIG: MultisigScheme = {
     paymentAddressField(
       "address",
       "Address (P2TR, script path)",
-      p2tr(TAPROOT_UNSPENDABLE_KEY, { script }, btcSignerNetwork(network)).address!,
+      defined(p2tr(TAPROOT_UNSPENDABLE_KEY, { script }, btcSignerNetwork(network)).address),
       "bitcoin",
     ),
   ],
@@ -175,7 +176,7 @@ export const BITCOIN_P2TR_MUSIG2_MULTISIG: MultisigScheme = {
   descriptor: (inner) => `tr(${inner})`,
   aggregate(accounts, network) {
     const aggregateKey = keyAggregate(
-      sortKeys(accounts.map((account) => account.publicKey!)),
+      sortKeys(accounts.map((account) => defined(account.publicKey))),
     ).aggPublicKey.toBytes(true);
     return new HDKey({
       versions: versions(network),
@@ -187,7 +188,7 @@ export const BITCOIN_P2TR_MUSIG2_MULTISIG: MultisigScheme = {
     paymentAddressField(
       "address",
       "Address (P2TR, key path)",
-      p2tr(xOnly(key), undefined, btcSignerNetwork(network)).address!,
+      defined(p2tr(xOnly(key), undefined, btcSignerNetwork(network)).address),
       "bitcoin",
     ),
   ],

@@ -17,6 +17,7 @@ import {
   refuseOtherPrefix,
   watchOnlyDetector,
 } from "../watch-only.js";
+import { defined } from "@ckd/core/defined.js";
 
 const ORCHARD_BUNDLE_HEX_LENGTH = { fvk: 192, ivk: 128 } as const;
 
@@ -43,11 +44,11 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
     throw new WatchOnlyNotRecognizedError();
   }
   const [, , suffix, xpub, branchText, checksum] = match;
-  const parts = suffix!
+  const parts = defined(suffix)
     .slice(1)
     .split("/")
     .map((part) => Number(part.slice(0, -1)));
-  const network = xpub!.startsWith("tpub") ? "testnet" : "mainnet";
+  const network = defined(xpub).startsWith("tpub") ? "testnet" : "mainnet";
   const coin = getDashNetwork(network).coinType;
   const legacy = parts.length === 1;
   const core = parts.length === 3 && parts[0] === 44 && parts[1] === coin;
@@ -64,8 +65,8 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
   }
   if (descriptorChecksum(text.slice(0, text.lastIndexOf("#"))) !== checksum)
     throw new Error("Dash descriptor checksum does not match its content.");
-  const account = HDKey.fromExtendedKey(xpub!, getDashNetwork(network).versions);
-  if (account.depth !== parts.length || account.index !== parts.at(-1)! + BIP32_HARDENED_OFFSET)
+  const account = HDKey.fromExtendedKey(defined(xpub), getDashNetwork(network).versions);
+  if (account.depth !== parts.length || account.index !== defined(parts.at(-1)) + BIP32_HARDENED_OFFSET)
     throw new Error("Dash descriptor account depth or child index disagrees with its origin.");
   const branch = Number(branchText);
   return {
@@ -73,7 +74,7 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
     kind: legacy ? "dash-legacy-xpub" : coinjoin ? "dash-coinjoin-xpub" : "dash-core-xpub",
     value: account.deriveChild(branch).publicExtendedKey,
     bundleNetwork: network,
-    descriptorPath: `m${suffix!.replaceAll("h", "'")}/${branch}`,
+    descriptorPath: `m${defined(suffix).replaceAll("h", "'")}/${branch}`,
     detectionLabel: `Dash ${legacy ? "legacy mobile" : coinjoin ? "Mobile CoinJoin · DIP9" : "Core BIP44"} descriptor · ${branch === 0 ? "receive" : "change"}`,
   };
 }

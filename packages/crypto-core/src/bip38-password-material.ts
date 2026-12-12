@@ -1,6 +1,7 @@
 import { ecb } from "@noble/ciphers/aes.js";
 import { scryptAsync } from "@noble/hashes/scrypt.js";
 import { wipe } from "./crypto.js";
+import { defined } from "./defined.js";
 
 /** BIP38 non-EC-multiplied keys use two 32-byte halves of the 64-byte scrypt result. */
 const KEY_BYTES = 32;
@@ -56,7 +57,7 @@ export class Bip38PasswordMaterial {
   #masked(bytes: Uint8Array): Uint8Array {
     this.#assertActive();
     if (bytes.length !== KEY_BYTES) throw new Error(`BIP38 key block must be ${KEY_BYTES} bytes.`);
-    return Uint8Array.from(bytes, (value, index) => value ^ this.#derived[index]!);
+    return Uint8Array.from(bytes, (value, index) => value ^ defined(this.#derived[index]));
   }
 
   encrypt(privateKey: Uint8Array): Uint8Array {

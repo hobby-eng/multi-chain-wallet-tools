@@ -1,3 +1,4 @@
+import { defined } from "./defined.js";
 /** BIP380 / Bitcoin Core output descriptor checksum implementation. */
 const INPUT_CHARSET =
   "0123456789()[],'/*abcdefgh@:$%{}IJKLMNOPQRSTUVWXYZ&+-.;<=>?!^_|~ijklmnopqrstuvwxyzABCDEFGH`#\"\\ ";
@@ -14,7 +15,7 @@ function polymod(checksum: bigint, value: number): bigint {
   const top = checksum >> 35n;
   let next = ((checksum & 0x7ffffffffn) << 5n) ^ BigInt(value);
   for (let bit = 0; bit < GENERATOR.length; bit += 1) {
-    if (((top >> BigInt(bit)) & 1n) !== 0n) next ^= GENERATOR[bit]!;
+    if (((top >> BigInt(bit)) & 1n) !== 0n) next ^= defined(GENERATOR[bit]);
   }
   return next;
 }

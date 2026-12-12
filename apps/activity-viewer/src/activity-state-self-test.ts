@@ -5,6 +5,7 @@ import type { CoreAddressSnapshot } from "@ckd/dash-network/public-address.js";
 import { bech32m } from "@scure/base";
 import { CoreActivityState } from "./core-activity-state.js";
 import { createViewerExport } from "./export-text.js";
+import { defined } from "@ckd/core/defined.js";
 
 const PLATFORM_ADDRESS = "dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs";
 
@@ -110,7 +111,7 @@ export class ActivityStateSelfTest {
     const { incoming, ...outgoingRecord } = record;
     requireCheck(
       ShieldedActivityState.noteSpendStatus(
-        { ...outgoingRecord, outgoing: incoming! },
+        { ...outgoingRecord, outgoing: defined(incoming) },
         true,
         "outgoing",
       ) === "unknown",

@@ -5,6 +5,7 @@ import {
   RECOVERY_HISTORY_DATE_FIELDS,
 } from "@ckd/network-boundary/recovery-history.js";
 import type { RecoveryField, RecoveryHistory } from "./types.js";
+import { defined } from "@ckd/core/defined.js";
 
 export const emptyHistory = emptyRecoveryHistory;
 
@@ -42,7 +43,7 @@ export function validateHistory(value: RecoveryHistory): RecoveryHistory {
     h[key] = date === null ? null : new Date(date).toISOString();
   }
   for (const key of ["transactionCount", "pendingTransactionCount"] as const) {
-    if (value[key] !== null && (!Number.isSafeInteger(value[key]) || value[key]! < 0))
+    if (value[key] !== null && (!Number.isSafeInteger(value[key]) || defined(value[key]) < 0))
       throw new Error("Invalid history count.");
     h[key] = value[key];
   }
@@ -62,7 +63,7 @@ export function historyFields(h: RecoveryHistory): RecoveryField[] {
     ["totalSentAtomic", "Total sent"],
     ["totalFeesAtomic", "Fees paid"],
   ] as const) {
-    fields.push({ label, value: h[key] === null ? "Not available" : historyAmount(h[key]!, h) });
+    fields.push({ label, value: h[key] === null ? "Not available" : historyAmount(defined(h[key]), h) });
   }
   for (const [key, label] of [
     ["firstSeen", "First seen"],
@@ -73,7 +74,7 @@ export function historyFields(h: RecoveryHistory): RecoveryField[] {
       value:
         h[key] === null
           ? "Not available"
-          : `${h[key]!.replace("T", " ").replace(/(?:\.000)?Z$/u, "")} UTC`,
+          : `${defined(h[key]).replace("T", " ").replace(/(?:\.000)?Z$/u, "")} UTC`,
     });
   }
   if (h.transactionCount !== null)

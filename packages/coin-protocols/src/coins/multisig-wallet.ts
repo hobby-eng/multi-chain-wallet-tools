@@ -17,6 +17,7 @@ import {
   type ResultFieldGroup,
 } from "@ckd/core/types.js";
 import type { Bip32Versions } from "@ckd/core/networks.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** `sorted` is BIP67 / sortedmulti; `entered` keeps the cosigners' order, as createmultisig does. */
 export type MultisigKeyOrder = "sorted" | "entered";
@@ -87,7 +88,7 @@ function pushNumber(value: number): Uint8Array {
 
 function compareBytes(left: Uint8Array, right: Uint8Array): number {
   for (let index = 0; index < Math.min(left.length, right.length); index += 1)
-    if (left[index] !== right[index]) return left[index]! - right[index]!;
+    if (left[index] !== right[index]) return defined(left[index]) - defined(right[index]);
   return left.length - right.length;
 }
 
@@ -138,7 +139,7 @@ export function parseCosignerKey(
     );
   let account: HDKey;
   try {
-    account = HDKey.fromExtendedKey(match[3]!, versions);
+    account = HDKey.fromExtendedKey(defined(match[3]), versions);
   } catch {
     throw new Error("A cosigner key is not an extended public key of the selected network.");
   }
@@ -147,7 +148,7 @@ export function parseCosignerKey(
     throw new Error("Enter a cosigner's extended public key, not its private key.");
   }
   if (match[1] === undefined) return { account };
-  const path = match[2]!
+  const path = defined(match[2])
     .split("/")
     .filter((part) => part !== "")
     .map((part) => part.replace(/['H]$/u, "h"))
@@ -211,7 +212,7 @@ function cosignerGroup(
   const key = `cosigner${place + 1}`;
   const suffix = `${request.branch}/${child.index}`;
   const basic: ResultField[] = [
-    field(`${key}PublicKey`, "Child public key", bytesToHex(child.publicKey!)),
+    field(`${key}PublicKey`, "Child public key", bytesToHex(defined(child.publicKey))),
   ];
   const advanced: ResultField[] = [
     field(
@@ -272,7 +273,7 @@ function participantGroup(cosigner: MultisigCosigner, place: number): ResultFiel
       field(
         `${key}PublicKey`,
         "Participant key (account public key)",
-        bytesToHex(cosigner.account.publicKey!),
+        bytesToHex(defined(cosigner.account.publicKey)),
       ),
     ],
     advanced: [],
@@ -289,7 +290,7 @@ function scriptRows(request: MultisigWalletRequest) {
       const index = request.start + offset;
       const children = branchNodes.map((node) => node.deriveChild(index));
       try {
-        const childKeys = children.map((child) => child.publicKey!);
+        const childKeys = children.map((child) => defined(child.publicKey));
         const keys =
           request.order === "entered"
             ? [...childKeys]
@@ -305,7 +306,7 @@ function scriptRows(request: MultisigWalletRequest) {
             field("scriptKeys", "Public keys in script order", keys.map(bytesToHex).join("\n")),
           ],
           groups: request.cosigners.map((cosigner, place) =>
-            cosignerGroup(request, cosigner, place, children[place]!),
+            cosignerGroup(request, cosigner, place, defined(children[place])),
           ),
         });
       } finally {
@@ -333,9 +334,9 @@ function aggregateRows(
       index,
       path: `${request.branch}/${index}`,
       title: `Address #${index}`,
-      basic: [...request.scheme.outputs(child.publicKey!, request.network)],
+      basic: [...request.scheme.outputs(defined(child.publicKey), request.network)],
       advanced: [
-        field("aggregateKey", "Aggregate public key of this address", bytesToHex(child.publicKey!)),
+        field("aggregateKey", "Aggregate public key of this address", bytesToHex(defined(child.publicKey))),
       ],
       groups: request.cosigners.map((cosigner, place) => participantGroup(cosigner, place)),
     });

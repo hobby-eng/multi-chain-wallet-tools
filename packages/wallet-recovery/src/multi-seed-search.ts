@@ -2,6 +2,7 @@ import type { AddressSearchMatch } from "./address-search.js";
 import type { AddressSearchTarget } from "./address-targets.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
 import { LocalSearchQueue } from "./local-search-queue.js";
+import { defined } from "@ckd/core/defined.js";
 
 export { MAX_LOCAL_SEARCH_CONCURRENCY } from "./local-search-admission.js";
 
@@ -53,8 +54,8 @@ export async function searchAcrossSeedsAndAddresses(
       signal: options.signal,
       onProgress: options.onProgress,
       execute: async (index) => {
-        const seed = options.seeds[Math.floor(index / options.targets.length)]!;
-        const target = options.targets[index % options.targets.length]!;
+        const seed = defined(options.seeds[Math.floor(index / options.targets.length)]);
+        const target = defined(options.targets[index % options.targets.length]);
         let match: AddressSearchMatch | null = null;
         let error: string | undefined;
         try {

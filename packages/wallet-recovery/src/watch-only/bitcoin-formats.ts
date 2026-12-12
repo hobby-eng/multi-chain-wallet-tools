@@ -1,5 +1,6 @@
 import { descriptorChecksum } from "@ckd/export/descriptor.js";
 import { HDKey } from "@scure/bip32";
+import { defined } from "@ckd/core/defined.js";
 
 export type BitcoinWatchMode = "legacy" | "nested-segwit" | "native-segwit" | "taproot";
 
@@ -82,7 +83,7 @@ export function parseBitcoinWatchDescriptor(value: string): ParsedBitcoinDescrip
     const branch = Number(branchText);
     if (branch !== 0 && branch !== 1)
       throw new Error("The descriptor branch must be 0 (receive) or 1 (change).");
-    return { mode, fingerprint: fingerprint!, originSuffix: originSuffix!, xpub: xpub!, branch };
+    return { mode, fingerprint: defined(fingerprint), originSuffix: defined(originSuffix), xpub: defined(xpub), branch };
   }
   return null;
 }

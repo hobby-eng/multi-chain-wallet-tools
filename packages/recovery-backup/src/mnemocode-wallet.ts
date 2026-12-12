@@ -6,6 +6,7 @@
 // of this page's MnemoCode file, or of a selective build only its own (mnemocode-offered-coins.ts).
 import type { MnemoCodeBinding } from "./mnemocode-engine.js";
 import { COIN_WORDS, OFFERED_COIN_IDS } from "./mnemocode-offered-coins.js";
+import { defined } from "@ckd/core/defined.js";
 
 export type BitcoinNetworkName = "mainnet" | "testnet";
 
@@ -141,7 +142,7 @@ function addressEvidence(
   const own = coins.filter((id) => OFFERED_COIN_IDS?.includes(id) === true);
   if (own.length === coins.length) return every;
   every.free();
-  if (own.length === 1) return read(own[0]!);
+  if (own.length === 1) return read(defined(own[0]));
   const names = offeredCoins(binding).map((coin) => coin.name);
   throw new Error(`This build compares addresses of ${inWords(names)} only.`);
 }
@@ -202,7 +203,7 @@ export function addressCoinNames(binding: MnemoCodeBinding, address: string): re
       location: { account: 0, branch: 0, index: 0 },
       addresses: 1,
     });
-    return evidence.coins.map((id) => (Object.hasOwn(COIN_WORDS, id) ? COIN_WORDS[id]!.name : id));
+    return evidence.coins.map((id) => (Object.hasOwn(COIN_WORDS, id) ? defined(COIN_WORDS[id]).name : id));
   } catch {
     return [];
   }

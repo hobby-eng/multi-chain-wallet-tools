@@ -8,6 +8,7 @@ import { isUnsupportedField, type PsbtMapScope } from "./psbt-field-registry.js"
 import { PsbtV2Locktime } from "./psbt-locktime.js";
 import type { PsbtChain } from "./psbt-types.js";
 import { readTxOut } from "./transaction.js";
+import { defined } from "@ckd/core/defined.js";
 
 function validatePoint(bytes: Uint8Array, xOnly = false): void {
   if (xOnly && bytes.length !== 32) throw new Error("Taproot public key must contain 32 bytes.");
@@ -51,13 +52,13 @@ function validateDerSignature(value: Uint8Array): void {
   const rStart = 4;
   const sStart = sTag + 2;
   if (
-    (der[rStart]! & 0x80) !== 0 ||
-    (rLength > 1 && der[rStart] === 0 && (der[rStart + 1]! & 0x80) === 0)
+    (defined(der[rStart]) & 0x80) !== 0 ||
+    (rLength > 1 && der[rStart] === 0 && (defined(der[rStart + 1]) & 0x80) === 0)
   )
     throw new Error("PSBT partial signature has a non-canonical R integer.");
   if (
-    (der[sStart]! & 0x80) !== 0 ||
-    (sLength > 1 && der[sStart] === 0 && (der[sStart + 1]! & 0x80) === 0)
+    (defined(der[sStart]) & 0x80) !== 0 ||
+    (sLength > 1 && der[sStart] === 0 && (defined(der[sStart + 1]) & 0x80) === 0)
   )
     throw new Error("PSBT partial signature has a non-canonical S integer.");
 }
@@ -152,7 +153,7 @@ export function validateMap(
       }
       if (value.length !== 64 && value.length !== 65)
         throw new Error("Taproot signature must contain 64 or 65 bytes.");
-      if (value.length === 65 && ![1, 2, 3, 129, 130, 131].includes(value[64]!))
+      if (value.length === 65 && ![1, 2, 3, 129, 130, 131].includes(defined(value[64])))
         throw new Error("Invalid explicit Taproot sighash byte.");
     }
     if (input && type === 21) {
@@ -163,21 +164,21 @@ export function validateMap(
       )
         throw new Error("Invalid Taproot control block length.");
       validatePoint(key.slice(1, 33), true);
-      if (value.length === 0 || value[value.length - 1] !== (key[0]! & 0xfe))
+      if (value.length === 0 || value[value.length - 1] !== (defined(key[0]) & 0xfe))
         throw new Error("Tapleaf version disagrees with the control block.");
     }
     if (!input && type === 6) {
       const reader = new Reader(value);
       const depths: number[] = [];
       while (reader.remaining > 0) {
-        const depth = reader.read(1)[0]!;
-        const version = reader.read(1)[0]!;
+        const depth = defined(reader.read(1)[0]);
+        const version = defined(reader.read(1)[0]);
         if (depth > CONSENSUS_LIMITS.maximumTaprootTreeDepth || (version & 1) !== 0)
           throw new Error("Invalid Taproot tree depth or leaf version.");
         reader.varBytes("Taproot leaf script");
         depths.push(depth);
         while (depths.length > 1 && depths.at(-1) === depths.at(-2)) {
-          const current = depths.pop()!;
+          const current = defined(depths.pop());
           depths.pop();
           if (current === 0) throw new Error("Taproot tree contains extra roots.");
           depths.push(current - 1);

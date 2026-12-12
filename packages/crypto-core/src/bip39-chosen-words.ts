@@ -11,6 +11,7 @@ import { sha256 } from "./crypto.js";
 import { secureRandomBytes } from "./secure-random.js";
 import { CheckedRandomByteSource, type RandomBytes } from "./random-byte-source.js";
 import { ENGLISH_BIP39_WORDS } from "./bip39-word-reader.js";
+import { defined } from "./defined.js";
 
 /**
  * A random BIP39 phrase that also meets a person's wishes: a chosen word, at a chosen position or
@@ -155,7 +156,7 @@ export function checkedDrawOdds(wishes: ChosenWordsRequest, checkBits: number): 
 function readBits(bytes: Uint8Array, start: number, count: number): number {
   let value = 0;
   for (let bit = start; bit < start + count; bit += 1)
-    value = (value << 1) | ((bytes[bit >> 3]! >> (7 - (bit & 7))) & 1);
+    value = (value << 1) | ((defined(bytes[bit >> 3]) >> (7 - (bit & 7))) & 1);
   return value;
 }
 
@@ -163,8 +164,9 @@ function writeBits(bytes: Uint8Array, start: number, count: number, value: numbe
   for (let offset = 0; offset < count; offset += 1) {
     const bit = start + offset;
     const mask = 1 << (7 - (bit & 7));
-    if ((value >> (count - 1 - offset)) & 1) bytes[bit >> 3]! |= mask;
-    else bytes[bit >> 3]! &= ~mask;
+    const index = bit >> 3;
+    const byte = defined(bytes[index]);
+    bytes[index] = (value >> (count - 1 - offset)) & 1 ? byte | mask : byte & ~mask;
   }
 }
 
@@ -196,7 +198,7 @@ function phraseIndexes(entropy: Uint8Array, p: Plan): number[] | null {
   }
   const tail = readBits(entropy, (count - 1) * BIP39_WORD_BITS, BIP39_WORD_BITS - checksum);
   const hash = sha256(entropy);
-  const last = (tail << checksum) | (hash[0]! >> (8 - checksum));
+  const last = (tail << checksum) | (defined(hash[0]) >> (8 - checksum));
   hash.fill(0);
   if (p.neverUse.has(last)) return null;
   const fixedLast = p.fixed.get(count - 1);
@@ -236,7 +238,7 @@ function search(request: ChosenWordsRequest, randomBytes: RandomBytes): string {
       const entropy = batch.subarray(slot * entropyBytes, (slot + 1) * entropyBytes);
       applyFixedWords(entropy, p);
       const indexes = phraseIndexes(entropy, p);
-      if (indexes !== null) return indexes.map((index) => wordlist[index]!).join(" ");
+      if (indexes !== null) return indexes.map((index) => defined(wordlist[index])).join(" ");
     }
   } finally {
     batch.fill(0);
@@ -366,7 +368,7 @@ function selfTestWindow(
 function selfTestWordAt(wordCount: Bip39WordCount, position: number, index: number): Plan {
   return plan({
     wordCount,
-    chosen: [{ word: wordlist[index]!, position: position + 1 }],
+    chosen: [{ word: defined(wordlist[index]), position: position + 1 }],
     neverUse: [],
   });
 }
@@ -401,7 +403,7 @@ function selfTestBitWindows(): void {
           // cannot pass by cancelling each other, including the last word's shorter entropy tail.
           const read = phraseIndexes(expected, noWishes);
           selfTestExpect(
-            read !== null && read[position]! >> (last ? checksumBits : 0) === value,
+            read !== null && defined(read[position]) >> (last ? checksumBits : 0) === value,
             "independently placed entropy bits",
           );
         }
@@ -443,7 +445,7 @@ function selfTestPredicates(): void {
       "public zero-entropy word indexes and checksum",
     );
     const hasLast = (index: number): Plan =>
-      plan({ ...request, chosen: [{ word: wordlist[index]!, position: wordCount }] });
+      plan({ ...request, chosen: [{ word: defined(wordlist[index]), position: wordCount }] });
     selfTestExpect(phraseIndexes(entropy, hasLast(lastIndex)) !== null, "matching final checksum");
     // Only the low checksum bit changes: the requested entropy tail is unchanged, but this
     // last word must be refused. The matching companion above prevents an always-null verifier.
@@ -460,14 +462,14 @@ function selfTestPredicates(): void {
     selfTestExpect(phraseIndexes(entropy, avoiding("zoo")) !== null, "absent excluded word");
     selfTestExpect(phraseIndexes(entropy, avoiding("abandon")) === null, "excluded prefix word");
     selfTestExpect(
-      phraseIndexes(entropy, avoiding(wordlist[lastIndex]!)) === null,
+      phraseIndexes(entropy, avoiding(defined(wordlist[lastIndex]))) === null,
       "excluded final word",
     );
     const anywhere = (word: string): Plan =>
       plan({ ...request, chosen: [{ word, position: "anywhere" }] });
     selfTestExpect(phraseIndexes(entropy, anywhere("abandon")) !== null, "present anywhere word");
     selfTestExpect(
-      phraseIndexes(entropy, anywhere(wordlist[lastIndex]!)) !== null,
+      phraseIndexes(entropy, anywhere(defined(wordlist[lastIndex]))) !== null,
       "final anywhere word",
     );
     selfTestExpect(phraseIndexes(entropy, anywhere("zoo")) === null, "absent anywhere word");

@@ -2,6 +2,7 @@ import { trustedEvoSdk } from "./evo-sdk.js";
 import { EvoSDK, type ShieldedEncryptedNote as EvoShieldedEncryptedNote } from "@dashevo/evo-sdk";
 import { copyAndFreeEvoShieldedNote } from "./evo-shielded-note.js";
 import type { ShieldedPage, ShieldedPageSource, ViewerNetwork } from "./types.js";
+import { defined } from "@ckd/core/defined.js";
 
 type DashEvoOperationRunner = <T>(
   operation: string,
@@ -47,7 +48,7 @@ export class DashEvoShieldedSource implements ShieldedPageSource {
     const response = await this.#run(
       "shielded.encryptedNotesWithProof",
       { startPosition: startPosition.toString(), count },
-      () => this.#sdk!.shielded.encryptedNotesWithProof(startPosition, count),
+      () => defined(this.#sdk).shielded.encryptedNotesWithProof(startPosition, count),
     );
     const metadata = response.metadata;
     try {

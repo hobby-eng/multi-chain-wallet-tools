@@ -9,6 +9,7 @@ import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { PolicyLock, type LockKind } from "./policy-lock.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { defined } from "@ckd/core/defined.js";
 
 export type { LockKind } from "./policy-lock.js";
 type PolicyMode =
@@ -127,7 +128,7 @@ function signingMiniscript(
   tapscript: boolean,
 ): string {
   return keys.length === 1 && required === 1
-    ? `pk(${bytesToHex(keys[0]!)})`
+    ? `pk(${bytesToHex(defined(keys[0]))})`
     : multisigMiniscript(keys, required, tapscript);
 }
 
@@ -216,7 +217,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
       descriptor: checksummedDescriptor(descriptorBody),
       miniscript: "Not applicable: this is a Taproot key-path spend.",
       miniscriptAsm: "No Tapscript leaf.",
-      miniscriptAnalysis: `BIP327 KeySort + KeyAgg produced aggregate x-only key ${analysis.keys[0]!.aggregateXOnlyKey}.`,
+      miniscriptAnalysis: `BIP327 KeySort + KeyAgg produced aggregate x-only key ${defined(analysis.keys[0]).aggregateXOnlyKey}.`,
     };
   }
   const primaryExpression = `${request.required}-of-${keys.length}`;
@@ -257,7 +258,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     const recoveryInputs = request.recoveryPublicKeys ?? [request.recoveryPublicKey ?? ""];
     if (recoveryInputs.length !== 1)
       throw new Error("Delayed recovery requires exactly one recovery key.");
-    const recoveryKey = orderedPolicyKeys(recoveryInputs, "supplied", tapscript)[0]!;
+    const recoveryKey = defined(orderedPolicyKeys(recoveryInputs, "supplied", tapscript)[0]);
     const delayed = new PolicyLock(request.lockKind, request.lockValue);
     requirement = `${request.required}-of-${keys.length} immediately OR recovery key after: ${delayed.requirement}`;
     policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery-key))`;
@@ -309,7 +310,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
       throw new Error(
         "Staged recovery requires exactly one primary key and one required primary signature.",
       );
-    const primaryKey = keys[0]!;
+    const primaryKey = defined(keys[0]);
     if (
       request.lockKind === "none" ||
       request.secondLockKind === undefined ||

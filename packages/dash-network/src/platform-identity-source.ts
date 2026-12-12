@@ -7,6 +7,7 @@ import { hexToBytes, wipe } from "@ckd/core/crypto.js";
 import { ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
 import type { IdentityLookupKind, NormalizedIdentityLookup } from "./identity-lookup-input.js";
+import { defined } from "@ckd/core/defined.js";
 
 const MAX_NON_UNIQUE_IDENTITIES = 100;
 const MAX_DPNS_NAMES = 100;
@@ -383,30 +384,30 @@ export class DashPlatformIdentitySource {
     let resolvedRegistrationTransactionHash: string | null = null;
 
     if (input.kind === "identity-id" || input.kind === "identity-id-hex") {
-      const identity = await this.#identityById(input.identityId!, undefined, proofs);
+      const identity = await this.#identityById(defined(input.identityId), undefined, proofs);
       if (identity !== null) identities = [identity];
     } else if (input.kind === "registration-transaction") {
       const resolved = await this.#resolveRegistrationTransaction(
-        input.registrationTransactionHash!,
+        defined(input.registrationTransactionHash),
       );
-      resolvedRegistrationTransactionHash = input.registrationTransactionHash!;
+      resolvedRegistrationTransactionHash = defined(input.registrationTransactionHash);
       const identity = await this.#identityById(resolved, undefined, proofs);
       if (identity !== null) identities = [identity];
     } else if (input.kind === "dpns-name") {
-      const resolved = await this.#resolveDpns(input.dpnsName!);
-      resolvedDpnsName = input.dpnsName!;
+      const resolved = await this.#resolveDpns(defined(input.dpnsName));
+      resolvedDpnsName = defined(input.dpnsName);
       if (resolved !== null) {
         const identity = await this.#identityById(resolved, undefined, proofs);
         if (identity !== null) identities = [identity];
       }
     } else {
-      identities = await this.#lookupByHash(input.publicKeyHashHex!, proofs);
+      identities = await this.#lookupByHash(defined(input.publicKeyHashHex), proofs);
     }
 
     for (const identity of identities) await this.#enrichIdentity(identity, proofs);
     if (
       input.kind === "dpns-name" &&
-      identities.some(({ dpnsNames }) => !dpnsNames.includes(input.dpnsName!))
+      identities.some(({ dpnsNames }) => !dpnsNames.includes(defined(input.dpnsName)))
     ) {
       throw new Error("The proof-verified DPNS records did not confirm the resolved Identity.");
     }

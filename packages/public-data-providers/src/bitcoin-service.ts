@@ -8,6 +8,7 @@ import {
   type RecoveryHistory,
   type UtxoAddressView,
 } from "./types.js";
+import { defined } from "@ckd/core/defined.js";
 
 const BITCOIN_HTTP_CONCURRENCY = 3;
 const BITCOIN_HTTP_ATTEMPTS = 3;
@@ -101,7 +102,7 @@ async function fetchBitcoinAddress(
   const failures: string[] = [];
   const endpoints = BITCOIN_ENDPOINTS[network];
   for (let attempt = 1; attempt <= BITCOIN_HTTP_ATTEMPTS; attempt += 1) {
-    const endpoint = endpoints[(attempt - 1) % endpoints.length]!;
+    const endpoint = defined(endpoints[(attempt - 1) % endpoints.length]);
     try {
       const value = record(
         await fetchJson(

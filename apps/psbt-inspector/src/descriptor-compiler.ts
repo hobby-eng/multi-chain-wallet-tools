@@ -17,6 +17,7 @@ import {
 import type { DescriptorCompiledOutput } from "./descriptor-types.js";
 import type { PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function validateNodeKeys(
   node: ExpressionNode,
@@ -76,7 +77,7 @@ function materializedExpression(
   const concreteName =
     node.name === "sortedmulti" ? "multi" : node.name === "sortedmulti_a" ? "multi_a" : node.name;
   if (node.name === "sortedmulti" || node.name === "sortedmulti_a")
-    args = [args[0]!, ...args.slice(1).sort()];
+    args = [defined(args[0]), ...args.slice(1).sort()];
   return `${node.wrappers.length > 0 ? `${node.wrappers}:` : ""}${concreteName}${concreteName === "0" || concreteName === "1" ? "" : `(${args.join(",")})`}`;
 }
 
@@ -142,14 +143,14 @@ export function compiledDescriptorOutput(
       if (redeem === undefined) return null;
       const script = Uint8Array.of(0xa9, 0x14, ...hash160(hexToBytes(redeem)), 0x87);
       return {
-        asm: inner!.asm,
+        asm: defined(inner).asm,
         rows: [
-          ...inner!.rows.filter(
+          ...defined(inner).rows.filter(
             (row) => !["scriptPubKey", "Address", "Output type"].includes(row.label),
           ),
           { label: "Redeem script", value: redeem },
           { label: "scriptPubKey", value: bytesToHex(script) },
-          { label: "Address", value: describeScript(script, chain, network).address! },
+          { label: "Address", value: defined(describeScript(script, chain, network).address) },
           { label: "Output type", value: "P2SH" },
         ],
       };

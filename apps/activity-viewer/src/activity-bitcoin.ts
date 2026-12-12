@@ -1,6 +1,7 @@
 import { BitcoinPublicDataService } from "@ckd/public-data-providers/bitcoin-service.js";
 import type { ExternalActivityAdapter } from "./external-activity.js";
 import { BITCOIN_LOOKUP_FORM } from "./bitcoin-lookup-form.js";
+import { defined } from "@ckd/core/defined.js";
 
 type BitcoinActivityService = Pick<BitcoinPublicDataService, "addressHistory" | "utxoAddresses">;
 
@@ -51,7 +52,7 @@ export function createBitcoinActivityAdapter(
       return {
         coin: "bitcoin",
         address,
-        balanceAtomic: BigInt(entries[0]!.balance),
+        balanceAtomic: BigInt(defined(entries[0]).balance),
         nonce: null,
         blockHeight: null,
         history,

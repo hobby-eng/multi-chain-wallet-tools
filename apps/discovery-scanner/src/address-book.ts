@@ -10,6 +10,7 @@ import type {
   RecoverySectionId,
 } from "./types.js";
 import { fundedMetric, locatedValueMetric } from "./wallet-result.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** The coin's side of an address book. */
 export interface AddressSource<State> {
@@ -60,7 +61,7 @@ export class AddressBook<State> {
     const states = await this.states(chunk.map(({ address }) => address));
     const shown: Array<{ derived: Address; state: State }> = [];
     for (const [position, derived] of chunk.entries()) {
-      const state = states[position]!;
+      const state = defined(states[position]);
       const used = this.#source.used(state);
       if (used) {
         target = this.gap.extend(target, derived.index, options.maximum);
@@ -155,7 +156,7 @@ export class AddressBook<State> {
     if (states.length !== missing.length)
       throw new Error("The provider's batch did not keep the requested result count.");
     states.forEach((state, position) => {
-      this.#states.set(this.#key(missing[position]!), state);
+      this.#states.set(this.#key(defined(missing[position])), state);
       const balance = this.#source.balance(state);
       this.#balance += balance;
       if (this.#source.used(state)) this.#used += 1;

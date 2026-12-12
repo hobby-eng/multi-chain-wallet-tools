@@ -18,6 +18,7 @@ import type { CoreAddressTransaction } from "@ckd/dash-network/public-address.js
 import type { ShieldedActivity } from "@ckd/dash-network/types.js";
 import type { ShieldedNoteSpendStatus } from "@ckd/dash-network/shielded-activity-state.js";
 import { CoreActivityState } from "./core-activity-state.js";
+import { defined } from "@ckd/core/defined.js";
 
 export function formatDate(timestampMs: number | bigint | null): string {
   if (timestampMs === null) return "Unavailable";
@@ -605,7 +606,7 @@ export function createActivityRenderers(document: Document) {
       tabs.forEach((tab, index) => {
         const active = index === activeIndex;
         markTab(tab, active);
-        panels[index]!.hidden = !active;
+        defined(panels[index]).hidden = !active;
       });
       if (moveFocus) tabs[activeIndex]?.focus();
     };

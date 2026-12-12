@@ -1,6 +1,7 @@
 import { BIP32_BRANCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { ADDRESS_DISCOVERY_GAP } from "../address-gap.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32.js";
+import { defined } from "@ckd/core/defined.js";
 
 const MAX_CUSTOM_PATH_DEPTH = 10;
 
@@ -48,7 +49,7 @@ export function parseCustomAccountRange(startValue: string, finishValue: string)
   const finish = parseCustomPathTemplate(finishValue).template.split("/");
   if (
     start.length < 5 ||
-    !["44'", "49'", "84'", "86'"].includes(start[1]!) ||
+    !["44'", "49'", "84'", "86'"].includes(defined(start[1])) ||
     !start.slice(1, 4).every((part) => /^(0|[1-9][0-9]*)'$/u.test(part))
   ) {
     throw new Error(
@@ -58,14 +59,14 @@ export function parseCustomAccountRange(startValue: string, finishValue: string)
   if (
     start.length !== finish.length ||
     start.some((part, i) => i !== 3 && part !== finish[i]) ||
-    !/^(0|[1-9][0-9]*)'$/u.test(finish[3]!)
+    !/^(0|[1-9][0-9]*)'$/u.test(defined(finish[3]))
   ) {
     throw new Error(
       "Start and Finish must differ only in the hardened account number (the third number after m).",
     );
   }
-  const first = Number(start[3]!.slice(0, -1));
-  const last = Number(finish[3]!.slice(0, -1));
+  const first = Number(defined(start[3]).slice(0, -1));
+  const last = Number(defined(finish[3]).slice(0, -1));
   if (last < first)
     throw new Error("Finish account must be greater than or equal to Start account.");
   return {

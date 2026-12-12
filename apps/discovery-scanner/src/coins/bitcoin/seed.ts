@@ -26,6 +26,7 @@ import {
   formatBitcoin,
   type BitcoinMode,
 } from "./shared.js";
+import { defined } from "@ckd/core/defined.js";
 
 interface BitcoinPathProfile {
   id: string;
@@ -62,8 +63,8 @@ function pathProfiles(
     throw new Error("Select a valid Bitcoin address format for the custom path.");
   return appendCustomPaths<BitcoinPathProfile>(profiles, custom, (parsed) => ({
     id: parsed.id,
-    label: `${parsed.label} · ${selectedMode!.label}`,
-    mode: selectedMode!.mode,
+    label: `${parsed.label} · ${defined(selectedMode).label}`,
+    mode: defined(selectedMode).mode,
     initialCount: parsed.minimum,
     path: parsed.path,
   }));
