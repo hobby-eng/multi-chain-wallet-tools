@@ -101,11 +101,11 @@ async function checkHistory(page, card, requests) {
   const csvDownload = page.waitForEvent("download");
   await page.locator("#viewer-export-csv").click();
   const csv = readFileSync(await (await csvDownload).path(), "utf8");
-  assert.match(csv, /\r\n\r\ncoin,network,address,transaction,block_height,/u);
+  assert.match(csv, /\r\n\r\n"coin","network","address","transaction","block_height",/u);
   assert.match(
     csv,
     new RegExp(
-      `${TX["failed-script"]},11500000,[^,]+,self,false,1000000,3000000,-2000000,2000000,0`,
+      `"${TX["failed-script"]}","11500000","[^"]+","self","false","1000000","3000000","-2000000","2000000","0"`,
       "u",
     ),
   );
