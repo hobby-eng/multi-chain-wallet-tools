@@ -32,7 +32,7 @@ import GRANT_PINS from "./workflow-grant-scripts.json" with { type: "json" };
  * The SHA-256 of Dockerfile.reproducible as last reviewed. A reviewed change of the file pins its
  * new hash here, in the same commit.
  */
-export const DOCKERFILE_SHA256 = "12a719b5af8dc784666a6a23a4f1e0b12e57255db3a4083239dbb78c5a141809";
+export const DOCKERFILE_SHA256 = "e5fdcc0095e1014d9a70a3f0c80a802b4094b916e71988f005b48cc8691f03a6";
 
 /**
  * Why `bytes`, the contents of Dockerfile.reproducible, are not the file as reviewed, whose SHA-256

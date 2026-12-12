@@ -1,6 +1,10 @@
 import { HDKey } from "@scure/bip32";
 import { vi } from "vitest";
 
+/** Bytes over an ArrayBuffer of their own, as @scure/bip32's key getters return them. */
+const ownBytes = (value: unknown): value is Uint8Array<ArrayBuffer> =>
+  value instanceof Uint8Array && value.buffer instanceof ArrayBuffer;
+
 function nativeMethod(name: string): (receiver: HDKey, args: unknown[]) => unknown {
   const method: unknown = Object.getOwnPropertyDescriptor(HDKey.prototype, name)?.value;
   if (typeof method !== "function") throw new Error("The native HD method is unavailable.");
@@ -69,7 +73,7 @@ export class HdKeyFaults {
       sdkReceiver((node) => {
         if (node.depth === this.#refusePublicDepth) throw this.#refusal;
         const bytes = publicKey(node);
-        if (bytes !== null && !(bytes instanceof Uint8Array))
+        if (bytes !== null && !ownBytes(bytes))
           throw new Error("Invalid public bytes.");
         return bytes;
       }),
@@ -77,7 +81,7 @@ export class HdKeyFaults {
     vi.spyOn(HDKey.prototype, "privateKey", "get").mockImplementation(
       sdkReceiver((node) => {
         const bytes = privateKey(node);
-        if (bytes !== null && !(bytes instanceof Uint8Array))
+        if (bytes !== null && !ownBytes(bytes))
           throw new Error("Invalid private bytes.");
         if (bytes !== null) this.#privateCopies.push(bytes);
         return bytes;

@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import { CONTAINER_PNPM_PLATFORM, pinnedPnpm } from "./project-metadata.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-// The SHA-512 of pnpm 12.26.0's npm tarball and of @pnpm/exe.linux-x64 12.26.0's, as the npm
+// The SHA-512 of pnpm 12.29.0's npm tarball and of @pnpm/exe.linux-x64 12.29.0's, as the npm
 // registry's dist.integrity gives them, decoded to hex.
 const PNPM_SHA512 =
-  "5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9";
+  "deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871";
 const EXECUTABLE_SHA512 =
-  "31988c493902f1bb87dc419f903a28b5cd96bc4ff9b54cd786b33a855702803592ed66d4ec079f8cb029ee1123070ef813cf095e0969eddf80d0149b46df75c8";
+  "983aee2829ac194aa37dd3e7f14b84f1ffc0cb33a73388ce39c57e6e23255304d9d899e6649db3d099f46acccdc5a322051ee7a7ca8abd4abe869fb31d86d341";
 
 describe("the pnpm pins of package.json", () => {
   it("reads the pinned version and the SHA-512 of pnpm's package and of its Linux program", () => {
     expect(pinnedPnpm(manifest)).toEqual({
-      version: "12.26.0",
+      version: "12.29.0",
       sha512: PNPM_SHA512,
       executableSha512: { [CONTAINER_PNPM_PLATFORM]: EXECUTABLE_SHA512 },
     });
@@ -21,11 +21,11 @@ describe("the pnpm pins of package.json", () => {
 
   it("refuses a packageManager without an exact version and a full SHA-512", () => {
     for (const packageManager of [
-      "pnpm@12.26.0",
-      "pnpm@^12.26.0",
-      `pnpm@12.26.0+sha224.${"a".repeat(56)}`,
-      `pnpm@12.26.0+sha512.${PNPM_SHA512.slice(1)}`,
-      `pnpm@12.26.0+sha512.${PNPM_SHA512.toUpperCase()}`,
+      "pnpm@12.29.0",
+      "pnpm@^12.29.0",
+      `pnpm@12.29.0+sha224.${"a".repeat(56)}`,
+      `pnpm@12.29.0+sha512.${PNPM_SHA512.slice(1)}`,
+      `pnpm@12.29.0+sha512.${PNPM_SHA512.toUpperCase()}`,
       `npm@11.0.0+sha512.${PNPM_SHA512}`,
     ])
       expect(() => pinnedPnpm({ ...manifest, packageManager }), packageManager).toThrow(

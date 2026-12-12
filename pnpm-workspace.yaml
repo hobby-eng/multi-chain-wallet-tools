@@ -6,8 +6,8 @@ pmOnFail: ignore
 
 # Exact versions of two transitive development packages, each for an advisory (THIRD_PARTY_NOTICES.md).
 overrides:
-  vite: 8.4.1
-  ws: 8.23.1
+  vite: 8.4.2
+  ws: 8.23.2
 
 allowBuilds:
   esbuild: true

@@ -10,15 +10,15 @@ Original project code is licensed under the repository's [MIT License](LICENSE),
 | -------------------------- | ------------- | -------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `@bitcoinerlab/miniscript` | 2.0.1         | `bitcoinerlab/miniscript`                    | MIT               | Local Bitcoin Miniscript parsing, safety analysis, and Script ASM compilation                                                     |
 | `bip68`                    | 1.0.4         | `bitcoinjs/bip68`                            | ISC               | Relative-locktime handling used by the Miniscript analyzer                                                                        |
-| `@scure/btc-signer`        | 2.4.1         | `paulmillr/scure-btc-signer`                 | MIT               | Local BIP-327 MuSig2 key aggregation, BIP-328 derivation, Taproot output construction, and BIP-373 field definitions              |
+| `@scure/btc-signer`        | 2.5.0         | `paulmillr/scure-btc-signer`                 | MIT               | Local BIP-327 MuSig2 key aggregation, BIP-328 derivation, Taproot output construction, and BIP-373 field definitions              |
 | `btcutil-js`               | 0.5.0         | `guggero/btcutil-js`                         | MIT               | Offline BIP-322 legacy/simple/full/proof-of-funds verification using a btcd-derived Bitcoin Script engine compiled to WebAssembly |
-| `micro-packed`             | 0.11.1        | `paulmillr/micro-packed`                     | MIT               | Binary codecs used by Scure BTC Signer                                                                                            |
-| `@noble/curves`            | 2.4.0         | `paulmillr/noble-curves`                     | MIT               | secp256k1, BIP340/Schnorr utilities; Ed25519, which every connected tool (Dash Community's too) uses to refuse a hex keypair      |
-| `@noble/ciphers`           | 2.4.0         | `paulmillr/noble-ciphers`                    | MIT               | AES-256-ECB primitive used only for BIP38 compatibility; padding is disabled as required by BIP38                                 |
-| `@noble/hashes`            | 2.4.0         | `paulmillr/noble-hashes`                     | MIT               | SHA-2, RIPEMD160, Keccak, byte utilities                                                                                          |
-| `@scure/base`              | 2.4.0         | `paulmillr/scure-base`                       | MIT               | Base58Check, Bech32, Bech32m                                                                                                      |
-| `@scure/bip32`             | 2.4.0         | `paulmillr/scure-bip32`                      | MIT               | BIP32 HD key derivation/serialization                                                                                             |
-| `@scure/bip39`             | 2.4.0         | `paulmillr/scure-bip39`                      | MIT               | BIP39 validation, PBKDF2 seed, English list                                                                                       |
+| `micro-packed`             | 0.12.0        | `paulmillr/micro-packed`                     | MIT               | Binary codecs used by Scure BTC Signer                                                                                            |
+| `@noble/curves`            | 2.5.0         | `paulmillr/noble-curves`                     | MIT               | secp256k1, BIP340/Schnorr utilities; Ed25519, which every connected tool (Dash Community's too) uses to refuse a hex keypair      |
+| `@noble/ciphers`           | 2.5.0         | `paulmillr/noble-ciphers`                    | MIT               | AES-256-ECB primitive used only for BIP38 compatibility; padding is disabled as required by BIP38                                 |
+| `@noble/hashes`            | 2.5.0         | `paulmillr/noble-hashes`                     | MIT               | SHA-2, RIPEMD160, Keccak, byte utilities                                                                                          |
+| `@scure/base`              | 2.5.1         | `paulmillr/scure-base`                       | MIT               | Base58Check, Bech32, Bech32m                                                                                                      |
+| `@scure/bip32`             | 2.5.0         | `paulmillr/scure-bip32`                      | MIT               | BIP32 HD key derivation/serialization                                                                                             |
+| `@scure/bip39`             | 2.5.0         | `paulmillr/scure-bip39`                      | MIT               | BIP39 validation, PBKDF2 seed, English list                                                                                       |
 | `@dashevo/evo-sdk`         | 5.1.1         | `dashpay/platform` (`packages/js-evo-sdk`)   | MIT               | Connected Viewer/Recovery facades and trusted DAPI queries                                                                        |
 | `@dashevo/wasm-sdk`        | 5.1.1         | `dashpay/platform` (`packages/wasm-sdk`)     | MIT               | Embedded proof-verifying DAPI transport for connected artifacts                                                                   |
 | `write-excel-file`         | 4.1.1         | `gitlab.com/catamphetamine/write-excel-file` | MIT               | Local XLSX workbook generation for Activity Viewer exports                                                                        |
@@ -52,7 +52,7 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | `orchard` (Zcash)       | 0.16.0, VCS revision `8190e4d9b7e9c0140964e88b71f95276d2b50470`                   | `zcash/orchard` / crates.io            | MIT OR Apache-2.0   | Zcash Orchard ZIP-32 keys, receivers and viewing key items (use_qsk = false), no proving circuit          |
 | `zip32` (Zcash)         | 0.3.0, VCS revision `83f2b2726bb81eede83c9bbfd9875225b6c23bff`                    | `zcash/zip32` / crates.io              | MIT OR Apache-2.0   | ZIP-32 account identifiers of the Zcash Orchard module                                                    |
 | `hex`                   | 0.4.3                                                                             | `KokaKiwi/rust-hex` / crates.io        | MIT OR Apache-2.0   | Raw boundary serialization                                                                                |
-| `serde`                 | 1.0.229                                                                           | `serde-rs/serde` / crates.io           | MIT OR Apache-2.0   | Typed Rust boundary serialization                                                                         |
+| `serde`                 | 1.0.230                                                                           | `serde-rs/serde` / crates.io           | MIT OR Apache-2.0   | Typed Rust boundary serialization                                                                         |
 | `serde_json`            | 1.0.157                                                                           | `serde-rs/json` / crates.io            | MIT OR Apache-2.0   | Escaped JSON boundary encoding and fixture parsing                                                        |
 | `bech32` (test only)    | 0.12.0                                                                            | `rust-bitcoin/rust-bech32` / crates.io | MIT                 | Independent Rust display-vector encoding                                                                  |
 | `rand_core` (test only) | 0.6.4                                                                             | `rust-random/rand_core` / crates.io    | MIT OR Apache-2.0   | Real encrypted-note scanner round-trip fixture                                                            |
@@ -80,9 +80,9 @@ These packages are not imported by production source except esbuild/TypeScript d
 | `typescript`               | 7.0.2         | `microsoft/TypeScript` | Apache-2.0 | Static type checking                                          |
 | `vitest`                   | 5.1.2         | `vitest-dev/vitest`    | MIT        | JS/TS tests                                                   |
 | `@vitest/coverage-v8`      | 5.1.2         | `vitest-dev/vitest`    | MIT        | Coverage of the unit tests (`pnpm test:coverage`)             |
-| `playwright`               | 1.65.2        | `microsoft/playwright` | Apache-2.0 | Chromium/Firefox standalone-file and browser-regression tests |
-| `vite`                     | 8.4.1         | `vitejs/vite`          | MIT        | Vitest's bundler peer, held by an override (below)            |
-| `ws`                       | 8.23.1        | `websockets/ws`        | MIT        | `ethers`' WebSocket client, held by an override (below)       |
+| `playwright`               | 1.66.0        | `microsoft/playwright` | Apache-2.0 | Chromium/Firefox standalone-file and browser-regression tests |
+| `vite`                     | 8.4.2         | `vitejs/vite`          | MIT        | Vitest's bundler peer, held by an override (below)            |
+| `ws`                       | 8.23.2        | `websockets/ws`        | MIT        | `ethers`' WebSocket client, held by an override (below)       |
 
 `pnpm-workspace.yaml` overrides two transitive packages with these exact versions, each above an advisory of the version they resolved to: `vite` 8.3.1, which Vitest takes as a peer, had six advisories against its development server (among them GHSA-587h-7wmj-h5pm), which `vitest run` does not start; `ws` 8.21.0, which `ethers` 6.17.0 pins exactly, had GHSA-37g9-w4hg-h9qr (memory exhaustion through automatic pong replies), and the tests open no WebSocket.
 
@@ -94,9 +94,9 @@ The following is the complete Cargo metadata package set of the WASM modules; th
 
 ```text
 aead 0.5.2                      aes 0.8.4
-arrayvec 0.7.8                  atomic-polyfill 1.0.3
+arrayvec 0.7.9                  atomic-polyfill 1.0.3
 autocfg 1.5.1                   base16ct 0.2.0
-bls12_381 0.8.0                 bumpalo 3.20.3
+bls12_381 0.8.0                 bumpalo 3.20.4
 cbc 0.1.2                       cfg-if 1.0.5
 chacha20 0.9.1                  chacha20poly1305 0.10.1
 cipher 0.4.4                    cobs 0.3.0
@@ -114,23 +114,23 @@ halo2_poseidon 0.1.0            hash32 0.2.1
 heapless 0.7.17                 hex 0.4.3
 incrementalmerkletree 0.8.2     inout 0.1.4
 itertools 0.14.0                jubjub 0.10.0
-lazy_static 1.5.1               libc 0.2.190
-litrs 1.0.0                     lock_api 0.4.14
+lazy_static 1.5.1               libc 0.2.191
+litrs 1.1.0                     lock_api 0.4.14
 memuse 0.2.2                    num-bigint 0.4.8
 num-integer 0.1.47              num-traits 0.2.19
 opaque-debug 0.3.1
 orchard 0.14.0                  pasta_curves 0.5.2
 pin-project-lite 0.2.19         poly1305 0.8.0
-postcard 1.1.3                  proc-macro2 1.0.107
+postcard 1.2.0                  proc-macro2 1.0.107
 quote 1.0.47                    rand 0.8.8
 rand_core 0.6.4                 reddsa 0.5.2
 rustc_version 0.4.1             rustversion 1.0.23
 scopeguard 1.2.0                semver 1.0.28
-serde 1.0.229                   serde_core 1.0.229
-serde_derive 1.0.229            serdect 0.2.0
+serde 1.0.230                   serde_core 1.0.230
+serde_derive 1.0.230            serdect 0.2.0
 sinsemilla 0.1.0               stable_deref_trait 1.2.1
 static_assertions 1.1.0         syn 2.0.119
-syn 3.0.6                       thiserror 2.0.21
+syn 3.0.10                      thiserror 2.0.21
 thiserror-impl 2.0.21           typenum 1.20.1
 universal-hash 0.5.1            version_check 0.9.5
 wasm-bindgen 0.2.130            wasm-bindgen-macro 0.2.130
@@ -138,7 +138,7 @@ wasm-bindgen-macro-support 0.2.130
 wasm-bindgen-shared 0.2.130     zcash_note_encryption 0.4.1
 zcash_spec 0.2.1                zeroize 1.9.2
 zeroize_derive 1.5.0            zip32 0.2.1
-itoa 1.0.18                     serde_json 1.0.157
+itoa 1.0.19                     serde_json 1.0.157
 ```
 
 `bls12_381`, `ff`, `fpe`, `group`, `jubjub`, `memuse`, and `version_check` spell the dual expression as `MIT/Apache-2.0`; the others use `MIT OR Apache-2.0` or its reversed equivalent.
@@ -154,15 +154,15 @@ getset 0.1.7                  MIT
 libm 0.2.16                                                    MIT
 nonempty 0.11.0                radium 0.7.0                  MIT
 spin 0.9.9                     tap 1.0.1                     MIT
-tracing 0.1.44                 tracing-core 0.1.36           MIT
+tracing 0.1.44                 tracing-core 0.1.37           MIT
 wyz 0.5.1                                                     MIT
 zmij 1.0.23                                                   MIT
-byteorder 1.5.0                                               Unlicense OR MIT
-memchr 2.8.3                                                  Unlicense OR MIT
+byteorder 1.5.1                                               Unlicense OR MIT
+memchr 2.8.4                                                  Unlicense OR MIT
 codex32 0.1.0                                                CC0-1.0
 constant_time_eq 0.4.2                                        CC0-1.0 OR MIT-0 OR Apache-2.0
 subtle 2.6.1                                                  BSD-3-Clause
-unicode-ident 1.0.26                                          (MIT OR Apache-2.0) AND Unicode-3.0
+unicode-ident 1.0.27                                          (MIT OR Apache-2.0) AND Unicode-3.0
 visibility 0.1.1                                             Zlib OR MIT OR Apache-2.0
 wasi 0.11.1+wasi-snapshot-preview1                           Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 ```
@@ -173,7 +173,7 @@ The two new WASM modules add the following exact locked package/version/license 
 
 ```text
 adler2 2.0.1                                     0BSD OR MIT OR Apache-2.0
-android_system_properties 0.1.6                  MIT OR Apache-2.0
+android_system_properties 0.1.7                  MIT OR Apache-2.0
 argon2 0.5.3                                     MIT OR Apache-2.0
 base64ct 1.8.3                                   Apache-2.0 OR MIT
 bc-components 0.31.1                             BSD-2-Clause-Patent
@@ -191,14 +191,14 @@ bitcoin_hashes 0.12.0                            CC0-1.0
 bitcoin_hashes 0.14.101                          CC0-1.0
 blake2 0.10.6                                    MIT OR Apache-2.0
 block-buffer 0.10.4                              MIT OR Apache-2.0
-bytes 1.12.1                                     MIT
-cc 1.6.0                                         MIT OR Apache-2.0
-chrono 0.4.45                                    MIT OR Apache-2.0
+bytes 1.12.2                                     MIT
+cc 1.14.0                                        MIT OR Apache-2.0
+chrono 0.4.46                                    MIT OR Apache-2.0
 const-oid 0.9.6                                  Apache-2.0 OR MIT
 core-foundation-sys 0.8.7                        MIT OR Apache-2.0
 crc 3.4.0                                        MIT OR Apache-2.0
 crc-catalog 2.5.0                                MIT OR Apache-2.0
-crc32fast 1.5.2                                  MIT OR Apache-2.0
+crc32fast 1.5.6                                  MIT OR Apache-2.0
 crunchy 0.2.4                                    MIT
 curve25519-dalek 4.1.3                           BSD-3-Clause
 curve25519-dalek-derive 0.1.1                    MIT/Apache-2.0
@@ -209,7 +209,7 @@ displaydoc 0.2.7                                 MIT OR Apache-2.0
 ed25519 2.2.3                                    Apache-2.0 OR MIT
 ed25519-dalek 2.2.0                              BSD-3-Clause
 fiat-crypto 0.2.9                                MIT OR Apache-2.0 OR BSD-1-Clause
-find-msvc-tools 0.1.14                           MIT OR Apache-2.0
+find-msvc-tools 0.1.18                           MIT OR Apache-2.0
 form_urlencoded 1.2.3                            MIT OR Apache-2.0
 futures-core 0.3.34                              MIT OR Apache-2.0
 futures-task 0.3.34                              MIT OR Apache-2.0
@@ -222,19 +222,19 @@ hkdf 0.12.4                                      MIT OR Apache-2.0
 hmac 0.12.1                                      MIT OR Apache-2.0
 iana-time-zone 0.1.65                            MIT OR Apache-2.0
 iana-time-zone-haiku 0.1.2                       MIT OR Apache-2.0
-icu_collections 2.3.0                            Unicode-3.0
-icu_locale_core 2.3.0                            Unicode-3.0
-icu_normalizer 2.3.0                             Unicode-3.0
-icu_normalizer_data 2.3.0                        Unicode-3.0
-icu_properties 2.3.0                             Unicode-3.0
-icu_properties_data 2.3.0                        Unicode-3.0
-icu_provider 2.3.1                               Unicode-3.0
+icu_collections 2.4.0                            Unicode-3.0
+icu_locale_core 2.4.0                            Unicode-3.0
+icu_normalizer 2.4.0                             Unicode-3.0
+icu_normalizer_data 2.4.0                        Unicode-3.0
+icu_properties 2.4.0                             Unicode-3.0
+icu_properties_data 2.4.0                        Unicode-3.0
+icu_provider 2.4.0                               Unicode-3.0
 idna 1.1.0                                       MIT OR Apache-2.0
 idna_adapter 1.2.2                               Apache-2.0 OR MIT
 js-sys 0.3.107                                   MIT OR Apache-2.0
 known-values 0.15.5                              BSD-2-Clause-Patent
 litemap 0.8.3                                    Unicode-3.0
-log 0.4.34                                       MIT OR Apache-2.0
+log 0.4.35                                       MIT OR Apache-2.0
 minicbor 0.19.1                                  BlueOak-1.0.0
 minicbor-derive 0.13.0                           BlueOak-1.0.0
 miniz_oxide 0.8.9                                MIT OR Zlib OR Apache-2.0
@@ -263,20 +263,21 @@ serde_json 1.0.157                               MIT OR Apache-2.0
 sha2 0.10.9                                      MIT OR Apache-2.0
 shlex 2.0.1                                      MIT OR Apache-2.0
 signature 2.2.0                                  Apache-2.0 OR MIT
-siphasher 1.0.4                                  MIT OR Apache-2.0
+siphasher 1.0.5                                  MIT OR Apache-2.0
 slab 0.4.12                                      MIT
-smallvec 1.16.2                                  MIT OR Apache-2.0
+smallvec 1.16.6                                  MIT OR Apache-2.0
 spki 0.7.3                                       Apache-2.0 OR MIT
 sskr 0.12.0                                      BSD-2-Clause-Patent
 syn 1.0.109                                      MIT OR Apache-2.0
-syn 3.0.6                                        MIT OR Apache-2.0
+syn 3.0.10                                       MIT OR Apache-2.0
 synstructure 0.14.0                              MIT
-tinystr 0.8.4                                    Unicode-3.0
+tinystr 0.8.5                                    Unicode-3.0
 tinyvec 1.13.3                                   Zlib OR Apache-2.0 OR MIT
-unicode-normalization 0.1.25                     MIT OR Apache-2.0
+unicode-normalization 0.1.26                     MIT OR Apache-2.0
 ur 0.4.1                                         MIT
 url 2.5.9                                        MIT OR Apache-2.0
-utf8_iter 1.0.4                                  Apache-2.0 OR MIT
+utf8_iter 1.1.0                                  Apache-2.0 OR MIT
+utf_types 1.0.0                                  Apache-2.0 OR MIT
 wasip2 1.0.4+wasi-0.2.12                         Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 windows-core 0.62.2                              MIT OR Apache-2.0
 windows-implement 0.60.2                         MIT OR Apache-2.0
@@ -287,15 +288,15 @@ windows-strings 0.5.1                            MIT OR Apache-2.0
 wit-bindgen 0.57.1                               Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 writeable 0.6.4                                  Unicode-3.0
 x25519-dalek 2.0.1                               BSD-3-Clause
-yoke 0.8.3                                       Unicode-3.0
+yoke 0.8.4                                       Unicode-3.0
 yoke-derive 0.8.4                                Unicode-3.0
-zerocopy 0.8.62                                  BSD-2-Clause OR Apache-2.0 OR MIT
-zerocopy-derive 0.8.59                           BSD-2-Clause OR Apache-2.0 OR MIT
+zerocopy 0.8.66                                  BSD-2-Clause OR Apache-2.0 OR MIT
+zerocopy-derive 0.8.66                           BSD-2-Clause OR Apache-2.0 OR MIT
 zerofrom 0.1.8                                   Unicode-3.0
 zerofrom-derive 0.1.8                            Unicode-3.0
 zerotrie 0.2.5                                   Unicode-3.0
-zerovec 0.11.8                                   Unicode-3.0
-zerovec-derive 0.11.6                            Unicode-3.0
+zerovec 0.11.9                                   Unicode-3.0
+zerovec-derive 0.11.7                            Unicode-3.0
 ```
 
 ### Zcash Orchard WASM dependency closure
@@ -308,7 +309,7 @@ addchain 0.3.1                                   MIT OR Apache-2.0
 aead 0.6.1                                       MIT OR Apache-2.0
 aes 0.9.4                                        MIT OR Apache-2.0
 arrayvec 0.7.9                                   MIT OR Apache-2.0
-block-buffer 0.12.1                              MIT OR Apache-2.0
+block-buffer 0.12.2                              MIT OR Apache-2.0
 bls12_381 0.9.2                                  MIT/Apache-2.0
 cbc 0.2.1                                        MIT OR Apache-2.0
 chacha20 0.10.2                                  MIT OR Apache-2.0
@@ -316,16 +317,16 @@ chacha20poly1305 0.11.0                          Apache-2.0 OR MIT
 cipher 0.5.2                                     MIT OR Apache-2.0
 cmov 0.5.4                                       Apache-2.0 OR MIT
 cpubits 0.1.1                                    MIT OR Apache-2.0
-cpufeatures 0.3.1                                MIT OR Apache-2.0
+cpufeatures 0.3.2                                MIT OR Apache-2.0
 crypto-common 0.2.2                              MIT OR Apache-2.0
-ctutils 0.4.8                                    Apache-2.0 OR MIT
+ctutils 0.4.9                                    Apache-2.0 OR MIT
 ff 0.14.0                                        MIT/Apache-2.0
 ff_derive 0.14.0                                 MIT/Apache-2.0
 fpe 0.7.0                                        MIT OR Apache-2.0
 group 0.14.0                                     MIT/Apache-2.0
 halo2_poseidon 0.2.1                             MIT OR Apache-2.0
-hybrid-array 0.4.15                              MIT OR Apache-2.0
-incrementalmerkletree 0.9.1                      MIT OR Apache-2.0
+hybrid-array 0.4.16                              MIT OR Apache-2.0
+incrementalmerkletree 0.9.2                      MIT OR Apache-2.0
 inout 0.2.6                                      MIT OR Apache-2.0
 itoa 1.0.19                                      MIT OR Apache-2.0
 jubjub 0.11.1                                    MIT/Apache-2.0
@@ -334,7 +335,7 @@ num-bigint 0.5.1                                 MIT OR Apache-2.0
 orchard 0.16.0                                   MIT OR Apache-2.0
 pasta_curves 0.6.4                               MIT OR Apache-2.0
 poly1305 0.9.1                                   Apache-2.0 OR MIT
-rand 0.10.4                                      MIT OR Apache-2.0
+rand 0.10.5                                      MIT OR Apache-2.0
 rand_core 0.10.1                                 MIT OR Apache-2.0
 reddsa 0.6.1                                     MIT OR Apache-2.0
 sinsemilla 0.2.1                                 MIT OR Apache-2.0
@@ -351,9 +352,9 @@ zip32 0.3.0                                      MIT OR Apache-2.0
 The executable versions of the Deriver compile exactly the crates of `apps/key-derivation/launcher/Cargo.lock`, all licensed MIT OR Apache-2.0:
 
 ```text
-block-buffer 0.12.1             cfg-if 1.0.5                  cpufeatures 0.3.1
-crypto-common 0.2.2             digest 0.11.3                 hybrid-array 0.4.15
-libc 0.2.190                    sha2 0.11.3                   typenum 1.20.1
+block-buffer 0.12.2             cfg-if 1.0.5                  cpufeatures 0.3.2
+crypto-common 0.2.2             digest 0.11.3                 hybrid-array 0.4.16
+libc 0.2.191                    sha2 0.11.3                   typenum 1.20.1
 ```
 
 Each executable also contains the Rust standard library of the pinned toolchain, licensed MIT OR Apache-2.0; its version is given under [the licence texts of the linked Rust crates](#licence-texts-of-the-linked-rust-crates) below, and its notices are released as `Rust-library-NOTICE.html`. The Linux and Windows executables are linked in `Dockerfile.launchers` with the GNU toolchains of its pinned Ubuntu snapshot (`gcc-aarch64-linux-gnu`, MinGW-w64 `gcc-mingw-w64-x86-64`), the macOS executables with Apple's toolchain on the release runner.

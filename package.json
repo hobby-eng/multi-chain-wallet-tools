@@ -5,12 +5,12 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "pnpmExecutableSha512": {
-    "linux-x64": "31988c493902f1bb87dc419f903a28b5cd96bc4ff9b54cd786b33a855702803592ed66d4ec079f8cb029ee1123070ef813cf095e0969eddf80d0149b46df75c8"
+    "linux-x64": "983aee2829ac194aa37dd3e7f14b84f1ffc0cb33a73388ce39c57e6e23255304d9d899e6649db3d099f46acccdc5a322051ee7a7ca8abd4abe869fb31d86d341"
   },
   "engines": {
-    "node": ">=26.14.0"
+    "node": ">=26.15.0"
   },
   "scripts": {
     "build": "node tooling/verify-dependency-provenance.mjs && node tooling/verify-wasm-producers.mjs && node tooling/build-html-profiles.mjs",
@@ -80,13 +80,13 @@
   "dependencies": {
     "@bitcoinerlab/miniscript": "2.0.1",
     "@dashevo/evo-sdk": "5.1.1",
-    "@noble/ciphers": "2.4.0",
-    "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0",
-    "@scure/base": "2.4.0",
-    "@scure/bip32": "2.4.0",
-    "@scure/bip39": "2.4.0",
-    "@scure/btc-signer": "2.4.1",
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@scure/base": "2.5.1",
+    "@scure/bip32": "2.5.0",
+    "@scure/bip39": "2.5.0",
+    "@scure/btc-signer": "2.5.0",
     "btcutil-js": "0.5.0",
     "fflate": "0.8.4",
     "qr": "0.7.2",
@@ -104,8 +104,8 @@
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "pdf-lib": "1.17.1",
-    "playwright": "1.65.2",
-    "prettier": "3.9.10",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

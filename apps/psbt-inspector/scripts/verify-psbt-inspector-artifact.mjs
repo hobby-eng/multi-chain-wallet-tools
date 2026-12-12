@@ -148,7 +148,7 @@ const profileMarkers =
         "Bitcoin descriptor coverage",
         "MuSig2 scope",
         "interactive partial-signature rounds",
-        "Scure BTC Signer 2.4.1",
+        "Scure BTC Signer 2.5.0",
         "BIP-373 fields",
         "Nunchuk-style templates",
         "Custom Bitcoin Miniscript",
@@ -198,7 +198,7 @@ if (profile.id === "dash-community") {
       "Dash Community PSBT Inspector exposes a Bitcoin chain, SegWit wrapper, or Taproot wrapper control.",
     );
   }
-  if (markupWithoutScript.includes("Scure BTC Signer 2.4.1")) {
+  if (markupWithoutScript.includes("Scure BTC Signer 2.5.0")) {
     throw new Error("Dash Community PSBT Inspector discloses a Bitcoin-only MuSig2 dependency.");
   }
   if (

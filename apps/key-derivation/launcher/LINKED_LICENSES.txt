@@ -1,23 +1,23 @@
 Licenses of the crates linked into the executable Key Derivation Tool (apps/key-derivation/launcher)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 69aa702e1019ca6ab17725196c59c9c3c1910dd9777061f0629b69bccf9f0bc7
+Cargo.lock SHA-256: 79a1f1e803e27f66c8e5790c78d78ef8fa2e3525070e688d47d1935fee47fc1d
 Targets: x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-pc-windows-gnu, aarch64-apple-darwin, x86_64-apple-darwin
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
 
-block-buffer 0.12.1: MIT
+block-buffer 0.12.2: MIT
 cfg-if 1.0.5: MIT
-cpufeatures 0.3.1: MIT
+cpufeatures 0.3.2: MIT
 crypto-common 0.2.2: MIT
 digest 0.11.3: MIT
-hybrid-array 0.4.15: MIT
-libc 0.2.190: MIT
+hybrid-array 0.4.16: MIT
+libc 0.2.191: MIT
 sha2 0.11.3: MIT
 typenum 1.20.1: MIT
 
 ==============================================================================
-block-buffer 0.12.1: MIT
+block-buffer 0.12.2: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -81,7 +81,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-cpufeatures 0.3.1: MIT
+cpufeatures 0.3.2: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -178,7 +178,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-hybrid-array 0.4.15: MIT
+hybrid-array 0.4.16: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -210,7 +210,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-libc 0.2.190: MIT
+libc 0.2.191: MIT
 ==============================================================================
 
 --- LICENSE-MIT

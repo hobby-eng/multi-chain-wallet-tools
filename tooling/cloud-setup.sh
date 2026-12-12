@@ -44,7 +44,7 @@ rustup_init_sha256="$(dockerfile_arg RUSTUP_INIT_SHA256)"
 # The SHA-256 of bin/node in the archive above (node-v<version>-linux-x64.tar.xz), which the npm
 # registry's node-linux-x64 package repackages; tooling/verify-reproducible-container.mjs keeps
 # its version equal to .node-version.
-node_binary="26.14.0 60d8c15fd5297c82b93afb606a1031a05abff9d2b7d00dc7db1a280198a774bb"
+node_binary="26.15.0 8d6c23efd53826dd23137d83c44b504c0909357067947bfc3245513ad42027c6"
 # Corepack from the npm registry: this version's tarball, kept only with this SHA-512 integrity (the
 # registry's dist.integrity, as `npm view corepack@<version> dist.integrity` prints it).
 corepack_version="0.37.0"

@@ -44,6 +44,10 @@ vi.mock("@noble/hashes/utils.js", async (original) => {
 });
 
 import { Bip85 } from "../src/bip85.js";
+
+/** Bytes over an ArrayBuffer of their own, as @scure/bip32's key getters return them. */
+const ownBytes = (value: unknown): value is Uint8Array<ArrayBuffer> =>
+  value instanceof Uint8Array && value.buffer instanceof ArrayBuffer;
 import { encodeWif } from "../src/crypto.js";
 
 /** The published BIP85 application-vector root, never an owner's wallet. */
@@ -73,7 +77,7 @@ describe("BIP85 secret allocation lifetimes", () => {
     const copies: Uint8Array[] = [];
     vi.spyOn(HDKey.prototype, "privateKey", "get").mockImplementation(function (this: HDKey) {
       const value: unknown = getter.call(this);
-      if (value !== null && !(value instanceof Uint8Array))
+      if (value !== null && !ownBytes(value))
         throw new Error("The external HDKey getter returned a malformed value.");
       if (value !== null && this.depth === 4) copies.push(value);
       return value;

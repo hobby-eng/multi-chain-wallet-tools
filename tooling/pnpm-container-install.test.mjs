@@ -3,7 +3,7 @@ import { pnpmInstallProblem } from "./pnpm-container-install.mjs";
 
 // Dockerfile.reproducible's pnpm install, its later stages shortened.
 const DOCKERFILE = `FROM base AS toolchain
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.0
 ENV CARGO_HOME=/root/.cargo \\
     PATH=/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \\
     CI=true
