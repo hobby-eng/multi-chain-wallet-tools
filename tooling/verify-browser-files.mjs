@@ -11,6 +11,7 @@ import { readReleaseMetadata } from "./project-metadata.mjs";
 import { launchForReport, loadPlaywright } from "./playwright-loader.mjs";
 import { viewerField } from "./browser-cases/viewer-fields.mjs";
 import { providerFixture } from "./browser-cases/provider-fixture.mjs";
+import { downloadedWorkbook } from "./browser-cases/workbook-download.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const release = readReleaseMetadata(root);
@@ -285,8 +286,10 @@ for (const browserName of selectedBrowsers) {
             assert.equal(publicReport.results[0].sections[0].scanned, "1");
             assert.doesNotMatch(JSON.stringify(publicReport), /tpubDDgG|abandon|xprv|tprv/);
             await exported.delete();
+            const workbook = await downloadedWorkbook(page, scope.locator("#export-recovery-xlsx"));
+            assert.doesNotMatch(workbook, /tpubDDgG|abandon|xprv|tprv/);
             run.checks.push(
-              "Scanner descriptor scan, pending-request cancellation, restart and secret-free JSON download",
+              "Scanner descriptor scan, pending-request cancellation, restart and secret-free JSON and XLSX downloads",
             );
             // An export that misses its deadline saves nothing, and the vault says so: with the
             // vault's clock (HR-Time's shared timeline) set back, its request reaches the shell

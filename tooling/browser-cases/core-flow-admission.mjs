@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DashScanCoreFixture } from "../../test/support/dashscan-core-fixture.ts";
 import { viewerField } from "./viewer-fields.mjs";
+import { downloadedWorkbook } from "./workbook-download.mjs";
 
 /** Runs the real Core query against synthetic HTTP; no live provider is contacted. */
 export class CoreFlowAdmissionCase {
@@ -43,6 +44,10 @@ export class CoreFlowAdmissionCase {
       assert.match(await page.locator("#viewer-activity").innerText(), /Received/u);
       assert.match(await page.locator("#viewer-activity").innerText(), /\+0\.000008 DASH/u);
       assert.equal(await page.locator("#viewer-export-json").isEnabled(), true);
+      // The workbook a person saves holds the looked-up address and its exact amount in duffs.
+      const workbook = await downloadedWorkbook(page, page.locator("#viewer-export-xlsx"));
+      assert.match(workbook, new RegExp(DashScanCoreFixture.address, "u"));
+      assert.match(workbook, />800</u);
 
       fixture.outputs[0].value = 0;
       await page.locator("#scan-button").click();
