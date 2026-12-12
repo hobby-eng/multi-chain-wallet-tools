@@ -266,6 +266,55 @@ describe("MnemoCode candidate list panel in the Scanner", () => {
     expect(file.readsWiped).toBe(true);
   });
 
+  it("drops a list still read when a scan starts, as that scan checks the typed phrases (R70 tools M-1)", async () => {
+    const page = panelPage();
+    const file = new ListFile(encryptCandidates(plainList([PHRASES[1]!]), await scannerKey(page)));
+    page.file.choose(file);
+    await settle();
+    const { release } = file.holdNextRead();
+    page.open.click();
+    expect(page.status.textContent).toBe("Opening the list…");
+    // Start reads no list yet, so it takes the typed phrases, and then closes the panel.
+    expect(page.panel.source).toBeUndefined();
+    page.panel.setEnabled(false);
+    release();
+    await vi.waitFor(() => expect(file.readsWiped).toBe(true));
+    await settle();
+    expect(page.panel.source).toBeUndefined();
+    expect(page.typed.hidden).toBe(false);
+    expect(page.remove.hidden).toBe(true);
+    expect(page.status.textContent).toBe(
+      "The list was not opened, because a scan started. Open it again.",
+    );
+    // After the scan, the file still chosen opens.
+    page.panel.setEnabled(true);
+    page.open.click();
+    await opened(page);
+    expect(page.panel.source?.count).toBe(1);
+  });
+
+  it("keeps an opened list, and Remove closed, while a scan uses it (R70 tools M-1)", async () => {
+    const page = panelPage();
+    const file = new ListFile(encryptCandidates(plainList([PHRASES[1]!]), await scannerKey(page)));
+    page.file.choose(file);
+    await settle();
+    page.open.click();
+    await opened(page);
+    const status = page.status.textContent;
+    page.panel.setEnabled(false);
+    expect(page.remove.disabled).toBe(true);
+    page.remove.click();
+    expect(page.panel.source?.count).toBe(1);
+    expect(page.typed.hidden).toBe(true);
+    expect(page.remove.hidden).toBe(false);
+    expect(page.status.textContent).toBe(status);
+    page.panel.setEnabled(true);
+    expect(page.remove.disabled).toBe(false);
+    page.remove.click();
+    expect(page.panel.source).toBeUndefined();
+    expect(page.typed.hidden).toBe(false);
+  });
+
   it("drops the open of a file replaced while it is read; the new file decides", async () => {
     const page = panelPage();
     const file = new ListFile(encryptCandidates(plainList(PHRASES), await scannerKey(page)));

@@ -33,6 +33,8 @@ export class CandidateListPanel {
   #loaded = false;
   /** Whether the startup self-test has passed and no scan runs; until then nothing opens. */
   #enabled = false;
+  /** Whether Open is reading or opening a list, which the panel does not show as checked yet. */
+  #opening = false;
 
   /**
    * `ListImport` is the seed-discovery capability of the build; `onChange` runs when a list is
@@ -67,7 +69,9 @@ export class CandidateListPanel {
     this.#file.onChoose(() => void this.#fileChosen());
     this.#openButton = required<HTMLButtonElement>("#candidate-list-open");
     this.#openButton.addEventListener("click", () => void this.#open());
-    this.#remove.addEventListener("click", () => this.clear());
+    this.#remove.addEventListener("click", () => {
+      if (this.#enabled) this.clear();
+    });
     // The page's one-time key is gone when the page goes: a list saved to it no longer opens.
     this.#key.ownerDocument.defaultView?.addEventListener("pagehide", () => this.#endKey());
     this.setEnabled(false);
@@ -75,7 +79,8 @@ export class CandidateListPanel {
 
   /**
    * Opens the panel once the startup self-test has passed and while no scan runs; closed, it shows
-   * no key and opens no list. A list already opened stays for the scan that uses it.
+   * no key and opens no list. A list already opened stays for the scan that uses it, so Remove
+   * waits too (R70 tools M-1).
    */
   setEnabled(enabled: boolean): void {
     this.#enabled = enabled;
@@ -85,8 +90,15 @@ export class CandidateListPanel {
       this.#passphrase,
       this.#plaintext,
       this.#openButton,
+      this.#remove,
     ])
       control.disabled = !enabled;
+    // A scan that starts while a list is still read took the typed phrases: the list must not
+    // appear afterwards as the one checked in their place (R70 tools M-1).
+    if (!enabled && this.#opening) {
+      this.#lists.clear();
+      this.#show(false, "The list was not opened, because a scan started. Open it again.");
+    }
   }
 
   /** After a failed self-test: the list and the key of this copy of the page are dropped. */
@@ -167,13 +179,15 @@ export class CandidateListPanel {
     }
     const passphrase = this.#passphraseField.hidden ? undefined : this.#passphrase.value;
     this.#status.textContent = "Opening the list…";
-    // One list opens at a time; Remove, Clear or another file during it means nothing is kept.
+    // One list opens at a time; Remove, Clear, another file or a scan during it means nothing is
+    // kept.
     this.#openButton.disabled = true;
+    this.#opening = true;
     try {
       const opened = await (this.#plaintext.checked
         ? this.#lists.openPlaintext(file, true)
         : this.#lists.open(file, passphrase));
-      // Dropped by Remove, Clear or another file, which have already reset the page.
+      // Dropped by Remove, Clear, another file or a scan, which have already reset the page.
       if (opened === undefined) return;
       this.#passphrase.value = "";
       this.#show(
@@ -183,6 +197,7 @@ export class CandidateListPanel {
     } catch (cause) {
       this.#show(false, cause instanceof Error ? cause.message : String(cause));
     } finally {
+      this.#opening = false;
       this.#openButton.disabled = !this.#enabled;
     }
   }
