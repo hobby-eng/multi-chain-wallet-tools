@@ -1,34 +1,26 @@
 # Test coverage
 
-The Linux x86-64 run on 2026-11-15 covered **79.27%** of the measured lines of the apps and packages (26,106 of 32,932). All 5,286 unit tests in 494 files passed. The build and verification tooling, measured apart, covered 46.47% (2,556 of 5,500 lines).
+The Linux x86-64 run on 2026-12-12 covered **81.66%** of the measured lines of the apps and packages (28,695 of 35,138). All 6,471 unit tests in 553 files passed, with 2 skipped. The build and verification tooling, measured apart, covered 56.96% (3,987 of 7,000 lines).
 
 ## Measurement
 
-| Item     | Value                                                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Date     | 2026-11-15                                                                                                                                                                                                          |
-| Source   | `d757c291570047e3be9c5e7e454680ba6bc9215d`, with the five code files below in the versions measured, named by their Git blob IDs; the commits from `d757c29` to the one that first held them changed documents only |
-| Platform | Linux x86-64, Node.js 26.13.0                                                                                                                                                                                       |
-| Tool     | Vitest 5.1.0 with `@vitest/coverage-v8` 5.1.0: V8's own counters, mapped to source lines through the source maps                                                                                                    |
-| Command  | `pnpm test:coverage --maxWorkers=2`, then `node tooling/coverage-table.mjs`                                                                                                                                         |
-| Time     | 412 s                                                                                                                                                                                                               |
-
-The five code files as measured, by their Git blob IDs (`git hash-object <file>` gives the ID of a copy):
-
-- `vitest.config.ts`: `c0ce777760e8ce745a63fff796412c1043adfbe1`;
-- `package.json`: `c48bd4491a6cfaf926a58592604db330fda7aa35`;
-- `pnpm-lock.yaml`: `03812594d3b0799ebcc8fdb120d9c443b1c8cf28`;
-- `tooling/coverage-table.mjs`: `b9bbf60949eef8be9077b625e25a459f4e5d274a`, before it printed the scope table;
-- `tooling/coverage-table.test.mjs`: `580231fe50e87a167cb522620dfc69be9408502c`, with its first 3 tests.
+| Item     | Value                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| Date     | 2026-12-12                                                                                                       |
+| Source   | `a5e64ff39767385bbfda70b6734c8f6d879291bb`, with no local changes                                                |
+| Platform | Linux x86-64, Node.js 26.15.0                                                                                    |
+| Tool     | Vitest 5.1.2 with `@vitest/coverage-v8` 5.1.2: V8's own counters, mapped to source lines through the source maps |
+| Command  | `pnpm test:coverage`, then `node tooling/coverage-table.mjs`                                                     |
+| Time     | 190 s                                                                                                            |
 
 | Scope             |                    Lines |               Statements |                 Branches |              Functions |
 | ----------------- | -----------------------: | -----------------------: | -----------------------: | ---------------------: |
-| Apps and packages | 79.27% (26,106 / 32,932) | 77.78% (28,526 / 36,673) | 69.72% (13,440 / 19,277) | 80.58% (6,296 / 7,813) |
-| Tooling           |   46.47% (2,556 / 5,500) |   46.35% (2,831 / 6,108) |   49.73% (1,647 / 3,312) |   59.93% (727 / 1,213) |
+| Apps and packages | 81.66% (28,695 / 35,138) | 80.09% (31,432 / 39,245) | 72.23% (15,064 / 20,857) | 82.58% (7,126 / 8,629) |
+| Tooling           |   56.96% (3,987 / 7,000) |   56.90% (4,482 / 7,877) |   61.96% (2,762 / 4,458) | 66.79% (1,048 / 1,569) |
 
 The lines are those that V8 reports for each source file after the source maps, as Vitest's json-summary counts them. A file that no test loads counts with all of its lines uncovered. The statement and branch counts come from one run and can differ by a few between runs with the file and its tests unchanged: `apps/activity-viewer/src/dash-orchard-activity.ts`, whose progress display waits on the clock, counted 44 and then 43 of its 52 statements, and 9 and then 8 of its 14 branches, with the same lines.
 
-No earlier measurement exists. Before this one, the configuration measured only `crypto-core` and `coin-protocols`, and no result was recorded.
+The previous measurement, on 2026-11-15 at `d757c29` with Node.js 26.13.0 and Vitest 5.1.0, covered 79.27% of the apps' and packages' lines (26,106 of 32,932) and 46.47% of the tooling's (2,556 of 5,500). Before it, the configuration measured only `crypto-core` and `coin-protocols`, and no result was recorded.
 
 ## Scope and exclusions
 
@@ -68,28 +60,28 @@ node tooling/coverage-table.mjs
 
 | Module                           | Files | Covered lines | Measured lines | Coverage |
 | -------------------------------- | ----: | ------------: | -------------: | -------: |
-| `apps/activity-viewer`           |    34 |         1,417 |          2,054 |   68.99% |
-| `apps/discovery-scanner`         |   105 |         2,454 |          3,927 |   62.49% |
-| `apps/key-derivation`            |   229 |         8,952 |         11,805 |   75.83% |
-| `apps/psbt-inspector`            |    62 |         2,677 |          3,465 |   77.26% |
+| `apps/activity-viewer`           |    50 |         2,112 |          2,814 |   75.05% |
+| `apps/discovery-scanner`         |   106 |         2,774 |          4,213 |   65.84% |
+| `apps/key-derivation`            |   233 |         9,370 |         11,873 |   78.92% |
+| `apps/psbt-inspector`            |    62 |         2,705 |          3,491 |   77.48% |
 | `packages/build-security`        |     2 |             0 |              4 |    0.00% |
-| `packages/coin-protocols`        |   164 |         2,874 |          2,951 |   97.39% |
-| `packages/crypto-core`           |    74 |         1,815 |          1,929 |   94.09% |
-| `packages/dash-network`          |    30 |           942 |          1,228 |   76.71% |
+| `packages/coin-protocols`        |   168 |         3,060 |          3,145 |   97.30% |
+| `packages/crypto-core`           |    76 |         1,833 |          1,948 |   94.10% |
+| `packages/dash-network`          |    33 |           983 |          1,266 |   77.65% |
 | `packages/edition-profiles`      |     1 |             3 |              3 |  100.00% |
-| `packages/export-core`           |    11 |           221 |            224 |   98.66% |
-| `packages/network-boundary`      |    14 |           145 |            257 |   56.42% |
-| `packages/public-data-providers` |    24 |           756 |            787 |   96.06% |
-| `packages/recovery-backup`       |    53 |         1,771 |          1,871 |   94.66% |
-| `packages/secret-boundary`       |     4 |           168 |            173 |   97.11% |
+| `packages/export-core`           |    12 |           232 |            235 |   98.72% |
+| `packages/network-boundary`      |    19 |           311 |            357 |   87.11% |
+| `packages/public-data-providers` |    45 |         1,197 |          1,229 |   97.40% |
+| `packages/recovery-backup`       |    53 |         1,804 |          1,876 |   96.16% |
+| `packages/secret-boundary`       |     6 |           347 |            356 |   97.47% |
 | `packages/secret-vault`          |     1 |             0 |              1 |    0.00% |
-| `packages/shared-ui`             |    22 |           968 |          1,082 |   89.46% |
-| `packages/verification`          |    26 |           148 |            336 |   44.05% |
-| `packages/wallet-recovery`       |    40 |           795 |            835 |   95.21% |
-| **Apps and packages**            |   896 |        26,106 |         32,932 |   79.27% |
+| `packages/shared-ui`             |    24 |           986 |          1,115 |   88.43% |
+| `packages/verification`          |    26 |           148 |            341 |   43.40% |
+| `packages/wallet-recovery`       |    40 |           830 |            871 |   95.29% |
+| **Apps and packages**            |   957 |        28,695 |         35,138 |   81.66% |
 
 | Module    | Files | Covered lines | Measured lines | Coverage |
 | --------- | ----: | ------------: | -------------: | -------: |
-| `tooling` |    99 |         2,556 |          5,500 |   46.47% |
+| `tooling` |   116 |         3,987 |          7,000 |   56.96% |
 
-`packages/build-security` (the build's own facts and a random fraction) and `packages/secret-vault` (the Scanner's vault worker start) hold 5 lines between them, and at `d757c29` no unit test loaded them. The built pages run them, so only the browser checks reach them.
+`packages/build-security` (the build's own facts and a random fraction) and `packages/secret-vault` (the Scanner's vault worker start) hold 5 lines between them, and at `a5e64ff` no unit test loaded them. The built pages run them, so only the browser checks reach them.

@@ -231,7 +231,7 @@ Generated editions appear under `dist/multi-chain-edition/` and `dist/dash-commu
 
 ## Tests and coverage
 
-Unit tests covered **79.27%** of the apps' and packages' lines (26,106 of 32,932) on Linux x86-64 on 2026-11-15 at `d757c29`, with all 5,286 unit tests passing; one statistical test file runs outside the measurement. The browser regression suite, the Rust crates and scripts that run as their own processes are not part of this figure. [Coverage by module, scope and command](docs/COVERAGE.md)
+Unit tests covered **81.66%** of the apps' and packages' lines (28,695 of 35,138) on Linux x86-64 on 2026-12-12 at `a5e64ff`, with all 6,471 unit tests passing; one statistical test file runs outside the measurement. The browser regression suite, the Rust crates and scripts that run as their own processes are not part of this figure. [Coverage by module, scope and command](docs/COVERAGE.md)
 
 ## Data sources and limitations
 
