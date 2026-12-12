@@ -9,6 +9,7 @@ import {
 } from "@ckd/recovery-codex32-wasm/recovery_codex32_wasm.js";
 import codex32WasmBytes from "@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm";
 import { defined } from "@ckd/core/defined.js";
+import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 
 let initialized = false;
 interface Codex32Parameters {
@@ -70,25 +71,72 @@ function validateInteger(value: number, label: string, minimum: number, maximum:
   }
 }
 
+const ERRORS = new ErrorCatalog("backup.codex32", {
+  "threshold-not-passed": (action: string, threshold: string, supplied: string) =>
+    `${action}: ${threshold} distinct compatible shares are required; ${supplied} were supplied.`,
+  "repeated-index": (action: string) =>
+    `${action}: the same Codex32 share index was supplied twice.`,
+  "mismatched-id": (action: string) => `${action}: the Codex32 records use different identifiers.`,
+  "mismatched-hrp": (action: string) => `${action}: the Codex32 records use incompatible prefixes.`,
+  "mismatched-length": (action: string) => `${action}: the Codex32 records differ in length.`,
+  "mismatched-threshold": (action: string) =>
+    `${action}: the Codex32 records name different thresholds.`,
+  "invalid-checksum": (action: string) => `${action}: a Codex32 record has an invalid checksum.`,
+  "invalid-character": (action: string) =>
+    `${action}: a Codex32 record holds a character outside the Codex32 alphabet.`,
+  "mixed-case": (action: string) => `${action}: a Codex32 record mixes upper and lower case.`,
+  "invalid-length": (action: string) =>
+    `${action}: a Codex32 record has a length that BIP93 does not allow.`,
+  "incomplete-group": (action: string) =>
+    `${action}: a Codex32 record holds more characters than its secret data fills.`,
+  "invalid-threshold": (action: string) =>
+    `${action}: a Codex32 record names a threshold other than 0 or 2 to 9.`,
+  "invalid-share-index": (action: string) =>
+    `${action}: a Codex32 record with threshold 0 must use share index s.`,
+  "invalid-record": (action: string) => `${action}: a Codex32 record is not valid.`,
+  // One of the WASM's own fixed refusals (record.rs), such as the ms1-prefix rule.
+  refused: (action: string, sentence: string) => `${action}: ${sentence}`,
+});
+
+/** rust-codex32 0.1.0's error variants without a count to report, by their Debug names. */
+const VARIANT_CODES = new Map(
+  Object.entries({
+    RepeatedIndex: "repeated-index",
+    MismatchedId: "mismatched-id",
+    MismatchedHrp: "mismatched-hrp",
+    MismatchedLength: "mismatched-length",
+    MismatchedThreshold: "mismatched-threshold",
+    InvalidChecksum: "invalid-checksum",
+    InvalidChar: "invalid-character",
+    InvalidCase: "mixed-case",
+    InvalidLength: "invalid-length",
+    IncompleteGroup: "incomplete-group",
+    InvalidThreshold: "invalid-threshold",
+    InvalidThresholdN: "invalid-threshold",
+    InvalidShareIndex: "invalid-share-index",
+  } as const),
+);
+
+// The WASM's own refusals are fixed sentences without quotes or brackets and pass unchanged. Any
+// other text is the Debug form of a rust-codex32 error, such as InvalidChar('b') or
+// InvalidThreshold('f'), which repeats characters of the concealed record (CORE-24): it becomes a
+// fixed sentence by its variant name, and an unknown variant a general one.
+const WASM_SENTENCE = /^[A-Z][^'"(){}[\]]*\.$/u;
+
 function codex32Failure(action: string, cause: unknown): Error {
   const detail = cause instanceof Error ? cause.message : String(cause);
-  const threshold = /ThresholdNotPassed\s*\{\s*threshold:\s*(\d+),\s*n_shares:\s*(\d+)/u.exec(
+  if (WASM_SENTENCE.test(detail)) return ERRORS.create("refused", [action, detail]);
+  const threshold = /^ThresholdNotPassed\s*\{\s*threshold:\s*(\d+),\s*n_shares:\s*(\d+)/u.exec(
     detail,
   );
-  if (threshold !== null) {
-    return new Error(
-      `${action}: ${threshold[1]} distinct compatible shares are required; ${threshold[2]} were supplied.`,
-    );
-  }
-  if (/RepeatedIndex/u.test(detail))
-    return new Error(`${action}: the same Codex32 share index was supplied twice.`);
-  if (/MismatchedId/u.test(detail))
-    return new Error(`${action}: the Codex32 records use different identifiers.`);
-  if (/MismatchedHrp/u.test(detail))
-    return new Error(`${action}: the Codex32 records use incompatible prefixes.`);
-  if (/InvalidChecksum/u.test(detail))
-    return new Error(`${action}: a Codex32 record has an invalid checksum.`);
-  return new Error(`${action}: ${detail}`);
+  if (threshold !== null)
+    return ERRORS.create("threshold-not-passed", [
+      action,
+      defined(threshold[1]),
+      defined(threshold[2]),
+    ]);
+  const variant = /^\w*/u.exec(detail)?.[0] ?? "";
+  return ERRORS.create(VARIANT_CODES.get(variant) ?? "invalid-record", [action]);
 }
 
 function callCodex32<T>(action: string, operation: () => T): T {

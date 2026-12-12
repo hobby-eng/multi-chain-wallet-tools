@@ -6,6 +6,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hexToBytes } from "@noble/hashes/utils.js";
 import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
+import { mnemocode } from "../src/mnemocode-engine.js";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { restoreSskrShares, splitSskrShares } from "../src/sskr.js";
 
@@ -137,6 +138,31 @@ describe("Blockchain Commons SSKR backup through MnemoCode", () => {
     expect(() => restoreSskrShares([damaged, ...officialUrShares.slice(1)])).toThrow(
       expect.objectContaining({ code: "sskr.transport.sskr-transport-checksum-does-not-match" }),
     );
+  });
+
+  it("refuses text over MnemoCode's input bound before MnemoCode parses it", () => {
+    const restore = vi.spyOn(mnemocode().RestoredShares, "restore");
+    const tooLarge = expect.objectContaining({
+      code: "wallet.mnemocode-input.too-large",
+      message: "SSKR input exceeds the 65536 UTF-16 code-unit safety limit.",
+    });
+    expect(() => restoreSskrShares([`ur:sskr/${"a".repeat(1024 * 1024)}`])).toThrow(tooLarge);
+    // At the bound: two lines and their line break, one code unit over it and exactly at it.
+    const line = "a".repeat(32_768);
+    expect(() => restoreSskrShares([line, line])).toThrow(tooLarge);
+    expect(restore).not.toHaveBeenCalled();
+    expect(() => restoreSskrShares([line.slice(1), line])).toThrow(
+      expect.objectContaining({ code: expect.stringMatching(/^sskr\.transport\./u) }),
+    );
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
+  it("restores the largest share set within the input bound", () => {
+    const phrase = entropyToEnglishMnemonic(hexToBytes("ff".repeat(32)));
+    const groups = Array.from({ length: 16 }, () => ({ threshold: 16, count: 16 }));
+    const shares = splitSskrShares(phrase, 16, groups, "words");
+    expect(shares.join("\n")).toHaveLength(58_879);
+    expect(restoreSskrShares(shares).phrase).toBe(phrase);
   });
 
   it("gives the shares of the SSKR module it replaces, byte for byte, from the same randomness", () => {

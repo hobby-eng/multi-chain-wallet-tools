@@ -18,7 +18,7 @@ import {
   installFieldImports,
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
-import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
+import type { RecoveryFeature } from "./recovery-feature.js";
 function displayFailure(cause: unknown, fallback: string): string {
   const message = describeUnknownError(cause, fallback);
   freeThrownValue(cause);
@@ -123,6 +123,7 @@ export class GordianEnvelopeFeature {
         required<HTMLInputElement>("#envelope-note").value,
         {
           password: required<HTMLInputElement>("#envelope-password").value,
+          // A linked phrase brings its passphrase; the typed field is hidden and empty meanwhile.
           bip39Passphrase: this.#includePassphrase.checked
             ? (this.#context.linkedValue("gordian-envelope")?.passphrase ??
               required<HTMLInputElement>("#envelope-included-passphrase").value)
@@ -219,8 +220,10 @@ export const recoveryFeature: RecoveryFeature = {
     target: "gordian-envelope",
     panelId: "gordian-envelope-panel",
     phraseField: "#envelope-source",
-    passphraseField: "#envelope-bip39-passphrase",
-    linkedNote: PHRASE_ONLY_NOTE,
+    // Recipient keys and an included passphrase both take the linked wallet's passphrase.
+    passphraseFields: ["#envelope-bip39-passphrase", "#envelope-included-passphrase"],
+    linkedNote:
+      "Only mnemonic entropy is backed up, unless Include the BIP39 passphrase is ticked: then the linked wallet's BIP39 passphrase is included.",
   },
   install: GordianEnvelopeFeature.install,
 };

@@ -2,15 +2,15 @@
 
 This file tracks planned capabilities and upstream changes that require follow-up before support can be claimed.
 
-## Next after MnemoCode: BIP39 generation with one chosen word
+## BIP39 generation with one chosen word
 
-Requested on 2026-09-23. Queue this immediately after the current MnemoCode work is finished; record the request now, without implementing the generator yet.
+Requested on 2026-09-23 and implemented for v0.1.5 as "Generate with a chosen word" in Generate & Derive (`apps/key-derivation/src/ui/chosen-words-feature.ts`), with the generator in `packages/crypto-core/src/bip39-chosen-words.ts`. No task of the request remains open.
 
-- [ ] Add an optional mnemonic-generation mode accepting a supported BIP39 word count, one word from the English BIP39 list, and its one-based position. Only one word/position constraint is in scope; other occurrences of that word need not be excluded.
-- [ ] Generate fresh entropy with the platform cryptographic random-number generator, produce a checksum-valid BIP39 mnemonic using the existing shared implementation, and accept it only when the requested position matches. Never edit an existing recovery phrase or silently repair it into a different wallet.
-- [ ] Keep generation local; provide cancellation and attempt progress if needed, without logging discarded candidates. Use the resulting phrase in the existing generation/diagnostic flow rather than duplicating BIP39 code.
-- [ ] Explain the entropy tradeoff: fixing a non-final word removes exactly 11 random entropy bits; constraining the final word has approximately the same reduction under the usual SHA-256 checksum model. A 12-word phrase then has about 117 bits of entropy and a 24-word phrase about 245 bits. Do not describe this as unchanged security or imply a categorical safety threshold between one and two fixed words.
-- [ ] Verify membership, position bounds, supported lengths, checksum validity and the final-word case with fast tests. Straight rejection sampling requires about 2,048 candidate mnemonics on average for one specified word at one position; wallet derivation and memory-hard encryption are not part of this search.
+- [x] An optional generation mode for every supported BIP39 word count: one word from the English BIP39 list, at a one-based position or anywhere, and one word never to use. It only draws new phrases; it never edits an existing recovery phrase or repairs it into a different wallet.
+- [x] Fresh entropy from `crypto.getRandomValues()`, and the checksum calculated by BIP39's SHA-256 rule, never chosen. A word at a position other than the last sets its 11 entropy bits directly; a word in the last position sets its entropy bits and accepts only a draw whose checksum bits match; a word anywhere and the word never to use are met by rejection sampling. Every phrase that meets the wishes is equally likely.
+- [x] The search runs locally and briefly: the allowed wishes need at most about 256 draws on average, so it runs in one go without progress, and a cancellation before it starts stops it. Discarded draws are wiped and never logged. The phrase then takes the ordinary generation and diagnostic flow, also with the generation options that check the phrase.
+- [x] The page marks the mode "Not recommended" and states its cost: a word at a position takes about 11 random bits, a word anywhere about 7, and the panel shows the random bits left at every phrase length.
+- [x] Fast tests cover word membership, position bounds, the supported lengths, checksum validity, the last-word case and the evenness of the draw (`packages/crypto-core/tests/bip39-chosen-words*.test.ts`); the startup self-test checks the bit placement, the checksum and known phrases (`packages/verification/src/bip39-self-test.ts`).
 
 ## Dash Platform asset-lock funding
 

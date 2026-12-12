@@ -34,8 +34,13 @@ function bip85WifOptions(profile) {
 }
 import { EVO_SDK_VERSION, ToolProtocolFooter, selectedCoins } from "./tool-protocol-footer.mjs";
 
-/** ID prefix of every control in the derived (BIP85 child) wallet workspace. */
-const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
+/**
+ * ID prefix of every control in the derived (BIP85 child) wallet workspace. A deliberate copy of
+ * CHILD_WALLET_ID_PREFIX in apps/key-derivation/src/ui/bip85-child-wallet-feature.ts: this template
+ * runs in Node at build time and imports only package modules, never the page's own, whose module
+ * graph needs the browser build's aliases. tooling/profile-template.test.mjs keeps both equal.
+ */
+export const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
 
 /**
  * The child workspace's note on Cardano, shown while Cardano is its coin (data-coin-family-note,
