@@ -28,9 +28,9 @@ import type { WatchOnlyTarget } from "./watch-only-input.js";
 import { WalletProgressTracker } from "./wallet-progress.js";
 import {
   countCandidateLines,
+  lookupCountText,
   needsLargeScanConfirmation,
-  seedLookupEstimate,
-  seedLookupsPerPhrase,
+  seedScanLookupEstimate,
 } from "./scan-estimate.js";
 import { ValidatedRecoveryExports } from "./validated-exports.js";
 
@@ -317,17 +317,15 @@ export function createDiscoveryScannerController(
       inputMode === "single"
         ? 1
         : (snapshot.candidateList?.count ?? countCandidateLines(snapshot.batchMnemonics));
-    const estimate = seedLookupEstimate(
+    const estimate = seedScanLookupEstimate(
       phrases,
-      seedLookupsPerPhrase(
-        coinIds.map((id) => dependencies.getRecoveryCoin(id)),
-        snapshot,
-      ),
+      coinIds.map((id) => dependencies.getRecoveryCoin(id)),
+      snapshot,
       snapshot.requestConcurrency,
     );
     if (needsLargeScanConfirmation(estimate) && snapshot.largeScanConfirmed !== true)
       throw new Error(
-        `This scan needs at least ${estimate.lookups.toLocaleString()} provider lookups. Confirm the warning above the Start button first.`,
+        `This scan needs ${lookupCountText(estimate)} provider lookups. Confirm the warning above the Start button first.`,
       );
   }
 

@@ -50,6 +50,15 @@ function rejectMasterXpub(node: HDKey, kindLabel: string): void {
   }
 }
 
+/**
+ * The branch a descriptor names, 0 (external) or 1 (internal): the branch xpub it carries does not
+ * reveal it, but its derivation path ends with it (R64 L-3). Null for a bare xpub.
+ */
+function descriptorBranch(input: RecoveryWatchOnlyInput): 0 | 1 | null {
+  const branch = input.descriptorPath?.split("/").at(-1);
+  return branch === "0" ? 0 : branch === "1" ? 1 : null;
+}
+
 async function scanTransparentXpub(
   input: RecoveryWatchOnlyInput,
   config: RecoveryWatchOnlyScanConfig,
@@ -90,10 +99,11 @@ async function scanTransparentXpub(
   const findings: RecoveryFinding[] = [];
   let scanned = 0;
   const walletScan = new WalletScan(input, DASH_COIN, config.network);
+  const namedBranch = descriptorBranch(input);
   const branches: Array<{ branch: 0 | 1 | null; node: HDKey }> =
     node.depth === accountDepth
       ? ([0, 1] as const).map((branch) => ({ branch, node: node.deriveChild(branch) }))
-      : [{ branch: null, node }];
+      : [{ branch: namedBranch, node }];
   for (const { branch, node: branchNode } of branches) {
     const branchLabel = branch === 0 ? "External" : branch === 1 ? "Internal" : "Branch";
     const before = scanned;
@@ -152,7 +162,9 @@ async function scanTransparentXpub(
     description:
       node.depth === accountDepth
         ? `The account xpub at depth ${accountDepth} derives its external (/0/i) and internal (/1/i) branches without a seed.`
-        : `The branch xpub at depth ${branchDepth} derives its relative /i address indices without a seed. The xpub does not reveal whether this is the external or internal branch.`,
+        : namedBranch !== null
+          ? `The descriptor names its account's ${namedBranch === 0 ? "external" : "internal"} branch (/${namedBranch}/i), whose address indices derive without a seed.`
+          : `The branch xpub at depth ${branchDepth} derives its relative /i address indices without a seed. The xpub does not reveal whether this is the external or internal branch.`,
     state: "complete",
     metrics: addresses.metrics({
       label: "Unique addresses queried",

@@ -246,9 +246,16 @@ export interface RecoveryCoinAdapter {
   ): Promise<RecoveryWalletResult>;
   /**
    * The fewest provider lookups that a seed scan of one phrase makes with `settings`, before
-   * post-use gaps extend a branch: for the time estimate and the large-scan confirmation.
+   * post-use gaps extend a branch: for the time estimate and the large-scan confirmation. Where
+   * that number depends on the phrase itself, which the settings do not carry, this is the largest
+   * of them, so the confirmation is never skipped.
    */
   minimumSeedLookups?(settings: SeedLookupSettings): number;
+  /**
+   * Only where `minimumSeedLookups` depends on the phrase: the smallest of them, so the shown
+   * estimate does not overstate a phrase that needs fewer (R64 L-1).
+   */
+  fewestSeedLookups?(settings: SeedLookupSettings): number;
   /**
    * Local, offline shape detection for one pasted watch-only line. Throws
    * `WatchOnlyNotRecognizedError` (see `../watch-only.js`) when this coin does

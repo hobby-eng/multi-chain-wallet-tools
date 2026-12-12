@@ -1,5 +1,6 @@
 import type { PlatformHistorySummaryView } from "@ckd/network-boundary/protocol.js";
 import type { PlatformAddressHistoryAdmission } from "@ckd/dash-network/platform-address-history-admission.js";
+import { isPlatformExplorerTimestamp } from "@ckd/dash-network/platform-explorer.js";
 import type { RecoveryField } from "../../types.js";
 import {
   exactSafeInteger,
@@ -24,7 +25,8 @@ export interface ValidatedPlatformHistory {
 
 function optionalTimestamp(value: unknown, label: string): string | null {
   if (value === null) return null;
-  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) {
+  // The index's ISO 8601 form only: Date.parse also reads free text around a date (R64 L-2).
+  if (!isPlatformExplorerTimestamp(value)) {
     throw new Error(`Isolated Platform history returned an invalid ${label}.`);
   }
   return value;

@@ -88,7 +88,7 @@ function exportableResults(results: RecoveryWalletResult[]): RecoveryExportResul
 }
 
 function csvCell(value: string): string {
-  return encodeCsvCell(value, true);
+  return encodeCsvCell(value);
 }
 
 const CSV_FIELD_COLUMNS = [

@@ -144,7 +144,7 @@ describe("seed scan lookup estimate", () => {
 
   it("estimates total lookups and time at the selected concurrency", () => {
     const estimate = seedLookupEstimate(25_000, 8, "5");
-    expect(estimate).toEqual({ lookups: 200_000, seconds: 40_000 });
+    expect(estimate).toEqual({ lookups: 200_000, fewestLookups: 200_000, seconds: 40_000 });
     expect(formatLookupEstimate(25_000, estimate)).toBe(
       "25,000 phrases · at least 200,000 provider lookups · about 11 h 7 min",
     );
@@ -158,7 +158,11 @@ describe("seed scan lookup estimate", () => {
   });
 
   it("asks for confirmation only above the large-scan limit", () => {
-    expect(needsLargeScanConfirmation({ lookups: LARGE_SCAN_LOOKUPS, seconds: 0 })).toBe(false);
-    expect(needsLargeScanConfirmation({ lookups: LARGE_SCAN_LOOKUPS + 1, seconds: 0 })).toBe(true);
+    expect(
+      needsLargeScanConfirmation({ lookups: LARGE_SCAN_LOOKUPS, fewestLookups: 0, seconds: 0 }),
+    ).toBe(false);
+    expect(
+      needsLargeScanConfirmation({ lookups: LARGE_SCAN_LOOKUPS + 1, fewestLookups: 0, seconds: 0 }),
+    ).toBe(true);
   });
 });

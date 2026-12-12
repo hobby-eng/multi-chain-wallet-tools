@@ -318,6 +318,20 @@ describe("metadata of text another party chose", () => {
   });
 });
 
+describe("signed amounts in the CSV", () => {
+  it("writes amount_dash as the bare signed number, as the XLSX does (R64 L-1)", async () => {
+    const state = orchardState("full", true, false);
+    const text = createViewerExport(state, "csv", generatedAt).text;
+    const note = text.split("\r\n").find((line) => line.includes('"note"'))!;
+    expect(note).toContain(',"9007199254740993","credits","+90071.99254740993",');
+    const workbook = await createViewerWorkbookExport(state, generatedAt);
+    const xlsx = (await workbookRecords(workbook.blob, 2)).find(
+      (row) => row.record_type === "note",
+    );
+    expect(xlsx?.amount_dash).toBe("+90071.99254740993");
+  });
+});
+
 describe("Viewer text export entry point", () => {
   it.each(["yaml", "", "xlsx", null, undefined])(
     "refuses the unsupported format %s with its code instead of writing a CSV",

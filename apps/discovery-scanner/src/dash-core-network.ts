@@ -1,6 +1,6 @@
 import { fetchRecoveryJson } from "./recovery-http.js";
 import { platformDecimal, platformRecord, platformTimestamp } from "./platform-explorer-values.js";
-import { validateCoreP2pkhAddress } from "@ckd/dash-network/address-forms.js";
+import { validateCoreAddress, validateCoreP2pkhAddress } from "@ckd/dash-network/address-forms.js";
 import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import type { DashCoreTransactionView, RecoveryNetwork } from "@ckd/network-boundary/protocol.js";
@@ -11,6 +11,20 @@ import {
   assertSingleAddress,
   TRANSACTION_HASH_PATTERN,
 } from "./network-validation.js";
+
+/**
+ * A funding input's address as DashScan reports it, refused unless it is a Core address of
+ * `network`: the inputs are shown and exported as addresses, so other text must not pass as one
+ * (R64 L-2).
+ */
+function inputAddress(value: unknown, network: RecoveryNetwork): string {
+  try {
+    if (typeof value === "string") return validateCoreAddress(value, network);
+  } catch {
+    // Refused below, naming the provider.
+  }
+  throw new Error("DashScan returned an invalid transaction input address.");
+}
 
 export class DashCoreNetworkService {
   async coreStatus(network: RecoveryNetwork, signal?: AbortSignal): Promise<unknown> {
@@ -111,9 +125,11 @@ export class DashCoreNetworkService {
       hash,
       type: typeof transaction.type === "string" ? transaction.type : "",
       timestamp: platformTimestamp(transaction.timestamp, "DashScan transaction timestamp"),
+      // An input without an address (a coinbase, a non-standard script) is left out.
       inputAddresses: inputs
         .map((value) => platformRecord(value, "DashScan transaction input").address)
-        .filter((address): address is string => typeof address === "string"),
+        .filter((address) => address !== null && address !== undefined)
+        .map((address) => inputAddress(address, network)),
       assetLockCreditOutputs: outputs.map((value) => {
         const output = platformRecord(value, "DashScan asset-lock credit output");
         const script = typeof output.script === "string" ? output.script : "";

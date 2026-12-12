@@ -183,23 +183,34 @@ export function dashSeedLookups(settings: SeedLookupSettings): number {
   return dash.addressBatches + dash.identityCalls;
 }
 
-/**
- * Minimum provider lookups for one seed phrase across the given coins, before post-use gaps. Each
- * coin counts its own (RecoveryCoinAdapter.minimumSeedLookups), so that an edition holds the code
- * of its own coins only.
- */
-export function seedLookupsPerPhrase(
-  coins: readonly Pick<RecoveryCoinAdapter, "id" | "minimumSeedLookups">[],
+type LookupCoin = Pick<RecoveryCoinAdapter, "id" | "minimumSeedLookups" | "fewestSeedLookups">;
+
+function phraseLookups(
+  coins: readonly LookupCoin[],
   settings: SeedLookupSettings,
+  fewest: boolean,
 ): number {
   let lookups = 0;
   for (const coin of coins) {
     // A new coin adapter must state its lookups, or the estimate would silently drop it.
     if (coin.minimumSeedLookups === undefined)
       throw new Error(`No lookup estimate for coin ${coin.id}.`);
-    lookups += coin.minimumSeedLookups(settings);
+    const counted = coin.minimumSeedLookups(settings);
+    lookups += fewest ? (coin.fewestSeedLookups?.(settings) ?? counted) : counted;
   }
   return lookups;
+}
+
+/**
+ * Minimum provider lookups for one seed phrase across the given coins, before post-use gaps, as the
+ * large-scan confirmation counts them. Each coin counts its own (RecoveryCoinAdapter
+ * .minimumSeedLookups), so that an edition holds the code of its own coins only.
+ */
+export function seedLookupsPerPhrase(
+  coins: readonly LookupCoin[],
+  settings: SeedLookupSettings,
+): number {
+  return phraseLookups(coins, settings, false);
 }
 
 /**
@@ -219,7 +230,13 @@ export function countCandidateLines(text: string): number {
 }
 
 export interface LookupEstimate {
+  /** The minimum lookups as the large-scan confirmation counts them. */
   readonly lookups: number;
+  /**
+   * The fewest lookups the phrases may need: below `lookups` when a coin's minimum depends on the
+   * phrase itself, such as its word count (R64 L-1).
+   */
+  readonly fewestLookups: number;
   readonly seconds: number;
 }
 
@@ -227,16 +244,43 @@ export function seedLookupEstimate(
   phrases: number,
   lookupsPerPhrase: number,
   requestConcurrency: string,
+  fewestPerPhrase = lookupsPerPhrase,
 ): LookupEstimate {
   const lookups = phrases * lookupsPerPhrase;
   const seconds = Math.ceil(
     (lookups * ESTIMATED_SECONDS_PER_LOOKUP) / estimateConcurrency(requestConcurrency),
   );
-  return { lookups, seconds };
+  return { lookups, fewestLookups: phrases * fewestPerPhrase, seconds };
+}
+
+/** The estimate of a seed scan of `phrases` phrases: what the page shows and the confirmation checks. */
+export function seedScanLookupEstimate(
+  phrases: number,
+  coins: readonly LookupCoin[],
+  settings: SeedLookupSettings,
+  requestConcurrency: string,
+): LookupEstimate {
+  return seedLookupEstimate(
+    phrases,
+    seedLookupsPerPhrase(coins, settings),
+    requestConcurrency,
+    phraseLookups(coins, settings, true),
+  );
 }
 
 export function needsLargeScanConfirmation(estimate: LookupEstimate): boolean {
   return estimate.lookups > LARGE_SCAN_LOOKUPS;
+}
+
+/**
+ * The shown count of minimum lookups, "at least N", or "at least F to N" when the phrases' own
+ * minimums lie between F and N: N alone would overstate a phrase that needs fewer (R64 L-1).
+ */
+export function lookupCountText(estimate: LookupEstimate): string {
+  const counted = estimate.lookups.toLocaleString();
+  return estimate.fewestLookups === estimate.lookups
+    ? `at least ${counted}`
+    : `at least ${estimate.fewestLookups.toLocaleString()} to ${counted}`;
 }
 
 function formatDuration(seconds: number): string {
@@ -249,5 +293,5 @@ function formatDuration(seconds: number): string {
 }
 
 export function formatLookupEstimate(phrases: number, estimate: LookupEstimate): string {
-  return `${phrases.toLocaleString()} phrase${phrases === 1 ? "" : "s"} · at least ${estimate.lookups.toLocaleString()} provider lookup${estimate.lookups === 1 ? "" : "s"} · ${formatDuration(estimate.seconds)}`;
+  return `${phrases.toLocaleString()} phrase${phrases === 1 ? "" : "s"} · ${lookupCountText(estimate)} provider lookup${estimate.lookups === 1 ? "" : "s"} · ${formatDuration(estimate.seconds)}`;
 }

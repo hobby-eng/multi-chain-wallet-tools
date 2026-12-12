@@ -550,6 +550,16 @@ it.each(["mainnet", "testnet"] as const)(
       value: `m/44'/${net.coinType}'/7'/1/0`,
       copyable: true,
     });
+    // R64 L-3: the descriptor names its branch, so the section and findings say which.
+    expect(result.sections[0]!.description).toBe(
+      "The descriptor names its account's internal branch (/1/i), whose address indices derive without a seed.",
+    );
+    expect(result.sections[0]!.findings[0]!.subtitle).toBe("Internal address #0");
+    expect(result.sections[0]!.findings[0]!.fields).toContainEqual({
+      label: "Relative derivation path",
+      value: "<account xpub>/1/0",
+      copyable: true,
+    });
     const bare = resolveWatchOnlyTargets(descriptor, adapters);
     expect(bare).toHaveLength(2);
     expect(bare.every((target) => target.ambiguity !== undefined)).toBe(true);
