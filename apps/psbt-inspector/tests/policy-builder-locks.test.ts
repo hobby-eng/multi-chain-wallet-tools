@@ -187,3 +187,70 @@ describe("both policy-builder locks use the same time-unit owner (AUD-024-ARC003
     }
   }
 });
+
+describe("the threshold row reads the compiled branches, not unused form fields (AUD-034-UI001)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function build(values: Record<string, string>, chain = "bitcoin"): void {
+    setup(chain);
+    for (const [id, value] of Object.entries(values)) element(id).value = value;
+    element("build-policy").click();
+    expect(element("builder-error").hidden, element("builder-error").textContent).toBe(true);
+  }
+
+  it("shows the HTLC fallback threshold and ignores a key left in the emergency field", () => {
+    const digest = "11".repeat(32);
+    build({
+      "policy-mode": "htlc",
+      "recovery-public-key": `${RECOVERY}\n${EMERGENCY}`,
+      "recovery-required": "2",
+      "lock-kind": "relative-blocks",
+      "lock-value": "144",
+      "htlc-hash-kind": "sha256",
+      "htlc-hash-digest": digest,
+    });
+    expect(element("policy-miniscript").textContent).toBe(
+      `andor(pk(${PRIMARY}),sha256(${digest}),and_v(v:older(144),multi(2,${RECOVERY},${EMERGENCY})))`,
+    );
+    expect(element("policy-requirement").textContent).toContain(
+      "1-of-1 plus an exact 32-byte sha256 preimage immediately OR 2-of-2 after:",
+    );
+    expect(element("policy-threshold").textContent).toBe("Primary: 1 of 1\nRecovery: 2 of 2");
+  });
+
+  it("keeps staged recovery at 1-of-1 after an escalating threshold was entered", () => {
+    build({ "recovery-required": "2", "emergency-required": "3" });
+    expect(element("policy-threshold").textContent).toBe(
+      "Primary: 1 of 1\nRecovery: 1 of 1\nEmergency: 1 of 1",
+    );
+  });
+
+  it("counts the primary keys for the decayed branch and every key for the expanded one", () => {
+    const lock = { "lock-kind": "relative-blocks", "lock-value": "144" };
+    build(
+      {
+        ...lock,
+        "policy-mode": "decaying-multisig",
+        "public-keys": `${PRIMARY}\n${RECOVERY}\n${EMERGENCY}`,
+        "required-signatures": "2",
+        "recovery-required": "1",
+      },
+      "dash",
+    );
+    expect(element("policy-expression").textContent).toBe("or(2-of-3,after(144,decayed:1-of-3))");
+    expect(element("policy-threshold").textContent).toBe("Primary: 2 of 3\nDecayed: 1 of 3");
+    build(
+      {
+        ...lock,
+        "policy-mode": "expanding-multisig",
+        "public-keys": `${PRIMARY}\n${RECOVERY}`,
+        "required-signatures": "2",
+        "recovery-public-key": EMERGENCY,
+        "recovery-required": "2",
+      },
+      "dash",
+    );
+    expect(element("policy-expression").textContent).toBe("or(2-of-2,after(144,expanded:2-of-3))");
+    expect(element("policy-threshold").textContent).toBe("Primary: 2 of 2\nExpanded: 2 of 3");
+  });
+});

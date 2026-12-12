@@ -7,6 +7,7 @@ import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { buildPolicy, policyHex } from "./policy.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { MultisigInput, MultisigWalletError } from "./multisig-input.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 
 type MultisigKeyOrder = "supplied" | "bip67";
 type MultisigWrapper = "p2sh" | "p2wsh";
@@ -19,12 +20,6 @@ interface ParsedAccountXpub {
   readonly originPath: string;
   readonly xpub: string;
   readonly node: HDKey;
-}
-
-function cliNetworkFlag(network: PsbtNetwork): string {
-  if (network === "mainnet") return "";
-  if (network === "regtest") return " -regtest";
-  return " -testnet";
 }
 
 interface RangedWalletRequest {
@@ -147,15 +142,12 @@ function concreteImportPayload(
   descriptor: string,
 ): { text: string; json: string } {
   if (request.chain === "dash") {
-    const dashImport = buildDashCoreImport(address, redeemScript, descriptor);
+    const dashImport = buildDashCoreImport(address, redeemScript, descriptor, request.network);
     return {
       text:
         dashImport.fullPolicyGuiCommand === null
-          ? dashImport.legacyCommand.replace(
-              /^dash-cli/u,
-              `dash-cli${cliNetworkFlag(request.network)}`,
-            )
-          : `dash-cli${cliNetworkFlag(request.network)} ${dashImport.fullPolicyGuiCommand}`,
+          ? dashImport.legacyCommand
+          : `dash-cli${InspectorNetworkChoice.cliFlag(request.network)} ${dashImport.fullPolicyGuiCommand}`,
       json: dashImport.rpcJson,
     };
   }
@@ -163,7 +155,7 @@ function concreteImportPayload(
   const json = `${JSON.stringify(payload, null, 2)}\n`;
   return {
     json,
-    text: `bitcoin-cli${cliNetworkFlag(request.network)} importdescriptors '${JSON.stringify(payload)}'`,
+    text: `bitcoin-cli${InspectorNetworkChoice.cliFlag(request.network)} importdescriptors '${JSON.stringify(payload)}'`,
   };
 }
 
@@ -402,7 +394,7 @@ function importPayload(
     request.chain === "bitcoin"
       ? `${JSON.stringify(payload, null, 2)}\n`
       : `${JSON.stringify({ jsonrpc: "1.0", id: "multisig-wallet", method: "importdescriptors", params: [payload] }, null, 2)}\n`;
-  const cli = `${request.chain === "bitcoin" ? "bitcoin-cli" : "dash-cli"}${cliNetworkFlag(request.network)}`;
+  const cli = `${request.chain === "bitcoin" ? "bitcoin-cli" : "dash-cli"}${InspectorNetworkChoice.cliFlag(request.network)}`;
   return {
     json,
     text: `# Create a separate blank watch-only descriptor wallet; choose a unique wallet name.\n${cli} -named createwallet wallet_name=multisig-watch-only disable_private_keys=true blank=true descriptors=true load_on_startup=true\n${cli} -rpcwallet=multisig-watch-only importdescriptors '${JSON.stringify(payload)}'\n# Verify the same receive/change addresses with every cosigner before funding.\n# For an existing wallet, replace timestamp now with its earliest possible use time and rescan.`,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MultisigInput } from "../src/multisig-input.js";
 import { buildConcreteMultisigWallet, buildRangedWallet } from "../src/multisig-wallet.js";
 
 // Published BIP32 vector 1, master public extended key.
@@ -32,6 +33,23 @@ describe("multisig wallet admission preserves the requested public derivation", 
         buildRangedWallet({ ...REQUEST, accountXpubs: [`[${origin}]${XPUB}`] }).descriptors[0]
           ?.descriptor,
       ).toContain(`[${origin}]${XPUB}/0/*`);
+  });
+
+  it.each([
+    [`[d34db33f]${XPUB}`, "account-xpub"],
+    [`[d34db33f/48h/0h/0h/2h]${XPUB}`, "account-xpub"],
+    [`[d34db33f/2147483648]${XPUB}`, "account-xpub"],
+    [`pkh([d34db33f/44h/0h/0h]${XPUB}/0/*)#00000000`, "account-xpub"],
+    ["0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798", "child-key"],
+    ["0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798", "other"],
+  ])("classifies %s as %s, fingerprint-only origins included (R62 L-5)", (line, kind) => {
+    expect(MultisigInput.keyKind(` ${line} `)).toBe(kind);
+  });
+
+  it("refuses a bad origin in the ranged builder with the origin reason (R62 L-5)", () => {
+    expect(() =>
+      buildRangedWallet({ ...REQUEST, accountXpubs: [`[d34db33f/2147483648]${XPUB}`] }),
+    ).toThrow(expect.objectContaining({ code: "multisig.key" }));
   });
 
   it.each([2, -1, 0.5, Number.NaN, "1", null])(

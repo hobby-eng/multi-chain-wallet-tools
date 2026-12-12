@@ -73,6 +73,20 @@ export class MultisigInput {
     return value.trim();
   }
 
+  /**
+   * Which wallet one key line asks for, by its shape alone: a compressed child key builds one
+   * concrete address; an account xpub, with or without an origin, or a signer pkh() descriptor
+   * builds a range. An origin may hold no steps (BIP380), and the builders validate every line in
+   * full, so a bad origin is refused there with its own reason (R62 L-5).
+   */
+  static keyKind(value: unknown): "child-key" | "account-xpub" | "other" {
+    const text = MultisigInput.text(value);
+    if (/^0[23][0-9a-f]{64}$/iu.test(text)) return "child-key";
+    if (text.startsWith("pkh(") || /^(?:\[[^\]]*\])?[xt]pub[1-9A-HJ-NP-Za-km-z]+$/u.test(text))
+      return "account-xpub";
+    return "other";
+  }
+
   /** The shared descriptor validator is the sole owner of origin syntax and BIP32 step limits. */
   static publicKey(value: string, network: PsbtNetwork): void {
     const key = value.slice(value.lastIndexOf("]") + 1);

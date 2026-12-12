@@ -1,16 +1,25 @@
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
+import type { PsbtNetwork } from "./psbt-types.js";
 
 export interface DashCoreImportArtifacts {
   readonly legacyCommand: string;
   readonly fullPolicyGuiCommand: string | null;
   readonly addressFallbackGuiCommand: string;
+  /** The RPC method `rpcJson` calls: the full policy where Dash Core accepts it, else importmulti. */
+  readonly rpcMethod: "importdescriptors" | "importmulti";
   readonly rpcJson: string;
 }
 
+/**
+ * The Dash Core import commands of one P2SH output. The `dash-cli` command carries the flag of
+ * `network`; the GUI console commands and the RPC JSON are the same on every network.
+ */
 export function buildDashCoreImport(
   address: string,
   redeemScript: string,
   portableDescriptor: string,
+  network: PsbtNetwork,
 ): DashCoreImportArtifacts {
   if (!/^[1-9A-HJ-NP-Za-km-z]{25,40}$/u.test(address))
     throw new Error("Dash P2SH address is invalid.");
@@ -54,12 +63,14 @@ export function buildDashCoreImport(
       ])
     : null;
   return {
-    legacyCommand: `dash-cli importmulti \\\n  '${requests}' \\\n  '${options}'`,
+    // The mainnet RPC refuses a testnet address: the command names its network (R62 L-2).
+    legacyCommand: `dash-cli${InspectorNetworkChoice.cliFlag(network)} importmulti \\\n  '${requests}' \\\n  '${options}'`,
     fullPolicyGuiCommand:
       fullPolicyRequests === null
         ? null
         : `importdescriptors ${JSON.stringify(fullPolicyRequests)}`,
     addressFallbackGuiCommand: `importdescriptors ${JSON.stringify(addressDescriptorRequests)}`,
+    rpcMethod: fullPolicyRequests === null ? "importmulti" : "importdescriptors",
     rpcJson: `${JSON.stringify(
       fullPolicyRequests === null
         ? {

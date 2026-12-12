@@ -2,6 +2,7 @@ import { UiEventScope } from "@ckd/ui/ui-event-scope.js";
 import type { DecodedDescriptor } from "./descriptor.js";
 import { IntegerInputError } from "@ckd/core/validation.js";
 import { InspectorNetworkChoiceError } from "./network-choice.js";
+import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import { ScriptDecoder, ScriptDecoderError, type ScriptDecoderFeatures } from "./script-decoder.js";
 import { required, syncNetworkChoice, textElement } from "./ui-common.js";
 
@@ -38,6 +39,11 @@ export class ScriptDecoderFeature implements Disposable {
     wrappers: required<HTMLElement>("script-wrappers"),
     operations: required<HTMLElement>("script-operations"),
   };
+  // A refused copy keeps the result: it only reports the failure.
+  readonly #copies = new PanelCopyButtons("script-panel", (message) => {
+    this.#ui.error.textContent = message;
+    this.#ui.error.hidden = false;
+  });
 
   constructor(features: ScriptDecoderFeatures) {
     this.#decoder = new ScriptDecoder(features);
@@ -191,6 +197,7 @@ export class ScriptDecoderFeature implements Disposable {
       this.clear();
     } finally {
       this.#events.dispose();
+      this.#copies[Symbol.dispose]();
     }
   }
 }

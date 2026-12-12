@@ -886,8 +886,8 @@
                 type="button"
                 aria-label="Copy GUI command"
               >
-                Copy</button
-              ><button id="download-dash-json" class="secondary compact" type="button">Save RPC JSON</button>
+                Copy
+              </button>
             </div>
           </div>
           <div id="dash-import-row" class="policy-row" hidden>
@@ -913,6 +913,10 @@
             >
               Copy
             </button>
+          </div>
+          <div id="dash-rpc-row" class="policy-row" hidden>
+            <span>RPC request JSON · Dash Core method</span><code id="dash-rpc-method"></code
+            ><button id="download-dash-json" class="secondary compact" type="button">Save RPC JSON</button>
           </div>
           <p id="dash-import-warning" class="field-note" hidden>
             <code>timestamp:"now"</code> scans only from the current time. For historical recovery, review the

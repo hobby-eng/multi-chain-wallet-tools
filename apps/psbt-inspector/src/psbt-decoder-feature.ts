@@ -12,6 +12,7 @@ import {
   type SuppliedUtxo,
 } from "./psbt.js";
 import { decodeScript } from "./script.js";
+import { utxoBindingCheck } from "./psbt-verification.js";
 import { analyzeInputSigning } from "./signing-commitments.js";
 import { describeOpReturn, describePreviousScriptSig } from "./transaction-display.js";
 import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
@@ -98,6 +99,14 @@ export function installPsbtDecoderFeature(): void {
     return rows;
   }
 
+  /** A witness-only UTXO is supplied, not matched: it keeps the matrix's verdict (AUD-034-UI003). */
+  function utxoBinding(utxo: SuppliedUtxo): string {
+    const check = utxoBindingCheck(utxo);
+    return check.status === "verified"
+      ? "✓ Matches current input prevout"
+      : `Not verified · ${check.detail}`;
+  }
+
   function referencedOutputDetails(
     vout: number,
     utxo: SuppliedUtxo,
@@ -115,7 +124,7 @@ export function installPsbtDecoderFeature(): void {
           chain,
           selectedNetwork,
         ),
-        ["UTXO binding", "✓ Matches current input prevout"],
+        ["UTXO binding", utxoBinding(utxo)],
       ]),
     );
     return section;
@@ -561,9 +570,19 @@ export function installPsbtDecoderFeature(): void {
     if (advancedMaps !== null) advancedMaps.open = passthroughFields > 0;
   }
 
-  function inspect(): void {
-    errorBox.hidden = true;
+  // A shown decode belongs to the PSBT, chain and network now selected: an edit of any of them
+  // retires it, as the Script decoder does (R62 L-1).
+  function retire(): void {
     results.hidden = true;
+    errorBox.hidden = true;
+    errorBox.textContent = "";
+    summary.replaceChildren();
+    transactionDetails.replaceChildren();
+    mapDetails.replaceChildren();
+  }
+
+  function inspect(): void {
+    retire();
     try {
       render(parsePsbt(psbtInput.value, chain()));
     } catch (error) {
@@ -575,9 +594,13 @@ export function installPsbtDecoderFeature(): void {
   inspectButton.addEventListener("click", inspect);
   clearButton.addEventListener("click", () => {
     psbtInput.value = "";
-    results.hidden = true;
-    errorBox.hidden = true;
+    retire();
   });
-  chainSelect.addEventListener("change", () => syncNetworkChoice(chainSelect, networkSelect));
+  psbtInput.addEventListener("input", retire);
+  networkSelect.addEventListener("change", retire);
+  chainSelect.addEventListener("change", () => {
+    retire();
+    syncNetworkChoice(chainSelect, networkSelect);
+  });
   syncNetworkChoice(chainSelect, networkSelect);
 }

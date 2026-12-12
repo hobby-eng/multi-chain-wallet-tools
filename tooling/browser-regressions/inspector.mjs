@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DescriptorPathKnowledgeCase } from "../browser-cases/descriptor-path-knowledge.mjs";
 import { InspectorNetworkLifecycleCase } from "../browser-cases/inspector-network-lifecycle.mjs";
 import { Bip38LifecycleCase } from "../browser-cases/bip38-lifecycle.mjs";
+import { InspectorResultLifecycleCase } from "../browser-cases/inspector-result-lifecycle.mjs";
 import { BrowserHarness } from "./host.mjs";
 const { open, waitText } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
@@ -90,6 +91,11 @@ export class InspectorBrowserCases {
     run.checks.push(
       "BIP38 exact key/network outputs, concealment, field cleanup and stale queue refusal",
     );
+  };
+  /** Results retire on edits, copies and exports follow the shown fields, in both editions. */
+  static resultLifecycle = async (context, profile, run) => {
+    const page = await open(context, profile, "psbt-inspector", run);
+    run.checks.push(await new InspectorResultLifecycleCase(page).run());
   };
   /** Shared descriptorFollowup boundary for the native browser cases. */
   static descriptorFollowup = descriptorFollowup;

@@ -1,9 +1,9 @@
-import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
 import { isRangedDescriptorKey, materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
 import { buildDashCoreImport, type DashCoreImportArtifacts } from "./dash-import.js";
-import { buildPolicy, policyHex, type PolicyMode } from "./policy.js";
+import { PanelCopyButtons } from "./panel-copy-buttons.js";
+import { buildPolicy, policyHex, type PolicyMode, type PolicyThreshold } from "./policy.js";
 import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
@@ -26,6 +26,13 @@ function policyModeOf(value: string): PolicyMode {
   return POLICY_MODES.find((mode) => mode === value) ?? "locked-multisig";
 }
 
+/** One threshold row; a policy with a single branch shows its bare count. */
+function thresholdText(thresholds: readonly PolicyThreshold[]): string {
+  const [only] = thresholds;
+  if (thresholds.length === 1 && only !== undefined) return `${only.required} of ${only.keys}`;
+  return thresholds.map((item) => `${item.branch}: ${item.required} of ${item.keys}`).join("\n");
+}
+
 /** The Bitcoin wrapper a Wrapper menu value names; any other value is P2WSH. */
 function bitcoinWrapperOf(value: string): "p2sh" | "p2tr" | "p2tr-musig2" | "p2wsh" {
   return value === "p2sh" || value === "p2tr" || value === "p2tr-musig2" ? value : "p2wsh";
@@ -35,7 +42,6 @@ function bitcoinWrapperOf(value: string): "p2sh" | "p2tr" | "p2tr-musig2" | "p2w
 // after the release.
 // oxlint-disable-next-line max-lines-per-function
 export function installPolicyBuilderFeature(): void {
-  const copyFeedback = new CopyFeedback(window);
   let dashImportArtifacts: DashCoreImportArtifacts | null = null;
   const preimagePhrase = required<HTMLInputElement>("preimage-phrase");
   const togglePreimageVisibilityButton = required<HTMLButtonElement>("toggle-preimage-visibility");
@@ -112,7 +118,61 @@ export function installPolicyBuilderFeature(): void {
   const dashDescriptorRow = required<HTMLElement>("dash-descriptor-row");
   const dashDescriptorCommand = required<HTMLElement>("dash-descriptor-command");
   const dashImportWarning = required<HTMLElement>("dash-import-warning");
+  const dashRpcRow = required<HTMLElement>("dash-rpc-row");
+  const dashRpcMethod = required<HTMLElement>("dash-rpc-method");
   const downloadDashJson = required<HTMLButtonElement>("download-dash-json");
+  const preimageOutputs = [
+    preimageRaw,
+    preimageNormalized,
+    preimageNormalization,
+    preimageSha256,
+    preimageHash256,
+    preimageRipemd160,
+    preimageHash160,
+  ];
+  const policyOutputs = [
+    policyAddress,
+    policyThreshold,
+    policyRequirement,
+    policyCompatibility,
+    policyDescriptor,
+    policyMiniscript,
+    policyMiniscriptAsm,
+    policyMiniscriptAnalysis,
+    policyExpression,
+    redeemScript,
+    policyScriptPubKey,
+    dashImportCommand,
+    dashGuiCommand,
+    dashDescriptorCommand,
+    dashRpcMethod,
+  ];
+  // Every input the Build button reads; the custom Miniscript fields are absent from Dash pages.
+  const policyInputs = [
+    builderChain,
+    builderNetwork,
+    builderWrapper,
+    builderKeyOrder,
+    policyMode,
+    requiredSignatures,
+    publicKeys,
+    lockKind,
+    lockValue,
+    timeUnit,
+    recoveryPublicKey,
+    recoveryRequired,
+    secondLockKind,
+    secondLockValue,
+    secondTimeUnit,
+    emergencyPublicKeys,
+    emergencyRequired,
+    htlcHashKind,
+    htlcHashDigest,
+    stagedMultipathChoice,
+    stagedWildcardIndex,
+    customMiniscriptContext,
+    customMiniscript,
+  ];
   function syncBuilderControls(): void {
     const custom = policyMode.value === "custom-miniscript";
     if (custom) builderChain.value = "bitcoin";
@@ -255,10 +315,32 @@ export function installPolicyBuilderFeature(): void {
             : "Thresholds are validated against the number of keys supplied for each branch.";
   }
 
-  function calculatePreimage(): void {
-    preimageError.hidden = true;
+  // Commitments and Use in HTLC belong to the phrase they were calculated from: an edit retires
+  // them, so the builder never imports the digest of a replaced phrase (R62 M-2).
+  function retirePreimage(): void {
+    for (const output of preimageOutputs) output.textContent = "";
     preimageResults.hidden = true;
+    preimageError.hidden = true;
     usePreimageBuilderButton.hidden = true;
+  }
+
+  // A shown address, descriptor or export belongs to the inputs now shown: an edit of any of them
+  // retires it until Build runs again, as the Script decoder does (R62 M-1).
+  function retirePolicyResult(): void {
+    policyResults.hidden = true;
+    builderError.hidden = true;
+    builderError.textContent = "";
+    dashImportArtifacts = null;
+    for (const output of policyOutputs) output.textContent = "";
+  }
+
+  function showBuilderError(message: string): void {
+    builderError.textContent = message;
+    builderError.hidden = false;
+  }
+
+  function calculatePreimage(): void {
+    retirePreimage();
     try {
       const result = calculatePhrasePreimage(preimagePhrase.value);
       preimageRaw.textContent = `${result.rawByteLength} bytes · ${result.rawUtf8Hex}`;
@@ -277,8 +359,7 @@ export function installPolicyBuilderFeature(): void {
   }
 
   function buildSelectedPolicy(): void {
-    builderError.hidden = true;
-    policyResults.hidden = true;
+    retirePolicyResult();
     try {
       const enteredKeys = nonEmptyLines(publicKeys.value);
       const enteredRecoveryKeys = nonEmptyLines(recoveryPublicKey.value);
@@ -346,36 +427,8 @@ export function installPolicyBuilderFeature(): void {
       });
       const hex = policyHex(policy);
       policyAddress.textContent = policy.address;
-      policyThresholdRow.hidden = policyMode.value === "custom-miniscript";
-      const thresholds = [`Primary: ${requiredSignatures.value} of ${keys.length}`];
-      const modeHasRecovery = [
-        "delayed-recovery",
-        "delayed-recovery-multisig",
-        "backup-committee",
-        "decaying-multisig",
-        "expanding-multisig",
-        "escalating-recovery",
-        "staged-recovery",
-        "htlc",
-      ].includes(policyMode.value);
-      if (modeHasRecovery && recoveryKeys.length > 0) {
-        const recoveryThreshold = [
-          "delayed-recovery-multisig",
-          "backup-committee",
-          "decaying-multisig",
-          "expanding-multisig",
-          "escalating-recovery",
-        ].includes(policyMode.value)
-          ? recoveryRequired.value
-          : "1";
-        thresholds.push(`Recovery: ${recoveryThreshold} of ${recoveryKeys.length}`);
-      }
-      if (emergencyKeys.length > 0)
-        thresholds.push(`Emergency: ${emergencyRequired.value} of ${emergencyKeys.length}`);
-      policyThreshold.textContent =
-        thresholds.length === 1
-          ? `${requiredSignatures.value} of ${keys.length}`
-          : thresholds.join("\n");
+      policyThresholdRow.hidden = policy.thresholds.length === 0;
+      policyThreshold.textContent = thresholdText(policy.thresholds);
       policyRequirement.textContent = policy.spendingRequirement;
       policyCompatibility.textContent = policy.compatibility;
       policyDescriptor.textContent = policy.descriptor;
@@ -388,19 +441,21 @@ export function installPolicyBuilderFeature(): void {
       dashImportRow.hidden = builderChain.value !== "dash";
       dashImportArtifacts =
         builderChain.value === "dash"
-          ? buildDashCoreImport(policy.address, hex.redeemScript, policy.descriptor)
+          ? buildDashCoreImport(policy.address, hex.redeemScript, policy.descriptor, network)
           : null;
       dashGuiRow.hidden =
         builderChain.value !== "dash" || dashImportArtifacts?.fullPolicyGuiCommand === null;
       dashDescriptorRow.hidden = builderChain.value !== "dash";
+      // The RPC JSON exists for every Dash output, the raw() ones included (AUD-034-UI005).
+      dashRpcRow.hidden = builderChain.value !== "dash";
       dashImportWarning.hidden = builderChain.value !== "dash";
       dashImportCommand.textContent = dashImportArtifacts?.legacyCommand ?? "";
       dashGuiCommand.textContent = dashImportArtifacts?.fullPolicyGuiCommand ?? "";
       dashDescriptorCommand.textContent = dashImportArtifacts?.addressFallbackGuiCommand ?? "";
+      dashRpcMethod.textContent = dashImportArtifacts?.rpcMethod ?? "";
       policyResults.hidden = false;
     } catch (error) {
-      builderError.textContent = error instanceof Error ? error.message : String(error);
-      builderError.hidden = false;
+      showBuilderError(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -416,21 +471,12 @@ export function installPolicyBuilderFeature(): void {
     preimagePhrase.type = "password";
     togglePreimageVisibilityButton.textContent = "Show";
     togglePreimageVisibilityButton.setAttribute("aria-pressed", "false");
-    for (const output of [
-      preimageRaw,
-      preimageNormalized,
-      preimageNormalization,
-      preimageSha256,
-      preimageHash256,
-      preimageRipemd160,
-      preimageHash160,
-    ])
-      output.textContent = "";
-    preimageResults.hidden = true;
-    preimageError.hidden = true;
-    usePreimageBuilderButton.hidden = true;
+    retirePreimage();
   });
+  preimagePhrase.addEventListener("input", retirePreimage);
   usePreimageBuilderButton.addEventListener("click", () => {
+    // The values written below raise no input events, so the old result is retired here.
+    retirePolicyResult();
     htlcHashKind.value = "sha256";
     htlcHashDigest.value = preimageSha256.textContent ?? "";
     policyMode.value = "htlc";
@@ -448,6 +494,10 @@ export function installPolicyBuilderFeature(): void {
   policyMode.addEventListener("change", syncBuilderControls);
   for (const keyField of [publicKeys, recoveryPublicKey, emergencyPublicKeys])
     keyField.addEventListener("input", syncBuilderControls);
+  for (const input of policyInputs) {
+    input?.addEventListener("input", retirePolicyResult);
+    input?.addEventListener("change", retirePolicyResult);
+  }
   buildButton.addEventListener("click", buildSelectedPolicy);
   builderChain.addEventListener("change", () => syncNetworkChoice(builderChain, builderNetwork));
   syncNetworkChoice(builderChain, builderNetwork);
@@ -455,13 +505,7 @@ export function installPolicyBuilderFeature(): void {
     if (dashImportArtifacts !== null)
       downloadText(dashImportArtifacts.rpcJson, "dash-core-import.json", "application/json");
   });
-  document.querySelectorAll<HTMLButtonElement>("#builder-panel [data-copy]").forEach((button) =>
-    button.addEventListener("click", async () => {
-      const source = required<HTMLElement>(button.dataset.copy ?? "");
-      await navigator.clipboard.writeText(source.textContent ?? "");
-      copyFeedback.flash(button);
-    }),
-  );
+  new PanelCopyButtons("builder-panel", showBuilderError);
 
   syncBuilderControls();
 }

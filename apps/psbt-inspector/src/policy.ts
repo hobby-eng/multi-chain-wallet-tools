@@ -52,6 +52,13 @@ interface PolicyRequest {
   readonly customContext?: CustomMiniscriptContext;
 }
 
+/** One signing branch's threshold, as the compiled policy commits it. */
+export interface PolicyThreshold {
+  readonly branch: "Primary" | "Recovery" | "Emergency" | "Decayed" | "Expanded";
+  readonly required: number;
+  readonly keys: number;
+}
+
 interface BuiltPolicy {
   readonly redeemScript: Uint8Array;
   readonly scriptPubKey: Uint8Array;
@@ -64,6 +71,11 @@ interface BuiltPolicy {
   readonly miniscript: string;
   readonly miniscriptAsm: string;
   readonly miniscriptAnalysis: string;
+  /**
+   * The branches' thresholds, primary first, from the values the policy compiled rather than from
+   * form fields a mode leaves unused (AUD-034-UI001). Empty for custom Miniscript.
+   */
+  readonly thresholds: readonly PolicyThreshold[];
 }
 
 function validatePublicKeys(values: readonly string[]): Uint8Array[] {
@@ -161,6 +173,8 @@ interface PresetPolicy {
   readonly policyExpression: string;
   readonly miniscript: string;
   readonly portableDescriptorBody: string | null;
+  /** The thresholds of the branches besides the primary signers. */
+  readonly laterThresholds: readonly PolicyThreshold[];
 }
 
 /** HTLC-like: the primary signers with a hash preimage, or recovery signers after the lock. */
@@ -191,7 +205,15 @@ function htlcPreset(preset: PresetContext): PresetPolicy {
   const requirement = `${request.required}-of-${keys.length} plus an exact 32-byte ${hashKind} preimage immediately OR ${recoveryExpression} after: ${delayed.requirement}`;
   const policyExpression = `htlc(primary:${primaryExpression}+${hashKind}:${digest},fallback:after(${request.lockValue},${recoveryExpression}))`;
   const miniscript = `andor(${signingMiniscript(keys, request.required, tapscript)},${hashKind}(${digest}),${lockedMiniscript(signingMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [
+      { branch: "Recovery", required: recoveryRequired, keys: recoveryKeys.length },
+    ],
+  };
 }
 
 /** The primary signers at once, or one recovery key after the lock. */
@@ -207,7 +229,13 @@ function delayedRecoveryPreset(preset: PresetContext): PresetPolicy {
   const requirement = `${request.required}-of-${keys.length} immediately OR recovery key after: ${delayed.requirement}`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery-key))`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(`pk(${bytesToHex(recoveryKey)})`, delayed)})`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [{ branch: "Recovery", required: 1, keys: 1 }],
+  };
 }
 
 /** The primary signers at once, or a recovery or backup committee after the lock. */
@@ -230,7 +258,15 @@ function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
       ? `or(primary:${primaryExpression},after(${request.lockValue},backup:${recoveryRequired}-of-${recoveryKeys.length}))`
       : `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}))`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [
+      { branch: "Recovery", required: recoveryRequired, keys: recoveryKeys.length },
+    ],
+  };
 }
 
 /** The primary threshold at once, or a lower threshold of the same keys after the lock. */
@@ -244,7 +280,13 @@ function decayingPreset(preset: PresetContext): PresetPolicy {
   const requirement = `${request.required}-of-${keys.length} immediately OR decays to ${recoveryRequired}-of-${keys.length} after: ${delayed.requirement}`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},decayed:${recoveryRequired}-of-${keys.length}))`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(keys, recoveryRequired, tapscript), delayed)})`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [{ branch: "Decayed", required: recoveryRequired, keys: keys.length }],
+  };
 }
 
 /** The primary signers at once, or a threshold over the primary and extra keys after the lock. */
@@ -264,7 +306,15 @@ function expandingPreset(preset: PresetContext): PresetPolicy {
   const requirement = `${request.required}-of-${keys.length} immediately OR expands to ${recoveryRequired}-of-${expandedKeys.length} after: ${delayed.requirement}`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},expanded:${recoveryRequired}-of-${expandedKeys.length}))`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [
+      { branch: "Expanded", required: recoveryRequired, keys: expandedKeys.length },
+    ],
+  };
 }
 
 /** One primary key at once, a first recovery key after one lock, a second after another. */
@@ -311,7 +361,17 @@ function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
     const recoveryFunction = tapscript ? "pk" : "pkh";
     portableDescriptorBody = `or_d(pk(${descriptorKeys.primary}),or_i(and_v(v:${recoveryFunction}(${descriptorKeys.recovery}),${first.fragment}),and_v(v:${recoveryFunction}(${descriptorKeys.emergency}),${second.fragment})))`;
   }
-  return { requirement, policyExpression, miniscript, portableDescriptorBody };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody,
+    // Staged recovery is fixed to 1-of-1 branches, whatever the hidden threshold fields hold.
+    laterThresholds: [
+      { branch: "Recovery", required: 1, keys: 1 },
+      { branch: "Emergency", required: 1, keys: 1 },
+    ],
+  };
 }
 
 /** The primary signers at once, recovery signers after one lock, emergency signers after another. */
@@ -335,7 +395,16 @@ function escalatingPreset(preset: PresetContext): PresetPolicy {
   const requirement = `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} after first lock (${first.requirement}) OR ${emergencyRequired}-of-${emergencyKeys.length} after second lock (${second.requirement})`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}),after(${request.secondLockValue ?? 0},emergency:${emergencyRequired}-of-${emergencyKeys.length}))`;
   const miniscript = `or_i(${primaryMiniscript},or_i(${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), first)},${lockedMiniscript(multisigMiniscript(emergencyKeys, emergencyRequired, tapscript), second)}))`;
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [
+      { branch: "Recovery", required: recoveryRequired, keys: recoveryKeys.length },
+      { branch: "Emergency", required: emergencyRequired, keys: emergencyKeys.length },
+    ],
+  };
 }
 
 /** The primary signers, after the lock when there is one. */
@@ -348,7 +417,13 @@ function lockedPreset(preset: PresetContext): PresetPolicy {
       ? primaryExpression
       : `after(${request.lockValue},${primaryExpression})`;
   const miniscript = lockedMiniscript(primaryMiniscript, locked);
-  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+  return {
+    requirement,
+    policyExpression,
+    miniscript,
+    portableDescriptorBody: null,
+    laterThresholds: [],
+  };
 }
 
 /** The spending policy of the preset `preset.mode`. */
@@ -415,6 +490,7 @@ function musig2Policy(
     miniscript: "Not applicable: this is a Taproot key-path spend.",
     miniscriptAsm: "No Tapscript leaf.",
     miniscriptAnalysis: `BIP327 KeySort + KeyAgg produced aggregate x-only key ${defined(analysis.keys[0]).aggregateXOnlyKey}.`,
+    thresholds: [{ branch: "Primary", required: sourceKeys.length, keys: sourceKeys.length }],
   };
 }
 
@@ -491,6 +567,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
       miniscript: custom.miniscript,
       miniscriptAsm: custom.asm,
       miniscriptAnalysis: custom.analysis,
+      thresholds: [],
     };
   }
   if (request.chain === "dash" && request.bitcoinWrapper !== "p2sh") {
@@ -510,15 +587,16 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   if (musig2) return musig2Policy(request, sourceKeys, keyOrder, mode);
   const primaryExpression = `${request.required}-of-${keys.length}`;
   const primaryMiniscript = multisigMiniscript(keys, request.required, tapscript);
-  const { requirement, policyExpression, miniscript, portableDescriptorBody } = presetPolicy({
-    request,
-    mode,
-    keys,
-    keyOrder,
-    tapscript,
-    primaryExpression,
-    primaryMiniscript,
-  });
+  const { requirement, policyExpression, miniscript, portableDescriptorBody, laterThresholds } =
+    presetPolicy({
+      request,
+      mode,
+      keys,
+      keyOrder,
+      tapscript,
+      primaryExpression,
+      primaryMiniscript,
+    });
   const compiled = compilePolicyMiniscript(miniscript, {
     tapscript,
     context: tapscript ? "tapscript" : request.bitcoinWrapper === "p2wsh" ? "p2wsh" : "p2sh",
@@ -581,6 +659,10 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     miniscript,
     miniscriptAsm: compiled.asm,
     miniscriptAnalysis: compiled.analysis,
+    thresholds: [
+      { branch: "Primary", required: request.required, keys: keys.length },
+      ...laterThresholds,
+    ],
   };
 }
 
