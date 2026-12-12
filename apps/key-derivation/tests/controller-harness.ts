@@ -30,10 +30,19 @@ export function installNativeWindow(): void {
   });
 }
 
-/** A started controller with fake view controls; `extra` adds or replaces dependencies. */
-export function controllerHarness(extra: Record<string, unknown> = {}) {
+/**
+ * A started controller with fake view controls; `extra` adds or replaces dependencies, and
+ * `elements` are the page's optional controls by selector, such as a workspace's tab.
+ */
+export function controllerHarness(
+  extra: Record<string, unknown> = {},
+  elements: Record<string, TestControl> = {},
+) {
   installNativeWindow();
   const document = new TestControl();
+  // Without elements the document keeps no lookup of its own, as before.
+  if (Object.keys(elements).length > 0)
+    Object.assign(document, { querySelector: (selector: string) => elements[selector] ?? null });
   const form = new TestForm();
   const controls = {
     coin: new TestControl(),
@@ -207,7 +216,10 @@ export function streamResult(start: number): DerivationResult {
   };
 }
 
-export async function streamHarness(extra: Record<string, unknown> = {}) {
+export async function streamHarness(
+  extra: Record<string, unknown> = {},
+  elements: Record<string, TestControl> = {},
+) {
   const adapter = {
     id: "bitcoin-bip44",
     label: "Bitcoin",
@@ -215,12 +227,15 @@ export async function streamHarness(extra: Record<string, unknown> = {}) {
     batchSize: 2,
     defaults: { network: "mainnet", account: 0, branch: 0, start: 0, count: 6 },
   };
-  const harness = controllerHarness({
-    mnemonicToSeed: () => new Uint8Array(64).fill(7),
-    getDefaultCoinAdapter: () => adapter,
-    getCoinAdapter: () => adapter,
-    ...extra,
-  });
+  const harness = controllerHarness(
+    {
+      mnemonicToSeed: () => new Uint8Array(64).fill(7),
+      getDefaultCoinAdapter: () => adapter,
+      getCoinAdapter: () => adapter,
+      ...extra,
+    },
+    elements,
+  );
   harness.controller.start();
   harness.resolveWorkerSelfTest({ passed: true, checks: ["worker fixture"], durationMs: 1 });
   await settle();

@@ -236,6 +236,107 @@ describe("Key Derivation protocol tabs", () => {
     expect(view.clearResults).toHaveBeenCalledTimes(1);
     expect(derive).toHaveBeenCalledTimes(3);
   });
+
+  /** The real controller with one workspace's option and tab on the page, its tab not yet open. */
+  async function workspaceHarness(feature: "bip85" | "silent-payment" | "coinjoin") {
+    const option = Object.assign(new TestControl(), { closest: () => null });
+    const tab = Object.assign(new TestControl(), { focus: vi.fn() });
+    const panel = {
+      derive: vi.fn(async () => undefined),
+      invalidate: vi.fn(),
+      clear: vi.fn(),
+      reset: vi.fn(),
+      setEnabled: vi.fn(),
+      setSecretsVisible: vi.fn(),
+    };
+    const adapter = {
+      id: "bitcoin-bip44",
+      label: "Bitcoin",
+      variantLabel: "BIP44",
+      batchSize: 2,
+      silentPayments: true,
+      coinJoin: {
+        pathPreview: () => ({ external: "m/0", internal: "m/1" }),
+        branches: { external: 0, internal: 1 },
+        workerAdapterId: "dash-coinjoin",
+      },
+      defaults: { network: "mainnet", account: 0, branch: 0, start: 0, count: 6 },
+    };
+    const harness = await streamHarness(
+      {
+        getDefaultCoinAdapter: () => adapter,
+        getCoinAdapter: () => adapter,
+        ...(feature === "bip85" ? { installBip85Feature: () => panel } : {}),
+        ...(feature === "silent-payment" ? { installSilentPaymentFeature: () => panel } : {}),
+      },
+      feature === "coinjoin"
+        ? { "#coinjoin-tab": tab }
+        : { [`#include-${feature}`]: option, [`#${feature}-tab`]: tab },
+    );
+    const derive = vi.fn<ResultTestWorker["derive"]>(async (_adapter, input) =>
+      streamResult(input.start),
+    );
+    harness.createWorker.mockReturnValue({
+      ready: async () => undefined,
+      derive,
+      terminate: () => {},
+    });
+    harness.view.mnemonic.value = `${"abandon ".repeat(11)}about`;
+    const checkbox = feature === "coinjoin" ? harness.view.controls.includeCoinJoin : option;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event("change"));
+    await settle();
+    return { ...harness, tab, panel, derive };
+  }
+
+  it.each(["bip85", "silent-payment"] as const)(
+    "derives a generated phrase in the open %s workspace, not in the hidden main results (R66 L-1)",
+    async (feature) => {
+      const { view, dependencies, tab, panel, derive } = await workspaceHarness(feature);
+      tab.click();
+      await settle();
+      expect(panel.derive).toHaveBeenCalledTimes(1);
+      expect(derive).not.toHaveBeenCalled();
+      vi.mocked(dependencies.generateMnemonic).mockReturnValue(
+        "legal winner thank year wave sausage worth useful legal winner thank yellow",
+      );
+      (view.generate12Button as unknown as TestControl).click();
+      await vi.waitFor(() => expect(view.setGeneratedMnemonic).toHaveBeenCalledOnce());
+      await settle();
+      await settle();
+      expect(panel.derive).toHaveBeenCalledTimes(2);
+      expect(derive).not.toHaveBeenCalled();
+      expect(view.showDerivationRunning).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    // CoinJoin's 6 rows take 3 calls on each of its 2 branches, after the 1 call of the main
+    // derivation that ticking it started and opening its tab stopped.
+    ["coinjoin", [7, 0, 3, 2]],
+    ["bip85", [0, 1, 1, 0]],
+    ["silent-payment", [0, 1, 1, 0]],
+  ] as const)(
+    "keeps the results when the open %s tab is chosen again (R66 L-2)",
+    async (feature, shown) => {
+      const { view, tab, panel, derive } = await workspaceHarness(feature);
+      // Main derive calls, workspace derive calls, results cleared, large-request consent reset.
+      const counts = () => [
+        derive.mock.calls.length,
+        panel.derive.mock.calls.length,
+        vi.mocked(view.clearResults).mock.calls.length,
+        vi.mocked(view.resetDeriveAction).mock.calls.length,
+      ];
+      tab.click();
+      await vi.waitFor(() => expect(counts()).toEqual(shown));
+      await settle();
+      tab.click();
+      await settle();
+      await settle();
+      expect(counts()).toEqual(shown);
+      expect(tab.focus).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 describe("Key Derivation readiness and chosen-word generation", () => {

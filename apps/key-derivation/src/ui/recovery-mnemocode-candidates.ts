@@ -1,4 +1,5 @@
 import { RenderedSecrets } from "./secrets.js";
+import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 // What a MnemoCode search found: a summary in the command line's words, a table of the candidates
 // (number, what was found, the wallet's answer), and the phrase of a candidate the person picks.
 // Phrases are never listed together and never copied in bulk: only one chosen candidate is shown.
@@ -148,14 +149,17 @@ export function renderCandidates(
   const reveal = document.createElement("button");
   reveal.type = "button";
   reveal.className = "danger-outline compact";
-  reveal.textContent = `Show ${view.foundLabel.toLowerCase()}`;
-  reveal.addEventListener("click", () => {
-    const shown = reveal.getAttribute("aria-pressed") !== "true";
+  const show = (shown: boolean): void => {
     for (const found of table.querySelectorAll(".candidate-found"))
       found.classList.toggle("concealed", !shown);
     reveal.textContent = `${shown ? "Hide" : "Show"} ${view.foundLabel.toLowerCase()}`;
     reveal.setAttribute("aria-pressed", String(shown));
-  });
+  };
+  show(false);
+  reveal.addEventListener("click", () => show(reveal.getAttribute("aria-pressed") !== "true"));
+  // Hidden again when the window loses focus, the tab is hidden, on Clear all and on leaving the
+  // page, through the owner of every other reveal in the workspace (R66 L-2).
+  RecoverySecretLifecycle.register(reveal, () => show(false));
   const wrapper = document.createElement("div");
   wrapper.className = "candidate-table-wrapper";
   wrapper.append(table);

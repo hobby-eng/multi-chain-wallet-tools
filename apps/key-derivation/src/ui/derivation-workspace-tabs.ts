@@ -84,6 +84,12 @@ export class DerivationWorkspaceTabs {
     this.updatePathPreview();
   }
 
+  /** Focus a workspace's tab, as KeyDerivationView.focusProtocolButton does a protocol's (R66 L-2). */
+  focus(feature: Exclude<DerivationFeatureTab, null>): void {
+    const tabs = { "silent-payment": this.#silent, bip85: this.#bip85, coinjoin: this.#coinJoin };
+    tabs[feature].tab?.focus();
+  }
+
   /** Streaming results stay hidden while a supplemental operation owns the visible panel. */
   presentResults(): void {
     if (this.#mainResults !== null)

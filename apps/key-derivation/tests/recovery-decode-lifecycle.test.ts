@@ -255,6 +255,17 @@ describe("AUD-028-API006 Decode result ownership", () => {
     await settlePromises();
     expect(action(harness.result, "Use in Generate & Derive")).toBeUndefined();
   });
+
+  it("takes the decoded phrase back when the workspace loses readiness (R66 L-1)", () => {
+    const harness = decodeHarness();
+    harness.page.require("mnemocode-input").value = fixture.phrase;
+    harness.page.require("decode-mnemocode").click();
+    const output = harness.result.querySelector("textarea")!;
+    expect(output.value).toBe(fixture.phrase);
+    harness.context.jobs.setReady(false);
+    expect(harness.result.children).toEqual([]);
+    expect(output.value).toBe("");
+  });
 });
 
 function selectInterpretation(page: RecoveryTestPage, value: "share" | "codes"): void {

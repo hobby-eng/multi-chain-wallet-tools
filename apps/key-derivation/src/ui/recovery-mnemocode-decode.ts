@@ -47,6 +47,7 @@ import type { ChosenBackup } from "@ckd/recovery-backup/mnemocode-files.js";
 import { CARDS_WORD_COUNT_NOTE } from "@ckd/recovery-backup/mnemocode-files.js";
 import { handOverShare } from "./recovery-mnemocode-share-handover.js";
 import { InputRevision } from "./recovery-input-revision.js";
+import { clearWithReadiness } from "./recovery-mnemocode-section-run.js";
 import { attachMnemoCodeWordHints } from "./recovery-mnemocode-word-hints.js";
 import { DecodeInput } from "./recovery-mnemocode-decode-input.js";
 import { DecodeResultView } from "./recovery-mnemocode-decode-result.js";
@@ -106,6 +107,9 @@ export class MnemoCodeDecodeTab {
     }
     this.#inputs.watch(required<HTMLElement>("#mnemocode-decode-missing"));
     this.#inputs.bindPageLifetime();
+    // A phrase decoded before the workspace lost readiness goes with it, as Encode's record does
+    // (R66 L-1).
+    clearWithReadiness(context.jobs, () => this.#inputs.revise());
     installOptionHelp(
       this.#input.mode,
       "#mnemocode-decode-mode-help",

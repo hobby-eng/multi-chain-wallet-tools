@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearWithPage } from "../src/ui/recovery-mnemocode-section-run.js";
+import { clearWithPage, clearWithSource } from "../src/ui/recovery-mnemocode-section-run.js";
+import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 
 function pagePorts() {
   const clear = new EventTarget();
@@ -60,5 +61,33 @@ describe("a section's explicit private input cleanup boundary", () => {
     clear.dispatchEvent(new Event("click"));
     page.dispatchEvent(new Event("pagehide"));
     expect(callback).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("what a section shows from the MnemoCode panel's phrase", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("goes with a new linked phrase, Clear all, the page and readiness (R66 L-1)", () => {
+    const clear = new EventTarget();
+    const page = new EventTarget();
+    // Native event ports only; the production owner and readiness gate run unchanged.
+    const document = Object.assign(new EventTarget(), {
+      querySelector: (selector: string) => (selector === "#clear-all" ? clear : null),
+    });
+    vi.stubGlobal("document", document);
+    vi.stubGlobal("window", page);
+    const jobs = new RecoveryJobGate();
+    jobs.setReady(true);
+    const callback = vi.fn();
+    // Encode's record and Stitch's pattern are retired through this one owner.
+    clearWithSource(jobs, callback);
+    document.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "seedqr" }));
+    jobs.setReady(true);
+    expect(callback).not.toHaveBeenCalled();
+    document.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "mnemocode" }));
+    clear.dispatchEvent(new Event("click"));
+    page.dispatchEvent(new Event("pagehide"));
+    jobs.setReady(false);
+    expect(callback).toHaveBeenCalledTimes(4);
   });
 });

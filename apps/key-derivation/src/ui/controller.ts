@@ -356,6 +356,12 @@ export class KeyDerivationController {
     this.#generation.optionsChanged();
   };
   readonly #activateFeature = (feature: Exclude<DerivationFeatureTab, null>): void => {
+    // The open workspace chosen again is no new selection, as the protocol tab already shown is
+    // not (#selectProtocol, R65 L-2): its results and a large request's consent stay (R66 L-2).
+    if (feature === this.#workspaceTabs.active) {
+      this.#workspaceTabs.focus(feature);
+      return;
+    }
     this.#cancelAutomaticDerivation();
     const messages = {
       "silent-payment": "Derivation mode changed to the selected payment protocol.",
@@ -371,9 +377,15 @@ export class KeyDerivationController {
       this.#view.resetDeriveAction();
     }
     this.#workspaceTabs.select(feature);
-    if (!this.#mnemonicDiagnostic.mayBeComplete()) return;
-    if (feature === "silent-payment") this.#silentPaymentFeature?.derive();
-    else if (feature === "bip85") void this.#bip85Feature?.derive();
+    if (this.#mnemonicDiagnostic.mayBeComplete()) this.#deriveOpenWorkspace();
+  };
+  /**
+   * Derives what the open workspace shows: its Silent Payments or BIP85 panel, else the main
+   * results. A typed phrase, a generated one and a workspace just opened all go through it (R66 L-1).
+   */
+  readonly #deriveOpenWorkspace = (): void => {
+    if (this.#workspaceTabs.active === "silent-payment") this.#silentPaymentFeature?.derive();
+    else if (this.#workspaceTabs.active === "bip85") void this.#bip85Feature?.derive();
     else void this.#derivation.run(true);
   };
   readonly #releaseOwnedPart = (release: () => void): void => {
@@ -394,15 +406,7 @@ export class KeyDerivationController {
   readonly #scheduleAutomaticDerivation = (): void => {
     this.#automaticDerivation.schedule(
       () => this.#cryptoReady && this.#mnemonicDiagnostic.mayBeComplete(),
-      () => {
-        if (this.#workspaceTabs.active === "silent-payment") {
-          this.#silentPaymentFeature?.derive();
-        } else if (this.#workspaceTabs.active === "bip85") {
-          void this.#bip85Feature?.derive();
-        } else {
-          void this.#derivation.run(true);
-        }
-      },
+      this.#deriveOpenWorkspace,
     );
   };
   readonly #rememberCurrentSettings = (): void => {
@@ -533,7 +537,9 @@ export class KeyDerivationController {
     )
       this.#resetForAdapter(standard, false);
     drawn.finish(drawn.keepsPassphrase ? "kept" : passphraseCleared ? "emptied" : "none");
-    void this.#derivation.run(true);
+    // The open BIP85 or Silent Payments panel derives the new phrase, as for a typed one; the
+    // main results stay hidden behind it and are not derived (R66 L-1).
+    this.#deriveOpenWorkspace();
   };
   readonly #clearAll = (): void => {
     this.#releaseOwnedPart(() => this.#source.wipe());

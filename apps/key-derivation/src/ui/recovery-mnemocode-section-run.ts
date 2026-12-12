@@ -1,6 +1,7 @@
 // The run of a MnemoCode section whose work is one heavy job at a time (a cross-stitch pattern):
 // the job gate runs it, a failure of a run that is still current is said on the section's status
 // line, and clearing takes back the result shown.
+import type { RecoveryJobGate } from "./recovery-job-gate.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import { RenderedSecrets } from "./secrets.js";
@@ -72,14 +73,26 @@ export function clearWithPage(
 }
 
 /**
- * Calls `clear` when what a section shows was made from a phrase no longer there: the MnemoCode
- * panel's linked phrase changes, Clear all, or the page is left.
+ * Calls `clear` when what a section shows was made from a phrase no longer there or may no longer
+ * be offered: the MnemoCode panel's linked phrase changes, Clear all, the page is left, or the
+ * workspace loses readiness (R65 L-2, R66 L-1).
  */
-export function clearWithSource(clear: () => void): void {
+export function clearWithSource(jobs: RecoveryJobGate, clear: () => void): void {
   document.addEventListener("recovery-source-change", (event) => {
     if (event instanceof CustomEvent && event.detail === "mnemocode") clear();
   });
   clearWithPage(clear);
+  clearWithReadiness(jobs, clear);
+}
+
+/**
+ * Calls `clear` each time the workspace loses readiness, as SectionOutput retires the other
+ * sections' results: nothing found before a failed known answer stays offered (R66 L-1).
+ */
+export function clearWithReadiness(jobs: RecoveryJobGate, clear: () => void): void {
+  jobs.onChange((change) => {
+    if (change === "ready" && !jobs.ready) clear();
+  });
 }
 
 /** Empties a section's status line and the secrets it shows, and hides them again. */

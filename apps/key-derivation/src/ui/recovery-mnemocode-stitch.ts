@@ -129,7 +129,8 @@ export class MnemoCodeStitchSection {
     this.#split.addEventListener("change", () => {
       required<HTMLElement>("#mnemocode-stitch-split-fields").hidden = !this.#split.checked;
     });
-    clearWithSource(() => this.#clear());
+    // The pattern and its PDFs also go when the workspace loses readiness (R66 L-1).
+    clearWithSource(context.jobs, () => this.#clear());
     required<HTMLButtonElement>("#mnemocode-stitch-make").addEventListener("click", () =>
       this.#start(),
     );

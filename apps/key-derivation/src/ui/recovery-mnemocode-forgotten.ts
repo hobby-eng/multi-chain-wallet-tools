@@ -19,6 +19,7 @@ import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { CandidateListField } from "./recovery-mnemocode-list.js";
 import { MnemoCodeForgottenDates } from "./recovery-mnemocode-forgotten-dates.js";
 import { MnemoCodeWorkerJob } from "./recovery-mnemocode-worker-job.js";
+import { clearWithPage, clearWithReadiness } from "./recovery-mnemocode-section-run.js";
 import {
   installFieldImports,
   installSecretToggle,
@@ -112,6 +113,15 @@ export class MnemoCodeForgottenTab {
         if (edits.isNew(event)) this.#inputChanged();
       });
     this.#search.addEventListener("click", () => this.#start());
+    // The candidates, the phrases their Use shows and the list's bytes go on Clear all, on leaving
+    // the page and when the workspace loses readiness, as the other MnemoCode results do. The job
+    // also stops then, so that a search still running shows nothing afterwards (R66 L-1).
+    const retire = (): void => {
+      this.#job.revise();
+      this.#clearResult();
+    };
+    clearWithPage(retire);
+    clearWithReadiness(context.jobs, retire);
     this.#show();
   }
 

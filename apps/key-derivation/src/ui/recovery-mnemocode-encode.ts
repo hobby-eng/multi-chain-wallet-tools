@@ -100,10 +100,7 @@ export class MnemoCodeEncodeTab {
     }
     // The record and its hidden QR's PNG go with a new linked phrase, and on Clear all, on leaving
     // the page and when the workspace loses readiness, as the other backup outputs do (R65 L-2).
-    clearWithSource(() => this.#clear());
-    context.jobs.onChange((change) => {
-      if (change === "ready" && !context.jobs.ready) this.#clear();
-    });
+    clearWithSource(context.jobs, () => this.#clear());
     required<HTMLButtonElement>("#encode-mnemocode").addEventListener("click", () =>
       this.#encode(),
     );
