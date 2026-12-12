@@ -108,8 +108,8 @@ export class LinkedSources {
     const manualElements = manualFieldElements(slot);
     for (const element of manualElements) element.hidden = true;
     required<HTMLTextAreaElement>(slot.phraseField).value = "";
-    if (slot.passphraseField !== undefined)
-      required<HTMLInputElement | HTMLTextAreaElement>(slot.passphraseField).value = "";
+    for (const field of slot.passphraseFields ?? [])
+      required<HTMLInputElement | HTMLTextAreaElement>(field).value = "";
     const linked: LinkedSource = { reference };
     this.#linked.set(target, linked);
     this.#expired.delete(target);
@@ -284,8 +284,8 @@ function manualFieldElements(slot: RecoveryPhraseSlot): HTMLElement[] {
   const heading =
     input.previousElementSibling instanceof HTMLElement ? input.previousElementSibling : null;
   const elements = heading === null ? [input] : [heading, input];
-  if (slot.passphraseField !== undefined) {
-    const passphrase = required<HTMLInputElement>(slot.passphraseField);
+  for (const field of slot.passphraseFields ?? []) {
+    const passphrase = required<HTMLInputElement>(field);
     const label = document.querySelector<HTMLElement>(`label[for="${passphrase.id}"]`);
     if (label !== null) elements.push(label);
     elements.push(passphrase);

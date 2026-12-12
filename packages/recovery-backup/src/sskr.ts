@@ -5,6 +5,7 @@
 // crypto.getRandomValues; its shares are byte for byte those of the SSKR module that the page
 // used before, for the same randomness (tests/sskr.test.ts).
 import { mnemocode } from "./mnemocode-engine.js";
+import { MnemoCodeInputAdmission } from "./mnemocode-input.js";
 import { SskrGroupPolicy, type SskrGroupSpec } from "./sskr-groups.js";
 
 export type { SskrGroupSpec } from "./sskr-groups.js";
@@ -50,8 +51,15 @@ export function splitSskrShares(
   }
 }
 
-/** The phrase that `shares` restore, each in any form MnemoCode reads. */
+/**
+ * The phrase that `shares` restore, each in any form MnemoCode reads. Text over MnemoCode's input
+ * bound is refused first (wallet.mnemocode-input.too-large), as by the other MnemoCode entries:
+ * MnemoCode's refusal of one long line takes time that grows with it, about 7 s for 1 MiB. The
+ * largest share set, 16 groups of 16 shares of 32 bytes in Bytewords, is 58,879 characters with
+ * its line breaks.
+ */
 export function restoreSskrShares(shares: readonly string[]): RestoredSskr {
+  MnemoCodeInputAdmission.assertSize(shares.join("\n"), "SSKR input");
   using restored = mnemocode().RestoredShares.restore([...shares]);
   return { phrase: restored.phrase(), warning: restored.uncheckedNote() };
 }

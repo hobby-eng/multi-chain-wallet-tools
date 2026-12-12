@@ -226,7 +226,7 @@ export const recoveryFeature: RecoveryFeature = {
     target: "codex32",
     panelId: "codex32-panel",
     phraseField: "#codex32-source",
-    passphraseField: "#codex32-passphrase",
+    passphraseFields: ["#codex32-passphrase"],
     linkedNote: "The BIP39 passphrase is included only in BIP32 master-seed mode.",
   },
   install: Codex32Feature.install,

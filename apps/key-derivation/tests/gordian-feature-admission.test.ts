@@ -11,7 +11,10 @@ vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", () => ({
     ),
   ),
 }));
+import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
+import { recoverProtectedGordianSeedEnvelopeBundle } from "@ckd/recovery-backup/gordian-envelope.js";
 import { recoveryFeature } from "../src/ui/recovery-gordian-envelope.js";
+import { LinkedSources } from "../src/ui/recovery-linked-sources.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -37,5 +40,71 @@ it.each([
     });
     page.require(action).dispatchEvent(new Event("click"));
     expect(reads).toBe(0);
+  },
+);
+
+const ZERO_PHRASE = `${"abandon ".repeat(11)}about`;
+const ENVELOPE_PASSWORD = "public-envelope-test-password";
+
+/** The real linked-source owner over the Envelope's own phrase slot, as the workspace composes it. */
+function linkedEnvelope(linked: { passphrase: string } | null) {
+  const fixture = new RecoveryFeatureFixture();
+  const { page } = fixture;
+  const slot = recoveryFeature.phraseSlot!;
+  const links = new LinkedSources([slot]);
+  links.install();
+  recoveryFeature.install({
+    ...fixture.context,
+    linkedValue: (target) => links.linkedValue(target),
+    readMnemonic: (target, selector) => links.readMnemonic(target, selector),
+  });
+  fixture.jobs.setReady(true);
+  const include = page.require("envelope-include-passphrase");
+  include.checked = true;
+  include.dispatchEvent(new Event("change"));
+  page.require("envelope-source").value = ZERO_PHRASE;
+  page.require("envelope-included-passphrase").value = "typed-protected-passphrase";
+  page.require("envelope-password").value = ENVELOPE_PASSWORD;
+  if (linked !== null)
+    links.use(
+      {
+        label: "Public vector phrase",
+        read: () => ({ mnemonic: ZERO_PHRASE, passphrase: linked.passphrase }),
+      },
+      slot.target,
+    );
+  return page;
+}
+
+it.each([
+  { linked: { passphrase: "" }, restored: undefined },
+  { linked: { passphrase: "deriver-passphrase" }, restored: "deriver-passphrase" },
+  { linked: null, restored: "typed-protected-passphrase" },
+])(
+  "includes only the passphrase the page shows as included (linked $linked)",
+  ({ linked, restored }) => {
+    const page = linkedEnvelope(linked);
+    const typed = page.require("envelope-included-passphrase");
+    // While a phrase is linked, the typed field is neither shown nor kept: the linked one applies.
+    expect(typed.hidden).toBe(linked !== null);
+    expect(typed.value).toBe(linked === null ? "typed-protected-passphrase" : "");
+    const card = page.querySelector('[data-linked-source-for="gordian-envelope"]');
+    expect(card?.querySelectorAll("span").map((span) => span.textContent)).toEqual(
+      linked === null
+        ? undefined
+        : [
+            "Selected in Generate & Derive.",
+            "Only mnemonic entropy is backed up, unless Include the BIP39 passphrase is ticked: then the linked wallet's BIP39 passphrase is included.",
+          ],
+    );
+    page.require("create-envelope").dispatchEvent(new Event("click"));
+    const records = page
+      .require("envelope-create-result")
+      .querySelectorAll(".share-secret")
+      .map((record) => record.textContent);
+    expect(records).toHaveLength(1);
+    const bundle = recoverProtectedGordianSeedEnvelopeBundle(records, ENVELOPE_PASSWORD);
+    expect(entropyToEnglishMnemonic(bundle.entropy)).toBe(ZERO_PHRASE);
+    expect(bundle.bip39Passphrase).toBe(restored);
   },
 );

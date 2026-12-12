@@ -14,7 +14,7 @@ export class MnemoCodeInputAdmission {
   /** Refuse oversized raw text before trimming, encoding or storing a copy. */
   static assertSize(
     value: string,
-    field: "MnemoCode input" | "Mnemonic input" | "Date input" | "Last word input",
+    field: "MnemoCode input" | "Mnemonic input" | "Date input" | "Last word input" | "SSKR input",
   ): void {
     if (value.length > MAX_INPUT_LENGTH) throw ERRORS.create("too-large", [field]);
   }

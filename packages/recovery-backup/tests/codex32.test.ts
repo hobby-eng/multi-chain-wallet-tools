@@ -10,6 +10,20 @@ vi.mock("@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm", async () => 
   ),
 }));
 
+// Official BIP93 vector 1.
+const VECTOR_ONE = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw";
+
+/** The code and text of the refusal of one typed record. */
+function refusalOf(record: string): { code: unknown; message: string } {
+  try {
+    recoverCodex32Shares([record]);
+  } catch (cause) {
+    if (!(cause instanceof Error)) throw cause;
+    return { code: "code" in cause ? cause.code : undefined, message: cause.message };
+  }
+  throw new Error("The record was admitted.");
+}
+
 describe("Codex32 BIP93 backup", () => {
   it("uses the same normalized identifier for admission and the official unsplit record", () => {
     expect(new Codex32Identifier("  LEET\n").value).toBe("leet");
@@ -51,10 +65,46 @@ describe("Codex32 BIP93 backup", () => {
     }
   });
 
-  it("rejects every official invalid BIP93 record", () => {
+  it("rejects every official invalid BIP93 record with a coded sentence that quotes none of it", () => {
     expect(officialVectors.invalid).toHaveLength(55);
-    for (const record of officialVectors.invalid)
-      expect(() => recoverCodex32Shares([record])).toThrow();
+    for (const record of officialVectors.invalid) {
+      const refusal = refusalOf(record);
+      expect(refusal.code).toMatch(/^backup\.codex32\./u);
+      // rust-codex32's Debug forms quote the record, as in InvalidThreshold('f').
+      expect(refusal.message).not.toMatch(/['"()]/u);
+    }
+  });
+
+  it.each([
+    {
+      typed: "b",
+      code: "invalid-character",
+      text: "holds a character outside the Codex32 alphabet",
+    },
+    {
+      typed: "é",
+      code: "invalid-character",
+      text: "holds a character outside the Codex32 alphabet",
+    },
+    { typed: "X", code: "mixed-case", text: "mixes upper and lower case" },
+  ])(
+    "refuses a typed $typed in a concealed record without repeating it",
+    ({ typed, code, text }) => {
+      // Official BIP93 vector 1 with its 17th character replaced.
+      const record = `${VECTOR_ONE.slice(0, 16)}${typed}${VECTOR_ONE.slice(17)}`;
+      expect(refusalOf(record)).toEqual({
+        code: `backup.codex32.${code}`,
+        message: `Codex32 decoding failed: a Codex32 record ${text}.`,
+      });
+    },
+  );
+
+  it("refuses an official invalid threshold character without repeating it", () => {
+    expect(refusalOf("ms1fauxxxxxxxxxxxxxxxxxxxxxxxxxxxxxda3kr3s0s2swg")).toEqual({
+      code: "backup.codex32.invalid-threshold",
+      message:
+        "Codex32 restoration failed: a Codex32 record names a threshold other than 0 or 2 to 9.",
+    });
   });
 
   it("matches the official 256-bit unsplit vector", () => {

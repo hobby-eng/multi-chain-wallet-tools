@@ -26,8 +26,12 @@ import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
 import { clearRenderedSecrets } from "./secrets.js";
 
-/** Element ID prefix of the child workspace (see CHILD_WALLET_ID_PREFIX in tooling/profile-template.mjs). */
-const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
+/**
+ * Element ID prefix of the child workspace. A deliberate copy of CHILD_WALLET_ID_PREFIX in
+ * tooling/profile-template.mjs, which writes these IDs at build time and imports no page module;
+ * tooling/profile-template.test.mjs keeps both equal (AUD-033-ARC003).
+ */
+export const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
 const CHILD_WALLET_REFRESH_DELAY_MS = 300;
 
 import type { ResultExportContext } from "./result-export-controller.js";

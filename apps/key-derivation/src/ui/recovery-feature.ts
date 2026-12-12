@@ -18,8 +18,12 @@ export interface RecoveryPhraseSlot {
   readonly panelId: string;
   /** The field where a phrase is typed by hand. */
   readonly phraseField: string;
-  /** A passphrase field that belongs to the phrase. */
-  readonly passphraseField?: string;
+  /**
+   * Every field where the passphrase of the same wallet is typed. A linked phrase brings its own
+   * passphrase, so each of them is hidden and cleared while it is linked: a visible field there
+   * would be ignored without a word.
+   */
+  readonly passphraseFields?: readonly string[];
   /** A block that holds all manual fields and is hidden as a whole while a phrase is linked. */
   readonly manualBlock?: string;
   /** What the linked phrase card says about the BIP39 passphrase. */

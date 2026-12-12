@@ -230,7 +230,7 @@ export const recoveryFeature: RecoveryFeature = {
     target: "matcher",
     panelId: "wallet-matcher-panel",
     phraseField: "#matcher-seeds",
-    passphraseField: "#matcher-passphrases",
+    passphraseFields: ["#matcher-passphrases"],
     manualBlock: ".matcher-input-grid",
     linkedNote: "The matching BIP39 passphrase will be used when the search starts.",
   },
