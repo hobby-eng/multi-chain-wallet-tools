@@ -57,12 +57,13 @@ function beforeStages(record, path, text) {
   return { bytes: current, problems };
 }
 
-/** A moved report's former Markdown and JSON, from the version files as they stand. */
+/** A moved report's former Markdown and JSON, from the version files before any later stage. */
 function formerPair(record, moved, text) {
   const version = record.versions.find((entry) => entry.version === moved.version);
+  const collected = (path) => beforeStages(record, path, text).bytes;
   return {
-    markdown: formerMarkdown(text(version.markdown), moved),
-    json: formerJson(text(version.json), moved),
+    markdown: formerMarkdown(collected(version.markdown), moved),
+    json: formerJson(collected(version.json), moved),
   };
 }
 
