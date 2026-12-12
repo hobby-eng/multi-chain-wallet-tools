@@ -85,6 +85,10 @@ export class DerivationWorkspaceTabs {
     if (this.#silent.panel !== null) this.#silent.panel.hidden = next !== "silent-payment";
     if (this.#bip85.panel !== null) this.#bip85.panel.hidden = next !== "bip85";
     const { view } = this.#options;
+    // The main status and error lines sit outside the main derivation's controls that the open
+    // panel hides, and spoke of the main results, such as a large request to confirm with their
+    // hidden Derive button: they are cleared for the panel's own messages (R68 L-3).
+    if (this.supplemental) view.clearMessages();
     markSelectedProtocolTab(view.controls.protocolTabs, this.#options.adapter().id, next);
     this.presentResults();
     this.#options.placeDisclosure();

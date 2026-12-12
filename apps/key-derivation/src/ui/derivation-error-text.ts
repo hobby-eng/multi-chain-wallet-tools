@@ -3,6 +3,7 @@ import type { DerivationStreamError } from "@ckd/coins/derivation-stream.js";
 import type { DerivationSecretsError } from "@ckd/core/secrets.js";
 import type { Bip39InputError } from "@ckd/core/bip39-input.js";
 import { Bip39InputText } from "./bip39-input-text.js";
+import { Bip39PhraseRefusal } from "./bip39-phrase-refusal.js";
 import type { RenderedSecretsError } from "./secrets.js";
 
 type KnownCode =
@@ -13,6 +14,7 @@ type KnownCode =
   | RenderedSecretsError["code"];
 const MESSAGES = {
   ...Bip39InputText.MESSAGES,
+  ...Bip39PhraseRefusal.MESSAGES,
   "ui.secret.cleanup": "A private result could not be cleared normally. Close this wallet page.",
   "ui.secret.retired": "This private result is being replaced or cleared. Run the operation again.",
   "derivation.key.address": "The selected address no longer matches the requested derivation path.",

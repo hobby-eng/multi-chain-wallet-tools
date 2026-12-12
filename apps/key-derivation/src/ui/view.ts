@@ -160,6 +160,11 @@ export class KeyDerivationView {
     this.wordCount = this.required<HTMLElement>("#word-count");
     this.#seedDiagnostic = this.required<HTMLElement>("#seed-diagnostic");
     this.deriveButton = this.required<HTMLButtonElement>("#derive-button");
+    // A double click is one gesture, and this button both asks for a large request's consent and
+    // takes it: the later clicks of a multiple click submit nothing (R68 L-1).
+    this.deriveButton.addEventListener("click", (event) => {
+      if (event.detail > 1) event.preventDefault();
+    });
     this.resultsRoot = this.required<HTMLElement>("#results");
     this.resultTitle = this.required<HTMLElement>("#result-title");
     this.summaryRoot = this.required<HTMLElement>("#summary");

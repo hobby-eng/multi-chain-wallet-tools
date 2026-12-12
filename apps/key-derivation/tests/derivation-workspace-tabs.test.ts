@@ -16,6 +16,8 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
   tab.hidden = panel.hidden = true;
   let adapter = getCoinAdapter(adapterId);
   const schedule = vi.fn();
+  /** The main status line, as KeyDerivationView.showStatus and clearMessages keep it. */
+  const messages = { status: "" };
   const tabs: DerivationWorkspaceTabs = new DerivationWorkspaceTabs({
     view: {
       document: page.asDocument(),
@@ -24,6 +26,9 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
         protocolTabs: page.add("protocol-tabs"),
       },
       updatePathPreview: () => undefined,
+      clearMessages: () => {
+        messages.status = "";
+      },
     } as unknown as KeyDerivationView,
     adapter: () => adapter,
     hasResults: () => false,
@@ -45,7 +50,7 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
     tab.hidden,
     panel.hidden,
   ];
-  return { tabs, checkbox, tab, schedule, choose, state };
+  return { tabs, checkbox, tab, schedule, choose, state, messages };
 }
 
 describe("Silent Payments in the original wallet", () => {
@@ -83,5 +88,23 @@ describe("Silent Payments in the original wallet", () => {
     f.checkbox.checked = true;
     f.choose("bitcoin-legacy");
     expect(f.state()).toEqual([true, true, false, true, true]);
+  });
+});
+
+describe("The main status line", () => {
+  it("is cleared when the BIP85 or Silent Payments panel opens, not for CoinJoin or the main results (R68 L-3)", () => {
+    const f = workspace("bitcoin-native-segwit");
+    const skipped =
+      "Automatic generation was skipped because this selection would derive 10,000 results. Click Derive manually, then confirm the large request.";
+    for (const [feature, status] of [
+      ["coinjoin", skipped],
+      [null, skipped],
+      ["bip85", ""],
+      ["silent-payment", ""],
+    ] as const) {
+      f.messages.status = skipped;
+      f.tabs.select(feature);
+      expect(f.messages.status, String(feature)).toBe(status);
+    }
   });
 });

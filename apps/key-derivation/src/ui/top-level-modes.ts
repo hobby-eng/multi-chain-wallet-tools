@@ -13,17 +13,12 @@ export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "rec
     recoveryTab?.classList.toggle("active", recovery);
     deriveTab.setAttribute("aria-selected", String(!recovery));
     recoveryTab?.setAttribute("aria-selected", String(recovery));
-    for (const element of derivePanels) {
-      if (recovery) {
-        if (element.dataset.hiddenBeforeRecovery === undefined) {
-          element.dataset.hiddenBeforeRecovery = String(element.hidden);
-        }
-        element.hidden = true;
-      } else if (element.dataset.hiddenBeforeRecovery !== undefined) {
-        element.hidden = element.dataset.hiddenBeforeRecovery === "true";
-        delete element.dataset.hiddenBeforeRecovery;
-      }
-    }
+    // The mode hides the Generate & Derive panels by their display and leaves their hidden state
+    // to its owners: the results are shown and hidden by the derivation that runs on in Recover &
+    // Back Up (KeyDerivationView.showResults, DerivationWorkspaceTabs.presentResults). A hidden
+    // state kept and written back on return hid results that arrived meanwhile in Generate &
+    // Derive, and showed them, private keys included when revealed, in Recover & Back Up (R68 M-1).
+    for (const element of derivePanels) element.style.display = recovery ? "none" : "";
     for (const element of recoveryPanels) element.hidden = !recovery;
     document.body.dataset.walletMode = mode;
   };

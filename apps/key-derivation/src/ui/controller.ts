@@ -9,6 +9,7 @@ import {
   type DerivationFeatureTab,
 } from "./inputs.js";
 import { DerivationErrorText } from "./derivation-error-text.js";
+import { Bip39PhraseRefusal } from "./bip39-phrase-refusal.js";
 import type { DerivationWorkerClient } from "../workers/derive-client.js";
 
 import type { KeyDerivationView } from "./view.js";
@@ -262,17 +263,18 @@ export class KeyDerivationController {
 
   /**
    * The seed of a BIP39 `phrase` for `adapter`: BIP39's seed, or that of its seed source's reader
-   * (phraseSeedReaders); refused for a seed source this build cannot read, such as a TON phrase's.
+   * (phraseSeedReaders); refused for a seed source this build cannot read, such as a TON phrase's,
+   * and for a phrase without a BIP39 seed with its reason, not as a failed derivation (R68 L-2).
    */
   #phraseSeed(adapter: CoinAdapter, phrase: string, passphrase: string): Uint8Array {
-    if (adapter.seedSource === undefined)
-      return this.#dependencies.mnemonicToSeed(phrase, passphrase);
     const read =
-      adapter.seedSource === "ton-phrase"
-        ? undefined
-        : this.#dependencies.phraseSeedReaders?.[adapter.seedSource];
+      adapter.seedSource === undefined
+        ? this.#dependencies.mnemonicToSeed
+        : adapter.seedSource === "ton-phrase"
+          ? undefined
+          : this.#dependencies.phraseSeedReaders?.[adapter.seedSource];
     if (read === undefined) throw new Error("This build cannot read the seed of this protocol.");
-    return read(phrase, passphrase);
+    return Bip39PhraseRefusal.seed(phrase, () => read(phrase, passphrase));
   }
 
   /** The seed of the phrase for the current variant (#seedFor). */
