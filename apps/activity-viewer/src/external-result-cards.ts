@@ -1,7 +1,7 @@
 // The cards of the Viewer's coins besides Dash: a loaded address's card with its rows, and the
 // summary's stat cards, with their amounts and dates as text. Every value is set as text, never as
 // HTML, since a provider's answer (a native asset's name among them) is another party's text.
-import { groupedAmount } from "@ckd/export/amount-text.js";
+import { groupedAmount, groupedCount } from "@ckd/export/amount-text.js";
 import type {
   AddressResult,
   ExternalActivityAdapter,
@@ -17,6 +17,11 @@ export function formatAtomic(
   if (value === null) return "Unavailable";
   const atomic = typeof value === "bigint" ? value : BigInt(value);
   return `${groupedAmount(atomic, decimals, { negativeSign: "−" })} ${asset}`;
+}
+
+/** A count or a height, grouped like the amounts beside it in every locale, or "Unavailable". */
+export function formatCount(value: number | bigint | null): string {
+  return value === null ? "Unavailable" : groupedCount(value);
 }
 
 function formatDate(value: string | null): string {
@@ -94,11 +99,8 @@ export function resultCard(
     ["Total received", formatAtomic(result.history.totalReceivedAtomic, asset, decimals)],
     ["Total sent", formatAtomic(result.history.totalSentAtomic, asset, decimals)],
     ["Total fees", formatAtomic(result.history.totalFeesAtomic, asset, decimals)],
-    ["Transactions", result.history.transactionCount?.toLocaleString() ?? "Unavailable"],
-    [
-      "Pending transactions",
-      result.history.pendingTransactionCount?.toLocaleString() ?? "Unavailable",
-    ],
+    ["Transactions", formatCount(result.history.transactionCount)],
+    ["Pending transactions", formatCount(result.history.pendingTransactionCount)],
     ["First seen", formatDate(result.history.firstSeen)],
     ["Last seen", formatDate(result.history.lastSeen)],
     ...(result.accounts === undefined
@@ -123,10 +125,10 @@ export function resultCard(
         ]),
     ...(result.nonce === null || metadata.nonceLabel === undefined
       ? []
-      : [[metadata.nonceLabel, result.nonce.toLocaleString()] as const]),
+      : [[metadata.nonceLabel, groupedCount(result.nonce)] as const]),
     ...(result.blockHeight === null
       ? []
-      : [["Account query block height", result.blockHeight.toLocaleString()] as const]),
+      : [["Account query block height", groupedCount(result.blockHeight)] as const]),
     ...(result.details ?? []),
     ["History source", result.history.source],
   ];
@@ -174,7 +176,7 @@ export function transactionCard(
   const details = document.createElement("dl");
   appendDetailRows(document, details, [
     ["Date / time", formatDate(record.time)],
-    ["Block height", record.height.toLocaleString()],
+    ["Block height", groupedCount(record.height)],
     ["Script result", record.valid ? "Valid" : "Script failed: only its collateral moved"],
     ["Outputs received by address", formatAtomic(record.receivedAtomic, asset, decimals)],
     ["Inputs spent from address", formatAtomic(record.sentAtomic, asset, decimals)],
@@ -184,7 +186,7 @@ export function transactionCard(
         ? "Not paid by this address"
         : formatAtomic(record.feeAtomic, asset, decimals),
     ],
-    ["Native assets moved", record.assetsMoved.toLocaleString()],
+    ["Native assets moved", groupedCount(record.assetsMoved)],
   ] as const);
   card.append(head, details);
   return card;

@@ -28,7 +28,7 @@ const stakeService = (root) =>
 
 /**
  * The Network Worker's Cardano service: one Blockfrost reader for every scan the worker serves,
- * so one pace and one stop after 402 or 418.
+ * so one pace and its stops hold across scans: a 402 stops only that project ID, a 418 every read.
  */
 export function cardanoNetworkService(root) {
   return {

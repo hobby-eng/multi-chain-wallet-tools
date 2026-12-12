@@ -8,6 +8,7 @@ import { ProviderKey } from "../src/cardano/provider-key.js";
 import {
   ADDRESS,
   ENDPOINT,
+  SECOND_TEST_KEY,
   STAKE,
   TEST_KEY,
   errorReply,
@@ -438,7 +439,6 @@ describe("Blockfrost's stops", () => {
   it("keeps a 402 to its project: another project ID is still asked, the spent one never again", async () => {
     // 0.1.5 Scanner review L-3: Blockfrost counts each project's requests on its own.
     fakeClock();
-    const otherKey = "mainnetOTHERTESTONLYOTHERTESTONLYOTHERT";
     const answers = [errorReply(402)];
     const { sent } = serveBlockfrost(
       (path, query) => answers.shift() ?? fixtureAnswer(path, query),
@@ -447,13 +447,13 @@ describe("Blockfrost's stops", () => {
     const spent = failure(() => reader.tip(key));
     await vi.advanceTimersByTimeAsync(1_000);
     expect((await spent).code).toBe("cardano.daily-limit");
-    const tip = reader.tip(new ProviderKey(otherKey));
+    const tip = reader.tip(new ProviderKey(SECOND_TEST_KEY));
     await vi.advanceTimersByTimeAsync(1_000);
     expect(await tip).toBe("15243593");
     expect((await failure(() => reader.tip(key))).code).toBe("cardano.daily-limit");
     expect(sent.map(({ init }) => init?.headers)).toEqual([
       { project_id: TEST_KEY },
-      { project_id: otherKey },
+      { project_id: SECOND_TEST_KEY },
     ]);
   });
 
@@ -464,13 +464,13 @@ describe("Blockfrost's stops", () => {
     const banned = failure(() => reader.tip(key));
     await vi.advanceTimersByTimeAsync(1_000);
     expect((await banned).code).toBe("cardano.banned");
-    const other = new ProviderKey("mainnetOTHERTESTONLYOTHERTESTONLYOTHERT");
+    const other = new ProviderKey(SECOND_TEST_KEY);
     expect((await failure(() => reader.tip(other))).code).toBe("cardano.banned");
     expect(sent).toHaveLength(1);
   });
 
   it("tells two projects apart by a digest that holds neither ID", () => {
-    const other = new ProviderKey("mainnetOTHERTESTONLYOTHERTESTONLYOTHERT");
+    const other = new ProviderKey(SECOND_TEST_KEY);
     expect(key.projectDigest()).toMatch(/^[0-9a-f]{64}$/u);
     expect(key.projectDigest()).toBe(new ProviderKey(TEST_KEY).projectDigest());
     expect(key.projectDigest()).not.toBe(other.projectDigest());

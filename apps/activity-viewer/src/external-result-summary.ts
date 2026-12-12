@@ -1,8 +1,9 @@
 // The summary of the loaded lookups of a coin besides Dash: the stat cards, the current balance with
 // each account and each address counted once, and the lines that say what was read and how fully.
+import { groupedCount } from "@ckd/export/amount-text.js";
 import type { RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import type { AddressResult, ExternalActivityAdapter } from "./external-activity.js";
-import { formatAtomic, stat } from "./external-result-cards.js";
+import { formatAtomic, formatCount, stat } from "./external-result-cards.js";
 
 /**
  * The proof line of `loaded` lookups: the heights the account reads named; without any, confirmed
@@ -106,8 +107,8 @@ export function summaryStats(
       ),
       "↑",
     ),
-    stat(document, "Transactions", transactions?.toLocaleString() ?? "Unavailable", "≡"),
-    stat(document, "Addresses", loaded.length.toLocaleString(), "◇"),
+    stat(document, "Transactions", formatCount(transactions), "≡"),
+    stat(document, "Addresses", groupedCount(loaded.length), "◇"),
   ];
 }
 
@@ -122,12 +123,12 @@ export function resultHelpText(
     ...(repeated === 0
       ? []
       : [
-          `${repeated.toLocaleString()} account${repeated === 1 ? " was" : "s were"} reached by more than one lookup and ${repeated === 1 ? "counts" : "count"} once in the current balance.`,
+          `${groupedCount(repeated)} account${repeated === 1 ? " was" : "s were"} reached by more than one lookup and ${repeated === 1 ? "counts" : "count"} once in the current balance.`,
         ]),
     ...(included === 0
       ? []
       : [
-          `${included.toLocaleString()} address${included === 1 ? " is" : "es are"} also counted in a stake address of this batch, so the summary counts ${included === 1 ? "it" : "them"} there only.`,
+          `${groupedCount(included)} address${included === 1 ? " is" : "es are"} also counted in a stake address of this batch, so the summary counts ${included === 1 ? "it" : "them"} there only.`,
         ]),
   ].join(" ");
 }

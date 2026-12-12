@@ -327,7 +327,9 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
 /** Cardano's seed adapter; the person's Blockfrost project ID comes with the scan's settings. */
 export const CARDANO_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = Object.freeze({
   ...CARDANO_COIN,
-  // Each root's first account, before its gap: Icarus and Ledger (Icarus-Trezor for 24 words).
-  minimumSeedLookups: () => 2,
+  // Each root's first account, before its gap. The settings carry no word counts and an encrypted
+  // candidate list shows only its count, so every phrase counts the roots of a 24-word one, the
+  // most any phrase reads: a 24-word batch is never under the large-scan gate (R63 L-1).
+  minimumSeedLookups: () => rootsOf(TREZOR_WORDS).length,
   scan,
 });
