@@ -1,11 +1,24 @@
 import { providerValues } from "@ckd/core/provider-values.js";
+import { isPlatformExplorerTimestamp } from "@ckd/dash-network/platform-explorer.js";
+
+const PLATFORM_EXPLORER_VALUES = providerValues("Platform Explorer");
 
 export const {
   record: platformRecord,
   decimal: platformDecimal,
   unsignedInteger: platformUnsignedInteger,
-  timestamp: platformTimestamp,
-} = providerValues("Platform Explorer");
+} = PLATFORM_EXPLORER_VALUES;
+
+/**
+ * A date the index may leave out: null when absent, and refused unless in the index's ISO 8601
+ * form, since the shared check admits any text that Date.parse reads (R64 L-2).
+ */
+export function platformTimestamp(value: unknown, context: string): string | null {
+  const timestamp = PLATFORM_EXPLORER_VALUES.timestamp(value, context);
+  if (timestamp !== null && !isPlatformExplorerTimestamp(timestamp))
+    throw new Error(`Platform Explorer returned an invalid ${context}.`);
+  return timestamp;
+}
 
 export function platformPageItems(
   value: unknown,

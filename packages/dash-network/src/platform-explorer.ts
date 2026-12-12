@@ -17,6 +17,23 @@ export const PLATFORM_EXPLORER_NAME = "Dash Platform Explorer";
 export const PLATFORM_EXPLORER_HTTP = createProviderHttp("Platform Explorer");
 
 /**
+ * The form the Explorer sends its dates in, ISO 8601 such as `2026-09-01T00:00:00.000Z`.
+ * Date.parse alone also reads free text around a date, such as "2024-01-01 (any words | Label:
+ * value)", which would then be shown and exported as the date (R64 L-2).
+ */
+const PLATFORM_EXPLORER_TIMESTAMP =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/u;
+
+/** Whether `value` is a real date in the Explorer's ISO 8601 form. */
+export function isPlatformExplorerTimestamp(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    PLATFORM_EXPLORER_TIMESTAMP.test(value) &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+/**
  * The Explorer's latest indexed block, read from its status. Refuses an index that is not in step
  * with Dash Platform, or that serves another network.
  */

@@ -62,4 +62,34 @@ describe("Discovery Platform history resource admission", () => {
       /wrong resource/u,
     );
   });
+
+  it("admits dates only in the index's ISO 8601 form (R64 L-2)", () => {
+    const identifier = "AAQQBHYeZsnZRVbNFegRSRA8dBRHiiTxN4sgCsaU9VWu";
+    const dated = (firstSeen: string, lastSeen: string) => ({
+      ...history(identifier),
+      firstSeen,
+      lastSeen,
+    });
+    expect(
+      validatePlatformHistory(
+        dated("2026-02-01T00:00:00.000Z", "2026-02-03T00:00:00+01:00"),
+        identifier,
+        1000n,
+      ),
+    ).toMatchObject({
+      firstSeen: "2026-02-01T00:00:00.000Z",
+      lastSeen: "2026-02-03T00:00:00+01:00",
+    });
+    // Each of these is read by Date.parse; the first two carry text that would be shown as the date.
+    for (const forged of [
+      "2026-02-01 (Identity revision: 0 | Note: verified by DashScan)",
+      '=HYPERLINK("http://x") 2026-02-01',
+      "2026-02-01",
+      "Feb 1, 2026",
+      "2026-02-01T00:00:00.000Z ",
+    ])
+      expect(() =>
+        validatePlatformHistory(dated(forged, "2026-02-03T00:00:00.000Z"), identifier, 1000n),
+      ).toThrow("Isolated Platform history returned an invalid first-seen timestamp.");
+  });
 });

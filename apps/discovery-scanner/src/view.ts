@@ -37,9 +37,9 @@ import {
   dashScanEstimate,
   estimateInteger,
   formatLookupEstimate,
+  lookupCountText,
   needsLargeScanConfirmation,
-  seedLookupEstimate,
-  seedLookupsPerPhrase,
+  seedScanLookupEstimate,
   type SeedLookupSettings,
 } from "./scan-estimate.js";
 import { defined } from "@ckd/core/defined.js";
@@ -643,14 +643,15 @@ export function createDiscoveryScannerView(
       seedMode === "single"
         ? 1
         : (candidateList?.source?.count ?? countCandidateLines(batchMnemonics.value));
-    const lookupEstimate = seedLookupEstimate(
+    const lookupEstimate = seedScanLookupEstimate(
       phrases,
-      seedLookupsPerPhrase(coinIds.map(adapterOf), lookupSettings(coinId)),
+      coinIds.map(adapterOf),
+      lookupSettings(coinId),
       requestConcurrencyInput.value,
     );
     const large = needsLargeScanConfirmation(lookupEstimate);
     largeScanWarning.hidden = !large;
-    largeScanLookups.textContent = lookupEstimate.lookups.toLocaleString();
+    largeScanLookups.textContent = lookupCountText(lookupEstimate);
     if (!large) largeScanConfirm.checked = false;
     return formatLookupEstimate(phrases, lookupEstimate);
   }

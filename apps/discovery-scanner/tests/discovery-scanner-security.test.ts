@@ -440,6 +440,93 @@ describe("recovery secret boundary", () => {
     });
   });
 
+  it("keeps DashScan funding inputs only when they are addresses of the network (R64 L-2)", async () => {
+    const hash = "2222222222222222222222222222222222222222222222222222222222222222";
+    const answer = (inputs: unknown[], timestamp = "2026-09-05T00:00:00.000Z") =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                hash,
+                type: "ASSET_LOCK",
+                timestamp,
+                vIn: inputs,
+                extraPayload: { outputs: [] },
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            ),
+        ),
+      );
+    const service = new DirectRecoveryNetworkService();
+    // A coinbase input has no address; m/44'/5'/0'/0/1 of "abandon … about" is a P2PKH one.
+    answer([{ address: null }, {}, { address: "XbctnEsgWTn5j1co3emZynemxSFPqkLRKZ" }]);
+    await expect(service.coreTransaction("mainnet", hash)).resolves.toMatchObject({
+      inputAddresses: ["XbctnEsgWTn5j1co3emZynemxSFPqkLRKZ"],
+    });
+    for (const forged of [
+      "XbctnEsgWTn5j1co3emZynemxSFPqkLRKZ | Registration funding key path: m/9'/5'/5'/1'/7",
+      "x".repeat(50_000),
+      // A testnet P2PKH address (synthetic: the hash of 33 bytes of 0x02) on mainnet.
+      "yTkQVH3aBDCTBoRidXuPkZbwMQw4btLndC",
+      7,
+    ]) {
+      answer([{ address: forged }]);
+      await expect(service.coreTransaction("mainnet", hash)).rejects.toThrow(
+        "DashScan returned an invalid transaction input address.",
+      );
+    }
+    answer([], "2026-09-05 (Identity revision: 0 | Note: verified by DashScan)");
+    await expect(service.coreTransaction("mainnet", hash)).rejects.toThrow(
+      "Platform Explorer returned an invalid DashScan transaction timestamp.",
+    );
+  });
+
+  it("refuses an identity's Platform Explorer dates in any form but ISO 8601 (R64 L-2)", async () => {
+    const identifier = "AAQQBHYeZsnZRVbNFegRSRA8dBRHiiTxN4sgCsaU9VWu";
+    const answer = (firstSeen: string, lastTransition: string) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = requestUrl(input);
+          const body = url.endsWith("/status")
+            ? { network: "evo1", indexer: { status: "synced" }, api: { block: { height: 1 } } }
+            : url.includes("/transactions")
+              ? { resultSet: [{ timestamp: lastTransition }], pagination: { total: 1 } }
+              : url.includes("/transfers")
+                ? { resultSet: [], pagination: { total: 0 } }
+                : {
+                    identifier,
+                    balance: "500",
+                    totalTxs: 1,
+                    totalTransfers: 0,
+                    timestamp: firstSeen,
+                  };
+          return new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }),
+      );
+    const service = new DirectRecoveryNetworkService();
+    const iso = "2026-02-01T00:00:00.000Z";
+    answer(iso, iso);
+    await expect(service.platformIdentityHistory("mainnet", identifier)).resolves.toMatchObject({
+      firstSeen: iso,
+      lastSeen: iso,
+    });
+    const forged = "2026-02-01 (Identity revision: 0 | Note: verified by DashScan)";
+    answer(forged, iso);
+    await expect(service.platformIdentityHistory("mainnet", identifier)).rejects.toThrow(
+      "Platform Explorer returned an invalid identity first-seen timestamp.",
+    );
+    answer(iso, forged);
+    await expect(service.platformIdentityHistory("mainnet", identifier)).rejects.toThrow(
+      "Platform Explorer returned an invalid last identity transition timestamp.",
+    );
+  });
+
   it("blocks raw, compact, and byte-encoded secrets while allowing public addresses", () => {
     const guard = new SecretEgressGuard();
     guard.registerString("mnemonic", MNEMONIC);
@@ -1492,6 +1579,13 @@ describe("recovery report export", () => {
     expect(csv.text).toContain('"100.98976616"');
     expect(csv.text).not.toContain('"100.98976616 DASH"');
     expect(csv.text).toContain('"dd8df975f14b643048b09154bf9793779027e188"');
+  });
+
+  it("protects a formula behind a leading control character (R64 M-1)", () => {
+    // LibreOffice drops a leading NUL and then evaluates the rest of the cell.
+    const csv = createRecoveryExport([{ ...result, label: "\u0000=wallet" }], "csv");
+    expect(csv.text).toContain('"\'\u0000=wallet"');
+    expect(csv.text).not.toContain(',"\u0000=wallet"');
   });
 
   it("derives the display amount from exact unit metadata for every coin", () => {

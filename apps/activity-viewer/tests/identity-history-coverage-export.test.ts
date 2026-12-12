@@ -18,14 +18,23 @@ async function stateWithWarnings(
     fixture.info.totalDocuments = 2;
     fixture.collections.set("documents", [{ identifier: "doc-one" }, { identifier: "doc-two" }]);
   }
+  const state = await identityState(fixture, 1);
+  expect(state.histories[0]!.history!.historyWarnings).toHaveLength(1);
+  return state;
+}
+
+/** An Identity export state whose history the production reader took from `fixture`'s answers. */
+async function identityState(
+  fixture: PlatformIdentityHistoryFixture,
+  limit: number,
+): Promise<Extract<ViewerSingleExportState, { mode: "identity" }>> {
   const history = await queryPlatformIdentityHistory(
     fixture.identifier,
     "mainnet",
-    1,
+    limit,
     undefined,
     fixture.fetch,
   );
-  expect(history.historyWarnings).toHaveLength(1);
   return {
     mode: "identity",
     network: "mainnet",
@@ -94,6 +103,33 @@ describe("Identity export qualifications", () => {
         .metadata,
     ).toContain(warning);
     expect((await workbookRecords(workbook.blob, 3))[0]!.status).toBe("failed");
+  });
+
+  it("writes provider-chosen names as text cells that no spreadsheet reads as formulas (R64 M-1)", async () => {
+    // Names Platform Explorer may return: a formula behind a NUL, which LibreOffice drops before it
+    // reads the cell, and formulas after a ";" or a tab, where a spreadsheet that also splits on
+    // those would start a new cell.
+    const fixture = new PlatformIdentityHistoryFixture();
+    fixture.info.totalDataContracts = 3;
+    fixture.tokenTotal = 1;
+    fixture.collections.set("dataContracts", [
+      { identifier: "contract-one", name: "\u0000=1+1", description: "plain" },
+      { identifier: "contract-two", name: "ab;=2+2;", description: "plain" },
+      { identifier: "contract-three", name: "cd\t=3+3\t", description: "plain" },
+    ]);
+    fixture.collections.set("tokens", [
+      { identifier: "token-one", localizations: { en: { singularForm: " @SUM(1)" } } },
+    ]);
+    const text = createViewerExport(await identityState(fixture, 10), "csv", generatedAt).text;
+    const lines = text.replace(/^\uFEFF/u, "").split("\r\n");
+    const cells = (id: string) => lines.find((line) => line.includes(`"${id}"`))!.split('","');
+    expect(cells("contract-one")[13]).toBe("'\u0000=1+1");
+    expect(cells("contract-two")[13]).toBe("ab;=2+2;");
+    expect(cells("contract-three")[13]).toBe("cd\t=3+3\t");
+    expect(cells("token-one")[13]).toBe("' @SUM(1)");
+    // Every cell of every record is quoted, so ";" and tabs stay inside their cells.
+    for (const line of lines.filter((item) => item !== ""))
+      expect(line).toMatch(/^"(?:[^"]|"")*"(?:,"(?:[^"]|"")*")*$/u);
   });
 
   for (const kind of ["unknown-total", "display-limit"] as const) {

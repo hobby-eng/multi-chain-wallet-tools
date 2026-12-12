@@ -27,9 +27,12 @@ import { wipeRecoveryInputSnapshot } from "../src/input-snapshot.js";
 import { openProviderKeys } from "../src/provider-keys.js";
 import { recoveryWorkbookRows } from "../src/report-workbook.js";
 import {
+  formatLookupEstimate,
+  lookupCountText,
   needsLargeScanConfirmation,
   seedLookupEstimate,
   seedLookupsPerPhrase,
+  seedScanLookupEstimate,
   type SeedLookupSettings,
 } from "../src/scan-estimate.js";
 import type { RecoveryScanConfig, RecoveryScanContext } from "../src/types.js";
@@ -301,6 +304,33 @@ describe("Cardano's seed scan", () => {
     const estimate = seedLookupEstimate(400, lookups, "5");
     expect(estimate.lookups).toBe(1_200);
     expect(needsLargeScanConfirmation(estimate)).toBe(true);
+  });
+
+  it("shows a 12-word phrase's two lookups as the lower end of the estimate, and keeps the gate at three", async () => {
+    // R64 L-1: "at least 3" overstated a 12-word phrase, which reads two roots' stake accounts.
+    // A phrase none of whose stake keys was ever seen reads each root's first stake key once.
+    const asked: string[] = [];
+    const unseen = {
+      cardanoStakeAccounts: async (_network: string, stakeAddresses: string[]) => {
+        asked.push(...stakeAddresses);
+        return stakeAddresses.map((stakeAddress) => ({ ...account(stakeAddress), seen: false }));
+      },
+      cardanoStakeAccountDetail: vi.fn(),
+    };
+    await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(PHRASE),
+      config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+      context(unseen),
+    );
+    expect(asked).toHaveLength(2);
+    const settings = {} as SeedLookupSettings; // Cardano's count reads no setting.
+    const coins = [CARDANO_SEED_RECOVERY_ADAPTER];
+    expect(formatLookupEstimate(1, seedScanLookupEstimate(1, coins, settings, "5"))).toBe(
+      "1 phrase · at least 2 to 3 provider lookups · under a minute",
+    );
+    const batch = seedScanLookupEstimate(400, coins, settings, "5");
+    expect(lookupCountText(batch)).toBe("at least 800 to 1,200");
+    expect(needsLargeScanConfirmation(batch)).toBe(true);
   });
 
   it("searches an account's payment keys to one bound for all its stake keys, up to the ceiling", () => {

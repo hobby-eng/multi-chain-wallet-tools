@@ -102,7 +102,7 @@ describe("public activity export", () => {
     ]);
     const csv = await (await createPublicActivityExport(hedera, "csv")).blob.text();
     // The CSV encoder ends its lines with CRLF.
-    expect(csv.split("\r\n")[0]?.endsWith(",account_ids,assets,included_in")).toBe(true);
+    expect(csv.split("\r\n")[0]?.endsWith(',"account_ids","assets","included_in"')).toBe(true);
   });
 
   it("adds the transaction records as a second CSV table and an XLSX sheet", async () => {
@@ -125,12 +125,13 @@ describe("public activity export", () => {
     const csv = await (await createPublicActivityExport(cardano, "csv")).blob.text();
     const lines = csv.split("\r\n");
     expect(lines[2]).toBe("");
+    // Every cell is quoted (R64 M-1).
     expect(lines[3]).toBe(
-      "coin,network,address,transaction,block_height,time,direction,valid,received_atomic,sent_atomic,net_atomic,fee_atomic,assets_moved",
+      '"coin","network","address","transaction","block_height","time","direction","valid","received_atomic","sent_atomic","net_atomic","fee_atomic","assets_moved"',
     );
     // A negative net stays a number: the formula guard is for text only.
     expect(lines[4]).toBe(
-      `cardano,mainnet,'=unsafe,${record.hash},11500000,2025-02-19T21:20:00.000Z,self,false,1000000,3000000,-2000000,2000000,0`,
+      `"cardano","mainnet","'=unsafe","${record.hash}","11500000","2025-02-19T21:20:00.000Z","self","false","1000000","3000000","-2000000","2000000","0"`,
     );
     const workbook = await (await createPublicActivityExport(cardano, "xlsx")).blob.arrayBuffer();
     const names = new TextDecoder("latin1").decode(workbook);

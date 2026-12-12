@@ -132,7 +132,8 @@ export class ActivityStateSelfTest {
     );
     const shieldedCsv = createViewerExport(shielded, "csv", generatedAt).text;
     requireCheck(
-      shieldedCsv.includes(",unknown,") && !shieldedCsv.includes(",spendable,"),
+      // Every CSV cell is quoted (R64 M-1).
+      shieldedCsv.includes(',"unknown",') && !shieldedCsv.includes(',"spendable",'),
       "partial Orchard CSV",
     );
 

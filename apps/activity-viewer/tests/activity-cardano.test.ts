@@ -301,8 +301,8 @@ describe("Cardano activity adapter", () => {
     const [csvHeader, csvAddress] = (
       await (await createPublicActivityExport(state, "csv")).blob.text()
     ).split("\r\n");
-    expect(csvHeader?.endsWith(",assets,included_in")).toBe(true);
-    expect(csvAddress?.endsWith(`,1,${STAKE}`)).toBe(true);
+    expect(csvHeader?.endsWith(',"assets","included_in"')).toBe(true);
+    expect(csvAddress?.endsWith(`,"1","${STAKE}"`)).toBe(true);
     const workbook = (await createPublicActivityExport(state, "xlsx")).blob;
     expect((await workbookRecords(workbook, 1)).map((row) => row.included_in)).toEqual([STAKE, ""]);
     const json = JSON.parse(
