@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { assertValidMnemonic } from "@ckd/core/bip39.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
 import { candidateFailure, candidateSummary, scanCandidates } from "../src/candidate-scan.js";
@@ -8,6 +8,7 @@ import type {
   RecoveryScanConfig,
   RecoveryScanContext,
   RecoverySeedInput,
+  RecoverySection,
 } from "../src/types.js";
 
 vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
@@ -20,6 +21,47 @@ vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
       ),
     ),
   };
+});
+
+// Counts each Orchard key's derivation and page check of the real engine, keeps each derived key to
+// see it wiped, and lets a test cancel at one of them (R66 M-1).
+const keyWork = vi.hoisted(() => ({
+  derived: 0,
+  checked: 0,
+  keys: [] as Array<{ hex: string }>,
+  onDerive: undefined as (() => void) | undefined,
+  onCheck: undefined as (() => void) | undefined,
+}));
+vi.mock("@ckd/coins/dash/shielded.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ckd/coins/dash/shielded.js")>();
+  return {
+    ...actual,
+    deriveDashShielded: (...args: Parameters<typeof actual.deriveDashShielded>) => {
+      keyWork.derived += 1;
+      keyWork.onDerive?.();
+      return actual.deriveDashShielded(...args);
+    },
+  };
+});
+vi.mock("@ckd/dash-network/orchard-scanner.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ckd/dash-network/orchard-scanner.js")>();
+  return {
+    ...actual,
+    assertCanonicalViewingKey: (key: Parameters<typeof actual.assertCanonicalViewingKey>[0]) => {
+      keyWork.keys.push(key);
+      actual.assertCanonicalViewingKey(key);
+    },
+    scanEncryptedPage: (...args: Parameters<typeof actual.scanEncryptedPage>) => {
+      keyWork.checked += 1;
+      keyWork.onCheck?.();
+      return actual.scanEncryptedPage(...args);
+    },
+  };
+});
+beforeEach(() => {
+  keyWork.derived = keyWork.checked = 0;
+  keyWork.keys = [];
+  keyWork.onDerive = keyWork.onCheck = undefined;
 });
 
 const config = {
@@ -174,6 +216,89 @@ describe("automatic ready-candidate scanning", () => {
   });
 });
 
+/** The Orchard pool alone, so that the shared pass is the only network work. */
+const orchardOnly: RecoveryScanConfig = {
+  network: "mainnet",
+  account: 0,
+  scanCore: false,
+  coreReceiveCount: 0,
+  coreChangeCount: 0,
+  scanLegacyCore: false,
+  legacyCoreCount: 0,
+  scanCoinJoin: false,
+  coinJoinExternalCount: 0,
+  coinJoinInternalCount: 0,
+  scanIdentityFunding: false,
+  identityFundingCount: 0,
+  identityTopUpIdentityCount: 0,
+  identityTopUpCount: 0,
+  scanProviderCollateral: false,
+  providerCollateralCount: 0,
+  scanPlatformAddresses: false,
+  platformAddressCount: 0,
+  scanPlatformIdentities: false,
+  identityStartIndex: 0,
+  identityGapLimit: 1,
+  identityScanLimit: 1,
+  includeUsedZeroBalance: false,
+  scanShieldedPool: true,
+};
+
+/**
+ * A pool at a steady proof height that records each page start: empty, so that a stream ends
+ * after two empty reads at 0, or with one synthetic action at 0 (all-zero bytes that no key
+ * decrypts), so that it ends after two empty reads at 2048.
+ */
+function poolApi(pageStarts: string[], firstAction = false): RecoveryNetworkApi {
+  const unavailable = async (): Promise<never> => {
+    throw new Error("Unexpected network operation.");
+  };
+  return new Proxy({} as RecoveryNetworkApi, {
+    get: (_target, name) =>
+      name === "shieldedPage"
+        ? async (_network: string, start: string) => {
+            pageStarts.push(start);
+            return {
+              notes:
+                firstAction && start === "0"
+                  ? [
+                      {
+                        cmx: new Uint8Array(32),
+                        nullifier: new Uint8Array(32).fill(1),
+                        cvNet: new Uint8Array(32),
+                        encryptedNote: new Uint8Array(216),
+                      },
+                    ]
+                  : [],
+              metadata: {
+                height: "10",
+                coreChainLockedHeight: 1,
+                protocolVersion: 1,
+                timeMs: "1",
+              },
+            };
+          }
+        : unavailable,
+  });
+}
+
+/** Three public BIP39 test vectors, as ready candidates with the given passphrases. */
+function vectorCandidates(passphrases = ["", "", ""]): RecoverySeedInput[] {
+  return [
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    "legal winner thank year wave sausage worth useful legal winner thank yellow",
+    "letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+  ].map((mnemonic, n) => ({
+    id: `c${n}`,
+    label: `Candidate ${n}`,
+    mnemonic,
+    passphrase: passphrases[n]!,
+  }));
+}
+
+const wiped = (candidates: RecoverySeedInput[]): boolean =>
+  candidates.every((input) => input.mnemonic === "" && input.passphrase === "");
+
 describe("the Orchard pool in a search across coins", () => {
   it("downloads the pool once for every ready candidate, as a seed batch does (R65 L-1)", async () => {
     // Public BIP39 test vectors, and one invalid candidate that the shared pass leaves out.
@@ -184,59 +309,12 @@ describe("the Orchard pool in a search across coins", () => {
       "letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
     ].map((mnemonic, n) => ({ id: `c${n}`, label: `Candidate ${n}`, mnemonic, passphrase: "" }));
     const pageStarts: string[] = [];
-    const unavailable = async (): Promise<never> => {
-      throw new Error("Unexpected network operation.");
-    };
-    // An empty pool at a steady proof height: each stream ends after two empty reads at 0.
-    const networkApi = new Proxy({} as RecoveryNetworkApi, {
-      get: (_target, name) =>
-        name === "shieldedPage"
-          ? async (_network: string, start: string) => {
-              pageStarts.push(start);
-              return {
-                notes: [],
-                metadata: {
-                  height: "10",
-                  coreChainLockedHeight: 1,
-                  protocolVersion: 1,
-                  timeMs: "1",
-                },
-              };
-            }
-          : unavailable,
-    });
-    const orchardOnly: RecoveryScanConfig = {
-      network: "mainnet",
-      account: 0,
-      scanCore: false,
-      coreReceiveCount: 0,
-      coreChangeCount: 0,
-      scanLegacyCore: false,
-      legacyCoreCount: 0,
-      scanCoinJoin: false,
-      coinJoinExternalCount: 0,
-      coinJoinInternalCount: 0,
-      scanIdentityFunding: false,
-      identityFundingCount: 0,
-      identityTopUpIdentityCount: 0,
-      identityTopUpCount: 0,
-      scanProviderCollateral: false,
-      providerCollateralCount: 0,
-      scanPlatformAddresses: false,
-      platformAddressCount: 0,
-      scanPlatformIdentities: false,
-      identityStartIndex: 0,
-      identityGapLimit: 1,
-      identityScanLimit: 1,
-      includeUsedZeroBalance: false,
-      scanShieldedPool: true,
-    };
     const results = vi.fn();
     await scanCandidates(
       candidates,
       [DASH_SEED_RECOVERY_ADAPTER],
       orchardOnly,
-      { ...context(), networkApi },
+      { ...context(), networkApi: poolApi(pageStarts) },
       assertValidMnemonic,
       results,
     );
@@ -252,8 +330,105 @@ describe("the Orchard pool in a search across coins", () => {
       ["c2-dash", "skipped skipped skipped skipped skipped skipped complete"],
       ["c3-dash", "skipped skipped skipped skipped skipped skipped complete"],
     ]);
-    expect(candidates.every((input) => input.mnemonic === "" && input.passphrase === "")).toBe(
-      true,
-    );
+    expect(wiped(candidates)).toBe(true);
   });
+
+  it("derives the pass's keys one phrase per turn, so that Cancel stops it before the next key (R66 M-1)", async () => {
+    const abort = new AbortController();
+    keyWork.onDerive = () => abort.abort();
+    const candidates = vectorCandidates();
+    const pageStarts: string[] = [];
+    await expect(
+      scanCandidates(
+        candidates,
+        [DASH_SEED_RECOVERY_ADAPTER],
+        orchardOnly,
+        { ...context(abort.signal), networkApi: poolApi(pageStarts) },
+        assertValidMnemonic,
+        vi.fn(),
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect([keyWork.derived, keyWork.checked, pageStarts.length]).toEqual([1, 0, 0]);
+    expect(keyWork.keys.map((key) => key.hex)).toEqual([""]);
+    expect(wiped(candidates)).toBe(true);
+  });
+
+  it("derives no key for a run that is already cancelled (R66 M-1)", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    const candidates = vectorCandidates();
+    await expect(
+      scanCandidates(
+        candidates,
+        [DASH_SEED_RECOVERY_ADAPTER],
+        orchardOnly,
+        { ...context(abort.signal), networkApi: poolApi([]) },
+        assertValidMnemonic,
+        vi.fn(),
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    // The pass outlives the run's rejection by its first turn; it must stop there.
+    for (let turn = 0; turn < 3; turn += 1) await new Promise((next) => setTimeout(next, 0));
+    expect(keyWork.derived).toBe(0);
+    expect(wiped(candidates)).toBe(true);
+  });
+
+  it("checks a page with one key per turn, so that Cancel stops it before the next key (R66 M-1)", async () => {
+    const abort = new AbortController();
+    keyWork.onCheck = () => abort.abort();
+    const candidates = vectorCandidates();
+    const pageStarts: string[] = [];
+    await expect(
+      scanCandidates(
+        candidates,
+        [DASH_SEED_RECOVERY_ADAPTER],
+        orchardOnly,
+        { ...context(abort.signal), networkApi: poolApi(pageStarts, true) },
+        assertValidMnemonic,
+        vi.fn(),
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect([keyWork.derived, keyWork.checked]).toEqual([3, 1]);
+    expect(pageStarts).toEqual(["0"]);
+    expect(keyWork.keys.map((key) => key.hex)).toEqual(["", "", ""]);
+    expect(wiped(candidates)).toBe(true);
+  });
+
+  it.each(["0", "2048"])(
+    "checks every candidate's pool when one passphrase is the pool position %s (R66 L-1, L-2)",
+    async (passphrase) => {
+      const candidates = vectorCandidates(["", passphrase, ""]);
+      const pageStarts: string[] = [];
+      const results = vi.fn();
+      await scanCandidates(
+        candidates,
+        [DASH_SEED_RECOVERY_ADAPTER],
+        orchardOnly,
+        { ...context(), networkApi: poolApi(pageStarts, true) },
+        assertValidMnemonic,
+        results,
+      );
+      expect(pageStarts).toEqual(["0", "2048", "2048"]);
+      const orchard = results.mock.calls.map(([result]) => {
+        const section = result.sections.find(({ id }: RecoverySection) => id === "shielded")!;
+        return [
+          result.inputId,
+          section.state,
+          section.metrics.find(({ label }: { label: string }) => label === "DAPI pages")?.value,
+          section.proof,
+        ];
+      });
+      const proof =
+        "Complete from pool position 0 through 2 proof-verified empty terminal reads at aligned position 2048 · proof height 10 · protocol 1 · bounded-memory page stream shared by this run's phrases";
+      const pages = "3 · one-pass stream shared by this run's phrases";
+      expect(orchard).toEqual([
+        ["c0-dash", "complete", pages, proof],
+        ["c1-dash", "complete", pages, proof],
+        ["c2-dash", "complete", pages, proof],
+      ]);
+      expect(keyWork.checked).toBe(3);
+      expect(keyWork.keys.map((key) => key.hex)).toEqual(["", "", ""]);
+      expect(wiped(candidates)).toBe(true);
+    },
+  );
 });

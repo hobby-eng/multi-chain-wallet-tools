@@ -485,6 +485,9 @@ export function createDiscoveryScannerController(
                   scanContext(runController.signal, networkApi, networkLimiter),
                 )
               : undefined;
+          // Every phrase's scan awaits the pass and reports its failure; this keeps a pass that a
+          // Cancel stops before any scan starts, when none awaits it, from being unhandled (R66 M-1).
+          preparedSections?.catch(() => undefined);
           view.setStatus(
             `Scanning ${inputs.length} seed phrase${inputs.length === 1 ? "" : "s"} · up to ${seedConcurrency} seed scan${seedConcurrency === 1 ? "" : "s"} and ${requestConcurrency} network request${requestConcurrency === 1 ? "" : "s"} at once…`,
           );

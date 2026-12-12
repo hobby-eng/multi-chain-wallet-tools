@@ -16,7 +16,7 @@ import type {
   RecoverySeedInput,
 } from "../../types.js";
 import { sectionFromLedger } from "./shielded-section.js";
-import { streamShieldedPool, type ShieldedParticipant } from "./shielded-stream.js";
+import { nextKeyTurn, streamShieldedPool, type ShieldedParticipant } from "./shielded-stream.js";
 
 function findField(fields: ResultField[], id: string): string {
   const field = fields.find((candidate) => candidate.key === id);
@@ -129,23 +129,31 @@ export async function scanDashShieldedBatch(
   context: Omit<RecoveryScanContext, "preparedSections">,
 ): Promise<ReadonlyMap<string, RecoverySection>> {
   if (!config.scanShieldedPool) return new Map(inputs.map((input) => [input.id, skippedSection()]));
+  // The pass copies every phrase before its first await, so that its callers may clear their
+  // inputs once it returns; each copy is cleared when its key is derived, or when the pass ends.
+  const phrases = inputs.map(({ id, mnemonic, passphrase }) => ({ id, mnemonic, passphrase }));
   const secrets = new SeedScanSecrets(context);
   const gateway = secrets.gateway(context);
   const participants: ShieldedParticipant[] = [];
   try {
-    // This preparation intentionally contains no await: every phrase is
-    // consumed before per-wallet orchestration is allowed to clear its input.
-    for (const input of inputs) {
-      const seed = secrets.seed(input);
+    for (const phrase of phrases) {
+      // One phrase's seed and key per turn, and none once the run is cancelled (R66 M-1).
+      await nextKeyTurn(context.signal);
       try {
-        const ledger = new ShieldedActivityLedger("full");
-        participants.push({
-          inputId: input.id,
-          viewingKey: deriveViewingKey(seed, config, secrets.guard, context.sessionSecretGuard),
-          ledger,
-        });
+        const seed = secrets.seed(phrase);
+        try {
+          const ledger = new ShieldedActivityLedger("full");
+          participants.push({
+            inputId: phrase.id,
+            viewingKey: deriveViewingKey(seed, config, secrets.guard, context.sessionSecretGuard),
+            ledger,
+          });
+        } finally {
+          disposeSecretBytes(seed);
+        }
       } finally {
-        disposeSecretBytes(seed);
+        phrase.mnemonic = "";
+        phrase.passphrase = "";
       }
     }
     for (const participant of participants) {
@@ -182,6 +190,10 @@ export async function scanDashShieldedBatch(
     }
     return results;
   } finally {
+    for (const phrase of phrases) {
+      phrase.mnemonic = "";
+      phrase.passphrase = "";
+    }
     for (const participant of participants) participant.viewingKey.hex = "";
     secrets.close();
   }

@@ -53,6 +53,7 @@ export function sectionFromLedger(
   ledger: ShieldedActivityLedger,
   options: ShieldedSectionOptions,
   outcome: ShieldedStreamOutcome,
+  /** One stream shared by the run's phrases: a seed batch's, or a candidate search's (R66 L-2). */
   shared: boolean,
   onFinding: (finding: RecoveryFinding) => void,
 ): RecoverySection {
@@ -162,15 +163,15 @@ export function sectionFromLedger(
       { label: "Pool actions checked", value: snapshot.scannedNotes.toLocaleString() },
       {
         label: "DAPI pages",
-        value: `${outcome.pageCount}${shared ? " · one-pass batch stream" : " · streamed"}`,
+        value: `${outcome.pageCount}${shared ? " · one-pass stream shared by this run's phrases" : " · streamed"}`,
       },
     ],
     findings,
     scanned: snapshot.scannedNotes,
     source: "Dash Platform DAPI · proof-verified encrypted notes",
     proof: outcome.complete
-      ? `Complete from pool position 0 through ${SHIELDED_EMPTY_CONFIRMATIONS} proof-verified empty terminal reads at aligned position ${outcome.terminalPosition} · proof height ${snapshot.proofHeight} · protocol ${snapshot.protocolVersion} · bounded-memory page stream${shared ? " shared across this seed batch" : ""}`
-      : `Partial: ${incompleteReason} · next aligned position ${outcome.terminalPosition} · proof height ${snapshot.proofHeight} · protocol ${snapshot.protocolVersion} · bounded-memory page stream${shared ? " shared across this seed batch" : ""}`,
+      ? `Complete from pool position 0 through ${SHIELDED_EMPTY_CONFIRMATIONS} proof-verified empty terminal reads at aligned position ${outcome.terminalPosition} · proof height ${snapshot.proofHeight} · protocol ${snapshot.protocolVersion} · bounded-memory page stream${shared ? " shared by this run's phrases" : ""}`
+      : `Partial: ${incompleteReason} · next aligned position ${outcome.terminalPosition} · proof height ${snapshot.proofHeight} · protocol ${snapshot.protocolVersion} · bounded-memory page stream${shared ? " shared by this run's phrases" : ""}`,
     ...(outcome.complete && capabilityNote === undefined
       ? {}
       : {
