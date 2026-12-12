@@ -45,6 +45,17 @@ describe("descriptor policy admission and reusable ownership", () => {
     expect(() => DescriptorDecoder.selection({ wildcardIndex: 2147483648 })).toThrow();
   });
 
+  it("refuses a SegWit descriptor on Dash with a reason that fits both editions (R63 L-3)", () => {
+    const G = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
+    expect(() => new DescriptorDecoder(`wpkh(${G})`, { chain: "dash" })).toThrow(
+      expect.objectContaining({
+        code: "descriptor.dash",
+        message:
+          "Dash descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on Dash.",
+      }),
+    );
+  });
+
   it("refuses oversized raw text before whitespace preprocessing", () => {
     expect(() => new DescriptorDecoder(" ".repeat(65537))).toThrow(
       expect.objectContaining({ code: "descriptor.input" }),

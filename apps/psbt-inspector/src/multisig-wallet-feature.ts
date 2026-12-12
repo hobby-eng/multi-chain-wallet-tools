@@ -1,4 +1,3 @@
-import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
 import { createPaymentQrAction } from "@ckd/ui/payment-qr.js";
@@ -12,20 +11,13 @@ import {
 } from "./multisig-wallet.js";
 import { MultisigInput } from "./multisig-input.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
-import {
-  copyPlainText,
-  required,
-  selectedNetwork,
-  syncNetworkChoice,
-  textElement,
-} from "./ui-common.js";
+import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
 
 // One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
 // after the release.
 // oxlint-disable-next-line max-lines-per-function
 export function installMultisigWalletFeature(): void {
-  const copyFeedback = new CopyFeedback(window);
   const walletChain = required<HTMLSelectElement>("wallet-chain");
   const walletNetwork = required<HTMLSelectElement>("wallet-network");
   const walletWrapper = required<HTMLSelectElement>("wallet-wrapper");
@@ -67,6 +59,7 @@ export function installMultisigWalletFeature(): void {
   let activeWalletBranch: MultisigBranch = 0;
   let selectedWalletRows = new Set<string>();
   let pendingWalletBuild: number | null = null;
+  const panelCopies = new PanelCopyButtons("wallet-panel", showWalletError);
 
   function selectedWalletBranches(): MultisigBranch[] {
     const branches: MultisigBranch[] = [];
@@ -395,10 +388,7 @@ export function installMultisigWalletFeature(): void {
     button.className = "secondary compact";
     button.type = "button";
     button.textContent = "Copy";
-    button.addEventListener("click", async () => {
-      await copyPlainText(value);
-      copyFeedback.flash(button);
-    });
+    button.addEventListener("click", () => panelCopies.copy(button, value));
     return button;
   }
 
@@ -444,18 +434,14 @@ export function installMultisigWalletFeature(): void {
     }
     renderWallet();
   });
-  walletCopyAddresses.addEventListener("click", () => {
-    void copyPlainText(walletExportRows("addresses"));
-  });
-  walletCopyPublicKeys.addEventListener("click", () => {
-    void copyPlainText(walletExportRows("publicKeys"));
-  });
-  walletCopySelected.addEventListener("click", () => {
-    void copyPlainText(walletExportRows("selected"));
-  });
-  walletCopyAllDisplayed.addEventListener("click", () => {
-    void copyPlainText(walletExportRows("allDisplayed"));
-  });
+  // The bulk and per-row copies report a refused clipboard as the panel's static ones do (R63 L-4).
+  for (const [button, rows] of [
+    [walletCopyAddresses, "addresses"],
+    [walletCopyPublicKeys, "publicKeys"],
+    [walletCopySelected, "selected"],
+    [walletCopyAllDisplayed, "allDisplayed"],
+  ] as const)
+    button.addEventListener("click", () => panelCopies.copy(button, walletExportRows(rows)));
   walletDownloadSelected.addEventListener("click", () => {
     const extension = walletExportFormat.value === "tsv" ? "tsv" : "txt";
     downloadText(
@@ -474,6 +460,5 @@ export function installMultisigWalletFeature(): void {
   });
   walletChain.addEventListener("change", () => syncNetworkChoice(walletChain, walletNetwork));
   syncNetworkChoice(walletChain, walletNetwork);
-  new PanelCopyButtons("wallet-panel", showWalletError);
   syncWalletControls();
 }

@@ -460,17 +460,21 @@ export function installPolicyBuilderFeature(): void {
   }
 
   calculatePreimageButton.addEventListener("click", calculatePreimage);
-  togglePreimageVisibilityButton.addEventListener("click", () => {
-    const visible = preimagePhrase.type === "password";
+  // The UTF-8 bytes and the 32-byte preimage spell the phrase out, so they are blurred while the
+  // phrase is masked and revealed with it; print blurs them always (R63 L-5).
+  function showPreimagePhrase(visible: boolean): void {
     preimagePhrase.type = visible ? "text" : "password";
+    preimageResults.classList.toggle("revealed", visible);
     togglePreimageVisibilityButton.textContent = visible ? "Hide" : "Show";
     togglePreimageVisibilityButton.setAttribute("aria-pressed", String(visible));
-  });
+  }
+
+  togglePreimageVisibilityButton.addEventListener("click", () =>
+    showPreimagePhrase(preimagePhrase.type === "password"),
+  );
   clearPreimageButton.addEventListener("click", () => {
     preimagePhrase.value = "";
-    preimagePhrase.type = "password";
-    togglePreimageVisibilityButton.textContent = "Show";
-    togglePreimageVisibilityButton.setAttribute("aria-pressed", "false");
+    showPreimagePhrase(false);
     retirePreimage();
   });
   preimagePhrase.addEventListener("input", retirePreimage);
