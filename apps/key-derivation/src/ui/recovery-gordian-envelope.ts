@@ -20,10 +20,27 @@ import {
 } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { SectionOutput } from "./recovery-section-output.js";
+
+/**
+ * The envelope library's terse refusals of an unlock password or a recipient private key that
+ * opens nothing, in the words of the Restore fields: "secret not found" reads as an envelope that
+ * holds no secret (R70 tools L-1). Only Restore meets them.
+ */
+const CREDENTIAL_REFUSALS: ReadonlyMap<string, string> = new Map([
+  [
+    "secret not found",
+    "This password does not unlock the envelope. The password may be wrong, or the envelope may be locked to a recipient key instead.",
+  ],
+  [
+    "unknown recipient",
+    "This recipient private key does not unlock the envelope. The key may be wrong, or the envelope may be locked with a password instead.",
+  ],
+]);
+
 function displayFailure(cause: unknown, fallback: string): string {
   const message = describeUnknownError(cause, fallback);
   freeThrownValue(cause);
-  return message;
+  return CREDENTIAL_REFUSALS.get(message) ?? message;
 }
 
 /** Owns the native controls and independent create, recipient and restore operations. */

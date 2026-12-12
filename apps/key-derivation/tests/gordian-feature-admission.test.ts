@@ -12,7 +12,10 @@ vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", () => ({
   ),
 }));
 import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
-import { recoverProtectedGordianSeedEnvelopeBundle } from "@ckd/recovery-backup/gordian-envelope.js";
+import {
+  deriveGordianRecipientKeys,
+  recoverProtectedGordianSeedEnvelopeBundle,
+} from "@ckd/recovery-backup/gordian-envelope.js";
 import { recoveryFeature } from "../src/ui/recovery-gordian-envelope.js";
 import { LinkedSources } from "../src/ui/recovery-linked-sources.js";
 
@@ -106,5 +109,38 @@ it.each([
     const bundle = recoverProtectedGordianSeedEnvelopeBundle(records, ENVELOPE_PASSWORD);
     expect(entropyToEnglishMnemonic(bundle.entropy)).toBe(ZERO_PHRASE);
     expect(bundle.bip39Passphrase).toBe(restored);
+  },
+);
+
+it.each([
+  {
+    credential: "password",
+    shown:
+      "This password does not unlock the envelope. The password may be wrong, or the envelope may be locked to a recipient key instead.",
+  },
+  {
+    credential: "recipient private key",
+    shown:
+      "This recipient private key does not unlock the envelope. The key may be wrong, or the envelope may be locked with a password instead.",
+  },
+])(
+  "says that the $credential may be wrong when it does not unlock the envelope (R70 tools L-1)",
+  ({ credential, shown }) => {
+    const page = linkedEnvelope(null);
+    page.require("create-envelope").dispatchEvent(new Event("click"));
+    const records = page
+      .require("envelope-create-result")
+      .querySelectorAll(".share-secret")
+      .map((record) => record.textContent);
+    page.require("envelope-records").value = records.join("\n");
+    if (credential === "password")
+      page.require("envelope-unlock-password").value = "another-public-test-password";
+    // A recipient key of a synthetic all-zero seed; the envelope is locked with a password only.
+    else
+      page.require("envelope-private-key").value = deriveGordianRecipientKeys(
+        new Uint8Array(64),
+      ).privateKey;
+    page.require("restore-envelope").dispatchEvent(new Event("click"));
+    expect(page.require("envelope-restore-result").textContent).toBe(shown);
   },
 );
