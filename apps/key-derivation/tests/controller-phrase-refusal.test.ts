@@ -1,8 +1,11 @@
 // A Derive with a phrase that has no BIP39 seed: the page names the reason, through the library's
-// own refusal of the phrase, and no worker derives. Public BIP39 test words only.
+// own refusal of the phrase, and no worker derives; an edit that stops a run takes its progress line
+// with it. Public BIP39 test words only.
 import { afterEach, expect, it, vi } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
-import { settle, streamHarness } from "./controller-harness.js";
+import type { DerivationResult } from "@ckd/core/types.js";
+import type { DerivationWorkerClient } from "../src/workers/derive-client.js";
+import { settle, streamHarness, streamResult } from "./controller-harness.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -53,3 +56,36 @@ it("keeps deriving a valid phrase through the same seed (R68 L-2)", async () => 
   await vi.waitFor(() => expect(derive).toHaveBeenCalled());
   expect(view.showError).not.toHaveBeenCalledWith(expect.stringContaining("BIP39"));
 });
+
+it.each(["mnemonic", "passphrase"] as const)(
+  "clears the progress line of a run that a %s edit stops, with no complete phrase (R69 L-1)",
+  async (field) => {
+    const { view, form, createWorker } = await streamHarness();
+    // The main status line, as KeyDerivationView.showStatus and clearMessages keep it.
+    let status: string | null = null;
+    vi.mocked(view.showStatus).mockImplementation((message) => {
+      status = message;
+    });
+    vi.mocked(view.clearMessages).mockImplementation(() => {
+      status = null;
+    });
+    let finishLate!: (result: DerivationResult) => void;
+    const late = new Promise<DerivationResult>((resolve) => {
+      finishLate = resolve;
+    });
+    const derive = vi
+      .fn<DerivationWorkerClient["derive"]>()
+      .mockResolvedValueOnce(streamResult(0))
+      .mockReturnValueOnce(late);
+    createWorker.mockReturnValue({ ready: async () => undefined, derive, terminate: vi.fn() });
+    form.submit();
+    await vi.waitFor(() => expect(derive).toHaveBeenCalledTimes(2));
+    expect(status).toBe("Derived 2 of 6 total results for BIP44.");
+    view.mnemonic.value = "abandon ".repeat(11).trim();
+    view[field].dispatchEvent(new Event("input"));
+    expect(status).toBeNull();
+    finishLate(streamResult(2));
+    await vi.waitFor(() => expect(view.showDerivationIdle).toHaveBeenCalled());
+    expect(status).toBeNull();
+  },
+);

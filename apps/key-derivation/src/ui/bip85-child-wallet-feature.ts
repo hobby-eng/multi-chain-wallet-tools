@@ -233,6 +233,9 @@ export class Bip85ChildWallet {
     };
     this.#refresh.cancel();
     this.#revision += 1;
+    // The status line describes the rows: it goes with them, so no "Derived …" line stays beside a
+    // later refusal, and no "Deriving …" line outlives a revoked run (R69 L-1).
+    if (this.#status !== null) this.#status.hidden = true;
     this.#derivation.wipe();
     if (this.#options.messageSigning?.activeSource() === "bip85")
       this.#options.messageSigning.close();
@@ -527,7 +530,6 @@ export class Bip85ChildWallet {
         this.#error.textContent = DerivationErrorText.of(cause);
         this.#error.hidden = false;
       }
-      if (this.#status !== null) this.#status.hidden = true;
     } finally {
       if (!this.#derivation.running) this.#deriveButton.disabled = false;
     }

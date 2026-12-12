@@ -257,6 +257,27 @@ it("refuses an oversized child range before any seed or native worker is allocat
   f.child.clear();
 });
 
+it("hides the child wallet's Derived line with its rows, so a later refusal stands alone (R69 L-1)", async () => {
+  const f = fixture();
+  const pending = f.child.derive();
+  reply(f);
+  await pending;
+  const status = f.page.require("bip85-wallet-status");
+  expect([status.hidden, status.textContent]).toEqual([
+    false,
+    "Derived 1 result per selected branch from the child seed.",
+  ]);
+  f.controls.count.value = "201";
+  f.controls.count.dispatchEvent(new Event("input"));
+  f.child.cancelScheduledRefresh();
+  await f.child.derive();
+  expect(f.child.hasResults()).toBe(false);
+  expect(f.page.require("bip85-wallet-error").textContent).toBe(
+    "The embedded child-wallet view is limited to 200 results per branch.",
+  );
+  expect(status.hidden).toBe(true);
+});
+
 it("refuses a closed cryptographic gate before reading the child source", async () => {
   const f = fixture(undefined, () => false);
   await f.child.derive();

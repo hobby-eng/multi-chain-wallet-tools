@@ -698,6 +698,9 @@ export class KeyDerivationController {
         this.#source.changed();
         // A draw would replace what was typed, or empty the passphrase: it stops and says so.
         this.#generation.sourceChanged();
+        // The stopped run's lines go with it: an incomplete phrase starts no run that would
+        // replace them (R69 L-1).
+        this.#view.clearMessages();
         this.#derivation.stop();
         this.#invalidateParentFeatures();
         this.#invalidateAddressSearch();
