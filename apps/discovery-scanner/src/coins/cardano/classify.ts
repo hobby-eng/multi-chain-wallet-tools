@@ -9,6 +9,7 @@ import type {
   CardanoAssetView,
   CardanoStakeAccountDetailView,
 } from "@ckd/network-boundary/data-types.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 
 /** Who holds an address under the stake key. */
@@ -56,8 +57,6 @@ export const CARDANO_PAYMENT_KEY_CEILING = 2_000;
 /** How many indices are derived between turns given back to the page. */
 const DERIVATIONS_PER_TURN = 25;
 
-const nextTurn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
 /**
  * The payment keys of one account of one root, derived from index 0 upward as far as needed: both
  * roles in step, until a hash is found or the index reaches the bound.
@@ -81,7 +80,9 @@ export class CardanoPaymentKeys {
       const place = this.#places.get(hash);
       if (place !== undefined || this.#next >= bound) return place;
       if (this.#next % DERIVATIONS_PER_TURN === 0) {
-        await nextTurn();
+        // The shared posted-message turn: a timer turn slows to one a minute in a background tab, and a
+        // search to the ceiling takes 80 of them (R68 Scanner/Viewer M-1).
+        await BrowserTurn.yield();
         if (this.#signal.aborted) throw new DOMException("Cardano scan cancelled.", "AbortError");
       }
       const index = this.#next;

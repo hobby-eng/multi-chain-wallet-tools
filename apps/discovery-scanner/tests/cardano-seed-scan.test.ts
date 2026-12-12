@@ -371,6 +371,21 @@ describe("Cardano's seed scan", () => {
     }
   });
 
+  it("searches payment keys while timers stand still, as they nearly do in a background tab", async () => {
+    const opened = CardanoSeedKeys.open("icarus", cardanoIcarusRoot(PHRASE, "", "icarus"));
+    vi.useFakeTimers();
+    try {
+      const keys = new CardanoPaymentKeys(opened, 0, new AbortController().signal);
+      // 100 indices take four turns; a timer turn would wait here until the timers moved on.
+      await expect(keys.find("00".repeat(28), 100)).resolves.toBeUndefined();
+      expect(keys.derived).toBe(100);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      opened.wipe();
+    }
+  });
+
   it("opens a selected coin's provider key from its field, refuses a missing one, and the wipe drops the texts", () => {
     const adapters = [CARDANO_SEED_RECOVERY_ADAPTER, { id: "bitcoin" }];
     const keys = openProviderKeys({ providerKeyTexts: { cardano: TEST_KEY } }, adapters);
