@@ -35,7 +35,9 @@ function page(tool, ...args) {
 }
 
 const CLOSING = "Full notices and the complete locked closure are in the source distribution.";
-const EVO_SDK = "Dash Evo SDK/WASM SDK 5.1.1,";
+// The Evo SDK's WebAssembly is compiled Rust: its crates keep their own licences (R68 build-text M-2).
+const EVO_SDK =
+  "Dash Evo SDK/WASM SDK 5.1.1 — MIT; its WebAssembly links Rust crates under their own licences, listed with their texts in dash-wasm-sdk-LINKED_LICENSES.txt, and the Rust standard library.";
 const DASH_ORCHARD =
   "Dash Orchard 0.14.0, official dashified-0.14.1 commit 38ac9c19a2df7bf3eeadc22ab23053e8fd538828; wasm-bindgen 0.2.130; ZIP32 0.2.1 — MIT or Apache-2.0.";
 
@@ -152,6 +154,24 @@ describe("the Viewer's release passport follows the build (R66 M-3)", () => {
     ["Dash alone", ["--coins", "dash"], [EVO_SDK, DASH_ORCHARD]],
   ])("names exactly the libraries of %s", (_, args, parts) => {
     expect(passportLines(page("activity-viewer", ...args))).toEqual([EVERY_BUILD, ...parts]);
+  });
+});
+
+describe("the Scanner and the Viewer credit the recoloured Dash mark with its licence (R68 build-text L-1)", () => {
+  const CREDIT =
+    "This independent %s is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Sources: github.com/dashpay/platform";
+  it.each([
+    ["discovery-scanner", "scanner", ["--profile", "multi-chain"]],
+    ["discovery-scanner", "scanner", ["--profile", "dash-community"]],
+    ["discovery-scanner", "scanner", ["--coins", "dash", "--features", "watch-only-discovery"]],
+    ["activity-viewer", "viewer", ["--profile", "multi-chain"]],
+    ["activity-viewer", "viewer", ["--profile", "dash-community"]],
+    ["activity-viewer", "viewer", ["--coins", "dash"]],
+  ])("%s %j", (tool, noun, args) => {
+    const attribution = /<strong>Upstream attribution:<\/strong>([\s\S]*?)<\/p>/u
+      .exec(page(tool, ...args))[1]
+      .replace(/\s+/gu, " ");
+    expect(attribution).toContain(CREDIT.replace("%s", noun));
   });
 });
 

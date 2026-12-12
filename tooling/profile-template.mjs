@@ -612,12 +612,16 @@ const BTCUTIL_NOTICE =
   "btcutil-js — MIT. Its WebAssembly is compiled Go code: the Go standard library, golang.org/x/crypto and golang.org/x/sys — BSD-3-Clause; btcd, btclog and dcrd — ISC; siphash and bstream — MIT. THIRD_PARTY_NOTICES.md gives their versions and licence texts.";
 
 /**
- * The passport's credit of the Dash mark that the Dash Community Edition's headers show, in the
- * Scanner's and the Viewer's words: the Deriver and the Inspector have it on a line of its own,
- * `__DASH_MARK_ATTRIBUTION__`, which goes with it from the pages without the mark (R67 L-1).
+ * The passport's credit of the Dash mark that the Dash Community Edition's pages show, recoloured
+ * by its theme (packages/shared-ui/styles/dash-community.css): CC BY 4.0 asks for the licence's URI
+ * and a note of the change (R68 build-text L-1). The Scanner and the Viewer say it in their
+ * attribution paragraph, `__DASH_MARK_CREDIT__`, true in either edition; the Deriver and the
+ * Inspector on a line of its own, `__DASH_MARK_ATTRIBUTION__`, which goes with it from the pages
+ * without the mark (R67 L-1).
  */
-const DASH_MARK_ATTRIBUTION =
-  '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset used under CC BY 4.0. Source: dash.org/brand-guidelines.</p>';
+const DASH_MARK_CREDIT =
+  "The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).";
+const DASH_MARK_ATTRIBUTION = `<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Source: dash.org/brand-guidelines.</p>`;
 
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
@@ -709,6 +713,7 @@ export class ProfileTemplate {
       ...MHFE_COMMAND_MARKUP,
       __DERIVATION_TYPE_HELP__: derivationHelp,
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
+      __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
       __BIP85_TAB__: bip85Tab,
       __BIP85_TOGGLE__: bip85Toggle,
       __BIP85_PANEL__: bip85Panel,
@@ -751,7 +756,7 @@ export class ProfileTemplate {
     // The MHFE help's links to MHFE's README, those of the markup above included.
     rendered = applyMhfeReadmeLinks(rendered);
     const remaining = rendered.match(
-      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
+      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );
     if (remaining !== null)
       throw new Error(`Unexpanded build-profile marker: ${remaining.join(", ")}`);

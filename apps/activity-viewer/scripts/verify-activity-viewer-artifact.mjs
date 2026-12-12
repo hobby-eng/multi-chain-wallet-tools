@@ -36,6 +36,8 @@ const ORCHARD_SCAN_EXPORT = "scan_shielded_batch_json";
 const { dependencies } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
 assertSingleDocument(html, "viewer");
+// The page text as it flows: Prettier may wrap a marker such as "fflate 0.8.4" across two lines.
+const flowingHtml = html.replace(/\s+/gu, " ");
 assertReviewedDynamicCode(html, "activity-viewer");
 
 const scriptStart = html.indexOf("<script>");
@@ -192,7 +194,7 @@ for (const marker of [
   "Blob Worker execution",
   "The Dash mark is an official brand asset",
 ]) {
-  if (!html.includes(marker))
+  if (!flowingHtml.includes(marker))
     throw new Error(`Viewer artifact is missing required marker: ${marker}`);
 }
 // Every EVM network of the EVM network table in the Multi-Chain Edition, none in the Dash

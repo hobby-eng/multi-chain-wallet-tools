@@ -56,6 +56,36 @@ function footerPrivacy(options) {
   return undefined;
 }
 
+/**
+ * The Scanner's introduction in each edition (tool.introduction, build-profile-definitions.mjs):
+ * that of a build that takes phrases, and that of a watch-only build, which takes none. The Dash
+ * Community wording follows its watch-only scans (apps/discovery-scanner/src/coins/dash/
+ * watch-only.ts): Core chains from account xpubs, Platform addresses from Platform xpubs,
+ * identities from public keys, and the Orchard pool from Orchard viewing keys (R68 build-text).
+ */
+export const DISCOVERY_INTRODUCTIONS = Object.freeze({
+  multiChain: Object.freeze({
+    seed: "Search supported wallet account structures from one or several BIP39 recovery phrases, then review and export discovery findings.",
+    watchOnly:
+      "Search supported wallet account structures from public keys and account xpubs, without a recovery phrase, then review and export discovery findings.",
+  }),
+  dashCommunity: Object.freeze({
+    seed: "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the complete Orchard pool from one or several BIP39 phrases.",
+    watchOnly:
+      "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the Orchard pool from public keys, account xpubs, and Orchard viewing keys.",
+  }),
+});
+
+/** The watch-only introduction in place of the seed one, in the edition whose page it is. */
+function watchOnlyIntroduction(template) {
+  const edition = Object.values(DISCOVERY_INTRODUCTIONS).find(({ seed }) =>
+    template.includes(`<p>${seed}</p>`),
+  );
+  if (edition === undefined)
+    throw new Error("Discovery template no longer holds an edition's introduction.");
+  return template.replace(`<p>${edition.seed}</p>`, `<p>${edition.watchOnly}</p>`);
+}
+
 /** The watch-only page's words and state in place of the seed page's, as the template has them. */
 const WATCH_ONLY_TEXT = [
   [
@@ -89,5 +119,6 @@ export function applyDiscoveryBuildText(template, options) {
   return privacy === undefined ? rendered : rewritten(rendered, [FOOTER_PRIVACY, privacy]);
 }
 
-/** The watch-only page's words and state in place of the seed page's (R67 L-2). */
-export const applyWatchOnlyText = (template) => WATCH_ONLY_TEXT.reduce(rewritten, template);
+/** The watch-only page's words and state in place of the seed page's (R67 L-2), its introduction too. */
+export const applyWatchOnlyText = (template) =>
+  watchOnlyIntroduction(WATCH_ONLY_TEXT.reduce(rewritten, template));

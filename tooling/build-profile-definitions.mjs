@@ -1,4 +1,5 @@
 import profileCapabilities from "../packages/edition-profiles/profile-capabilities.json" with { type: "json" };
+import { DISCOVERY_INTRODUCTIONS } from "./discovery-page-text.mjs";
 
 export const TOOL_DEFINITIONS = {
   "key-derivation": {
@@ -46,16 +47,15 @@ export const TOOL_DEFINITIONS = {
       artifactName: "Wallet_Discovery_Scanner.html",
       documentTitle: "Wallet Discovery Scanner",
       eyebrow: "DISCOVERY SCANNER",
-      introduction:
-        "Search supported wallet account structures from one or several BIP39 recovery phrases, then review and export discovery findings.",
+      // A watch-only build words it otherwise (discovery-page-text.mjs).
+      introduction: DISCOVERY_INTRODUCTIONS.multiChain.seed,
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/discovery-scanner",
       artifactName: "Dash_Community_Discovery_Scanner.html",
       documentTitle: "Dash Community Edition — Wallet Discovery Scanner",
       eyebrow: "DISCOVERY SCANNER",
-      introduction:
-        "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the complete Orchard pool from one or several BIP39 phrases.",
+      introduction: DISCOVERY_INTRODUCTIONS.dashCommunity.seed,
     },
   },
   // The Inspector's introduction follows the features of its build: psbtFeatureText

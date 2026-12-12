@@ -301,10 +301,11 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
       ),
     };
   }
-  const TRUST = (verification) => [
+  // Only the PSBT decoder keeps unknown fields and shows them (R68 build-text).
+  const TRUST = (verification, psbt) => [
     "Offline parsing",
     ...(verification ? ["Message verification"] : []),
-    "Unknown fields preserved visibly",
+    ...(psbt ? ["Unknown fields preserved visibly"] : []),
     "No transaction broadcast",
   ];
 
@@ -320,9 +321,10 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
     expect(heroText(page)).toEqual({
       heading: "Inspect scripts.<br /><span>Verify.</span>",
       introduction: "Decode Script hex locally without a network connection.",
-      trust: TRUST(false),
+      trust: TRUST(false, false),
       notes: ["Scope"],
     });
+    expect(page).toContain("<span>Offline parsing</span><span>No transaction broadcast</span>");
     expect(page).not.toContain("@scure/btc-signer");
   });
 
@@ -332,7 +334,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
     expect(heroText(page)).toEqual({
       heading: "Inspect scripts.<br /><span>Verify.</span>",
       introduction: "Decode output descriptors locally without a network connection.",
-      trust: TRUST(true),
+      trust: TRUST(true, false),
       notes: ["Scope", "Bitcoin descriptor coverage", "MuSig2 scope"],
     });
     expect(page).toContain("BIP-328 aggregate-key derivation. The dependency package name");
@@ -345,7 +347,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
       heading: "Inspect PSBTs.<br /><span>Build multisig safely.</span><br />Verify.",
       introduction:
         "Decode PSBT locally, then build auditable multisig or timelocked output policies without a network connection.",
-      trust: TRUST(false),
+      trust: TRUST(false, true),
       notes: ["Scope", "Policy scope", "Nunchuk-style templates", "MuSig2 scope"],
     });
     const wallet = ["--features", "multisig-wallet,bip38-decrypt"];
@@ -360,7 +362,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
       heading: "Decrypt BIP38 keys.<br /><span>Verify.</span>",
       introduction:
         "Verify signed messages and decrypt BIP38 private keys locally without a network connection.",
-      trust: TRUST(true),
+      trust: TRUST(true, false),
       notes: [],
     });
     const messages = ["--features", "message-verification"];
@@ -375,7 +377,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
       heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
       introduction:
         "Decode PSBT and Script hex locally, then build auditable multisig or timelocked output policies without a network connection.",
-      trust: TRUST(true),
+      trust: TRUST(true, true),
       notes: [
         "Scope",
         "Policy scope",
@@ -384,31 +386,61 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
         "MuSig2 scope",
       ],
     });
+    // The item keeps the template's bytes, its line break inside the closing tag too.
+    expect(inspectorPage("--profile", "multi-chain")).toContain(
+      "<span>Message verification</span><span>Unknown fields preserved visibly</span\n            ><span>No transaction broadcast</span>",
+    );
     expect(heroText(inspectorPage("--profile", "dash-community"))).toEqual({
       heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
       introduction:
         "Decode Dash Core PSBT v0 and legacy Script locally, then build Dash P2SH multisig, hashlock, and timelocked recovery policies without a network connection.",
-      trust: TRUST(true),
+      trust: TRUST(true, true),
       notes: ["Scope", "Policy scope", "Dash descriptor coverage"],
     });
   });
 });
 
 describe("the Dash Community Inspector credits the Dash mark it shows (R67 L-1)", () => {
+  // With the licence's URI and the note that the theme recolours it (R68 build-text L-1).
   const CREDIT =
-    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset used under CC BY 4.0. Source: dash.org/brand-guidelines.</p>';
+    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: dash.org/brand-guidelines.</p>';
   it("credits it in the Dash Community Edition only", () => {
     const dash = inspectorPage("--profile", "dash-community");
     expect(dash).toContain('<span class="profile-brand-mark" aria-hidden="true"><svg');
     expect(dash).toContain(
-      `\n      ${CREDIT}\n      <p class="field-note">\n        The byte-for-byte`,
+      `\n      ${CREDIT}\n      <p class="field-note">\n        ${PROJECT_LICENSE}`,
     );
     // The Multi-Chain page shows no mark, and the credit's line goes with it.
     const multiChain = inspectorPage("--profile", "multi-chain");
     expect(multiChain).not.toContain("profile-brand-mark");
     expect(multiChain).not.toContain("<strong>Dash mark:</strong>");
     expect(multiChain).toContain(
-      'licence texts.</p>\n      \n      <p class="field-note">\n        The byte-for-byte',
+      `licence texts.</p>\n      \n      <p class="field-note">\n        ${PROJECT_LICENSE}`,
+    );
+  });
+});
+
+const PROJECT_LICENSE = "<strong>Project license:</strong> Original project code is MIT licensed";
+
+describe("the Inspector states the project's licence and its notice files, as the other tools do (R68 build-text L-2)", () => {
+  /** The passport's text after its dependencies, tags removed. */
+  const closing = (page) => {
+    const start = page.indexOf('class="field-note passport-dependencies"');
+    return page
+      .slice(start, page.indexOf("</section>", start))
+      .replace(/<[^>]+>/gu, "")
+      .replace(/\s+/gu, " ");
+  };
+  it.each([
+    ["the Multi-Chain Edition", ["--profile", "multi-chain"]],
+    ["the Dash Community Edition", ["--profile", "dash-community"]],
+    [
+      "a Dash build without message verification",
+      ["--coins", "dash", "--features", "psbt-decoder"],
+    ],
+  ])("in %s", (_, args) => {
+    expect(closing(inspectorPage(...args))).toContain(
+      "Project license: Original project code is MIT licensed, copyright (c) 2026 hobby-eng. Third-party components retain the licenses listed above and in the source distribution. Exact versions and licenses: ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.",
     );
   });
 });

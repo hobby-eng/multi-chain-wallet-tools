@@ -124,6 +124,58 @@ describe("the Scanner's watch-only pages take no phrase, in their footer too (R6
     );
   });
 
+  /** The paragraph under the hero's heading. */
+  const introduction = (page) => /<h1>[\s\S]*?<\/h1>\s*<p>([^<]*)<\/p>/u.exec(page)?.[1];
+
+  it.each([
+    [
+      "multi-chain",
+      ["--coins", "bitcoin"],
+      "Search supported wallet account structures from public keys and account xpubs, without a recovery phrase, then review and export discovery findings.",
+    ],
+    [
+      "multi-chain",
+      ["--coins", "dash"],
+      "Search supported wallet account structures from public keys and account xpubs, without a recovery phrase, then review and export discovery findings.",
+    ],
+    [
+      "dash-community",
+      [],
+      "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the Orchard pool from public keys, account xpubs, and Orchard viewing keys.",
+    ],
+  ])(
+    "introduces a %s %j watch-only page by its public keys, not by phrases (R68 build-text)",
+    (profile, coins, expected) => {
+      const page = vaultPage("--profile", profile, ...coins, "--features", "watch-only-discovery");
+      expect(introduction(page)).toBe(expected);
+      expect(page).not.toMatch(/BIP39 (?:recovery )?phrases/u);
+    },
+  );
+
+  it("keeps the phrase introduction of the seed pages", () => {
+    expect(introduction(vaultPage("--profile", "multi-chain", "--coins", "bitcoin"))).toBe(
+      "Search supported wallet account structures from one or several BIP39 recovery phrases, then review and export discovery findings.",
+    );
+    expect(introduction(vaultPage("--profile", "dash-community"))).toBe(
+      "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the complete Orchard pool from one or several BIP39 phrases.",
+    );
+  });
+
+  it("fails a watch-only build whose page holds no edition's introduction", () => {
+    const command = ["--profile", "multi-chain", "--features", "watch-only-discovery"];
+    const profile = parseBuildProfile(command);
+    const options = parseToolFeatureOptions("discovery-scanner", profile, command);
+    const vault = applyProfileTemplate(
+      VAULT,
+      profile,
+      getToolBuild(profile, "discovery-scanner"),
+      options,
+    ).replace("from one or several BIP39 recovery phrases", "from phrases");
+    expect(() => applyDiscoveryFeatureTemplate(vault, options)).toThrow(
+      "Discovery template no longer holds an edition's introduction.",
+    );
+  });
+
   it("rewrites the footer wherever Prettier breaks its lines", () => {
     // The template as Prettier reflowed it in 88cd8db, and as it might reflow it again.
     const reflowed = VAULT.replace(

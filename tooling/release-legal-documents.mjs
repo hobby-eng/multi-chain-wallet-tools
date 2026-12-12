@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RUST_LIBRARY_NOTICE } from "./linked-licenses.mjs";
+import { JAVASCRIPT_LICENSES } from "./javascript-licenses.mjs";
+import { DASH_WASM_SDK_LICENSES } from "./dash-wasm-sdk-licenses.mjs";
 
 /**
  * The licence and notice files every flat release carries: `name` in the release, `source` in the
@@ -61,6 +63,12 @@ export const RELEASE_LEGAL_DOCUMENTS = Object.freeze(
     // The MHFE WebAssembly, built in its own project, links the library of Rust 1.99.1: its notice
     // ships too, until MHFE is built with the pinned Rust.
     { name: "Rust-1.99.1-library-NOTICE.html", source: "notices/rust-1.99.1-library-NOTICE.html" },
+    // The license texts of the npm packages the pages bundle (javascript-licenses.mjs), and of the
+    // crates and the Rust 1.98.1 standard library in the Dash WASM SDK's WebAssembly, which the
+    // connected pages embed (dash-wasm-sdk-licenses.mjs) (R68 build-text M-1, M-2).
+    { name: "JavaScript-LICENSES.txt", source: JAVASCRIPT_LICENSES },
+    { name: "dash-wasm-sdk-LINKED_LICENSES.txt", source: DASH_WASM_SDK_LICENSES },
+    { name: "Rust-1.98.1-library-NOTICE.html", source: "notices/rust-1.98.1-library-NOTICE.html" },
   ].map((document) => Object.freeze(document)),
 );
 

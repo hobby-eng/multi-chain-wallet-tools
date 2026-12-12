@@ -90,6 +90,15 @@ export const LINKED_LICENSE_PRODUCTS = Object.freeze(
 /** The files of a crate that hold its license or its notices. */
 const LICENSE_FILE = /^(?:licen[cs]e|copying|notice)(?:[-.][\w.-]*)?$/iu;
 /**
+ * License files whose names put an underscore after "LICENSE", which the pattern above does not
+ * take; named crate by crate, so that the pattern stays MnemoCode's. Both crates are in the Dash WASM
+ * SDK's WebAssembly (dash-wasm-sdk-licenses.mjs).
+ */
+const UNDERSCORED = Object.freeze({
+  blake3: ["LICENSE_A2", "LICENSE_A2LLVM", "LICENSE_CC0"],
+  "tonic-web-wasm-client": ["LICENSE_APACHE", "LICENSE_MIT"],
+});
+/**
  * What a crate bundles under a license of its own, below its folder: secp256k1-sys compiles the C
  * library libsecp256k1, which is under MIT, while the crate itself is under CC0.
  */
@@ -132,6 +141,15 @@ const SUPPLIED = Object.freeze({
     commit: "020bb1812b34888ea51f8f2fdd6d194d3c747dc9",
     folder: "zcash-halo2-020bb18",
     files: ["COPYING.md", "LICENSE-MIT"],
+  },
+  // In the Dash WASM SDK's WebAssembly. The text is the tonic crate's, of the same authors and
+  // under the same MIT, which the package tonic 0.14.6, published from the same commit with tonic/
+  // as its folder, carries; taken from that package on crates.io (R68 build-text M-2).
+  "tonic-prost 0.14.6": {
+    repository: "github.com/hyperium/tonic",
+    commit: "6cb6056b5a748bc5a29bd48f4602dbc4e552bb7d",
+    folder: "hyperium-tonic-6cb6056",
+    files: ["tonic/LICENSE"],
   },
 });
 /**
@@ -192,6 +210,15 @@ function names(file, licenses) {
   return licenses.some((license) =>
     file.toLowerCase().includes(license.split("-")[0].toLowerCase()),
   );
+}
+
+/**
+ * The files among `files` that hold the license `expression` takes or a notice, by their names:
+ * javascript-licenses.mjs reads an npm package's files by the same rule as a crate's.
+ */
+export function takenLicenseFiles(files, expression) {
+  const notTaken = licensesNotTaken(expression);
+  return files.filter((file) => LICENSE_FILE.test(file) && !names(file, notTaken)).sort();
 }
 
 /** The crates that `product` links on any of its targets, by name and version, with folders. */
@@ -265,7 +292,7 @@ function suppliedTexts(crate, root) {
  * license taken, none for CC0, those of what it bundles under another license, and those kept
  * here for a package published without them (SUPPLIED).
  */
-function licenseTexts(crate, root) {
+export function licenseTexts(crate, root) {
   // A crate that follows REUSE keeps its license texts in LICENSES/, named by their licenses.
   const reuse = existsSync(join(crate.folder, "LICENSES"))
     ? readdirSync(join(crate.folder, "LICENSES")).map((file) => `LICENSES/${file}`)
@@ -273,7 +300,12 @@ function licenseTexts(crate, root) {
   const own =
     crate.license === "CC0-1.0"
       ? []
-      : [...readdirSync(crate.folder).filter((file) => LICENSE_FILE.test(file)), ...reuse]
+      : [
+          ...readdirSync(crate.folder).filter(
+            (file) => LICENSE_FILE.test(file) || UNDERSCORED[crate.name]?.includes(file),
+          ),
+          ...reuse,
+        ]
           .filter((file) => !names(file, licensesNotTaken(crate.license)))
           .sort();
   const texts = [...own, ...(BUNDLED[crate.name]?.files ?? [])]
@@ -283,7 +315,7 @@ function licenseTexts(crate, root) {
 }
 
 /** The licenses of `crate`: the one taken, and any of what it bundles. */
-function licensesOf(crate) {
+export function licensesOf(crate) {
   const bundled = BUNDLED[crate.name]?.license;
   const taken = takenLicense(crate.license);
   return bundled === undefined ? taken : `${taken}; ${bundled}`;

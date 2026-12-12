@@ -32,6 +32,13 @@ const DECODER_NOTE = {
   descriptor: /Descriptor input is shown as a policy tree[^.]*\. /u,
 };
 
+/**
+ * The hero's trust item that only the PSBT decoder makes true: it alone keeps unknown records and
+ * shows them (psbt-decoder-feature.ts). It is removed where the decoder is not built and left as
+ * the template spells it where it is, so that the canonical pages keep their bytes.
+ */
+const UNKNOWN_FIELDS_TRUST = /<span>Unknown fields preserved visibly<\/span\s*>/u;
+
 /** `text` with its first letter in upper case, as a sentence begins. */
 const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
 
@@ -205,6 +212,12 @@ export function psbtFeatureText(selection, bitcoinPsbt, dashPsbt) {
       kept = keepPsbtBlocks(kept, "DESCRIPTOR_FIELDS", descriptor);
       for (const [kind, sentence] of Object.entries(DECODER_NOTE))
         if (!(kind === "script" ? script : descriptor)) kept = kept.replace(sentence, "");
+      // Only in the Inspector's template, which every render passes through here (R68 build-text).
+      if (!psbt && kept.includes('<div class="psbt-trust-row">')) {
+        if (!UNKNOWN_FIELDS_TRUST.test(kept))
+          throw new Error("The Inspector template no longer holds its unknown-fields trust item.");
+        kept = kept.replace(UNKNOWN_FIELDS_TRUST, "");
+      }
       return kept;
     },
   };

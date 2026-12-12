@@ -15,6 +15,8 @@ import { discoveryRegistrySource } from "./discovery-composition.mjs";
 import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
 import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
 import { RELEASE_PASSPORT_PARTS } from "./release-passports.mjs";
+import { assertJavaScriptLicenses } from "./javascript-licenses.mjs";
+import { assertDashWasmSdkLicenses } from "./dash-wasm-sdk-licenses.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
@@ -351,6 +353,11 @@ for (const [, name, version] of javascriptNotices.matchAll(/^\| `([^`]+)`\s*\| (
       `THIRD_PARTY_NOTICES.md lists ${name} ${version}; the locked version is ${locked}.`,
     );
 }
+
+// The licence texts of the bundled npm packages, each package of that table among them, and of the
+// crates in the Dash WASM SDK's WebAssembly ship in every release (R68 build-text M-1, M-2).
+assertJavaScriptLicenses({ root });
+assertDashWasmSdkLicenses({ root });
 
 // ATTRIBUTION.md names one version, that of the MHFE browser package that the Deriver embeds; the
 // notices hold every other one (R67 L-5).
