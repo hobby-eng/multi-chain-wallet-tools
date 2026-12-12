@@ -33,9 +33,15 @@ export class GordianEnvelopeFeature {
   readonly #includePassphrase: HTMLInputElement;
   readonly #groupEditor: ReturnType<typeof installThresholdGroupEditor>;
   readonly #result: HTMLElement;
+  readonly #recipientResult: HTMLElement;
   readonly #restored: HTMLElement;
-  /** The records Create made, or the recipient keys Derive made: both read the create section. */
+  /** The records Create made from the create section. */
   readonly #creation: SectionOutput;
+  /**
+   * The recipient key pair Derive made. It is made only from the key source, the phrase and the
+   * passphrase, so an edit of the name, note, password or groups leaves it shown (R64 L-4).
+   */
+  readonly #recipient: SectionOutput;
   /** Bind controls; every secret operation admits the current readiness gate. */
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
@@ -48,12 +54,24 @@ export class GordianEnvelopeFeature {
       help: "Each permit group creates a separate set of SSKR shares. First satisfy Shares required inside a group; then satisfy the Envelope group threshold with that many completed groups.",
     });
     this.#result = required<HTMLElement>("#envelope-create-result");
+    this.#recipientResult = required<HTMLElement>("#envelope-recipient-result");
     this.#restored = required<HTMLElement>("#envelope-restore-result");
     this.#creation = new SectionOutput(
       context.jobs,
       required("#gordian-envelope-create-panel"),
       this.#result,
       { source: "gordian-envelope", toggle: required("#toggle-envelope-created") },
+    );
+    this.#recipient = new SectionOutput(
+      context.jobs,
+      required("#envelope-recipient-section"),
+      this.#recipientResult,
+      {
+        source: "gordian-envelope",
+        toggle: required("#toggle-envelope-recipient-keys"),
+        // The current source: the phrase typed above when no wallet is linked.
+        fields: [required("#envelope-source")],
+      },
     );
     new SectionOutput(context.jobs, required("#gordian-envelope-restore-panel"), this.#restored);
     this.#installControls();
@@ -96,6 +114,12 @@ export class GordianEnvelopeFeature {
       "#envelope-create-result .share-secret",
       "Show records",
       "Hide records",
+    );
+    installSecretToggle(
+      "#toggle-envelope-recipient-keys",
+      "#envelope-recipient-result .share-secret",
+      "Show keys",
+      "Hide keys",
     );
     required<HTMLButtonElement>("#create-envelope").addEventListener("click", this.#create);
     required<HTMLButtonElement>("#derive-envelope-recipient").addEventListener(
@@ -162,7 +186,7 @@ export class GordianEnvelopeFeature {
     }
   };
   readonly #deriveRecipient = () => {
-    const current = this.#creation.begin();
+    const current = this.#recipient.begin();
     let seed: Uint8Array | null = null;
     try {
       this.#context.jobs.assertReady();
@@ -178,10 +202,13 @@ export class GordianEnvelopeFeature {
       const keys = deriveGordianRecipientKeys(seed);
       const recipients = required<HTMLTextAreaElement>("#envelope-public-keys");
       const existing = lines(recipients.value);
-      if (!existing.includes(keys.publicKey))
+      if (!existing.includes(keys.publicKey)) {
         recipients.value = [...existing, keys.publicKey].join("\n");
+        // Create reads this list: records made before the key was added go, as on a typed edit.
+        recipients.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       renderSensitiveShares(
-        this.#result,
+        this.#recipientResult,
         [keys.privateKey, keys.publicKey],
         this.#context.writeClipboard,
         ["Recipient private key", "Recipient public key"],
@@ -189,7 +216,10 @@ export class GordianEnvelopeFeature {
         current,
       );
     } catch (e) {
-      RenderedSecrets.text(this.#result, displayFailure(e, "Recipient derivation failed."));
+      RenderedSecrets.text(
+        this.#recipientResult,
+        displayFailure(e, "Recipient derivation failed."),
+      );
     } finally {
       seed?.fill(0);
     }

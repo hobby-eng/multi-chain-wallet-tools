@@ -64,6 +64,9 @@ class MultisigWallet {
     );
     this.#scheme.addEventListener("change", () => this.#offerPaths());
     this.#offerPaths();
+    // Advanced details and the rows' selection boxes change how the built wallet is shown, not
+    // what it was built from: their `change` is no edit of the panel's inputs (R64 M-1).
+    this.#output.dataset.resultInteraction = "";
     this.#inputs = new InputRevision(required("#multisig-panel"), () => this.#revoke());
     this.#inputs.bindPageLifetime();
     this.#run = new RecoveryPanelRun(context, this.#inputs, this.#button, this.#output);

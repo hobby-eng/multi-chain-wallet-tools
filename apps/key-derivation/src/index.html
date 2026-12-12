@@ -3787,7 +3787,7 @@
                 <div id="envelope-sskr-groups" class="threshold-inline-editor"></div>
               </div>
             </div>
-            <details class="stacked-fields">
+            <details id="envelope-recipient-section" class="stacked-fields" data-secret-scope>
               <summary>Derive recipient key pair</summary>
               <label for="envelope-recipient-source">Key source</label>
               <select id="envelope-recipient-source">
@@ -3818,9 +3818,14 @@
                 Uses the complete 64-byte BIP39 seed and the official Blockchain Commons X25519 derivation. A key
                 derived from the protected wallet is convenient access control, but it is not an independent backup.
               </p>
-              <button id="derive-envelope-recipient" class="danger-outline compact" type="button">
-                Derive recipient key pair
-              </button>
+              <div class="actions">
+                <button id="derive-envelope-recipient" class="danger-outline compact" type="button">
+                  Derive recipient key pair</button
+                ><button id="toggle-envelope-recipient-keys" class="danger-outline compact" type="button">
+                  Show keys
+                </button>
+              </div>
+              <div id="envelope-recipient-result" class="share-results"></div>
             </details>
             <div class="warning-callout">
               <label class="feature-tab-toggle" for="envelope-include-passphrase">

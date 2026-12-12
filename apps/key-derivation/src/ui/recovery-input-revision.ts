@@ -9,7 +9,11 @@ interface AncestorTarget {
   closest(selector: string): unknown;
 }
 
-const INTERACTION_SELECTORS = ["[data-job-question]", "[data-result-interaction]"] as const;
+const INTERACTION_SELECTORS = [
+  "[data-job-question]",
+  "[data-result-interaction]",
+  "[data-field-import]",
+] as const;
 
 function interactionTarget(target: EventTarget | null): AncestorTarget | undefined {
   if (target === null || !("closest" in target) || typeof target.closest !== "function")
@@ -29,7 +33,9 @@ export class InputRevision {
    * checkboxes, radio buttons and selects the second; both bubble up to the tab. A text field's
    * later `change` with the text already counted repeats that edit and is ignored. `onEdit` removes
    * what the older inputs produced, such as a verdict. A question that a running job asks, in an
-   * element marked `data-job-question`, is part of that job, not an edit.
+   * element marked `data-job-question`, is part of that job, not an edit. A file chooser marked
+   * `data-field-import` only starts filling its field: the import's own `input` on the field is
+   * the edit, so a file it refuses changes nothing (installFieldImports).
    */
   constructor(root: EventTarget, onEdit: () => void) {
     this.#onEdit = onEdit;

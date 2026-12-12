@@ -16,6 +16,8 @@ export interface SectionOutputOptions {
   readonly toggle?: HTMLElement;
   /** Empties the section's own fields on Clear all and when the page is left. */
   readonly clearFields?: () => void;
+  /** Fields outside the section that the output is also made from; their edits retire it too. */
+  readonly fields?: readonly HTMLElement[];
 }
 
 export class SectionOutput {
@@ -28,7 +30,7 @@ export class SectionOutput {
     jobs: RecoveryJobGate,
     section: HTMLElement,
     result: HTMLElement,
-    { source, toggle, clearFields }: SectionOutputOptions = {},
+    { source, toggle, clearFields, fields = [] }: SectionOutputOptions = {},
   ) {
     this.#jobs = jobs;
     this.#result = result;
@@ -36,6 +38,7 @@ export class SectionOutput {
       if (toggle !== undefined) RecoverySecretLifecycle.concealControl(toggle);
       RenderedSecrets.replace(result);
     });
+    for (const field of fields) this.#inputs.watch(field);
     this.#inputs.bindPageLifetime(clearFields);
     if (source !== undefined)
       document.addEventListener("recovery-source-change", (event) => {

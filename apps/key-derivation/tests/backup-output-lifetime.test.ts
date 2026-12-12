@@ -1,11 +1,14 @@
 // The shares and records a backup panel creates, and the phrase it restores, belong to the inputs
-// they were made from (R63 M-1). The real feature installers and the committed WebAssembly run;
-// only the DOM is passive, with each edited field inside its section so that `input` bubbles there.
+// they were made from (R63 M-1), and only to those (R64 L-1 to L-4). The real feature installers
+// and the committed WebAssembly run; only the DOM is passive, with each edited field inside its
+// section so that `input` bubbles there.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
+import { QrImageBoundary } from "@ckd/test-support/qr-image-boundary.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
-import { edit } from "./fake-recovery-page.js";
+import type { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
+import { edit, settlePromises, type RecoveryTestElement } from "./fake-recovery-page.js";
 
 // Native asset loading only: the committed WASM bytes run unchanged.
 vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", () => ({
@@ -49,6 +52,8 @@ interface Panel {
   readonly restore?: Section;
   /** The shares or records one Create makes with the settings below. */
   readonly made: number;
+  /** The group editor in the create section, and what Create makes after Add group. */
+  readonly groups?: { readonly id: string; readonly made: number };
   readonly settings: Readonly<Record<string, string>>;
 }
 
@@ -85,6 +90,7 @@ const PANELS: readonly Panel[] = [
       result: "sskr-restore-result",
     },
     made: 3,
+    groups: { id: "sskr-groups", made: 6 },
     settings: { "sskr-create-encoding": "ur", "sskr-group-threshold": "1" },
   },
   {
@@ -131,7 +137,8 @@ const PANELS: readonly Panel[] = [
       result: "envelope-restore-result",
     },
     made: 1,
-    settings: {},
+    groups: { id: "envelope-sskr-groups", made: 3 },
+    settings: { "envelope-group-threshold": "1" },
   },
 ];
 
@@ -144,7 +151,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(panel: Panel) {
+/** `nest` adds more of the page's fields where they are, before the panel is installed. */
+function mount(panel: Panel, nest?: (page: CompleteIdPage) => void) {
   const fixture = new RecoveryFeatureFixture();
   const { page } = fixture;
   const root = page.add(panel.panel, "section");
@@ -154,6 +162,8 @@ function mount(panel: Panel) {
     page.add(section.field, "textarea", element);
     page.add(section.result, "div", element);
   }
+  if (panel.groups !== undefined) page.add(panel.groups.id, "div", page.require(panel.create.id));
+  nest?.(page);
   // The passive identifier field has no constraint validation of its own; the engine checks it.
   Object.assign(page.require("codex32-identifier"), {
     setCustomValidity: () => undefined,
@@ -216,11 +226,152 @@ it.each(
   const restore = panel.restore!;
   const view = mount(panel);
   const field = view.page.require(restore.field);
-  field.value = view.create().join("\n");
-  view.page.require(restore.button).dispatchEvent(new Event("click"));
   const result = view.page.require(restore.result);
-  expect(result.querySelector("textarea")?.value).toBe(PHRASE);
+  const shown = restorePhrase(view, panel);
   if (panel.reason === "edit") edit(field, field.value.split("\n").slice(1).join("\n"));
   else view.jobs.setReady(false);
   expect(result.children).toHaveLength(0);
+  // The read-only field is emptied, not only removed with the phrase in it (R64 L-3).
+  expect(shown.value).toBe("");
+});
+
+/** Restores PHRASE from the shares Create makes; returns the read-only field that shows it. */
+function restorePhrase(view: ReturnType<typeof mount>, panel: Panel): RecoveryTestElement {
+  const restore = panel.restore!;
+  view.page.require(restore.field).value = view.create().join("\n");
+  view.page.require(restore.button).dispatchEvent(new Event("click"));
+  const shown = view.page.require(restore.result).querySelector("textarea");
+  expect(shown?.value).toBe(PHRASE);
+  return shown!;
+}
+
+/**
+ * Chooses `file` in Chromium's order (R64 review, browser/order.out): `input` bubbles; `change`
+ * runs the chooser's own listener, then a microtask checkpoint, in which the import says a
+ * refusal; only then does the same `change`, the chooser its target, reach the label and section.
+ */
+async function choose(chooser: RecoveryTestElement, file: File): Promise<void> {
+  Object.defineProperty(chooser, "files", { configurable: true, value: [file] });
+  chooser.dispatchEvent(new Event("input", { bubbles: true }));
+  chooser.dispatchEvent(new Event("change"));
+  await settlePromises();
+  const change = new Event("change", { bubbles: true });
+  Object.defineProperty(change, "target", { value: chooser });
+  chooser.parentElement!.dispatchEvent(change);
+  await settlePromises();
+}
+
+const SLIP39_RESTORE: Panel = {
+  ...PANELS[0]!,
+  restore: {
+    id: "slip39-restore-panel",
+    field: "slip39-shares",
+    button: "restore-slip39-shares",
+    result: "slip39-restore-result",
+  },
+};
+const NOT_AN_IMAGE = "Choose a PNG, JPEG, WebP, or other browser-readable image.";
+const IMPORTED = "public imported share";
+
+it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined)])(
+  "$name keeps a QR import refusal shown; an import still retires the restored phrase (R64 L-1)",
+  async (panel) => {
+    const restore = panel.restore!;
+    const view = mount(panel);
+    const { pending } = new QrImageBoundary(view.page);
+    const field = view.page.require(restore.field);
+    const result = view.page.require(restore.result);
+    const chooser = view.page
+      .require(restore.id)
+      .querySelectorAll("input")
+      .find((input) => input.type === "file");
+    if (chooser === undefined) throw new Error("The actual QR FileChoice input is missing.");
+    // SLIP-39 restores in a worker, which does not run here; the other three restore at once.
+    const shown = panel === SLIP39_RESTORE ? undefined : restorePhrase(view, panel);
+    const shares = field.value;
+
+    await choose(chooser, new File(["public text"], "note.txt", { type: "text/plain" }));
+    expect(result.textContent).toBe(NOT_AN_IMAGE);
+    expect(result.children).toHaveLength(0);
+    expect(field.value).toBe(shares);
+    if (shown !== undefined) expect(shown.value).toBe("");
+
+    await choose(chooser, new File(["synthetic bitmap"], "share.jpg", { type: "image/jpeg" }));
+    expect(result.textContent).toBe(NOT_AN_IMAGE);
+    pending[0]!.release(IMPORTED);
+    await settlePromises();
+    expect(field.value).toBe(shares === "" ? IMPORTED : `${shares}\n${IMPORTED}`);
+    expect(result.textContent).toBe("");
+    expect(result.children).toHaveLength(0);
+  },
+);
+
+it.each(PANELS.filter((panel) => panel.groups !== undefined))(
+  "$name drops what Create made when a group is added or removed (R64 L-2)",
+  (panel) => {
+    const view = mount(panel);
+    const groups = view.page.require(panel.groups!.id);
+    const result = view.page.require(panel.create.result);
+    expect(view.create()).toHaveLength(panel.made);
+    groups
+      .querySelectorAll("button")
+      .find((button) => button.textContent === "Add group")!
+      .click();
+    expect(view.created()).toEqual([]);
+    expect(result.children).toHaveLength(0);
+    expect(view.create()).toHaveLength(panel.groups!.made);
+    groups.querySelectorAll("[data-remove-threshold-group]").at(-1)!.click();
+    expect(view.created()).toEqual([]);
+    expect(result.children).toHaveLength(0);
+  },
+);
+
+/** The X25519 recipient pair of the public zero phrase with no passphrase. */
+const RECIPIENT_PAIR = [
+  "ur:agreement-private-key/hdcxjsbamttoynidfyrnyawejohpdtdmhhmdiacmfhghbewkfztygscejprsrkbkwpjedrlnpemo",
+  "ur:agreement-public-key/hdcxldlfryhsqzidcpfhrefehkjyhnzmhgeymhjzaalkutdktspyoxjlbdcxettayaaeteltfmfd",
+];
+
+it("keeps the Envelope recipient key pair until what it is made from changes (R64 L-4)", () => {
+  const envelope = PANELS.find((panel) => panel.name === "Gordian Envelope")!;
+  const view = mount(envelope, (page) => {
+    const create = page.require(envelope.create.id);
+    page.add("envelope-name", "input", create);
+    page.add("envelope-public-keys", "textarea", create);
+    const recipient = page.add("envelope-recipient-section", "details", create);
+    page.add("envelope-bip39-passphrase", "input", recipient);
+    page.add("envelope-recipient-result", "div", recipient);
+  });
+  const { page } = view;
+  const keys = () =>
+    page
+      .require("envelope-recipient-result")
+      .querySelectorAll(".share-secret")
+      .map((element) => element.textContent ?? "");
+  const derive = () => {
+    page.require("derive-envelope-recipient").dispatchEvent(new Event("click"));
+    return keys();
+  };
+  page.require(envelope.create.field).value = PHRASE;
+  expect(derive()).toEqual(RECIPIENT_PAIR);
+  expect(page.require("envelope-public-keys").value).toBe(RECIPIENT_PAIR[1]);
+
+  // Create's own fields, and Create itself, leave the pair shown.
+  edit(page.require("envelope-name"), "public envelope name");
+  expect(view.create()).toHaveLength(1);
+  expect(keys()).toEqual(RECIPIENT_PAIR);
+
+  // The passphrase it is made from retires it.
+  edit(page.require("envelope-bip39-passphrase"), "public recipient passphrase");
+  expect(keys()).toEqual([]);
+  expect(page.require("envelope-recipient-result").children).toHaveLength(0);
+
+  // A new recipient key goes into the list that Create reads: the records made before go.
+  expect(view.create()).toHaveLength(1);
+  expect(derive()).toHaveLength(2);
+  expect(view.created()).toEqual([]);
+
+  // So does the phrase typed above, the current source.
+  edit(page.require(envelope.create.field), OTHER);
+  expect(keys()).toEqual([]);
 });

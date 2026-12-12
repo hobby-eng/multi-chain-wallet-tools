@@ -19,7 +19,7 @@ import { installTextFileImport, type TextFileImportOptions } from "@ckd/ui/text-
 import { SeedDiagnosticView } from "./seed-diagnostic-view.js";
 import { RecoveryMnemonicDiagnostic } from "./recovery-mnemonic-diagnostic.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import { APART_CODES } from "./secrets.js";
+import { APART_CODES, RECOVERED_SECRET } from "./secrets.js";
 
 /**
  * A status line that fills after a typing pause keeps its height with this text while it is empty,
@@ -158,10 +158,15 @@ export function installThresholdGroupEditor(
   options: ThresholdGroupOptions,
 ): ThresholdGroupEditor {
   const container = required<HTMLElement>(selector);
+  // Add group and Remove change what Create reads as a field edit does, so they tell the section
+  // as a select does: what Create made with the groups before is then retired (R64 L-2).
+  const changed = (): void => {
+    container.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   const rows =
     options.layout === "inline"
-      ? installInlineGroupRows(container, options)
-      : installGroupTable(container, options);
+      ? installInlineGroupRows(container, options, changed)
+      : installGroupTable(container, options, changed);
   return {
     read: () =>
       [...rows.querySelectorAll<HTMLElement>("[data-threshold-group-row]")].map((row, index) => ({
@@ -187,7 +192,11 @@ export function installThresholdGroupEditor(
  * numbers and a Remove button. The help sits next to the section heading (the `.threshold-settings-heading`
  * around the editor), and "Add group" follows the table. Returns the element that holds the group rows.
  */
-function installGroupTable(container: HTMLElement, options: ThresholdGroupOptions): HTMLElement {
+function installGroupTable(
+  container: HTMLElement,
+  options: ThresholdGroupOptions,
+  changed: () => void,
+): HTMLElement {
   const groupsRequired = container.querySelector<HTMLElement>(".threshold-groups-required");
   const table = document.createElement("div");
   table.className = "threshold-group-table";
@@ -245,6 +254,7 @@ function installGroupTable(container: HTMLElement, options: ThresholdGroupOption
     remove.addEventListener("click", () => {
       row.remove();
       synchronizeRows();
+      changed();
     });
     row.append(
       name,
@@ -260,7 +270,10 @@ function installGroupTable(container: HTMLElement, options: ThresholdGroupOption
     .closest(".threshold-settings")
     ?.querySelector(".threshold-settings-heading");
   (heading ?? container).append(createThresholdGroupHelp(options.help));
-  add.addEventListener("click", () => appendRow(NEW_GROUP_SPEC));
+  add.addEventListener("click", () => {
+    appendRow(NEW_GROUP_SPEC);
+    changed();
+  });
   container.replaceChildren(table, add);
   for (const spec of options.initial) appendRow(spec);
   synchronizeRows();
@@ -289,6 +302,7 @@ function labelledGroupInput(
 function installInlineGroupRows(
   container: HTMLElement,
   options: ThresholdGroupOptions,
+  changed: () => void,
 ): HTMLElement {
   const rows = document.createElement("div");
   rows.className = "threshold-inline-rows";
@@ -316,6 +330,7 @@ function installInlineGroupRows(
     remove.addEventListener("click", () => {
       row.remove();
       synchronizeRemoveButtons();
+      changed();
     });
     row.append(
       labelledGroupInput(
@@ -339,7 +354,10 @@ function installInlineGroupRows(
   const addRow = document.createElement("div");
   addRow.className = "threshold-inline-add-row";
   addRow.append(add, createThresholdGroupHelp(options.help));
-  add.addEventListener("click", () => appendRow(NEW_GROUP_SPEC));
+  add.addEventListener("click", () => {
+    appendRow(NEW_GROUP_SPEC);
+    changed();
+  });
   container.replaceChildren(rows, addRow);
   for (const spec of options.initial) appendRow(spec);
   synchronizeRemoveButtons();
@@ -642,7 +660,8 @@ export function renderRecoveredSecret(
   const output = document.createElement("textarea");
   output.rows = 4;
   output.readOnly = true;
-  output.className = "concealed";
+  // RenderedSecrets empties the field when the result is retired, not only detaches it.
+  output.className = `${RECOVERED_SECRET} concealed`;
   output.value = value;
   const reveal = document.createElement("button");
   reveal.type = "button";
@@ -729,12 +748,29 @@ export function installFieldImports(
     };
   },
 ): void {
-  if (options.file !== undefined)
-    installTextFileImport(document, field, { ...options.file, onError: say });
-  if (options.qr !== undefined)
-    installQrImageImport(document, field, {
-      onDecoded: (decoded) => qrText(decoded).trim(),
-      ...options.qr,
-      onError: say,
-    });
+  const { file, qr } = options;
+  if (file !== undefined)
+    markFieldImport(field, () => installTextFileImport(document, field, { ...file, onError: say }));
+  if (qr !== undefined)
+    markFieldImport(field, () =>
+      installQrImageImport(document, field, {
+        onDecoded: (decoded) => qrText(decoded).trim(),
+        ...qr,
+        onError: say,
+      }),
+    );
+}
+
+/**
+ * Installs an import and marks the chooser that it puts right after `field`. A browser sends a
+ * chosen file's `change` on to the field's section only after the import has said a refusal, such
+ * as "Choose a PNG…". The import's own `input` on the field is the edit, so the section's
+ * InputRevision leaves the chooser's events alone and the refusal stays shown (R64 L-1). Only an
+ * element the import put there is marked, never a field that already followed.
+ */
+function markFieldImport(field: HTMLTextAreaElement, install: () => void): void {
+  const before = field.nextElementSibling;
+  install();
+  const chooser = field.nextElementSibling;
+  if (chooser !== before) chooser?.setAttribute("data-field-import", "");
 }
