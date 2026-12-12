@@ -2538,6 +2538,9 @@ footer p {
 }
 :is(.backup-operation, .operation-block) > .actions {
   margin-top: 8px;
+  /* A row of three long button labels (the MnemoCode word table's saves) is wider than a 640px
+     window; the buttons go to a second line instead of pushing the page sideways. */
+  flex-wrap: wrap;
 }
 /* The diagnostic's own bottom margin serves the Generate & Derive page; in a form grid it would add
    to the gap. */

@@ -115,7 +115,7 @@ function inspectPage({ allowlist, buttonFontSizes }) {
     [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
   const isContent = (el) =>
     el.matches(
-      "input:not([type=hidden]), select, textarea, button, img, canvas, svg, video, hr, code, pre, progress, meter",
+      "input:not([type=hidden]), select, textarea, button, img, canvas, svg, video, iframe, hr, code, pre, progress, meter",
     ) || ownText(el);
   const hasVisibleContent = (el) =>
     isContent(el) ||

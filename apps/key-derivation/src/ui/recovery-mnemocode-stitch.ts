@@ -25,6 +25,7 @@ import {
 } from "./recovery-mnemocode-stitch-shares.js";
 import { mnemoCodeDatesFor } from "@ckd/recovery-backup/mnemocode.js";
 import type { MnemoCodeSearchRequest } from "../workers/mnemocode-search-worker.js";
+import { FileChoice } from "@ckd/ui/file-choice.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
@@ -103,6 +104,8 @@ export class MnemoCodeStitchSection {
       this.#fabric.append(
         new Option(`${fabric.name} · ${stitchFabricNote(fabric)}`, fabric.option),
       );
+    // The picture is used later, by Make pattern, so the chooser names the file chosen.
+    new FileChoice(this.#picture, "Choose a picture: PNG, JPEG or WebP", { showName: true });
     this.#mode.addEventListener("change", () => this.#showMode());
     this.#showMode();
     // A pattern shown for other inputs would be mistaken for the current one.
