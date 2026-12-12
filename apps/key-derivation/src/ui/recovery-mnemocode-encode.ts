@@ -25,6 +25,7 @@ import {
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
 import { RepairWordsChoice, repairWordsWritten } from "./recovery-mnemocode-repair-words.js";
 import { MnemoCodeHiddenRecord } from "./recovery-mnemocode-hidden-record.js";
+import { clearWithSource } from "./recovery-mnemocode-section-run.js";
 import { MNEMOCODE_FORMAT_HELP, MNEMOCODE_MODE_HELP } from "./recovery-mnemocode-help.js";
 import {
   DatesField,
@@ -97,8 +98,11 @@ export class MnemoCodeEncodeTab {
     for (const field of [required<HTMLTextAreaElement>("#mnemocode-source"), this.#dates.input]) {
       field.addEventListener("input", () => this.#clear());
     }
-    document.addEventListener("recovery-source-change", (event) => {
-      if (event instanceof CustomEvent && event.detail === "mnemocode") this.#clear();
+    // The record and its hidden QR's PNG go with a new linked phrase, and on Clear all, on leaving
+    // the page and when the workspace loses readiness, as the other backup outputs do (R65 L-2).
+    clearWithSource(() => this.#clear());
+    context.jobs.onChange((change) => {
+      if (change === "ready" && !context.jobs.ready) this.#clear();
     });
     required<HTMLButtonElement>("#encode-mnemocode").addEventListener("click", () =>
       this.#encode(),

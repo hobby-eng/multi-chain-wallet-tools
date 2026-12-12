@@ -42,6 +42,9 @@ function setup(format: string) {
     "clear-all",
   ])
     page.add(id, id.includes("source") || id === "seedqr-payload" ? "textarea" : "button");
+  // Decode's result owner watches its section (R65 M-1); its fields' edits are pinned with the
+  // other restore sections' in backup-output-lifetime.test.ts.
+  page.add("seedqr-restore-panel", "section");
   page.require("seedqr-payload").after = (...nodes) => page.body.append(...nodes);
   page.require("seedqr-format").value = format;
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:public-qr-fixture");

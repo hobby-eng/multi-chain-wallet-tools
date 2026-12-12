@@ -9,8 +9,8 @@ import {
   isStandardSeedQr,
 } from "@ckd/recovery-backup/seedqr.js";
 import { createQrAction } from "@ckd/ui/payment-qr.js";
-import { installQrImageImport } from "@ckd/ui/qr-image-import.js";
 import {
+  installFieldImports,
   installSecretToggle,
   installMnemonicSourceDiagnostic,
   renderRecoveredMnemonic,
@@ -19,31 +19,36 @@ import {
 } from "./recovery-workspace-shared.js";
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
+import { SectionOutput } from "./recovery-section-output.js";
 import { hiddenSeedQr } from "./recovery-seedqr-hidden-selection.js";
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
 
 /** What Decode says of an image that gives no SeedQR while its hidden record went unread. */
 const NO_SEEDQR = "This QR image holds no SeedQR.";
 
-/** Decode's image import: a PNG's hidden SeedQR first where the build has one, then the QR. */
-function installSeedQrImport(): void {
-  installQrImageImport(document, required<HTMLTextAreaElement>("#seedqr-payload"), {
-    ...(hiddenSeedQr === undefined ? {} : { readHidden: hiddenSeedQr.readHidden }),
-    onDecoded(decoded) {
-      const compact = decoded.binaryData;
-      if (compact !== undefined && isCompactSeedQr(compact)) {
-        required<HTMLSelectElement>("#seedqr-restore-format").value = "compact";
-        return bytesToHex(compact);
-      }
-      const text = decoded.text.trim();
-      // Without its hidden record, a decoy QR gives what ordinary scanners show: rather than fill
-      // the field with it, say why the record went unread (the import adds the reason).
-      if (decoded.hiddenUnread !== undefined && !isStandardSeedQr(text)) throw new Error(NO_SEEDQR);
-      required<HTMLSelectElement>("#seedqr-restore-format").value = "standard";
-      return text;
-    },
-    onError(message) {
-      RenderedSecrets.text(required<HTMLElement>("#seedqr-restore-result"), message);
+/**
+ * Decode's image import: a PNG's hidden SeedQR first where the build has one, then the QR, each
+ * refusal said on `say`. Its chooser is marked as the other restore fields' are, so that Decode's
+ * own result owner leaves a refusal shown (installFieldImports, R65 M-1).
+ */
+function installSeedQrImport(say: (message: string) => void): void {
+  installFieldImports(required<HTMLTextAreaElement>("#seedqr-payload"), say, {
+    qr: {
+      ...(hiddenSeedQr === undefined ? {} : { readHidden: hiddenSeedQr.readHidden }),
+      onDecoded(decoded) {
+        const compact = decoded.binaryData;
+        if (compact !== undefined && isCompactSeedQr(compact)) {
+          required<HTMLSelectElement>("#seedqr-restore-format").value = "compact";
+          return bytesToHex(compact);
+        }
+        const text = decoded.text.trim();
+        // Without its hidden record, a decoy QR gives what ordinary scanners show: rather than fill
+        // the field with it, say why the record went unread (the import adds the reason).
+        if (decoded.hiddenUnread !== undefined && !isStandardSeedQr(text))
+          throw new Error(NO_SEEDQR);
+        required<HTMLSelectElement>("#seedqr-restore-format").value = "standard";
+        return text;
+      },
     },
   });
 }
@@ -99,7 +104,6 @@ function installSeedQr(context: RecoveryFeatureContext): void {
     "Hide payload",
   );
   installSecretToggle("#toggle-seedqr-payload", "#seedqr-payload", "Show", "Hide", "payload");
-  installSeedQrImport();
   const seedQrCreateResult = required<HTMLElement>("#seedqr-create-result");
   // The payload text is emptied before its card is removed, as for created shares (R64 L-3).
   const inputs = new InputRevision(required("#seedqr-source"), () => {
@@ -143,8 +147,16 @@ function installSeedQr(context: RecoveryFeatureContext): void {
   });
 
   const seedQrRestoreResult = required<HTMLElement>("#seedqr-restore-result");
+  // The restored phrase belongs to the payload and format it came from, as in the other restore
+  // sections: an edit, an import, Clear all, leaving the page or readiness loss retires it (R65 M-1).
+  const restored = new SectionOutput(
+    context.jobs,
+    required("#seedqr-restore-panel"),
+    seedQrRestoreResult,
+  );
+  installSeedQrImport((message) => RenderedSecrets.text(seedQrRestoreResult, message));
   required<HTMLButtonElement>("#restore-seedqr").addEventListener("click", () => {
-    RenderedSecrets.replace(seedQrRestoreResult);
+    const current = restored.begin();
     let compact: Uint8Array | undefined;
     try {
       const format = required<HTMLSelectElement>("#seedqr-restore-format").value;
@@ -159,6 +171,8 @@ function installSeedQr(context: RecoveryFeatureContext): void {
         context.writeClipboard,
         context.useMnemonicInDeriver,
         context.mnemonicToSeed,
+        "",
+        current,
       );
     } catch (cause) {
       RenderedSecrets.text(

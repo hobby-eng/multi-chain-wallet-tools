@@ -58,9 +58,24 @@ export class Slip39Restore {
     this.#cancel.hidden = !this.#running;
   }
 
-  #revoke(): void {
+  /**
+   * Says why an import into the shares was refused. The refusal takes the place of what the result
+   * showed, a pending cost warning too, so "Restore anyway" goes with its warning and the next
+   * press asks again (R65 L-3). A file chooser is no edit of the shares (R64 L-1): a restoration
+   * already running goes on.
+   */
+  say(message: string): void {
+    this.#disarm();
+    RenderedSecrets.text(this.#result, message);
+  }
+
+  #disarm(): void {
     this.#confirmedFor = undefined;
     this.#button.textContent = this.#label;
+  }
+
+  #revoke(): void {
+    this.#disarm();
     this.#worker?.terminate();
     this.#worker = undefined;
     RenderedSecrets.replace(this.#result);

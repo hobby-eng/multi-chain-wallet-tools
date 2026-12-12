@@ -1,7 +1,7 @@
 // The shares and records a backup panel creates, and the phrase it restores, belong to the inputs
-// they were made from (R63 M-1), and only to those (R64 L-1 to L-4). The real feature installers
-// and the committed WebAssembly run; only the DOM is passive, with each edited field inside its
-// section so that `input` bubbles there.
+// they were made from (R63 M-1, R65 M-1 for SeedQR Decode), and only to those (R64 L-1 to L-4).
+// The real feature installers and the committed WebAssembly run; only the DOM is passive, with
+// each edited field inside its section so that `input` bubbles there.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
@@ -27,7 +27,11 @@ vi.mock("@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm", () => ({
     ),
   ),
 }));
+// The SeedQR tab of a build without MnemoCode, as in seedqr-publication.test.ts: Decode's chooser
+// is the same; the hidden form's own lifetimes are in seedqr-hidden-lifecycle.test.ts.
+vi.mock("../src/ui/recovery-seedqr-hidden-selection.js", () => ({ hiddenSeedQr: undefined }));
 import type { RecoveryFeature } from "../src/ui/recovery-feature.js";
+import { recoveryFeature as seedQr } from "../src/ui/recovery-seedqr.js";
 import { recoveryFeature as slip39 } from "../src/ui/recovery-slip39.js";
 import { recoveryFeature as sskr } from "../src/ui/recovery-sskr.js";
 import { recoveryFeature as codex32 } from "../src/ui/recovery-codex32.js";
@@ -142,6 +146,28 @@ const PANELS: readonly Panel[] = [
   },
 ];
 
+/** SeedQR: Decode restores the phrase from the payload that Encode made. */
+const SEEDQR: Panel = {
+  name: "SeedQR",
+  feature: seedQr,
+  target: "seedqr",
+  panel: "seedqr-panel",
+  create: {
+    id: "seedqr-create-panel",
+    field: "seedqr-source",
+    button: "create-seedqr",
+    result: "seedqr-create-result",
+  },
+  restore: {
+    id: "seedqr-restore-panel",
+    field: "seedqr-payload",
+    button: "restore-seedqr",
+    result: "seedqr-restore-result",
+  },
+  made: 1,
+  settings: { "seedqr-format": "standard", "seedqr-restore-format": "standard" },
+};
+
 beforeAll(async () => {
   await loadMnemoCode();
 });
@@ -219,7 +245,7 @@ it.each(PANELS)("$name keeps what Create made when another panel's source change
 });
 
 it.each(
-  PANELS.filter((panel) => panel.restore !== undefined).flatMap((panel) =>
+  [...PANELS.filter((panel) => panel.restore !== undefined), SEEDQR].flatMap((panel) =>
     (["edit", "gate"] as const).map((reason) => ({ ...panel, reason })),
   ),
 )("$name drops the restored phrase when its shares change ($reason)", (panel) => {
@@ -244,6 +270,29 @@ function restorePhrase(view: ReturnType<typeof mount>, panel: Panel): RecoveryTe
   expect(shown?.value).toBe(PHRASE);
   return shown!;
 }
+
+it.each(["format", "clear", "pagehide"] as const)(
+  "SeedQR Decode drops its restored phrase on %s, and its Use then loads nothing (R65 M-1)",
+  (reason) => {
+    const view = mount(SEEDQR, (page) =>
+      page.add("seedqr-restore-format", "select", page.require(SEEDQR.restore!.id)),
+    );
+    const { page } = view;
+    const result = page.require(SEEDQR.restore!.result);
+    const shown = restorePhrase(view, SEEDQR);
+    const use = result
+      .querySelectorAll("button")
+      .find((button) => button.textContent === "Use in Generate & Derive");
+    if (reason === "format") edit(page.require("seedqr-restore-format"), "compact", "change");
+    if (reason === "clear") page.require("clear-all").click();
+    if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
+    expect(result.children).toHaveLength(0);
+    expect(shown.value).toBe("");
+    // A press that reached the removed button still loads no phrase into Generate & Derive.
+    use!.click();
+    expect(page.require("mnemonic").value).toBe("");
+  },
+);
 
 /**
  * Chooses `file` in Chromium's order (R64 review, browser/order.out): `input` bubbles; `change`
@@ -273,8 +322,8 @@ const SLIP39_RESTORE: Panel = {
 const NOT_AN_IMAGE = "Choose a PNG, JPEG, WebP, or other browser-readable image.";
 const IMPORTED = "public imported share";
 
-it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined)])(
-  "$name keeps a QR import refusal shown; an import still retires the restored phrase (R64 L-1)",
+it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined), SEEDQR])(
+  "$name keeps a QR import refusal shown; an import still retires the restored phrase (R64 L-1, R65 M-1)",
   async (panel) => {
     const restore = panel.restore!;
     const view = mount(panel);
@@ -300,7 +349,10 @@ it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined
     expect(result.textContent).toBe(NOT_AN_IMAGE);
     pending[0]!.release(IMPORTED);
     await settlePromises();
-    expect(field.value).toBe(shares === "" ? IMPORTED : `${shares}\n${IMPORTED}`);
+    // Decode reads one image into its field; the share fields add each image's text.
+    expect(field.value).toBe(
+      panel === SEEDQR || shares === "" ? IMPORTED : `${shares}\n${IMPORTED}`,
+    );
     expect(result.textContent).toBe("");
     expect(result.children).toHaveLength(0);
   },

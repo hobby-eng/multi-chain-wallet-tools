@@ -71,6 +71,17 @@ export function clearWithPage(
   window.addEventListener("pagehide", reset);
 }
 
+/**
+ * Calls `clear` when what a section shows was made from a phrase no longer there: the MnemoCode
+ * panel's linked phrase changes, Clear all, or the page is left.
+ */
+export function clearWithSource(clear: () => void): void {
+  document.addEventListener("recovery-source-change", (event) => {
+    if (event instanceof CustomEvent && event.detail === "mnemocode") clear();
+  });
+  clearWithPage(clear);
+}
+
 /** Empties a section's status line and the secrets it shows, and hides them again. */
 export function clearShownResult(
   status: HTMLElement,

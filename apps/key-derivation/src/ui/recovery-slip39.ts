@@ -1,4 +1,3 @@
-import { RenderedSecrets } from "./secrets.js";
 import { Slip39Create } from "./recovery-slip39-create.js";
 import { Slip39Restore } from "./recovery-slip39-restore.js";
 import {
@@ -31,14 +30,15 @@ function installSlip39(context: RecoveryFeatureContext): void {
     "Show shares",
     "Hide shares",
   );
-  // As in SSKR, Codex32 and Envelope: a refusal retires a restored phrase through its owner.
+  new Slip39Create(context);
+  const restore = new Slip39Restore(context);
+  // As in SSKR, Codex32 and Envelope: a refusal retires a restored phrase through its owner, and
+  // here a pending "Restore anyway" with its warning (R65 L-3).
   installFieldImports(
     required<HTMLTextAreaElement>("#slip39-shares"),
-    (message) => RenderedSecrets.text(required<HTMLElement>("#slip39-restore-result"), message),
+    (message) => restore.say(message),
     { qr: QR_IMAGES_IMPORT },
   );
-  new Slip39Create(context);
-  new Slip39Restore(context);
 }
 
 export const recoveryFeature: RecoveryFeature = {

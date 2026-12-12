@@ -31,7 +31,7 @@ import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import {
   clearShownResult,
-  clearWithPage,
+  clearWithSource,
   failureText,
   SectionRevision,
   startSectionJob,
@@ -129,10 +129,7 @@ export class MnemoCodeStitchSection {
     this.#split.addEventListener("change", () => {
       required<HTMLElement>("#mnemocode-stitch-split-fields").hidden = !this.#split.checked;
     });
-    document.addEventListener("recovery-source-change", (event) => {
-      if (event instanceof CustomEvent && event.detail === "mnemocode") this.#clear();
-    });
-    clearWithPage(() => this.#clear());
+    clearWithSource(() => this.#clear());
     required<HTMLButtonElement>("#mnemocode-stitch-make").addEventListener("click", () =>
       this.#start(),
     );

@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
+import { HiddenQr } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
+import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { MnemoCodeEncodeTab } from "../src/ui/recovery-mnemocode-encode.js";
-import { RecoveryTestPage } from "./fake-recovery-page.js";
+import { edit } from "./fake-recovery-page.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 
@@ -25,9 +27,13 @@ beforeAll(async () => {
 const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const MASKED = "wool abuse actual wool abuse actual wool abuse actual wool abuse congress";
+/** The codes of the public zero phrase in Direct mode, written in colors. */
+const DIRECT_COLORS = "#000064 #1EAB91 #3D0964 #5BB491 #7A1264 #98BD91 #B71B64 #D5C694";
 
-function page() {
-  const page = new RecoveryTestPage();
+/** Encode on a passive page whose QR popovers close on pagehide as a browser's do. */
+function page(jobs = new RecoveryJobGate()) {
+  const page = new PassiveQrPage();
+  page.add("clear-all", "button");
   const root = page.add("operation");
   root.className = "backup-operation";
   root.dataset.secretScope = "";
@@ -64,7 +70,6 @@ function page() {
   ] as const)
     page.add(id, tag, hidden);
   page.require("mnemocode-hidden-decoy-kind").value = "text";
-  const jobs = new RecoveryJobGate();
   jobs.setReady(true);
   new MnemoCodeEncodeTab({
     jobs,
@@ -139,6 +144,39 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
       p.require("mnemocode-source").dispatchEvent(new Event("input"));
       expect(joined?.textContent).toBe("");
       expect(separated?.textContent).toBe("");
+    },
+  );
+});
+
+describe("Encode's record lifetime", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each(["Clear all", "pagehide", "gate loss"])(
+    "takes the record and its hidden QR's PNG back on %s (R65 L-2)",
+    (reason) => {
+      const jobs = new RecoveryJobGate();
+      const p = page(jobs);
+      p.require("mnemocode-encode-mode").value = "direct";
+      p.require("encode-mnemocode").click();
+      const result = p.require("mnemocode-encode-result");
+      const record = result.querySelector(".share-secret");
+      expect(record?.textContent).toBe(DIRECT_COLORS);
+      edit(p.require("mnemocode-hidden-decoy-text-text"), "Meeting at noon");
+      p.require("mnemocode-hidden-make").click();
+      const hidden = p.require("mnemocode-hidden-result");
+      expect(hidden.querySelectorAll("article")).toHaveLength(1);
+      const wipe = vi.spyOn(HiddenQr.prototype, "wipe");
+      if (reason === "Clear all") p.require("clear-all").click();
+      else if (reason === "pagehide") p.window.dispatchEvent(new Event("pagehide"));
+      else jobs.setReady(false);
+      expect(record?.textContent).toBe("");
+      expect(result.children).toHaveLength(0);
+      expect(wipe).toHaveBeenCalledOnce();
+      expect(hidden.children).toHaveLength(0);
+      expect(p.require("mnemocode-hidden-section").hidden).toBe(true);
     },
   );
 });

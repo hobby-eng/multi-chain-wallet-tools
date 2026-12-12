@@ -7,13 +7,18 @@ import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { edit, settlePromises } from "./fake-recovery-page.js";
 import { JOB_STOPPED } from "../src/workers/recovery-worker-client.js";
 import type { Slip39RestoreWire } from "@ckd/recovery-backup/slip39-restore-request.js";
+import { installQrImageImport } from "@ckd/ui/qr-image-import.js";
 
-vi.mock("@ckd/ui/qr-image-import.js", () => ({ installQrImageImport: () => undefined }));
+// The import's own decoding is passive; the options the installer gives it are kept.
+vi.mock("@ckd/ui/qr-image-import.js", () => ({ installQrImageImport: vi.fn() }));
 vi.mock("@noble/hashes/pbkdf2.js", () => ({
   pbkdf2: vi.fn(
     (_h: unknown, _p: Uint8Array, _s: Uint8Array, o: { dkLen: number }) => new Uint8Array(o.dkLen),
   ),
 }));
+/** What Restore asks before the exponent-15 work of the passive share. */
+const COST_WARNING =
+  "These shares request more work than a default SLIP-39 backup: 327,680,000 hash iterations. This can take a long time. Press Restore anyway to run it in a cancellable worker.";
 let requests: Slip39RestoreWire[];
 let workers: FakeRecoveryWorker[];
 class TransferWorker extends FakeRecoveryWorker {
@@ -66,6 +71,28 @@ it("assesses exponent15 without a KDF and confirms only the unchanged input revi
   expect(workers[0]?.terminate).toHaveBeenCalledOnce();
   expect(view.jobs.runningJob).toBeNull();
   expect(view.page.require("slip39-restore-stop").hidden).toBe(true);
+});
+
+it("takes Restore anyway back with the cost warning that a refused QR file replaces (R65 L-3)", () => {
+  const view = new Slip39Page(PassiveSlip39.share(15));
+  const button = view.page.require("restore-slip39-shares");
+  const warning = () => view.result.querySelector(".warning-callout")?.textContent;
+  view.restore();
+  expect(button.textContent).toBe("Restore anyway");
+  expect(warning()).toBe(COST_WARNING);
+  // The installer's refusal, as the import says it of a file that is no image.
+  const options = vi.mocked(installQrImageImport).mock.lastCall?.[2];
+  options?.onError?.("Choose a PNG, JPEG, WebP, or other browser-readable image.");
+  expect(view.result.textContent).toBe(
+    "Choose a PNG, JPEG, WebP, or other browser-readable image.",
+  );
+  expect(view.result.children).toHaveLength(0);
+  expect(button.textContent).toBe("Restore phrase");
+  // The next press asks again instead of starting the costly worker.
+  view.restore();
+  expect(workers).toHaveLength(0);
+  expect(button.textContent).toBe("Restore anyway");
+  expect(warning()).toBe(COST_WARNING);
 });
 
 it("publishes a current synthetic worker result and releases its returned entropy", async () => {

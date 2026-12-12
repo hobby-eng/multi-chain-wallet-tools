@@ -106,3 +106,40 @@ it("shows a built wallet's advanced details, and an edit still removes it (R64 M
   expect(page.require("multisig-summary").children).toHaveLength(0);
   expect(list.children).toHaveLength(0);
 });
+
+it.each(["blur", "hidden"] as const)(
+  "hides a built wallet's private keys again on window %s (R65 L-1)",
+  async (event) => {
+    const { page, list } = mount();
+    page.require("run-multisig").dispatchEvent(new Event("click"));
+    await settlePromises();
+    const reveal = page.require("toggle-multisig-private");
+    const copies = () =>
+      list
+        .querySelectorAll('[data-secret="true"]')
+        .map((button) => (button.disabled ? "disabled" : "enabled"));
+    const shown = () => ({
+      revealed: list.classList.contains("revealed"),
+      summary: page.require("multisig-summary").classList.contains("revealed"),
+      pressed: reveal.getAttribute("aria-pressed"),
+      label: reveal.textContent,
+      copies: [...new Set(copies())],
+    });
+    reveal.click();
+    expect(shown()).toEqual({
+      revealed: true,
+      summary: true,
+      pressed: "true",
+      label: "Hide private keys",
+      copies: ["enabled"],
+    });
+    page.hideOrBlur(event);
+    expect(shown()).toEqual({
+      revealed: false,
+      summary: false,
+      pressed: "false",
+      label: "Show private keys",
+      copies: ["disabled"],
+    });
+  },
+);

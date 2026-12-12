@@ -13,6 +13,7 @@ import { DerivationCancelledError } from "../workers/derive-client.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoveryPanelRun } from "./recovery-panel-run.js";
+import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import {
   installSecretToggle,
   integer,
@@ -73,12 +74,10 @@ class MultisigWallet {
     this.#button.addEventListener("click", () => void this.#build());
     this.#advanced.addEventListener("change", () => this.#render());
     this.#output.addEventListener("click", (event) => this.#copy(event));
-    this.#reveal.addEventListener("click", () => {
-      this.#revealed = !this.#revealed;
-      this.#showReveal();
-      updateSecretVisibility(this.#list, this.#revealed);
-      updateSecretVisibility(this.#summary, this.#revealed);
-    });
+    this.#reveal.addEventListener("click", () => this.#setRevealed(!this.#revealed));
+    // Hidden again when the window loses focus, the tab is hidden, on Clear all and on leaving the
+    // page, through the owner of every other reveal in the workspace (R65 L-1).
+    RecoverySecretLifecycle.register(this.#reveal, () => this.#setRevealed(false));
   }
 
   /** Whether the selected type needs every cosigner (MuSig2): no threshold or order to choose. */
@@ -99,6 +98,14 @@ class MultisigWallet {
     }
     if (this.#path.selectedOptions[0]?.hidden !== false && first !== undefined)
       this.#path.value = first.value;
+  }
+
+  /** Shows or hides the built wallet's private keys, with Copy of a private field to match. */
+  #setRevealed(revealed: boolean): void {
+    this.#revealed = revealed;
+    this.#showReveal();
+    updateSecretVisibility(this.#list, revealed);
+    updateSecretVisibility(this.#summary, revealed);
   }
 
   #showReveal(): void {
