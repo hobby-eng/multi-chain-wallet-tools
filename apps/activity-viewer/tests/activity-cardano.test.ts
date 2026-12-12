@@ -1,9 +1,14 @@
 // Cardano in the Viewer without a real key: the lookup check, the asset lines, and the adapter's
 // results from the provider's normalized reads, with the key read once and never shown.
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { assetLine, cip67Label, createCardanoActivityAdapter } from "../src/activity-cardano.js";
 import { CARDANO_LOOKUP_FORM } from "../src/cardano-lookup-form.js";
-import { publicActivityRows } from "../src/export-public.js";
+import { createPublicActivityExport, publicActivityRows } from "../src/export-public.js";
+import type { AddressResult } from "../src/external-activity.js";
+import { formatAtomic } from "../src/external-result-cards.js";
+import { countedOnce, loadedBalance } from "../src/external-result-summary.js";
+import { useDefaultLocale } from "../../../test/support/default-locale.js";
+import { workbookRecords } from "./export-test-support.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
 import type {
   CardanoAddressHistory,
@@ -21,6 +26,11 @@ const POINTER = "addr1gx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer5pnz75xxcrzq
 const SPACEBUD = "d5e6bf0500378d4f0da4e8dde6becec7621cd8cbf5cbb9b87013d4cc537061636542756433343132";
 
 const normalize = (value: string): string => CARDANO_LOOKUP_FORM.normalize(value, "mainnet");
+
+// Ends the default locale a test set (useDefaultLocale).
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("Cardano lookup check", () => {
   it("reads base, enterprise and stake addresses, upper case in lower case", () => {
@@ -146,14 +156,32 @@ const HISTORY: CardanoAddressHistory = {
   firstTime: 1_730_000_000,
 };
 
-function reader() {
+/** A fake reader of the summaries above, or of `stake` in place of the stake summary. */
+function reader(stake = STAKE_SUMMARY) {
   return {
     tip: vi.fn<BlockfrostReader["tip"]>(async () => "15243593"),
     addressSummary: vi.fn<BlockfrostReader["addressSummary"]>(async () => ADDRESS_SUMMARY),
     addressHistory: vi.fn<BlockfrostReader["addressHistory"]>(async () => HISTORY),
-    stakeAccountSummary: vi.fn<BlockfrostReader["stakeAccountSummary"]>(async () => STAKE_SUMMARY),
+    stakeAccountSummary: vi.fn<BlockfrostReader["stakeAccountSummary"]>(async () => stake),
   };
 }
+
+/** The public activity export state of Cardano `results`. */
+const exportState = (results: readonly AddressResult[]) => ({
+  coin: "cardano",
+  asset: "ADA",
+  decimals: 6,
+  network: "mainnet" as const,
+  mode: "batch" as const,
+  results,
+});
+
+/** The stake summary with 1,234.56789 ADA of rewards and 1,000 of an asset. */
+const LARGE_STAKE: CardanoStakeAccountSummary = {
+  ...STAKE_SUMMARY,
+  account: { ...STAKE_SUMMARY.account, withdrawable: "1234567890" },
+  assets: [{ unit: SPACEBUD, quantity: "1000" }],
+};
 
 describe("Cardano activity adapter", () => {
   const signal = new AbortController().signal;
@@ -182,8 +210,8 @@ describe("Cardano activity adapter", () => {
       results: [result],
     });
     expect(JSON.stringify(rows)).not.toContain(KEY);
-    expect(rows[0]?.at(-1)).toBe("assets");
-    expect(rows[1]?.at(-1)).toBe(1);
+    expect(rows[0]?.at(-2)).toBe("assets");
+    expect(rows[1]?.at(-2)).toBe(1);
   });
 
   it("gives an address's balance, totals, stake address and assets", async () => {
@@ -252,10 +280,87 @@ describe("Cardano activity adapter", () => {
     expect(result.includedIn).toBeUndefined();
   });
 
+  it("names in every export the stake address that counts an address, so rows add up as on screen", async () => {
+    // 0.1.5 Viewer review L-2: a batch of an address and its stake address.
+    const lookup = createCardanoActivityAdapter(reader()).providerKey!.open(KEY);
+    const results = [
+      await lookup.query(ADDRESS, "mainnet", signal),
+      await lookup.query(STAKE, "mainnet", signal),
+    ];
+    const state = exportState(results);
+    const [header = [], ...rows] = publicActivityRows(state);
+    const cell = (row: readonly unknown[], name: string) => row[header.indexOf(name)];
+    expect(rows.map((row) => cell(row, "included_in"))).toEqual([STAKE, null]);
+    // Left out: every row whose included_in is another row's address, as the screen leaves it.
+    const addresses = new Set(rows.map((row) => cell(row, "address")));
+    const total = rows
+      .filter((row) => !addresses.has(cell(row, "included_in")))
+      .reduce((sum, row) => sum + BigInt(String(cell(row, "balance_atomic"))), 0n);
+    expect(total).toBe(1_004_500_083n);
+    expect(total).toBe(loadedBalance(countedOnce(results)).balance);
+    const [csvHeader, csvAddress] = (
+      await (await createPublicActivityExport(state, "csv")).blob.text()
+    ).split("\r\n");
+    expect(csvHeader?.endsWith(",assets,included_in")).toBe(true);
+    expect(csvAddress?.endsWith(`,1,${STAKE}`)).toBe(true);
+    const workbook = (await createPublicActivityExport(state, "xlsx")).blob;
+    expect((await workbookRecords(workbook, 1)).map((row) => row.included_in)).toEqual([STAKE, ""]);
+    const json = JSON.parse(
+      await (await createPublicActivityExport(state, "json")).blob.text(),
+    ) as {
+      results: { includedIn?: string }[];
+    };
+    expect(json.results.map(({ includedIn }) => includedIn ?? null)).toEqual([STAKE, null]);
+  });
+
+  it("exports rewards, delegation and assets as exact fields, alike in every locale", async () => {
+    // 0.1.5 Viewer review L-3.
+    const exported = async () => {
+      const lookup = createCardanoActivityAdapter(reader(LARGE_STAKE)).providerKey!.open(KEY);
+      const results = [
+        await lookup.query(ADDRESS, "mainnet", signal),
+        await lookup.query(STAKE, "mainnet", signal),
+      ];
+      const date = new Date("2026-01-02T03:04:05Z");
+      return (await createPublicActivityExport(exportState(results), "json", date)).blob.text();
+    };
+    const asTested = await exported();
+    useDefaultLocale("de-DE");
+    expect(await exported()).toBe(asTested);
+    const [address, stake] = (JSON.parse(asTested) as { results: AddressResult[] }).results;
+    expect(address?.assets).toEqual({ complete: true, held: [{ unit: SPACEBUD, quantity: "1" }] });
+    expect(address?.stake).toBeUndefined();
+    expect(stake?.stake).toEqual({
+      withdrawableAtomic: "1234567890",
+      pool: "pool1pu5jlj4q9w9jlxeu370a3c9myx47md5j5m2str0naunn2q3lkdy",
+      drep: null,
+    });
+    expect(stake?.assets).toEqual({
+      complete: false,
+      held: [{ unit: SPACEBUD, quantity: "1000" }],
+    });
+  });
+
   it("passes its startup self-test", () => {
     expect(createCardanoActivityAdapter(reader()).selfTest()).toEqual([
       "Cardano address and stake address check",
       "Cardano CIP-67 asset labels",
     ]);
+  });
+});
+
+describe("amounts where the locale groups with dots", () => {
+  it("shows 1,234 ADA and 1.234 ADA apart, and every coin's amounts alike", async () => {
+    // 0.1.5 Viewer review M-1, in German, whose grouping is ".".
+    useDefaultLocale("de-DE");
+    expect(formatAtomic(1_234_000_000n, "ADA", 6)).toBe("1,234 ADA");
+    expect(formatAtomic(1_234_000n, "ADA", 6)).toBe("1.234 ADA");
+    expect(formatAtomic("123456789012", "BTC", 8)).toBe("1,234.56789012 BTC");
+    expect(formatAtomic(-1_234_500_000_000_000_000_000n, "ETH", 18)).toBe("−1,234.5 ETH");
+    expect(assetLine({ unit: SPACEBUD, quantity: "1000" })).toMatch(/ · quantity 1,000$/u);
+    const result = await createCardanoActivityAdapter(reader(LARGE_STAKE))
+      .providerKey!.open(KEY)
+      .query(STAKE, "mainnet", new AbortController().signal);
+    expect(result.details).toContainEqual(["Withdrawable rewards", "1,234.56789 ADA"]);
   });
 });

@@ -82,12 +82,24 @@ interface CsvRecord {
   metadata?: CsvValue;
 }
 
+/**
+ * A metadata value with a backslash before each `\`, `|` and `=`, the characters that separate
+ * pairs and labels: text another party chose (an Orchard memo, a provider's message) then stays
+ * inside its own value and cannot add a pair (0.1.5 Viewer review L-1).
+ */
+function metadataValue(value: string): string {
+  return value.replace(/[\\|=]/gu, (character) => `\\${character}`);
+}
+
 function metadata(
   entries: ReadonlyArray<readonly [string, CsvValue | readonly string[] | undefined]>,
 ): string {
   return entries
     .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([label, value]) => `${label}=${Array.isArray(value) ? value.join("; ") : String(value)}`)
+    .map(
+      ([label, value]) =>
+        `${label}=${Array.isArray(value) ? value.map(metadataValue).join("; ") : metadataValue(String(value))}`,
+    )
     .join(" | ");
 }
 

@@ -54,6 +54,7 @@ export class PublicActivityReport {
         "note",
         "account_ids",
         "assets",
+        "included_in",
       ],
       ...state.results.map((result) => [
         state.coin,
@@ -77,9 +78,13 @@ export class PublicActivityReport {
         // The accounts a Hedera lookup found, by number; null where the coin has none apart from
         // the address.
         result.accounts?.map(({ id }) => id).join(" ") ?? null,
-        // The count of native assets held, where the coin has them (Cardano); the units are in the
-        // JSON's details.
+        // The count of native assets held, where the coin has them (Cardano); each unit with its
+        // exact quantity is in the JSON's assets.
         result.assetCount ?? null,
+        // The value whose lookup counts this row's balance and totals too (a Cardano address's
+        // stake address): a row whose included_in is another row's address is in that row's sums,
+        // as the screen counts it, and is left out of a total (0.1.5 Viewer review L-2).
+        result.includedIn ?? null,
       ]),
     ];
   }

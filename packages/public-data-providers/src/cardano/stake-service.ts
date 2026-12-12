@@ -1,8 +1,9 @@
 // The Scanner's Network Worker side of its two Cardano operations: their payloads checked before
 // any request (exact keys, mainnet, canonical stake addresses, a batch of 1 to 10, a provider key
-// of the mainnet shape), and one Blockfrost reader that keeps one pace and one stop for every scan
-// the worker serves. The key reaches the reader as a ProviderKey and leaves only as the header of
-// its requests; a refusal names the field, never its value.
+// of the mainnet shape), and one Blockfrost reader that keeps one pace and Blockfrost's stops (a
+// project's after its 402, every project's after a 418) for every scan the worker serves. The key
+// reaches the reader as a ProviderKey and leaves only as the header of its requests; a refusal
+// names the field, never its value.
 import { RECOVERY_CARDANO_STAKE_BATCH } from "@ckd/network-boundary/data-types.js";
 import type {
   CardanoStakeAccountDetailView,

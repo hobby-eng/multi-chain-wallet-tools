@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { dashDecimalToDuffs, queryCoreAddress } from "../src/public-address.js";
+import { queryCoreAddress } from "../src/public-address.js";
 import {
   validateCoreAddress,
   validateCoreP2pkhAddress,
@@ -41,12 +41,6 @@ describe("public Dash address viewer", () => {
     );
     expect(validatePlatformAddress(platformP2sh, "mainnet")).toBe(platformP2sh);
     expect(() => validatePlatformP2pkhAddress(platformP2sh, "mainnet")).toThrow(/P2PKH/u);
-  });
-
-  it("converts decimal DASH amounts without floating-point arithmetic", () => {
-    expect(dashDecimalToDuffs("12.34000001")).toBe(1_234_000_001n);
-    expect(dashDecimalToDuffs("-0.00000001")).toBe(-1n);
-    expect(dashDecimalToDuffs("not-an-amount")).toBe(0n);
   });
 
   it("checks DashScan freshness, loads exact-duff totals, and computes transaction flow", async () => {

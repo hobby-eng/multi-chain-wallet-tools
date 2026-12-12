@@ -45,6 +45,24 @@ export interface AddressResult {
   /** The count of native assets the address holds, where the coin has them (Cardano's). */
   assetCount?: number;
   /**
+   * The native assets held, where the coin has them (Cardano's): each unit with its exact quantity
+   * as decimal text, and whether the provider's list is whole. The JSON export's exact form of
+   * them, since `details` is display text (0.1.5 Viewer review L-3).
+   */
+  assets?: {
+    readonly complete: boolean;
+    readonly held: readonly { readonly unit: string; readonly quantity: string }[];
+  };
+  /**
+   * A stake account's withdrawable rewards in atomic units as decimal text, and the pool and the
+   * DRep it delegates to, or null (a Cardano stake address); absent for other results.
+   */
+  stake?: {
+    readonly withdrawableAtomic: string;
+    readonly pool: string | null;
+    readonly drep: string | null;
+  };
+  /**
    * The value whose lookup already counts this one's balance and totals, where one does (the stake
    * address that a Cardano address names): when both are loaded, the summary counts them once.
    */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import writeExcelFile, { type SheetData } from "write-excel-file/universal";
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
+import { decodeDashShieldedMemo } from "@ckd/dash-network/memo.js";
 import { queryCoreAddress, type CoreAddressTransaction } from "@ckd/dash-network/public-address.js";
 import { queryPlatformAddressHistory } from "@ckd/dash-network/platform-address-history.js";
 import type { ScannedMatch, ShieldedPage, ViewerKeyKind } from "@ckd/dash-network/types.js";
@@ -10,6 +11,7 @@ import {
   createViewerWorkbookExport,
   type ViewerBatchExportState,
   type ViewerSingleExportState,
+  type ViewerTextExportFormat,
 } from "../src/export.js";
 import { csvRecords, workbookRecords } from "./export-test-support.js";
 
@@ -199,6 +201,7 @@ function orchardState(
   keyKind: ViewerKeyKind,
   complete: boolean,
   spent: boolean,
+  memo = "",
 ): ViewerSingleExportState {
   const ledger = new ShieldedActivityLedger(keyKind);
   // Public synthetic note data, with a later action matching the note's nullifier when spent.
@@ -207,7 +210,7 @@ function orchardState(
     value: 9_007_199_254_740_993n,
     address: "synthetic-note-address",
     addressRaw: "00".repeat(43),
-    memo: "",
+    memo,
     memoHex: "",
     ...(keyKind === "full" ? { noteNullifier: nullifier } : {}),
   };
@@ -268,6 +271,62 @@ describe("AUD-028 Orchard activity serialization", () => {
         }
         expect((await workbookRecords(workbook.blob, 1))[0]?.balance_atomic).toBe(balance ?? "");
       }
+    },
+  );
+});
+
+/** The label and value pairs of a metadata cell, where a backslash makes the next character text. */
+function metadataPairs(cell: string): (readonly [string, string])[] {
+  const unescape = (text: string) => text.replace(/\\(.)/gsu, "$1");
+  // The pairs between the separators' unescaped "|", each split at its first unescaped "=".
+  return (cell.match(/(?:[^\\|]|\\.)+/gsu) ?? []).map((pair) => {
+    const [, label = "", value = ""] = /^((?:[^\\=]|\\.)*)=(.*)$/su.exec(pair.trim()) ?? [];
+    return [unescape(label), unescape(value)] as const;
+  });
+}
+
+describe("metadata of text another party chose", () => {
+  it("keeps a memo's | and = inside the memo value of the CSV and XLSX metadata", async () => {
+    // 0.1.5 Viewer review L-1: a sender's kind-1 memo through the memo decoder.
+    const memoBytes = new Uint8Array(36);
+    memoBytes[0] = 1;
+    memoBytes.set(new TextEncoder().encode("hi | spent_at_position=7 \\"), 4);
+    const memo = decodeDashShieldedMemo(memoBytes);
+    expect(memo).toBe("hi | spent_at_position=7 \\");
+    const state = orchardState("full", true, false, memo);
+    const csv = csvRecords(createViewerExport(state, "csv", generatedAt).text);
+    const workbook = await createViewerWorkbookExport(state, generatedAt);
+    for (const rows of [csv, await workbookRecords(workbook.blob, 2)]) {
+      const note = rows.find((row) => row.record_type === "note")!;
+      expect(note.metadata).toContain(" | memo=hi \\| spent_at_position\\=7 \\\\ | ");
+      // Read as the escapes mean: each label once, and the memo whole in its own value.
+      const pairs = metadataPairs(note.metadata!);
+      expect(pairs.map(([label]) => label)).toEqual([
+        "scan_complete",
+        "key_capability",
+        "pool_position",
+        "memo",
+        "note_commitment",
+        "action_nullifier",
+        "note_nullifier",
+      ]);
+      expect(pairs.find(([label]) => label === "memo")?.[1]).toBe(memo);
+    }
+    // JSON keeps the memo as its own field.
+    const json = JSON.parse(createViewerExport(state, "json", generatedAt).text);
+    expect(json.data.notes[0].incoming.memo).toBe(memo);
+  });
+});
+
+describe("Viewer text export entry point", () => {
+  it.each(["yaml", "", "xlsx", null, undefined])(
+    "refuses the unsupported format %s with its code instead of writing a CSV",
+    async (format) => {
+      // AUD-034-API006; the workbook has an entry point of its own.
+      const state = await coreState(5n, 10n, 5n);
+      expect(() =>
+        createViewerExport(state, format as unknown as ViewerTextExportFormat, generatedAt),
+      ).toThrow(expect.objectContaining({ code: "export.report.format" }));
     },
   );
 });

@@ -88,25 +88,27 @@ function dashMinimumLookups(input: DashScanEstimateInput): {
   readonly addressBatches: number;
   readonly identityCalls: number;
 } {
-  const core = input.scanCore
-    ? estimateInteger(input.receiveCount, 0) + estimateInteger(input.changeCount, 0)
-    : 0;
-  const legacyCore =
-    input.scanCore && input.scanLegacyCore ? estimateInteger(input.legacyCoreCount, 0) * 2 : 0;
-  const coinJoin =
-    input.scanCore && input.scanCoinJoin
-      ? estimateInteger(input.coinJoinExternalCount, 0) +
-        estimateInteger(input.coinJoinInternalCount, 0)
-      : 0;
-  const providerCollateral =
-    input.scanCore && input.scanProviderCollateral
-      ? estimateInteger(input.providerCollateralCount, 0)
-      : 0;
-  const platform = input.scanPlatformAddresses ? estimateInteger(input.platformCount, 0) : 0;
-  const coreBatches = Math.ceil(
-    (core + legacyCore + coinJoin + providerCollateral) / RECOVERY_CORE_ADDRESS_BATCH,
+  // Each Core branch is its own scan with its own batches (core-scanner.ts, the family scans), so
+  // each one rounds up on its own: receive 1 and change 1 are two lookups, not one (AUD-034-FUN002).
+  const coreBranches = [
+    ...(input.scanCore ? [input.receiveCount, input.changeCount] : []),
+    // Legacy mobile scans its receive and its change chain, each to the same count.
+    ...(input.scanCore && input.scanLegacyCore
+      ? [input.legacyCoreCount, input.legacyCoreCount]
+      : []),
+    ...(input.scanCore && input.scanCoinJoin
+      ? [input.coinJoinExternalCount, input.coinJoinInternalCount]
+      : []),
+    ...(input.scanCore && input.scanProviderCollateral ? [input.providerCollateralCount] : []),
+  ];
+  const coreBatches = coreBranches.reduce(
+    (sum, count) => sum + lookupBatches(count, RECOVERY_CORE_ADDRESS_BATCH),
+    0,
   );
-  const platformBatches = 2 * Math.ceil(platform / RECOVERY_PLATFORM_ADDRESS_BATCH);
+  // The receive and the internal DIP-17 chain, each in its own batches.
+  const platformBatches = input.scanPlatformAddresses
+    ? 2 * lookupBatches(input.platformCount, RECOVERY_PLATFORM_ADDRESS_BATCH)
+    : 0;
   const identityCalls = input.scanPlatformIdentities ? estimateInteger(input.identityLimit, 1) : 0;
   return { addressBatches: coreBatches + platformBatches, identityCalls };
 }

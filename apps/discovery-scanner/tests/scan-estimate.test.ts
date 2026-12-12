@@ -74,6 +74,38 @@ describe("seed scan lookup estimate", () => {
     );
   });
 
+  it("rounds each Dash branch up on its own, since each branch is looked up in its own batches", () => {
+    // AUD-034-FUN002: Core only, without Platform and identities.
+    const dash = (settings: Partial<SeedLookupSettings>) =>
+      seedLookupsPerPhrase(coins("dash"), {
+        ...defaults,
+        scanPlatformAddresses: false,
+        scanPlatformIdentities: false,
+        ...settings,
+      });
+    expect(dash({ coreReceiveCount: "1", coreChangeCount: "1" })).toBe(2);
+    expect(dash({ coreReceiveCount: "99", coreChangeCount: "1" })).toBe(2);
+    expect(dash({ coreReceiveCount: "100", coreChangeCount: "0" })).toBe(1);
+    expect(dash({ coreReceiveCount: "101", coreChangeCount: "1" })).toBe(3);
+    // Receive, change, legacy receive and change, CoinJoin external and internal, and holdings.
+    const sevenBranches = dash({
+      coreReceiveCount: "1",
+      coreChangeCount: "1",
+      scanLegacyCore: true,
+      legacyCoreCount: "1",
+      scanCoinJoin: true,
+      coinJoinExternalCount: "1",
+      coinJoinInternalCount: "1",
+      scanProviderCollateral: true,
+      providerCollateralCount: "1",
+    });
+    expect(sevenBranches).toBe(7);
+    expect(dash({ scanCore: false, scanLegacyCore: true, scanCoinJoin: true })).toBe(0);
+    // 600 phrases of one receive and one change address each pass the large-scan limit.
+    const lookups = dash({ coreReceiveCount: "1", coreChangeCount: "1" });
+    expect(needsLargeScanConfirmation(seedLookupEstimate(600, lookups, "5"))).toBe(true);
+  });
+
   it("lets each standard coin state its scan form, and Dash keep its components", () => {
     const options = {
       customPath: false,

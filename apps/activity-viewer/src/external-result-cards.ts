@@ -1,13 +1,14 @@
 // The cards of the Viewer's coins besides Dash: a loaded address's card with its rows, and the
 // summary's stat cards, with their amounts and dates as text. Every value is set as text, never as
 // HTML, since a provider's answer (a native asset's name among them) is another party's text.
-import { AtomicAmount } from "@ckd/core/atomic-amount.js";
+import { groupedAmount } from "@ckd/export/amount-text.js";
 import type {
   AddressResult,
   ExternalActivityAdapter,
   PublicTransactionRecord,
 } from "./external-activity.js";
 
+/** An amount of `asset` in its atomic units, grouped the same in every locale, or "Unavailable". */
 export function formatAtomic(
   value: bigint | string | null,
   asset: string,
@@ -15,7 +16,7 @@ export function formatAtomic(
 ): string {
   if (value === null) return "Unavailable";
   const atomic = typeof value === "bigint" ? value : BigInt(value);
-  return `${AtomicAmount.format(atomic, decimals, { negativeSign: "−", whole: (value) => value.toLocaleString() })} ${asset}`;
+  return `${groupedAmount(atomic, decimals, { negativeSign: "−" })} ${asset}`;
 }
 
 function formatDate(value: string | null): string {
@@ -34,6 +35,21 @@ function textElement(document: Document, className: string, text: string): HTMLE
   element.className = className;
   element.textContent = text;
   return element;
+}
+
+/** Appends one term and definition per row to a card's detail list. */
+function appendDetailRows(
+  document: Document,
+  details: HTMLDListElement,
+  rows: readonly (readonly [string, string])[],
+): void {
+  for (const [name, value] of rows) {
+    const term = document.createElement("dt");
+    term.textContent = name;
+    const definition = document.createElement("dd");
+    definition.textContent = value;
+    details.append(term, definition);
+  }
 }
 
 export function stat(
@@ -114,13 +130,7 @@ export function resultCard(
     ...(result.details ?? []),
     ["History source", result.history.source],
   ];
-  for (const [name, value] of rows) {
-    const term = document.createElement("dt");
-    term.textContent = name;
-    const definition = document.createElement("dd");
-    definition.textContent = value;
-    details.append(term, definition);
-  }
+  appendDetailRows(document, details, rows);
   card.append(head, details);
   return card;
 }
@@ -162,7 +172,7 @@ export function transactionCard(
     ),
   );
   const details = document.createElement("dl");
-  for (const [name, value] of [
+  appendDetailRows(document, details, [
     ["Date / time", formatDate(record.time)],
     ["Block height", record.height.toLocaleString()],
     ["Script result", record.valid ? "Valid" : "Script failed: only its collateral moved"],
@@ -175,13 +185,7 @@ export function transactionCard(
         : formatAtomic(record.feeAtomic, asset, decimals),
     ],
     ["Native assets moved", record.assetsMoved.toLocaleString()],
-  ] as const) {
-    const term = document.createElement("dt");
-    term.textContent = name;
-    const definition = document.createElement("dd");
-    definition.textContent = value;
-    details.append(term, definition);
-  }
+  ] as const);
   card.append(head, details);
   return card;
 }

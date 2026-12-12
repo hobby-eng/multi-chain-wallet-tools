@@ -2,11 +2,11 @@
 // project ID. Every request is a GET of the fixed endpoint, a fixed path whose segments are
 // canonical bech32 texts checked here, and a query of whole numbers only; the key travels in the
 // project_id header and nowhere else. Requests go one at a time at the provider's pace. An HTTP
-// 429 is asked again once after a rest; 402 (the day's requests used up) and 418 (the address
-// banned) never are, and after either the reader sends nothing more, since requests after them
-// earn that ban. Every other status fails with a message built from the status alone, and a 404
-// means "never seen" only for an account or an address, and only as Blockfrost's documented 404
-// answer.
+// 429 is asked again once after a rest; 402 (the project's requests for the day used up) and 418
+// (the address banned) never are: after a 402 the reader sends nothing more with that project ID,
+// and after a 418 nothing at all, since requests after them earn that ban. Every other status
+// fails with a message built from the status alone, and a 404 means "never seen" only for an
+// account or an address, and only as Blockfrost's documented 404 answer.
 import { networkCancelledError } from "@ckd/core/error-handling.js";
 import {
   readCardanoMainnetAddress,
@@ -51,9 +51,6 @@ const STATUS = Object.freeze({
   banned: 418,
   rateLimited: 429,
 });
-
-/** The statuses after which a reader sends nothing more: requests after them earn the 418 ban. */
-const STOP_STATUSES: readonly number[] = [STATUS.dailyLimit, STATUS.banned];
 
 /** A list read page by page: its entries, and whether they are the whole list. */
 interface ListRead<T> {
@@ -203,15 +200,22 @@ function sameBlock(before: LatestBlock, after: LatestBlock): boolean {
  * never an empty answer, and a read whose signal aborts rejects as cancelled.
  *
  * A reader keeps one pace for all of its reads, whichever caller sent them, so a page or a worker
- * keeps one reader. It keeps Blockfrost's stops the same way: after a 402 or a 418 it sends nothing
- * more, and every later read fails at once with that status's error, until the page is loaded
- * again; after a read that ended rate-limited, or was cancelled during its rest after a 429, the
- * next request waits out that rest.
+ * keeps one reader. It keeps Blockfrost's stops the same way, until the page is loaded again: after
+ * a 402 it sends nothing more with that project ID, whose later reads fail at once with the 402's
+ * error, while another project ID is still asked, since Blockfrost counts each project's requests
+ * on its own; after a 418, which bans the IP address, it sends nothing more at all. After a read
+ * that ended rate-limited, or was cancelled during its rest after a 429, the next request waits out
+ * that rest.
  */
 export class BlockfrostReader {
   readonly #pacer = new Pacer(CARDANO_FACTS.pace);
-  /** The 402 or 418 after which the reader sends nothing more, or null. */
-  #stoppedBy: number | null = null;
+  /** Whether Blockfrost answered 418, after which the reader sends nothing more. */
+  #banned = false;
+  /**
+   * The projects that answered 402, by their digest (ProviderKey.projectDigest), never by the ID:
+   * the reader sends nothing more with them (0.1.5 Scanner review L-3).
+   */
+  readonly #spentProjects = new Set<string>();
   /** When the rest after the last 429 ends, on performance.now()'s clock. */
   #restEnd = Number.NEGATIVE_INFINITY;
 
@@ -538,43 +542,50 @@ export class BlockfrostReader {
   /**
    * One read of `path` in its turn under the pace, asked again once when Blockfrost rate-limited
    * it; the retry keeps the turn, so no other request comes between them. Once the reader has
-   * stopped, it fails at once and sends nothing.
+   * stopped for the key's project or for every project, it fails at once and sends nothing.
    */
   async #exchange(
     path: string,
     key: ProviderKey,
     signal: AbortSignal | undefined,
   ): Promise<AnyStatusAnswer> {
-    this.#refuseWhenStopped();
+    const project = key.projectDigest();
+    this.#refuseWhenStopped(project);
     const url = `${CARDANO_FACTS.endpoint}${path}`;
     return this.#pacer.run(async () => {
       const init = requestInit(key);
-      const first = await this.#request(url, init, signal);
-      return first.status === STATUS.rateLimited ? this.#request(url, init, signal) : first;
+      const first = await this.#request(url, init, project, signal);
+      return first.status === STATUS.rateLimited
+        ? this.#request(url, init, project, signal)
+        : first;
     }, signal);
   }
 
   /**
-   * One request, sent once the rest after the last 429 is over; a 402 or a 418 stops the reader,
-   * and a 429 starts a new rest.
+   * One request of the project whose digest is `project`, sent once the rest after the last 429 is
+   * over; a 402 stops the reader for that project, a 418 for every project, and a 429 starts a new
+   * rest.
    */
   async #request(
     url: string,
     init: RequestInit,
+    project: string,
     signal: AbortSignal | undefined,
   ): Promise<AnyStatusAnswer> {
-    // A read that waited for its turn behind the one that stopped the reader sends nothing either.
-    this.#refuseWhenStopped();
+    // A read that waited for its turn behind the one that stopped it sends nothing either.
+    this.#refuseWhenStopped(project);
     await waitFor(this.#restEnd - performance.now(), signal);
     const answer = await send(url, init, signal);
-    if (STOP_STATUSES.includes(answer.status)) this.#stoppedBy = answer.status;
+    if (answer.status === STATUS.dailyLimit) this.#spentProjects.add(project);
+    if (answer.status === STATUS.banned) this.#banned = true;
     if (answer.status === STATUS.rateLimited)
       this.#restEnd = performance.now() + CARDANO_FACTS.rateLimitRest;
     return answer;
   }
 
-  /** Fails with the error of the status that stopped the reader, once one has. */
-  #refuseWhenStopped(): void {
-    if (this.#stoppedBy !== null) throw statusError(this.#stoppedBy);
+  /** Fails with the 418's error once the reader is banned, or the 402's once `project` is spent. */
+  #refuseWhenStopped(project: string): void {
+    if (this.#banned) throw statusError(STATUS.banned);
+    if (this.#spentProjects.has(project)) throw statusError(STATUS.dailyLimit);
   }
 }

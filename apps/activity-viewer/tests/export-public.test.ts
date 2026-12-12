@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { PublicReportFileFormat } from "@ckd/export/public-report-format.js";
 import {
   PublicActivityReport,
   createPublicActivityExport,
@@ -56,6 +57,16 @@ describe("public activity export", () => {
     expect(text).toContain("42");
   });
 
+  it.each(["yaml", "", "tsv", null, undefined])(
+    "refuses the unsupported format %s with its code instead of writing an XLSX",
+    async (format) => {
+      // AUD-034-API006.
+      await expect(
+        createPublicActivityExport(state, format as unknown as PublicReportFileFormat),
+      ).rejects.toMatchObject({ code: "export.report.format" });
+    },
+  );
+
   it("names the Hedera accounts a lookup found in its column, empty for other coins", async () => {
     const [result] = state.results;
     if (result === undefined) throw new Error("No result.");
@@ -75,11 +86,11 @@ describe("public activity export", () => {
       ],
     };
     const rows = publicActivityRows(hedera);
-    expect(rows[0]?.at(-2)).toBe("account_ids");
-    expect(rows[1]?.at(-2)).toBe("0.0.163372 0.0.629081");
-    expect(publicActivityRows(state)[1]?.at(-2)).toBeNull();
-    // The native-asset count is Cardano's only.
-    expect(rows[1]?.at(-1)).toBeNull();
+    expect(rows[0]?.at(-3)).toBe("account_ids");
+    expect(rows[1]?.at(-3)).toBe("0.0.163372 0.0.629081");
+    expect(publicActivityRows(state)[1]?.at(-3)).toBeNull();
+    // The native-asset count and the stake address that counts an address are Cardano's only.
+    expect(rows[1]?.slice(-2)).toEqual([null, null]);
     const file = await createPublicActivityExport(hedera, "json", new Date("2026-01-02T03:04:05Z"));
     const json = JSON.parse(await file.blob.text()) as {
       results: { accounts?: { id: string; balance: string }[] }[];
@@ -91,7 +102,7 @@ describe("public activity export", () => {
     ]);
     const csv = await (await createPublicActivityExport(hedera, "csv")).blob.text();
     // The CSV encoder ends its lines with CRLF.
-    expect(csv.split("\r\n")[0]?.endsWith(",account_ids,assets")).toBe(true);
+    expect(csv.split("\r\n")[0]?.endsWith(",account_ids,assets,included_in")).toBe(true);
   });
 
   it("adds the transaction records as a second CSV table and an XLSX sheet", async () => {

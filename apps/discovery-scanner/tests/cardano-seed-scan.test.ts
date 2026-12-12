@@ -21,9 +21,11 @@ import {
   paymentKeyBound,
 } from "../src/coins/cardano/classify.js";
 import { CARDANO_SEED_RECOVERY_ADAPTER } from "../src/coins/cardano/seed.js";
+import { createRecoveryExport } from "../src/export.js";
 import { runCardanoScanSelfTest } from "../src/coins/cardano/self-test.js";
 import { wipeRecoveryInputSnapshot } from "../src/input-snapshot.js";
 import { openProviderKeys } from "../src/provider-keys.js";
+import { recoveryWorkbookRows } from "../src/report-workbook.js";
 import type { RecoveryScanConfig, RecoveryScanContext } from "../src/types.js";
 import type { RecoveryInputSnapshot } from "../src/view.js";
 
@@ -106,8 +108,11 @@ const account = (stakeAddress: string): CardanoStakeAccountView =>
         drep: null,
       };
 
-/** A network that serves the views above and records what it was asked with which key. */
-function served() {
+/**
+ * A network that serves the views above (or `details` in place of their detail views) and records
+ * what it was asked with which key.
+ */
+function served(details = DETAILS) {
   const asked: string[][] = [];
   const keys: string[] = [];
   const api = {
@@ -121,7 +126,7 @@ function served() {
     cardanoStakeAccountDetail: vi.fn(
       async (_network: string, stakeAddress: string, key: { reveal(): string }) => {
         keys.push(key.reveal());
-        return DETAILS[stakeAddress]!;
+        return details[stakeAddress]!;
       },
     ),
   };
@@ -213,6 +218,43 @@ describe("Cardano's seed scan", () => {
     expect(
       JSON.stringify(result, (_key, value) => (typeof value === "bigint" ? `${value}` : value)),
     ).not.toContain(TEST_KEY);
+  });
+
+  it("keeps every address under a stake key in the CSV, the JSON and the XLSX alike", async () => {
+    // A second script address and a second other key's address under the phrase's stake key, so
+    // that each of their labels comes twice in the finding (0.1.5 Scanner review L-1).
+    const script2 = baseAddress(true, "ac".repeat(28), STAKE);
+    const other2 = baseAddress(false, "ce".repeat(28), STAKE);
+    const detail = DETAILS[STAKE]!;
+    const { api } = served({
+      ...DETAILS,
+      [STAKE]: {
+        ...detail,
+        addresses: [...detail.addresses, script2, other2],
+        utxos: [...detail.utxos, utxo(script2, "4000000"), utxo(other2, "5000000")],
+      },
+    });
+    const result = await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(),
+      config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+      context(api),
+    );
+    const json = createRecoveryExport([result], "json").text;
+    const csv = createRecoveryExport([result], "csv").text;
+    // The rows the shell's broker writes to the XLSX, from the JSON that passed the tripwire.
+    const { resources } = recoveryWorkbookRows(json);
+    const [header = []] = resources;
+    const row = resources.find((cells) => cells[header.indexOf("resource")] === STAKE) ?? [];
+    expect(row[header.indexOf("Address · script")]).toBe(
+      `${SCRIPT} · 40 ADA in 1 output | ${script2} · 4 ADA in 1 output`,
+    );
+    expect(row[header.indexOf("Address · other key")]).toBe(
+      `${OTHER} · 3 ADA in 1 output | ${other2} · 5 ADA in 1 output`,
+    );
+    for (const address of [SCRIPT, script2, OTHER, other2]) {
+      expect(json).toContain(address);
+      expect(csv).toContain(address);
+    }
   });
 
   it("refuses to start without the person's provider key, before any request", async () => {
