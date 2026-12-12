@@ -176,10 +176,14 @@ export class BatchSession {
    * that counts `finished` inputs (one by default) and says what finished.
    */
   open(total: number, name: string): BatchProgress {
-    this.#abort = new AbortController();
+    const abort = new AbortController();
+    this.#abort = abort;
     this.results.clear();
     let completed = 0;
     return (label, finished = 1) => {
+      // A line that settles after Cancel or Clear aborted its batch reports nothing: Clear emptied
+      // the status and the timing, and a cancelled batch says so itself (R69 L-1).
+      if (abort.signal.aborted) return;
       completed += finished;
       this.view.setStatus(
         `${name} ${completed.toLocaleString()}/${total.toLocaleString()} · ${label}`,

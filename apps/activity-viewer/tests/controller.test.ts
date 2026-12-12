@@ -283,6 +283,62 @@ describe("Activity Viewer controller's batches and their refusals", () => {
     );
   });
 
+  it("leaves the status and the timing empty when Clear stops a Core batch with a line open (R69 L-1)", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, controls } = testView();
+    const dependencies = testDependencies({ kind: "full", hex: "ab".repeat(96) }, async () => ({
+      complete: true,
+      terminalPosition: 0n,
+    }));
+    // Public BIP44 addresses of the "abandon … about" test phrase: line 1 answers, line 2 waits.
+    const answered = "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5";
+    vi.mocked(dependencies.queryCoreAddress).mockImplementation((address, network, _, signal) =>
+      address === answered
+        ? Promise.resolve({
+            kind: "core",
+            provider: "DashScan",
+            address,
+            network,
+            balanceDuffs: 1n,
+            unconfirmedDuffs: 0n,
+            totalReceivedDuffs: 1n,
+            totalSentDuffs: 0n,
+            transactionCount: 0,
+            transactions: [],
+            historyLimit: 10,
+            endpoint: "https://example.invalid",
+            indexStatus: "ok",
+            indexedHeight: 1,
+            indexedTimeMs: 1,
+            requests: 1,
+          })
+        : new Promise((_resolve, reject) =>
+            signal?.addEventListener("abort", () =>
+              reject(new DOMException("Synthetic abort.", "AbortError")),
+            ),
+          ),
+    );
+    const controller = createController(view, dependencies);
+    controller.start();
+    await started(view);
+    controls.advancedDetectionMode.click();
+    controls.batchQueryMode.click();
+    await view.fields.settle();
+    controls.batchInput.value = `${answered}\nXsi3dfT53GpKNG7T8qe1t1ez7rxM6xiQis`;
+    controls.form.submit();
+    await vi.waitFor(() =>
+      expect(view.setStatus).toHaveBeenLastCalledWith("Batch 1/2 · Core line 1 finished"),
+    );
+    expect(dependencies.queryCoreAddress).toHaveBeenCalledTimes(2);
+    vi.mocked(view.setStatus).mockClear();
+    vi.mocked(view.updateTiming).mockClear();
+    vi.mocked(view.setRunning).mockClear();
+    controls.clearButton.click();
+    await vi.waitFor(() => expect(view.setRunning).toHaveBeenCalledWith(false, true, "core"));
+    expect(vi.mocked(view.setStatus).mock.calls).toEqual([]);
+    expect(view.updateTiming).not.toHaveBeenCalled();
+  });
+
   it("blocks an entire public batch before networking when any line contains private material", async () => {
     vi.stubGlobal("window", testWindow());
     const { view, controls } = testView();
