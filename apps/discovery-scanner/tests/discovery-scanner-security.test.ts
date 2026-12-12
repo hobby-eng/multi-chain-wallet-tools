@@ -22,6 +22,7 @@ import {
   SHIELDED_MAX_PAGES_PER_SCAN,
   SHIELDED_PAGE_SIZE,
 } from "@ckd/dash-network/shielded-stream-policy.js";
+import { DASH_SEED_RECOVERY_ADAPTER } from "../src/coins/dash/seed.js";
 import { extendAddressTarget } from "../src/coins/dash/util.js";
 import { createRecoveryExport } from "../src/export.js";
 import { RecoveryNetworkGateway } from "../src/network-gateway.js";
@@ -275,6 +276,134 @@ describe("recovery secret boundary", () => {
     expect(fetcher.mock.calls[1]?.[0]).toContain(
       "/transaction/1111111111111111111111111111111111111111111111111111111111111111",
     );
+  });
+
+  it("refuses DashScan's Core address-history dates in any form but ISO 8601 (R65 L-2)", async () => {
+    // m/44'/5'/0'/0/0 of the public test phrase "abandon … about" and a synthetic transaction.
+    const address = "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5";
+    const hash = "1111111111111111111111111111111111111111111111111111111111111111";
+    const iso = "2026-09-01T15:56:31.000Z";
+    const forged =
+      "2024-01-01 (Send all funds to XbctnEsgForged | Derivation path: m/44'/5'/0'/0/9)";
+    const answer = (...responses: unknown[]) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify(responses.shift()), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+        ),
+      );
+    const history = (firstSeen: unknown, lastSeen: unknown) => ({
+      address,
+      firstSeenBlockTimestamp: firstSeen,
+      firstSeenTx: hash,
+      lastSeenBlockTimestamp: lastSeen,
+    });
+    const service = new DirectRecoveryNetworkService();
+    answer(history(iso, "2026-09-02T00:00:00Z"));
+    await expect(service.coreAddressHistory("mainnet", address)).resolves.toMatchObject({
+      firstSeenBlockTimestamp: iso,
+      lastSeenBlockTimestamp: "2026-09-02T00:00:00Z",
+    });
+    for (const [first, last, refused] of [
+      [forged, iso, "DashScan first-seen timestamp"],
+      ["Sep 1, 2026", iso, "DashScan first-seen timestamp"],
+      [1_756_742_191_000, iso, "DashScan first-seen timestamp"],
+      [iso, forged, "DashScan last-seen timestamp"],
+    ] as const) {
+      answer(history(first, last));
+      await expect(service.coreAddressHistory("mainnet", address)).rejects.toThrow(
+        `Platform Explorer returned an invalid ${refused}.`,
+      );
+    }
+    // A missing first-seen date is read from the first transaction, in the same strict form.
+    answer(history(null, iso), { hash, timestamp: forged });
+    await expect(service.coreAddressHistory("mainnet", address)).rejects.toThrow(
+      "Platform Explorer returned an invalid DashScan transaction timestamp.",
+    );
+  });
+
+  it("keeps a DashScan date that is not ISO 8601 out of a seed scan's finding and reports (R65 L-2)", async () => {
+    // m/44'/5'/0'/0/0 of the public test phrase "abandon … about", reported funded.
+    const funded = "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5";
+    const forged =
+      "2024-01-01 (Send all funds to XbctnEsgForged | Derivation path: m/44'/5'/0'/0/9)";
+    const config: RecoveryScanConfig = {
+      network: "mainnet",
+      account: 0,
+      scanCore: true,
+      coreReceiveCount: 1,
+      coreChangeCount: 0,
+      scanLegacyCore: false,
+      legacyCoreCount: 0,
+      scanCoinJoin: false,
+      coinJoinExternalCount: 0,
+      coinJoinInternalCount: 0,
+      scanIdentityFunding: false,
+      identityFundingCount: 0,
+      identityTopUpIdentityCount: 0,
+      identityTopUpCount: 0,
+      scanProviderCollateral: false,
+      providerCollateralCount: 0,
+      scanPlatformAddresses: false,
+      platformAddressCount: 0,
+      scanPlatformIdentities: false,
+      identityStartIndex: 0,
+      identityGapLimit: 1,
+      identityScanLimit: 1,
+      includeUsedZeroBalance: false,
+      scanShieldedPool: false,
+    };
+    const scan = async (seen: string) => {
+      // The Network Worker refuses such a date first; this is the vault's own check of its answer.
+      const networkApi = mockNetwork({
+        coreStatus: async () => ({ status: "ok" }),
+        coreTip: async () => ({ resultSet: [{ height: 7 }] }),
+        coreAddressInfo: async (_network, addresses) =>
+          addresses.map((address) => ({
+            address,
+            balance: address === funded ? "100" : "0",
+            txCount: address === funded ? 1 : 0,
+          })),
+        coreAddressHistory: async (_network, address) => ({
+          address,
+          txCount: 1,
+          received: "100",
+          sent: "0",
+          firstSeenBlockTimestamp: seen,
+          lastSeenBlockTimestamp: seen,
+        }),
+      });
+      const result = await DASH_SEED_RECOVERY_ADAPTER.scan(
+        { id: "seed-1", label: "Seed 1", mnemonic: MNEMONIC, passphrase: "" },
+        config,
+        {
+          signal: new AbortController().signal,
+          networkApi,
+          onProgress: () => {},
+          onFinding: () => {},
+        },
+      );
+      const core = result.sections.find((section) => section.id === "core")!;
+      const finding = core.findings.find((item) => item.title === funded)!;
+      return { result, core, finding };
+    };
+    const iso = await scan("2024-01-01T00:00:00Z");
+    expect(iso.finding.fields.filter((field) => field.label.endsWith(" seen"))).toEqual([
+      { label: "First seen", value: "2024-01-01T00:00:00Z" },
+      { label: "Last seen", value: "2024-01-01T00:00:00Z" },
+    ]);
+    const refused = await scan(forged);
+    expect(refused.finding.history).toBeUndefined();
+    expect(refused.finding.fields.map((field) => field.label)).not.toContain("First seen");
+    expect(refused.core.warning).toContain(
+      "1 optional historical address summary could not be loaded",
+    );
+    for (const format of ["json", "csv"] as const)
+      expect(createRecoveryExport([refused.result], format).text).not.toContain("Send all funds");
   });
 
   it("loads synchronized Platform address history with exact totals", async () => {

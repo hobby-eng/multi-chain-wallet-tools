@@ -7,6 +7,7 @@ import type {
 } from "../../types.js";
 import { requireRecord } from "@ckd/core/records.js";
 import { describeUnknownError } from "@ckd/core/error-handling.js";
+import { isPlatformExplorerTimestamp } from "@ckd/dash-network/platform-explorer.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 
 import { exactSafeInteger, exactUnsigned } from "@ckd/core/numeric-limits.js";
@@ -45,9 +46,21 @@ export interface DashScanHistorySummary {
   lastSeen: string | null;
 }
 
-function optionalTimestamp(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  return Number.isFinite(Date.parse(value)) ? value : null;
+/**
+ * A date an index may leave out: null when absent, and refused unless in the indexes' ISO 8601
+ * form, as the Network Worker refuses it: Date.parse also reads free text around a date, such as
+ * "2024-01-01 (any words | Label: value)", which would then be shown and exported as the date
+ * (R64 L-2; DashScan's first-seen and last-seen dates: R65 L-2).
+ */
+export function optionalIndexTimestamp(
+  value: unknown,
+  source: string,
+  label: string,
+): string | null {
+  if (value === null || value === undefined) return null;
+  if (!isPlatformExplorerTimestamp(value))
+    throw new Error(`${source} returned an invalid ${label}.`);
+  return value;
 }
 
 export function validateDashScanAddressHistory(
@@ -61,8 +74,16 @@ export function validateDashScanAddressHistory(
     txCount: exactSafeInteger(history.txCount, "DashScan address history transaction count"),
     received: exactUnsigned(history.received, "DashScan lifetime received amount"),
     sent: exactUnsigned(history.sent, "DashScan lifetime sent amount"),
-    firstSeen: optionalTimestamp(history.firstSeenBlockTimestamp),
-    lastSeen: optionalTimestamp(history.lastSeenBlockTimestamp),
+    firstSeen: optionalIndexTimestamp(
+      history.firstSeenBlockTimestamp,
+      "DashScan address history",
+      "first-seen timestamp",
+    ),
+    lastSeen: optionalIndexTimestamp(
+      history.lastSeenBlockTimestamp,
+      "DashScan address history",
+      "last-seen timestamp",
+    ),
   };
 }
 

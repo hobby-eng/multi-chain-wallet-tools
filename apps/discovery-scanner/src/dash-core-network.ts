@@ -73,13 +73,19 @@ export class DashCoreNetworkService {
     if (typeof historyValue !== "object" || historyValue === null || Array.isArray(historyValue))
       return historyValue;
     const history = historyValue as Record<string, unknown>;
+    // Both dates only in the strict ISO 8601 form, as a transaction's timestamp below: Date.parse
+    // also reads free text around a date, which would be shown and exported as the date (R65 L-2).
+    const firstSeen = platformTimestamp(
+      history.firstSeenBlockTimestamp,
+      "DashScan first-seen timestamp",
+    );
+    platformTimestamp(history.lastSeenBlockTimestamp, "DashScan last-seen timestamp");
     // DashScan currently leaves firstSeenBlock/Timestamp null for some
     // special-transaction outputs (for example Asset Unlock), while retaining
     // the authoritative firstSeenTx hash. Resolve that transaction through the
     // same source so the public recovery platformRecord still gets its first date.
     if (
-      (typeof history.firstSeenBlockTimestamp === "string" &&
-        Number.isFinite(Date.parse(history.firstSeenBlockTimestamp))) ||
+      firstSeen !== null ||
       typeof history.firstSeenTx !== "string" ||
       !TRANSACTION_HASH_PATTERN.test(history.firstSeenTx)
     )
@@ -96,12 +102,11 @@ export class DashCoreNetworkService {
       return historyValue;
     const transaction = transactionValue as Record<string, unknown>;
     if (transaction.hash !== history.firstSeenTx) return historyValue;
-    const transactionTimestamp = transaction.timestamp;
-    if (
-      typeof transactionTimestamp !== "string" ||
-      !Number.isFinite(Date.parse(transactionTimestamp))
-    )
-      return historyValue;
+    const transactionTimestamp = platformTimestamp(
+      transaction.timestamp,
+      "DashScan transaction timestamp",
+    );
+    if (transactionTimestamp === null) return historyValue;
     return { ...history, firstSeenBlockTimestamp: transactionTimestamp };
   }
 

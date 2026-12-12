@@ -1,11 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
+import { assertValidMnemonic } from "@ckd/core/bip39.js";
+import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
 import { candidateFailure, candidateSummary, scanCandidates } from "../src/candidate-scan.js";
+import { DASH_SEED_RECOVERY_ADAPTER } from "../src/coins/dash/seed.js";
 import type {
   RecoveryCoinAdapter,
   RecoveryScanConfig,
   RecoveryScanContext,
   RecoverySeedInput,
 } from "../src/types.js";
+
+vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
+  const { readFileSync } = await import("node:fs");
+  return {
+    default: readFileSync(
+      new URL(
+        "../../../packages/dash-shielded-wasm/generated/dash_shielded_wasm_bg.wasm",
+        import.meta.url,
+      ),
+    ),
+  };
+});
 
 const config = {
   network: "mainnet",
@@ -156,5 +171,89 @@ describe("automatic ready-candidate scanning", () => {
     expect(candidateSummary(report)).toContain("1 funded resource found · incomplete");
     section.state = "skipped";
     expect(candidateSummary(report)).toContain("unknown");
+  });
+});
+
+describe("the Orchard pool in a search across coins", () => {
+  it("downloads the pool once for every ready candidate, as a seed batch does (R65 L-1)", async () => {
+    // Public BIP39 test vectors, and one invalid candidate that the shared pass leaves out.
+    const candidates = [
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "abandon abandon",
+      "legal winner thank year wave sausage worth useful legal winner thank yellow",
+      "letter advice cage absurd amount doctor acoustic avoid letter advice cage above",
+    ].map((mnemonic, n) => ({ id: `c${n}`, label: `Candidate ${n}`, mnemonic, passphrase: "" }));
+    const pageStarts: string[] = [];
+    const unavailable = async (): Promise<never> => {
+      throw new Error("Unexpected network operation.");
+    };
+    // An empty pool at a steady proof height: each stream ends after two empty reads at 0.
+    const networkApi = new Proxy({} as RecoveryNetworkApi, {
+      get: (_target, name) =>
+        name === "shieldedPage"
+          ? async (_network: string, start: string) => {
+              pageStarts.push(start);
+              return {
+                notes: [],
+                metadata: {
+                  height: "10",
+                  coreChainLockedHeight: 1,
+                  protocolVersion: 1,
+                  timeMs: "1",
+                },
+              };
+            }
+          : unavailable,
+    });
+    const orchardOnly: RecoveryScanConfig = {
+      network: "mainnet",
+      account: 0,
+      scanCore: false,
+      coreReceiveCount: 0,
+      coreChangeCount: 0,
+      scanLegacyCore: false,
+      legacyCoreCount: 0,
+      scanCoinJoin: false,
+      coinJoinExternalCount: 0,
+      coinJoinInternalCount: 0,
+      scanIdentityFunding: false,
+      identityFundingCount: 0,
+      identityTopUpIdentityCount: 0,
+      identityTopUpCount: 0,
+      scanProviderCollateral: false,
+      providerCollateralCount: 0,
+      scanPlatformAddresses: false,
+      platformAddressCount: 0,
+      scanPlatformIdentities: false,
+      identityStartIndex: 0,
+      identityGapLimit: 1,
+      identityScanLimit: 1,
+      includeUsedZeroBalance: false,
+      scanShieldedPool: true,
+    };
+    const results = vi.fn();
+    await scanCandidates(
+      candidates,
+      [DASH_SEED_RECOVERY_ADAPTER],
+      orchardOnly,
+      { ...context(), networkApi },
+      assertValidMnemonic,
+      results,
+    );
+    expect(pageStarts).toEqual(["0", "0"]);
+    expect(
+      results.mock.calls.map(([result]) => [
+        result.inputId,
+        result.sections.map((section: { id: string; state: string }) => section.state).join(" "),
+      ]),
+    ).toEqual([
+      ["c0-dash", "skipped skipped skipped skipped skipped skipped complete"],
+      ["c1", "failed"],
+      ["c2-dash", "skipped skipped skipped skipped skipped skipped complete"],
+      ["c3-dash", "skipped skipped skipped skipped skipped skipped complete"],
+    ]);
+    expect(candidates.every((input) => input.mnemonic === "" && input.passphrase === "")).toBe(
+      true,
+    );
   });
 });

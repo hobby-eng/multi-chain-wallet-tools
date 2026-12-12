@@ -3,6 +3,7 @@ import type {
   RecoveryCoinAdapter,
   RecoveryScanConfig,
   RecoveryScanContext,
+  RecoverySection,
   RecoverySeedInput,
   RecoveryWalletResult,
 } from "./types.js";
@@ -43,6 +44,58 @@ export function candidateFailure(
   };
 }
 
+/** A candidate's input to one coin's check, named after both. */
+function coinInput(candidate: RecoverySeedInput, adapter: RecoveryCoinAdapter): RecoverySeedInput {
+  return {
+    ...candidate,
+    id: `${candidate.id}-${adapter.id}`,
+    label: `${candidate.label} · ${adapter.label}`,
+  };
+}
+
+/** The settings of one coin's check: no custom paths, and Core for Dash only as chosen. */
+function coinConfig(config: RecoveryScanConfig, adapter: RecoveryCoinAdapter): RecoveryScanConfig {
+  return {
+    ...config,
+    scanCustomPath: false,
+    includeUsedZeroBalance: config.includeUsedZeroBalance,
+    scanCore: adapter.id === "dash" ? config.scanCore : true,
+  };
+}
+
+/**
+ * Each coin's one pass for every ready candidate, where the coin offers one (Dash's Orchard pool,
+ * `prepareBatch`) and more than one candidate would make it: without it, each candidate would
+ * download the whole pool again (R65 L-1). The pass reads the phrases before it first awaits, as
+ * in a seed batch, so the candidates' own inputs are left as they are.
+ */
+function sharedPasses(
+  ready: readonly RecoverySeedInput[],
+  adapters: readonly RecoveryCoinAdapter[],
+  config: RecoveryScanConfig,
+  context: RecoveryScanContext,
+): Map<string, Promise<ReadonlyMap<string, RecoverySection>>> {
+  const passes = new Map<string, Promise<ReadonlyMap<string, RecoverySection>>>();
+  if (ready.length < 2) return passes;
+  for (const adapter of adapters) {
+    if (adapter.prepareBatch === undefined || !adapter.networks.includes(config.network)) continue;
+    const inputs = ready.map((candidate) => coinInput(candidate, adapter));
+    try {
+      const pass = adapter.prepareBatch(inputs, coinConfig(config, adapter), context);
+      // Every candidate's check of the coin awaits the pass and reports its failure; this keeps a
+      // pass that fails after a cancellation, when no check awaits it, from being unhandled.
+      pass.catch(() => undefined);
+      passes.set(adapter.id, pass);
+    } finally {
+      for (const input of inputs) {
+        input.mnemonic = "";
+        input.passphrase = "";
+      }
+    }
+  }
+  return passes;
+}
+
 /** Ready BIP39 candidates only. Never guesses words or sends mnemonic material to providers. */
 export async function scanCandidates(
   inputs: RecoverySeedInput[],
@@ -53,12 +106,29 @@ export async function scanCandidates(
   onResult: (result: RecoveryWalletResult) => void,
 ): Promise<void> {
   try {
+    // Every candidate is checked first, so that a pass shared by all of them can start at once.
+    const invalid = new Set<RecoverySeedInput>();
+    for (const candidate of inputs) {
+      try {
+        candidate.mnemonic = validate(candidate.mnemonic);
+        context.sessionSecretGuard?.registerString("Candidate mnemonic", candidate.mnemonic);
+        context.sessionSecretGuard?.registerString("Candidate passphrase", candidate.passphrase);
+      } catch {
+        candidate.mnemonic = "";
+        candidate.passphrase = "";
+        invalid.add(candidate);
+      }
+    }
+    const passes = sharedPasses(
+      inputs.filter((candidate) => !invalid.has(candidate)),
+      adapters,
+      config,
+      context,
+    );
     for (const candidate of inputs) {
       if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
       try {
-        try {
-          candidate.mnemonic = validate(candidate.mnemonic);
-        } catch {
+        if (invalid.has(candidate)) {
           // Validation errors may quote the input. Only this fixed message reaches results/exports.
           onResult(
             candidateFailure(
@@ -71,21 +141,10 @@ export async function scanCandidates(
           );
           continue;
         }
-        context.sessionSecretGuard?.registerString("Candidate mnemonic", candidate.mnemonic);
-        context.sessionSecretGuard?.registerString("Candidate passphrase", candidate.passphrase);
         const coinChecks = adapters.map(async (adapter) => {
           if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
-          const input = {
-            ...candidate,
-            id: `${candidate.id}-${adapter.id}`,
-            label: `${candidate.label} · ${adapter.label}`,
-          };
-          const coinConfig = {
-            ...config,
-            scanCustomPath: false,
-            includeUsedZeroBalance: config.includeUsedZeroBalance,
-            scanCore: adapter.id === "dash" ? config.scanCore : true,
-          };
+          const input = coinInput(candidate, adapter);
+          const pass = passes.get(adapter.id);
           try {
             if (!adapter.networks.includes(config.network)) {
               onResult(
@@ -99,7 +158,11 @@ export async function scanCandidates(
               );
               return;
             }
-            const result = await adapter.scan(input, coinConfig, context);
+            const result = await adapter.scan(
+              input,
+              coinConfig(config, adapter),
+              pass === undefined ? context : { ...context, preparedSections: pass },
+            );
             await enrichRecoveryHistory(adapter, result, context);
             if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
             onResult(result);

@@ -1,12 +1,12 @@
 import type { PlatformHistorySummaryView } from "@ckd/network-boundary/protocol.js";
 import type { PlatformAddressHistoryAdmission } from "@ckd/dash-network/platform-address-history-admission.js";
-import { isPlatformExplorerTimestamp } from "@ckd/dash-network/platform-explorer.js";
 import type { RecoveryField } from "../../types.js";
 import {
   exactSafeInteger,
   exactUnsigned,
   formatDashFromCredits,
   object,
+  optionalIndexTimestamp,
   seenFields,
 } from "./util.js";
 
@@ -21,15 +21,6 @@ export interface ValidatedPlatformHistory {
   lastSeen: string | null;
   indexedHeight: number;
   fundingCoreTx: string | null;
-}
-
-function optionalTimestamp(value: unknown, label: string): string | null {
-  if (value === null) return null;
-  // The index's ISO 8601 form only: Date.parse also reads free text around a date (R64 L-2).
-  if (!isPlatformExplorerTimestamp(value)) {
-    throw new Error(`Isolated Platform history returned an invalid ${label}.`);
-  }
-  return value;
 }
 
 export function validatePlatformHistory(
@@ -61,8 +52,16 @@ export function validatePlatformHistory(
       history.totalFees === null
         ? null
         : exactUnsigned(history.totalFees, "Platform history fee amount"),
-    firstSeen: optionalTimestamp(history.firstSeen, "first-seen timestamp"),
-    lastSeen: optionalTimestamp(history.lastSeen, "last-seen timestamp"),
+    firstSeen: optionalIndexTimestamp(
+      history.firstSeen,
+      "Isolated Platform history",
+      "first-seen timestamp",
+    ),
+    lastSeen: optionalIndexTimestamp(
+      history.lastSeen,
+      "Isolated Platform history",
+      "last-seen timestamp",
+    ),
     indexedHeight: exactSafeInteger(history.indexedHeight, "Platform history indexed height"),
     fundingCoreTx:
       typeof history.fundingCoreTx === "string" && /^[0-9a-f]{64}$/u.test(history.fundingCoreTx)

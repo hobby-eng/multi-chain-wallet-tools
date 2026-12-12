@@ -212,6 +212,11 @@ export interface RecoveryCoinAdapter {
     readonly defaultTemplate?: (network: RecoveryNetwork) => string;
     readonly formats: ReadonlyArray<{ id: string; label: string }>;
   };
+  /**
+   * One pass shared by every phrase of a batch, such as Dash's Orchard pool stream: each phrase's
+   * section, by input id, for `scan` to take as `preparedSections`. It reads every phrase before
+   * its first await, so that a caller may clear the inputs as soon as it returns.
+   */
   prepareBatch?(
     inputs: readonly RecoverySeedInput[],
     config: RecoveryScanConfig,
