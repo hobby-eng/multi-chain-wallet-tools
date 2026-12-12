@@ -7,6 +7,7 @@ import {
   type AccountCoinFacts,
 } from "@ckd/public-data-providers/account-coin-facts.js";
 import type { AddressSource } from "../../address-book.js";
+import { HeightRange, type Heights } from "../height-range.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 
 /** The only network of the account coins. */
@@ -16,8 +17,7 @@ export class AccountStates implements AddressSource<AccountStateView> {
   readonly #gateway: RecoveryNetworkGateway;
   readonly #facts: AccountCoinFacts;
   readonly #signal: AbortSignal;
-  #lowest: bigint | null = null;
-  #highest: bigint | null = null;
+  readonly #heights = new HeightRange();
   /** The numbered accounts (Hedera's) whose balances this scan has counted, by number. */
   readonly #counted = new Set<string>();
   /** Each state's balance as this scan counts it, fixed the first time it is asked. */
@@ -39,11 +39,7 @@ export class AccountStates implements AddressSource<AccountStateView> {
     );
     // The worker checked the answer already; what crossed the boundary is checked again.
     const view = assertAccountStatesView(this.#facts, addresses, response);
-    if (view.height !== null) {
-      const height = BigInt(view.height);
-      if (this.#lowest === null || height < this.#lowest) this.#lowest = height;
-      if (this.#highest === null || height > this.#highest) this.#highest = height;
-    }
+    if (view.height !== null) this.#heights.include(BigInt(view.height));
     return view.entries;
   }
 
@@ -75,7 +71,7 @@ export class AccountStates implements AddressSource<AccountStateView> {
   }
 
   /** The lowest and highest ledger, slot or block of the answers; null where none was reported. */
-  get heights(): { lowest: bigint | null; highest: bigint | null } {
-    return { lowest: this.#lowest, highest: this.#highest };
+  get heights(): Heights {
+    return this.#heights.heights;
   }
 }

@@ -14,6 +14,7 @@ import type { AddressSource } from "../../address-book.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type { RecoveryNetwork } from "../../types.js";
 import { amountFormatter } from "../../wallet-result.js";
+import { HeightRange, type Heights } from "../height-range.js";
 
 /**
  * BIP32 extended-key version bytes of every EVM network, regardless of the selected network: EVM
@@ -38,8 +39,7 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
   readonly #chain: EvmChainFacts;
   readonly #network: RecoveryNetwork;
   readonly #signal: AbortSignal;
-  #lowest: bigint | null = null;
-  #highest: bigint | null = null;
+  readonly #heights = new HeightRange();
   #latest: bigint | null = null;
 
   constructor(
@@ -87,8 +87,7 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
         throw EVM_NETWORK_ERRORS.response(label, "malformed account data");
     });
     const block = BigInt(response.blockNumber);
-    this.#lowest = this.#lowest === null || block < this.#lowest ? block : this.#lowest;
-    this.#highest = this.#highest === null || block > this.#highest ? block : this.#highest;
+    this.#heights.include(block);
     this.#latest = block;
     return response.entries;
   }
@@ -108,7 +107,7 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
   }
 
   /** The lowest, highest and latest block of the answers; null before the first. */
-  get blocks(): { lowest: bigint | null; highest: bigint | null; latest: bigint | null } {
-    return { lowest: this.#lowest, highest: this.#highest, latest: this.#latest };
+  get blocks(): Heights & { readonly latest: bigint | null } {
+    return { ...this.#heights.heights, latest: this.#latest };
   }
 }

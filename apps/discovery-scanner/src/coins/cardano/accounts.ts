@@ -20,6 +20,7 @@ import { AddressGapTracker } from "../../address-gap.js";
 import { scanBranch } from "../../address-book.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type { RecoveryScanContext } from "../../types.js";
+import { HeightRange, type Heights } from "../height-range.js";
 import { CARDANO_STAKE_KEY_LOOKAHEAD } from "./coin.js";
 
 /** Cardano's only network. */
@@ -55,8 +56,7 @@ export class CardanoStakeReads {
   readonly #key: RevealedOnRequest;
   readonly #signal: AbortSignal;
   /** The heights the detail reads were made at, for the section's proof. */
-  #lowest: bigint | null = null;
-  #highest: bigint | null = null;
+  readonly #heights = new HeightRange();
   readonly gap = new AddressGapTracker();
   /** How many stake addresses were looked up. */
   looked = 0;
@@ -93,15 +93,13 @@ export class CardanoStakeReads {
       () => this.#network.cardanoStakeAccountDetail(NETWORK, stakeAddress, this.#key, this.#signal),
       this.#signal,
     );
-    const height = BigInt(detail.height);
-    if (this.#lowest === null || height < this.#lowest) this.#lowest = height;
-    if (this.#highest === null || height > this.#highest) this.#highest = height;
+    this.#heights.include(BigInt(detail.height));
     return detail;
   }
 
   /** The lowest and highest heights of the detail reads; null before any. */
-  get heights(): { lowest: bigint | null; highest: bigint | null } {
-    return { lowest: this.#lowest, highest: this.#highest };
+  get heights(): Heights {
+    return this.#heights.heights;
   }
 
   /**

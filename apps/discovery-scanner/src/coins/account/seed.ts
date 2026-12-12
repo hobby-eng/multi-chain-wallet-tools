@@ -20,6 +20,7 @@ import type {
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { AddressBook, AddressFindings, scanBranches } from "../../address-book.js";
 import { lookupBatches } from "../../scan-estimate.js";
+import type { Heights } from "../height-range.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { accountCoinFacts } from "./coin.js";
 import { AccountStates } from "./states.js";
@@ -56,7 +57,7 @@ const ACCOUNT_SECTION_WARNING =
   "Each request reads the provider's latest state, so different requests may read different heights; this is a single-source public provider view. Balances include any reserve the network keeps locked. An account that was emptied and closed no longer exists on its network and reads as unused, unless the provider still lists its transactions (Solana's signatures) or its deleted account (Hedera). A Hedera account that two addresses reach counts once, with the first. Tokens, staked amounts and transaction history are not read.";
 
 /** The section proof's heights, or that the provider reports none. */
-function heightsText(heights: { lowest: bigint | null; highest: bigint | null }): string {
+function heightsText(heights: Heights): string {
   const { lowest, highest } = heights;
   return lowest === null || highest === null
     ? "the provider reports no height"
