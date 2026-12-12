@@ -229,6 +229,14 @@ function npmVersion(name) {
   if (version === undefined) throw new Error(`package.json does not pin ${name}.`);
   return version;
 }
+/** The one version pnpm-lock.yaml holds of `name`, a package that only another one pulls in. */
+function lockedNpmVersion(name) {
+  const entry = new RegExp(`^ {2}'?${name}@(\\d+\\.\\d+\\.\\d+)'?:$`, "gmu");
+  const versions = new Set([...read("pnpm-lock.yaml").matchAll(entry)].map((match) => match[1]));
+  if (versions.size !== 1)
+    throw new Error(`pnpm-lock.yaml holds ${versions.size} versions of ${name}, not one.`);
+  return [...versions][0];
+}
 function cargoVersion(lockPath, name) {
   const match = read(lockPath).match(new RegExp(`name = "${name}"\\nversion = "([^"]+)"`, "u"));
   if (match === null) throw new Error(`${lockPath} does not lock ${name}.`);
@@ -243,6 +251,8 @@ function oneVersion(label, versions) {
 }
 const SHIELDED_LOCK = "packages/dash-shielded-wasm/rust/Cargo.lock";
 const ENVELOPE_LOCK = "packages/recovery-envelope-wasm/rust/Cargo.lock";
+const ZCASH_ORCHARD_LOCK = "packages/zcash-orchard-wasm/rust/Cargo.lock";
+const CODEX32_LOCK = "packages/recovery-codex32-wasm/rust/Cargo.lock";
 const WASM_LOCKS = WASM_MODULES.map(({ lockPath }) => lockPath);
 const orchardTag = read(SHIELDED_LOCK).match(/orchard\.git\?tag=dashified-(\d+\.\d+\.\d+)#/u)?.[1];
 const mhfeRelease = JSON.parse(read("packages/recovery-mhfe-wasm/generated/modules.json")).version;
@@ -260,6 +270,14 @@ const PASSPORT_VERSIONS = [
     oneVersion("Scure BIP32/BIP39", ["@scure/bip32", "@scure/bip39"].map(npmVersion)),
   ],
   ["Scure Base ", npmVersion("@scure/base")],
+  // The Deriver's parts that only some builds have (R65 M-2).
+  ["Noble Ciphers ", npmVersion("@noble/ciphers")],
+  ["Scure BTC Signer ", npmVersion("@scure/btc-signer")],
+  ["micro-packed ", lockedNpmVersion("micro-packed")],
+  ["Zcash orchard ", cargoVersion(ZCASH_ORCHARD_LOCK, "orchard")],
+  // Zcash's zip32, in lower case: "ZIP32 " is Dash Orchard's.
+  ["zip32 ", cargoVersion(ZCASH_ORCHARD_LOCK, "zip32")],
+  ["codex32 ", cargoVersion(CODEX32_LOCK, "codex32")],
   ["write-excel-file ", npmVersion("write-excel-file")],
   ["fflate ", npmVersion("fflate")],
   ["uqr ", npmVersion("uqr")],

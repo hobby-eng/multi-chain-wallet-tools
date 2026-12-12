@@ -229,7 +229,7 @@
             <div>
               <span class="step">01</span>
               <div>
-                <h2>Decode script or descriptor</h2>
+                <h2>__PSBT_DECODER_TITLE__</h2>
                 <p>__PSBT_DECODER_INTRODUCTION__</p>
               </div>
             </div>
@@ -283,7 +283,7 @@
               ><input id="script-wildcard-index" type="number" value="0" min="0" max="2147483647" step="1" />
             </div>
           </div>
-          <label for="script-input">Script hex or output descriptor</label>
+          <label for="script-input">__PSBT_DECODER_INPUT_LABEL__</label>
           <textarea
             id="script-input"
             rows="7"
@@ -817,6 +817,7 @@
             Scure BIP32 derives the selected branch/index while the exported descriptor remains ranged. OP_RETURN and
             vault/cancel covenant-style flows remain excluded.
           </p>
+          <!--__PSBT_DASH_START__-->
           <p class="field-note">
             <strong>Dash HD multisig:</strong> current Dash Electrum supports legacy P2SH cosigner keys at
             <code>m/45'/0</code> (only partially BIP45-compatible) and its Purpose48 P2SH convention at
@@ -824,6 +825,7 @@
             already-derived public keys, so a derivation path is recovery metadata and is not encoded in the resulting
             P2SH address.
           </p>
+          <!--__PSBT_DASH_END__-->
           <div class="actions">
             <button id="build-policy" class="primary" type="button">Build address &amp; scripts</button>
           </div>
@@ -1022,6 +1024,7 @@
             Results regenerate automatically after changing keys, signature threshold, network, ordering, wrapper,
             branches, or index range.
           </p>
+          <!--__PSBT_DASH_START__-->
           <p class="field-note">
             <strong>Dash Purpose48 option:</strong> use <code>m/48'/5'/account'/0'</code> on mainnet or
             <code>m/48'/1'/account'/0'</code> on testnet when every cosigner wallet supports this wallet-specific P2SH
@@ -1040,6 +1043,14 @@
             branch/index. Purpose48 and Dash Core signer paths produce different addresses; preserve the selected policy
             and all key origins. Mainnet requires <code>xpub...</code>, testnet requires <code>tpub...</code>.
           </p>
+          <!--__PSBT_DASH_END__-->
+          <!--__PSBT_WITHOUT_DASH_START__-->
+          <p class="field-note">
+            <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same agreed
+            branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,
+            testnet requires <code>tpub...</code>.
+          </p>
+          <!--__PSBT_WITHOUT_DASH_END__-->
           <p class="field-note">
             <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the multisig
             wallet. Each shared P2SH address is derived from the child public key of every cosigner at the same

@@ -76,3 +76,86 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     expect(page).toContain("<strong>MuSig2 scope:</strong>");
   });
 });
+
+describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => {
+  // The policy builder's Dash Core import rows stay, hidden, in every build with the builder:
+  // policy-builder-feature.ts reads them, and shows them for a Dash policy only.
+  const DASH_IMPORT_ROWS =
+    /<div id="dash-gui-row"[\s\S]*?<p id="dash-import-warning"[\s\S]*?<\/p>/u;
+
+  it("names no Dash in a Multi-Chain build without Dash, outside the hidden Dash Core import rows", () => {
+    const page = inspectorPage("--profile", "multi-chain", "--coins", "bitcoin");
+    expect(page).toMatch(DASH_IMPORT_ROWS);
+    expect(page.replace(DASH_IMPORT_ROWS, "")).not.toMatch(/dash/iu);
+    expect(page).toContain('<div class="eyebrow">PSBT & MULTISIG INSPECTOR · BITCOIN</div>');
+    expect(page).toContain('placeholder="Bitcoin address"');
+    expect(page).toContain(
+      "branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,",
+    );
+    expect(page).not.toContain("__PSBT_");
+  });
+
+  it("keeps the Dash text of the builds with Dash", () => {
+    const both = inspectorPage("--profile", "multi-chain");
+    expect(both).toContain(
+      '<div class="eyebrow">PSBT & MULTISIG INSPECTOR · BITCOIN &amp; DASH</div>',
+    );
+    expect(both).toContain(
+      '<div><span class="capability-check">✓</span><span>Bitcoin PSBT v0 / v2</span></div><div><span class="capability-check">✓</span><span>Dash Core PSBT v0</span></div>',
+    );
+    expect(both).toContain('placeholder="Bitcoin or Dash address"');
+    expect(both).toContain("Dash Core BIP-174-compatible v0 inspection;");
+    expect(both).toContain("<strong>Dash HD multisig:</strong>");
+    expect(both).toContain("<strong>Dash Purpose48 option:</strong>");
+    expect(both).toContain("<strong>Dash Core signer option:</strong>");
+    expect(both).toContain("Purpose48 and Dash Core signer paths produce different addresses;");
+    expect(both).not.toContain("branch/index, and preserve");
+    expect(both).not.toContain("__PSBT_");
+    const dash = inspectorPage("--profile", "dash-community");
+    expect(dash).toContain('placeholder="Dash address"');
+    expect(dash).toContain("<strong>Dash Purpose48 option:</strong>");
+    expect(dash).not.toContain("branch/index, and preserve");
+  });
+});
+
+describe("the Inspector's decoder invites only the input its build decodes (R65 L-2)", () => {
+  /** The decoder's title, introduction, input label and placeholder in a page. */
+  function decoderText(page) {
+    const panel = page.slice(page.indexOf('<section id="script-panel"'));
+    return [
+      /<h2>(Decode [^<]*)<\/h2>/u,
+      /<p>(Inspect [^<]*)<\/p>/u,
+      /<label for="script-input">([^<]*)<\/label>/u,
+      /id="script-input"[^>]*placeholder="([^"]*)"/u,
+    ].map((pattern) => pattern.exec(panel)?.[1]);
+  }
+
+  it("names raw Script alone in a build without the descriptor decoder", () => {
+    const args = ["--coins", "bitcoin", "--features", "script-decoder"];
+    expect(decoderText(inspectorPage("--profile", "multi-chain", ...args))).toEqual([
+      "Decode script",
+      "Inspect raw Script hex.",
+      "Script hex",
+      "522102...53ae",
+    ]);
+  });
+
+  it("names descriptors alone in a build without the script decoder", () => {
+    const args = ["--features", "descriptor-decoder"];
+    expect(decoderText(inspectorPage("--profile", "dash-community", ...args))).toEqual([
+      "Decode descriptor",
+      "Inspect a supported legacy Dash output descriptor/Miniscript.",
+      "Output descriptor",
+      "sh(sortedmulti(...))#checksum",
+    ]);
+  });
+
+  it("names both where both are built", () => {
+    expect(decoderText(inspectorPage("--profile", "multi-chain"))).toEqual([
+      "Decode script or descriptor",
+      "Inspect raw Script hex or a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk.",
+      "Script hex or output descriptor",
+      "522102...53ae or tr(xpub.../0/*,{multi_a(...)})#checksum",
+    ]);
+  });
+});

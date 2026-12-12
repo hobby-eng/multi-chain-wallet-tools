@@ -142,19 +142,63 @@ function removeButtons(source, attribute, value) {
   return source.replace(pattern, "");
 }
 
+/**
+ * Each passport part that only some builds have, with the selection whose bundle holds its library
+ * (R65 M-2): the coins and features whose modules import it, as the bundle graphs of the builds
+ * show. The page's other libraries are in every build. Each version is checked against its lock by
+ * tooling/verify-project-facts.mjs.
+ */
+const PASSPORT_PARTS = Object.freeze([
+  // AES for BIP38 encryption, and FF1 for Zcash's Sapling diversifiers.
+  ["passport-noble-ciphers-dependency", (f) => f.has("bip38-encrypt") || f.hasCoin("zcash")],
+  // Bitcoin's multisig wallet and its BIP-322 message signer.
+  [
+    "passport-scure-btc-signer-dependency",
+    (f) => f.hasCoin("bitcoin") && (f.has("multisig") || f.has("message-signing")),
+  ],
+  ["passport-mnemocode-dependency", (f) => f.has("mnemocode")],
+  ["passport-mhfe-dependency", (f) => f.has("mhfe")],
+  // btcutil-js verifies the BIP-322 messages of Bitcoin's message signing.
+  ["passport-btcutil-dependency", (f) => f.hasCoin("bitcoin") && f.has("message-signing")],
+  ["passport-dash-orchard-dependency", (f) => f.hasCoin("dash")],
+  ["passport-dash-attribution", (f) => f.hasCoin("dash")],
+  ["passport-zcash-orchard-dependency", (f) => f.hasCoin("zcash")],
+  ["passport-codex32-dependency", (f) => f.has("codex32")],
+  ["passport-gordian-envelope-dependency", (f) => f.has("gordian-envelope")],
+  // The glue of the project's own WebAssembly modules (tooling/wasm-modules.mjs); MHFE and
+  // MnemoCode name theirs in their own notices.
+  [
+    "passport-wasm-bindgen-dependency",
+    (f) => f.hasCoin("dash") || f.hasCoin("zcash") || f.has("codex32") || f.has("gordian-envelope"),
+  ],
+]);
+
 export function applyKeyDerivationFeatureTemplate(template, features) {
   let rendered = template
     .replaceAll(MNEMOCODE_VERSION_MARKER, vendoredMnemoCodeVersion())
     .replaceAll(TON_PHRASE_SECURITY_MARKER, TON_PHRASE_SECURITY_URL);
-  for (const coin of ["bitcoin", "dash"]) {
-    if (features.hasCoin(coin)) continue;
+  const wifCoins = [];
+  for (const [coin, name] of [
+    ["bitcoin", "Bitcoin"],
+    ["dash", "Dash"],
+  ]) {
+    if (features.hasCoin(coin)) {
+      wifCoins.push(name);
+      continue;
+    }
     rendered = rendered.replace(
       new RegExp(`<option\\b(?=[^>]*\\bdata-coin=["']${coin}["'])[^>]*>[^<]*</option>`, "giu"),
       "",
     );
   }
-  if (!features.hasCoin("bitcoin") && !features.hasCoin("dash")) {
+  if (wifCoins.length === 0) {
     rendered = rendered.replace(/<option value=["']wif["'][^>]*>[^<]*<\/option>/giu, "");
+  } else {
+    // The WIF application names only the coins whose encodings the build keeps (R65 L-4).
+    rendered = rendered.replace(
+      /(<option value=["']wif["'][^>]*>[^<·]*· )[^<]*(?=<\/option>)/giu,
+      `$1${wifCoins.join(" / ")}`,
+    );
   }
   const panels = {
     "wallet-matcher": "wallet-matcher-panel",
@@ -222,13 +266,17 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
       rendered = removeBalancedElement(rendered, id);
   // The Matcher's note on Zcash's shielded addresses comes with Zcash.
   if (!features.hasCoin("zcash")) rendered = removeBalancedElement(rendered, "matcher-zcash-note");
-  // The passport names only what this build contains.
-  if (!features.has("mhfe")) rendered = removeBalancedElement(rendered, "passport-mhfe-dependency");
-  // btcutil-js, which signs and verifies BIP-322 messages, comes with Bitcoin.
-  if (!features.hasCoin("bitcoin"))
-    rendered = removeBalancedElement(rendered, "passport-btcutil-dependency");
-  if (!features.has("mnemocode"))
-    rendered = removeBalancedElement(rendered, "passport-mnemocode-dependency");
+  // The Matcher's Dash Identity entry, Dash change branches and Dash note come with Dash (R65 L-4).
+  if (!features.hasCoin("dash"))
+    for (const id of [
+      "matcher-dash-identity-label",
+      "matcher-dash-change-note",
+      "matcher-dash-note",
+    ])
+      rendered = removeBalancedElement(rendered, id);
+  // The passport names only what this build contains (R65 M-2).
+  for (const [id, bundled] of PASSPORT_PARTS)
+    if (!bundled(features)) rendered = removeBalancedElement(rendered, id);
   if (!features.has("mnemocode-cards")) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-section");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");

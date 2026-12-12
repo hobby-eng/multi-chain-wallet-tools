@@ -1,11 +1,14 @@
 // The modules and known answers that a coin brings to a selective Deriver build: its message
 // signers, its startup and full self-tests, and its own page modules (TON's phrase, Cardano's seed
 // readers).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { applyProfileTemplate, BUILD_PROFILES, getToolBuild } from "./build-profiles.mjs";
 import { selectedWorkerEntry } from "./key-derivation-composition.mjs";
 import {
   applyKeyDerivationFeatureTemplate,
   derivationFeatureModules,
+  parseKeyDerivationFeatures,
 } from "./key-derivation-features.mjs";
 import { options } from "./composition-test-helpers.mjs";
 
@@ -105,5 +108,86 @@ describe("coin-owned modules and known answers in selective builds", () => {
     expect(applyKeyDerivationFeatureTemplate(zcash, options(["dash"]))).toBe(
       "<p>Payment addresses.</p>",
     );
+  });
+});
+
+describe("coin-named page text in selective builds (R65 L-4)", () => {
+  const template = readFileSync("apps/key-derivation/src/index.html", "utf8");
+  /** The Deriver's page as build-key-derivation-html.mjs composes it, before bundling. */
+  function page(profileId, args = []) {
+    const profile = BUILD_PROFILES[profileId];
+    const features = parseKeyDerivationFeatures(profile, args);
+    const featureProfile = {
+      ...profile,
+      capabilities: {
+        ...profile.capabilities,
+        bip85: features.has("bip85"),
+        bitcoinSilentPayments: features.has("silent-payments"),
+      },
+    };
+    const tool = getToolBuild(profile, "key-derivation");
+    return applyKeyDerivationFeatureTemplate(
+      applyProfileTemplate(template, featureProfile, tool, features),
+      features,
+    );
+  }
+  /** The visible text of the first match of `pattern`, tags removed and spaces collapsed. */
+  const text = (html, pattern) =>
+    (pattern.exec(html)?.[0] ?? "")
+      .replace(/<[^>]*>/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+  const matcherLabel = /<label for="matcher-addresses"[\s\S]*?<\/label\s*>/u;
+  const changeNote = /Also search the selected coin's[\s\S]*?<\/small\s*>/u;
+  const matcherNote =
+    /Payment addresses are matched locally[\s\S]*?(?=<span id="matcher-cardano-note"|<span id="matcher-zcash-note"|<\/p>)/u;
+  const wifOption = /<option value="wif">[^<]*<\/option>/u;
+
+  it("names Dash in the Wallet Matcher only in builds with Dash", () => {
+    for (const html of [
+      page("multi-chain"),
+      page("dash-community"),
+      page("multi-chain", ["--coins", "dash"]),
+    ]) {
+      expect(text(html, matcherLabel)).toBe(
+        "Known payment address or Dash Identity MASTER-key HASH160",
+      );
+      expect(text(html, changeNote)).toBe(
+        "Also search the selected coin's internal/change branches, including Dash Core, CoinJoin, and Platform where supported.",
+      );
+      expect(text(html, matcherNote)).toBe(
+        "Payment addresses are matched locally across the selected coin's compatible paths, for Dash including the identity funding addresses. For Dash Identity, enter the 40-character HASH160 of the MASTER authentication public key. Finding an Identity from its Identity ID or DPNS name requires the proof-verified Discovery Scanner.",
+      );
+    }
+    for (const coins of ["solana", "bitcoin"]) {
+      const html = page("multi-chain", ["--coins", coins]);
+      expect(text(html, matcherLabel)).toBe("Known payment address");
+      expect(/id="matcher-addresses"[^>]*\splaceholder="([^"]*)"/u.exec(html)?.[1]).toBe(
+        "One entry per numbered line, at most 1,000 lines",
+      );
+      expect(text(html, changeNote)).toBe(
+        "Also search the selected coin's internal/change branches where supported.",
+      );
+      expect(text(html, matcherNote)).toBe(
+        "Payment addresses are matched locally across the selected coin's compatible paths.",
+      );
+    }
+  });
+
+  it("names on the BIP85 WIF application only the coins whose encodings the build keeps", () => {
+    const wif = (profileId, args) => wifOption.exec(page(profileId, args))?.[0];
+    expect(wif("multi-chain", [])).toBe(
+      '<option value="wif">WIF private key · Bitcoin / Dash</option>',
+    );
+    expect(wif("multi-chain", ["--coins", "bitcoin"])).toBe(
+      '<option value="wif">WIF private key · Bitcoin</option>',
+    );
+    expect(wif("multi-chain", ["--coins", "dash"])).toBe(
+      '<option value="wif">WIF private key · Dash</option>',
+    );
+    expect(wif("dash-community", [])).toBe('<option value="wif">WIF private key · Dash</option>');
+    const ethereum = page("multi-chain", ["--coins", "ethereum", "--features", "derive,bip85"]);
+    expect(ethereum).toContain('<select id="bip85-application">');
+    expect(wifOption.exec(ethereum)).toBeNull();
   });
 });
