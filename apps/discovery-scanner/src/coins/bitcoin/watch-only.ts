@@ -27,6 +27,7 @@ import { AddressBook, scanBranches } from "../../address-book.js";
 import {
   addressFor,
   bitcoinAddressSource,
+  bitcoinBatch,
   BITCOIN_MODES,
   BITCOIN_PROOF,
   BITCOIN_SOURCES,
@@ -367,8 +368,7 @@ export async function scanBitcoinWatchOnly(
         index,
         profile,
       }),
-      lookUp: (chunk, target) =>
-        book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
+      lookUp: (chunk, target) => bitcoinBatch(book, chunk, target, config),
       show: ({ derived: item, state: entry }) => {
         const balance = BigInt(entry.balance);
         const finding: RecoveryFinding = {

@@ -20,6 +20,7 @@ import { lookupBatches } from "../../scan-estimate.js";
 import {
   addressFor,
   bitcoinAddressSource,
+  bitcoinBatch,
   BITCOIN_MODES as MODES,
   BITCOIN_PROOF,
   BITCOIN_SOURCES,
@@ -111,8 +112,7 @@ async function scanBitcoin(
           child.wipePrivateData();
         }
       },
-      lookUp: (chunk, target) =>
-        book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
+      lookUp: (chunk, target) => bitcoinBatch(book, chunk, target, config),
       show: ({ derived: item, state: entry }) => {
         const balance = BigInt(entry.balance);
         found.show(item.address, item.path, () => ({

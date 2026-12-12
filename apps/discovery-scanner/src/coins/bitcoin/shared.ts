@@ -1,7 +1,7 @@
 import { PROVIDER_UNSIGNED_DECIMAL } from "@ckd/core/numeric-limits.js";
 import { BitcoinPurposeProfile, type BitcoinMode } from "@ckd/coins/bitcoin/profiles.js";
 import type { UtxoAddressView } from "@ckd/network-boundary/protocol.js";
-import type { AddressSource } from "../../address-book.js";
+import type { AddressBook, AddressSource, BatchAddress } from "../../address-book.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type { RecoveryNetwork } from "../../types.js";
 import { amountFormatter } from "../../wallet-result.js";
@@ -41,6 +41,16 @@ export const BITCOIN_SOURCES: Readonly<Record<RecoveryNetwork, string>> = {
 /** What a Bitcoin section's balances rest on. */
 export const BITCOIN_PROOF =
   "Indexed Bitcoin chain and mempool state · batch lookup where available · bounded retry with provider failover";
+
+/** One batch of `book`, showing the used empty addresses too when the scan asks for them. */
+export function bitcoinBatch<Address extends BatchAddress>(
+  book: AddressBook<UtxoAddressView>,
+  chunk: readonly Address[],
+  target: number,
+  config: { readonly includeUsedZeroBalance: boolean },
+): Promise<{ target: number; shown: Array<{ derived: Address; state: UtxoAddressView }> }> {
+  return book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance });
+}
 
 /** The Bitcoin address service as the source of an address book, its answers checked. */
 export function bitcoinAddressSource(

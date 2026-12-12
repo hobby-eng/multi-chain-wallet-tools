@@ -27,6 +27,7 @@ import {
   fundedMetric,
   locatedValueMetric,
 } from "../../wallet-result.js";
+import type { Heights } from "../height-range.js";
 import { CardanoStakeReads, cardanoNetwork, type SeenStakeKey } from "./accounts.js";
 import {
   CARDANO_PAYMENT_KEY_CEILING,
@@ -199,7 +200,7 @@ function stakeKeyFinding(
 }
 
 /** The section proof's heights, or that no list was read. */
-function heightsText(heights: { lowest: bigint | null; highest: bigint | null }): string {
+function heightsText(heights: Heights): string {
   const { lowest, highest } = heights;
   return lowest === null || highest === null
     ? "no stake key was seen, so no list was read"

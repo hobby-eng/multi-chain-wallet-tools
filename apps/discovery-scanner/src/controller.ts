@@ -185,7 +185,7 @@ export function createDiscoveryScannerController(
     };
   }
 
-  /** Shows a finished wallet in the order of the inputs, whichever finished first. */
+  /** Shows a finished wallet in input order, whichever finished first; `ordered` may have gaps. */
   function showInOrder(
     ordered: Array<RecoveryWalletResult | undefined>,
     index: number,
@@ -523,9 +523,7 @@ export function createDiscoveryScannerController(
         let exportStagingAttempted = false;
         try {
           const networkApi = await dependencies.recoveryNetworkApi();
-          const orderedResults: Array<RecoveryWalletResult | undefined> = Array.from({
-            length: inputs.length,
-          });
+          const orderedResults: Array<RecoveryWalletResult | undefined> = [];
           const preparedSections =
             inputs.length > 1 && config.scanShieldedPool && adapter.prepareBatch !== undefined
               ? adapter.prepareBatch(
@@ -637,9 +635,7 @@ export function createDiscoveryScannerController(
         let exportStagingAttempted = false;
         try {
           const networkApi = await dependencies.recoveryNetworkApi();
-          const orderedResults: Array<RecoveryWalletResult | undefined> = Array.from({
-            length: targets.length,
-          });
+          const orderedResults: Array<RecoveryWalletResult | undefined> = [];
           view.setStatus(
             `Scanning ${targets.length} watch-only key${targets.length === 1 ? "" : "s"} · up to ${requestConcurrency} at once…`,
           );
