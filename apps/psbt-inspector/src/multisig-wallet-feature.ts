@@ -10,6 +10,8 @@ import {
   type MultisigBranch,
   type RangedWallet,
 } from "./multisig-wallet.js";
+import { MultisigInput } from "./multisig-input.js";
+import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import {
   copyPlainText,
   required,
@@ -79,15 +81,18 @@ export function installMultisigWalletFeature(): void {
     walletRequired.max = walletWrapper.value === "p2sh" ? "15" : "20";
   }
 
-  function isCompressedPublicKey(value: string): boolean {
-    return /^(02|03)[0-9a-f]{64}$/iu.test(value.trim());
+  function showWalletError(message: string): void {
+    walletError.textContent = message;
+    walletError.hidden = false;
   }
 
-  function isAccountXpub(value: string): boolean {
-    if (value.trim().startsWith("pkh(")) return true;
-    return /^(?:\[[0-9a-fA-F]{8}(?:\/[0-9]+['hH]?)+\])?[xt]pub[1-9A-HJ-NP-Za-km-z]+$/u.test(
-      value.trim(),
-    );
+  // A result for keys that are no longer in the field is retired, as Clear does (R62 L-4).
+  function retireWallet(): void {
+    currentWallet = null;
+    selectedWalletRows = new Set();
+    walletResults.hidden = true;
+    walletError.hidden = true;
+    updateWalletBulkControls();
   }
 
   function buildWallet(): void {
@@ -106,8 +111,9 @@ export function installMultisigWalletFeature(): void {
         wrapper: walletWrapper.value === "p2sh" ? ("p2sh" as const) : ("p2wsh" as const),
       };
       const inputs = nonEmptyLines(walletKeys.value);
-      const childKeyCount = inputs.filter(isCompressedPublicKey).length;
-      const xpubCount = inputs.filter(isAccountXpub).length;
+      const kinds = inputs.map((input) => MultisigInput.keyKind(input));
+      const childKeyCount = kinds.filter((kind) => kind === "child-key").length;
+      const xpubCount = kinds.filter((kind) => kind === "account-xpub").length;
       if (inputs.length === 0)
         throw new Error("Enter compressed child public keys or account xpubs.");
       if (childKeyCount !== inputs.length && xpubCount !== inputs.length) {
@@ -135,8 +141,7 @@ export function installMultisigWalletFeature(): void {
       renderWallet();
       walletResults.hidden = false;
     } catch (error) {
-      walletError.textContent = error instanceof Error ? error.message : String(error);
-      walletError.hidden = false;
+      showWalletError(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -145,6 +150,7 @@ export function installMultisigWalletFeature(): void {
     pendingWalletBuild = window.setTimeout(() => {
       pendingWalletBuild = null;
       if (walletKeys.value.trim().length > 0) buildWallet();
+      else retireWallet();
     }, 250);
   }
 
@@ -195,19 +201,24 @@ export function installMultisigWalletFeature(): void {
   function updateWalletBulkControls(): void {
     const total = currentWallet === null ? 0 : walletRowRecords(currentWallet).length;
     walletSelectedCount.textContent = `${selectedWalletRows.size.toLocaleString()} selected`;
-    const disabled = currentWallet === null || selectedWalletRows.size === 0;
+    // The copies of the selection need a selected row; the selection transforms and the copy of
+    // the displayed rows need only a wallet, so Invert still works on an empty selection
+    // (AUD-034-UI004).
+    const noSelection = currentWallet === null || selectedWalletRows.size === 0;
     for (const button of [
       walletCopyAddresses,
       walletCopyPublicKeys,
       walletCopySelected,
-      walletCopyAllDisplayed,
       walletDownloadSelected,
+    ])
+      button.disabled = noSelection;
+    for (const button of [
+      walletCopyAllDisplayed,
       walletSelectAll,
       walletSelectNone,
       walletSelectInvert,
-    ]) {
-      button.disabled = currentWallet === null || (button !== walletSelectAll && disabled);
-    }
+    ])
+      button.disabled = currentWallet === null;
     if (currentWallet !== null && selectedWalletRows.size === total)
       walletSelectedCount.textContent = `${total.toLocaleString()} selected`;
   }
@@ -230,9 +241,12 @@ export function installMultisigWalletFeature(): void {
   function walletExportRows(
     action: "addresses" | "publicKeys" | "selected" | "allDisplayed",
   ): string {
-    const rows = walletRowRecords(defined(currentWallet)).filter((row) =>
-      selectedWalletRows.has(row.id),
-    );
+    // All displayed fields are the rows of the shown tab in the shown detail mode, whatever is
+    // selected; the other actions copy the selection across both branches (R62 L-3).
+    const rows =
+      action === "allDisplayed"
+        ? visibleWalletRows()
+        : walletRowRecords(defined(currentWallet)).filter((row) => selectedWalletRows.has(row.id));
     const format = walletExportFormat.value;
     const fields = (row: WalletDisplayRow): Array<readonly [string, string]> => {
       if (action === "addresses") return [["Address", row.address]];
@@ -456,11 +470,10 @@ export function installMultisigWalletFeature(): void {
       pendingWalletBuild = null;
     }
     walletKeys.value = "";
-    currentWallet = null;
-    walletResults.hidden = true;
-    walletError.hidden = true;
+    retireWallet();
   });
   walletChain.addEventListener("change", () => syncNetworkChoice(walletChain, walletNetwork));
   syncNetworkChoice(walletChain, walletNetwork);
+  new PanelCopyButtons("wallet-panel", showWalletError);
   syncWalletControls();
 }

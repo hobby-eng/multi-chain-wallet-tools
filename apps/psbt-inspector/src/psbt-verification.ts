@@ -5,6 +5,32 @@ import { PsbtFieldRegistry } from "./psbt-field-registry.js";
 
 type InputFields = ReturnType<PsbtFieldRegistry["interpreted"]>;
 
+/**
+ * Whether an input's supplied UTXO is bound to its prevout: only a previous transaction whose ID
+ * and selected output were checked proves it. The verification matrix and the input's referenced
+ * output card both read this one verdict (AUD-034-UI003).
+ */
+export function utxoBindingCheck(utxo: SuppliedUtxo | null): PsbtVerificationCheck {
+  if (utxo === null)
+    return {
+      relationship: "UTXO binding",
+      status: "not-verified",
+      detail: "No UTXO record was supplied for this input.",
+    };
+  return utxo.binding === "non-witness"
+    ? {
+        relationship: "UTXO binding",
+        status: "verified",
+        detail: "The previous transaction ID and selected output were checked.",
+      }
+    : {
+        relationship: "UTXO binding",
+        status: "not-verified",
+        detail:
+          "A witness UTXO was supplied, but this offline file cannot prove it matches the referenced blockchain output.",
+      };
+}
+
 export function inputVerification(
   rawMap: readonly PsbtPair[],
   utxo: SuppliedUtxo | null,
@@ -20,26 +46,7 @@ export function inputVerification(
       detail: "Canonical lengths, unique keys, known field encodings and amount ranges passed.",
     },
   ];
-  checks.push(
-    utxo === null
-      ? {
-          relationship: "UTXO binding",
-          status: "not-verified",
-          detail: "No UTXO record was supplied for this input.",
-        }
-      : utxo.binding === "non-witness"
-        ? {
-            relationship: "UTXO binding",
-            status: "verified",
-            detail: "The previous transaction ID and selected output were checked.",
-          }
-        : {
-            relationship: "UTXO binding",
-            status: "not-verified",
-            detail:
-              "A witness UTXO was supplied, but this offline file cannot prove it matches the referenced blockchain output.",
-          },
-  );
+  checks.push(utxoBindingCheck(utxo));
   const hasScripts = pair(map, 0x04) !== undefined || pair(map, 0x05) !== undefined;
   checks.push(
     commitmentFailure !== null

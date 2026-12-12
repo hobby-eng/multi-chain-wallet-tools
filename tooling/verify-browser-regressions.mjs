@@ -59,7 +59,8 @@ const { output, open, openWithLinkedPhrase, waitText } = BrowserHarness;
 import { BrowserBoundaryCases } from "./browser-regressions/boundaries.mjs";
 const { boundaries, selfTests, selfTestFailure } = BrowserBoundaryCases;
 import { InspectorBrowserCases } from "./browser-regressions/inspector.mjs";
-const { descriptorFollowup, verifierRevision, bip38Lifecycle } = InspectorBrowserCases;
+const { descriptorFollowup, verifierRevision, bip38Lifecycle, resultLifecycle } =
+  InspectorBrowserCases;
 import { DeriverBrowserCases } from "./browser-regressions/deriver.mjs";
 import { BrowserSigningCases } from "./browser-regressions/signing.mjs";
 const { workerReadiness, coinJoin, bip38, childWallet } = DeriverBrowserCases;
@@ -152,6 +153,10 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       cases.push({
         name: "verifier-revision",
         execute: (context, run) => verifierRevision(context, profile, run),
+      });
+      cases.push({
+        name: "inspector-result-lifecycle",
+        execute: (context, run) => resultLifecycle(context, profile, run),
       });
       cases.push({
         name: "framed-pages",

@@ -58,4 +58,13 @@ export class InspectorNetworkChoice {
   get network(): PsbtNetwork {
     return this.#network;
   }
+
+  /**
+   * The node command-line flag that selects `network`, with its leading space; mainnet has none.
+   * Every exported `bitcoin-cli` and `dash-cli` command takes it from here.
+   */
+  static cliFlag(network: PsbtNetwork): string {
+    if (network === "mainnet") return "";
+    return network === "regtest" ? " -regtest" : " -testnet";
+  }
 }

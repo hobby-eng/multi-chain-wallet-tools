@@ -362,8 +362,13 @@ describe("PSBT inspector core", () => {
     const payload =
       "sh(sortedmulti(1,02a607f5d60a500fe36478f510fd6121addddbd0aff20bdb019609abfaba7503a9))";
     const descriptor = `${payload}#${descriptorChecksum(payload)}`;
-    const exported = buildDashCoreImport("7WfjqozJ8GGMLEo5Hoh8jvBSpFk29PrqjR", "51", descriptor);
-    expect(exported.legacyCommand).toContain("dash-cli importmulti");
+    const exported = buildDashCoreImport(
+      "7WfjqozJ8GGMLEo5Hoh8jvBSpFk29PrqjR",
+      "51",
+      descriptor,
+      "mainnet",
+    );
+    expect(exported.legacyCommand).toMatch(/^dash-cli importmulti /u);
     expect(exported.legacyCommand).toContain(`"redeemscript":"51"`);
     expect(exported.fullPolicyGuiCommand).toMatch(/^importdescriptors /u);
     expect(exported.fullPolicyGuiCommand).toContain(descriptor);
@@ -374,6 +379,20 @@ describe("PSBT inspector core", () => {
       method: "importdescriptors",
       params: [[{ desc: descriptor, timestamp: "now", active: false, internal: false }]],
     });
+  });
+
+  it("names the selected network in the legacy dash-cli command (R62 L-2)", () => {
+    // A Dash testnet P2SH address (a relative-locked 2-of-2); the RPC JSON is network-neutral.
+    const testnet = buildDashCoreImport(
+      "8yZHEs85oPTcpiV7f2GVLYuuyBgTrcVi21",
+      "51",
+      "raw(51)",
+      "testnet",
+    );
+    expect(testnet.legacyCommand).toMatch(/^dash-cli -testnet importmulti /u);
+    expect(testnet.fullPolicyGuiCommand).toBeNull();
+    expect(testnet.rpcMethod).toBe("importmulti");
+    expect(JSON.parse(testnet.rpcJson)).toMatchObject({ method: "importmulti" });
   });
 
   it("treats descriptor spaces as checksum-significant and rejects whitespace grammar", () => {

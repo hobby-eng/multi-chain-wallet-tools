@@ -1597,7 +1597,8 @@ summary::before {
   border: 1px solid #4a3c21;
   border-radius: 4px;
 }
-details[open] summary::before {
+/* Only an open details's own summary: a closed one nested inside it keeps "+" (AUD-034-UI006). */
+details[open] > summary::before {
   content: "−";
 }
 .advanced-field-rows {
@@ -2226,16 +2227,18 @@ footer p {
   .secret-value {
     filter: blur(8px) !important;
   }
+  /* The theme stylesheet comes after this one, and its dark backgrounds would otherwise return
+     under the black print text (AUD-034-UI007). */
   body {
-    background: white;
+    background: white !important;
     color: black;
   }
   .panel,
   .key-card,
   .address-card {
-    box-shadow: none;
-    border-color: #bbb;
-    background: white;
+    box-shadow: none !important;
+    border-color: #bbb !important;
+    background: white !important;
   }
 }
 
