@@ -523,6 +523,39 @@ describe("the lifetime of the keys in the Orchard boundary", () => {
     expect(second!.hex).toBe("");
   });
 
+  it("checks a pool page with one batch key per turn, and no key after Cancel (R67 M-1)", async () => {
+    const fvk = fixture.recipientFullViewingKey!;
+    // Three distinct lines of one key; the scan waits at its first turn until resumed.
+    const { loop, resume } = heldBoundary();
+    loop.client.selectDashType("orchard", "testnet");
+    loop.type(
+      "batch",
+      [fvk, fvk.toUpperCase(), `${fvk[0]!.toUpperCase()}${fvk.slice(1)}`].join("\n"),
+    );
+    await loop.client.settle();
+    await loop.client.prepare("testnet", "automatic", "batch");
+    const cancelled = expect(
+      loop.client.scanBatch("testnet", true, view(), () => {}),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(loop.checked.length).toBeGreaterThan(0));
+    // Cancel reaches the boundary as a message, which runs only between two keys' checks.
+    loop.client.cancel();
+    await cancelled;
+    await loop.client.settle();
+    resume();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The first key's check of the first page, and no key after the Cancel.
+    expect(loop.checked).toEqual([0n]);
+    expect(loop.fetched).toEqual([0n]);
+    expect(opened.map((key) => key.hex)).toEqual(["", "", ""]);
+    // A batch that is not cancelled checks the page with each of its keys once.
+    await loop.client.prepare("testnet", "automatic", "batch");
+    const { snapshots } = await loop.client.scanBatch("testnet", true, view(), () => {});
+    expect(snapshots).toHaveLength(3);
+    expect(loop.checked).toEqual([0n, 0n, 0n, 0n]);
+    expect(opened.map((key) => key.hex)).toEqual(["", "", "", "", "", ""]);
+  });
+
   it("stops a single scan that still runs when the next lookup starts, and drops its key", async () => {
     const fvk = fixture.recipientFullViewingKey!;
     const { loop, resume } = heldBoundary();

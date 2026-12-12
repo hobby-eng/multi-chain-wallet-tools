@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { runShieldedPageStream } from "../src/shielded-stream-policy.js";
+import {
+  assertShieldedStreamRequest,
+  runShieldedPageStream,
+} from "../src/shielded-stream-policy.js";
 
 interface Page {
   count: number;
@@ -127,5 +130,30 @@ describe("Orchard stream snapshot consistency", () => {
     ]);
     expect(outcome).toEqual({ complete: true, pageCount: 5, terminalPosition: 2048n });
     expect(disposePage).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("the Orchard page request the stream makes (R67 L-1)", () => {
+  // 8,386,560 is the last position of the 4,096-page ceiling (4,095 × 2,048); 8,388,608 is past it.
+  it.each([0n, 2048n, 4096n, 8_386_560n])(
+    "admits the page size at aligned position %s",
+    (position) => {
+      expect(() => assertShieldedStreamRequest(position, 2048)).not.toThrow();
+    },
+  );
+
+  it.each([
+    [1n, 2048],
+    [2047n, 2048],
+    [2049n, 2048],
+    [-2048n, 2048],
+    [8_388_608n, 2048],
+    [0n, 2047],
+    [0n, 2049],
+    [0n, 8192],
+  ])("refuses position %s with count %s", (position, count) => {
+    expect(() => assertShieldedStreamRequest(position, count)).toThrow(
+      "Orchard page request is outside the reviewed stream.",
+    );
   });
 });

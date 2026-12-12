@@ -11,6 +11,10 @@ import type {
   ViewerNetwork,
 } from "@ckd/dash-network/types.js";
 import { readShieldedPageWire } from "@ckd/dash-network/shielded-page-wire.js";
+import {
+  checkPageKeyByKey,
+  type ShieldedKeyTurns,
+} from "@ckd/dash-network/shielded-stream-policy.js";
 import { networkBoundaryClient } from "@ckd/network-boundary/client.js";
 import { runDashOrchardActivity, type OrchardScanView } from "./dash-orchard-activity.js";
 import { openOrchardInput } from "./orchard-input.js";
@@ -38,6 +42,7 @@ export interface OrchardRuntimeDependencies {
   pageSize: number;
   emptyConfirmations: number;
   maxPagesPerScan: number;
+  /** A turn of the event loop, taken between two pages and between two keys' checks of a page. */
   yieldTurn: () => Promise<void>;
 }
 
@@ -178,11 +183,12 @@ export class OrchardBoundaryRuntime {
 
   /**
    * Scans the pool once for every prepared batch key: each verified page is fetched once and tried
-   * with every key that has not failed. A key that fails is reported through `failedKey` and
-   * dropped; when all have failed the scan stops with the first failure. `advanced` gives the texts
-   * and page diagnostics of a batch of one chosen type, as against a mixed batch. The keys this scan
-   * uses are dropped when it ends, however it ends; keys prepared since (after a Cancel) stay. A
-   * scan without a prepared key, or of keys that a scan uses already, is refused.
+   * with every key that has not failed, one key per turn, and with none after a Cancel, a Clear or
+   * a release. A key that fails is reported through `failedKey` and dropped; when all have failed
+   * the scan stops with the first failure. `advanced` gives the texts and page diagnostics of a
+   * batch of one chosen type, as against a mixed batch. The keys this scan uses are dropped when it
+   * ends, however it ends; keys prepared since (after a Cancel) stay. A scan without a prepared key,
+   * or of keys that a scan uses already, is refused.
    */
   async scanBatch(
     network: ViewerNetwork,
@@ -213,6 +219,10 @@ export class OrchardBoundaryRuntime {
     failedKey: (refusal: OrchardRefusal) => void,
   ): Promise<OrchardBatchOutcome> {
     const signal = this.#controller.signal;
+    const turns: ShieldedKeyTurns = {
+      yieldTurn: this.#dependencies.yieldTurn,
+      isCancelled: () => signal.aborted,
+    };
     const failed = new Set<string>();
     let firstScanFailure: unknown;
     const count = prepared.length.toLocaleString();
@@ -239,14 +249,18 @@ export class OrchardBoundaryRuntime {
         }
         return page;
       },
-      onPage: (page, visit) => {
+      onPage: async (page, visit) => {
         if (signal.aborted) throw cancelledError();
         if (advanced) {
           view.setDiagnosticProof(`${page.proofHeight} · protocol ${page.protocolVersion}`);
           view.setDiagnosticRemoteTime(page.timeMs);
         }
-        for (const item of prepared) {
-          if (failed.has(item.input) || page.notes.length === 0) continue;
+        // One key's trial decryption of the page per turn: the frame runs on the page's thread,
+        // and Cancel and Clear reach it as messages, which wait for the key being checked, not for
+        // all of a batch's up to 100 keys (R67 M-1).
+        const active =
+          page.notes.length === 0 ? [] : prepared.filter(({ input }) => !failed.has(input));
+        await checkPageKeyByKey(active, turns, (item) => {
           const scanStarted = performance.now();
           try {
             const matches = this.#dependencies.scanEncryptedPage(
@@ -263,13 +277,12 @@ export class OrchardBoundaryRuntime {
           } finally {
             view.addLocalDuration(performance.now() - scanStarted);
           }
-        }
+        });
         if (failed.size === prepared.length && firstScanFailure !== undefined)
           throw firstScanFailure;
         view.updateTiming();
       },
-      isCancelled: () => signal.aborted,
-      yieldTurn: this.#dependencies.yieldTurn,
+      ...turns,
     });
     if (signal.aborted) throw cancelledError();
     return {

@@ -1,9 +1,13 @@
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import { scanEncryptedPage } from "@ckd/dash-network/orchard-scanner.js";
 import {
+  assertShieldedStreamRequest,
+  checkPageKeyByKey,
+  nextShieldedKeyTurn,
   streamShieldedPages,
   SHIELDED_EMPTY_CONFIRMATIONS,
   SHIELDED_PAGE_SIZE,
+  type ShieldedKeyTurns,
   type ShieldedStreamOutcome,
 } from "@ckd/dash-network/shielded-stream-policy.js";
 import { readShieldedPageWire } from "@ckd/dash-network/shielded-page-wire.js";
@@ -19,17 +23,20 @@ export interface ShieldedParticipant {
   ledger: ShieldedActivityLedger;
 }
 
-const yieldTurn = (): Promise<void> => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** The run's turns between two pages or two keys' work: a timer turn, and the run's Cancel. */
+function runTurns(signal: AbortSignal): ShieldedKeyTurns {
+  return {
+    yieldTurn: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+    isCancelled: () => signal.aborted,
+  };
+}
 
 /**
- * Yields one turn of the event loop, then stops if the run was cancelled: between two keys'
- * derivations or trial decryptions, so that Cancel and the page's progress wait for one key's
- * work at most, not for every phrase of a shared pass (R66 M-1).
+ * One turn between two phrases' key derivations, after which a cancelled run stops (R66 M-1);
+ * the turn is the stream policy's, which the Viewer's batch takes too (R67 M-1).
  */
-export async function nextKeyTurn(signal: AbortSignal): Promise<void> {
-  await yieldTurn();
-  if (signal.aborted) throw new DOMException("Shielded pool scan cancelled.", "AbortError");
-}
+export const nextKeyTurn = (signal: AbortSignal): Promise<void> =>
+  nextShieldedKeyTurn(runTurns(signal));
 
 async function fetchShieldedPage(
   network: RecoveryNetwork,
@@ -42,8 +49,11 @@ async function fetchShieldedPage(
   // Network Worker's own payload check admits nothing else: the same request for every phrase,
   // with no phrase material in it. It is not given to the secret tripwire, which cannot tell a
   // short passphrase such as "0" or "2048" from the position it equals: in a pass that several
-  // phrases share, one such refusal stopped every phrase's Orchard check (R66 L-1).
+  // phrases share, one such refusal stopped every phrase's Orchard check (R66 L-1). The vault
+  // also refuses any count but the page size and any position the stream never reaches, so that
+  // the request stays the stream's own whatever changes around it (R67 L-1).
   validateShieldedPagePayload(payload);
+  assertShieldedStreamRequest(position, payload.count);
   return readShieldedPageWire(
     await gateway.runPublic(
       undefined,
@@ -69,14 +79,14 @@ export async function streamShieldedPool(
   signal: AbortSignal,
   onProgress: (progress: RecoveryProgress) => void,
 ): Promise<ShieldedStreamOutcome> {
+  const turns = runTurns(signal);
   return streamShieldedPages({
     fetchPage: (position) => fetchShieldedPage(network, gateway, position, signal),
     onPage: async (page, visit) => {
       const noteCount = page.notes.length;
       if (noteCount > 0) {
-        for (const [index, participant] of participants.entries()) {
-          // One key's trial decryption of the page per turn; the page stays alive until the last.
-          if (index > 0) await nextKeyTurn(signal);
+        // One key's trial decryption of the page per turn (R66 M-1).
+        await checkPageKeyByKey(participants, turns, (participant) => {
           const matches = scanEncryptedPage(
             participant.viewingKey,
             visit.position,
@@ -94,7 +104,7 @@ export async function streamShieldedPool(
             ),
             total: null,
           });
-        }
+        });
       } else {
         for (const participant of participants) {
           onProgress({
@@ -111,7 +121,6 @@ export async function streamShieldedPool(
         }
       }
     },
-    isCancelled: () => signal.aborted,
-    yieldTurn,
+    ...turns,
   });
 }

@@ -73,8 +73,9 @@ const loopbacks: OrchardLoopback[] = [];
 /** The keys the boundary opened, so that a test can see each dropped (its hex replaced). */
 export const opened: NormalizedViewingKey[] = [];
 /**
- * The boundary over `text` with `forms` composed in; a scan yields its turn between pages with
- * `yieldTurn`, which a test can hold to keep a scan between two pages.
+ * The boundary over `text` with `forms` composed in; a scan yields its turn between pages, and
+ * between two batch keys' checks of a page, with `yieldTurn`, which a test can hold to keep a scan
+ * there. `checked` holds the page position of each key's check, in order.
  */
 export function boundary(
   text = { single: "", batch: "" },
@@ -82,6 +83,7 @@ export function boundary(
   yieldTurn: () => Promise<void> = () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
 ) {
   const fetched: bigint[] = [];
+  const checked: bigint[] = [];
   const loopback = orchardLoopback(
     text,
     {
@@ -92,7 +94,10 @@ export function boundary(
         return key;
       },
       assertCanonicalViewingKey: () => {},
-      scanEncryptedPage: fixtureScan,
+      scanEncryptedPage: (key, start, notes) => {
+        checked.push(start);
+        return fixtureScan(key, start, notes);
+      },
       streamShieldedPages,
       pageSize: 2048,
       emptyConfirmations: 2,
@@ -109,7 +114,7 @@ export function boundary(
     forms,
   );
   loopbacks.push(loopback);
-  return { ...loopback, fetched };
+  return { ...loopback, fetched, checked };
 }
 export const view = () => ({
   setStatus: vi.fn(),
@@ -171,7 +176,7 @@ export const LEGAL_WINNER =
 /** The routes under which values of a public type may cross when a lookup starts. */
 export const PUBLIC_DASH_TYPES = ["auto", "identity"] as const;
 
-/** A boundary whose scans wait between two pages until the test resumes them. */
+/** A boundary whose scans wait at their first turn until the test resumes them. */
 export function heldBoundary() {
   let resume: () => void = () => {};
   const between = new Promise<void>((resolve) => (resume = resolve));

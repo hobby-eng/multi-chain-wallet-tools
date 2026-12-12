@@ -24,7 +24,11 @@ export class ScanSecrets {
       this.registerString(`${label} watch-only input`, input.value);
   }
 
-  /** The gateway that checks every request against this scan's secrets. */
+  /**
+   * The gateway that checks every request against this scan's secrets, except the Orchard pool
+   * page request: it holds only the network, a pool position and the page size, and is held to the
+   * Network Worker's format check instead (R67 L-1, `shielded-stream.ts`).
+   */
   gateway(
     context: Pick<RecoveryScanContext, "networkApi" | "networkLimiter">,
   ): RecoveryNetworkGateway {

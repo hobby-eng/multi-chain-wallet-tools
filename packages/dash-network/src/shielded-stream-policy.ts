@@ -89,6 +89,62 @@ export function advanceShieldedStream(
   return { position, pageCount, consecutiveEmpty: 0, decision: "continue" };
 }
 
+/**
+ * Refuses a pool page request that this stream never makes: a count other than its page size, or
+ * a position that is not one of its aligned cursors below its page ceiling. Such a request holds
+ * only the stream's own values, so a future change cannot carry anything else in its numbers
+ * (R67 L-1).
+ */
+export function assertShieldedStreamRequest(position: bigint, count: number): void {
+  if (
+    count !== SHIELDED_PAGE_SIZE ||
+    position < 0n ||
+    position % BigInt(SHIELDED_PAGE_SIZE) !== 0n ||
+    position >= BigInt(SHIELDED_MAX_PAGES_PER_SCAN) * BigInt(SHIELDED_PAGE_SIZE)
+  ) {
+    throw new Error("Orchard page request is outside the reviewed stream.");
+  }
+}
+
+/** Stops a scan whose run was cancelled. */
+function stopIfCancelled(cancelled: boolean): void {
+  if (cancelled) throw new DOMException("Shielded pool scan cancelled.", "AbortError");
+}
+
+/** How a pass that several keys share waits between two keys' work, and learns of a Cancel. */
+export interface ShieldedKeyTurns {
+  yieldTurn(): Promise<void>;
+  isCancelled(): boolean;
+}
+
+/**
+ * Yields one turn of the event loop, then stops if the scan was cancelled. A pass that several
+ * keys share takes one between two keys' work (a key's derivation, or its trial decryption of a
+ * page), so that Cancel, Clear and the page's progress wait for one key's work at most, not for
+ * every key of the pass: the Scanner's phrases (R66 M-1) and a Viewer batch's up to 100 keys,
+ * whose frame shares the page's thread (R67 M-1).
+ */
+export async function nextShieldedKeyTurn(turns: ShieldedKeyTurns): Promise<void> {
+  await turns.yieldTurn();
+  stopIfCancelled(turns.isCancelled());
+}
+
+/**
+ * Checks one verified page with each key in order, one key's check per turn: the first at once,
+ * each later one after `nextShieldedKeyTurn`. The stream wipes the page only once its `onPage`
+ * settles, so the page outlives the last key's check.
+ */
+export async function checkPageKeyByKey<Key>(
+  keys: readonly Key[],
+  turns: ShieldedKeyTurns,
+  check: (key: Key) => void,
+): Promise<void> {
+  for (const [index, key] of keys.entries()) {
+    if (index > 0) await nextShieldedKeyTurn(turns);
+    check(key);
+  }
+}
+
 /** Shared loop used by both the Viewer and Recovery vault. */
 export async function runShieldedPageStream<Page>(options: {
   fetchPage(position: bigint): Promise<Page>;
@@ -111,10 +167,7 @@ export async function runShieldedPageStream<Page>(options: {
     throw new Error("Orchard reconciliation ceiling is invalid.");
   }
   let reconciliations = 0;
-  const checkCancellation = (): void => {
-    if (options.isCancelled?.() === true)
-      throw new DOMException("Shielded pool scan cancelled.", "AbortError");
-  };
+  const checkCancellation = (): void => stopIfCancelled(options.isCancelled?.() === true);
   let cursor = initialShieldedStreamCursor();
   let lastPartial: { position: bigint; revision: bigint } | undefined;
   let terminalRevision: bigint | undefined;
