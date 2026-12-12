@@ -162,7 +162,8 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
             index,
             path: profile.path.replace("i", String(index)),
           }),
-          lookUp: book.lookUpWith({ includeUsedZeroBalance: config.includeUsedZeroBalance }),
+          lookUp: (chunk, target) =>
+            book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
           show: ({ derived: item, state: entry }) =>
             recordFinding(item.address, item.path, profile.label, entry),
           progress: (checked, target) =>

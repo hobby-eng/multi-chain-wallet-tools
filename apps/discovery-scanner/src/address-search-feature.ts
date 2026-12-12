@@ -51,7 +51,7 @@ export function createBitcoinAddressSearchRunner(
         `Searching ${seeds.length} seed${seeds.length === 1 ? "" : "s"} across ${targets.length} Bitcoin address target${targets.length === 1 ? "" : "s"} locally.`,
       );
       void (async () => {
-        const partial = new Array<MultiSeedAddressResult>(seeds.length * targets.length);
+        const partial = Array.from<MultiSeedAddressResult>({ length: seeds.length * targets.length });
         let latest: MultiSeedAddressResult[] = [];
         try {
           latest = await searchAcrossSeedsAndAddresses({

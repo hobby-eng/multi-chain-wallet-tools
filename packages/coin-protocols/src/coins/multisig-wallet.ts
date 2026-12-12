@@ -44,14 +44,14 @@ export interface MultisigScheme {
   /** Wraps the key list (`sortedmulti(…)`, `multi_a(…)`, or `musig(…)/branch/*`) into a descriptor. */
   descriptor(inner: string): string;
   /** The child keys in script order when sorted; compressed-key byte order (BIP67) by default. */
-  sortKeys?(keys: readonly Uint8Array[]): Uint8Array[];
+  readonly sortKeys?: (keys: readonly Uint8Array[]) => Uint8Array[];
   /** One address's script over the child keys in script order; OP_CHECKMULTISIG by default. */
-  script?(required: number, keys: readonly Uint8Array[]): Uint8Array;
+  readonly script?: (required: number, keys: readonly Uint8Array[]) => Uint8Array;
   /**
    * MuSig2: the public account node that aggregates every cosigner's account key (n-of-n). The
    * addresses derive from it, and `outputs` receives each address's aggregate key, not a script.
    */
-  aggregate?(accounts: readonly HDKey[], network: NetworkName): HDKey;
+  readonly aggregate?: (accounts: readonly HDKey[], network: NetworkName) => HDKey;
   /** The addresses and scripts of one script, or of one aggregate key, as result fields. */
   outputs(scriptOrKey: Uint8Array, network: NetworkName): readonly ResultField[];
   /** The coin's WIF of a cosigner's child private key. */

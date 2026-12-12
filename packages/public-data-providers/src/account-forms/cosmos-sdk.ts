@@ -30,7 +30,7 @@ export interface CosmosSdkForm {
   readonly addressForm: string;
   readonly addressVectors: AddressFormVectors;
   /** A typed form besides the bech32 address that names the same account, or none. */
-  account?(value: string): string | null;
+  readonly account?: (value: string) => string | null;
 }
 
 /** The typed address form of the Cosmos SDK chain `chain`. */

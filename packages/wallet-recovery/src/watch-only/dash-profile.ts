@@ -14,11 +14,9 @@ const XPUB_DEPTHS = [3, 4, 5] as const;
 
 /** Accepted xpub levels for the default watch-only profile. */
 export class WatchOnlyDepthPolicy {
-  static supported(): readonly number[] {
-    return XPUB_DEPTHS;
-  }
+  // Arrow properties: callers pass these on as plain functions.
+  static readonly supported = (): readonly number[] => XPUB_DEPTHS;
 
-  static through(maximum: number): readonly number[] {
-    return XPUB_DEPTHS.filter((depth) => depth <= maximum);
-  }
+  static readonly through = (maximum: number): readonly number[] =>
+    XPUB_DEPTHS.filter((depth) => depth <= maximum);
 }

@@ -26,6 +26,7 @@ import {
   MHFE_README_URL,
   mhfeReadmeLinks,
 } from "../../../tooling/mhfe-readme-links.mjs";
+import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -64,7 +65,7 @@ if (scriptStart === -1 || scriptEnd <= scriptStart) {
 const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
 try {
   // Parse without executing browser or cryptographic code.
-  Function(inlineScript);
+  compileFunction(inlineScript);
 } catch (cause) {
   throw new Error(`Standalone application JavaScript is syntactically invalid: ${String(cause)}`);
 }

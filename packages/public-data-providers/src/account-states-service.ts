@@ -37,7 +37,7 @@ export interface ProviderRead {
    */
   paced<T>(request: () => Promise<T>): Promise<T>;
   /** Waits one pace (none on a row without one), as before a retry; rejects when cancelled. */
-  rest(): Promise<void>;
+  readonly rest: () => Promise<void>;
 }
 
 /**

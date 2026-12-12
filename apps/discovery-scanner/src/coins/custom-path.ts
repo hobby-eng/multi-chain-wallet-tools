@@ -7,7 +7,7 @@ const MAX_CUSTOM_PATH_DEPTH = 10;
 
 interface ParsedCustomPath {
   readonly template: string;
-  path(index: number): string;
+  readonly path: (index: number) => string;
 }
 
 export function parseCustomPathTemplate(value: string): ParsedCustomPath {
@@ -34,7 +34,7 @@ export function parseCustomPathTemplate(value: string): ParsedCustomPath {
   }
   return {
     template,
-    path(index: number): string {
+    path: (index) => {
       if (!Number.isSafeInteger(index) || index < 0 || index > MAX_BIP32_INDEX) {
         throw new Error(`Custom path index must be within 0–${MAX_BIP32_INDEX}.`);
       }

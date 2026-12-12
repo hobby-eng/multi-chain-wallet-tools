@@ -7,6 +7,9 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { BlockfrostReader } from "../../packages/public-data-providers/src/cardano/blockfrost.js";
 import { ProviderKey } from "../../packages/public-data-providers/src/cardano/provider-key.js";
+import { requestUrl } from "./fetch-request.js";
+
+export { requestUrl };
 
 /** Blockfrost's mainnet endpoint, as a request's URL starts with it. */
 export const ENDPOINT = "https://cardano-mainnet.blockfrost.io/api/v0";
@@ -81,11 +84,6 @@ export function fixture(name: string): unknown {
   return JSON.parse(fixtureText(name)) as unknown;
 }
 
-/** The URL of a request that fetch was given. */
-export function requestUrl(input: RequestInfo | URL): string {
-  if (typeof input === "string") return input;
-  return input instanceof URL ? input.href : input.url;
-}
 
 /** One request the fake fetch received. */
 export interface Sent {

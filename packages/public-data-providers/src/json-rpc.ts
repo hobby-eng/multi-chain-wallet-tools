@@ -36,7 +36,7 @@ export async function jsonRpcBatch(
   if (!Array.isArray(raw) || raw.length !== calls.length) throw fail("an incomplete batch");
   const expected = new Set(calls.map(({ id }) => id));
   const results = new Map<string, unknown>();
-  for (const item of raw) {
+  for (const item of raw as unknown[]) {
     if (
       typeof item !== "object" ||
       item === null ||

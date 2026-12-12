@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { CHECKSUM_MANIFEST_NAME } from "./build-profile-definitions.mjs";
 import { readReleaseMetadata } from "./project-metadata.mjs";
+import { byCodeUnits } from "./code-unit-order.mjs";
 
 const ignoredDirectoryNames = new Set([".git", ".pnpm-store", "node_modules", "target"]);
 
@@ -57,7 +58,7 @@ export function createBuildInfo(root, profile, composition = {}) {
     collectFiles(root, path, files);
 
   const hash = createHash("sha256");
-  for (const file of files.sort()) {
+  for (const file of files.sort(byCodeUnits)) {
     const normalized = file.replaceAll("\\", "/");
     hash.update(normalized);
     hash.update("\0");

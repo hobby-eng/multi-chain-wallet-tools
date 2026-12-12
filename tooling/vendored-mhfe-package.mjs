@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { byCodeUnits } from "./code-unit-order.mjs";
 
 /** The package's folder, from the repository root. */
 const DIRECTORY = "packages/recovery-mhfe-wasm/generated";
@@ -198,8 +199,8 @@ export class VendoredMhfePackage {
       source.version !== identity.version ||
       source.buildId !== identity.buildId ||
       source.manifestSha256 !== this.#pin ||
-      JSON.stringify(Object.entries(declared).sort()) !==
-        JSON.stringify(Object.entries(expected).sort())
+      JSON.stringify(Object.entries(declared).sort(byCodeUnits)) !==
+        JSON.stringify(Object.entries(expected).sort(byCodeUnits))
     )
       throw new Error("MHFE source identity does not match the verified package.");
     return Object.freeze(source);

@@ -1,5 +1,5 @@
 import { trustedEvoSdk } from "./evo-sdk.js";
-import { EvoSDK } from "@dashevo/evo-sdk";
+import { EvoSDK, type PlatformAddressInfo } from "@dashevo/evo-sdk";
 import type { ViewerNetwork } from "./types.js";
 import { validatePlatformAddress } from "./address-forms.js";
 
@@ -36,7 +36,8 @@ export class DashPlatformAddressSource {
     const address = validatePlatformAddress(addressInput, this.#network);
     const response = await this.#sdk.addresses.getWithProof(address);
     const metadata = response.metadata;
-    const info = response.data;
+    // The SDK types every answer's data as any; the facade declares this one.
+    const info = response.data as PlatformAddressInfo | undefined;
     try {
       return {
         kind: "platform",

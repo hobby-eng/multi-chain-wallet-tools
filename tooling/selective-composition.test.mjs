@@ -265,7 +265,7 @@ describe("selective Deriver templates: the MHFE wallet check", () => {
       `<span id="ton-wallet-check-warning-text"${line}>Not recommended${inLine}</span>`;
     const row = ({
       hidden = " hidden",
-      line = undefined,
+      line,
       inLine = "",
       withLine = true,
       help = '<details id="ton-wallet-check-help"><summary aria-label="Why not?">?</summary></details>',

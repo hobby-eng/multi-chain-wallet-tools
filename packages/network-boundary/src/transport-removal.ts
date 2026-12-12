@@ -38,7 +38,7 @@ function showStopped(scope: { document?: Document }, reason: string): void {
 export function removeUnlistedTransports(scope: object): void {
   const global = scope as Record<string, unknown> & { navigator?: object; document?: Document };
   const navigatorPrototype =
-    global.navigator === undefined ? null : Object.getPrototypeOf(global.navigator);
+    global.navigator === undefined ? null : (Object.getPrototypeOf(global.navigator) as object | null);
   for (const name of UNLISTED_TRANSPORTS) {
     Reflect.deleteProperty(global, name);
     if (navigatorPrototype !== null) Reflect.deleteProperty(navigatorPrototype, name);

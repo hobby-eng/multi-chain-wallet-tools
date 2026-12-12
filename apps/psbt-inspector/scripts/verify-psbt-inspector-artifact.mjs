@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -221,7 +222,7 @@ for (const match of html.matchAll(/<label\b[^>]*\bfor="([^"]+)"/gu)) {
     throw new Error(`PSBT & Multisig Inspector label references missing control #${match[1]}.`);
 }
 try {
-  Function(inlineScript);
+  compileFunction(inlineScript);
 } catch (cause) {
   throw new Error(`PSBT & Multisig Inspector JavaScript is invalid: ${String(cause)}`);
 }

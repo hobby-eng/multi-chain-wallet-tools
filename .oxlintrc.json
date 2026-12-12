@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "import", "oxc", "eslint"],
-  "categories": { "correctness": "error" },
+  "categories": {
+    "correctness": "error"
+  },
   "ignorePatterns": [
     "docs/audits/**",
     "dist/**",
@@ -10,21 +12,50 @@
     "coverage/**",
     "**/node_modules/**",
     "packages/*/generated/**",
-    "packages/recovery-mnemocode/source/**"
+    "packages/recovery-mnemocode/source/**",
+    "tooling/fixtures/**"
   ],
   "rules": {
-    "max-lines": ["error", { "max": 800, "skipBlankLines": false, "skipComments": false }],
+    "max-lines": [
+      "error",
+      {
+        "max": 800,
+        "skipBlankLines": false,
+        "skipComments": false
+      }
+    ],
     "max-lines-per-function": [
       "error",
-      { "max": 150, "skipBlankLines": false, "skipComments": false }
+      {
+        "max": 150,
+        "skipBlankLines": false,
+        "skipComments": false
+      }
     ],
     "import/no-cycle": "error",
+    "typescript/require-array-sort-compare": [
+      "error",
+      {
+        "ignoreStringArrays": true
+      }
+    ],
     "import/no-default-export": "error",
-    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
+    ],
     "no-restricted-properties": [
       "error",
-      { "property": "innerHTML", "message": "WEB-01: create elements and assign textContent." },
-      { "property": "outerHTML", "message": "WEB-01: create elements and assign textContent." },
+      {
+        "property": "innerHTML",
+        "message": "WEB-01: create elements and assign textContent."
+      },
+      {
+        "property": "outerHTML",
+        "message": "WEB-01: create elements and assign textContent."
+      },
       {
         "property": "insertAdjacentHTML",
         "message": "WEB-01: create elements and assign textContent."
@@ -46,11 +77,44 @@
     },
     {
       "files": ["apps/**/src/**", "packages/**/src/**"],
-      "rules": { "no-console": "error" }
+      "rules": {
+        "no-console": "error"
+      }
     },
     {
-      "files": ["apps/**/tests/**", "packages/**/tests/**", "test/**"],
-      "rules": { "typescript/no-non-null-assertion": "off" }
+      "files": ["apps/**/tests/**", "packages/**/tests/**", "test/**", "tooling/**/*.test.mjs"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "typescript/unbound-method": "off",
+        "max-lines-per-function": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": ["vitest.config.ts", "test/support/*-wasm.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/crypto-core/src/unicode-nfkd-data.ts",
+        "packages/recovery-backup/src/slip39-wordlist.ts"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": ["tooling/verify-wasm-integrity.mjs"],
+      "rules": {
+        "typescript/require-array-sort-compare": "off"
+      }
     }
   ]
 }

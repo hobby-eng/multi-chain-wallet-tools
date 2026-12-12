@@ -188,6 +188,132 @@ function buildResult(
   });
 }
 
+/** What a public-key scan reads with: the address book, the network, and the result's frame. */
+interface PublicKeyScan {
+  readonly book: AddressBook<UtxoAddressView>;
+  readonly network: ReturnType<typeof getBitcoinNetwork>;
+  readonly walletScan: WalletScan;
+}
+
+/** Checks one public key at every address encoding it maps to; it has no descendants to derive. */
+async function scanBitcoinPublicKey(
+  input: RecoveryWatchOnlyInput,
+  config: RecoveryWatchOnlyScanConfig,
+  context: RecoveryScanContext,
+  { book, network, walletScan }: PublicKeyScan,
+): Promise<RecoveryWalletResult> {
+  const { compressed, uncompressed } = watchOnlyPublicKey(input.value);
+  try {
+    const findings: RecoveryFinding[] = [];
+    const candidates: Array<{
+      address: string;
+      label: string;
+      fields: Array<{ label: string; value: string; copyable?: boolean }>;
+    }> = [];
+    candidates.push({
+      address: addressFor("legacy", compressed, network),
+      label: "Legacy P2PKH · compressed key",
+      fields: [{ label: "Public key", value: bytesToHex(compressed), copyable: true }],
+    });
+    candidates.push({
+      address: addressFor("legacy", uncompressed, network),
+      label: "Legacy P2PKH · uncompressed key",
+      fields: [{ label: "Public key", value: bytesToHex(uncompressed), copyable: true }],
+    });
+    candidates.push({
+      address: addressFor("nested-segwit", compressed, network),
+      label: "Nested SegWit · P2SH-P2WPKH",
+      fields: [],
+    });
+    candidates.push({
+      address: addressFor("native-segwit", compressed, network),
+      label: "Native SegWit · P2WPKH",
+      fields: [],
+    });
+    candidates.push({
+      address: addressFor("taproot", compressed, network),
+      label: "Taproot · P2TR",
+      fields: [],
+    });
+    const entries = await book.states(candidates.map(({ address }) => address));
+    const seenAddress = new Set<string>();
+    for (const [position, candidate] of candidates.entries()) {
+      if (seenAddress.has(candidate.address)) continue;
+      seenAddress.add(candidate.address);
+      const entry = defined(entries[position]);
+      const balance = BigInt(entry.balance);
+      const used = balance > 0n || entry.transactionCount > 0;
+      if (balance === 0n && !(config.includeUsedZeroBalance && used)) continue;
+      const finding: RecoveryFinding = {
+        id: `bitcoin:public-key:${candidate.address}`,
+        title: candidate.address,
+        subtitle: candidate.label,
+        balanceAtomic: balance,
+        balanceLabel: formatBitcoin(balance),
+        fields: [
+          { label: "Address type", value: candidate.label },
+          ...candidate.fields,
+          { label: "Transactions reported", value: String(entry.transactionCount) },
+        ],
+      };
+      findings.push(finding);
+      context.onFinding(input.id, "core", finding);
+    }
+    return buildResult(
+      "A single public key can only be checked exactly, at every address encoding it maps to; it cannot derive descendant addresses.",
+      findings,
+      book,
+      candidates.length,
+      config,
+      undefined,
+      walletScan,
+    );
+  } finally {
+    wipe(compressed, uncompressed);
+  }
+}
+
+/** The account or branch key of a descriptor or bare xpub, its script type, and what the scan covers. */
+function watchOnlyBranchKey(
+  input: RecoveryWatchOnlyInput,
+  network: ReturnType<typeof getBitcoinNetwork>,
+): {
+  account: HDKey;
+  branch: number | null;
+  mode: BitcoinMode | null;
+  node: HDKey;
+  description: string;
+} {
+  if (input.kind === "bitcoin-descriptor") {
+    const parsed = parseDescriptor(input.value, network);
+    return {
+      account: parsed.account,
+      branch: parsed.branch,
+      mode: parsed.mode,
+      node: parsed.account,
+      description: `Checksummed BIP380 descriptor · ${parsed.originPath}/${parsed.branch}/* · exact ${BITCOIN_MODES.find(({ mode: candidateMode }) => candidateMode === parsed.mode)?.label ?? parsed.mode} script type.`,
+    };
+  }
+  const parsed = parseBareXpub(input.value, network);
+  const encodedLabel =
+    parsed.encodedMode === null
+      ? null
+      : (BITCOIN_MODES.find(({ mode }) => mode === parsed.encodedMode)?.label ??
+        parsed.encodedMode);
+  return {
+    account: parsed.node,
+    branch: null,
+    mode: parsed.encodedMode,
+    node: parsed.node,
+    description:
+      encodedLabel !== null
+        ? `${input.value.slice(0, 4)} encodes the ${encodedLabel} script family; only that family is scanned${parsed.node.depth === 3 ? " on receive and change branches" : " on this branch"}.`
+        : parsed.node.depth === 4
+          ? "Bare branch (depth-4) extended public key: no purpose metadata is present, so every standard script-type candidate is scanned at each index and clearly labeled as a candidate, not a confirmed format."
+          : "Bare account (depth-3) extended public key: no purpose metadata is present, so every standard script-type candidate is scanned on both branches and clearly labeled as a candidate, not a confirmed format.",
+  };
+}
+
 export async function scanBitcoinWatchOnly(
   input: RecoveryWatchOnlyInput,
   config: RecoveryWatchOnlyScanConfig,
@@ -201,77 +327,8 @@ export async function scanBitcoinWatchOnly(
   const book = new AddressBook(bitcoinAddressSource(gateway, config.network, context.signal));
   const walletScan = new WalletScan(input, BITCOIN_COIN, config.network);
 
-  if (input.kind === "public-key") {
-    const { compressed, uncompressed } = watchOnlyPublicKey(input.value);
-    try {
-      const findings: RecoveryFinding[] = [];
-      const candidates: Array<{
-        address: string;
-        label: string;
-        fields: Array<{ label: string; value: string; copyable?: boolean }>;
-      }> = [];
-      candidates.push({
-        address: addressFor("legacy", compressed, network),
-        label: "Legacy P2PKH · compressed key",
-        fields: [{ label: "Public key", value: bytesToHex(compressed), copyable: true }],
-      });
-      candidates.push({
-        address: addressFor("legacy", uncompressed, network),
-        label: "Legacy P2PKH · uncompressed key",
-        fields: [{ label: "Public key", value: bytesToHex(uncompressed), copyable: true }],
-      });
-      candidates.push({
-        address: addressFor("nested-segwit", compressed, network),
-        label: "Nested SegWit · P2SH-P2WPKH",
-        fields: [],
-      });
-      candidates.push({
-        address: addressFor("native-segwit", compressed, network),
-        label: "Native SegWit · P2WPKH",
-        fields: [],
-      });
-      candidates.push({
-        address: addressFor("taproot", compressed, network),
-        label: "Taproot · P2TR",
-        fields: [],
-      });
-      const entries = await book.states(candidates.map(({ address }) => address));
-      const seenAddress = new Set<string>();
-      for (const [position, candidate] of candidates.entries()) {
-        if (seenAddress.has(candidate.address)) continue;
-        seenAddress.add(candidate.address);
-        const entry = defined(entries[position]);
-        const balance = BigInt(entry.balance);
-        const used = balance > 0n || entry.transactionCount > 0;
-        if (balance === 0n && !(config.includeUsedZeroBalance && used)) continue;
-        const finding: RecoveryFinding = {
-          id: `bitcoin:public-key:${candidate.address}`,
-          title: candidate.address,
-          subtitle: candidate.label,
-          balanceAtomic: balance,
-          balanceLabel: formatBitcoin(balance),
-          fields: [
-            { label: "Address type", value: candidate.label },
-            ...candidate.fields,
-            { label: "Transactions reported", value: String(entry.transactionCount) },
-          ],
-        };
-        findings.push(finding);
-        context.onFinding(input.id, "core", finding);
-      }
-      return buildResult(
-        "A single public key can only be checked exactly, at every address encoding it maps to; it cannot derive descendant addresses.",
-        findings,
-        book,
-        candidates.length,
-        config,
-        undefined,
-        walletScan,
-      );
-    } finally {
-      wipe(compressed, uncompressed);
-    }
-  }
+  if (input.kind === "public-key")
+    return scanBitcoinPublicKey(input, config, context, { book, network, walletScan });
 
   const {
     account,
@@ -279,36 +336,7 @@ export async function scanBitcoinWatchOnly(
     mode: descriptorMode,
     node,
     description,
-  } = (() => {
-    if (input.kind === "bitcoin-descriptor") {
-      const parsed = parseDescriptor(input.value, network);
-      return {
-        account: parsed.account,
-        branch: parsed.branch,
-        mode: parsed.mode,
-        node: parsed.account,
-        description: `Checksummed BIP380 descriptor · ${parsed.originPath}/${parsed.branch}/* · exact ${BITCOIN_MODES.find(({ mode: candidateMode }) => candidateMode === parsed.mode)?.label ?? parsed.mode} script type.`,
-      };
-    }
-    const parsed = parseBareXpub(input.value, network);
-    const encodedLabel =
-      parsed.encodedMode === null
-        ? null
-        : (BITCOIN_MODES.find(({ mode }) => mode === parsed.encodedMode)?.label ??
-          parsed.encodedMode);
-    return {
-      account: parsed.node,
-      branch: null,
-      mode: parsed.encodedMode,
-      node: parsed.node,
-      description:
-        encodedLabel !== null
-          ? `${input.value.slice(0, 4)} encodes the ${encodedLabel} script family; only that family is scanned${parsed.node.depth === 3 ? " on receive and change branches" : " on this branch"}.`
-          : parsed.node.depth === 4
-            ? "Bare branch (depth-4) extended public key: no purpose metadata is present, so every standard script-type candidate is scanned at each index and clearly labeled as a candidate, not a confirmed format."
-            : "Bare account (depth-3) extended public key: no purpose metadata is present, so every standard script-type candidate is scanned on both branches and clearly labeled as a candidate, not a confirmed format.",
-    };
-  })();
+  } = watchOnlyBranchKey(input, network);
   try {
     const profiles =
       input.kind === "bitcoin-descriptor"
@@ -318,7 +346,8 @@ export async function scanBitcoinWatchOnly(
               label: `${BITCOIN_MODES.find(({ mode: candidateMode }) => candidateMode === descriptorMode)?.label ?? descriptorMode} · branch ${branch}`,
               mode: defined(descriptorMode),
               path: `descriptor/${branch}/i`,
-              deriveChild: (index: number) => account.deriveChild(defined(branch)).deriveChild(index),
+              deriveChild: (index: number) =>
+                account.deriveChild(defined(branch)).deriveChild(index),
             },
           ]
         : candidateProfiles(node, descriptorMode);
@@ -338,7 +367,8 @@ export async function scanBitcoinWatchOnly(
         index,
         profile,
       }),
-      lookUp: book.lookUpWith({ includeUsedZeroBalance: config.includeUsedZeroBalance }),
+      lookUp: (chunk, target) =>
+        book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
       show: ({ derived: item, state: entry }) => {
         const balance = BigInt(entry.balance);
         const finding: RecoveryFinding = {

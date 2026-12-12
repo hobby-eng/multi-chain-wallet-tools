@@ -113,7 +113,7 @@ export class SecretEgressGuard {
 
   #encodedBytes(label: string, bytes: Uint8Array): void {
     const encodings = new Set([base64.encode(bytes), base64url.encode(bytes)]);
-    for (const encoded of [...encodings]) encodings.add(encoded.replace(/=+$/u, ""));
+    for (const encoded of Array.from(encodings)) encodings.add(encoded.replace(/=+$/u, ""));
     for (const value of encodings)
       this.#candidates.push({ label, value, substringSafe: value.length >= 8 });
   }

@@ -24,6 +24,7 @@ import {
   SECRET_CAPABLE_FACADE_METHODS,
   WASM_SDK_WRITES,
 } from "./verify-evo-read-only.mjs";
+import { byCodeUnits } from "./code-unit-order.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const fixture = (name) => resolve(import.meta.dirname, "fixtures/evo-read-only", name);
@@ -68,7 +69,7 @@ function expectedFacadeLists(facades, kinds) {
       else if (method === "masternodeVote") voteReads.push(property);
     }
   }
-  return { writes: writes.sort(), secrets: secrets.sort(), voteReads: voteReads.sort(), unknown };
+  return { writes: writes.sort(byCodeUnits), secrets: secrets.sort(byCodeUnits), voteReads: voteReads.sort(byCodeUnits), unknown };
 }
 
 function withSource(path, change) {

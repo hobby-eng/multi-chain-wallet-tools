@@ -60,11 +60,11 @@ export function referenceBech32m(hrp: string, version: number, bytes: Uint8Array
     }
   }
   if (bits) words.push((accumulator << (5 - bits)) & 31);
-  const expanded = [...hrp]
+  const expanded = Array.from(hrp)
     .map((char) => char.charCodeAt(0) >>> 5)
     .concat(
       0,
-      [...hrp].map((char) => char.charCodeAt(0) & 31),
+      Array.from(hrp).map((char) => char.charCodeAt(0) & 31),
     );
   let checksum = 1;
   for (const word of [...expanded, ...words, 0, 0, 0, 0, 0, 0]) {

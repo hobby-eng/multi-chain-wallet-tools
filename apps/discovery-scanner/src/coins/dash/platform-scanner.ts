@@ -6,7 +6,7 @@ import { rootFromSeed, requirePublic } from "@ckd/core/bip32.js";
 import { bytesToHex, hash160, wipe } from "@ckd/core/crypto.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
 import { encodePlatformP2pkh } from "@ckd/coins/dash/platform.js";
-import type { RecoveryFinding } from "../../types.js";
+import type { RecoveryFinding, RecoverySection } from "../../types.js";
 import { RECOVERY_PLATFORM_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { platformHistoryFields, validatePlatformHistory } from "./platform-history.js";
@@ -19,6 +19,7 @@ import {
   object,
 } from "./util.js";
 import { defined } from "@ckd/core/defined.js";
+import type { HDKey } from "@scure/bip32";
 
 const DAPI_BATCH = RECOVERY_PLATFORM_ADDRESS_BATCH;
 
@@ -84,6 +85,83 @@ export function validatePlatformAddressBatch(
   };
 }
 
+/** The section of a run that does not scan Platform addresses. */
+function skippedPlatformSection(): RecoverySection {
+  return {
+    id: "platform",
+    title: "Dash Platform addresses",
+    description: "DIP17 Platform payment address scan was disabled for this run.",
+    state: "skipped",
+    metrics: [{ label: "Addresses checked", value: "0" }],
+    findings: [],
+    scanned: 0,
+    source: "Local configuration",
+    proof: "No network request made",
+  };
+}
+
+/** One DIP17 payment chain: its account path, the account number, and the address prefix. */
+interface PaymentChain {
+  readonly accountPath: string;
+  readonly account: number;
+  readonly hrp: string;
+}
+
+/** The addresses at indexes `start` (inclusive) to `end` of one chain; each child is wiped. */
+function derivePlatformAddresses(
+  chainKey: HDKey,
+  chain: PaymentChain,
+  start: number,
+  end: number,
+): DerivedPlatformAddress[] {
+  const chunk: DerivedPlatformAddress[] = [];
+  for (let index = start; index < end; index += 1) {
+    const child = chainKey.deriveChild(index);
+    const path = `${chain.accountPath}/${index}`;
+    const publicKey = requirePublic(child, path);
+    const publicKeyHash = hash160(publicKey);
+    const publicKeyHashHex = bytesToHex(publicKeyHash);
+    chunk.push({
+      address: encodePlatformP2pkh(publicKeyHash, chain.hrp),
+      path,
+      account: chain.account,
+      index,
+      publicKeyHash: publicKeyHashHex,
+      // Evo SDK getManyWithProof() keys its result Map by the canonical
+      // internal Platform address payload, not by the Bech32m display text.
+      storageKey: `00${publicKeyHashHex}`,
+    });
+    wipe(publicKey, publicKeyHash);
+    child.wipePrivateData();
+  }
+  return chunk;
+}
+
+/** The finding of one used Platform address, with its history where Platform Explorer had it. */
+function platformFinding(
+  derived: DerivedPlatformAddress,
+  info: PlatformInfo,
+  history: ReturnType<typeof validatePlatformHistory> | null,
+  { keyClass, chainLabel }: { keyClass: number; chainLabel: string },
+): RecoveryFinding {
+  return {
+    id: `platform:${keyClass}:${derived.index}`,
+    title: derived.address,
+    subtitle: `Platform ${chainLabel.toLowerCase()} address #${derived.index}`,
+    balanceAtomic: info.balance,
+    balanceLabel: formatDashFromCredits(info.balance),
+    ...(history === null ? {} : { history: dashPlatformHistory(history) }),
+    fields: [
+      { label: "DIP17 derivation path", value: derived.path, copyable: true },
+      { label: "Branch", value: `${keyClass}' · ${chainLabel.toLowerCase()}` },
+      { label: "Address index", value: String(derived.index) },
+      { label: "Outgoing nonce", value: info.nonce.toString() },
+      ...(history === null ? [] : platformHistoryFields(history)),
+      { label: "Public-key hash", value: derived.publicKeyHash, copyable: true },
+    ],
+  };
+}
+
 export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = async (
   inputId,
   seed,
@@ -93,19 +171,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
   onProgress,
   onFinding,
 ) => {
-  if (config.platformAddressCount === 0) {
-    return {
-      id: "platform",
-      title: "Dash Platform addresses",
-      description: "DIP17 Platform payment address scan was disabled for this run.",
-      state: "skipped",
-      metrics: [{ label: "Addresses checked", value: "0" }],
-      findings: [],
-      scanned: 0,
-      source: "Local configuration",
-      proof: "No network request made",
-    };
-  }
+  if (config.platformAddressCount === 0) return skippedPlatformSection();
   const findings: RecoveryFinding[] = [];
   let totalBalance = 0n;
   let proofHeight = 0n;
@@ -130,27 +196,13 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
         for (let offset = 0; offset < target;) {
           if (signal.aborted)
             throw new DOMException("Platform address scan cancelled.", "AbortError");
-          const chunk: DerivedPlatformAddress[] = [];
           const end = Math.min(offset + DAPI_BATCH, target);
-          for (let index = offset; index < end; index += 1) {
-            const child = account.deriveChild(index);
-            const path = `${accountPath}/${index}`;
-            const publicKey = requirePublic(child, path);
-            const publicKeyHash = hash160(publicKey);
-            const publicKeyHashHex = bytesToHex(publicKeyHash);
-            chunk.push({
-              address: encodePlatformP2pkh(publicKeyHash, network.platformHrp),
-              path,
-              account: config.account,
-              index,
-              publicKeyHash: publicKeyHashHex,
-              // Evo SDK getManyWithProof() keys its result Map by the canonical
-              // internal Platform address payload, not by the Bech32m display text.
-              storageKey: `00${publicKeyHashHex}`,
-            });
-            wipe(publicKey, publicKeyHash);
-            child.wipePrivateData();
-          }
+          const chunk = derivePlatformAddresses(
+            account,
+            { accountPath, account: config.account, hrp: network.platformHrp },
+            offset,
+            end,
+          );
           const publicAddresses = chunk.map(({ address }) => address);
           const response = validatePlatformAddressBatch(
             await client.addresses(publicAddresses, signal),
@@ -193,22 +245,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
               historyDetails += 1;
               historyIndexedHeight = Math.max(historyIndexedHeight, history.indexedHeight);
             }
-            const finding: RecoveryFinding = {
-              id: `platform:${keyClass}:${derived.index}`,
-              title: derived.address,
-              subtitle: `Platform ${chainLabel.toLowerCase()} address #${derived.index}`,
-              balanceAtomic: info.balance,
-              balanceLabel: formatDashFromCredits(info.balance),
-              ...(history === null ? {} : { history: dashPlatformHistory(history) }),
-              fields: [
-                { label: "DIP17 derivation path", value: derived.path, copyable: true },
-                { label: "Branch", value: `${keyClass}' · ${chainLabel.toLowerCase()}` },
-                { label: "Address index", value: String(derived.index) },
-                { label: "Outgoing nonce", value: info.nonce.toString() },
-                ...(history === null ? [] : platformHistoryFields(history)),
-                { label: "Public-key hash", value: derived.publicKeyHash, copyable: true },
-              ],
-            };
+            const finding = platformFinding(derived, info, history, { keyClass, chainLabel });
             findings.push(finding);
             onFinding(finding);
           }

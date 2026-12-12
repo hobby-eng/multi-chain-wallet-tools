@@ -1,5 +1,4 @@
 import type { MessageSigningRequest } from "@ckd/coins/message-signing.js";
-import type { PublicKeySigningError } from "@ckd/coins/message-signing-public-key.js";
 import type { CardanoMessageSigningError } from "@ckd/coins/cardano/message-signing.js";
 import type { Bip322VerificationError } from "@ckd/core/bip322-verifier.js";
 import { BIP322_REFUSALS } from "@ckd/core/bip322-refusals.js";
@@ -45,7 +44,7 @@ const SIGNATURE_REFUSALS: ReadonlyMap<unknown, string> = new Map<
   | CompactMessageError["code"]
   | Bip322VerificationError["code"]
   | RecoverableSignatureError["code"]
-  | PublicKeySigningError["code"]
+  // PublicKeySigningError's codes (INVALID_KEY, INVALID_SIGNATURE, SIGNING_FAILED) are among those above.
   | CardanoMessageSigningError["code"],
   string
 >([

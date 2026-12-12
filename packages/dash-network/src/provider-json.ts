@@ -26,8 +26,9 @@ export function validateAddressHistoryPage(
     throw new Error("Address history changed during pagination or omitted its total.");
   if (seen.size + values.length > expected)
     throw new Error("Address history exceeded its reported transaction count.");
-  for (const item of values) {
-    const hash = item !== null && typeof item === "object" ? item.hash : undefined;
+  for (const item of values as unknown[]) {
+    const hash: unknown =
+      item !== null && typeof item === "object" ? Reflect.get(item, "hash") : undefined;
     if (typeof hash !== "string" || !/^[0-9a-f]{64}$/iu.test(hash) || seen.has(hash.toLowerCase()))
       throw new Error("Address history contains an invalid or repeated transaction ID.");
     seen.add(hash.toLowerCase());

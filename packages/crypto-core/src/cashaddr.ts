@@ -35,7 +35,7 @@ function polymod(values: readonly number[]): bigint {
  */
 export function encodeCashAddr(prefix: string, type: CashAddrType, hash: Uint8Array): string {
   const payload = bech32.toWords(Uint8Array.of(type, ...hash));
-  const prefixValues = [...prefix].map((character) => character.charCodeAt(0) & 0x1f);
+  const prefixValues = Array.from(prefix).map((character) => character.charCodeAt(0) & 0x1f);
   const checksum = polymod([...prefixValues, 0, ...payload, 0, 0, 0, 0, 0, 0, 0, 0]);
   const checksumValues = Array.from({ length: 8 }, (_, group) =>
     Number((checksum >> BigInt(5 * (7 - group))) & 0x1fn),
@@ -55,9 +55,9 @@ export function decodeCashAddr(
   const lower = text.toLowerCase();
   const body = lower.startsWith(`${prefix}:`) ? lower.slice(prefix.length + 1) : lower;
   if (body.length !== 42 || body.includes(":")) return null;
-  const values = [...body].map((character) => CHARSET.indexOf(character));
+  const values = Array.from(body).map((character) => CHARSET.indexOf(character));
   if (values.some((value) => value < 0)) return null;
-  const prefixValues = [...prefix].map((character) => character.charCodeAt(0) & 0x1f);
+  const prefixValues = Array.from(prefix).map((character) => character.charCodeAt(0) & 0x1f);
   if (polymod([...prefixValues, 0, ...values]) !== 0n) return null;
   let bytes: Uint8Array;
   try {

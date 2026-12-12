@@ -127,10 +127,11 @@ function evmSeedScan(
               : ownAddresses.address(profile.own, config.account, index);
           return { address, index, path };
         },
-        lookUp: book.lookUpWith({
-          includeUsedZeroBalance: config.includeUsedZeroBalance,
-          maximum: profile.maximumCount,
-        }),
+        lookUp: (chunk, target) =>
+          book.batch(chunk, target, {
+            includeUsedZeroBalance: config.includeUsedZeroBalance,
+            maximum: profile.maximumCount,
+          }),
         show: ({ derived: item, state: entry }) => {
           const balance = BigInt(entry.balance);
           found.show(chainAccounts.key(item.address), item.path, () => ({

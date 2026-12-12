@@ -19,6 +19,9 @@ import {
 } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
 
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function installMultisigWalletFeature(): void {
   const copyFeedback = new CopyFeedback(window);
   const walletChain = required<HTMLSelectElement>("wallet-chain");

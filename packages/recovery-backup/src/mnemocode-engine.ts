@@ -44,10 +44,13 @@ function guardClass(type: abstract new (...args: never[]) => unknown): void {
     for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(target))) {
       if (key === "constructor" || key === "prototype" || key === "length" || key === "name")
         continue;
-      if (typeof descriptor.value === "function")
+      if (typeof descriptor.value === "function") {
         Object.defineProperty(target, key, { ...descriptor, value: guard(descriptor.value) });
-      else if (descriptor.get !== undefined)
+      } else if (descriptor.get !== undefined) {
+        // guard() calls the getter on the receiver it is read from, so it stays bound.
+        // oxlint-disable-next-line typescript/unbound-method
         Object.defineProperty(target, key, { ...descriptor, get: guard(descriptor.get) });
+      }
     }
   }
 }

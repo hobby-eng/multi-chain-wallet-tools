@@ -220,7 +220,7 @@ export class DashPlatformIdentitySource {
     if (this.#sdk === undefined) throw new Error("Dash Evo SDK is not connected.");
     const response = await this.#sdk.identities.fetchWithProof(identityId);
     const metadata = response.metadata;
-    const identity = response.data;
+    const identity = response.data as Identity | undefined;
     try {
       recordProof(proofs, metadata);
       if (identity === undefined) return null;
@@ -241,7 +241,7 @@ export class DashPlatformIdentitySource {
     try {
       const uniqueResponse = await this.#sdk.identities.byPublicKeyHashWithProof(publicKeyHash);
       const uniqueMetadata = uniqueResponse.metadata;
-      const uniqueIdentity = uniqueResponse.data;
+      const uniqueIdentity = uniqueResponse.data as Identity | undefined;
       try {
         recordProof(proofs, uniqueMetadata);
         if (uniqueIdentity !== undefined) return [copyIdentity(uniqueIdentity, publicKeyHashHex)];
@@ -260,7 +260,7 @@ export class DashPlatformIdentitySource {
           startAfter,
         );
         const metadata = response.metadata;
-        const page = response.data;
+        const page = response.data as Identity[];
         try {
           recordProof(proofs, metadata);
           if (page.length === 0) return identities;

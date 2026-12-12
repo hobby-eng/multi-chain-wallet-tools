@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { viewerField } from "./viewer-fields.mjs";
+import { byCodeUnits } from "../code-unit-order.mjs";
 
 // BIP39's published zero-entropy phrase and each account coin's first address of it (the Deriver's
 // startup vectors); this exercises the account coins' scans and boundaries, not a derivation oracle.
@@ -255,7 +256,7 @@ export class AccountCoinCandidatesCase {
         "XRP",
       ]);
       const seen = new Set(requests.map(({ url }) => new URL(url).hostname));
-      assert.deepEqual([...seen].toSorted(), hosts.toSorted());
+      assert.deepEqual([...seen].toSorted(byCodeUnits), hosts.toSorted(byCodeUnits));
       const download = page.waitForEvent("download");
       await frame.locator("#export-recovery-json").click();
       const report = JSON.parse(readFileSync(await (await download).path(), "utf8"));
@@ -409,8 +410,8 @@ export class AccountCoinCandidatesCase {
         [FIRST.ton],
       );
       assert.deepEqual(
-        [...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(),
-        hosts.toSorted(),
+        [...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(byCodeUnits),
+        hosts.toSorted(byCodeUnits),
       );
       return "Tron, NEAR, Hedera and TON: Testnet disabled, balances from their own endpoints, history unsupported; NEAR read from its public key, Hedera from a checksummed account ID with its account named, TON from its raw form; secret keys refused before any request";
     } finally {

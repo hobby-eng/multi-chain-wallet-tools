@@ -12,6 +12,7 @@ import { deriveDashPlatform } from "@ckd/coins/dash/platform.js";
 import { deriveDashIdentity } from "@ckd/coins/dash/identity.js";
 import { deriveDashLegacyMobile } from "@ckd/coins/dash/legacy-mobile.js";
 import { materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
+import type { DerivationResult } from "@ckd/core/types.js";
 const MN =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const seedOf = (pass = "") =>
@@ -46,11 +47,11 @@ function bech32(hrp: string, ver: number | null, data: Buffer, m: boolean): stri
     }
   }
   if (bits) words.push((acc << (5 - bits)) & 31);
-  const exp = [...hrp]
+  const exp = Array.from(hrp)
     .map((c) => c.charCodeAt(0) >>> 5)
     .concat(
       0,
-      [...hrp].map((c) => c.charCodeAt(0) & 31),
+      Array.from(hrp).map((c) => c.charCodeAt(0) & 31),
     );
   let chk = 1;
   for (const w of [...exp, ...words, 0, 0, 0, 0, 0, 0]) {
@@ -64,11 +65,14 @@ function bech32(hrp: string, ver: number | null, data: Buffer, m: boolean): stri
   const A = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
   return `${hrp}1${[...words, ...Array.from({ length: 6 }, (_, i) => (chk >>> (5 * (5 - i))) & 31)].map((w) => A[w]).join("")}`;
 }
-const rv = (r: any, key: string, i = 0) =>
-  [...r.rows[i].basic, ...r.rows[i].advanced].find((f: any) => f.key === key)?.value;
-const gv = (r: any, i: number, g: number, key: string) =>
-  [...r.rows[i].groups[g].basic, ...r.rows[i].groups[g].advanced].find((f: any) => f.key === key)
-    ?.value;
+const rv = (r: DerivationResult, key: string, i = 0) => {
+  const row = r.rows[i]!;
+  return [...row.basic, ...row.advanced].find((f) => f.key === key)!.value;
+};
+const gv = (r: DerivationResult, i: number, g: number, key: string) => {
+  const group = r.rows[i]!.groups![g]!;
+  return [...group.basic, ...group.advanced].find((f) => f.key === key)!.value;
+};
 let master: string;
 const seed = seedOf();
 beforeAll(async () => {
@@ -164,7 +168,7 @@ it("Taproot output keys vs Go descriptors tr(xpub) for boundary indexes", async 
             start: index,
             count: 1,
           });
-          const accountXpub = r.summary.find((f: any) => f.key === "accountXpub")!.value;
+          const accountXpub = r.summary.find((f) => f.key === "accountXpub")!.value;
           const desc = `tr(${accountXpub}/${branch}/*)`;
           const go = await descriptors.create(desc);
           let goAddr;
@@ -280,15 +284,16 @@ it("exported public account descriptors reproduce the derived rows; private text
         deriveDashCore({ seed, network: "testnet", account: 1, branch: 0, start: 10, count: 5 }),
     ],
   ] as const) {
-    const r: any = fn();
-    const pub = r.accountDescriptors.publicText.split("\n");
+    const r: DerivationResult = fn();
+    const descriptors = r.accountDescriptors!;
+    const pub = descriptors.publicText.split("\n");
     expect(pub.length).toBe(2);
-    expect(r.accountDescriptors.publicText).not.toMatch(/prv/);
-    expect(r.accountDescriptors.privateText).toMatch(/[xt]prv/);
+    expect(descriptors.publicText).not.toMatch(/prv/);
+    expect(descriptors.privateText).toMatch(/[xt]prv/);
     const branch = r.rows[0]!.path.split("/")[4];
-    const key = pub[Number(branch)].match(
+    const key = pub[Number(branch)]!.match(
       /\((?:sh\(wpkh\()?(\[[^\]]+\][xt]pub[^)/]+\/\d+\/\*)/,
-    )![1];
+    )![1]!;
     for (const [i, rowItem] of r.rows.entries())
       expect(
         materializeDescriptorKey(key, mode === "dash" ? "testnet" : "mainnet", 0, rowItem.index),

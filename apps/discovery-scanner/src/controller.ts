@@ -64,6 +64,9 @@ interface DiscoveryScannerDependencies {
   addressSearchRunner?: import("./types.js").AddressSearchRunner;
 }
 
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function createDiscoveryScannerController(
   view: DiscoveryScannerView,
   dependencies: DiscoveryScannerDependencies,
@@ -378,7 +381,7 @@ export function createDiscoveryScannerController(
     if (inputs.length === 0) throw new Error("Enter at least one candidate seed phrase.");
     const { runController, networkLimiter } = openRun(
       snapshot.clearInputOnStart,
-      SCANNER_NETWORK_CONCURRENCY.parse(snapshot.requestConcurrency, "Network concurrency"),
+      networkConcurrency(snapshot),
     );
     walletProgress.initialize(
       inputs.flatMap((input) =>
@@ -417,7 +420,7 @@ export function createDiscoveryScannerController(
         view.setStatus(
           "Candidate pass finished. Review each coin outcome; failed or skipped checks do not establish an empty wallet.",
         );
-      } catch (cause) {
+      } catch {
         view.setStatus(
           runController.signal.aborted
             ? "Candidate scan stopped. Completed checks remain available; queued checks were not performed."
@@ -437,6 +440,20 @@ export function createDiscoveryScannerController(
         setRunning(false);
       }
     })();
+  }
+
+  /** How many seeds a run scans at once: one in single mode, as the form asks in batch mode. */
+  function seedScanConcurrency(snapshot: RecoveryInputSnapshot): number {
+    if (inputMode === "single") return 1;
+    return SCANNER_ORCHESTRATION_CONCURRENCY.parse(
+      snapshot.batchConcurrency,
+      "Batch seed concurrency",
+    );
+  }
+
+  /** The network requests a run may have in flight at once, as the form asks. */
+  function networkConcurrency(snapshot: RecoveryInputSnapshot): number {
+    return SCANNER_NETWORK_CONCURRENCY.parse(snapshot.requestConcurrency, "Network concurrency");
   }
 
   function startScan(): void {
@@ -490,17 +507,8 @@ export function createDiscoveryScannerController(
       if (config.scanCustomPath && dependencies.customScanPaths === undefined)
         throw new Error("Custom paths are not included in this build.");
       dependencies.customScanPaths?.(config); // Validate both endpoints before starting scan queries.
-      const seedConcurrency =
-        inputMode === "single"
-          ? 1
-          : SCANNER_ORCHESTRATION_CONCURRENCY.parse(
-              snapshot.batchConcurrency,
-              "Batch seed concurrency",
-            );
-      const requestConcurrency = SCANNER_NETWORK_CONCURRENCY.parse(
-        snapshot.requestConcurrency,
-        "Network concurrency",
-      );
+      const seedConcurrency = seedScanConcurrency(snapshot);
+      const requestConcurrency = networkConcurrency(snapshot);
       const adapter = dependencies.getRecoveryCoin(snapshot.coinId);
       if (!adapter.networks.includes(config.network))
         throw new Error(`${adapter.label} does not support ${config.network}.`);
@@ -515,7 +523,9 @@ export function createDiscoveryScannerController(
         let exportStagingAttempted = false;
         try {
           const networkApi = await dependencies.recoveryNetworkApi();
-          const orderedResults: Array<RecoveryWalletResult | undefined> = new Array(inputs.length);
+          const orderedResults: Array<RecoveryWalletResult | undefined> = Array.from({
+            length: inputs.length,
+          });
           const preparedSections =
             inputs.length > 1 && config.scanShieldedPool && adapter.prepareBatch !== undefined
               ? adapter.prepareBatch(
@@ -611,10 +621,7 @@ export function createDiscoveryScannerController(
       if (dependencies.watchOnlyScanConfig === undefined)
         throw new Error("Watch-only discovery is not included in this build.");
       const config = dependencies.watchOnlyScanConfig(snapshot, dependencies);
-      const requestConcurrency = SCANNER_NETWORK_CONCURRENCY.parse(
-        snapshot.requestConcurrency,
-        "Network concurrency",
-      );
+      const requestConcurrency = networkConcurrency(snapshot);
       for (const { adapter, network } of targets) {
         if (!adapter.networks.includes(network ?? config.network))
           throw new Error(`${adapter.label} does not support ${config.network}.`);
@@ -630,7 +637,9 @@ export function createDiscoveryScannerController(
         let exportStagingAttempted = false;
         try {
           const networkApi = await dependencies.recoveryNetworkApi();
-          const orderedResults: Array<RecoveryWalletResult | undefined> = new Array(targets.length);
+          const orderedResults: Array<RecoveryWalletResult | undefined> = Array.from({
+            length: targets.length,
+          });
           view.setStatus(
             `Scanning ${targets.length} watch-only key${targets.length === 1 ? "" : "s"} · up to ${requestConcurrency} at once…`,
           );
@@ -775,8 +784,8 @@ export function createDiscoveryScannerController(
         void downloadExport("json");
       });
       for (const input of view.estimateInputs) {
-        input.addEventListener("input", view.updateEstimate);
-        input.addEventListener("change", view.updateEstimate);
+        input.addEventListener("input", () => view.updateEstimate());
+        input.addEventListener("change", () => view.updateEstimate());
       }
       window.addEventListener("pagehide", () => sessionSecretGuard.clear());
       view.populateCoins(dependencies.listRecoveryCoins());

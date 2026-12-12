@@ -20,6 +20,7 @@ import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
+import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -94,7 +95,7 @@ for (const marker of [
 if (inlineStyle.includes("__INLINE_CSS__"))
   throw new Error("Viewer CSS build marker was not replaced.");
 try {
-  Function(inlineScript);
+  compileFunction(inlineScript);
 } catch (cause) {
   throw new Error(`Viewer application JavaScript is syntactically invalid: ${String(cause)}`);
 }

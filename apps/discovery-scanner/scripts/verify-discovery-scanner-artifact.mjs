@@ -19,6 +19,7 @@ import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
+import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -97,7 +98,7 @@ for (const [directive, sources, own] of [
     );
 }
 try {
-  Function(inlineScript);
+  compileFunction(inlineScript);
 } catch (cause) {
   throw new Error(`Recovery isolation-shell JavaScript is syntactically invalid: ${String(cause)}`);
 }

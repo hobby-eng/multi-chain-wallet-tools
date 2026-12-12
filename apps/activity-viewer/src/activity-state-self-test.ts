@@ -57,7 +57,10 @@ export class ActivityStateSelfTest {
     };
     const generatedAt = new Date(0);
     const state = { mode: "core" as const, network: "mainnet" as const, snapshot: core };
-    const json = JSON.parse(createViewerExport(state, "json", generatedAt).text);
+    // The shape this check reads from its own export; a missing part fails the check by throwing.
+    const json = JSON.parse(createViewerExport(state, "json", generatedAt).text) as {
+      data: { balance: Record<string, unknown> };
+    };
     requireCheck(
       json.data.balance.reportedBalanceDuffs === "5" &&
         json.data.balance.balanceDiscrepancyDuffs === "2" &&
@@ -118,10 +121,12 @@ export class ActivityStateSelfTest {
       "outgoing-only Orchard capability",
     );
     const shielded = { mode: "shielded" as const, network: "mainnet" as const, snapshot };
-    const shieldedJson = JSON.parse(createViewerExport(shielded, "json", generatedAt).text);
+    const shieldedJson = JSON.parse(createViewerExport(shielded, "json", generatedAt).text) as {
+      data: { summary: Record<string, unknown>; notes: Record<string, unknown>[] };
+    };
     requireCheck(
       shieldedJson.data.summary.balanceCredits === null &&
-        shieldedJson.data.notes[0].spent === null &&
+        shieldedJson.data.notes[0]?.spent === null &&
         shieldedJson.data.notes[0].spendStatus === "unknown",
       "partial Orchard JSON",
     );

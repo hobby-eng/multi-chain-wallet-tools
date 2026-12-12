@@ -69,7 +69,7 @@ describe("Codex32 random basis padding", () => {
           recovered.fill(0);
         }
       }
-      expect([...observed].sort()).toEqual([...FinalSymbolOracle.alphabet].sort());
+      expect([...observed].sort()).toEqual(Array.from(FinalSymbolOracle.alphabet).sort());
     }
   });
 });

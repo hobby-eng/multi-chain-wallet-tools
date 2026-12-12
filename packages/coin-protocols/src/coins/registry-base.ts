@@ -149,10 +149,11 @@ export interface CoinFamily {
 export interface CoinRegistry {
   readonly COIN_ADAPTERS: readonly CoinAdapter[];
   readonly COIN_FAMILIES: readonly CoinFamily[];
-  getAdapterFamilyId(adapter: CoinAdapter): string;
-  getCoinAdapter(id: string): CoinAdapter;
-  getCoinFamily(id: string): CoinFamily;
-  getDefaultCoinAdapter(id: string): CoinAdapter;
+  // Function properties: the registries are destructured into module exports.
+  readonly getAdapterFamilyId: (adapter: CoinAdapter) => string;
+  readonly getCoinAdapter: (id: string) => CoinAdapter;
+  readonly getCoinFamily: (id: string) => CoinFamily;
+  readonly getDefaultCoinAdapter: (id: string) => CoinAdapter;
 }
 
 export const BIP44_ADDRESS_BRANCHES: AddressBranches = { receive: 0, change: 1 };
@@ -299,16 +300,10 @@ export function createCoinRegistry(
   return {
     COIN_ADAPTERS: coinAdapters,
     COIN_FAMILIES: coinFamilies,
-    getCoinFamily(id: string): CoinFamily {
-      return families.get(id);
-    },
-    getDefaultCoinAdapter(id: string): CoinAdapter {
-      return families.defaultAdapter(id);
-    },
-    getAdapterFamilyId(adapter: CoinAdapter): string {
-      return familyId(adapter.group);
-    },
-    getCoinAdapter(id: string): CoinAdapter {
+    getCoinFamily: (id) => families.get(id),
+    getDefaultCoinAdapter: (id) => families.defaultAdapter(id),
+    getAdapterFamilyId: (adapter) => familyId(adapter.group),
+    getCoinAdapter: (id) => {
       const adapter = coinAdapters.find((candidate) => candidate.id === id);
       if (adapter === undefined) throw new CoinRegistryError("coin.registry.protocol");
       return adapter;

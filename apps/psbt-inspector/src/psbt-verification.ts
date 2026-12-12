@@ -3,6 +3,8 @@ import { pair, type PsbtPair } from "./psbt-binary.js";
 import type { PsbtChain, PsbtVerificationCheck, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
 
+type InputFields = ReturnType<PsbtFieldRegistry["interpreted"]>;
+
 export function inputVerification(
   rawMap: readonly PsbtPair[],
   utxo: SuppliedUtxo | null,
@@ -103,37 +105,7 @@ export function inputVerification(
             },
     );
   }
-  const taprootInternal = pair(map, 0x17)?.value;
-  const taprootLeaves = map.filter(({ type }) => type === 0x15n);
-  const mismatchedControl =
-    taprootInternal !== undefined &&
-    taprootLeaves.some(({ keyData }) => !equalBytes(taprootInternal, keyData.slice(1, 33)));
-  checks.push(
-    mismatchedControl
-      ? {
-          relationship: "Taproot control-block internal key",
-          status: "failed",
-          detail:
-            "A tapleaf control block contains a different internal key than PSBT_IN_TAP_INTERNAL_KEY.",
-        }
-      : taprootLeaves.length === 0
-        ? {
-            relationship: "Taproot control-block internal key",
-            status: "not-applicable",
-            detail: "No Taproot leaf/control-block metadata was supplied.",
-          }
-        : taprootInternal === undefined
-          ? {
-              relationship: "Taproot control-block internal key",
-              status: "not-verified",
-              detail: "Taproot leaves are present without PSBT_IN_TAP_INTERNAL_KEY for comparison.",
-            }
-          : {
-              relationship: "Taproot control-block internal key",
-              status: "verified",
-              detail: `${taprootLeaves.length} control block(s) match PSBT_IN_TAP_INTERNAL_KEY.`,
-            },
-  );
+  checks.push(taprootControlCheck(map));
   const signatures = map.filter(({ type }) => [2n, 19n, 20n, 28n].includes(type)).length;
   checks.push(
     signatures === 0
@@ -148,27 +120,64 @@ export function inputVerification(
           detail: `${signatures} signature field(s) are structurally valid; this inspector does not calculate sighashes or verify signatures.`,
         },
   );
+  checks.push(lockTimeCheck(map, mixedLockKinds));
+  return checks;
+}
+
+/** Whether every Taproot control block names the input's internal key. */
+function taprootControlCheck(map: InputFields): PsbtVerificationCheck {
+  const taprootInternal = pair(map, 0x17)?.value;
+  const taprootLeaves = map.filter(({ type }) => type === 0x15n);
+  const mismatchedControl =
+    taprootInternal !== undefined &&
+    taprootLeaves.some(({ keyData }) => !equalBytes(taprootInternal, keyData.slice(1, 33)));
+  return mismatchedControl
+    ? {
+        relationship: "Taproot control-block internal key",
+        status: "failed",
+        detail:
+          "A tapleaf control block contains a different internal key than PSBT_IN_TAP_INTERNAL_KEY.",
+      }
+    : taprootLeaves.length === 0
+      ? {
+          relationship: "Taproot control-block internal key",
+          status: "not-applicable",
+          detail: "No Taproot leaf/control-block metadata was supplied.",
+        }
+      : taprootInternal === undefined
+        ? {
+            relationship: "Taproot control-block internal key",
+            status: "not-verified",
+            detail: "Taproot leaves are present without PSBT_IN_TAP_INTERNAL_KEY for comparison.",
+          }
+        : {
+            relationship: "Taproot control-block internal key",
+            status: "verified",
+            detail: `${taprootLeaves.length} control block(s) match PSBT_IN_TAP_INTERNAL_KEY.`,
+          };
+}
+
+/** Whether the input's BIP370 locktime requirements can be met by one nLockTime. */
+function lockTimeCheck(map: InputFields, mixedLockKinds: boolean): PsbtVerificationCheck {
   if (mixedLockKinds)
-    checks.push({
+    return {
       relationship: "PSBT v2 locktime requirements",
       status: "failed",
       detail:
         "The PSBT contains both height-based and time-based requirements; one transaction nLockTime cannot satisfy both kinds.",
-    });
-  else if (pair(map, 17) !== undefined || pair(map, 18) !== undefined)
-    checks.push({
+    };
+  if (pair(map, 17) !== undefined || pair(map, 18) !== undefined)
+    return {
       relationship: "PSBT v2 locktime requirements",
       status: "verified",
       detail:
         pair(map, 17) !== undefined && pair(map, 18) !== undefined
           ? "This input supplies alternative time and height requirements; the transaction-wide BIP370 calculation selects a compatible unit."
           : "Required locktime values are compatible with the transaction-wide BIP370 calculation.",
-    });
-  else
-    checks.push({
-      relationship: "PSBT v2 locktime requirements",
-      status: "not-applicable",
-      detail: "No required locktime field was supplied.",
-    });
-  return checks;
+    };
+  return {
+    relationship: "PSBT v2 locktime requirements",
+    status: "not-applicable",
+    detail: "No required locktime field was supplied.",
+  };
 }

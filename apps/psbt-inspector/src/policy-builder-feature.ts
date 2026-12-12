@@ -3,11 +3,37 @@ import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
 import { isRangedDescriptorKey, materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
 import { buildDashCoreImport, type DashCoreImportArtifacts } from "./dash-import.js";
-import { buildPolicy, policyHex } from "./policy.js";
+import { buildPolicy, policyHex, type PolicyMode } from "./policy.js";
 import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
 
+/** The presets the Mode menu offers besides the plain locked multisig. */
+const POLICY_MODES: readonly PolicyMode[] = [
+  "delayed-recovery",
+  "delayed-recovery-multisig",
+  "backup-committee",
+  "decaying-multisig",
+  "expanding-multisig",
+  "escalating-recovery",
+  "staged-recovery",
+  "htlc",
+  "custom-miniscript",
+];
+
+/** The preset a Mode menu value names; any other value is the plain locked multisig. */
+function policyModeOf(value: string): PolicyMode {
+  return POLICY_MODES.find((mode) => mode === value) ?? "locked-multisig";
+}
+
+/** The Bitcoin wrapper a Wrapper menu value names; any other value is P2WSH. */
+function bitcoinWrapperOf(value: string): "p2sh" | "p2tr" | "p2tr-musig2" | "p2wsh" {
+  return value === "p2sh" || value === "p2tr" || value === "p2tr-musig2" ? value : "p2wsh";
+}
+
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function installPolicyBuilderFeature(): void {
   const copyFeedback = new CopyFeedback(window);
   let dashImportArtifacts: DashCoreImportArtifacts | null = null;
@@ -299,34 +325,8 @@ export function installPolicyBuilderFeature(): void {
           Number(lockValue.value),
           timeUnit.value,
         ),
-        bitcoinWrapper:
-          builderWrapper.value === "p2sh"
-            ? "p2sh"
-            : builderWrapper.value === "p2tr"
-              ? "p2tr"
-              : builderWrapper.value === "p2tr-musig2"
-                ? "p2tr-musig2"
-                : "p2wsh",
-        mode:
-          policyMode.value === "delayed-recovery"
-            ? "delayed-recovery"
-            : policyMode.value === "delayed-recovery-multisig"
-              ? "delayed-recovery-multisig"
-              : policyMode.value === "backup-committee"
-                ? "backup-committee"
-                : policyMode.value === "decaying-multisig"
-                  ? "decaying-multisig"
-                  : policyMode.value === "expanding-multisig"
-                    ? "expanding-multisig"
-                    : policyMode.value === "escalating-recovery"
-                      ? "escalating-recovery"
-                      : policyMode.value === "staged-recovery"
-                        ? "staged-recovery"
-                        : policyMode.value === "htlc"
-                          ? "htlc"
-                          : policyMode.value === "custom-miniscript"
-                            ? "custom-miniscript"
-                            : "locked-multisig",
+        bitcoinWrapper: bitcoinWrapperOf(builderWrapper.value),
+        mode: policyModeOf(policyMode.value),
         recoveryPublicKey: recoveryKeys[0] ?? "",
         recoveryPublicKeys: recoveryKeys,
         recoveryRequired: Number(recoveryRequired.value),

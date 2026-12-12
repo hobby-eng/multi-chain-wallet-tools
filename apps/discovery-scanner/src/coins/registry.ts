@@ -1,8 +1,9 @@
 import type { RecoveryCoinAdapter } from "../types.js";
 
+// Function properties: the page hands them to the controller on their own.
 export interface RecoveryCoinRegistry {
-  getRecoveryCoin(id: string): RecoveryCoinAdapter;
-  listRecoveryCoins(): RecoveryCoinAdapter[];
+  readonly getRecoveryCoin: (id: string) => RecoveryCoinAdapter;
+  readonly listRecoveryCoins: () => RecoveryCoinAdapter[];
 }
 
 export function createRecoveryCoinRegistry(
@@ -16,14 +17,12 @@ export function createRecoveryCoinRegistry(
     adapters.set(adapter.id, adapter);
   }
   return {
-    getRecoveryCoin(id: string): RecoveryCoinAdapter {
+    getRecoveryCoin: (id) => {
       const adapter = adapters.get(id);
       if (adapter === undefined) throw new Error(`Unsupported recovery coin: ${id}.`);
       return adapter;
     },
-    listRecoveryCoins(): RecoveryCoinAdapter[] {
-      return [...adapters.values()];
-    },
+    listRecoveryCoins: () => [...adapters.values()],
   };
 }
 

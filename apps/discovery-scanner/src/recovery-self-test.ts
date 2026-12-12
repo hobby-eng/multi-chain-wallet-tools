@@ -16,7 +16,7 @@ function assertIsolatedBoundary(label: string): void {
   }
   let parentDomBlocked = false;
   try {
-    void window.parent.document.documentElement;
+    Reflect.get(window.parent.document, "documentElement");
   } catch {
     parentDomBlocked = true;
   }

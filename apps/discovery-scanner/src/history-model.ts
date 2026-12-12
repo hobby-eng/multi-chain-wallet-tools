@@ -37,7 +37,7 @@ export function validateHistory(value: RecoveryHistory): RecoveryHistory {
     const date = value[key];
     if (
       date !== null &&
-      (typeof date !== "string" || !/Z$/u.test(date) || !Number.isFinite(Date.parse(date)))
+      (typeof date !== "string" || !date.endsWith("Z") || !Number.isFinite(Date.parse(date)))
     )
       throw new Error("Invalid history date.");
     h[key] = date === null ? null : new Date(date).toISOString();

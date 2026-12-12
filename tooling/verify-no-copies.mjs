@@ -101,7 +101,7 @@ function sourceFiles(directory, deep) {
 
 /** After these JavaScript tokens a slash starts a regular expression, not a division. */
 const BEFORE_REGEX = new Set([
-  ..."(,=:[!&|?{};+-*%<>~^",
+  ...Array.from("(,=:[!&|?{};+-*%<>~^"),
   "return",
   "typeof",
   "case",
@@ -381,16 +381,19 @@ const paths = [
   ...SOURCE_FOLDERS.flatMap((directory) => sourceFiles(directory, false)),
   ...SOURCE_FILES.filter((path) => existsSync(join(root, path))),
 ];
-const files = [...new Set(paths)].sort().map((path) => {
-  const text = readFileSync(join(root, path), "utf8");
-  const rust = path.endsWith(".rs");
-  const { tokens, comments } = tokensOf(text, rust);
-  return {
-    path,
-    comments,
-    tokens: withoutImportLists(rust ? withoutRustTests(tokens) : tokens, rust),
-  };
-});
+// Code-unit order, written out: the check runs as a lone file in its tests.
+const files = [...new Set(paths)]
+  .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+  .map((path) => {
+    const text = readFileSync(join(root, path), "utf8");
+    const rust = path.endsWith(".rs");
+    const { tokens, comments } = tokensOf(text, rust);
+    return {
+      path,
+      comments,
+      tokens: withoutImportLists(rust ? withoutRustTests(tokens) : tokens, rust),
+    };
+  });
 
 // Every window of minTokens tokens, by its text: where it occurs, as [file, first token].
 const windows = new Map();

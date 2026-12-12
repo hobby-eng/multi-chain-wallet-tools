@@ -16,7 +16,7 @@ export class LocalSearchQueue {
     if (!Number.isSafeInteger(options.total) || options.total < 0)
       throw new Error("Search job count must be a non-negative safe integer.");
     options.signal?.throwIfAborted();
-    const results = new Array<Result>(options.total);
+    const results = Array.from<Result>({ length: options.total });
     let next = 0;
     let completed = 0;
     let failed = false;

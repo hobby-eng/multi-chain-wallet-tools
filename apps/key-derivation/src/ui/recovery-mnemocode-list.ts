@@ -86,7 +86,7 @@ export class CandidateListField {
       const passphrase = this.#passphrase.read();
       if (passphrase !== this.#passphraseConfirm.read())
         throw new Error("The two list passphrases differ. Please type them again.");
-      if ([...passphrase.trim()].length < MIN_PASSPHRASE_CHARACTERS)
+      if (Array.from(passphrase.trim()).length < MIN_PASSPHRASE_CHARACTERS)
         throw new Error(
           `Use at least ${MIN_PASSPHRASE_CHARACTERS} characters for a list passphrase: it protects every candidate seed phrase.`,
         );

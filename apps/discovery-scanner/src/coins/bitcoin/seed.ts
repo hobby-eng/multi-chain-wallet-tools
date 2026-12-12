@@ -111,7 +111,8 @@ async function scanBitcoin(
           child.wipePrivateData();
         }
       },
-      lookUp: book.lookUpWith({ includeUsedZeroBalance: config.includeUsedZeroBalance }),
+      lookUp: (chunk, target) =>
+        book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
       show: ({ derived: item, state: entry }) => {
         const balance = BigInt(entry.balance);
         found.show(item.address, item.path, () => ({

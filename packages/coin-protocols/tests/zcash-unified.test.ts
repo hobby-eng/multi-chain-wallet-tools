@@ -207,7 +207,7 @@ describe("Orchard items", () => {
 
   it("reads the Android SDK's asserted address as its P2PKH, Sapling and Orchard items, and writes it", () => {
     const decoded = decodeUnified("address", ANDROID_UA);
-    expect({ ...decoded }).toEqual({ ...android, unrecognised: [] });
+    expect(decoded).toEqual({ ...android, unrecognised: [] });
     expect(encodeUnified("address", android)).toBe(ANDROID_UA);
   });
 
@@ -216,7 +216,7 @@ describe("Orchard items", () => {
     ["Android Orchard only", { orchard: android.orchard }],
   ] as const)("writes and reads %s", (name, items) => {
     expect(encodeUnified("address", items)).toBe(own(name));
-    expect({ ...decodeUnified("address", own(name)) }).toEqual({ ...items, unrecognised: [] });
+    expect(decodeUnified("address", own(name))).toEqual({ ...items, unrecognised: [] });
   });
 
   it("reads a crafted address of Android's shielded receivers and another phrase's P2PKH", () => {

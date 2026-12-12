@@ -132,7 +132,7 @@ function createDiagnostics(elements: ViewerElements) {
     setState(state, label);
   };
   const methods = {
-    setDiagnosticMode(mode: ViewerMode | "auto" | "mixed", network: ViewerNetwork | string): void {
+    setDiagnosticMode(mode: ViewerMode | "auto" | "mixed", network: string): void {
       elements.diagnosticMode.textContent = `${mode} · ${network}`;
     },
     startDiagnostics(

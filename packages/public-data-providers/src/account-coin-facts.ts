@@ -99,14 +99,14 @@ export const ACCOUNT_COIN_ERRORS = Object.freeze({
 /** The checks of one account coin's provider answers, each failing with its coded error. */
 export interface AccountAnswerChecks {
   /** The coded refusal of an answer that is `what`, such as "malformed account data". */
-  fail(what: string): AccountCoinError;
+  readonly fail: (what: string) => AccountCoinError;
   /** `value` as a plain object, or the refusal of `what`. */
-  record(value: unknown, what: string): Record<string, unknown>;
+  readonly record: (value: unknown, what: string) => Record<string, unknown>;
   /**
    * `value` as decimal text when it is a non-negative integer, given as a safe JSON number or as
    * decimal text; a number past 2^53, which JSON parsing may have rounded, is refused too.
    */
-  integer(value: unknown, what: string): string;
+  readonly integer: (value: unknown, what: string) => string;
 }
 
 /** The answer checks of the provider of `facts`. */
@@ -114,12 +114,12 @@ export function accountAnswerChecks(facts: Pick<AccountCoinFacts, "label">): Acc
   const fail = (what: string) => ACCOUNT_COIN_ERRORS.response(facts.label, what);
   return {
     fail,
-    record(value, what) {
+    record: (value, what) => {
       if (typeof value !== "object" || value === null || Array.isArray(value)) throw fail(what);
       // An object that is neither null nor an array, as checked above.
       return value as Record<string, unknown>;
     },
-    integer(value, what) {
+    integer: (value, what) => {
       if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0)
         return String(value);
       if (isUint256Decimal(value)) return value;

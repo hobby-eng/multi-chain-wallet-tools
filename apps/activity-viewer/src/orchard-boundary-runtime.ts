@@ -38,7 +38,7 @@ export interface OrchardRuntimeDependencies {
   pageSize: number;
   emptyConfirmations: number;
   maxPagesPerScan: number;
-  yieldTurn(): Promise<void>;
+  yieldTurn: () => Promise<void>;
 }
 
 /** A kept value of a field: the single field's, or a batch line's with its input id. */

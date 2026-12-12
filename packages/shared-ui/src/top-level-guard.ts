@@ -37,7 +37,7 @@ export function isolatedFromParent(view: {
   readonly parent: { readonly document: unknown };
 }): boolean {
   try {
-    void view.parent.document;
+    Reflect.get(view.parent, "document");
     return false;
   } catch {
     // The browser refuses the read across origins: the frame is opaque, as it was built.

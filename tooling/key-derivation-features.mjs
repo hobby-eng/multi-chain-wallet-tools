@@ -149,7 +149,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   for (const coin of ["bitcoin", "dash"]) {
     if (features.hasCoin(coin)) continue;
     rendered = rendered.replace(
-      new RegExp(`<option\\b(?=[^>]*\\bdata-coin=["']${coin}["'])[^>]*>[^<]*<\/option>`, "giu"),
+      new RegExp(`<option\\b(?=[^>]*\\bdata-coin=["']${coin}["'])[^>]*>[^<]*</option>`, "giu"),
       "",
     );
   }
@@ -242,7 +242,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     rendered = removeBalancedElement(rendered, "recovery-backup-mode");
     rendered = rendered.replace(
       new RegExp(
-        `<details\\b[^>]*class=[\"'][^\"']*recovery-source-menu[^\"']*[\"'][^>]*>[\\s\\S]*?</details>`,
+        `<details\\b[^>]*class=["'][^"']*recovery-source-menu[^"']*["'][^>]*>[\\s\\S]*?</details>`,
         "giu",
       ),
       "",

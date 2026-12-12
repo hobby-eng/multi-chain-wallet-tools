@@ -52,7 +52,7 @@ export class DashEvoShieldedSource implements ShieldedPageSource {
     );
     const metadata = response.metadata;
     try {
-      const notes = response.data.map((note: EvoShieldedEncryptedNote) =>
+      const notes = (response.data as EvoShieldedEncryptedNote[]).map((note) =>
         copyAndFreeEvoShieldedNote(note),
       );
       return {

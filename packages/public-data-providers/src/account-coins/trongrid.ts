@@ -24,7 +24,7 @@ async function readAccount(
   );
   if (answer.success !== true || !Array.isArray(answer.data) || answer.data.length > 1)
     throw checks.fail("an error");
-  const [found] = answer.data;
+  const [found] = answer.data as unknown[];
   if (found === undefined) return { state: NO_ACCOUNT(address), height: null };
   const account = checks.record(found, "malformed account data");
   if (typeof account.address !== "string" || account.address !== tronHexAddress(address))

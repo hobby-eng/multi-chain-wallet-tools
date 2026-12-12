@@ -97,7 +97,7 @@ export async function mapRecoveryTasks<T, R>(
   task: (item: T, index: number) => Promise<R>,
 ): Promise<Array<R | undefined>> {
   SCANNER_ORCHESTRATION_CONCURRENCY.admit(concurrency, "Recovery task concurrency");
-  const results: Array<R | undefined> = new Array(items.length);
+  const results: Array<R | undefined> = Array.from({ length: items.length });
   let nextIndex = 0;
   let failed = false;
   let firstFailure: unknown;

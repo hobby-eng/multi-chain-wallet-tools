@@ -81,6 +81,81 @@ function materializedExpression(
   return `${node.wrappers.length > 0 ? `${node.wrappers}:` : ""}${concreteName}${concreteName === "0" || concreteName === "1" ? "" : `(${args.join(",")})`}`;
 }
 
+interface CompiledScripts {
+  readonly spendingScript: Uint8Array;
+  readonly scriptPubKey: Uint8Array;
+  readonly asm: string;
+  readonly outputType: string;
+}
+
+/** The scripts of a single-key output (pk, pkh, wpkh, or a Taproot key path) of `concreteKey`. */
+function singleKeyScripts(type: string, concreteKey: string): CompiledScripts {
+  if (type === "pk") {
+    const script = Uint8Array.of(concreteKey.length / 2, ...hexToBytes(concreteKey), 0xac);
+    const asm = `<${concreteKey}> OP_CHECKSIG`;
+    return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2PK" };
+  }
+  if (type === "pkh") {
+    const digest = hash160(hexToBytes(concreteKey));
+    const script = Uint8Array.of(0x76, 0xa9, 0x14, ...digest, 0x88, 0xac);
+    const asm = `OP_DUP OP_HASH160 <${bytesToHex(digest)}> OP_EQUALVERIFY OP_CHECKSIG`;
+    return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2PKH" };
+  }
+  if (type === "wpkh") {
+    if (concreteKey.length !== 66) throw new Error("wpkh requires a compressed public key.");
+    const digest = hash160(hexToBytes(concreteKey));
+    const script = Uint8Array.of(0x00, 0x14, ...digest);
+    const asm = `OP_0 <${bytesToHex(digest)}>`;
+    return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2WPKH" };
+  }
+  const xOnly = concreteKey.length === 66 ? concreteKey.slice(2) : concreteKey;
+  const script = Uint8Array.of(0x51, 0x20, ...hexToBytes(xOnly));
+  return {
+    spendingScript: script,
+    scriptPubKey: script,
+    asm: `OP_1 <${xOnly}>`,
+    outputType: "P2TR",
+  };
+}
+
+/** The rows a compiled descriptor of `type` shows, its normalized form `concretePayload` first. */
+function compiledOutput(
+  type: string,
+  chain: "bitcoin" | "dash",
+  network: PsbtNetwork,
+  { spendingScript, scriptPubKey, asm, outputType }: CompiledScripts,
+  concretePayload: string,
+): DescriptorCompiledOutput {
+  const description = describeScript(scriptPubKey, chain, network);
+  const witnessVersion =
+    scriptPubKey[0] === 0x00 ? "0" : scriptPubKey[0] === 0x51 ? "1" : "Not applicable";
+  const witnessProgram =
+    witnessVersion === "0" || witnessVersion === "1"
+      ? bytesToHex(scriptPubKey.slice(2))
+      : "Not applicable";
+  return {
+    asm,
+    rows: [
+      {
+        label: "Normalized checksummed descriptor",
+        value: `${concretePayload}#${descriptorChecksum(concretePayload)}`,
+      },
+      {
+        label:
+          type === "wsh" ? "Witness script" : type === "sh" ? "Redeem script" : "Compiled script",
+        value: bytesToHex(spendingScript),
+      },
+      { label: type === "wsh" ? "Witness script ASM" : "Script ASM", value: asm },
+      { label: "scriptPubKey", value: bytesToHex(scriptPubKey) },
+      { label: "Output type", value: outputType },
+      { label: "Address", value: description.address ?? "No standard address encoding" },
+      { label: "Witness version", value: witnessVersion },
+      { label: "Witness program", value: witnessProgram },
+      { label: "Script size", value: `${spendingScript.length} bytes` },
+    ],
+  };
+}
+
 export function compiledDescriptorOutput(
   payload: string,
   type: string,
@@ -190,31 +265,7 @@ export function compiledDescriptorOutput(
       type === "rawtr" && /^[0-9a-fA-F]{64}$/u.test(argument)
         ? argument.toLowerCase()
         : materializeDescriptorKey(argument, network, multipathChoice, wildcardIndex);
-    if (type === "pk") {
-      spendingScript = Uint8Array.of(concreteKey.length / 2, ...hexToBytes(concreteKey), 0xac);
-      scriptPubKey = spendingScript;
-      asm = `<${concreteKey}> OP_CHECKSIG`;
-      outputType = "P2PK";
-    } else if (type === "pkh") {
-      const digest = hash160(hexToBytes(concreteKey));
-      scriptPubKey = Uint8Array.of(0x76, 0xa9, 0x14, ...digest, 0x88, 0xac);
-      spendingScript = scriptPubKey;
-      asm = `OP_DUP OP_HASH160 <${bytesToHex(digest)}> OP_EQUALVERIFY OP_CHECKSIG`;
-      outputType = "P2PKH";
-    } else if (type === "wpkh") {
-      if (concreteKey.length !== 66) throw new Error("wpkh requires a compressed public key.");
-      const digest = hash160(hexToBytes(concreteKey));
-      scriptPubKey = Uint8Array.of(0x00, 0x14, ...digest);
-      spendingScript = scriptPubKey;
-      asm = `OP_0 <${bytesToHex(digest)}>`;
-      outputType = "P2WPKH";
-    } else {
-      const xOnly = concreteKey.length === 66 ? concreteKey.slice(2) : concreteKey;
-      scriptPubKey = Uint8Array.of(0x51, 0x20, ...hexToBytes(xOnly));
-      spendingScript = scriptPubKey;
-      asm = `OP_1 <${xOnly}>`;
-      outputType = "P2TR";
-    }
+    ({ spendingScript, scriptPubKey, asm, outputType } = singleKeyScripts(type, concreteKey));
     concretePayload = `${type}(${concreteKey})`;
   } else if (type === "addr" && chain === "bitcoin") {
     scriptPubKey = new InspectorNetworkProfile(chain, network).addressScript(argument);
@@ -233,34 +284,13 @@ export function compiledDescriptorOutput(
     return null;
   }
 
-  const description = describeScript(scriptPubKey, chain, network);
-  const witnessVersion =
-    scriptPubKey[0] === 0x00 ? "0" : scriptPubKey[0] === 0x51 ? "1" : "Not applicable";
-  const witnessProgram =
-    witnessVersion === "0" || witnessVersion === "1"
-      ? bytesToHex(scriptPubKey.slice(2))
-      : "Not applicable";
-  return {
-    asm,
-    rows: [
-      {
-        label: "Normalized checksummed descriptor",
-        value: `${concretePayload}#${descriptorChecksum(concretePayload)}`,
-      },
-      {
-        label:
-          type === "wsh" ? "Witness script" : type === "sh" ? "Redeem script" : "Compiled script",
-        value: bytesToHex(spendingScript),
-      },
-      { label: type === "wsh" ? "Witness script ASM" : "Script ASM", value: asm },
-      { label: "scriptPubKey", value: bytesToHex(scriptPubKey) },
-      { label: "Output type", value: outputType },
-      { label: "Address", value: description.address ?? "No standard address encoding" },
-      { label: "Witness version", value: witnessVersion },
-      { label: "Witness program", value: witnessProgram },
-      { label: "Script size", value: `${spendingScript.length} bytes` },
-    ],
-  };
+  return compiledOutput(
+    type,
+    chain,
+    network,
+    { spendingScript, scriptPubKey, asm, outputType },
+    concretePayload,
+  );
 }
 
 export function validateDescriptorMiniscript(payload: string, type: string): void {

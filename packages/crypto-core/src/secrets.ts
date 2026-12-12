@@ -99,7 +99,9 @@ export class DerivationSecrets {
         // Native structuredClone reads this temporary view; it never transports this owner.
         configurable: false,
         get: () => value.read(),
-        set: (text: unknown) => value.replace(text),
+        set: (text: unknown) => {
+          value.replace(text);
+        },
       });
       let properties = this.#owned.get(target);
       if (properties === undefined) {

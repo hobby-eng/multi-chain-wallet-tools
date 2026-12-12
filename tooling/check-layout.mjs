@@ -59,8 +59,12 @@ const TAB_SELECTOR = [
  * Runs in the page. Returns the findings of one state; `allowlist` entries whose selector contains
  * the offending element are left out.
  */
+// Playwright serializes this function into the page, so it cannot call helpers outside itself.
+// oxlint-disable-next-line max-lines-per-function
 function inspectPage({ allowlist, buttonFontSizes }) {
   const findings = [];
+  // Runs in the page, so it imports nothing: the order of a sort without a comparator.
+  const byCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const width = document.documentElement.clientWidth;
   const visible = (el) => {
     // The content of a closed <details> still has a box in Chromium, but it is not shown.
@@ -79,10 +83,12 @@ function inspectPage({ allowlist, buttonFontSizes }) {
   };
   const STATE_CLASSES = new Set(["active", "selected", "is-active", "open"]);
   const kindOf = (button) => {
-    const classes = [...button.classList].filter((name) => !STATE_CLASSES.has(name)).sort();
+    const classes = [...button.classList]
+      .filter((name) => !STATE_CLASSES.has(name))
+      .sort(byCodeUnits);
     if (classes.length > 0) return `button.${classes.join(".")}`;
     const row = button.parentElement;
-    return `${row.id ? `#${row.id}` : `.${[...row.classList].sort().join(".")}`} > button`;
+    return `${row.id ? `#${row.id}` : `.${[...row.classList].sort(byCodeUnits).join(".")}`} > button`;
   };
   const describe = (el) => {
     const parts = [];
@@ -305,7 +311,7 @@ function styleVariants(recorder) {
       if (!byProperty.has(property)) byProperty.set(property, []);
       byProperty.get(property).push({ value, examples: [...examples] });
     }
-    for (const [property, values] of byProperty) {
+    for (const values of byProperty.values()) {
       if (values.length < 2) continue;
       values.sort((a, b) => b.examples.length - a.examples.length);
       for (const rare of values.slice(1)) {

@@ -45,7 +45,7 @@ function groupSummary(sections: readonly RecoverySection[]): {
   label: string;
   tone: "skipped" | "failed" | "partial" | "complete";
 } {
-  if (sections.length === 0 || sections.every(({ state }) => state === "skipped"))
+  if (sections.every(({ state }) => state === "skipped"))
     return { label: "skipped", tone: "skipped" };
   const funded = sections.reduce(
     (sum, section) =>
@@ -61,6 +61,9 @@ function groupSummary(sections: readonly RecoverySection[]): {
   return { label: count, tone: "complete" };
 }
 
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function createDiscoveryRenderers(
   document: Document,
   writeClipboard: typeof import("@ckd/export/clipboard.js").writeClipboard,

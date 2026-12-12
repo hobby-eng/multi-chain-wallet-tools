@@ -402,7 +402,7 @@ async function expectNoSecondSetup(script, env = {}) {
     expect(existsSync(runs)).toBe(false);
     expect(readFileSync(status, "utf8")).toBe(`running ${holder.pid}\n`);
   } finally {
-    process.kill(-holder.pid, "SIGKILL");
+    if (holder.pid !== undefined) process.kill(-holder.pid, "SIGKILL");
   }
 }
 
@@ -471,7 +471,7 @@ describe("the cloud session's start hook and the lock of its setup", () => {
       expect(await until(() => ready(status))).toBe(true);
       expect(readFileSync(runs, "utf8")).toBe("ran\n");
     } finally {
-      process.kill(-parent.pid, "SIGKILL");
+      if (parent.pid !== undefined) process.kill(-parent.pid, "SIGKILL");
     }
   });
 });

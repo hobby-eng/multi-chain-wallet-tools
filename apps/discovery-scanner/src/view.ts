@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- the page view factory, split into modules after 0.1.5 */
 import {
   SCANNER_NETWORK_CONCURRENCY,
   SCANNER_ORCHESTRATION_CONCURRENCY,
@@ -127,6 +128,9 @@ const progressSectionLabels: Record<RecoveryProgress["section"], string> = {
   shielded: "Orchard pool",
 };
 
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function createDiscoveryScannerView(
   document: Document,
   buildInfo: typeof BUILD_INFO,
@@ -738,6 +742,9 @@ export function createDiscoveryScannerView(
     hideStatus(): void {
       statusBox.hidden = true;
     },
+    // Part of the page factory below, kept whole for 0.1.5; it is split with the factory after the
+    // release.
+    // oxlint-disable-next-line max-lines-per-function
     updateEstimate(): void {
       const publicInput = sourceMode === "public";
       candidateOptions.hidden = !candidateMode();

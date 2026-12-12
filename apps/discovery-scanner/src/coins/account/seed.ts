@@ -153,10 +153,11 @@ function accountSeedScan(
           index,
           path: layout.path(config.account, index),
         }),
-        lookUp: book.lookUpWith({
-          includeUsedZeroBalance: config.includeUsedZeroBalance,
-          maximum: maximumCount,
-        }),
+        lookUp: (chunk, target) =>
+          book.batch(chunk, target, {
+            includeUsedZeroBalance: config.includeUsedZeroBalance,
+            maximum: maximumCount,
+          }),
         show: ({ derived: item, state }) =>
           found.show(item.address, item.path, () =>
             accountFinding(facts, layout, item, state, states.balance(state)),

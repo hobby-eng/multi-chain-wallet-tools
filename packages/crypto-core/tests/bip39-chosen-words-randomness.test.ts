@@ -217,8 +217,8 @@ function groupedWordCounts(
   forbidden: readonly number[],
   bins: number,
 ): boolean {
-  const observed = new Array<number>(bins).fill(0);
-  const allowed = new Array<number>(bins).fill(0);
+  const observed = Array.from({ length: bins }, () => 0);
+  const allowed = Array.from({ length: bins }, () => 0);
   for (let word = 0; word < WORDS; word += 1) {
     if (forbidden.includes(word)) {
       if (counts[word] !== 0) return false;
@@ -245,9 +245,9 @@ function assertWords(
       ? WORD_INDEXES.get(request.chosen[0].word)
       : undefined;
   const forbidden = forbiddenIndexes(request, true);
-  const pooled = new Array<number>(WORDS).fill(0);
+  const pooled = Array.from({ length: WORDS }, () => 0);
   for (const position of freePositions(request)) {
-    const counts = new Array<number>(WORDS).fill(0);
+    const counts = Array.from({ length: WORDS }, () => 0);
     for (const sample of drawn.samples) {
       const word = sample.words[position - 1]!;
       if (word !== ignored) counts[word]! += 1;
@@ -326,7 +326,7 @@ function assertRepeats(drawn: Drawn, allowed: number): void {
 }
 
 function assertAnywherePositions(drawn: Drawn, chosen: number): void {
-  const counts = new Array<number>(drawn.wordCount).fill(0);
+  const counts = Array.from({ length: drawn.wordCount }, () => 0);
   for (const { words } of drawn.samples) {
     expect(words.includes(chosen)).toBe(true);
     if (words.filter((word) => word === chosen).length === 1) counts[words.indexOf(chosen)]! += 1;
@@ -593,7 +593,7 @@ describe("chosen-word generator randomness", () => {
     // No repeated word at all, as a generator that suppressed repeats would give.
     expect(frequencyWithin(0, SAMPLES, repeatChance(PHRASE_WORDS, WORDS))).toBe(false);
     // A flat histogram and strongly uneven halves violate this regression model.
-    expect(uniformCounts(new Array<number>(WORDS).fill(215))).toBe(false);
+    expect(uniformCounts(Array.from({ length: WORDS }, () => 215))).toBe(false);
     expect(
       uniformCounts(Array.from({ length: WORDS }, (_, index) => (index % 2 ? 300 : 130))),
     ).toBe(false);

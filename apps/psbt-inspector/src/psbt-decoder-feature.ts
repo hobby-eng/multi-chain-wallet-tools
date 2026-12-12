@@ -17,6 +17,9 @@ import { describeOpReturn, describePreviousScriptSig } from "./transaction-displ
 import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
 import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
 
+// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// after the release.
+// oxlint-disable-next-line max-lines-per-function
 export function installPsbtDecoderFeature(): void {
   const chainSelect = required<HTMLSelectElement>("psbt-chain");
   const networkSelect = required<HTMLSelectElement>("psbt-network");
@@ -361,6 +364,9 @@ export function installPsbtDecoderFeature(): void {
     }
   }
 
+  // Part of the page factory below, kept whole for 0.1.5; it is split with the factory after the
+  // release.
+  // oxlint-disable-next-line max-lines-per-function
   function render(parsed: ParsedPsbt): void {
     const selectedNetwork = network();
     const knownInputCount = parsed.inputValues.filter((value) => value !== null).length;

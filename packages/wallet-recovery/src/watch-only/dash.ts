@@ -141,7 +141,7 @@ export const detectDashWatchOnly = watchOnlyDetector({
     refuseOtherPrefix(trimmed, matched, { id: "dash", label: "Dash" }, mode);
   },
   bare(trimmed, mode) {
-    if (/^pkh\(/u.test(trimmed)) return detectDashDescriptor(trimmed);
+    if (trimmed.startsWith("pkh(")) return detectDashDescriptor(trimmed);
     const orchardShape = looksLikeOrchardBundleOrRaw(trimmed);
     if (orchardShape !== false) {
       const key = normalizeViewingKey(trimmed, "automatic");

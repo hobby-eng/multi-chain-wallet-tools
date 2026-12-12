@@ -206,6 +206,78 @@ async function queryIdentityIndex(
   }
 }
 
+/** What the auxiliary reads of one identity found: its history and its L1 funding, as far as they went. */
+interface IdentityDetails {
+  readonly history: ReturnType<typeof validatePlatformHistory> | null;
+  readonly fundingFields: RecoveryField[] | null;
+  /** A read failed or its answer did not match the proof-verified balance. */
+  readonly failed: boolean;
+}
+
+/** Reads one identity's history and, when asked, the Core transaction that funded it. */
+async function identityDetails(
+  identity: IdentityView,
+  client: DashPlatformClient,
+  signal: AbortSignal,
+  scan: {
+    root: ReturnType<typeof rootFromSeed>;
+    network: ReturnType<typeof getDashNetwork>;
+    config: RecoveryScanConfig;
+  },
+): Promise<IdentityDetails> {
+  let history: IdentityDetails["history"] = null;
+  try {
+    history = validatePlatformHistory(
+      await client.identityHistory(identity.identifier, signal),
+      identity.identifier,
+      identity.balance,
+    );
+    if (!scan.config.scanIdentityFunding || history.fundingCoreTx === null)
+      return { history, fundingFields: null, failed: false };
+    const fundingFields = identityFundingFields(
+      scan.root,
+      scan.network,
+      scan.config.identityFundingCount,
+      await client.coreTransaction(history.fundingCoreTx, signal),
+    );
+    return { history, fundingFields, failed: false };
+  } catch (cause) {
+    if (signal.aborted) throw cause;
+    return { history, fundingFields: null, failed: true };
+  }
+}
+
+/** The finding of one identity found at a local index. */
+function identityFinding(
+  identity: IdentityView,
+  result: IdentityIndexResult,
+  { history, fundingFields }: IdentityDetails,
+): RecoveryFinding {
+  return {
+    id: `identity:${identity.identifier}`,
+    title: identity.identifier,
+    subtitle: `Identity discovered at local index ${result.identityIndex}`,
+    balanceAtomic: identity.balance,
+    balanceLabel: formatDashFromCredits(identity.balance),
+    ...(history === null ? {} : { history: dashPlatformHistory(history) }),
+    fields: [
+      { label: "Identity derivation path", value: result.path, copyable: true },
+      { label: "Identity index", value: String(result.identityIndex) },
+      { label: "Matched public-key hash", value: result.publicKeyHashHex, copyable: true },
+      { label: "Identity revision", value: identity.revision.toString() },
+      ...(history === null ? [] : platformHistoryFields(history)),
+      ...(fundingFields ?? []),
+    ],
+  };
+}
+
+/** The average and longest of the DAPI query durations; zero when none was made. */
+function durationStats(durationsMs: readonly number[]): { averageMs: number; maxMs: number } {
+  if (durationsMs.length === 0) return { averageMs: 0, maxMs: 0 };
+  const totalMs = durationsMs.reduce((sum, duration) => sum + duration, 0);
+  return { averageMs: totalMs / durationsMs.length, maxMs: Math.max(...durationsMs) };
+}
+
 export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
   inputId,
   seed,
@@ -273,49 +345,18 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
             if (seen.has(identity.identifier)) continue;
             seen.add(identity.identifier);
             totalBalance += identity.balance;
-            let history = null;
-            let fundingFields: RecoveryField[] = [];
-            try {
-              history = validatePlatformHistory(
-                await client.identityHistory(identity.identifier, signal),
-                identity.identifier,
-                identity.balance,
-              );
+            const details = await identityDetails(identity, client, signal, {
+              root,
+              network,
+              config,
+            });
+            if (details.history !== null) {
               historyDetails += 1;
-              historyIndexedHeight = Math.max(historyIndexedHeight, history.indexedHeight);
-              if (config.scanIdentityFunding && history.fundingCoreTx !== null) {
-                fundingFields = identityFundingFields(
-                  root,
-                  network,
-                  config.identityFundingCount,
-                  await client.coreTransaction(history.fundingCoreTx, signal),
-                );
-                fundingDetails += 1;
-              }
-            } catch (cause) {
-              if (signal.aborted) throw cause;
-              historyDetailFailures += 1;
+              historyIndexedHeight = Math.max(historyIndexedHeight, details.history.indexedHeight);
             }
-            const finding: RecoveryFinding = {
-              id: `identity:${identity.identifier}`,
-              title: identity.identifier,
-              subtitle: `Identity discovered at local index ${result.identityIndex}`,
-              balanceAtomic: identity.balance,
-              balanceLabel: formatDashFromCredits(identity.balance),
-              ...(history === null ? {} : { history: dashPlatformHistory(history) }),
-              fields: [
-                { label: "Identity derivation path", value: result.path, copyable: true },
-                { label: "Identity index", value: String(result.identityIndex) },
-                {
-                  label: "Matched public-key hash",
-                  value: result.publicKeyHashHex,
-                  copyable: true,
-                },
-                { label: "Identity revision", value: identity.revision.toString() },
-                ...(history === null ? [] : platformHistoryFields(history)),
-                ...fundingFields,
-              ],
-            };
+            if (details.fundingFields !== null) fundingDetails += 1;
+            if (details.failed) historyDetailFailures += 1;
+            const finding = identityFinding(identity, result, details);
             findings.push(finding);
             onFinding(finding);
           }
@@ -336,10 +377,7 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
 
   const endedByGap = consecutiveEmpty >= config.identityGapLimit;
   const elapsedMs = Date.now() - scanStartedAt;
-  const providerTotalMs = dapiDurationsMs.reduce((sum, duration) => sum + duration, 0);
-  const providerAverageMs =
-    dapiDurationsMs.length === 0 ? 0 : providerTotalMs / dapiDurationsMs.length;
-  const providerMaxMs = dapiDurationsMs.length === 0 ? 0 : Math.max(...dapiDurationsMs);
+  const { averageMs: providerAverageMs, maxMs: providerMaxMs } = durationStats(dapiDurationsMs);
   return {
     id: "identity",
     title: "Dash Platform identities",

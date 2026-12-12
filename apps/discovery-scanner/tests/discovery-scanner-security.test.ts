@@ -36,6 +36,7 @@ import { describeUnknownError } from "@ckd/core/error-handling.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryScanConfig, RecoveryWalletResult } from "../src/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { requestUrl } from "../../../test/support/fetch-request.js";
 
 vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
   const { readFileSync } = await import("node:fs");
@@ -136,7 +137,7 @@ describe("recovery secret boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        urls.push(String(input));
+        urls.push(requestUrl(input));
         calls += 1;
         if (calls === 1) throw new TypeError("Failed to fetch");
         return new Response(
@@ -221,7 +222,7 @@ describe("recovery secret boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+        const url = requestUrl(input);
         urls.push(url);
         if (!url.includes("/multiaddr")) {
           return new Response("rate limited", { status: 429 });
@@ -282,7 +283,7 @@ describe("recovery secret boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+        const url = requestUrl(input);
         // Only the routes Platform Explorer serves; the former /transactions route is now 404.
         const isHistory = url.includes(`/platformAddress/${address}/transitions?`);
         if (!url.endsWith("/status") && !url.endsWith("/info") && !isHistory)
@@ -334,7 +335,7 @@ describe("recovery secret boundary", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
+        const url = requestUrl(input);
         let body: unknown;
         if (url.endsWith("/status"))
           body = {
@@ -1220,7 +1221,7 @@ describe("Discovery Platform address info admission", () => {
 
   function fetcherFor(info: Record<string, unknown>) {
     return vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
+      const url = requestUrl(input);
       let body: unknown;
       if (url.endsWith("/status")) {
         body = {
@@ -1261,7 +1262,7 @@ describe("Discovery Platform address info admission", () => {
       new DirectRecoveryNetworkService().platformAddressHistory("mainnet", address),
     ).rejects.toThrow(message);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls.every(([input]) => !String(input).includes("/transitions"))).toBe(
+    expect(fetcher.mock.calls.every(([input]) => !requestUrl(input).includes("/transitions"))).toBe(
       true,
     );
   });

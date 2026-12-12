@@ -33,9 +33,9 @@ export interface DashOrchardActivityOptions {
   emptyConfirmations: number;
   maxPagesPerScan: number;
   pageSize: number;
-  cancelled(): boolean;
-  checkCancellation(): void;
-  yieldTurn(): Promise<void>;
+  cancelled: () => boolean;
+  checkCancellation: () => void;
+  yieldTurn: () => Promise<void>;
 }
 
 /** Scans the pool with one opened viewing capability inside the boundary, and disposes it. */

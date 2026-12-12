@@ -358,6 +358,8 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       let finish!: (sealed: unknown) => void;
       let fail!: (cause: unknown) => void;
       tab.engine.client = (async () => ({
+        // The double keeps the client's own fields; the page calls only the ones it replaces.
+        // oxlint-disable-next-line typescript/no-misused-spread
         ...client,
         encrypt: (request: Record<string, unknown>) => {
           tab.requests.push(request);

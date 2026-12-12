@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { viewerField } from "./viewer-fields.mjs";
+import { byCodeUnits } from "../code-unit-order.mjs";
 
 // BIP39's published zero-entropy phrase, its first MetaMask account (m/44'/60'/0'/0/0) and its first
 // Ethereum Classic account at coin type 61 (m/44'/61'/0'/0/0, the Deriver's startup vector); this
@@ -151,7 +152,7 @@ export class EvmNetworkCandidatesCase {
         "Ethereum Classic",
       ]);
       const hosts = new Set(requests.map(({ url }) => new URL(url).hostname));
-      assert.deepEqual([...hosts].toSorted(), [...SCANNED.keys(), ETC_HISTORY].toSorted());
+      assert.deepEqual([...hosts].toSorted(byCodeUnits), [...SCANNED.keys(), ETC_HISTORY].toSorted(byCodeUnits));
       const download = page.waitForEvent("download");
       await frame.locator("#export-recovery-json").click();
       const report = JSON.parse(readFileSync(await (await download).path(), "utf8"));
@@ -225,7 +226,7 @@ export class EvmNetworkCandidatesCase {
         await page.locator("#viewer-completeness").textContent(),
         /Complete provider history/u,
       );
-      assert.deepEqual([...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(), [
+      assert.deepEqual([...new Set(requests.map(({ url }) => new URL(url).hostname))].toSorted(byCodeUnits), [
         "etc.blockscout.com",
         "etc.etcdesktop.com",
         "gnosis-rpc.publicnode.com",

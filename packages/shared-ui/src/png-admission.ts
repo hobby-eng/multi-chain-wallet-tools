@@ -83,6 +83,7 @@ export class BrowserPngAdmission {
         throw new Error(PNG_BOUNDED_DECODER_UNAVAILABLE);
       }
       let complete = false;
+      let released = false;
       try {
         let length = 0;
         for (;;) {
@@ -112,10 +113,12 @@ export class BrowserPngAdmission {
         }
         try {
           reader.releaseLock();
+          released = true;
         } catch {
-          throw new Error(INVALID_PNG_INPUT);
+          // Refused below: a reader that keeps its lock leaves the image unread.
         }
       }
+      if (!released) throw new Error(INVALID_PNG_INPUT);
     } finally {
       compressed.fill(0);
     }

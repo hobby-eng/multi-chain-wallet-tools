@@ -72,12 +72,6 @@ export class AddressBook<State> {
     return { target, shown };
   }
 
-  /** The lookUp of a branch scan through this book, with `options` for every batch. */
-  lookUpWith(options: BatchOptions) {
-    return <Address extends BatchAddress>(chunk: readonly Address[], target: number) =>
-      this.batch(chunk, target, options);
-  }
-
   /** The states of `addresses`, in their order; only those not asked yet are asked. */
   async states(addresses: readonly string[]): Promise<State[]> {
     await this.#lookUp(addresses);

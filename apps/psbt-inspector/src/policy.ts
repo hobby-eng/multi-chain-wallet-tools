@@ -12,7 +12,7 @@ import { InspectorNetworkProfile } from "./network-profile.js";
 import { defined } from "@ckd/core/defined.js";
 
 export type { LockKind } from "./policy-lock.js";
-type PolicyMode =
+export type PolicyMode =
   | "locked-multisig"
   | "delayed-recovery"
   | "delayed-recovery-multisig"
@@ -144,6 +144,330 @@ function taprootNumsKey(): Uint8Array {
   return sha256(secp256k1.Point.BASE.toBytes(false));
 }
 
+/** What every preset reads: the request and its ordered primary keys. */
+interface PresetContext {
+  readonly request: PolicyRequest;
+  readonly mode: PolicyMode;
+  readonly keys: readonly Uint8Array[];
+  readonly keyOrder: "supplied" | "bip67";
+  readonly tapscript: boolean;
+  readonly primaryExpression: string;
+  readonly primaryMiniscript: string;
+}
+
+/** A preset's policy, before compilation; a descriptor body only where keys stay portable. */
+interface PresetPolicy {
+  readonly requirement: string;
+  readonly policyExpression: string;
+  readonly miniscript: string;
+  readonly portableDescriptorBody: string | null;
+}
+
+/** HTLC-like: the primary signers with a hash preimage, or recovery signers after the lock. */
+function htlcPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, keyOrder, tapscript, primaryExpression } = preset;
+  if (request.lockKind === "none")
+    throw new Error("An HTLC-like fallback branch requires an absolute or relative timelock.");
+  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
+  const recoveryRequired =
+    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
+  if (
+    !Number.isSafeInteger(recoveryRequired) ||
+    recoveryRequired < 1 ||
+    recoveryRequired > recoveryKeys.length
+  ) {
+    throw new Error(`Recovery signatures must be from 1 to ${recoveryKeys.length}.`);
+  }
+  const hashKind = request.hashKind ?? "sha256";
+  const digest = (request.hashDigest ?? "").trim().toLowerCase();
+  const digestLength = hashKind === "sha256" || hashKind === "hash256" ? 64 : 40;
+  if (!new RegExp(`^[0-9a-f]{${digestLength}}$`, "u").test(digest)) {
+    throw new Error(
+      `${hashKind} commitment must be exactly ${digestLength / 2} bytes encoded as hexadecimal.`,
+    );
+  }
+  const delayed = new PolicyLock(request.lockKind, request.lockValue);
+  const recoveryExpression = `${recoveryRequired}-of-${recoveryKeys.length}`;
+  const requirement = `${request.required}-of-${keys.length} plus an exact 32-byte ${hashKind} preimage immediately OR ${recoveryExpression} after: ${delayed.requirement}`;
+  const policyExpression = `htlc(primary:${primaryExpression}+${hashKind}:${digest},fallback:after(${request.lockValue},${recoveryExpression}))`;
+  const miniscript = `andor(${signingMiniscript(keys, request.required, tapscript)},${hashKind}(${digest}),${lockedMiniscript(signingMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The primary signers at once, or one recovery key after the lock. */
+function delayedRecoveryPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, tapscript, primaryExpression, primaryMiniscript } = preset;
+  if (request.lockKind === "none")
+    throw new Error("A delayed recovery branch requires an absolute or relative timelock.");
+  const recoveryInputs = request.recoveryPublicKeys ?? [request.recoveryPublicKey ?? ""];
+  if (recoveryInputs.length !== 1)
+    throw new Error("Delayed recovery requires exactly one recovery key.");
+  const recoveryKey = defined(orderedPolicyKeys(recoveryInputs, "supplied", tapscript)[0]);
+  const delayed = new PolicyLock(request.lockKind, request.lockValue);
+  const requirement = `${request.required}-of-${keys.length} immediately OR recovery key after: ${delayed.requirement}`;
+  const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery-key))`;
+  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(`pk(${bytesToHex(recoveryKey)})`, delayed)})`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The primary signers at once, or a recovery or backup committee after the lock. */
+function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, keyOrder, tapscript, primaryExpression, primaryMiniscript, mode } = preset;
+  if (request.lockKind === "none")
+    throw new Error(
+      "A delayed recovery or backup branch requires an absolute or relative timelock.",
+    );
+  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
+  const recoveryRequired =
+    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
+  const delayed = new PolicyLock(request.lockKind, request.lockValue);
+  const requirement =
+    mode === "backup-committee"
+      ? `${request.required}-of-${keys.length} primary committee immediately OR ${recoveryRequired}-of-${recoveryKeys.length} backup committee after: ${delayed.requirement}`
+      : `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} recovery keys after: ${delayed.requirement}`;
+  const policyExpression =
+    mode === "backup-committee"
+      ? `or(primary:${primaryExpression},after(${request.lockValue},backup:${recoveryRequired}-of-${recoveryKeys.length}))`
+      : `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}))`;
+  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The primary threshold at once, or a lower threshold of the same keys after the lock. */
+function decayingPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, tapscript, primaryExpression, primaryMiniscript } = preset;
+  if (request.lockKind === "none") throw new Error("Decaying multisig requires a timelock.");
+  const recoveryRequired = request.recoveryRequired ?? Math.max(1, request.required - 1);
+  if (recoveryRequired >= request.required)
+    throw new Error("Decaying multisig must reduce the required signature count after the lock.");
+  const delayed = new PolicyLock(request.lockKind, request.lockValue);
+  const requirement = `${request.required}-of-${keys.length} immediately OR decays to ${recoveryRequired}-of-${keys.length} after: ${delayed.requirement}`;
+  const policyExpression = `or(${primaryExpression},after(${request.lockValue},decayed:${recoveryRequired}-of-${keys.length}))`;
+  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(keys, recoveryRequired, tapscript), delayed)})`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The primary signers at once, or a threshold over the primary and extra keys after the lock. */
+function expandingPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, keyOrder, tapscript, primaryExpression, primaryMiniscript } = preset;
+  if (request.lockKind === "none") throw new Error("Expanding multisig requires a timelock.");
+  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
+  const primaryKeySet = new Set(keys.map(bytesToHex));
+  const duplicate = recoveryKeys.find((key) => primaryKeySet.has(bytesToHex(key)));
+  if (duplicate !== undefined)
+    throw new Error(
+      `Expanding multisig additional key duplicates a primary key: ${bytesToHex(duplicate)}.`,
+    );
+  const expandedKeys = orderKeyBytes([...keys, ...recoveryKeys], keyOrder);
+  const recoveryRequired = request.recoveryRequired ?? request.required;
+  const delayed = new PolicyLock(request.lockKind, request.lockValue);
+  const requirement = `${request.required}-of-${keys.length} immediately OR expands to ${recoveryRequired}-of-${expandedKeys.length} after: ${delayed.requirement}`;
+  const policyExpression = `or(${primaryExpression},after(${request.lockValue},expanded:${recoveryRequired}-of-${expandedKeys.length}))`;
+  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** One primary key at once, a first recovery key after one lock, a second after another. */
+function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, tapscript } = preset;
+  let portableDescriptorBody: string | null = null;
+  if (keys.length !== 1 || request.required !== 1)
+    throw new Error(
+      "Staged recovery requires exactly one primary key and one required primary signature.",
+    );
+  const primaryKey = defined(keys[0]);
+  if (
+    request.lockKind === "none" ||
+    request.secondLockKind === undefined ||
+    request.secondLockKind === "none"
+  ) {
+    throw new Error("Staged recovery requires both first and second timelocks.");
+  }
+  const recoveryKey = orderedPolicyKeys(request.recoveryPublicKeys ?? [], "supplied", tapscript)[0];
+  const emergencyKey = orderedPolicyKeys(
+    request.emergencyPublicKeys ?? [],
+    "supplied",
+    tapscript,
+  )[0];
+  if (recoveryKey === undefined || (request.recoveryPublicKeys?.length ?? 0) !== 1)
+    throw new Error("Staged recovery requires exactly one first recovery key.");
+  if (emergencyKey === undefined || (request.emergencyPublicKeys?.length ?? 0) !== 1)
+    throw new Error("Staged recovery requires exactly one second recovery key.");
+  const first = new PolicyLock(request.lockKind, request.lockValue);
+  const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
+  const requirement = `Primary key immediately OR first recovery key after: ${first.requirement} OR second recovery key after: ${second.requirement}`;
+  const policyExpression = `or(primary-key,after(${request.lockValue},first-recovery-key),after(${request.secondLockValue ?? 0},second-recovery-key))`;
+  const recoveryCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(recoveryKey)})`;
+  const emergencyCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(emergencyKey)})`;
+  const miniscript = `or_d(pk(${bytesToHex(primaryKey)}),or_i(and_v(v:${recoveryCheck},${first.fragment}),and_v(v:${emergencyCheck},${second.fragment})))`;
+  if (request.stagedDescriptorKeys !== undefined) {
+    const descriptorKeys = {
+      primary: request.stagedDescriptorKeys.primary.trim().replaceAll("\\*", "*"),
+      recovery: request.stagedDescriptorKeys.recovery.trim().replaceAll("\\*", "*"),
+      emergency: request.stagedDescriptorKeys.emergency.trim().replaceAll("\\*", "*"),
+    };
+    for (const value of Object.values(descriptorKeys))
+      materializeDescriptorKey(value, request.network, 0, 0);
+    const recoveryFunction = tapscript ? "pk" : "pkh";
+    portableDescriptorBody = `or_d(pk(${descriptorKeys.primary}),or_i(and_v(v:${recoveryFunction}(${descriptorKeys.recovery}),${first.fragment}),and_v(v:${recoveryFunction}(${descriptorKeys.emergency}),${second.fragment})))`;
+  }
+  return { requirement, policyExpression, miniscript, portableDescriptorBody };
+}
+
+/** The primary signers at once, recovery signers after one lock, emergency signers after another. */
+function escalatingPreset(preset: PresetContext): PresetPolicy {
+  const { request, keys, keyOrder, tapscript, primaryExpression, primaryMiniscript } = preset;
+  if (
+    request.lockKind === "none" ||
+    request.secondLockKind === undefined ||
+    request.secondLockKind === "none"
+  ) {
+    throw new Error("Escalating recovery requires both first and second timelocks.");
+  }
+  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
+  const recoveryRequired =
+    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
+  const emergencyKeys = orderedPolicyKeys(request.emergencyPublicKeys ?? [], keyOrder, tapscript);
+  const emergencyRequired =
+    request.emergencyRequired ?? Math.min(recoveryRequired, emergencyKeys.length);
+  const first = new PolicyLock(request.lockKind, request.lockValue);
+  const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
+  const requirement = `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} after first lock (${first.requirement}) OR ${emergencyRequired}-of-${emergencyKeys.length} after second lock (${second.requirement})`;
+  const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}),after(${request.secondLockValue ?? 0},emergency:${emergencyRequired}-of-${emergencyKeys.length}))`;
+  const miniscript = `or_i(${primaryMiniscript},or_i(${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), first)},${lockedMiniscript(multisigMiniscript(emergencyKeys, emergencyRequired, tapscript), second)}))`;
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The primary signers, after the lock when there is one. */
+function lockedPreset(preset: PresetContext): PresetPolicy {
+  const { request, primaryExpression, primaryMiniscript } = preset;
+  const locked = new PolicyLock(request.lockKind, request.lockValue);
+  const requirement = locked.requirement;
+  const policyExpression =
+    request.lockKind === "none"
+      ? primaryExpression
+      : `after(${request.lockValue},${primaryExpression})`;
+  const miniscript = lockedMiniscript(primaryMiniscript, locked);
+  return { requirement, policyExpression, miniscript, portableDescriptorBody: null };
+}
+
+/** The spending policy of the preset `preset.mode`. */
+function presetPolicy(preset: PresetContext): PresetPolicy {
+  switch (preset.mode) {
+    case "htlc":
+      return htlcPreset(preset);
+    case "delayed-recovery":
+      return delayedRecoveryPreset(preset);
+    case "delayed-recovery-multisig":
+    case "backup-committee":
+      return delayedCommitteePreset(preset);
+    case "decaying-multisig":
+      return decayingPreset(preset);
+    case "expanding-multisig":
+      return expandingPreset(preset);
+    case "staged-recovery":
+      return stagedRecoveryPreset(preset);
+    case "escalating-recovery":
+      return escalatingPreset(preset);
+    default:
+      return lockedPreset(preset);
+  }
+}
+
+/** A cooperative N-of-N Taproot key-path output (BIP327 MuSig2, BIP390 musig() descriptor). */
+function musig2Policy(
+  request: PolicyRequest,
+  sourceKeys: readonly Uint8Array[],
+  keyOrder: "supplied" | "bip67",
+  mode: PolicyMode,
+): BuiltPolicy {
+  if (request.chain !== "bitcoin")
+    throw new Error("MuSig2 Taproot construction is available for Bitcoin only.");
+  if (mode !== "locked-multisig" || request.lockKind !== "none") {
+    throw new Error(
+      "MuSig2 key-path construction is a cooperative N-of-N spend and cannot represent the selected script policy or timelock.",
+    );
+  }
+  if (request.required !== sourceKeys.length) {
+    throw new Error(
+      `MuSig2 key-path construction requires all ${sourceKeys.length} participants; it is not M-of-N multisig.`,
+    );
+  }
+  const descriptorBody = `tr(musig(${sourceKeys.map(bytesToHex).join(",")}))`;
+  const analysis = analyzeMusigDescriptor(descriptorBody, request.network, 0);
+  if (
+    analysis?.address === null ||
+    analysis?.address === undefined ||
+    analysis.outputScript === null
+  ) {
+    throw new Error("MuSig2 aggregate key could not be converted to a Taproot output.");
+  }
+  return {
+    redeemScript: new Uint8Array(),
+    scriptPubKey: hexToBytes(analysis.outputScript),
+    address: analysis.address,
+    spendingRequirement: `All ${sourceKeys.length} participants cooperate in one BIP327 MuSig2 aggregate Schnorr signature; this is N-of-N, not script multisig.`,
+    compatibility:
+      "Bitcoin Taproot key-path MuSig2 output using a BIP390 musig() descriptor. Spending requires a signer that implements the MuSig2 nonce and partial-signature protocol; ordinary PSBT multisig signing is not sufficient.",
+    keyOrder,
+    policyExpression: `musig2(${sourceKeys.length}-of-${sourceKeys.length})`,
+    descriptor: checksummedDescriptor(descriptorBody),
+    miniscript: "Not applicable: this is a Taproot key-path spend.",
+    miniscriptAsm: "No Tapscript leaf.",
+    miniscriptAnalysis: `BIP327 KeySort + KeyAgg produced aggregate x-only key ${defined(analysis.keys[0]).aggregateXOnlyKey}.`,
+  };
+}
+
+/** The output of a compiled policy in the request's wrapper: P2TR, P2WSH, or P2SH. */
+function policyOutput(
+  request: PolicyRequest,
+  miniscript: string,
+  redeemScript: Uint8Array,
+): { scriptPubKey: Uint8Array; address: string; taprootDescriptor: string | null } {
+  let scriptPubKey: Uint8Array;
+  let address: string;
+  let taprootDescriptor: string | null = null;
+  if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2tr") {
+    const taproot = buildCustomMiniscriptPolicy(miniscript, "tapscript", request.network);
+    scriptPubKey = taproot.scriptPubKey;
+    address = taproot.address;
+    taprootDescriptor = taproot.descriptor;
+  } else if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2wsh") {
+    const digest = sha256(redeemScript);
+    scriptPubKey = new Uint8Array(34);
+    scriptPubKey.set([0x00, 0x20]);
+    scriptPubKey.set(digest, 2);
+    address = new InspectorNetworkProfile(request.chain, request.network).witnessAddress(0, digest);
+  } else {
+    const digest = hash160(redeemScript);
+    scriptPubKey = new Uint8Array(23);
+    scriptPubKey.set([0xa9, 0x14]);
+    scriptPubKey.set(digest, 2);
+    scriptPubKey[22] = 0x87;
+    address = new InspectorNetworkProfile(request.chain, request.network).p2shAddress(digest);
+  }
+  return { scriptPubKey, address, taprootDescriptor };
+}
+
+/** What a wallet and signer must support to use the policy, and what the export leaves out. */
+function policyCompatibility(
+  request: PolicyRequest,
+  tapscript: boolean,
+  standardMultisig: boolean,
+): string {
+  return request.chain === "dash"
+    ? standardMultisig
+      ? "Standard Dash P2SH multisig. Importing this public-key descriptor is watch-only by itself; Dash Core can sign only when the corresponding private keys are also present in that wallet."
+      : "ADVANCED CUSTOM DASH P2SH: the exported raw() descriptor identifies the P2SH scriptPubKey for watch-only use, but is not solvable and does not carry the redeemScript policy. Dash Core does not accept Miniscript policy expressions as descriptors and its standard wallet signer does not automatically satisfy custom conditional, hashlock, CLTV, or CSV branches. Preserve the separately displayed redeemScript and do not fund this address without a tested custom signer and recovery procedure."
+    : tapscript
+      ? "Bitcoin Taproot script-path output with a standard unspendable NUMS internal key, so the displayed Tapscript policy cannot be bypassed by a key-path signature. Every signer must support this exact Tapscript Miniscript leaf."
+      : request.bitcoinWrapper === "p2sh" && !standardMultisig
+        ? "ADVANCED CUSTOM BITCOIN P2SH: the exported raw() descriptor identifies the watch-only scriptPubKey but does not carry the redeemScript policy or provide automatic Core signing. Preserve the displayed redeemScript and use a separately tested signer and recovery procedure."
+        : (request.mode ?? "locked-multisig") === "locked-multisig" && request.lockKind === "none"
+          ? "Standard Bitcoin multisig script. Wallet support still depends on the selected P2SH/P2WSH wrapper and imported policy metadata."
+          : "Advanced Bitcoin script policy. Confirm Miniscript/descriptor support in every intended wallet and signer before funding.";
+}
+
 export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   const keyOrder = request.keyOrder ?? "supplied";
   const mode = request.mode ?? "locked-multisig";
@@ -183,201 +507,18 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   ) {
     throw new Error(`Required signatures must be from 1 to ${keys.length}.`);
   }
-  if (musig2) {
-    if (request.chain !== "bitcoin")
-      throw new Error("MuSig2 Taproot construction is available for Bitcoin only.");
-    if (mode !== "locked-multisig" || request.lockKind !== "none") {
-      throw new Error(
-        "MuSig2 key-path construction is a cooperative N-of-N spend and cannot represent the selected script policy or timelock.",
-      );
-    }
-    if (request.required !== sourceKeys.length) {
-      throw new Error(
-        `MuSig2 key-path construction requires all ${sourceKeys.length} participants; it is not M-of-N multisig.`,
-      );
-    }
-    const descriptorBody = `tr(musig(${sourceKeys.map(bytesToHex).join(",")}))`;
-    const analysis = analyzeMusigDescriptor(descriptorBody, request.network, 0);
-    if (
-      analysis?.address === null ||
-      analysis?.address === undefined ||
-      analysis.outputScript === null
-    ) {
-      throw new Error("MuSig2 aggregate key could not be converted to a Taproot output.");
-    }
-    return {
-      redeemScript: new Uint8Array(),
-      scriptPubKey: hexToBytes(analysis.outputScript),
-      address: analysis.address,
-      spendingRequirement: `All ${sourceKeys.length} participants cooperate in one BIP327 MuSig2 aggregate Schnorr signature; this is N-of-N, not script multisig.`,
-      compatibility:
-        "Bitcoin Taproot key-path MuSig2 output using a BIP390 musig() descriptor. Spending requires a signer that implements the MuSig2 nonce and partial-signature protocol; ordinary PSBT multisig signing is not sufficient.",
-      keyOrder,
-      policyExpression: `musig2(${sourceKeys.length}-of-${sourceKeys.length})`,
-      descriptor: checksummedDescriptor(descriptorBody),
-      miniscript: "Not applicable: this is a Taproot key-path spend.",
-      miniscriptAsm: "No Tapscript leaf.",
-      miniscriptAnalysis: `BIP327 KeySort + KeyAgg produced aggregate x-only key ${defined(analysis.keys[0]).aggregateXOnlyKey}.`,
-    };
-  }
+  if (musig2) return musig2Policy(request, sourceKeys, keyOrder, mode);
   const primaryExpression = `${request.required}-of-${keys.length}`;
   const primaryMiniscript = multisigMiniscript(keys, request.required, tapscript);
-  let requirement: string;
-  let policyExpression: string;
-  let miniscript: string;
-  let portableDescriptorBody: string | null = null;
-  if (mode === "htlc") {
-    if (request.lockKind === "none")
-      throw new Error("An HTLC-like fallback branch requires an absolute or relative timelock.");
-    const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-    const recoveryRequired =
-      request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
-    if (
-      !Number.isSafeInteger(recoveryRequired) ||
-      recoveryRequired < 1 ||
-      recoveryRequired > recoveryKeys.length
-    ) {
-      throw new Error(`Recovery signatures must be from 1 to ${recoveryKeys.length}.`);
-    }
-    const hashKind = request.hashKind ?? "sha256";
-    const digest = (request.hashDigest ?? "").trim().toLowerCase();
-    const digestLength = hashKind === "sha256" || hashKind === "hash256" ? 64 : 40;
-    if (!new RegExp(`^[0-9a-f]{${digestLength}}$`, "u").test(digest)) {
-      throw new Error(
-        `${hashKind} commitment must be exactly ${digestLength / 2} bytes encoded as hexadecimal.`,
-      );
-    }
-    const delayed = new PolicyLock(request.lockKind, request.lockValue);
-    const recoveryExpression = `${recoveryRequired}-of-${recoveryKeys.length}`;
-    requirement = `${request.required}-of-${keys.length} plus an exact 32-byte ${hashKind} preimage immediately OR ${recoveryExpression} after: ${delayed.requirement}`;
-    policyExpression = `htlc(primary:${primaryExpression}+${hashKind}:${digest},fallback:after(${request.lockValue},${recoveryExpression}))`;
-    miniscript = `andor(${signingMiniscript(keys, request.required, tapscript)},${hashKind}(${digest}),${lockedMiniscript(signingMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
-  } else if (mode === "delayed-recovery") {
-    if (request.lockKind === "none")
-      throw new Error("A delayed recovery branch requires an absolute or relative timelock.");
-    const recoveryInputs = request.recoveryPublicKeys ?? [request.recoveryPublicKey ?? ""];
-    if (recoveryInputs.length !== 1)
-      throw new Error("Delayed recovery requires exactly one recovery key.");
-    const recoveryKey = defined(orderedPolicyKeys(recoveryInputs, "supplied", tapscript)[0]);
-    const delayed = new PolicyLock(request.lockKind, request.lockValue);
-    requirement = `${request.required}-of-${keys.length} immediately OR recovery key after: ${delayed.requirement}`;
-    policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery-key))`;
-    miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(`pk(${bytesToHex(recoveryKey)})`, delayed)})`;
-  } else if (mode === "delayed-recovery-multisig" || mode === "backup-committee") {
-    if (request.lockKind === "none")
-      throw new Error(
-        "A delayed recovery or backup branch requires an absolute or relative timelock.",
-      );
-    const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-    const recoveryRequired =
-      request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
-    const delayed = new PolicyLock(request.lockKind, request.lockValue);
-    requirement =
-      mode === "backup-committee"
-        ? `${request.required}-of-${keys.length} primary committee immediately OR ${recoveryRequired}-of-${recoveryKeys.length} backup committee after: ${delayed.requirement}`
-        : `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} recovery keys after: ${delayed.requirement}`;
-    policyExpression =
-      mode === "backup-committee"
-        ? `or(primary:${primaryExpression},after(${request.lockValue},backup:${recoveryRequired}-of-${recoveryKeys.length}))`
-        : `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}))`;
-    miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
-  } else if (mode === "decaying-multisig") {
-    if (request.lockKind === "none") throw new Error("Decaying multisig requires a timelock.");
-    const recoveryRequired = request.recoveryRequired ?? Math.max(1, request.required - 1);
-    if (recoveryRequired >= request.required)
-      throw new Error("Decaying multisig must reduce the required signature count after the lock.");
-    const delayed = new PolicyLock(request.lockKind, request.lockValue);
-    requirement = `${request.required}-of-${keys.length} immediately OR decays to ${recoveryRequired}-of-${keys.length} after: ${delayed.requirement}`;
-    policyExpression = `or(${primaryExpression},after(${request.lockValue},decayed:${recoveryRequired}-of-${keys.length}))`;
-    miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(keys, recoveryRequired, tapscript), delayed)})`;
-  } else if (mode === "expanding-multisig") {
-    if (request.lockKind === "none") throw new Error("Expanding multisig requires a timelock.");
-    const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-    const primaryKeySet = new Set(keys.map(bytesToHex));
-    const duplicate = recoveryKeys.find((key) => primaryKeySet.has(bytesToHex(key)));
-    if (duplicate !== undefined)
-      throw new Error(
-        `Expanding multisig additional key duplicates a primary key: ${bytesToHex(duplicate)}.`,
-      );
-    const expandedKeys = orderKeyBytes([...keys, ...recoveryKeys], keyOrder);
-    const recoveryRequired = request.recoveryRequired ?? request.required;
-    const delayed = new PolicyLock(request.lockKind, request.lockValue);
-    requirement = `${request.required}-of-${keys.length} immediately OR expands to ${recoveryRequired}-of-${expandedKeys.length} after: ${delayed.requirement}`;
-    policyExpression = `or(${primaryExpression},after(${request.lockValue},expanded:${recoveryRequired}-of-${expandedKeys.length}))`;
-    miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
-  } else if (mode === "staged-recovery") {
-    if (keys.length !== 1 || request.required !== 1)
-      throw new Error(
-        "Staged recovery requires exactly one primary key and one required primary signature.",
-      );
-    const primaryKey = defined(keys[0]);
-    if (
-      request.lockKind === "none" ||
-      request.secondLockKind === undefined ||
-      request.secondLockKind === "none"
-    ) {
-      throw new Error("Staged recovery requires both first and second timelocks.");
-    }
-    const recoveryKey = orderedPolicyKeys(
-      request.recoveryPublicKeys ?? [],
-      "supplied",
-      tapscript,
-    )[0];
-    const emergencyKey = orderedPolicyKeys(
-      request.emergencyPublicKeys ?? [],
-      "supplied",
-      tapscript,
-    )[0];
-    if (recoveryKey === undefined || (request.recoveryPublicKeys?.length ?? 0) !== 1)
-      throw new Error("Staged recovery requires exactly one first recovery key.");
-    if (emergencyKey === undefined || (request.emergencyPublicKeys?.length ?? 0) !== 1)
-      throw new Error("Staged recovery requires exactly one second recovery key.");
-    const first = new PolicyLock(request.lockKind, request.lockValue);
-    const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
-    requirement = `Primary key immediately OR first recovery key after: ${first.requirement} OR second recovery key after: ${second.requirement}`;
-    policyExpression = `or(primary-key,after(${request.lockValue},first-recovery-key),after(${request.secondLockValue ?? 0},second-recovery-key))`;
-    const recoveryCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(recoveryKey)})`;
-    const emergencyCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(emergencyKey)})`;
-    miniscript = `or_d(pk(${bytesToHex(primaryKey)}),or_i(and_v(v:${recoveryCheck},${first.fragment}),and_v(v:${emergencyCheck},${second.fragment})))`;
-    if (request.stagedDescriptorKeys !== undefined) {
-      const descriptorKeys = {
-        primary: request.stagedDescriptorKeys.primary.trim().replaceAll("\\*", "*"),
-        recovery: request.stagedDescriptorKeys.recovery.trim().replaceAll("\\*", "*"),
-        emergency: request.stagedDescriptorKeys.emergency.trim().replaceAll("\\*", "*"),
-      };
-      for (const value of Object.values(descriptorKeys))
-        materializeDescriptorKey(value, request.network, 0, 0);
-      const recoveryFunction = tapscript ? "pk" : "pkh";
-      portableDescriptorBody = `or_d(pk(${descriptorKeys.primary}),or_i(and_v(v:${recoveryFunction}(${descriptorKeys.recovery}),${first.fragment}),and_v(v:${recoveryFunction}(${descriptorKeys.emergency}),${second.fragment})))`;
-    }
-  } else if (mode === "escalating-recovery") {
-    if (
-      request.lockKind === "none" ||
-      request.secondLockKind === undefined ||
-      request.secondLockKind === "none"
-    ) {
-      throw new Error("Escalating recovery requires both first and second timelocks.");
-    }
-    const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-    const recoveryRequired =
-      request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
-    const emergencyKeys = orderedPolicyKeys(request.emergencyPublicKeys ?? [], keyOrder, tapscript);
-    const emergencyRequired =
-      request.emergencyRequired ?? Math.min(recoveryRequired, emergencyKeys.length);
-    const first = new PolicyLock(request.lockKind, request.lockValue);
-    const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
-    requirement = `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} after first lock (${first.requirement}) OR ${emergencyRequired}-of-${emergencyKeys.length} after second lock (${second.requirement})`;
-    policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}),after(${request.secondLockValue ?? 0},emergency:${emergencyRequired}-of-${emergencyKeys.length}))`;
-    miniscript = `or_i(${primaryMiniscript},or_i(${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), first)},${lockedMiniscript(multisigMiniscript(emergencyKeys, emergencyRequired, tapscript), second)}))`;
-  } else {
-    const locked = new PolicyLock(request.lockKind, request.lockValue);
-    requirement = locked.requirement;
-    policyExpression =
-      request.lockKind === "none"
-        ? primaryExpression
-        : `after(${request.lockValue},${primaryExpression})`;
-    miniscript = lockedMiniscript(primaryMiniscript, locked);
-  }
+  const { requirement, policyExpression, miniscript, portableDescriptorBody } = presetPolicy({
+    request,
+    mode,
+    keys,
+    keyOrder,
+    tapscript,
+    primaryExpression,
+    primaryMiniscript,
+  });
   const compiled = compilePolicyMiniscript(miniscript, {
     tapscript,
     context: tapscript ? "tapscript" : request.bitcoinWrapper === "p2wsh" ? "p2wsh" : "p2sh",
@@ -397,28 +538,11 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     );
   }
 
-  let scriptPubKey: Uint8Array;
-  let address: string;
-  let taprootDescriptor: string | null = null;
-  if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2tr") {
-    const taproot = buildCustomMiniscriptPolicy(miniscript, "tapscript", request.network);
-    scriptPubKey = taproot.scriptPubKey;
-    address = taproot.address;
-    taprootDescriptor = taproot.descriptor;
-  } else if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2wsh") {
-    const digest = sha256(redeemScript);
-    scriptPubKey = new Uint8Array(34);
-    scriptPubKey.set([0x00, 0x20]);
-    scriptPubKey.set(digest, 2);
-    address = new InspectorNetworkProfile(request.chain, request.network).witnessAddress(0, digest);
-  } else {
-    const digest = hash160(redeemScript);
-    scriptPubKey = new Uint8Array(23);
-    scriptPubKey.set([0xa9, 0x14]);
-    scriptPubKey.set(digest, 2);
-    scriptPubKey[22] = 0x87;
-    address = new InspectorNetworkProfile(request.chain, request.network).p2shAddress(digest);
-  }
+  const { scriptPubKey, address, taprootDescriptor } = policyOutput(
+    request,
+    miniscript,
+    redeemScript,
+  );
   const standardMultisig = mode === "locked-multisig" && request.lockKind === "none";
   const descriptorBody =
     portableDescriptorBody ??
@@ -450,19 +574,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     scriptPubKey,
     address,
     spendingRequirement: `${requirement}; key order is ${keyOrderDescription}`,
-    compatibility:
-      request.chain === "dash"
-        ? standardMultisig
-          ? "Standard Dash P2SH multisig. Importing this public-key descriptor is watch-only by itself; Dash Core can sign only when the corresponding private keys are also present in that wallet."
-          : "ADVANCED CUSTOM DASH P2SH: the exported raw() descriptor identifies the P2SH scriptPubKey for watch-only use, but is not solvable and does not carry the redeemScript policy. Dash Core does not accept Miniscript policy expressions as descriptors and its standard wallet signer does not automatically satisfy custom conditional, hashlock, CLTV, or CSV branches. Preserve the separately displayed redeemScript and do not fund this address without a tested custom signer and recovery procedure."
-        : tapscript
-          ? "Bitcoin Taproot script-path output with a standard unspendable NUMS internal key, so the displayed Tapscript policy cannot be bypassed by a key-path signature. Every signer must support this exact Tapscript Miniscript leaf."
-          : request.bitcoinWrapper === "p2sh" && !standardMultisig
-            ? "ADVANCED CUSTOM BITCOIN P2SH: the exported raw() descriptor identifies the watch-only scriptPubKey but does not carry the redeemScript policy or provide automatic Core signing. Preserve the displayed redeemScript and use a separately tested signer and recovery procedure."
-            : (request.mode ?? "locked-multisig") === "locked-multisig" &&
-                request.lockKind === "none"
-              ? "Standard Bitcoin multisig script. Wallet support still depends on the selected P2SH/P2WSH wrapper and imported policy metadata."
-              : "Advanced Bitcoin script policy. Confirm Miniscript/descriptor support in every intended wallet and signer before funding.",
+    compatibility: policyCompatibility(request, tapscript, standardMultisig),
     keyOrder,
     policyExpression,
     descriptor,

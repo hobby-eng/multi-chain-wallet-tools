@@ -255,6 +255,11 @@ export function readPinnedVersions(root) {
   };
 }
 
+/** A pinned version beside the latest upstream one; it matches only when they are equal. */
+function pinnedVersion(label, current, latest) {
+  return { label, current, latest, matches: current === latest };
+}
+
 async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
   const {
     node,
@@ -342,39 +347,14 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
   );
 
   return [
-    {
-      label: `Node.js ${nodeMajor(node)}.x`,
-      current: node,
-      latest: latestNodeVersion,
-      matches: node === latestNodeVersion,
-    },
+    pinnedVersion(`Node.js ${nodeMajor(node)}.x`, node, latestNodeVersion),
     { label: "pnpm", current: pnpm, latest: latestPnpm, matches: pnpm === latestPnpm },
     { label: "Rust stable", current: rust, latest: latestRust, matches: rust === latestRust },
-    {
-      label: "rustup",
-      current: rustup,
-      latest: latestRustupName,
-      matches: rustup === latestRustupName,
-    },
+    pinnedVersion("rustup", rustup, latestRustupName),
     { label: "Dash Evo SDK", current: evo, latest: latestEvo, matches: evo === latestEvo },
-    {
-      label: "wasm-bindgen",
-      current: wasmBindgen,
-      latest: latestWasmBindgen,
-      matches: wasmBindgen === latestWasmBindgen,
-    },
-    {
-      label: "Dash Orchard tag",
-      current: orchard,
-      latest: latestOrchardName,
-      matches: orchard === latestOrchardName,
-    },
-    {
-      label: "Dash Orchard commit",
-      current: orchardCommit,
-      latest: latestOrchardCommit,
-      matches: orchardCommit === latestOrchardCommit,
-    },
+    pinnedVersion("wasm-bindgen", wasmBindgen, latestWasmBindgen),
+    pinnedVersion("Dash Orchard tag", orchard, latestOrchardName),
+    pinnedVersion("Dash Orchard commit", orchardCommit, latestOrchardCommit),
     {
       label: "Dash note-encryption reviewed source",
       current: noteEncryptionCommit,
@@ -382,55 +362,30 @@ async function collectUpstreamVersionChecks(root, fetchImpl = fetch) {
       matches: noteEncryption.current,
       detail: noteEncryption.detail,
     },
-    {
-      label: "[Codex32](https://github.com/apoelstra/rust-codex32)",
-      current: codex32,
-      latest: latestCodex32,
-      matches: codex32 === latestCodex32,
-    },
-    {
-      label: "[Gordian Envelope](https://github.com/BlockchainCommons/bc-envelope-rust)",
-      current: envelope,
-      latest: latestEnvelope,
-      matches: envelope === latestEnvelope,
-    },
-    {
-      label:
-        "[Blockchain Commons components](https://github.com/BlockchainCommons/bc-components-rust)",
-      current: components,
-      latest: latestComponents,
-      matches: components === latestComponents,
-    },
-    {
-      label: "[Zcash orchard](https://github.com/zcash/orchard)",
-      current: zcashOrchard,
-      latest: latestZcashOrchard,
-      matches: zcashOrchard === latestZcashOrchard,
-    },
-    {
-      label: "[Zcash zip32](https://github.com/zcash/zip32)",
-      current: zcashZip32,
-      latest: latestZcashZip32,
-      matches: zcashZip32 === latestZcashZip32,
-    },
-    {
-      label: "[qr](https://github.com/paulmillr/qr)",
-      current: qr,
-      latest: latestQr,
-      matches: qr === latestQr,
-    },
-    {
-      label: "[uqr](https://github.com/unjs/uqr)",
-      current: uqr,
-      latest: latestUqr,
-      matches: uqr === latestUqr,
-    },
-    {
-      label: "[Playwright](https://github.com/microsoft/playwright)",
-      current: playwright,
-      latest: latestPlaywright,
-      matches: playwright === latestPlaywright,
-    },
+    pinnedVersion("[Codex32](https://github.com/apoelstra/rust-codex32)", codex32, latestCodex32),
+    pinnedVersion(
+      "[Gordian Envelope](https://github.com/BlockchainCommons/bc-envelope-rust)",
+      envelope,
+      latestEnvelope,
+    ),
+    pinnedVersion(
+      "[Blockchain Commons components](https://github.com/BlockchainCommons/bc-components-rust)",
+      components,
+      latestComponents,
+    ),
+    pinnedVersion(
+      "[Zcash orchard](https://github.com/zcash/orchard)",
+      zcashOrchard,
+      latestZcashOrchard,
+    ),
+    pinnedVersion("[Zcash zip32](https://github.com/zcash/zip32)", zcashZip32, latestZcashZip32),
+    pinnedVersion("[qr](https://github.com/paulmillr/qr)", qr, latestQr),
+    pinnedVersion("[uqr](https://github.com/unjs/uqr)", uqr, latestUqr),
+    pinnedVersion(
+      "[Playwright](https://github.com/microsoft/playwright)",
+      playwright,
+      latestPlaywright,
+    ),
     {
       label: "[SLIP-39 reference source](https://github.com/trezor/python-shamir-mnemonic)",
       current: slip39Commit,

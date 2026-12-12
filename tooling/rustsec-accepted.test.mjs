@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ACCEPTED_RUSTSEC, rustsecMatrix } from "./rustsec-accepted.mjs";
 import { WASM_CATALOG } from "./wasm-modules.mjs";
 import { entry, parseWorkflowYaml, text, workflowJobs } from "./workflow-yaml.mjs";
+import { byCodeUnits } from "./code-unit-order.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SECTION = "## Accepted RustSec advisories";
@@ -80,7 +81,7 @@ function auditConfigFiles(folder = root) {
 const sorted = (record) =>
   Object.fromEntries(
     Object.entries(record)
-      .map(([lock, ids]) => [lock, [...ids].sort()])
+      .map(([lock, ids]) => [lock, [...ids].sort(byCodeUnits)])
       .sort(([a], [b]) => a.localeCompare(b)),
   );
 

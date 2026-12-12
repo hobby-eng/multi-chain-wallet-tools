@@ -66,7 +66,7 @@ export async function workbookRecords(
       const reference = cell[1]!.match(/\br="([A-Z]+)\d+"/u)?.[1];
       if (reference === undefined) throw new Error("Activity workbook cell has no reference.");
       // Spreadsheet columns use bijective base 26: ASCII A=65 maps to 1, Z=26, AA=27.
-      const column = [...reference].reduce(
+      const column = Array.from(reference).reduce(
         (value, letter) => value * 26 + letter.charCodeAt(0) - 64,
         0,
       );

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasEvmHistory } from "../src/evm-network-facts.js";
 import { EvmHistoryService } from "../src/evm-history-service.js";
 import { EVM_NETWORKS, evmNetwork } from "../src/evm-networks.js";
+import { requestUrl } from "../../../test/support/fetch-request.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -12,7 +13,7 @@ const OTHER = `0x${"22".repeat(20)}`;
 /** A Blockscout API v2 root with one confirmed incoming transfer of 5 wei to ADDRESS. */
 function blockscout() {
   const fetcher = vi.fn(async (input: RequestInfo | URL) => {
-    const items = String(input).endsWith("/internal-transactions")
+    const items = requestUrl(input).endsWith("/internal-transactions")
       ? []
       : [
           {
@@ -43,7 +44,7 @@ describe("EVM history service", () => {
     async (coin, root, asset) => {
       const fetcher = blockscout();
       const history = await service.addressHistory(coin, "mainnet", ADDRESS);
-      expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([
+      expect(fetcher.mock.calls.map(([url]) => requestUrl(url))).toEqual([
         `${root}/addresses/${ADDRESS.toLowerCase()}/transactions`,
         `${root}/addresses/${ADDRESS.toLowerCase()}/internal-transactions`,
       ]);

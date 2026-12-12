@@ -1,4 +1,5 @@
 import type { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
+import type { ActivitySnapshot, ShieldedActivity } from "@ckd/dash-network/types.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import {
   SHIELDED_EMPTY_CONFIRMATIONS,
@@ -14,6 +15,38 @@ interface ShieldedSectionOptions {
   includeUsedZeroBalance: boolean;
   /** Display-only label for the finding fields; watch-only viewing keys have no BIP32 account path. */
   accountPathLabel: string;
+}
+
+/** The finding of one recovered Orchard note, as the section lists it. */
+function shieldedFinding(
+  record: ShieldedActivity,
+  snapshot: ActivitySnapshot,
+  accountPathLabel: string,
+): RecoveryFinding {
+  const incoming = record.incoming;
+  const outgoing = record.outgoing;
+  const note = incoming ?? outgoing;
+  if (note === undefined) throw new Error("Recovered Orchard activity has no note view.");
+  const presentation = shieldedFindingPresentation(record, snapshot.complete, snapshot.keyKind);
+  return {
+    id: `shielded:${record.position}`,
+    title: note.address,
+    subtitle: `${record.direction === "received" ? "Received" : record.direction === "sent" ? "Sent output" : "Self/change"} · pool position ${record.position}`,
+    balanceAtomic: presentation.balanceAtomic,
+    balanceLabel: presentation.balanceLabel,
+    fields: [
+      { label: "Account/viewing-key path", value: accountPathLabel, copyable: true },
+      { label: "Pool position", value: record.position.toString() },
+      { label: "Direction", value: record.direction },
+      { label: "Note value", value: formatDashFromCredits(note.value) },
+      { label: "Note commitment", value: record.cmx, copyable: true },
+      { label: "Spend state", value: presentation.spendState },
+      ...(record.spentAtPosition === undefined
+        ? []
+        : [{ label: "Spent at pool position", value: record.spentAtPosition.toString() }]),
+      ...(note.memo.length > 0 ? [{ label: "Memo", value: note.memo }] : []),
+    ],
+  };
 }
 
 export function sectionFromLedger(
@@ -47,31 +80,8 @@ export function sectionFromLedger(
   ).length;
   const firstPosition = snapshot.records[0]?.position ?? null;
   const lastPosition = snapshot.records.at(-1)?.position ?? null;
-  const findings: RecoveryFinding[] = visibleRecords.map((record) => {
-    const incoming = record.incoming;
-    const outgoing = record.outgoing;
-    const note = incoming ?? outgoing;
-    if (note === undefined) throw new Error("Recovered Orchard activity has no note view.");
-    const presentation = shieldedFindingPresentation(record, snapshot.complete, snapshot.keyKind);
-    const finding: RecoveryFinding = {
-      id: `shielded:${record.position}`,
-      title: note.address,
-      subtitle: `${record.direction === "received" ? "Received" : record.direction === "sent" ? "Sent output" : "Self/change"} · pool position ${record.position}`,
-      balanceAtomic: presentation.balanceAtomic,
-      balanceLabel: presentation.balanceLabel,
-      fields: [
-        { label: "Account/viewing-key path", value: options.accountPathLabel, copyable: true },
-        { label: "Pool position", value: record.position.toString() },
-        { label: "Direction", value: record.direction },
-        { label: "Note value", value: formatDashFromCredits(note.value) },
-        { label: "Note commitment", value: record.cmx, copyable: true },
-        { label: "Spend state", value: presentation.spendState },
-        ...(record.spentAtPosition === undefined
-          ? []
-          : [{ label: "Spent at pool position", value: record.spentAtPosition.toString() }]),
-        ...(note.memo.length > 0 ? [{ label: "Memo", value: note.memo }] : []),
-      ],
-    };
+  const findings = visibleRecords.map((record) => {
+    const finding = shieldedFinding(record, snapshot, options.accountPathLabel);
     onFinding(finding);
     return finding;
   });

@@ -91,7 +91,12 @@ describe("Cardano in the Wallet Matcher", () => {
       finding.path,
     ]);
     // Below 24 words Icarus-Trezor's keys are Icarus's, so both find the same addresses.
-    expect(found.sort()).toEqual(
+    // Array.sort's own order: each row as its comma-joined text, compared by code units.
+    const byText = (left: unknown[], right: unknown[]): number => {
+      const [first, second] = [left.join(), right.join()];
+      return first < second ? -1 : first > second ? 1 : 0;
+    };
+    expect(found.sort(byText)).toEqual(
       [
         [1, 1, "cardano", "m/1852'/1815'/0'/0/0"],
         [1, 1, "cardano-icarus-trezor", "m/1852'/1815'/0'/0/0"],
@@ -102,7 +107,7 @@ describe("Cardano in the Wallet Matcher", () => {
         [2, 4, "cardano", "m/1852'/1815'/0'/1/0"],
         [2, 4, "cardano-icarus-trezor", "m/1852'/1815'/0'/1/0"],
         [2, 5, "cardano-ledger", "m/1852'/1815'/0'/0/5"],
-      ].sort(),
+      ].sort(byText),
     );
     // The stake key's row reveals the stake key, the one that signs for the reward address.
     const reward = outcome.findings.filter(({ addressNumber }) => addressNumber === 3);

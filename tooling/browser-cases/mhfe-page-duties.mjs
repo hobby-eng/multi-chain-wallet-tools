@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { MHFE_README_SECTIONS, MHFE_README_URL } from "../mhfe-readme-links.mjs";
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
+import { byCodeUnits } from "../code-unit-order.mjs";
 
 // What MHFE's browser package asks of a page, as the built Deriver does it without an Argon2 run:
 // the weak-passphrase warning of the wallet-check draw, the help's links to MHFE's README, and
@@ -81,7 +82,7 @@ export class MhfePageDutiesCase {
         })),
       );
     const sections = new Set(links.map(({ href }) => href.slice(MHFE_README_URL.length + 1)));
-    assert.deepEqual([...sections].sort(), [...MHFE_README_SECTIONS].sort());
+    assert.deepEqual([...sections].sort(byCodeUnits), [...MHFE_README_SECTIONS].sort(byCodeUnits));
     for (const link of links) {
       assert.equal(link.target, "_blank", link.href);
       assert.equal(link.rel, "noopener noreferrer", link.href);

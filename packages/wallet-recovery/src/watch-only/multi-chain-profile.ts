@@ -8,9 +8,9 @@ const BITCOIN_BRANCH_DEPTH = 4;
 
 /** Bitcoin scans account and branch xpubs; other profiles also accept indexed keys. */
 export class MultiChainWatchOnlyDepthPolicy {
-  static supported(adapterId: string): readonly number[] {
-    return adapterId === "bitcoin"
+  // An arrow property: the Scanner passes it on as a plain function.
+  static readonly supported = (adapterId: string): readonly number[] =>
+    adapterId === "bitcoin"
       ? WatchOnlyDepthPolicy.through(BITCOIN_BRANCH_DEPTH)
       : WatchOnlyDepthPolicy.supported();
-  }
 }

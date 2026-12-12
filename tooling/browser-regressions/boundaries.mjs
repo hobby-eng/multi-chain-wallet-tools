@@ -206,7 +206,7 @@ function probeDocument(scope, listed) {
     const parentReadable = () => {
       if (window === window.parent) return null;
       try {
-        void window.parent.document.body;
+        Reflect.get(window.parent.document, "body");
         return true;
       } catch {
         return false;

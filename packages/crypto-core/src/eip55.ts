@@ -42,7 +42,7 @@ export class EthereumAddress {
   get checksummed(): string {
     // EIP55 hashes the ASCII lowercase hex body, without its 0x prefix.
     const hash = bytesToHex(keccak_256(utf8ToBytes(this.#body)));
-    const body = [...this.#body]
+    const body = Array.from(this.#body)
       .map((character, index) =>
         Number.parseInt(hash.charAt(index), 16) >= 8 ? character.toUpperCase() : character,
       )

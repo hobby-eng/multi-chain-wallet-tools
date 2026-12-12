@@ -22,7 +22,7 @@ for (const number of ["0174", "0370", "0371", "0373"]) {
   for (const line of text.split("\n")) {
     if (/following.*invalid PSBTs/i.test(line)) valid = false;
     else if (/following.*valid PSBTs/i.test(line)) valid = true;
-    if (/^\* Case:/.test(line)) name = line.replace(/^\* Case: /, "").replace(/<\/?tt>/g, "");
+    if (line.startsWith("* Case:")) name = line.replace(/^\* Case: /, "").replace(/<\/?tt>/g, "");
     const base64 = /Base64 String: <pre>([^<]+)<\/pre>/.exec(line)?.[1];
     if (base64 && valid !== undefined) cases.push({ name, valid, base64 });
   }

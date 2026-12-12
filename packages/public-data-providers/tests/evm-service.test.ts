@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVM_NETWORKS, evmNetwork } from "../src/evm-networks.js";
 import { EvmAccountService } from "../src/evm-service.js";
+import { requestBodyText, requestUrl } from "../../../test/support/fetch-request.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,8 +36,8 @@ function endpoint(
   const urls: string[] = [];
   const bodies: Call[][] = [];
   const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    urls.push(String(input));
-    const calls = JSON.parse(String(init?.body)) as Call[];
+    urls.push(requestUrl(input));
+    const calls = JSON.parse(requestBodyText(init?.body)) as Call[];
     bodies.push(calls);
     const replies = calls.map(({ id, method }) => ({
       jsonrpc: "2.0",

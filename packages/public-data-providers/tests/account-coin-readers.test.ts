@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tonAccountId, tonFriendlyAddress } from "@ckd/coins/ton/address.js";
 import { accountCoin, accountStatesReader } from "../src/account-coins.js";
+import { requestBodyText, requestUrl } from "../../../test/support/fetch-request.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -83,7 +84,7 @@ interface Sent {
 }
 
 /** A provider that answers each request with `answer` (a body, or a body and an HTTP status). */
-function provider(answer: (sent: Sent) => unknown | { status: number; body: unknown }) {
+function provider(answer: (sent: Sent) => unknown) {
   const sent: Sent[] = [];
   let pending = 0;
   let mostPending = 0;
@@ -94,8 +95,8 @@ function provider(answer: (sent: Sent) => unknown | { status: number; body: unkn
       mostPending = Math.max(mostPending, pending);
       await new Promise((resolve) => setTimeout(resolve, 0));
       const request = {
-        url: String(input),
-        body: init?.body === undefined ? undefined : JSON.parse(String(init.body)),
+        url: requestUrl(input),
+        body: init?.body === undefined ? undefined : JSON.parse(requestBodyText(init.body)),
       };
       sent.push(request);
       pending -= 1;

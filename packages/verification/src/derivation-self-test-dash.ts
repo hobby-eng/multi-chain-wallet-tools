@@ -35,40 +35,8 @@ const DIP14_SEED_HEX =
   "b16d3782e714da7c55a397d5f19104cfed7ffa8036ac514509bbb50807f8ac59" +
   "8eeb26f0797bd8cc221a6cbff2168d90a5e9ee025a5bd977977b9eccd97894bb";
 
-/** Dash-only worker vectors. This module has no non-Dash protocol imports. */
-export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport> {
-  const started = now();
-  const pathChecks = runDashPathSelfTest({ COIN_ADAPTERS: DASH_COIN_ADAPTERS });
-  const checks = checkDerivationVectors(
-    [
-      {
-        name: "Dash Core / BIP44",
-        derive: (seed) => deriveDashCore(firstAddressOf(seed, "mainnet")),
-        address: "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5",
-        accountXpub:
-          "xpub6CYEjsU6zPM3sADS2ubu2aZeGxCm3C5KabkCpo4rkNbXGAH9M7rRUJ4E5CKiyUddmRzrSCopPzisTBrXkfCD4o577XKM9mzyZtP1Xdbizyk",
-      },
-      {
-        name: "Dash Core testnet / BIP44",
-        derive: (seed) => deriveDashCore(firstAddressOf(seed, "testnet")),
-        address: "yRd4FhXfVGHXpsuZXPNkMrfD9GVj46pnjt",
-      },
-      {
-        name: "Dash Platform / DIP17",
-        derive: (seed) => deriveDashPlatform(firstAddressOf(seed, "mainnet")),
-        address: "dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs",
-        accountXpub:
-          "xpub6FevKUTsHuMwZmumCETpZSSiK2bfW8gyb7kUAPs9Gep7SeskR2DPuaYoKo7vhLC99TMyfnUuyDjsWawjMvfbHvLLG6g9JLf1mjozFk9PUYz",
-      },
-      {
-        name: "Dash Platform testnet / DIP17",
-        derive: (seed) => deriveDashPlatform(firstAddressOf(seed, "testnet")),
-        address: "tdash1kzfj6fvrpza60u6m9u2nhzkthey68v7cqg2u9ymk",
-      },
-    ],
-    "Dash master/account extended-key integrity",
-  );
-
+/** DIP13 identity authentication keys on both networks. */
+function checkIdentityKeys(checks: string[]): void {
   const identitySeed = hexToBytes(ABANDON_ABOUT_SEED_HEX);
   try {
     for (const vector of [
@@ -113,7 +81,10 @@ export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport>
   } finally {
     identitySeed.fill(0);
   }
+}
 
+/** DIP13 registration, top-up and invitation funding keys, as Dash Core v24 derives them. */
+function checkIdentityFunding(checks: string[]): void {
   for (const vector of [
     {
       name: "Dash identity registration funding testnet / DIP13",
@@ -157,7 +128,10 @@ export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport>
       clearDerivationResult(result);
     }
   }
+}
 
+/** The DIP15 friendship (DashPay contact) payload. */
+function checkDashPayFriendship(checks: string[]): void {
   // Dash Core v24 platformkeys_tests.cpp friendship_derivation_matches_key_wallet, cross-checked
   // there with the Platform wallet library: m/9'/1'/15'/0'/(00 01 … 1f)/(ff fe … e0) on the DIP-14
   // seed. The contact payload ends with that node's chain code and public key.
@@ -182,7 +156,10 @@ export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport>
   } finally {
     clearDerivationResult(dashPay);
   }
+}
 
+/** DIP9 CoinJoin external-chain addresses on both networks. */
+function checkCoinJoin(checks: string[]): void {
   // DIP-0009 CoinJoin external-chain vectors: m/9'/coin_type'/4'/0'/0/0, derived from the
   // canonical upstream BIP39 vector above. Cross-checked against Dash Core v23.1.8
   // GetPathTemplate()/CHDChain semantics (src/wallet/scriptpubkeyman.cpp, src/wallet/hdchain.h),
@@ -228,7 +205,10 @@ export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport>
   } finally {
     coinJoinSeed.fill(0);
   }
+}
 
+/** Dash Orchard (ZIP32) addresses on both networks. */
+async function checkOrchard(checks: string[]): Promise<void> {
   const shieldedSeed = new Uint8Array(64).fill(0x42);
   const { deriveDashShielded } = await import("@ckd/coins/dash/shielded.js");
   try {
@@ -261,6 +241,47 @@ export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport>
   } finally {
     shieldedSeed.fill(0);
   }
+}
+
+/** Dash-only worker vectors. This module has no non-Dash protocol imports. */
+export async function runDashDerivationSelfTest(): Promise<CryptoSelfTestReport> {
+  const started = now();
+  const pathChecks = runDashPathSelfTest({ COIN_ADAPTERS: DASH_COIN_ADAPTERS });
+  const checks = checkDerivationVectors(
+    [
+      {
+        name: "Dash Core / BIP44",
+        derive: (seed) => deriveDashCore(firstAddressOf(seed, "mainnet")),
+        address: "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5",
+        accountXpub:
+          "xpub6CYEjsU6zPM3sADS2ubu2aZeGxCm3C5KabkCpo4rkNbXGAH9M7rRUJ4E5CKiyUddmRzrSCopPzisTBrXkfCD4o577XKM9mzyZtP1Xdbizyk",
+      },
+      {
+        name: "Dash Core testnet / BIP44",
+        derive: (seed) => deriveDashCore(firstAddressOf(seed, "testnet")),
+        address: "yRd4FhXfVGHXpsuZXPNkMrfD9GVj46pnjt",
+      },
+      {
+        name: "Dash Platform / DIP17",
+        derive: (seed) => deriveDashPlatform(firstAddressOf(seed, "mainnet")),
+        address: "dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs",
+        accountXpub:
+          "xpub6FevKUTsHuMwZmumCETpZSSiK2bfW8gyb7kUAPs9Gep7SeskR2DPuaYoKo7vhLC99TMyfnUuyDjsWawjMvfbHvLLG6g9JLf1mjozFk9PUYz",
+      },
+      {
+        name: "Dash Platform testnet / DIP17",
+        derive: (seed) => deriveDashPlatform(firstAddressOf(seed, "testnet")),
+        address: "tdash1kzfj6fvrpza60u6m9u2nhzkthey68v7cqg2u9ymk",
+      },
+    ],
+    "Dash master/account extended-key integrity",
+  );
+
+  checkIdentityKeys(checks);
+  checkIdentityFunding(checks);
+  checkDashPayFriendship(checks);
+  checkCoinJoin(checks);
+  await checkOrchard(checks);
 
   checks.unshift(...pathChecks);
   return { passed: true, checks, durationMs: Math.round(now() - started) };

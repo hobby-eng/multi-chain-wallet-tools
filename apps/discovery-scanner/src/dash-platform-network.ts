@@ -14,7 +14,12 @@ import {
 } from "./platform-explorer-values.js";
 import { assertPlatformExplorerNetwork } from "@ckd/dash-network/provider-json.js";
 import { IdentityPageIntegrity } from "@ckd/dash-network/identity-pagination.js";
-import { EvoSDK, type Identity, type ShieldedEncryptedNote } from "@dashevo/evo-sdk";
+import {
+  EvoSDK,
+  type Identity,
+  type PlatformAddressInfo,
+  type ShieldedEncryptedNote,
+} from "@dashevo/evo-sdk";
 import { copyAndFreeEvoShieldedNote } from "@ckd/dash-network/evo-shielded-note.js";
 import { validatePlatformP2pkhAddress } from "@ckd/dash-network/address-forms.js";
 import type {
@@ -206,7 +211,9 @@ export class DashPlatformNetworkService {
     const metadata = response.metadata;
     try {
       const entries: PlatformAddressBatchView["entries"] = [];
-      for (const [key, info] of response.data.entries()) {
+      // The SDK types every answer's data as any; the facade keys this Map by address.
+      const found = response.data as Map<string, PlatformAddressInfo | null | undefined>;
+      for (const [key, info] of found.entries()) {
         try {
           entries.push([
             key,
@@ -291,7 +298,7 @@ export class DashPlatformNetworkService {
     durations.push(performance.now() - uniqueStarted);
     const uniqueMetadata = uniqueResponse.metadata;
     try {
-      const uniqueIdentity = uniqueResponse.data;
+      const uniqueIdentity = uniqueResponse.data as Identity | null | undefined;
       try {
         return {
           identities:
@@ -432,7 +439,7 @@ export class DashPlatformNetworkService {
     );
     const metadata = response.metadata;
     try {
-      const notes = response.data.map((note: ShieldedEncryptedNote) =>
+      const notes = (response.data as ShieldedEncryptedNote[]).map((note) =>
         copyAndFreeEvoShieldedNote(note),
       );
       return { notes, metadata: metadataView(metadata) };

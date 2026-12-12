@@ -48,7 +48,7 @@ describe("independent public-vector cryptographic audit", () => {
     "é",
     "e\u0301",
     " public \u0000 🔑 ",
-    ' кириллица 中文 \"quotes\" \\ \n\t 🔑 ',
+    ' кириллица 中文 "quotes" \\ \n\t 🔑 ',
   ])("matches OpenSSL PBKDF2 for public passphrase %j", (passphrase) => {
     expect(Buffer.from(mnemonicToSeed(AUDIT_MNEMONIC, passphrase))).toEqual(
       referenceSeed(passphrase),

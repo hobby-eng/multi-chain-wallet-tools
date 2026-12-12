@@ -13,7 +13,7 @@ export interface LookupForm {
    * `value` in the coin's canonical public form for `network`; throws a refusal that does not
    * repeat the value.
    */
-  normalize(value: string, network: PublicDataNetwork): string;
+  readonly normalize: (value: string, network: PublicDataNetwork) => string;
 }
 
 /**

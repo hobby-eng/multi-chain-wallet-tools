@@ -102,7 +102,7 @@ function finalExamples(words: ChosenWordCount): Uint8Array[] {
   const cs = words / 3;
   const checksumValues = 2 ** cs;
   const tailValues = 2 ** (WORD_BITS - cs);
-  const examples = new Array<Uint8Array>(WORD_INDEX_COUNT);
+  const examples = Array.from<Uint8Array>({ length: WORD_INDEX_COUNT });
   for (let tail = 0; tail < tailValues; tail += 1) {
     let left = checksumValues;
     for (let counter = 0; left > 0 && counter < 100_000; counter += 1) {
