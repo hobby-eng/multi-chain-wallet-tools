@@ -6,7 +6,7 @@ export function codex32_parameters_json(): string;
 export function decode_codex32_seed(value: string): Uint8Array;
 
 export function encode_codex32_random_share(
-  random: Uint8Array,
+  random: Uint8Array | number[],
   threshold: number,
   identifier: string,
   share_index: string,
@@ -14,7 +14,7 @@ export function encode_codex32_random_share(
 ): string;
 
 export function encode_codex32_seed(
-  seed: Uint8Array,
+  seed: Uint8Array | number[],
   threshold: number,
   identifier: string,
   share_index: string,
@@ -50,10 +50,13 @@ export interface InitOutput {
     h: number,
   ) => void;
   readonly interpolate_codex32: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
   readonly __wbindgen_export: (a: number, b: number, c: number) => void;
   readonly __wbindgen_export2: (a: number, b: number) => number;
   readonly __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
+  readonly __wbindgen_export4: (a: number) => void;
+  readonly __wbindgen_start: () => void;
 }
 
 export type SyncInitInput = BufferSource | WebAssembly.Module;
