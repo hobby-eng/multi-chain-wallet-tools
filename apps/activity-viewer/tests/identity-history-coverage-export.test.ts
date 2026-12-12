@@ -132,6 +132,36 @@ describe("Identity export qualifications", () => {
       expect(line).toMatch(/^"(?:[^"]|"")*"(?:,"(?:[^"]|"")*")*$/u);
   });
 
+  it("writes provider-chosen names with line breaks on one line, so no row starts with a formula (R65 M-1)", async () => {
+    // LibreOffice ends a record at a CR or LF inside a quoted cell when ";" or a tab is the
+    // separator, so the text after the break would start a row whose first cell is a formula.
+    const names = ["ab\n=1+1;", "cd\r=2+2;", "ij\r\n=5+5;", "kl\n=6+6\t"];
+    const fixture = new PlatformIdentityHistoryFixture();
+    fixture.info.totalDataContracts = names.length;
+    fixture.collections.set(
+      "dataContracts",
+      names.map((name, index) => ({ identifier: `contract-${index}`, name, description: "plain" })),
+    );
+    fixture.tokenTotal = 1;
+    fixture.collections.set("tokens", [
+      { identifier: "token-one", localizations: { en: { singularForm: "mn\n@SUM(1)\t" } } },
+    ]);
+    const state = await identityState(fixture, 10);
+    // The reader admits the names as Platform Explorer sent them; the CSV writer folds the breaks.
+    expect(state.histories[0]!.history!.dataContracts.map((item) => item.name)).toEqual(names);
+    const text = createViewerExport(state, "csv", generatedAt).text;
+    expect(text.replaceAll("\r\n", "")).not.toMatch(/[\r\n]/u);
+    const lines = text.replace(/^\uFEFF/u, "").split("\r\n");
+    const cells = (id: string) => lines.find((line) => line.includes(`"${id}"`))!.split('","');
+    expect(names.map((_, index) => cells(`contract-${index}`)[13])).toEqual([
+      "ab =1+1;",
+      "cd =2+2;",
+      "ij =5+5;",
+      "kl =6+6\t",
+    ]);
+    expect(cells("token-one")[13]).toBe("mn @SUM(1)\t");
+  });
+
   for (const kind of ["unknown-total", "display-limit"] as const) {
     it(`shows the ${kind} qualification beside proof state in the real view`, async () => {
       const state = await stateWithWarnings(kind);

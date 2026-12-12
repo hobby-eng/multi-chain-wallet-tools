@@ -1,12 +1,12 @@
-import { neutralizeSpreadsheetFormula } from "./csv.js";
+import { spreadsheetTextLine } from "./csv.js";
 
 /** Spreadsheet-safe TSV encoding shared by bounded exports and streaming row exporters. */
 export class Tsv {
   /** Collapses record/field separators and neutralizes formula leads, including header cells. */
   static row(values: readonly string[]): string {
-    return values
-      .map((value) => neutralizeSpreadsheetFormula(value.replace(/[\t\r\n]+/gu, " ")))
-      .join("\t");
+    // A tab, the TSV's field separator, is turned into a line break so that the shared one-line
+    // rule folds each run of tabs, CR and LF into a single space.
+    return values.map((value) => spreadsheetTextLine(value.replaceAll("\t", "\n"))).join("\t");
   }
 
   /** Encodes complete rows without adding a byte-order mark or trailing newline. */

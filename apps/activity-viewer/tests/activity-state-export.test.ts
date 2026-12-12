@@ -202,12 +202,13 @@ function orchardState(
   complete: boolean,
   spent: boolean,
   memo = "",
+  value = 9_007_199_254_740_993n,
 ): ViewerSingleExportState {
   const ledger = new ShieldedActivityLedger(keyKind);
   // Public synthetic note data, with a later action matching the note's nullifier when spent.
   const nullifier = "01".repeat(32);
   const note = {
-    value: 9_007_199_254_740_993n,
+    value,
     address: "synthetic-note-address",
     addressRaw: "00".repeat(43),
     memo,
@@ -319,11 +320,19 @@ describe("metadata of text another party chose", () => {
 });
 
 describe("signed amounts in the CSV", () => {
-  it("writes amount_dash as the bare signed number, as the XLSX does (R64 L-1)", async () => {
+  it("writes amount_dash as the bare signed number up to 15 significant digits (R64 L-1)", async () => {
+    const state = orchardState("full", true, false, "", 123_456_789_012_345n);
+    const text = createViewerExport(state, "csv", generatedAt).text;
+    const note = text.split("\r\n").find((line) => line.includes('"note"'))!;
+    expect(note).toContain(',"123456789012345","credits","+1234.56789012345",');
+  });
+
+  it("writes a longer amount_dash as text, exact as in the XLSX, since a spreadsheet would round the number (R65 L-1)", async () => {
+    // 16 significant digits: LibreOffice reads the bare number as 90071.9925474099.
     const state = orchardState("full", true, false);
     const text = createViewerExport(state, "csv", generatedAt).text;
     const note = text.split("\r\n").find((line) => line.includes('"note"'))!;
-    expect(note).toContain(',"9007199254740993","credits","+90071.99254740993",');
+    expect(note).toContain(',"9007199254740993","credits","\'+90071.99254740993",');
     const workbook = await createViewerWorkbookExport(state, generatedAt);
     const xlsx = (await workbookRecords(workbook.blob, 2)).find(
       (row) => row.record_type === "note",
