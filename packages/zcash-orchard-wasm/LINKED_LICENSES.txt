@@ -1,7 +1,7 @@
 Licenses of the crates linked into the Zcash Orchard WebAssembly (zcash-orchard-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: e4d7880a4e21f8243af6a1a2b966524152e03f575536e3b5e66e1ee48790a9aa
+Cargo.lock SHA-256: 63839c4b51a1680ceba08634de2bf8cf949f5d4eb3c1be5473b476cb1399b96a
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
@@ -44,7 +44,6 @@ nonempty 0.11.0: MIT
 num-bigint 0.5.1: MIT
 num-integer 0.1.47: MIT
 num-traits 0.2.19: MIT
-once_cell 1.21.4: MIT
 orchard 0.16.0: MIT
 pasta_curves 0.6.4: MIT
 poly1305 0.9.1: MIT
@@ -63,8 +62,8 @@ thiserror 2.0.21: MIT
 typenum 1.20.1: MIT
 unicode-ident 1.0.27: MIT AND Unicode-3.0
 universal-hash 0.6.1: MIT
-wasm-bindgen 0.2.129: MIT
-wasm-bindgen-shared 0.2.129: MIT
+wasm-bindgen 0.2.130: MIT
+wasm-bindgen-shared 0.2.130: MIT
 wyz 0.5.1: MIT
 zcash_note_encryption 0.5.1: MIT
 zcash_spec 0.2.1: MIT
@@ -1793,36 +1792,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-once_cell 1.21.4: MIT
-==============================================================================
-
---- LICENSE-MIT
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-==============================================================================
 orchard 0.16.0: MIT
 ==============================================================================
 
@@ -2508,7 +2477,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-wasm-bindgen 0.2.129: MIT
+wasm-bindgen 0.2.130: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -2540,7 +2509,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-wasm-bindgen-shared 0.2.129: MIT
+wasm-bindgen-shared 0.2.130: MIT
 ==============================================================================
 
 --- LICENSE-MIT

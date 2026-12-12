@@ -55,8 +55,12 @@ export const RELEASE_LEGAL_DOCUMENTS = Object.freeze(
       name: "key-derivation-launcher-LINKED_LICENSES.txt",
       source: "apps/key-derivation/launcher/LINKED_LICENSES.txt",
     },
-    // The Rust standard library, which each of them links, by the notice of the pinned toolchain.
+    // The Rust standard library, which each of them and MnemoCode's WebAssembly link, by the notice
+    // of the pinned toolchain.
     { name: "Rust-library-NOTICE.html", source: RUST_LIBRARY_NOTICE },
+    // The MHFE WebAssembly, built in its own project, links the library of Rust 1.99.1: its notice
+    // ships too, until MHFE is built with the pinned Rust.
+    { name: "Rust-1.99.1-library-NOTICE.html", source: "notices/rust-1.99.1-library-NOTICE.html" },
   ].map((document) => Object.freeze(document)),
 );
 

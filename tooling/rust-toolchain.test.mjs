@@ -30,15 +30,15 @@ describe("Rust toolchain resolution", () => {
   });
 
   it("requires the exact crates.io CLI version string", () => {
-    const canonical = () => ({ status: 0, stdout: "wasm-bindgen 0.2.129\n" });
+    const canonical = () => ({ status: 0, stdout: "wasm-bindgen 0.2.130\n" });
     expect(() =>
-      assertExactToolVersion("wasm-bindgen", "wasm-bindgen 0.2.129", {}, canonical),
+      assertExactToolVersion("wasm-bindgen", "wasm-bindgen 0.2.130", {}, canonical),
     ).not.toThrow();
 
-    const sourceBuild = () => ({ status: 0, stdout: "wasm-bindgen 0.2.129 (92201b377)\n" });
+    const sourceBuild = () => ({ status: 0, stdout: "wasm-bindgen 0.2.130 (92201b377)\n" });
     expect(() =>
-      assertExactToolVersion("wasm-bindgen", "wasm-bindgen 0.2.129", {}, sourceBuild),
-    ).toThrow(/Expected exactly wasm-bindgen 0\.2\.129/u);
+      assertExactToolVersion("wasm-bindgen", "wasm-bindgen 0.2.130", {}, sourceBuild),
+    ).toThrow(/Expected exactly wasm-bindgen 0\.2\.130/u);
   });
 
   it("admits Cargo release metadata while refusing another release and subprocess failures", () => {

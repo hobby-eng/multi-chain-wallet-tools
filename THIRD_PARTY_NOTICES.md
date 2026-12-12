@@ -42,7 +42,7 @@ The connected Multi-Chain applications use Blockchain.com, BlockCypher, Blockstr
 | ----------------------- | --------------------------------------------------------------------------------- | -------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `orchard`               | 0.14.0, tag `dashified-0.14.1`, commit `38ac9c19a2df7bf3eeadc22ab23053e8fd538828` | `dashpay/orchard`                      | MIT OR Apache-2.0   | Official Dash Orchard/ZIP32 key and address logic                                                         |
 | `zcash_note_encryption` | 0.4.1, revision `9f7e93d42cef839d02b9d75918117941d453f8cb`                        | `dashpay/zcash_note_encryption`        | MIT OR Apache-2.0   | Locked Orchard transitive dependency                                                                      |
-| `wasm-bindgen`          | 0.2.129                                                                           | `rustwasm/wasm-bindgen` / crates.io    | MIT OR Apache-2.0   | Browser WASM ABI                                                                                          |
+| `wasm-bindgen`          | 0.2.130                                                                           | `rustwasm/wasm-bindgen` / crates.io    | MIT OR Apache-2.0   | Browser WASM ABI                                                                                          |
 | `codex32`               | 0.1.0                                                                             | `apoelstra/rust-codex32` / crates.io   | CC0-1.0             | BIP93 Codex32 checksum, master-seed encoding, and GF(32) share interpolation                              |
 | `sskr`                  | 0.12.0                                                                            | `BlockchainCommons/bc-sskr-rust`       | BSD-2-Clause-Patent | SSKR shares of Gordian Seed Envelope's SSKR permits; MnemoCode links its own for the SSKR panel           |
 | `bc-envelope`           | 0.43.0                                                                            | `BlockchainCommons/bc-envelope-rust`   | BSD-2-Clause-Patent | Gordian Seed Envelope encoding, encryption, password/recipient permits, and SSKR permits                  |
@@ -118,7 +118,7 @@ lazy_static 1.5.1               libc 0.2.190
 litrs 1.0.0                     lock_api 0.4.14
 memuse 0.2.2                    num-bigint 0.4.8
 num-integer 0.1.47              num-traits 0.2.19
-once_cell 1.21.4                opaque-debug 0.3.1
+opaque-debug 0.3.1
 orchard 0.14.0                  pasta_curves 0.5.2
 pin-project-lite 0.2.19         poly1305 0.8.0
 postcard 1.1.3                  proc-macro2 1.0.107
@@ -133,9 +133,9 @@ static_assertions 1.1.0         syn 2.0.119
 syn 3.0.6                       thiserror 2.0.21
 thiserror-impl 2.0.21           typenum 1.20.1
 universal-hash 0.5.1            version_check 0.9.5
-wasm-bindgen 0.2.129            wasm-bindgen-macro 0.2.129
-wasm-bindgen-macro-support 0.2.129
-wasm-bindgen-shared 0.2.129     zcash_note_encryption 0.4.1
+wasm-bindgen 0.2.130            wasm-bindgen-macro 0.2.130
+wasm-bindgen-macro-support 0.2.130
+wasm-bindgen-shared 0.2.130     zcash_note_encryption 0.4.1
 zcash_spec 0.2.1                zeroize 1.9.2
 zeroize_derive 1.5.0            zip32 0.2.1
 itoa 1.0.18                     serde_json 1.0.157
@@ -231,7 +231,7 @@ icu_properties_data 2.3.0                        Unicode-3.0
 icu_provider 2.3.1                               Unicode-3.0
 idna 1.1.0                                       MIT OR Apache-2.0
 idna_adapter 1.2.2                               Apache-2.0 OR MIT
-js-sys 0.3.106                                   MIT OR Apache-2.0
+js-sys 0.3.107                                   MIT OR Apache-2.0
 known-values 0.15.5                              BSD-2-Clause-Patent
 litemap 0.8.3                                    Unicode-3.0
 log 0.4.34                                       MIT OR Apache-2.0
@@ -426,7 +426,7 @@ MIT, the BSD licences and Blue Oak ask for their copyright and permission texts 
 - Zcash Orchard WebAssembly: `packages/zcash-orchard-wasm/LINKED_LICENSES.txt`, released as `zcash-orchard-wasm-LINKED_LICENSES.txt`.
 - Executable Key Derivation Tool, for the crates of its five platforms: `apps/key-derivation/launcher/LINKED_LICENSES.txt`, released as `key-derivation-launcher-LINKED_LICENSES.txt`.
 
-Each of these products, and the MHFE and MnemoCode WebAssembly too, also links the Rust standard library of Rust 1.99.1. Its own notices, which the toolchain writes for binaries that link it, are kept byte for byte as `notices/rust-1.99.1-library-NOTICE.html`, released as `Rust-library-NOTICE.html`.
+Each of these products, and the MnemoCode WebAssembly too, also links the Rust standard library of Rust 1.100.1. Its own notices, which the toolchain writes for binaries that link it, are kept byte for byte as `notices/rust-1.100.1-library-NOTICE.html`, released as `Rust-library-NOTICE.html`. The MHFE WebAssembly, built in its own project, links that of Rust 1.99.1, whose notices are kept as `notices/rust-1.99.1-library-NOTICE.html`, released as `Rust-1.99.1-library-NOTICE.html`.
 
 `pnpm check` refuses a file written from another `Cargo.lock`, or a library notice of another Rust; `pnpm check:licenses` writes every file again offline and compares it. The MHFE WebAssembly's crates are in `MHFE-THIRD_PARTY_NOTICES.md`, and MnemoCode's, the SSKR panel's among them, in `MnemoCode-THIRD_PARTY_NOTICES.md`.
 

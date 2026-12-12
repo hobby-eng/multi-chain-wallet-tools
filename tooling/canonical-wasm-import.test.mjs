@@ -66,7 +66,7 @@ const text = (value) => Buffer.concat([Buffer.of(Buffer.byteLength(value)), Buff
  */
 const INSTALLED_FILES = 4 * 4 + 1;
 // A literal public empty WebAssembly 1.0 module, with one specification-encoded producers section.
-function moduleBytes(version = "0.2.129") {
+function moduleBytes(version = "0.2.130") {
   const producer = Buffer.concat([
     text("producers"),
     Buffer.of(1),

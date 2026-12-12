@@ -1,17 +1,16 @@
 Licenses of the crates linked into the Codex32 WebAssembly (recovery-codex32-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 8887b77e50b3206b63c02b7140937ca45517f15d09a565e4b2890867832d3b7c
+Cargo.lock SHA-256: 37b51aaf9d455a45fccb2c2ee67662d50efb4dd8986e84a74eaa9a4b48895052
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
 
 cfg-if 1.0.5: MIT
 codex32 0.1.0: CC0-1.0
-once_cell 1.21.4: MIT
 unicode-ident 1.0.26: MIT AND Unicode-3.0
-wasm-bindgen 0.2.129: MIT
-wasm-bindgen-shared 0.2.129: MIT
+wasm-bindgen 0.2.130: MIT
+wasm-bindgen-shared 0.2.130: MIT
 zeroize 1.9.2: MIT
 
 ==============================================================================
@@ -21,36 +20,6 @@ cfg-if 1.0.5: MIT
 --- LICENSE-MIT
 
 Copyright (c) 2014 Alex Crichton
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-==============================================================================
-once_cell 1.21.4: MIT
-==============================================================================
-
---- LICENSE-MIT
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -149,7 +118,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 ==============================================================================
-wasm-bindgen 0.2.129: MIT
+wasm-bindgen 0.2.130: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -181,7 +150,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-wasm-bindgen-shared 0.2.129: MIT
+wasm-bindgen-shared 0.2.130: MIT
 ==============================================================================
 
 --- LICENSE-MIT

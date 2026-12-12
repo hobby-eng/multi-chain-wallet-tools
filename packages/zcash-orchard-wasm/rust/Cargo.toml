@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 # Without default features, so without the proving circuit (halo2): keys and addresses only.
 # Its zeroize feature wipes the spending keys on drop, and switches on zip32's.
 orchard = { version = "=0.16.0", default-features = false, features = ["std", "zeroize"] }
-wasm-bindgen = "=0.2.129"
+wasm-bindgen = "=0.2.130"
 # AccountId only; orchard re-exports DiversifierIndex and Scope.
 zip32 = { version = "=0.3.0", default-features = false }
 

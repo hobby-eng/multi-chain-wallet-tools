@@ -235,6 +235,31 @@ pub fn recover_seed_envelope_advanced(
     result
 }
 
+/// The recovered bundle as JSON: `{"entropy":[…],"bip39Passphrase":"…"|null}`. It is written
+/// straight into one buffer sized for its longest form, so that neither an intermediate JSON value
+/// nor a reallocation leaves an unwiped copy of the entropy or the passphrase behind; the buffer
+/// itself becomes the returned string, and is wiped if writing fails.
+fn bundle_json(entropy: &[u8], passphrase: Option<&str>) -> Result<String, JsValue> {
+    // Up to "255," per entropy byte, and up to six bytes ("\u001f") per passphrase byte once
+    // escaped, plus the quotes; "null" without one.
+    let capacity = 48 + entropy.len() * 4 + passphrase.map_or(4, |text| text.len() * 6 + 2);
+    let mut buffer = Zeroizing::new(Vec::with_capacity(capacity));
+    buffer.extend_from_slice(br#"{"entropy":"#);
+    serde_json::to_writer(&mut *buffer, entropy).map_err(message)?;
+    buffer.extend_from_slice(br#","bip39Passphrase":"#);
+    serde_json::to_writer(&mut *buffer, &passphrase).map_err(message)?;
+    buffer.push(b'}');
+    if buffer.len() > capacity {
+        return Err(JsValue::from_str(
+            "The recovered bundle outgrew its buffer.",
+        ));
+    }
+    String::from_utf8(std::mem::take(&mut *buffer)).map_err(|error| {
+        error.into_bytes().zeroize();
+        JsValue::from_str("The recovered bundle is not UTF-8.")
+    })
+}
+
 #[wasm_bindgen]
 pub fn recover_seed_envelope_bundle_advanced(
     mut records: String,
@@ -252,12 +277,7 @@ pub fn recover_seed_envelope_bundle_advanced(
                 .extract_optional_object_for_predicate::<String>(BIP39_PASSPHRASE_PREDICATE)
                 .map_err(message)?,
         );
-        let encoded = serde_json::to_string(&serde_json::json!({
-            "entropy": &*entropy,
-            "bip39Passphrase": passphrase.as_deref(),
-        }))
-        .map_err(message);
-        encoded
+        bundle_json(&entropy, passphrase.as_deref())
     })();
     records.zeroize();
     password.zeroize();
@@ -280,11 +300,17 @@ pub fn derive_seed_recipient_keys(mut bip39_seed: Vec<u8>) -> Result<String, JsV
         let key_base = PrivateKeyBase::from_data(&bip39_seed);
         let private_key = key_base.x25519_private_key();
         let public_key = private_key.public_key();
-        Ok(format!(
-            r#"{{"privateKey":"{}","publicKey":"{}"}}"#,
-            private_key.ur_string(),
-            public_key.ur_string(),
-        ))
+        // The private key's UR is wiped once copied into the answer, which is sized up front so
+        // that no reallocation leaves a copy of it behind.
+        let private_ur = Zeroizing::new(private_key.ur_string());
+        let public_ur = public_key.ur_string();
+        let mut answer = String::with_capacity(40 + private_ur.len() + public_ur.len());
+        answer.push_str(r#"{"privateKey":""#);
+        answer.push_str(&private_ur);
+        answer.push_str(r#"","publicKey":""#);
+        answer.push_str(&public_ur);
+        answer.push_str(r#""}"#);
+        Ok(answer)
     })();
     bip39_seed.zeroize();
     result
@@ -296,6 +322,19 @@ mod tests {
 
     fn sample() -> Vec<u8> {
         vec![0x23; 16]
+    }
+
+    #[test]
+    fn bundle_json_escapes_without_outgrowing_its_buffer() {
+        let entropy = [0xff; 32];
+        let passphrase = "\u{1f}\"\\ pass\u{e9}";
+        let bundle: serde_json::Value =
+            serde_json::from_str(&bundle_json(&entropy, Some(passphrase)).unwrap()).unwrap();
+        assert_eq!(bundle["bip39Passphrase"], passphrase);
+        assert_eq!(bundle["entropy"].as_array().unwrap().len(), entropy.len());
+        let absent: serde_json::Value =
+            serde_json::from_str(&bundle_json(&sample(), None).unwrap()).unwrap();
+        assert!(absent["bip39Passphrase"].is_null());
     }
 
     #[test]
