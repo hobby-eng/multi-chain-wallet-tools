@@ -256,8 +256,8 @@ const PASSPORT_VERSIONS = [
     oneVersion("Noble", [npmVersion("@noble/curves"), npmVersion("@noble/hashes")]),
   ],
   [
-    "Scure Base/BIP32/BIP39 ",
-    oneVersion("Scure", ["@scure/base", "@scure/bip32", "@scure/bip39"].map(npmVersion)),
+    "Scure BIP32/BIP39 ",
+    oneVersion("Scure BIP32/BIP39", ["@scure/bip32", "@scure/bip39"].map(npmVersion)),
   ],
   ["Scure Base ", npmVersion("@scure/base")],
   ["write-excel-file ", npmVersion("write-excel-file")],
