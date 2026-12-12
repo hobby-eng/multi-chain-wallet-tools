@@ -101,8 +101,9 @@ function installSeedQr(context: RecoveryFeatureContext): void {
   installSecretToggle("#toggle-seedqr-payload", "#seedqr-payload", "Show", "Hide", "payload");
   installSeedQrImport();
   const seedQrCreateResult = required<HTMLElement>("#seedqr-create-result");
+  // The payload text is emptied before its card is removed, as for created shares (R64 L-3).
   const inputs = new InputRevision(required("#seedqr-source"), () => {
-    seedQrCreateResult.replaceChildren();
+    RenderedSecrets.replace(seedQrCreateResult);
     hidden?.wipe();
   });
   inputs.watch(required("#seedqr-format"));
@@ -117,7 +118,7 @@ function installSeedQr(context: RecoveryFeatureContext): void {
   required<HTMLButtonElement>("#create-seedqr").addEventListener("click", () => {
     const captured = inputs.capture();
     const current = (): boolean => captured() && context.jobs.ready;
-    seedQrCreateResult.replaceChildren();
+    RenderedSecrets.replace(seedQrCreateResult);
     hidden?.wipe();
     try {
       const mnemonic = context.readMnemonic("seedqr", "#seedqr-source");
@@ -134,8 +135,10 @@ function installSeedQr(context: RecoveryFeatureContext): void {
         .closest<HTMLElement>(RecoverySecretToggle.SCOPE)
         ?.dispatchEvent(new CustomEvent("secret-content-reset"));
     } catch (cause) {
-      seedQrCreateResult.textContent =
-        cause instanceof Error ? cause.message : "SeedQR creation failed.";
+      RenderedSecrets.text(
+        seedQrCreateResult,
+        cause instanceof Error ? cause.message : "SeedQR creation failed.",
+      );
     }
   });
 

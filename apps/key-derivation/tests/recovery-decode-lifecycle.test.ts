@@ -146,7 +146,8 @@ describe("AUD-028-API006 Decode result ownership", () => {
       expect(harness.useMnemonicInDeriver).not.toHaveBeenCalled();
       expect(harness.context.writeClipboard).not.toHaveBeenCalled();
       expect(harness.result.querySelector("textarea")).toBeNull();
-      expect(output.value).toBe(fixture.phrase);
+      // The retired field is emptied before it is removed, not only detached (R64 L-3, CORE-24).
+      expect(output.value).toBe("");
       harness.page.require("decode-mnemocode").click();
       action(harness.result, "Show phrase")!.click();
       action(harness.result, "Copy")!.click();

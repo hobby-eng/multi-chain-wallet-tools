@@ -1,0 +1,108 @@
+// The Multisig wallet's built result belongs to the inputs it was built from (R64 M-1): the
+// Advanced details box only changes how it is shown. The real page module runs; the derivation
+// worker is replaced by the same in-process derivation the worker runs (workers/multisig-wallet.ts).
+import { afterEach, expect, it, vi } from "vitest";
+import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
+import type { MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
+import { edit, settlePromises } from "./fake-recovery-page.js";
+
+vi.mock("../src/workers/derive-client.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../src/workers/derive-client.js")>();
+  const { deriveMultisigWallet } = await import("../src/workers/multisig-wallet.js");
+  class DerivationWorkerClient {
+    async deriveMultisigWallet(seeds: readonly Uint8Array[], options: MultisigWalletOptions) {
+      return deriveMultisigWallet(seeds, options);
+    }
+    terminate(): void {}
+    cancel(): void {}
+  }
+  return { ...original, DerivationWorkerClient };
+});
+import { recoveryFeature as multisig } from "../src/ui/recovery-multisig.js";
+
+const ZERO = `${"abandon ".repeat(11)}about`;
+const LEGAL = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function mount() {
+  const fixture = new RecoveryFeatureFixture();
+  const { page } = fixture;
+  const panel = page.add("multisig-panel", "section");
+  page.add("multisig-cosigners", "textarea", panel);
+  page.add("multisig-passphrases", "textarea", panel);
+  const scheme = page.add("multisig-scheme", "select", panel);
+  const path = page.add("multisig-path", "select", panel);
+  for (const id of ["multisig-required", "multisig-account", "multisig-start", "multisig-count"])
+    page.add(id, "input", panel);
+  for (const id of ["multisig-network", "multisig-order", "multisig-branch"])
+    page.add(id, "select", panel);
+  const output = page.add("multisig-output", "div", panel);
+  const advanced = page.add("multisig-advanced", "input", output);
+  advanced.type = "checkbox";
+  for (const id of ["multisig-summary", "multisig-results", "multisig-notices"])
+    page.add(id, "div", output);
+  // The page's options for Bitcoin P2WSH with its BIP48 script type 2 path (index.html).
+  const option = (value: string, dataset: Record<string, string>) => ({
+    value,
+    hidden: false,
+    disabled: false,
+    dataset,
+  });
+  const paths = [option("bip48-2", { scheme: "bitcoin-p2wsh" })];
+  Object.defineProperty(scheme, "selectedOptions", {
+    get: () => [option("bitcoin-p2wsh", {})],
+  });
+  Object.defineProperty(path, "options", { get: () => paths });
+  Object.defineProperty(path, "selectedOptions", { get: () => paths });
+  scheme.value = "bitcoin-p2wsh";
+  path.value = "bip48-2";
+  multisig.install(fixture.context);
+  fixture.jobs.setReady(true);
+  const values = {
+    "multisig-required": "2",
+    "multisig-account": "0",
+    "multisig-start": "0",
+    "multisig-count": "3",
+    "multisig-network": "mainnet",
+    "multisig-order": "sorted",
+    "multisig-branch": "0",
+  };
+  for (const [id, value] of Object.entries(values)) page.require(id).value = value;
+  page.require("multisig-cosigners").value = `${ZERO}\n${LEGAL}`;
+  const list = page.require("multisig-results");
+  const shown = () => ({
+    status: page.require("multisig-status").textContent,
+    hidden: output.hidden,
+    grouped: list.querySelectorAll(".grouped-basic-results").length,
+    cards: list.querySelectorAll("article.address-card").length,
+  });
+  return { page, advanced, list, shown };
+}
+
+const BUILT = "Bitcoin P2WSH multisig · 2 of 2: 3 addresses.";
+// Shown only in advanced mode: the first cosigner's account key, from the public zero phrase.
+const COSIGNER_1 =
+  "Cosigner 1 · recovery phrase · account key [73c5da0a/48h/0h/0h/2h]xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf";
+
+it("shows a built wallet's advanced details, and an edit still removes it (R64 M-1)", async () => {
+  const { page, advanced, list, shown } = mount();
+  page.require("run-multisig").dispatchEvent(new Event("click"));
+  await settlePromises();
+  expect(shown()).toEqual({ status: BUILT, hidden: false, grouped: 1, cards: 3 });
+  expect(page.require("multisig-summary").text).not.toContain(COSIGNER_1);
+
+  // A browser sends the box's change on to the panel after the box's own listener has rendered.
+  advanced.checked = true;
+  advanced.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(shown()).toEqual({ status: BUILT, hidden: false, grouped: 0, cards: 3 });
+  expect(page.require("multisig-summary").text).toContain(COSIGNER_1);
+
+  edit(page.require("multisig-cosigners"), `${LEGAL}\n${ZERO}`);
+  expect(shown()).toEqual({ status: "", hidden: true, grouped: 0, cards: 0 });
+  expect(page.require("multisig-summary").children).toHaveLength(0);
+  expect(list.children).toHaveLength(0);
+});

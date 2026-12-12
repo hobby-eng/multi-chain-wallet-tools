@@ -143,6 +143,15 @@ it.each(["source", "format", "clear", "linked", "gate cycle"])(
   },
 );
 
+it("empties a retired SeedQR's payload text before removing it (R64 L-3)", () => {
+  const { page, result } = setup("standard");
+  const [payload] = result.querySelectorAll(".share-secret");
+  expect(payload?.textContent).toBe("000000000000000000000000000000000000000000000003");
+  page.require("seedqr-source").dispatchEvent(new Event("input", { bubbles: true }));
+  expect(result.children).toHaveLength(0);
+  expect(payload?.textContent).toBe("");
+});
+
 it.each([false, true])(
   "actual SeedQR import respects Clear=%s before its format callback",
   async (cleared) => {

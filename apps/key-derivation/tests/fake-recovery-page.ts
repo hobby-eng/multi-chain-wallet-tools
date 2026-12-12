@@ -59,6 +59,15 @@ export class RecoveryTestElement extends FakeElement {
     if (name === "hidden") this.hidden = false;
   }
 
+  /** Native next element sibling, as a field import finds the chooser it put after its field. */
+  get nextElementSibling(): RecoveryTestElement | null {
+    const siblings = this.parentElement?.children ?? [];
+    const next = siblings
+      .slice(siblings.indexOf(this) + 1)
+      .find((sibling) => sibling instanceof RecoveryTestElement);
+    return next instanceof RecoveryTestElement ? next : null;
+  }
+
   override get firstElementChild(): RecoveryTestElement | null {
     return (
       (this.children.find(
@@ -213,7 +222,8 @@ export class RecoveryTestElement extends FakeElement {
     if (name === "type") return this.type;
     if (name.startsWith("data-")) {
       const key = name.slice(5).replace(/-([a-z])/gu, (_, letter: string) => letter.toUpperCase());
-      return this.dataset[key] ?? null;
+      // A data attribute set with setAttribute is in the dataset of a native element too.
+      return this.dataset[key] ?? this.getAttribute(name);
     }
     return this.getAttribute(name);
   }

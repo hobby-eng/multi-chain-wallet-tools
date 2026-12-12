@@ -5,8 +5,10 @@ export { clearDerivationResult } from "@ckd/core/secrets.js";
 const CONCEALED_TEXT = "Hidden";
 /** Separated codes are another private presentation of the joined backup payload. */
 export const APART_CODES = "apart-codes";
+/** The read-only field that shows a recovered phrase, seed or passphrase (renderRecoveredSecret). */
+export const RECOVERED_SECRET = "recovered-secret";
 // Joined and separated backup encodings must retire with owned private values.
-const PRIVATE_TEXT_SELECTOR = `.secret-value, .share-secret, .${APART_CODES}`;
+const PRIVATE_TEXT_SELECTOR = `.secret-value, .share-secret, .${APART_CODES}, .${RECOVERED_SECRET}`;
 
 /** Input-free refusal of a presentation transition or failure to finish native cleanup. */
 export class RenderedSecretsError extends Error {
@@ -91,11 +93,7 @@ export class RenderedSecrets implements Disposable {
       for (const element of removed) {
         const owner = this.#values.get(element);
         if (owner !== undefined) clean = owner.#retire() && clean;
-        else
-          clean =
-            this.#attempt(() => {
-              element.textContent = "";
-            }) && clean;
+        else clean = this.#attempt(() => RenderedSecrets.#empty(element)) && clean;
       }
       clean = this.#attempt(() => root.replaceChildren(...nodes)) && clean;
     } finally {
@@ -121,6 +119,16 @@ export class RenderedSecrets implements Disposable {
     } finally {
       RenderedSecrets.#changing.delete(this.#element);
     }
+  }
+
+  /**
+   * Empties a private node that no owner holds. A form field shows its `value`, which its text
+   * does not reach, so a retired recovered phrase is emptied there too (R64 L-3, CORE-24).
+   */
+  static #empty(element: HTMLElement): void {
+    element.textContent = "";
+    const tag = element.tagName.toUpperCase();
+    if ((tag === "TEXTAREA" || tag === "INPUT") && "value" in element) element.value = "";
   }
 
   static #attempt(operation: () => void): boolean {
