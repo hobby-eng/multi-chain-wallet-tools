@@ -475,6 +475,18 @@
   [data-copy] {
     display: none !important;
   }
+  /* The screen palette colours text for dark cards and fields: printed, that text is light on the
+     white panels, and the cards and fields stay dark under it where backgrounds print. Every
+     element of the page prints black on the white panels instead, in both editions; the Dash
+     theme loads after this sheet, hence !important (R63 L-2, AUD-034-UI007). */
+  body *,
+  body *::before,
+  body *::after {
+    color: black !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
 }
 .psbt-mode-tabs.primary-mode-tabs {
   display: flex;
@@ -623,6 +635,10 @@
 }
 #preimage-results .policy-row code {
   min-width: 0;
+}
+#preimage-results.revealed .secret-value {
+  filter: none;
+  user-select: text;
 }
 .export-actions {
   display: flex;

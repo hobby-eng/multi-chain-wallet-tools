@@ -600,7 +600,7 @@
             </div>
             <div id="lock-value-field" hidden>
               <label id="lock-value-label" for="lock-value">Lock value</label
-              ><input id="lock-value" type="number" value="1" min="0" step="1" />
+              ><input id="lock-value" type="number" value="1" min="1" step="1" />
             </div>
             <div id="time-unit-field" hidden>
               <label for="time-unit">Time unit</label
@@ -641,7 +641,7 @@
               <div>
                 <label id="second-lock-value-label" for="second-lock-value">Second lock value</label>
                 <div class="lock-value-with-unit">
-                  <input id="second-lock-value" type="number" value="2" min="0" step="1" /><select
+                  <input id="second-lock-value" type="number" value="2" min="1" step="1" /><select
                     id="second-time-unit"
                     aria-label="Second lock time unit"
                     hidden
@@ -779,9 +779,11 @@
               </div>
               <div id="preimage-error" class="error" role="alert" hidden></div>
               <div id="preimage-results" hidden>
-                <div class="policy-row"><span>UTF-8 bytes</span><code id="preimage-raw"></code></div>
                 <div class="policy-row">
-                  <span>32-byte Miniscript preimage</span><code id="preimage-normalized"></code
+                  <span>UTF-8 bytes</span><code id="preimage-raw" class="secret-value"></code>
+                </div>
+                <div class="policy-row">
+                  <span>32-byte Miniscript preimage</span><code id="preimage-normalized" class="secret-value"></code
                   ><button class="secondary compact" data-copy="preimage-normalized" type="button">Copy</button>
                 </div>
                 <div class="policy-row"><span>Normalization</span><code id="preimage-normalization"></code></div>

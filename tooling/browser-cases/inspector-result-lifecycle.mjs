@@ -359,6 +359,7 @@ export class InspectorResultLifecycleCase {
     await page.locator("#calculate-preimage").click();
     assert.equal(await page.locator("#preimage-sha256").textContent(), firstDigest);
     assert.equal(await page.locator("#use-preimage-builder").isVisible(), true);
+    await this.#preimageMasking(firstPhrase);
     await page.locator("#preimage-phrase").fill(secondPhrase);
     assert.equal(await page.locator("#preimage-results").isVisible(), false);
     assert.equal(await page.locator("#use-preimage-builder").isVisible(), false);
@@ -371,6 +372,38 @@ export class InspectorResultLifecycleCase {
     assert.equal(await page.locator("#policy-results").isVisible(), false);
     await page.locator("#clear-preimage").click();
     return { offered: true };
+  }
+
+  /**
+   * R63 L-5: the UTF-8 bytes spell the phrase out and the preimage is the HTLC secret, so both
+   * are blurred while the phrase is masked and follow Show, Hide and Clear; commitments are public.
+   */
+  async #preimageMasking(phrase) {
+    const page = this.#page;
+    const hex = Buffer.from(phrase, "utf8").toString("hex");
+    assert.equal(await page.locator("#preimage-raw").textContent(), `12 bytes · ${hex}`);
+    const blurred = async () =>
+      page.evaluate(() =>
+        ["preimage-raw", "preimage-normalized", "preimage-sha256"].map((id) => {
+          const style = getComputedStyle(document.getElementById(id));
+          return `${style.filter} ${style.userSelect}`;
+        }),
+      );
+    const masked = ["blur(7px) none", "blur(7px) none", "none auto"];
+    assert.deepEqual(await blurred(), masked, "masked phrase");
+    await page.locator("#toggle-preimage-visibility").click();
+    // The blur fades out over 0.16 s.
+    await page.waitForTimeout(250);
+    assert.deepEqual(await blurred(), ["none text", "none text", "none auto"], "shown phrase");
+    await page.locator("#toggle-preimage-visibility").click();
+    await page.waitForTimeout(250);
+    assert.deepEqual(await blurred(), masked, "hidden again");
+    await page.locator("#toggle-preimage-visibility").click();
+    await page.locator("#clear-preimage").click();
+    await page.locator("#preimage-phrase").fill(phrase);
+    await page.locator("#calculate-preimage").click();
+    await page.waitForTimeout(250);
+    assert.deepEqual(await blurred(), masked, "Clear masks the phrase again");
   }
 
   async #buildWallet(keys) {
@@ -436,18 +469,74 @@ export class InspectorResultLifecycleCase {
       false,
       "the change tab is still the one displayed",
     );
-    return { offered: true };
+    const refused = await this.#walletCopyRefusals();
+    return { offered: true, refusedCopies: refused };
   }
 
-  /** AUD-034-UI007: print keeps the shared white palette under black text in both editions. */
+  /** R63 L-4: every bulk and per-row Copy reports a refused clipboard and keeps the wallet. */
+  async #walletCopyRefusals() {
+    const page = this.#page;
+    const rowCopy = "#wallet-address-rows .wallet-inline-actions button >> nth=0";
+    assert.equal(
+      await this.#copied(rowCopy),
+      await page.locator("#wallet-address-rows .wallet-inline-value").first().textContent(),
+    );
+    const copies = [
+      "#wallet-copy-addresses",
+      "#wallet-copy-public-keys",
+      "#wallet-copy-selected",
+      "#wallet-copy-all-displayed",
+      rowCopy,
+    ];
+    const pageErrors = [];
+    const recordError = (error) => pageErrors.push(String(error));
+    page.on("pageerror", recordError);
+    await page.evaluate(() => {
+      window.__inspectorClipboard.refuse = true;
+    });
+    try {
+      for (const copy of copies) {
+        await page.evaluate(() => {
+          document.getElementById("wallet-error").hidden = true;
+        });
+        await page.locator(copy).click();
+        await page.locator("#wallet-error").waitFor({ state: "visible" });
+        assert.equal(await page.locator("#wallet-error").textContent(), COPY_FAILED, copy);
+        assert.equal(await page.locator("#wallet-results").isVisible(), true, copy);
+      }
+      // An unhandled rejection would arrive as a page error.
+      await page.waitForTimeout(100);
+      assert.deepEqual(pageErrors, []);
+    } finally {
+      page.off("pageerror", recordError);
+      await page.evaluate(() => {
+        window.__inspectorClipboard.refuse = false;
+      });
+    }
+    return copies.length;
+  }
+
+  /** Reads the page under print media, after the body's 0.18 s colour transition. */
+  async #printed(read) {
+    const page = this.#page;
+    await page.emulateMedia({ media: "print" });
+    try {
+      await page.waitForTimeout(300);
+      return await read();
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+    }
+  }
+
+  /**
+   * AUD-034-UI007 and R63 L-2: print keeps the shared white palette under black text in both
+   * editions, results, inner cards and form fields included.
+   */
   async #printPalette() {
     const page = this.#page;
     await page.locator('[data-mode="inspector"]').click();
-    await page.emulateMedia({ media: "print" });
-    try {
-      // The body's colour transition lasts 0.18 s.
-      await page.waitForTimeout(300);
-      const styles = await page.evaluate(() => {
+    const styles = await this.#printed(() =>
+      page.evaluate(() => {
         const read = (element) => {
           const style = getComputedStyle(element);
           return {
@@ -463,19 +552,53 @@ export class InspectorResultLifecycleCase {
           heading: read(panel.querySelector("h2")),
           actions: getComputedStyle(panel.querySelector(".actions")).display,
         };
-      });
-      assert.deepEqual(styles.body, {
-        color: "rgb(0, 0, 0)",
-        background: "rgb(255, 255, 255)",
-        image: "none",
-      });
-      assert.equal(styles.panel.background, "rgb(255, 255, 255)");
-      assert.equal(styles.panel.image, "none");
-      assert.equal(styles.heading.color, "rgb(0, 0, 0)");
-      assert.equal(styles.actions, "none");
-      return styles;
-    } finally {
-      await page.emulateMedia({ media: "screen" });
-    }
+      }),
+    );
+    assert.deepEqual(styles.body, {
+      color: "rgb(0, 0, 0)",
+      background: "rgb(255, 255, 255)",
+      image: "none",
+    });
+    assert.equal(styles.panel.background, "rgb(255, 255, 255)");
+    assert.equal(styles.panel.image, "none");
+    assert.equal(styles.heading.color, "rgb(0, 0, 0)");
+    assert.equal(styles.actions, "none");
+    if (!(await this.#offers("builder"))) return { styles, printedElements: 0 };
+    // The review's case: a Dash mainnet policy and the preimage calculator, open.
+    await page.locator('[data-mode="builder"]').click();
+    await this.#fillPolicy("dash", "mainnet", null);
+    await this.#build();
+    if (!(await page.locator(".preimage-calculator").evaluate((element) => element.open)))
+      await page.locator(".preimage-calculator > summary").click();
+    await page.locator("#preimage-phrase").fill(FIRST_PHRASE[0]);
+    await page.locator("#calculate-preimage").click();
+    const printed = await this.#printed(() =>
+      page.evaluate(() => {
+        const paper = new Set(["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"]);
+        const visible = [...document.querySelectorAll("body *")].filter((element) =>
+          element.checkVisibility(),
+        );
+        const name = (element) =>
+          `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${[...element.classList].map((name) => `.${name}`).join("")}`;
+        const offenders = visible.flatMap((element) => {
+          const style = getComputedStyle(element);
+          return style.color === "rgb(0, 0, 0)" &&
+            paper.has(style.backgroundColor) &&
+            style.backgroundImage === "none"
+            ? []
+            : [`${name(element)} ${style.color} on ${style.backgroundColor}`];
+        });
+        return {
+          count: visible.length,
+          offenders,
+          shown: ["policy-address", "policy-descriptor", "preimage-sha256", "public-keys"].map(
+            (id) => document.getElementById(id).checkVisibility(),
+          ),
+        };
+      }),
+    );
+    assert.deepEqual(printed.shown, [true, true, true, true]);
+    assert.deepEqual(printed.offenders, []);
+    return { styles, printedElements: printed.count };
   }
 }

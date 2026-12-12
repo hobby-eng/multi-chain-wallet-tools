@@ -32,15 +32,22 @@ const disabled = {
     "export function buildDashCoreImport(){ throw new Error('Dash support is not included in this build.'); }",
 };
 
+/**
+ * The policy engine (policy.ts) compiles the wallet's scripts as well as the builder's
+ * (multisig-wallet.ts), so it is left out only when both features are. The stub and the bundle
+ * check below both ask this (R63 M-1).
+ */
+function includesPolicyEngine(options) {
+  return options.has("policy-builder") || options.has("multisig-wallet");
+}
+
 function selectedAliases(root, options) {
   const aliases = new Map();
   const disable = (path) => aliases.set(path, disabled[path]);
   if (!options.has("bip38-decrypt")) disable("./bip38-decryptor.js");
   if (!options.has("descriptor-decoder")) disable("./descriptor.js");
-  if (!options.has("policy-builder")) {
-    disable("./policy.js");
-    disable("./preimage.js");
-  }
+  if (!includesPolicyEngine(options)) disable("./policy.js");
+  if (!options.has("policy-builder")) disable("./preimage.js");
   if (!options.has("multisig-wallet")) disable("./multisig-wallet.js");
   if (!options.has("message-verification")) disable("./message-verifier.js");
   if (!options.has("psbt-decoder")) {
@@ -251,7 +258,7 @@ export function assertPsbtComposition(options, inputs) {
     "script-decoder": ["/script-decoder-feature.ts", "/script-decoder.ts"],
     "bip38-decrypt": [...BIP38_INPUTS, "/crypto-core/src/bip38.ts"],
     "descriptor-decoder": ["/psbt-inspector/src/descriptor.ts"],
-    "policy-builder": ["/psbt-inspector/src/policy.ts", "/psbt-inspector/src/preimage.ts"],
+    "policy-builder": ["/psbt-inspector/src/preimage.ts"],
     "multisig-wallet": ["/psbt-inspector/src/multisig-wallet.ts"],
     "message-verification": [
       "/message-verifier-bitcoin.ts",
@@ -266,6 +273,13 @@ export function assertPsbtComposition(options, inputs) {
     if (leaked.length)
       throw new Error(
         `PSBT Inspector excluded ${feature}, but its modules remain:\n${leaked.join("\n")}`,
+      );
+  }
+  if (!includesPolicyEngine(options)) {
+    const leaked = normalized.filter((input) => input.includes("/psbt-inspector/src/policy.ts"));
+    if (leaked.length)
+      throw new Error(
+        `PSBT Inspector excluded policy-builder and multisig-wallet, but the policy engine remains:\n${leaked.join("\n")}`,
       );
   }
   if (!options.hasCoin("bitcoin")) {
@@ -306,7 +320,7 @@ export function assertPsbtComposition(options, inputs) {
       "/transaction-display.ts",
     ],
     "policy-builder": ["/policy-builder-feature.ts", "/policy.ts", "/preimage.ts"],
-    "multisig-wallet": ["/multisig-wallet-feature.ts", "/multisig-wallet.ts"],
+    "multisig-wallet": ["/multisig-wallet-feature.ts", "/multisig-wallet.ts", "/policy.ts"],
     "message-verification": ["/message-verification-feature.ts"],
     "bip38-decrypt": BIP38_INPUTS,
   };

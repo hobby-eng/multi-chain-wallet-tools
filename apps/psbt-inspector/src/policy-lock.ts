@@ -23,6 +23,7 @@ const MAXIMUM_POLICY_LOCK_VALUE = 0x7fffffff;
 const REFUSALS = {
   kind: "Select a supported policy lock type.",
   value: "Lock value is outside the supported script-number range.",
+  zero: "A lock of 0 imposes no delay; enter at least 1.",
   height: `Absolute block height must be below ${CONSENSUS_LIMITS.absoluteLockTimeThreshold}; larger values are timestamps.`,
   time: `Absolute Unix locktime must be at least ${CONSENSUS_LIMITS.absoluteLockTimeThreshold}.`,
   "relative-blocks": `Relative block delay cannot exceed ${CONSENSUS_LIMITS.bip68SequenceMask}.`,
@@ -53,6 +54,9 @@ export class PolicyLock {
     }
     if (!Number.isSafeInteger(value) || value < 0 || value > MAXIMUM_POLICY_LOCK_VALUE)
       throw new PolicyLockError("value");
+    // after(0) and older(0) do not compile, but 0 seconds would round to older(4194304), a
+    // "delayed" branch with no delay: every kind refuses 0 here, with one reason (R63 L-1).
+    if (value === 0) throw new PolicyLockError("zero");
     let encoded = value;
     let fragmentName: "after" | "older";
     if (kind === "height") {

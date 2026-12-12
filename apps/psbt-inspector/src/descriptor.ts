@@ -53,7 +53,8 @@ const REFUSALS = {
   root: "Unsupported top-level descriptor.",
   raw: "Malformed Script hex in raw(): only non-empty hexadecimal bytes are allowed.",
   oddRaw: "Malformed Script hex in raw(): odd-length hex is missing one nibble.",
-  dash: "Dash Community descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on Dash.",
+  // Both editions decode Dash descriptors, so the reason names the chain, not an edition (R63 L-3).
+  dash: "Dash descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on Dash.",
   policy: "Unsupported top-level Miniscript or malformed descriptor expression.",
   arity: "Invalid output descriptor arity.",
   combo: "combo() requires one public key expression.",
