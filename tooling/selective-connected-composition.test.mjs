@@ -276,7 +276,7 @@ describe("public-address Activity templates", () => {
       >
       <div><code id="viewer-build-fingerprint">fingerprint</code></div>
       <p id="viewer-crypto-self-test-details" class="field-note">Queries remain disabled.</p>
-      <p class="field-note passport-dependencies">Dash Orchard dependencies.</p>
+      <p class="field-note passport-dependencies">Noble. <span id="viewer-passport-dash-orchard-dependency">Dash Orchard dependencies.</span></p>
       <p class="field-note"><strong>Upstream attribution:</strong> Dash Platform and Dash Orchard.</p>
       <footer><div class="footer-main"><p>Dash providers</p><p>Safe</p></div></footer>`;
     const rendered = applyActivityCoinTemplate(template, options(["bitcoin"]));
@@ -290,6 +290,8 @@ describe("public-address Activity templates", () => {
     expect(rendered).toContain('id="viewer-advanced-modes" hidden');
     expect(rendered).toContain('id="viewer-capability-controls" hidden');
     expect(rendered).toContain('id="viewer-build-fingerprint"');
+    // The passport keeps the libraries of every build, without the Dash ones (R66 M-3).
+    expect(rendered).toContain('<p class="field-note passport-dependencies">Noble. </p>');
     // Only Cardano reads single transactions: its builds keep the history limit, hidden at first.
     expect(rendered).toContain('<div id="viewer-history-field" hidden></div>');
     const cardano = applyActivityCoinTemplate(template, options(["bitcoin", "cardano"]));

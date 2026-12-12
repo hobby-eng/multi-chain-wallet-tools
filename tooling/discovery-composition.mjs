@@ -25,6 +25,7 @@ import {
   singleKeyCoinMarkers,
 } from "./single-key-coins.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
+import { applyReleasePassport } from "./release-passports.mjs";
 import {
   CARDANO_DISCOVERY_MARKERS,
   CARDANO_SEED_ADAPTER,
@@ -504,8 +505,22 @@ function featureRuntimeSource(root, options) {
 const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Discovery template");
 
+/**
+ * The Scanner's Dash instructions, as the template words them, each with what a build without Dash
+ * keeps of it (R66 L-4).
+ */
+const DASH_INSTRUCTIONS = [
+  [/; Dash component settings below apply only to Dash\./u, "."],
+  [/\s*<p class="field-note">\s*Dash Core public descriptors:[\s\S]*?<\/p>/u, ""],
+  [/\s*<p class="field-note">\s*For Dash legacy mobile keys,[\s\S]*?<\/p>/u, ""],
+];
+
 export function applyDiscoveryFeatureTemplate(template, options) {
-  const keyed = removeUnselectedKeyFields(template, options, replaceBalancedElement);
+  let keyed = removeUnselectedKeyFields(template, options, replaceBalancedElement);
+  if (!options.hasCoin("dash"))
+    for (const [text, kept] of DASH_INSTRUCTIONS) keyed = keyed.replace(text, kept);
+  // The passport names the libraries that the build bundles (R66 M-2).
+  keyed = applyReleasePassport(keyed, "discovery-scanner", options);
   if (options.has("seed-discovery")) return keyed;
   let rendered = keyed;
   for (const id of ["seed-source-tab", "seed-source-panel"]) {

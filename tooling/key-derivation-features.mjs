@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
 import { elementById, removeElementById } from "./html-elements.mjs";
 import { SOURCE_REPOSITORY_URL } from "./project-metadata.mjs";
+import { applyReleasePassport } from "./release-passports.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { commaOptionValues, requestedArtifact } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
@@ -142,41 +143,58 @@ function removeButtons(source, attribute, value) {
   return source.replace(pattern, "");
 }
 
+/** `items` as an English list without a serial comma: "a, b and c". */
+const listed = (items) =>
+  `${items.slice(0, -1).join(", ")}${items.length > 1 ? " and " : ""}${items.at(-1)}`;
+
 /**
- * Each passport part that only some builds have, with the selection whose bundle holds its library
- * (R65 M-2): the coins and features whose modules import it, as the bundle graphs of the builds
- * show. The page's other libraries are in every build. Each version is checked against its lock by
- * tooling/verify-project-facts.mjs.
+ * The recovery notes that name a panel the build lacks, as the template words them, each with the
+ * words that the build keeps (R66 L-3): the SSKR help's Seed Envelope advice comes with Gordian
+ * Envelope, the hidden SeedQR's MHFE example with MHFE, MnemoCode's split with SSKR, and its cards
+ * and sheet for heirs with mnemocode-cards.
  */
-const PASSPORT_PARTS = Object.freeze([
-  // AES for BIP38 encryption, and FF1 for Zcash's Sapling diversifiers.
-  ["passport-noble-ciphers-dependency", (f) => f.has("bip38-encrypt") || f.hasCoin("zcash")],
-  // Bitcoin's multisig wallet and its BIP-322 message signer.
-  [
-    "passport-scure-btc-signer-dependency",
-    (f) => f.hasCoin("bitcoin") && (f.has("multisig") || f.has("message-signing")),
-  ],
-  ["passport-mnemocode-dependency", (f) => f.has("mnemocode")],
-  ["passport-mhfe-dependency", (f) => f.has("mhfe")],
-  // btcutil-js verifies the BIP-322 messages of Bitcoin's message signing.
-  ["passport-btcutil-dependency", (f) => f.hasCoin("bitcoin") && f.has("message-signing")],
-  ["passport-dash-orchard-dependency", (f) => f.hasCoin("dash")],
-  ["passport-dash-attribution", (f) => f.hasCoin("dash")],
-  ["passport-zcash-orchard-dependency", (f) => f.hasCoin("zcash")],
-  ["passport-codex32-dependency", (f) => f.has("codex32")],
-  ["passport-gordian-envelope-dependency", (f) => f.has("gordian-envelope")],
-  // The glue of the project's own WebAssembly modules (tooling/wasm-modules.mjs); MHFE and
-  // MnemoCode name theirs in their own notices.
-  [
-    "passport-wasm-bindgen-dependency",
-    (f) => f.hasCoin("dash") || f.hasCoin("zcash") || f.has("codex32") || f.has("gordian-envelope"),
-  ],
-]);
+function notesOfBuild(features) {
+  const split = features.has("sskr");
+  const cards = features.has("mnemocode-cards");
+  const notes = [];
+  if (split && !features.has("gordian-envelope"))
+    notes.push([
+      / To protect mnemonic entropy together with its BIP39\s+passphrase, use Seed Envelope with an SSKR permit\./u,
+      "",
+    ]);
+  if (features.has("seedqr") && features.has("mnemocode") && !features.has("mhfe"))
+    notes.push([
+      /: for example, encode the container\s+phrase of an MHFE backup here instead of the seed phrase\./u,
+      ".",
+    ]);
+  if (!features.has("mnemocode") || (split && cards)) return notes;
+  const dated = [
+    split && "the split",
+    cards && "the cards",
+    "the pattern",
+    cards && "the sheet for heirs",
+  ];
+  const uses = dated.filter(Boolean);
+  const options = ["Encode", split && "share", cards && "card", "backup-check"].filter(Boolean);
+  notes.push(
+    [
+      /The split, the cards, the pattern and the sheet for heirs below use these dates too\./u,
+      `T${listed(uses).slice(1)} below ${uses.length > 1 ? "use" : "uses"} these dates too.`,
+    ],
+    [
+      /the same Encode, share, card and backup-check options/u,
+      `the same ${listed(options)} options`,
+    ],
+  );
+  if (!split) notes.push([/applies to Create record and Split/u, "applies to Create record"]);
+  return notes;
+}
 
 export function applyKeyDerivationFeatureTemplate(template, features) {
   let rendered = template
     .replaceAll(MNEMOCODE_VERSION_MARKER, vendoredMnemoCodeVersion())
     .replaceAll(TON_PHRASE_SECURITY_MARKER, TON_PHRASE_SECURITY_URL);
+  for (const [note, kept] of notesOfBuild(features)) rendered = rendered.replace(note, kept);
   const wifCoins = [];
   for (const [coin, name] of [
     ["bitcoin", "Bitcoin"],
@@ -275,8 +293,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     ])
       rendered = removeBalancedElement(rendered, id);
   // The passport names only what this build contains (R65 M-2).
-  for (const [id, bundled] of PASSPORT_PARTS)
-    if (!bundled(features)) rendered = removeBalancedElement(rendered, id);
+  rendered = applyReleasePassport(rendered, "key-derivation", features);
   if (!features.has("mnemocode-cards")) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-section");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");

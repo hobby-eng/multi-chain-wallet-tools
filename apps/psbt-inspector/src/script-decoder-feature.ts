@@ -25,9 +25,6 @@ export class ScriptDecoderFeature implements Disposable {
   readonly #ui = {
     chain: required<HTMLSelectElement>("script-chain"),
     network: required<HTMLSelectElement>("script-network"),
-    role: required<HTMLSelectElement>("script-role"),
-    branch: required<HTMLSelectElement>("script-branch"),
-    wildcardIndex: required<HTMLInputElement>("script-wildcard-index"),
     input: required<HTMLTextAreaElement>("script-input"),
     decode: required<HTMLButtonElement>("decode-script"),
     clear: required<HTMLButtonElement>("clear-script"),
@@ -44,17 +41,34 @@ export class ScriptDecoderFeature implements Disposable {
     this.#ui.error.textContent = message;
     this.#ui.error.hidden = false;
   });
+  // Each input kind's fields are on the page only where its decoder is built, and the decoder
+  // reads them only for that kind (R66 L-3, the rest of R65 L-2).
+  readonly #role: HTMLSelectElement | undefined;
+  readonly #descriptorFields:
+    { branch: HTMLSelectElement; wildcardIndex: HTMLInputElement } | undefined;
 
   constructor(features: ScriptDecoderFeatures) {
     this.#decoder = new ScriptDecoder(features);
+    this.#role = features.script ? required<HTMLSelectElement>("script-role") : undefined;
+    this.#descriptorFields = features.descriptor
+      ? {
+          branch: required<HTMLSelectElement>("script-branch"),
+          wildcardIndex: required<HTMLInputElement>("script-wildcard-index"),
+        }
+      : undefined;
     this.#events.listen(this.#ui.decode, "click", this.inspect);
     this.#events.listen(this.#ui.clear, "click", this.clear);
     this.#events.listen(this.#ui.chain, "change", () => {
       this.#retire();
       syncNetworkChoice(this.#ui.chain, this.#ui.network);
     });
-    for (const field of [this.#ui.network, this.#ui.role, this.#ui.branch, this.#ui.wildcardIndex])
-      this.#events.listen(field, "change", () => this.#retire());
+    for (const field of [
+      this.#ui.network,
+      this.#role,
+      this.#descriptorFields?.branch,
+      this.#descriptorFields?.wildcardIndex,
+    ])
+      if (field !== undefined) this.#events.listen(field, "change", () => this.#retire());
     this.#events.listen(this.#ui.input, "input", () => this.#retire());
     if (document.defaultView !== null)
       this.#events.listen(document.defaultView, "pagehide", this.clear);
@@ -68,9 +82,9 @@ export class ScriptDecoderFeature implements Disposable {
       const decoded = this.#decoder.decode(this.#ui.input.value, {
         chain: this.#ui.chain.value,
         network: this.#ui.network.value,
-        role: this.#ui.role.value,
-        branch: this.#ui.branch.value,
-        wildcardIndex: this.#ui.wildcardIndex.value,
+        role: this.#role?.value,
+        branch: this.#descriptorFields?.branch.value,
+        wildcardIndex: this.#descriptorFields?.wildcardIndex.value,
       });
       if (decoded.kind === "descriptor") this.#descriptor(decoded.value);
       else this.#script(decoded.value);

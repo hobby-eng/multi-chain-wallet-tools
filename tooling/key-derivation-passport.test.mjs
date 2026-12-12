@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyProfileTemplate, getToolBuild, parseBuildProfile } from "./build-profiles.mjs";
+import { passportLines } from "./composition-test-helpers.mjs";
 import {
   applyKeyDerivationFeatureTemplate,
   parseKeyDerivationFeatures,
@@ -27,23 +28,9 @@ function deriverPage(...args) {
   );
 }
 
-/** The passport's dependency text: what every build names, then each part a build may leave out. */
-function passportLines(page) {
-  const paragraph = /<p class="field-note passport-dependencies">([\s\S]*?)<\/p>/u.exec(page)[1];
-  const text = (html) =>
-    html
-      .replace(/<[^>]+>/gu, "")
-      .replace(/\s+/gu, " ")
-      .trim();
-  const part = /<span id="passport-[^"]+"\s*>([\s\S]*?)<\/span\s*>/gu;
-  return [
-    text(paragraph.replace(part, "")),
-    ...[...paragraph.matchAll(part)].map(([, inner]) => text(inner)),
-  ];
-}
-
 const OPENING =
-  "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1 and Scure BIP32/BIP39 2.5.0 — MIT; uqr 0.1.3 — MIT; qr 0.7.2 — MIT OR Apache-2.0; Unicode 18.0.0 normalization data — Unicode License v3.";
+  "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1 and Scure BIP32/BIP39 2.5.0 — MIT; uqr 0.1.3 — MIT; Unicode 18.0.0 normalization data — Unicode License v3.";
+const QR = "qr 0.7.2 — MIT OR Apache-2.0.";
 const NOBLE_CIPHERS = "Noble Ciphers 2.5.0 — MIT.";
 const SCURE_BTC_SIGNER = "Scure BTC Signer 2.5.0 and micro-packed 0.12.0 — MIT.";
 const MNEMOCODE =
@@ -63,12 +50,13 @@ const CLOSING = "Full notices and the complete locked closure are in the source 
 /** What every build names. */
 const EVERY_BUILD = `${OPENING} ${CLOSING}`;
 
-describe("the Deriver's release passport follows the build (R65 M-2)", () => {
+describe("the Deriver's release passport follows the build (R65 M-2, R66 L-2)", () => {
   it.each([
     [
       "the Multi-Chain Edition",
       ["--profile", "multi-chain"],
       [
+        QR,
         NOBLE_CIPHERS,
         SCURE_BTC_SIGNER,
         MNEMOCODE,
@@ -84,7 +72,7 @@ describe("the Deriver's release passport follows the build (R65 M-2)", () => {
     [
       "the Dash Community Edition",
       ["--profile", "dash-community"],
-      [NOBLE_CIPHERS, MNEMOCODE, MHFE, DASH_ORCHARD, CODEX32, GORDIAN_ENVELOPE, WASM_BINDGEN],
+      [QR, NOBLE_CIPHERS, MNEMOCODE, MHFE, DASH_ORCHARD, CODEX32, GORDIAN_ENVELOPE, WASM_BINDGEN],
     ],
     ["Bitcoin derivation alone", ["--coins", "bitcoin", "--features", "derive"], []],
     [
@@ -110,7 +98,20 @@ describe("the Deriver's release passport follows the build (R65 M-2)", () => {
     [
       "Solana with its default features",
       ["--coins", "solana"],
-      [MNEMOCODE, MHFE, CODEX32, GORDIAN_ENVELOPE, WASM_BINDGEN],
+      [QR, MNEMOCODE, MHFE, CODEX32, GORDIAN_ENVELOPE, WASM_BINDGEN],
+    ],
+    // The QR image reader comes with the backup methods that import QR images (R66 L-2).
+    ["Bitcoin's SeedQR alone", ["--coins", "bitcoin", "--features", "derive,seedqr"], [QR]],
+    ["Bitcoin's SLIP-39 alone", ["--coins", "bitcoin", "--features", "derive,slip39"], [QR]],
+    [
+      "Bitcoin with every feature that has no QR import",
+      [
+        "--coins",
+        "bitcoin",
+        "--features",
+        "derive,bip85,silent-payments,bip38-encrypt,message-signing,wallet-matcher,multisig",
+      ],
+      [NOBLE_CIPHERS, SCURE_BTC_SIGNER, BTCUTIL],
     ],
   ])("names exactly the libraries of %s", (_, args, parts) => {
     const page = deriverPage(...args);

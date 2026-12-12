@@ -17,6 +17,7 @@ import {
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
+import { applyReleasePassport } from "./release-passports.mjs";
 import { resolve } from "node:path";
 
 export function activityViewerEntry(root, options) {
@@ -271,6 +272,9 @@ export function applyActivityCoinTemplate(template, options) {
   // A coin group none of whose coins was selected leaves no empty <optgroup>.
   rendered = rendered.replace(/<optgroup\b[^>]*>\s*<\/optgroup>/giu, "");
   rendered = removeUnselectedKeyFields(rendered, options);
+  // The passport names the libraries that the build bundles, those of a build without Dash too
+  // (R66 M-3).
+  rendered = applyReleasePassport(rendered, "activity-viewer", options);
   if (!options.hasCoin("dash")) {
     const evm = selectedEvmNetworks(options);
     const accounts = selectedAccountCoins(options);
@@ -371,10 +375,6 @@ export function applyActivityCoinTemplate(template, options) {
       .replace(
         /<p id="viewer-crypto-self-test-details" class="field-note">[\s\S]*?<\/p>/u,
         '<p id="viewer-crypto-self-test-details" class="field-note">Inputs are validated locally and private-material formats are rejected before a provider request.</p>',
-      )
-      .replace(
-        /<p class="field-note passport-dependencies">[\s\S]*?<\/p>/u,
-        '<p class="field-note passport-dependencies"><strong>Embedded dependency versions and licenses:</strong> the exact selected provider closure is pinned in the lockfile and documented in THIRD_PARTY_NOTICES.md.</p>',
       )
       .replace(
         /<p class="field-note">\s*<strong>Upstream attribution:<\/strong>[\s\S]*?<\/p>/u,

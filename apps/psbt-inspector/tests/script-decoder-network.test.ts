@@ -83,3 +83,46 @@ describe("the actual Script decoder preserves the displayed network across chain
     },
   );
 });
+
+describe("a single-decoder build's page holds only its decoder's fields (R66 L-3, R65 L-2)", () => {
+  /** The page of a build without `missing`, the fields of the decoder it leaves out. */
+  class SingleDecoderPage extends InspectorPage {
+    constructor(readonly missing: readonly string[]) {
+      super();
+    }
+
+    override getElementById(id: string) {
+      return this.missing.includes(id) ? null : super.getElementById(id);
+    }
+  }
+
+  function decode(page: SingleDecoderPage, input: string): string | undefined {
+    page.require("script-input").value = input;
+    page.require("decode-script").click();
+    const error = page.require("script-error");
+    return error.hidden ? undefined : error.textContent;
+  }
+
+  it("decodes raw Script without the descriptor fields", () => {
+    const page = new SingleDecoderPage(["script-branch", "script-wildcard-index"]);
+    page.require("script-chain").value = "dash";
+    page.require("script-network").value = "mainnet";
+    page.require("script-role").value = "script-pubkey";
+    installScriptDecoderFeature({ script: true, descriptor: false });
+    expect(decode(page, SCRIPT)).toBeUndefined();
+    expect(rendered(page)).toContain(DASH_MAINNET);
+    expect(decode(page, DESCRIPTOR)).toBe("Descriptor decoding is not included in this build.");
+  });
+
+  it("decodes descriptors without the Script role", () => {
+    const page = new SingleDecoderPage(["script-role"]);
+    page.require("script-chain").value = "dash";
+    page.require("script-network").value = "mainnet";
+    page.require("script-branch").value = "0";
+    page.require("script-wildcard-index").value = "0";
+    installScriptDecoderFeature({ script: false, descriptor: true });
+    expect(decode(page, DESCRIPTOR)).toBeUndefined();
+    expect(rendered(page)).toContain(DASH_MAINNET);
+    expect(decode(page, SCRIPT)).toBe("Raw Script decoding is not included in this build.");
+  });
+});

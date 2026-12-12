@@ -33,6 +33,8 @@ function bip85WifOptions(profile) {
     .join("");
 }
 import { EVO_SDK_VERSION, ToolProtocolFooter, selectedCoins } from "./tool-protocol-footer.mjs";
+import { keepPsbtBlocks, psbtFeatureText } from "./psbt-inspector-page-text.mjs";
+import { applyReleasePassport } from "./release-passports.mjs";
 
 /**
  * ID prefix of every control in the derived (BIP85 child) wallet workspace. A deliberate copy of
@@ -499,34 +501,6 @@ const PSBT_CUSTOM_MINISCRIPT_FIELDS = {
     /[ \t]*<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->[\s\S]*?<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->\n?/u,
 };
 
-/**
- * Keeps the Inspector template's `__PSBT_${name}_START__` to `_END__` blocks, or removes them; each
- * marker stands on a line of its own, which goes with it (R65 L-1).
- */
-function keepPsbtBlocks(template, name, kept) {
-  const marker = (edge) => `[ \\t]*<!--__PSBT_${name}_${edge}__-->\\n`;
-  const pattern = `${marker("START")}${kept ? "|" : "[\\s\\S]*?"}${marker("END")}`;
-  return template.replace(new RegExp(pattern, "gu"), "");
-}
-
-/**
- * The Inspector decoder's text, naming raw Script, descriptors or both as the build decodes (R65
- * L-2); a render without the Inspector's selection, or with neither decoder, names both.
- */
-function psbtDecoderText(selection, bitcoinPsbt) {
-  const has = (feature) => selection?.has?.(feature) ?? true;
-  const script = has("script-decoder") || !has("descriptor-decoder");
-  const descriptor = has("descriptor-decoder") || !has("script-decoder");
-  const either = (scriptText, descriptorText) =>
-    [script && scriptText, descriptor && descriptorText].filter(Boolean).join(" or ");
-  return {
-    __PSBT_DECODER_TITLE__: `Decode ${either("script", "descriptor")}`,
-    __PSBT_DECODER_INPUT_LABEL__: `${script ? either("Script hex", "output descriptor") : "Output descriptor"}`,
-    __PSBT_DECODER_INTRODUCTION__: `Inspect ${!bitcoinPsbt ? either("raw Dash Script hex", "a supported legacy Dash output descriptor/Miniscript") : either("raw Script hex", "a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk")}.`,
-    __PSBT_SCRIPT_PLACEHOLDER__: `${either("522102...53ae", !bitcoinPsbt ? "sh(sortedmulti(...))#checksum" : "tr(xpub.../0/*,{multi_a(...)})#checksum")}`,
-  };
-}
-
 function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
   const psbtBuilderWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
@@ -565,21 +539,12 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
   const psbtWalletWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
     : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Bitcoin Native P2WSH</option>';
-  const psbtCapabilities = !bitcoinPsbt
-    ? '<div><span class="capability-check">✓</span><span>Dash Core PSBT v0</span></div>'
-    : `<div><span class="capability-check">✓</span><span>Bitcoin PSBT v0 / v2</span></div>${dashPsbt ? '<div><span class="capability-check">✓</span><span>Dash Core PSBT v0</span></div>' : ""}`;
-  const psbtProtocolScope = !bitcoinPsbt
-    ? "Dash Core BIP-174-compatible PSBT v0 inspection; legacy Script and descriptor decoding; P2SH multisig, hashlock, and CLTV/CSV recovery-policy construction; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded."
-    : `Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection; ${dashPsbt ? "Dash Core BIP-174-compatible v0 inspection; " : ""}Script and descriptor decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction; deterministic watch-only multisig construction.`;
   const psbtDescriptorScope = !bitcoinPsbt
     ? '<p class="field-note"><strong>Dash descriptor coverage:</strong> legacy <code>pk()</code>, <code>pkh()</code>, <code>sh()</code>, <code>multi()</code>, <code>sortedmulti()</code>, <code>addr()</code>, <code>raw()</code>, and supported legacy Miniscript/hashlock/timelock fragments, with BitcoinerLab Miniscript safety analysis. SegWit, Taproot, Schnorr, MuSig2, and their PSBT fields are rejected.</p>'
     : '<p class="field-note"><strong>Bitcoin descriptor coverage:</strong> common wallet descriptors, Taproot/MuSig2, and Miniscript hashlock/timelock trees receive BitcoinerLab Miniscript safety analysis. Arbitrary descriptor address expansion and private-key descriptors remain unsupported.</p>';
   const psbtMusigScope = !bitcoinPsbt
     ? ""
     : '<p class="field-note"><strong>MuSig2 scope:</strong> the BIP-390 descriptor spelling is <code>musig(...)</code>, but it represents the modern BIP-327 MuSig2 protocol—not legacy MuSig1. Pinned public-key routines from <code>@scure/btc-signer</code> calculate and cross-check KeySort/KeyAgg, Taproot outputs, and BIP-328 aggregate-key derivation; the PSBT inspector structurally recognizes BIP-373 fields. The dependency package name contains “Signer”, but this utility does not expose transaction signing, secret nonces, or interactive partial-signature rounds.</p>';
-  const psbtDependencyScope = !bitcoinPsbt
-    ? "BitcoinerLab Miniscript 2.0.1, Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, and Scure BIP32 2.5.0 — MIT; bip68 1.0.4 — ISC."
-    : "BitcoinerLab Miniscript 2.0.1, Scure BTC Signer 2.5.0, Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, and Scure BIP32 2.5.0 — MIT; bip68 1.0.4 — ISC.";
   const activityTrustItems =
     profile.id === "dash-community"
       ? "<span>Proof-verified Platform DAPI</span><span>Local Orchard note recovery</span><span>Public Dash L1 history</span>"
@@ -637,11 +602,8 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     psbtRangedKeysHelp,
     psbtScriptRoleHelp,
     psbtWalletWrapperOptions,
-    psbtCapabilities,
-    psbtProtocolScope,
     psbtDescriptorScope,
     psbtMusigScope,
-    psbtDependencyScope,
     activityTrustItems,
     activityCapabilityCard,
     activityRuntimeDescription,
@@ -687,10 +649,14 @@ export class ProfileTemplate {
       profile.id === "dash-community"
         ? ""
         : '<div><label for="recovery-coin">Coin</label><select id="recovery-coin"></select></div>';
+    // The Scanner's descriptors are Bitcoin's and Dash's, its Orchard viewing keys Dash's (R66 L-4).
+    const publicKeyKinds = ["a public key", "account xpub"];
+    if (coins.has("bitcoin") || coins.has("dash")) publicKeyKinds.push("descriptor");
+    if (coins.has("dash")) publicKeyKinds.push("Dash Orchard viewing key");
     const recoveryPublicKeyPlaceholder =
       profile.id === "dash-community"
         ? "Paste a public key, account xpub, or Dash Orchard viewing key. One key per line."
-        : "Paste a public key, account xpub, descriptor, or Dash Orchard viewing key. One key per line.";
+        : `Paste ${new Intl.ListFormat("en", { type: "disjunction" }).format(publicKeyKinds)}. One key per line.`;
     const recoveryPublicKeyScope =
       profile.id === "dash-community"
         ? "<strong>Limited search scope.</strong> Public keys only cover their own account, branch or reachable address formats; other hardened accounts are excluded. For the broadest search across supported Dash wallet schemes, use your seed phrase and original BIP39 passphrase, if any."
@@ -718,6 +684,7 @@ export class ProfileTemplate {
     const derivationHelp = derivationTypeHelp(coins);
     const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, derivationHelp);
     const secondaryMarkup = secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt);
+    const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
     const replacements = {
       __DOCUMENT_TITLE__: tool.documentTitle,
       __EDITION_NAME__: profile.editionName,
@@ -758,12 +725,9 @@ export class ProfileTemplate {
       __PSBT_RANGED_KEYS_HELP__: secondaryMarkup.psbtRangedKeysHelp,
       __PSBT_SCRIPT_ROLE_HELP__: secondaryMarkup.psbtScriptRoleHelp,
       __PSBT_WALLET_WRAPPER_OPTIONS__: secondaryMarkup.psbtWalletWrapperOptions,
-      __PSBT_CAPABILITIES__: secondaryMarkup.psbtCapabilities,
-      __PSBT_PROTOCOL_SCOPE__: secondaryMarkup.psbtProtocolScope,
       __PSBT_DESCRIPTOR_SCOPE__: secondaryMarkup.psbtDescriptorScope,
       __PSBT_MUSIG_SCOPE__: secondaryMarkup.psbtMusigScope,
-      __PSBT_DEPENDENCY_SCOPE__: secondaryMarkup.psbtDependencyScope,
-      ...psbtDecoderText(selection, bitcoinPsbt),
+      ...psbtText.markers,
       __PSBT_POLICY_SCOPE__: secondaryMarkup.psbtPolicyScope,
       __PSBT_NUNCHUK_SCOPE__: secondaryMarkup.psbtNunchukScope,
       __PSBT_CUSTOM_MINISCRIPT_OPTION__: secondaryMarkup.psbtCustomMiniscriptOption,
@@ -780,6 +744,14 @@ export class ProfileTemplate {
       : template.replace(PSBT_CUSTOM_MINISCRIPT_FIELDS.block, "");
     rendered = keepPsbtBlocks(rendered, "DASH", dashPsbt);
     rendered = keepPsbtBlocks(rendered, "WITHOUT_DASH", !dashPsbt);
+    rendered = psbtText.keep(rendered);
+    // The Inspector's passport names the libraries of its selection, or of every feature of the
+    // edition's coins in a render without one (R66 M-1). No other template has its parts.
+    const passportSelection = selection ?? {
+      has: () => true,
+      hasCoin: (coin) => coins.has(coin),
+    };
+    rendered = applyReleasePassport(rendered, "psbt-inspector", passportSelection);
     for (const [marker, value] of Object.entries(replacements)) {
       if (value !== undefined) rendered = rendered.replaceAll(marker, value);
     }

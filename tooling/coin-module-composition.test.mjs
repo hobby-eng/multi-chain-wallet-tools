@@ -111,7 +111,7 @@ describe("coin-owned modules and known answers in selective builds", () => {
   });
 });
 
-describe("coin-named page text in selective builds (R65 L-4)", () => {
+describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-3)", () => {
   const template = readFileSync("apps/key-derivation/src/index.html", "utf8");
   /** The Deriver's page as build-key-derivation-html.mjs composes it, before bundling. */
   function page(profileId, args = []) {
@@ -189,5 +189,49 @@ describe("coin-named page text in selective builds (R65 L-4)", () => {
     const ethereum = page("multi-chain", ["--coins", "ethereum", "--features", "derive,bip85"]);
     expect(ethereum).toContain('<select id="bip85-application">');
     expect(wifOption.exec(ethereum)).toBeNull();
+  });
+
+  // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
+  const sskrHelp = /SSKR splits a secret;[\s\S]*?<\/p>/u;
+  const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/li>/u;
+  const encodeDates = /<p class="field-note">\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
+  const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
+  const maskedWords = /off by default; applies to [^<]*/u;
+  /** The five notes of `page`, as the person reads them. */
+  const recoveryNotes = (html) =>
+    [sskrHelp, hiddenSeedQr, encodeDates, reencode, maskedWords].map((note) => text(html, note));
+
+  it("names in recovery notes only the panels the build has", () => {
+    const features = "derive,seedqr,mnemocode,sskr";
+    expect(
+      recoveryNotes(page("multi-chain", ["--coins", "bitcoin", "--features", features])),
+    ).toEqual([
+      "SSKR splits a secret; it does not encrypt one.",
+      "Anyone who reads the record has the phrase, so protect it first.",
+      "The split and the pattern below use these dates too.",
+      "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
+      "off by default; applies to Create record and Split",
+    ]);
+    const cards = ["--coins", "bitcoin", "--features", "derive,mnemocode,mnemocode-cards"];
+    expect(recoveryNotes(page("multi-chain", cards)).slice(2)).toEqual([
+      "The cards, the pattern and the sheet for heirs below use these dates too.",
+      "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, card and backup-check options as a new backup.",
+      "off by default; applies to Create record",
+    ]);
+    const alone = ["--coins", "bitcoin", "--features", "derive,mnemocode"];
+    expect(recoveryNotes(page("multi-chain", alone)).slice(2, 4)).toEqual([
+      "The pattern below uses these dates too.",
+      "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode and backup-check options as a new backup.",
+    ]);
+  });
+
+  it("keeps the canonical recovery notes where every panel is built", () => {
+    expect(recoveryNotes(page("multi-chain"))).toEqual([
+      "SSKR splits a secret; it does not encrypt one. To protect mnemonic entropy together with its BIP39 passphrase, use Seed Envelope with an SSKR permit.",
+      "Anyone who reads the record has the phrase, so protect it first: for example, encode the container phrase of an MHFE backup here instead of the seed phrase.",
+      "The split, the cards, the pattern and the sheet for heirs below use these dates too.",
+      "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",
+      "off by default; applies to Create record and Split",
+    ]);
   });
 });

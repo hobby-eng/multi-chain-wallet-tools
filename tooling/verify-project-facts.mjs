@@ -14,6 +14,7 @@ import { ACTIVITY_VIEWER_COINS } from "./profile-template.mjs";
 import { discoveryRegistrySource } from "./discovery-composition.mjs";
 import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
 import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
+import { RELEASE_PASSPORT_PARTS } from "./release-passports.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
@@ -270,6 +271,13 @@ const PASSPORT_VERSIONS = [
     oneVersion("Scure BIP32/BIP39", ["@scure/bip32", "@scure/bip39"].map(npmVersion)),
   ],
   ["Scure Base ", npmVersion("@scure/base")],
+  // The libraries that the Inspector and the Viewer name one by one (R66 M-1, M-3).
+  ["Noble Curves ", npmVersion("@noble/curves")],
+  ["Noble Hashes ", npmVersion("@noble/hashes")],
+  ["Scure BIP32 ", npmVersion("@scure/bip32")],
+  ["Scure BIP39 ", npmVersion("@scure/bip39")],
+  ["BitcoinerLab Miniscript ", npmVersion("@bitcoinerlab/miniscript")],
+  ["bip68 ", lockedNpmVersion("bip68")],
   // The Deriver's parts that only some builds have (R65 M-2).
   ["Noble Ciphers ", npmVersion("@noble/ciphers")],
   ["Scure BTC Signer ", npmVersion("@scure/btc-signer")],
@@ -301,7 +309,7 @@ const PASSPORT_VERSIONS = [
   ["MnemoCode ", MNEMOCODE_VERSION],
 ];
 const VERSION = /\d+\.\d+\.\d+/gu;
-for (const app of ["key-derivation", "activity-viewer", "discovery-scanner"]) {
+for (const app of Object.keys(RELEASE_PASSPORT_PARTS)) {
   const path = `apps/${app}/src/index.html`;
   const paragraph = read(path).match(
     /<p class="field-note passport-dependencies">([\s\S]*?)<\/p>/u,
@@ -327,6 +335,21 @@ for (const app of ["key-derivation", "activity-viewer", "discovery-scanner"]) {
         `${path} passport names version ${match[0]}, which this check does not know.`,
       );
   }
+}
+
+// So must every version of the notices' JavaScript table, which names each bundled package
+// (R66 L-1); a package that only another one pulls in has its one locked version.
+const javascriptNotices = notices
+  .split("\n## JavaScript production dependencies\n")[1]
+  ?.split("\n## ")[0];
+if (javascriptNotices === undefined)
+  throw new Error("THIRD_PARTY_NOTICES.md has no JavaScript production dependency table.");
+for (const [, name, version] of javascriptNotices.matchAll(/^\| `([^`]+)`\s*\| ([^|]+?)\s*\|/gmu)) {
+  const locked = rootPackage.dependencies[name] ?? lockedNpmVersion(name);
+  if (version !== locked)
+    throw new Error(
+      `THIRD_PARTY_NOTICES.md lists ${name} ${version}; the locked version is ${locked}.`,
+    );
 }
 
 // GitHub renders a Markdown list "loose", as separate paragraphs with wider spacing than every other

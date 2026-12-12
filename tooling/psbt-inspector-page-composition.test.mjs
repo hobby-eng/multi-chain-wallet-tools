@@ -159,3 +159,125 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
     ]);
   });
 });
+
+describe("the Inspector's capability card and scope follow the build's features (R66 L-3)", () => {
+  /** The card's kicker and capabilities, and the Scope sentence, of a page. */
+  function featureText(page) {
+    const card = /<aside class="psbt-capability-card">[\s\S]*?<\/aside>/u.exec(page)[0];
+    return {
+      kicker: /<div class="capability-kicker">([^<]*)<\/div>/u.exec(card)[1],
+      capabilities: [
+        ...card.matchAll(/<span class="capability-check">✓<\/span><span>([^<]*)/gu),
+      ].map(([, capability]) => capability),
+      scope: /<strong>Scope:<\/strong> ([^<]*)<\/p>/u.exec(page)?.[1],
+    };
+  }
+
+  it("names the PSBT decoder alone in a build with the PSBT decoder alone", () => {
+    const args = ["--coins", "bitcoin", "--features", "psbt-decoder"];
+    expect(featureText(inspectorPage("--profile", "multi-chain", ...args))).toEqual({
+      kicker: "ONE WORKFLOW",
+      capabilities: ["Bitcoin PSBT v0 / v2"],
+      scope: "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection.",
+    });
+  });
+
+  it("names neither PSBTs nor lock policies in a build without their workflows", () => {
+    const args = ["--features", "descriptor-decoder,multisig-wallet"];
+    expect(featureText(inspectorPage("--profile", "dash-community", ...args))).toEqual({
+      kicker: "TWO WORKFLOWS",
+      capabilities: [],
+      scope:
+        "Legacy descriptor decoding; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
+    });
+    const builder = ["--coins", "bitcoin,dash", "--features", "script-decoder,policy-builder"];
+    expect(featureText(inspectorPage("--profile", "multi-chain", ...builder))).toEqual({
+      kicker: "TWO WORKFLOWS",
+      capabilities: ["Multisig + lock policies"],
+      scope:
+        "Script decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction.",
+    });
+  });
+
+  it("has no Scope sentence in a build whose workflows it does not name", () => {
+    const page = inspectorPage(
+      "--profile",
+      "multi-chain",
+      "--coins",
+      "dash",
+      "--features",
+      "message-verification",
+    );
+    expect(featureText(page)).toEqual({
+      kicker: "ONE WORKFLOW",
+      capabilities: [],
+      scope: undefined,
+    });
+    expect(page).not.toContain("<strong>Scope:</strong>");
+    expect(page).not.toMatch(/__PSBT_|<!--__/u);
+  });
+
+  it("keeps the canonical card and scope where every workflow is built", () => {
+    expect(featureText(inspectorPage("--profile", "multi-chain"))).toEqual({
+      kicker: "SIX WORKFLOWS",
+      capabilities: ["Bitcoin PSBT v0 / v2", "Dash Core PSBT v0", "Multisig + lock policies"],
+      scope:
+        "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection; Dash Core BIP-174-compatible v0 inspection; Script and descriptor decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction; deterministic watch-only multisig construction.",
+    });
+    expect(featureText(inspectorPage("--profile", "dash-community"))).toEqual({
+      kicker: "SIX WORKFLOWS",
+      capabilities: ["Dash Core PSBT v0", "Multisig + lock policies"],
+      scope:
+        "Dash Core BIP-174-compatible PSBT v0 inspection; legacy Script and descriptor decoding; P2SH multisig, hashlock, and CLTV/CSV recovery-policy construction; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
+    });
+  });
+});
+
+describe("the Inspector's decoder shows only its build's fields and notes (R66 L-3, R65 L-2)", () => {
+  /** Which decoder fields a page holds, and the text of the note under its input. */
+  function decoderFields(page) {
+    const panel =
+      /<section id="script-panel"[\s\S]*?<\/textarea>\s*<p class="field-note">([\s\S]*?)<\/p>/u.exec(
+        page,
+      );
+    return {
+      role: panel[0].includes('id="script-role"'),
+      branch: panel[0].includes('id="script-branch"'),
+      wildcardIndex: panel[0].includes('id="script-wildcard-index"'),
+      note: panel[1].replace(/\s+/gu, " ").trim(),
+    };
+  }
+  const SCRIPT_NOTE =
+    "Raw Script is decoded operation by operation; only high-confidence templates are inferred because arbitrary Script does not have a unique inverse Miniscript expression.";
+  const DESCRIPTOR_NOTE =
+    "Descriptor input is shown as a policy tree with logical requirements and wrapper semantics.";
+
+  it("holds the Script role and the Script note alone in a build without the descriptor decoder", () => {
+    const args = ["--coins", "bitcoin", "--features", "script-decoder"];
+    expect(decoderFields(inspectorPage("--profile", "multi-chain", ...args))).toEqual({
+      role: true,
+      branch: false,
+      wildcardIndex: false,
+      note: SCRIPT_NOTE,
+    });
+  });
+
+  it("holds the descriptor fields and note alone in a build without the script decoder", () => {
+    const args = ["--features", "descriptor-decoder"];
+    expect(decoderFields(inspectorPage("--profile", "dash-community", ...args))).toEqual({
+      role: false,
+      branch: true,
+      wildcardIndex: true,
+      note: DESCRIPTOR_NOTE,
+    });
+  });
+
+  it("holds every field and the whole note where both are built", () => {
+    expect(decoderFields(inspectorPage("--profile", "multi-chain"))).toEqual({
+      role: true,
+      branch: true,
+      wildcardIndex: true,
+      note: `${DESCRIPTOR_NOTE} ${SCRIPT_NOTE}`,
+    });
+  });
+});
