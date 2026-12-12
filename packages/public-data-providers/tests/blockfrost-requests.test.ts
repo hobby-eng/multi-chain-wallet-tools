@@ -435,6 +435,48 @@ describe("Blockfrost's stops", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("keeps a 402 to its project: another project ID is still asked, the spent one never again", async () => {
+    // 0.1.5 Scanner review L-3: Blockfrost counts each project's requests on its own.
+    fakeClock();
+    const otherKey = "mainnetOTHERTESTONLYOTHERTESTONLYOTHERT";
+    const answers = [errorReply(402)];
+    const { sent } = serveBlockfrost(
+      (path, query) => answers.shift() ?? fixtureAnswer(path, query),
+    );
+    const reader = new BlockfrostReader();
+    const spent = failure(() => reader.tip(key));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await spent).code).toBe("cardano.daily-limit");
+    const tip = reader.tip(new ProviderKey(otherKey));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await tip).toBe("15243593");
+    expect((await failure(() => reader.tip(key))).code).toBe("cardano.daily-limit");
+    expect(sent.map(({ init }) => init?.headers)).toEqual([
+      { project_id: TEST_KEY },
+      { project_id: otherKey },
+    ]);
+  });
+
+  it("stops every project after a 418, which bans the IP address", async () => {
+    fakeClock();
+    const { sent } = serveBlockfrost(() => errorReply(418));
+    const reader = new BlockfrostReader();
+    const banned = failure(() => reader.tip(key));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await banned).code).toBe("cardano.banned");
+    const other = new ProviderKey("mainnetOTHERTESTONLYOTHERTESTONLYOTHERT");
+    expect((await failure(() => reader.tip(other))).code).toBe("cardano.banned");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("tells two projects apart by a digest that holds neither ID", () => {
+    const other = new ProviderKey("mainnetOTHERTESTONLYOTHERTESTONLYOTHERT");
+    expect(key.projectDigest()).toMatch(/^[0-9a-f]{64}$/u);
+    expect(key.projectDigest()).toBe(new ProviderKey(TEST_KEY).projectDigest());
+    expect(key.projectDigest()).not.toBe(other.projectDigest());
+    expect(key.projectDigest()).not.toContain("TESTONLY");
+  });
+
   it("keeps the stop in its reader: the new reader of a page loaded again asks again", async () => {
     fakeClock();
     const answers = [errorReply(402)];

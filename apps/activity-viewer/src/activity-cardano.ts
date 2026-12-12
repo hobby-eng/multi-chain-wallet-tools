@@ -4,8 +4,8 @@
 // assets of every address naming its key, and those addresses. The project ID is read from the
 // page's field once, at the start of a lookup, into a ProviderKey, which the lookup drops when it
 // ends; no request is made before it has the mainnet shape.
-import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { readCardanoMainnetAddress } from "@ckd/coins/cardano/address.js";
+import { groupedAmount } from "@ckd/export/amount-text.js";
 import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
 import { CARDANO_FACTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
@@ -87,12 +87,20 @@ export function assetLine({ unit, quantity }: CardanoAsset): string {
     name.length === 0 ? "empty name" : `name ${name}`,
     ...(label === null ? [] : [`CIP-67 label ${label}`]),
     ...(text === null ? [] : [`"${text}"`]),
-    `quantity ${BigInt(quantity).toLocaleString()}`,
+    `quantity ${groupedAmount(BigInt(quantity), 0)}`,
   ].join(" · ");
 }
 
 function ada(lovelace: string): string {
-  return `${AtomicAmount.format(BigInt(lovelace), CARDANO_FACTS.decimals, { whole: (value) => value.toLocaleString() })} ${CARDANO_FACTS.asset}`;
+  return `${groupedAmount(BigInt(lovelace), CARDANO_FACTS.decimals)} ${CARDANO_FACTS.asset}`;
+}
+
+/** `assets` as the result's exact list, for the JSON export; `complete` when the list is whole. */
+function heldAssets(
+  assets: readonly CardanoAsset[],
+  complete: boolean,
+): NonNullable<AddressResult["assets"]> {
+  return { complete, held: assets.map(({ unit, quantity }) => ({ unit, quantity })) };
 }
 
 /** The rows of `assets`: their count, marked when more may exist, then one row each. */
@@ -171,6 +179,7 @@ function addressResult(
     history: { ...totalsHistory(summary.totals, TOTALS_NOTE), ...seenTimes(history) },
     transactions: transactionRecords(history),
     assetCount: summary.balance.assets.length,
+    assets: heldAssets(summary.balance.assets, true),
     // Its stake address's lookup counts its ADA and totals too.
     ...(summary.stakeAddress === null ? {} : { includedIn: summary.stakeAddress }),
     details: [
@@ -196,6 +205,8 @@ function stakeResult(summary: CardanoStakeAccountSummary, height: string): Addre
     history: totalsHistory(summary.totals, `${TOTALS_NOTE} ${STAKE_NOTE}`),
     // A count that may miss assets is no count: the export leaves it empty, and the card says so.
     ...(summary.assetsComplete ? { assetCount: summary.assets.length } : {}),
+    assets: heldAssets(summary.assets, summary.assetsComplete),
+    stake: { withdrawableAtomic: account.withdrawable, pool: account.pool, drep: account.drep },
     details: [
       [
         "Stake key",

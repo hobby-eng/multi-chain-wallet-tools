@@ -3,6 +3,7 @@
 // can revoke at Blockfrost, not wallet material: it arrives as the text of a field and leaves as
 // the text of a header, so it is held as text; JavaScript cannot erase a string (TS-07), and a
 // byte copy would add a copy without erasing either.
+import { bytesToHex, sha256 } from "@ckd/core/crypto.js";
 import { CARDANO_ERRORS } from "./cardano-facts.js";
 
 /**
@@ -45,6 +46,20 @@ export class ProviderKey {
   /** The project ID itself, for the project_id header of a Blockfrost request and nothing else. */
   reveal(): string {
     return this.#value;
+  }
+
+  /**
+   * The SHA-256 digest of the project ID, in hex: what tells two projects apart where a reader keeps
+   * a project's own state (its day's requests used up) without holding the ID. The ID's 32 letters
+   * and digits are a random secret of about 190 bits, so the digest does not give it back.
+   */
+  projectDigest(): string {
+    const bytes = new TextEncoder().encode(this.#value);
+    try {
+      return bytesToHex(sha256(bytes));
+    } finally {
+      bytes.fill(0);
+    }
   }
 
   toString(): string {

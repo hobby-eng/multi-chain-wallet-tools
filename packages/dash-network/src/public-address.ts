@@ -1,4 +1,3 @@
-import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { DashHistoryBudget } from "./history-budget.js";
 import { createProviderHttp, ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
@@ -49,21 +48,6 @@ const {
   exactInteger: exactDuffs,
   fetchJson,
 } = createProviderHttp("DashScan");
-
-/**
- * Adapter helper for a `CoreAddressProvider` that reports decimal DASH instead
- * of exact duffs. DashScan reports integer duffs and does not need it; it is
- * kept and vector-tested so a second provider cannot be added with a lossy
- * float conversion written inline.
- */
-export function dashDecimalToDuffs(value: unknown): bigint {
-  if (typeof value === "bigint") return value;
-  if (typeof value !== "number" && typeof value !== "string") return 0n;
-  const text = typeof value === "number" ? value.toFixed(8) : value.trim();
-  if (text.length > 110) throw new Error("Decimal DASH amount exceeds the safety limit.");
-  if (!/^(-?)(\d{1,100})(?:\.(\d{0,8}))?$/u.test(text)) return 0n;
-  return AtomicAmount.parseDecimal(text, 8) ?? 0n;
-}
 
 async function queryDashScan(
   address: string,

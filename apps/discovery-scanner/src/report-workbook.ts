@@ -93,8 +93,13 @@ export function recoveryWorkbookRows(text: string): { summary: string[][]; resou
           history?.totalFeesAtomic ?? "",
           history?.firstSeen ?? "",
           history?.lastSeen ?? "",
-          ...fields.map(
-            (label) => finding.fields.find((field) => field.label === label)?.value ?? "",
+          // A label can repeat within a finding (a second script address under one stake key), so
+          // its column holds every value, as the CSV's metadata does, never the first alone.
+          ...fields.map((label) =>
+            finding.fields
+              .filter((field) => field.label === label)
+              .map(({ value }) => value)
+              .join(" | "),
           ),
         ]);
       }
