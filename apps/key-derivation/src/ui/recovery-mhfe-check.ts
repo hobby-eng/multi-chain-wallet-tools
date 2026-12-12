@@ -20,7 +20,11 @@ import { NoLengthQuestion } from "./recovery-mhfe-no-length.js";
 import { WalletReferenceField, type ReferenceKind } from "./recovery-mhfe-reference.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { CHECK_STAGES, progressCallback } from "./recovery-mhfe-status.js";
-import { MhfeTask, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
+import {
+  MhfeTask,
+  SELF_TEST_FAILED_DURING_RUN,
+  type MhfeTaskOutcome,
+} from "./recovery-mhfe-task.js";
 import { paragraph, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
 /**
@@ -133,6 +137,8 @@ export class MhfeCheckTab {
       this.#clearOutcome(),
     );
     this.#inputs.bindPageLifetime();
+    // So does a failed known answer, and a check that ends after it shows nothing (R67 L-1).
+    this.#inputs.bindReadiness(context.jobs);
     // The built-in check and the wallet check exist only in a 24-word container.
     this.#preview = new MhfeContainerPreview(engine, this.#container, this.#status, (facts) => {
       this.#length.adapt(facts);
@@ -183,10 +189,15 @@ export class MhfeCheckTab {
     });
   }
 
-  /** False, with the status line saying why, once the fields changed after the check started. */
+  /**
+   * False, with the status line saying why, once the fields changed after the check started or a
+   * self-test failed.
+   */
   #stillCurrent(current: () => boolean): boolean {
     if (current()) return true;
-    this.#status.textContent = INPUTS_CHANGED;
+    this.#status.textContent = this.#context.jobs.ready
+      ? INPUTS_CHANGED
+      : SELF_TEST_FAILED_DURING_RUN;
     return false;
   }
 

@@ -130,6 +130,12 @@ export class MhfeWalletsTab {
     );
     window.addEventListener("pagehide", () => void this.#close(""));
     document.querySelector("#clear-all")?.addEventListener("click", () => void this.#close(""));
+    // A failed known answer ends the session as Clear all does, cancelling an open that still runs:
+    // no wallet is shown after it, and the passwords and memory go (R67 L-1).
+    context.jobs.onChange((change) => {
+      if (change === "ready" && !context.jobs.ready)
+        void this.#close("A self-test failed. The session was closed and its memory discarded.");
+    });
     const concealShown = (): void => {
       for (const button of this.#result.querySelectorAll<HTMLButtonElement>(
         'button[aria-pressed="true"]',

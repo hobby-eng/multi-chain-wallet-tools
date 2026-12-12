@@ -337,6 +337,54 @@ describe("Key Derivation protocol tabs", () => {
       expect(tab.focus).toHaveBeenCalledOnce();
     },
   );
+
+  // Enter in a field of the open panel submits the whole form through its hidden main Derive.
+  it.each(["bip85", "silent-payment"] as const)(
+    "starts the open %s workspace on the form's submission, not the hidden main derivation (R67 M-1)",
+    async (feature) => {
+      const { view, form, tab, panel, derive } = await workspaceHarness(feature);
+      tab.click();
+      await settle();
+      expect(panel.derive).toHaveBeenCalledTimes(1);
+      form.submit();
+      await settle();
+      await settle();
+      expect(derive).not.toHaveBeenCalled();
+      expect(view.showDerivationRunning).not.toHaveBeenCalled();
+      expect(view.clearResults).toHaveBeenCalledTimes(1);
+      expect(panel.derive).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each(["bip85", "silent-payment"] as const)(
+    "neither asks nor takes a large request's consent on submissions in the open %s workspace (R67 M-1)",
+    async (feature) => {
+      const { view, form, tab, panel, derive } = await workspaceHarness(feature);
+      const showLargeRequestConfirmation = vi.fn();
+      Object.assign(view, { showLargeRequestConfirmation });
+      view.controls.count.value = "10000";
+      view.controls.count.dispatchEvent(new Event("input"));
+      await vi.waitFor(() =>
+        expect(view.showStatus).toHaveBeenCalledWith(
+          "Automatic generation was skipped because this selection would derive 10,000 results. Click Derive manually, then confirm the large request.",
+        ),
+      );
+      tab.click();
+      await settle();
+      form.submit();
+      await settle();
+      form.submit();
+      await settle();
+      await settle();
+      expect(showLargeRequestConfirmation).not.toHaveBeenCalled();
+      expect(view.showStatus).not.toHaveBeenCalledWith(
+        expect.stringContaining("Large request confirmation"),
+      );
+      expect(derive).not.toHaveBeenCalled();
+      expect(view.showDerivationRunning).not.toHaveBeenCalled();
+      expect(panel.derive).toHaveBeenCalledTimes(3);
+    },
+  );
 });
 
 describe("Key Derivation readiness and chosen-word generation", () => {

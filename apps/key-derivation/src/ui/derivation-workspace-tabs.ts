@@ -70,11 +70,18 @@ export class DerivationWorkspaceTabs {
     return this.#active;
   }
 
+  /**
+   * Whether the BIP85 or Silent Payments panel is open: it hides the main results and their Derive
+   * button, which also confirms a large request, so nothing derives them then (R67 M-1).
+   */
+  get supplemental(): boolean {
+    return this.#active === "silent-payment" || this.#active === "bip85";
+  }
+
   /** Present a selected workspace after the host has revoked the preceding operation. */
   select(next: DerivationFeatureTab): void {
     this.#active = next;
-    const supplemental = next === "silent-payment" || next === "bip85";
-    this.#derivationPanel?.classList.toggle("feature-tab-active", supplemental);
+    this.#derivationPanel?.classList.toggle("feature-tab-active", this.supplemental);
     if (this.#silent.panel !== null) this.#silent.panel.hidden = next !== "silent-payment";
     if (this.#bip85.panel !== null) this.#bip85.panel.hidden = next !== "bip85";
     const { view } = this.#options;
@@ -93,10 +100,7 @@ export class DerivationWorkspaceTabs {
   /** Streaming results stay hidden while a supplemental operation owns the visible panel. */
   presentResults(): void {
     if (this.#mainResults !== null)
-      this.#mainResults.hidden =
-        !this.#options.hasResults() ||
-        this.#active === "silent-payment" ||
-        this.#active === "bip85";
+      this.#mainResults.hidden = !this.#options.hasResults() || this.supplemental;
   }
 
   /** Refresh the library's path preview; temporarily incomplete edits wait for normal admission. */

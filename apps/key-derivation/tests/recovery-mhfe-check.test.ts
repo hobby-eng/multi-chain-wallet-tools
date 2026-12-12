@@ -212,6 +212,34 @@ describe("the MHFE Check verdict belongs to the fields it checked", () => {
     expect(tab.verdict()).not.toContain("Matches");
   });
 
+  it("takes back the verdict and the words read back when a self-test fails (R67 L-1)", async () => {
+    const tab = setup();
+    tab.press();
+    await settle();
+    tab.replies[0]!.resolve(MATCHES);
+    await settle();
+    expect(tab.verdict()).toContain("Matches");
+    expect(tab.element("#mhfe-check-read").children).not.toEqual([]);
+    tab.gate.failSelfTest();
+    expect(tab.verdict()).toBe("");
+    expect(tab.element("#mhfe-check-read").children).toEqual([]);
+  });
+
+  it("drops the verdict of a check that ends after a self-test failed (R67 L-1)", async () => {
+    const tab = setup();
+    tab.press();
+    await settle();
+    tab.requests[0]!.onProgress({ stage: "recover", round: 1, rounds: 12 });
+    tab.gate.failSelfTest();
+    tab.replies[0]!.resolve(MATCHES);
+    await settle();
+    expect(tab.verdict()).toBe("");
+    expect(tab.status()).toBe(
+      "A self-test failed while the operation ran. Its result was dropped.",
+    );
+    expect(tab.gate.runningJob).toBeNull();
+  });
+
   it("starts no check for fields changed before the container was read", async () => {
     const tab = setup();
     tab.press();

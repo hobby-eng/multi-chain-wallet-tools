@@ -381,12 +381,13 @@ export class KeyDerivationController {
   };
   /**
    * Derives what the open workspace shows: its Silent Payments or BIP85 panel, else the main
-   * results. A typed phrase, a generated one and a workspace just opened all go through it (R66 L-1).
+   * results. A typed phrase, a generated one and a workspace just opened all go through it (R66 L-1),
+   * and so does the form's submission, as a manual start (R67 M-1).
    */
-  readonly #deriveOpenWorkspace = (): void => {
+  readonly #deriveOpenWorkspace = (automatic = true): void => {
     if (this.#workspaceTabs.active === "silent-payment") this.#silentPaymentFeature?.derive();
     else if (this.#workspaceTabs.active === "bip85") void this.#bip85Feature?.derive();
-    else void this.#derivation.run(true);
+    else void this.#derivation.run(automatic);
   };
   readonly #releaseOwnedPart = (release: () => void): void => {
     try {
@@ -591,7 +592,9 @@ export class KeyDerivationController {
     this.#view.form.addEventListener("submit", (event) => {
       event.preventDefault();
       this.#cancelAutomaticDerivation();
-      void this.#derivation.run(false);
+      // Enter in a field of the open BIP85 or Silent Payments panel submits this form through the
+      // hidden main Derive button: it starts that panel, as the panel's own Derive does (R67 M-1).
+      this.#deriveOpenWorkspace(false);
     });
     this.#installAdapterNavigation();
     this.#installEdits();

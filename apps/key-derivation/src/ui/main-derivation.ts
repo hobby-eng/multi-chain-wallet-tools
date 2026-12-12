@@ -108,6 +108,9 @@ export class MainDerivation {
   /** Admit controls before reading the source; publication is revoked by source edits or Cancel. */
   async run(automatic = false): Promise<void> {
     const options = this.#options;
+    // Behind an open BIP85 or Silent Payments panel no start derives the hidden main rows, nor asks
+    // or takes a large request's consent, whose Confirm button is hidden with them (R67 M-1).
+    if (options.tabs.supplemental) return;
     const view = options.view;
     options.cancelAutomatic();
     if (!options.cryptoReady()) {

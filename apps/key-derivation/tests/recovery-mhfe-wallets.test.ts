@@ -171,4 +171,48 @@ describe("hidden-wallet sessions close independently of late metadata", () => {
     expect(tab.close).toHaveBeenCalledOnce();
     expect(tab.gate.runningJob).toBeNull();
   });
+
+  it("ends an idle session when a self-test fails (R67 L-1)", async () => {
+    const tab = setup();
+    tab.element("#mhfe-wallets-start").click();
+    await settle();
+    expect(tab.gate.runningJob).not.toBeNull();
+    tab.gate.failSelfTest();
+    await settle();
+    expect(tab.close).toHaveBeenCalledOnce();
+    expect(tab.cancel).toHaveBeenCalled();
+    expect(tab.gate.runningJob).toBeNull();
+    expect(tab.element("#mhfe-wallets-session").hidden).toBe(true);
+    expect(tab.element("#mhfe-wallets-status").textContent).toBe(
+      "A self-test failed. The session was closed and its memory discarded. Fund hidden wallets only from sources linked neither to you nor to the main wallet; Change password changes them.",
+    );
+  });
+
+  it("shows no wallet from an open that ends after a self-test failure (R67 L-1)", async () => {
+    const tab = setup();
+    tab.engine.progress = (async () => ({
+      line: () => "synthetic progress",
+      elapsed: () => "0 s",
+    })) as never;
+    let finish = (): void => {};
+    // The published BIP39 test phrase of 24 words, as a hidden wallet the open would show.
+    const wallet = new Promise((resolve) => {
+      finish = () => resolve({ phrase: `${"abandon ".repeat(23)}art` });
+    });
+    tab.open.mockImplementation((() => wallet) as never);
+    tab.element("#mhfe-wallets-start").click();
+    await settle();
+    tab.element("#mhfe-wallets-password").value = "synthetic password";
+    tab.element("#mhfe-wallets-password-confirm").value = "synthetic password";
+    tab.element("#mhfe-wallets-open").click();
+    await vi.waitFor(() => expect(tab.open).toHaveBeenCalledOnce());
+    tab.gate.failSelfTest();
+    finish();
+    await settle();
+    await settle();
+    expect(tab.element("#mhfe-wallets-result").children).toEqual([]);
+    expect(tab.element("#mhfe-wallets-status").textContent).not.toContain("Opened in");
+    expect(tab.close).toHaveBeenCalledOnce();
+    expect(tab.gate.runningJob).toBeNull();
+  });
 });

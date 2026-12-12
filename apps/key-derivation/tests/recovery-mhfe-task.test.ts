@@ -5,7 +5,7 @@ import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeTask } from "../src/ui/recovery-mhfe-task.js";
 import { installPage } from "./fake-mhfe-page.js";
 
-function task() {
+function task(onEdit?: () => void) {
   const element = installPage();
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
@@ -16,6 +16,8 @@ function task() {
     cancel: cancel as never,
     name: "synthetic task",
     failure: "Synthetic failure.",
+    // A tab's fields and the cleanup of its result, which their edits call.
+    ...(onEdit === undefined ? {} : { inputs: element("#task-panel") as never, onEdit }),
   });
   return { owner, status, jobs };
 }
@@ -63,6 +65,49 @@ describe("MHFE tasks distinguish waiting from failure", () => {
     expect(t.jobs.runningJob).not.toBeNull();
     release();
     await running;
+    expect(t.jobs.runningJob).toBeNull();
+  });
+});
+
+describe("MHFE task results on a failed self-test", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("retires the tab's result when a self-test fails (R67 L-1)", async () => {
+    const onEdit = vi.fn();
+    const t = task(onEdit);
+    await t.owner.run(async () => {
+      t.status.textContent = "Decrypted.";
+    });
+    expect(t.status.textContent).toBe("Decrypted.");
+    t.jobs.failSelfTest();
+    expect(onEdit).toHaveBeenCalledOnce();
+    expect(t.status.textContent).toBe("");
+  });
+
+  it("drops the result of a run that ends after a self-test failed (R67 L-1)", async () => {
+    const onEdit = vi.fn();
+    const t = task(onEdit);
+    const started = vi.fn();
+    const shown = vi.fn();
+    let finish = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const running = t.owner.run(async (run) => {
+      started();
+      await gate;
+      run.assertCurrent();
+      shown();
+    });
+    await vi.waitFor(() => expect(started).toHaveBeenCalledOnce());
+    t.jobs.failSelfTest();
+    finish();
+    await running;
+    expect(shown).not.toHaveBeenCalled();
+    expect(onEdit).toHaveBeenCalledOnce();
+    expect(t.status.textContent).toBe(
+      "A self-test failed while the operation ran. Its result was dropped.",
+    );
     expect(t.jobs.runningJob).toBeNull();
   });
 });

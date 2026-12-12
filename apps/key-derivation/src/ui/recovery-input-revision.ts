@@ -4,6 +4,7 @@
 // cancellation and result cleanup; this object revokes captures.
 
 import { FieldEdits } from "./field-edits.js";
+import type { RecoveryJobGate } from "./recovery-job-gate.js";
 
 interface AncestorTarget {
   closest(selector: string): unknown;
@@ -72,6 +73,16 @@ export class InputRevision {
     };
     document.querySelector("#clear-all")?.addEventListener("click", retire);
     window.addEventListener("pagehide", retire);
+  }
+
+  /**
+   * A failed known answer outdates every capture too, as an edit does: what the older inputs
+   * produced goes, and a job that ends after it shows nothing (R67 L-1).
+   */
+  bindReadiness(jobs: Pick<RecoveryJobGate, "ready" | "onChange">): void {
+    jobs.onChange((change) => {
+      if (change === "ready" && !jobs.ready) this.revise();
+    });
   }
 
   /** End a source lifetime, wiping comparisons before revoking captures and calling onEdit. */

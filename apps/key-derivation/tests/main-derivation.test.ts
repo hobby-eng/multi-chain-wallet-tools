@@ -96,6 +96,7 @@ function fixture(holdReady = false) {
     ready,
     worker,
     view,
+    tabs,
     finish: () => {
       if (response === undefined) throw new Error("The native worker has not received a request.");
       reply.resolve(response);
@@ -147,3 +148,24 @@ it("keeps the published legacy address and releases the seed on normal completio
   setup.operation.advance();
   setup.results.wipe();
 });
+
+it.each(["bip85", "silent-payment"] as const)(
+  "derives no hidden main rows and neither asks nor takes a large request's consent behind the open %s panel (R67 M-1)",
+  async (feature) => {
+    const setup = fixture();
+    setup.view.controls.count.value = "10000";
+    setup.tabs.select(feature);
+    await setup.operation.run();
+    // The fixture's button starts empty; a consent question would say "Confirm large request".
+    expect(setup.view.deriveButton.textContent).toBe("");
+    expect(setup.view.statusRoot.textContent).toBe("");
+    // A second manual start would be the large request's confirmation.
+    void setup.operation.run();
+    void setup.operation.run(true);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(setup.seeds).toEqual([]);
+    expect(setup.worker.terminate).not.toHaveBeenCalled();
+    expect(setup.results.size).toBe(0);
+    expect(setup.view.deriveButton.textContent).toBe("");
+  },
+);

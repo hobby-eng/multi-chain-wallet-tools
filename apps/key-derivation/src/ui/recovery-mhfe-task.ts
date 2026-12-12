@@ -8,6 +8,10 @@ import { InputRevision } from "./recovery-input-revision.js";
 import { describe } from "./recovery-mhfe-status.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
+/** What a tab's status line says of a run that a failed self-test ended (R67 L-1). */
+export const SELF_TEST_FAILED_DURING_RUN =
+  "A self-test failed while the operation ran. Its result was dropped.";
+
 /** The worker lifecycle services that one UI task needs. */
 export type MhfeTaskEngine = Pick<MhfeEngine, "cancelCore" | "runCancellable">;
 
@@ -70,8 +74,9 @@ export class MhfeTask {
       this.#inputs = new InputRevision(options.inputs, () => {
         if (this.#active !== undefined) {
           this.#active.cancel();
-          options.status.textContent =
-            "The fields changed while the operation ran. Its result was dropped; start again with the current fields.";
+          options.status.textContent = this.#context.jobs.ready
+            ? "The fields changed while the operation ran. Its result was dropped; start again with the current fields."
+            : SELF_TEST_FAILED_DURING_RUN;
         } else if (this.#context.jobs.runningJob === null) options.status.textContent = "";
         options.onEdit?.();
       });
@@ -83,6 +88,8 @@ export class MhfeTask {
           this.#inputs?.revise();
       });
       this.#inputs.bindPageLifetime();
+      // A failed known answer retires the tab's result and cancels its run, as an edit does (R67 L-1).
+      this.#inputs.bindReadiness(context.jobs);
     }
   }
 
