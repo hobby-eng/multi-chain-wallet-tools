@@ -5,12 +5,17 @@ import {
   getCoinAdapter,
   getDefaultCoinAdapter,
   getAdapterFamilyId,
+  type CoinDerivationInput,
 } from "@ckd/coins/registry.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { Bip85 } from "@ckd/core/bip85.js";
+import type { Bip85RequestOptions } from "@ckd/core/bip85-parameters.js";
+import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { field, type DerivationResult } from "@ckd/core/types.js";
 import { DerivationWorkerClient } from "../src/workers/derive-client.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { installBip85ChildWallet } from "../src/ui/bip85-child-wallet-feature.js";
+import { installBip85Feature } from "../src/ui/bip85-feature.js";
 import { AccountDescriptorFixture } from "@ckd/test-support/account-descriptor-fixture.js";
 import { updateSecretVisibility } from "../src/ui/results.js";
 
@@ -19,6 +24,9 @@ const PHRASE =
 
 function fixture(accountFormat?: string, cryptoReady = () => true) {
   const page = new CompleteIdPage();
+  // The range's text fields are native inputs on the page; FieldEdits compares their text.
+  for (const id of ["account", "branch-input", "start", "count"])
+    page.add(`bip85-wallet-${id}`, "input");
   if (accountFormat !== undefined) {
     const dialog = page.add("bip85-wallet-account-export-dialog", "dialog");
     const format = page.add("bip85-wallet-account-export-format", "select", dialog);
@@ -120,6 +128,7 @@ function reply(child: ReturnType<typeof fixture>, accountDescriptors = false) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -335,4 +344,96 @@ it("shows a note of the workspace about one coin only while that coin is chosen"
   choose("bitcoin");
   expect([cardano.hidden, solana.hidden]).toEqual([true, true]);
   f.child.clear();
+});
+
+it("keeps child results when a range field repeats its counted edit as change (R65 L-3)", async () => {
+  const f = fixture();
+  f.controls.count.dispatchEvent(new Event("input"));
+  f.child.cancelScheduledRefresh();
+  const pending = f.child.derive();
+  reply(f);
+  await pending;
+  expect(f.child.hasResults()).toBe(true);
+  // Focus leaves the field: the browser repeats the counted edit as change.
+  f.controls.count.dispatchEvent(new Event("change"));
+  expect(f.child.hasResults()).toBe(true);
+  expect(f.page.require("bip85-wallet-results").hidden).toBe(false);
+  f.controls.count.value = "2";
+  f.controls.count.dispatchEvent(new Event("change"));
+  f.child.cancelScheduledRefresh();
+  expect(f.child.hasResults()).toBe(false);
+  expect(f.page.require("bip85-wallet-results").hidden).toBe(true);
+});
+
+it("derives the hidden child wallet again after a child passphrase edit (R65 M-1)", async () => {
+  vi.useFakeTimers();
+  const page = new CompleteIdPage();
+  const byId = (id: string) => page.require(id);
+  byId("bip85-application").value = "bip39";
+  byId("bip85-index").value = "0";
+  byId("bip85-words").value = "12";
+  byId("bip85-bytes").value = "32";
+  byId("bip85-child-passphrase").value = "";
+  byId("bip85-wallet-workspace").hidden = true;
+  /** Row 0 address of every child-wallet derivation, in order. */
+  const derived: string[] = [];
+  const feature = installBip85Feature({
+    document: page.asDocument(),
+    coinFamilies: COIN_FAMILIES,
+    getCoinAdapter,
+    getDefaultCoinAdapter,
+    getAdapterFamilyId,
+    parentMnemonic: () => PHRASE,
+    parentPassphrase: () => "",
+    isActive: () => true,
+    mnemonicMayBeComplete: () => true,
+    cryptoReady: () => true,
+    secretsRevealed: () => false,
+    setSecretsRevealed: () => {},
+    mnemonicToSeed: (...args) => mnemonicToSeed(...args),
+    // The worker's own derivations, run in the test process.
+    createWorker: () =>
+      ({
+        ready: async () => {},
+        deriveBip85: async (seed: Uint8Array, options: Bip85RequestOptions) =>
+          Bip85.derive(seed.slice(), options),
+        derive: async (adapterId: string, input: CoinDerivationInput) => {
+          const result = await getRuntimeCoinAdapter(adapterId).derive({
+            ...input,
+            seed: input.seed.slice(),
+          });
+          derived.push(result.rows[0]?.basic.find(({ key }) => key === "address")?.value ?? "");
+          return result;
+        },
+        terminate: () => {},
+      }) as unknown as DerivationWorkerClient,
+    copyText: async () => {},
+    copyBulkFrom: async () => {},
+    downloadRowsFrom: async () => {},
+    downloadText: () => {},
+    showError: () => {},
+    showStatus: () => {},
+  });
+  try {
+    await feature.derive();
+    const toggle = () => byId("open-bip85-wallet").click();
+    toggle();
+    await vi.runAllTimersAsync();
+    expect(derived).toEqual(["bc1p9mvfaxkylnxjflv9udw9qlht9c24puwej8qlq3akg0rpu73eccesg5sxpt"]);
+    toggle();
+    byId("bip85-child-passphrase").value = "TREZOR";
+    byId("bip85-child-passphrase").dispatchEvent(new Event("input"));
+    await vi.runAllTimersAsync();
+    expect(byId("bip85-wallet-results").hidden).toBe(true);
+    toggle();
+    await vi.runAllTimersAsync();
+    expect(byId("bip85-wallet-workspace").hidden).toBe(false);
+    expect(byId("bip85-wallet-results").hidden).toBe(false);
+    expect(derived).toEqual([
+      "bc1p9mvfaxkylnxjflv9udw9qlht9c24puwej8qlq3akg0rpu73eccesg5sxpt",
+      "bc1p7jlhtvwnxw6ddsww85rd0s80msfkek8zs2q6seytaa5kwyyzqh8qzq9yw7",
+    ]);
+  } finally {
+    feature[Symbol.dispose]();
+  }
 });

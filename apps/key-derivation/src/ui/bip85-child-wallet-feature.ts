@@ -25,6 +25,7 @@ import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
 import { clearRenderedSecrets } from "./secrets.js";
+import { FieldEdits } from "./field-edits.js";
 
 /**
  * Element ID prefix of the child workspace. A deliberate copy of CHILD_WALLET_ID_PREFIX in
@@ -45,6 +46,8 @@ export class Bip85ChildWallet {
   /** Native control used by the parent to open this optional workspace. */
   readonly openButton: HTMLButtonElement | null;
   readonly #refresh: AutomaticDerivationScheduler;
+  /** A text field's `change` on blur repeats an edit already counted (R65 L-3, FieldEdits). */
+  readonly #edits = new FieldEdits();
   #workspace;
   #results;
   #summary;
@@ -458,10 +461,12 @@ export class Bip85ChildWallet {
         updatePathPreview(this.#adapter, this.#controls);
         this.#scheduleRefresh();
       };
-      control.addEventListener("input", refresh);
       // Some browsers only emit change for selects and checkboxes. Debouncing keeps
       // the input/change pair to one derivation while covering both event models.
-      control.addEventListener("change", refresh);
+      for (const type of ["input", "change"])
+        control.addEventListener(type, (event) => {
+          if (this.#edits.isNew(event)) refresh();
+        });
     }
   };
   readonly #deriveAddresses = async (): Promise<void> => {

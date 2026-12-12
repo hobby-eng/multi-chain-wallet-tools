@@ -630,6 +630,12 @@ export class KeyDerivationController {
   }
 
   #selectProtocol(id: string): void {
+    // The protocol already shown, with no workspace open, is not a new selection: its results,
+    // their row selection and BIP38 ciphertexts, and a large request's consent all stay (R65 L-2).
+    if (id === this.#adapter.id && this.#workspaceTabs.active === null) {
+      this.#view.focusProtocolButton(id);
+      return;
+    }
     // Pointer and keyboard selection retire the supplemental workspace through the same path.
     this.#workspaceTabs.select(null);
     if (id === this.#adapter.id) {

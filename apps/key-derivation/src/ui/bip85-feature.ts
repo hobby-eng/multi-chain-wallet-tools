@@ -10,6 +10,7 @@ import {
 import { DerivationCancelledError, type DerivationWorkerClient } from "../workers/derive-client.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
+import { FieldEdits } from "./field-edits.js";
 import { Bip85Error, Bip85Parameters, BIP85_HEX_BYTES } from "@ckd/core/bip85-parameters.js";
 import { BIP39_WORD_COUNT_LIST } from "@ckd/core/bip39-parameters.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
@@ -60,6 +61,8 @@ export class Bip85Feature {
   readonly #togglePassphraseButton: HTMLButtonElement | null;
   readonly #recoverySourceMenu: HTMLElement | null;
   readonly #childWallet: ReturnType<typeof installBip85ChildWallet>;
+  /** A text field's `change` on blur repeats an edit already counted (R65 L-3, FieldEdits). */
+  readonly #edits = new FieldEdits();
   #mnemonicBytes: Uint8Array | null = null;
   #publishedIndex: number | null = null;
   #disposed = false;
@@ -141,11 +144,16 @@ export class Bip85Feature {
       "#bip85-wif-encoding",
     ]) {
       const control = this.#element<HTMLInputElement | HTMLSelectElement>(selector);
-      control?.addEventListener("input", this.scheduleRefresh);
-      control?.addEventListener("change", this.scheduleRefresh);
+      for (const type of ["input", "change"])
+        control?.addEventListener(type, (event) => {
+          if (this.#edits.isNew(event)) this.scheduleRefresh();
+        });
     }
     this.#element<HTMLInputElement>("#bip85-child-passphrase")?.addEventListener("input", () => {
       this.#sourceRevision += 1;
+      // The child wallet's results belong to the old child seed, even while it is hidden: "Show
+      // derived wallet" must derive them again, not show the old ones (R65 M-1).
+      this.#childWallet.clear();
       this.#childWallet.scheduleRefresh();
     });
     this.#syncControls();
@@ -394,7 +402,11 @@ export class Bip85Feature {
   };
   /** Clear the current child, its pending operations and the page's secret fields. */
   wipe(): void {
-    this.reset();
+    try {
+      this.reset();
+    } finally {
+      this.#edits.wipe();
+    }
   }
   /** Release the current child when the host closes this panel's lifetime. */
   [Symbol.dispose](): void {

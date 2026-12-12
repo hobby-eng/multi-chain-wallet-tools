@@ -208,6 +208,36 @@ describe("Key Derivation result ownership", () => {
   });
 });
 
+describe("Key Derivation protocol tabs", () => {
+  it("keeps the results when the protocol tab already selected is chosen again (R65 L-2)", async () => {
+    const { view, form, createWorker } = await streamHarness();
+    const focused = vi.fn();
+    Object.assign(view, {
+      protocolAdapterIdFrom: () => "bitcoin-bip44",
+      protocolAdapterIds: () => ["bitcoin-bip44"],
+      focusProtocolButton: focused,
+    });
+    view.mnemonic.value = `${"abandon ".repeat(11)}about`;
+    const derive = vi.fn<ResultTestWorker["derive"]>(async (_adapter, input) =>
+      streamResult(input.start),
+    );
+    createWorker.mockReturnValue({ ready: async () => undefined, derive, terminate: () => {} });
+    form.submit();
+    await vi.waitFor(() => expect(view.showDerivationIdle).toHaveBeenCalledWith(true));
+    expect(derive).toHaveBeenCalledTimes(3);
+    expect(view.clearResults).toHaveBeenCalledTimes(1);
+    view.controls.protocolTabs.click();
+    view.controls.protocolTabs.dispatchEvent(
+      Object.assign(new Event("keydown", { cancelable: true }), { key: "Home" }),
+    );
+    await settle();
+    await settle();
+    expect(focused.mock.calls).toEqual([["bitcoin-bip44"], ["bitcoin-bip44"]]);
+    expect(view.clearResults).toHaveBeenCalledTimes(1);
+    expect(derive).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe("Key Derivation readiness and chosen-word generation", () => {
   it("registers once, gates derivation on startup self-test, and handles mode transitions", async () => {
     const chosenWords = {

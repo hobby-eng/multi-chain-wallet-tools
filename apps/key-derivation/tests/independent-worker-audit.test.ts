@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DerivationCancelledError, DerivationWorkerClient } from "../src/workers/derive-client.js";
 import type { WorkerMessage, WorkerRequest } from "../src/workers/protocol.js";
+import type { MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
 import { DerivationResultFixture } from "@ckd/test-support/derivation-result.js";
 
 class FakeWorker {
@@ -20,8 +21,10 @@ class FakeWorker {
   ): void {
     this.listeners.set(type, listener);
   }
+  static refusePost = false;
   postMessage(request: WorkerRequest): void {
     this.requests.push(request);
+    if (FakeWorker.refusePost) throw new Error("Synthetic DataCloneError");
   }
   reply(message: WorkerMessage): void {
     this.listeners.get("message")!({ data: message });
@@ -37,6 +40,7 @@ function client(ready = true): DerivationWorkerClient {
 }
 
 afterEach(() => {
+  FakeWorker.refusePost = false;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.clearAllTimers();
@@ -222,5 +226,54 @@ describe("independent derivation worker lifecycle audit", () => {
     FakeWorker.latest.listeners.get("error")!({ message: "public simulated crash" });
     await rejected;
     await expect(worker.selfTest()).rejects.toThrow("no longer available");
+  });
+});
+
+describe("multisig seed copies the client never delivers (R65 L-1)", () => {
+  /** Public parameters; the client never reads them, the request is never derived. */
+  const options: MultisigWalletOptions = {
+    schemeId: "p2wsh",
+    network: "mainnet",
+    required: 2,
+    order: "sorted",
+    pathId: "bip48",
+    account: 0,
+    branch: 0,
+    start: 0,
+    count: 1,
+    cosigners: [{ seed: 0 }, { seed: 1 }],
+  };
+
+  it("wipes every cosigner seed copy of a request cancelled while the worker boots", async () => {
+    const copies: Uint8Array[] = [];
+    const slice = Uint8Array.prototype.slice;
+    vi.spyOn(Uint8Array.prototype, "slice").mockImplementation(function (
+      this: Uint8Array,
+      ...range: [number?, number?]
+    ) {
+      const copy = slice.apply(this, range);
+      copies.push(copy);
+      return copy;
+    });
+    const worker = client(false);
+    const sources = [new Uint8Array(64).fill(0x11), new Uint8Array(64).fill(0x22)];
+    const result = worker.deriveMultisigWallet(sources, options);
+    vi.mocked(Uint8Array.prototype.slice).mockRestore();
+    const rejected = expect(result).rejects.toBeInstanceOf(DerivationCancelledError);
+    worker.terminate();
+    await rejected;
+    expect(FakeWorker.latest.requests).toEqual([]);
+    expect(copies).toEqual([new Uint8Array(64), new Uint8Array(64)]);
+    expect(sources).toEqual([new Uint8Array(64).fill(0x11), new Uint8Array(64).fill(0x22)]);
+  });
+
+  it("wipes every cosigner seed copy when the browser refuses to send the request", async () => {
+    const worker = client();
+    FakeWorker.refusePost = true;
+    const result = worker.deriveMultisigWallet([new Uint8Array(64).fill(0x44)], options);
+    await expect(result).rejects.toThrow("Synthetic DataCloneError");
+    const [request] = FakeWorker.latest.requests;
+    expect(request?.type === "multisig" ? request.seeds : undefined).toEqual([new Uint8Array(64)]);
+    worker.terminate();
   });
 });

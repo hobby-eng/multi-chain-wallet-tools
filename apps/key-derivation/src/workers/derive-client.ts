@@ -376,6 +376,8 @@ export class DerivationWorkerClient {
   #wipeRequest(request: WorkerRequest): void {
     if ("seed" in request) request.seed.fill(0);
     if ("input" in request) request.input.seed.fill(0);
+    // A multisig request carries one copied seed per cosigner (R65 L-1).
+    if ("seeds" in request) for (const seed of request.seeds) seed.fill(0);
   }
 
   #wipeQueued(): void {

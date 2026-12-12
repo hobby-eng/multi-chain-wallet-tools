@@ -40,11 +40,10 @@ type ElementId = (typeof ELEMENT_IDS)[number];
 /** A connected document with only the elements this feature needs. */
 function fakeDocument() {
   const page = new PassiveQrPage();
+  // The index, byte count and passphrase are native text inputs, as on the page (FieldEdits).
+  const inputs = new Set<ElementId>(["bip85-index", "bip85-bytes", "bip85-child-passphrase"]);
   for (const id of ELEMENT_IDS)
-    page.add(
-      id,
-      id.includes("passphrase") ? "input" : id === "bip85-output" ? "textarea" : "button",
-    );
+    page.add(id, inputs.has(id) ? "input" : id === "bip85-output" ? "textarea" : "button");
   return { document: page.asDocument(), page, byId: (id: ElementId) => page.require(id) };
 }
 
@@ -438,4 +437,25 @@ it("revokes a published child and clears passphrase despite next-worker teardown
   expect(view.byId("bip85-output").value).toBe("");
   expect(view.byId("bip85-child-passphrase").value).toBe("");
   expect(view.seeds.every((seed) => seed.every((byte) => byte === 0))).toBe(true);
+});
+
+it("keeps the child when a text field repeats its counted edit as change (R65 L-3)", async () => {
+  vi.useFakeTimers();
+  const worker = deferredWorker("cancelling");
+  const harness = featureHarness([worker]);
+  const index = harness.byId("bip85-index");
+  index.value = "1";
+  index.dispatchEvent(new Event("input"));
+  await vi.advanceTimersByTimeAsync(300);
+  worker.reply();
+  await vi.runAllTimersAsync();
+  expectChildShown(harness, expectedChild(1));
+  // Focus leaves the field (a click on "Show derived wallet"): the browser repeats the edit.
+  index.dispatchEvent(new Event("change"));
+  expectChildShown(harness, expectedChild(1));
+  expect(harness.byId("open-bip85-wallet").hidden).toBe(false);
+  index.value = "2";
+  index.dispatchEvent(new Event("change"));
+  expectNoChild(harness);
+  harness.feature[Symbol.dispose]();
 });
