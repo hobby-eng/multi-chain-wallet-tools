@@ -1,5 +1,5 @@
 // Actual controller/client/registry and public BIP39 seed; only native Worker delivery is passive.
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PassiveQrPage } from "../../../test/support/qr-page.js";
 import { edit, settlePromises } from "./fake-recovery-page.js";
 import { recoveryFeature } from "../src/ui/recovery-wallet-matcher.js";
@@ -416,4 +416,66 @@ it("refuses an oversized pasted list unchanged and retires the previous Matcher 
   expect(PassiveWorker.instances).toHaveLength(1);
   expect(view.page.require("wallet-matcher-status").textContent).toContain("65536");
   expect(view.page.require("run-wallet-matcher").disabled).toBe(false);
+});
+
+describe("passphrases on the numbered lines of their phrases (R63 L-1)", () => {
+  const THIRD = `${"zoo ".repeat(11)}wrong`;
+  const [FIRST_HALF, SECOND_HALF] = [OTHER.split(" ").slice(0, 6), OTHER.split(" ").slice(6)].map(
+    (words) => words.join(" "),
+  );
+
+  /** The phrase and passphrase of every seed the run makes, by the phrase's first word. */
+  function pairedView() {
+    const pairs: string[] = [];
+    const view = mount((phrase, passphrase) => {
+      pairs.push(`${phrase.split(" ")[0]}+${passphrase}`);
+      return mnemonicToSeed(phrase, passphrase);
+    });
+    return { ...view, pairs };
+  }
+
+  async function run(view: ReturnType<typeof mount>): Promise<void> {
+    view.page.require("run-wallet-matcher").click();
+    for (let turn = 0; turn < 4; turn += 1) {
+      await nextTurn();
+      await settlePromises();
+    }
+  }
+
+  it.each([
+    { line: "a blank", listed: `${PHRASE}\n\n${OTHER}\n${THIRD}`, problem: "is empty" },
+    {
+      line: "a wrapped",
+      listed: `${PHRASE}\n${FIRST_HALF}\n${SECOND_HALF}\n${THIRD}`,
+      problem: "does not hold one whole phrase",
+    },
+  ])(
+    "keeps a list with $line line as typed beside a passphrase, and refuses it",
+    async ({ listed, problem }) => {
+      const view = pairedView();
+      const seeds = view.page.require("matcher-seeds");
+      seeds.value = listed;
+      view.page.require("matcher-passphrases").value = "\n\npublic-marker-passphrase";
+      seeds.dispatchEvent(new Event("blur"));
+      expect(seeds.value).toBe(listed);
+      await run(view);
+      expect(view.page.require("wallet-matcher-status").textContent).toBe(
+        `Phrase line 2 ${problem}. Each passphrase belongs to the phrase on its numbered line.`,
+      );
+      expect(view.pairs).toEqual([]);
+    },
+  );
+
+  it("pairs each passphrase with the phrase on its line, and still compacts a list without passphrases", async () => {
+    const view = pairedView();
+    const seeds = view.page.require("matcher-seeds");
+    seeds.value = `${PHRASE}\n\n${OTHER}\n${THIRD}`;
+    seeds.dispatchEvent(new Event("blur"));
+    expect(seeds.value).toBe(`${PHRASE}\n${OTHER}\n${THIRD}`);
+    view.page.require("matcher-passphrases").value = "\npublic-marker-passphrase";
+    seeds.dispatchEvent(new Event("blur"));
+    expect(seeds.value).toBe(`${PHRASE}\n${OTHER}\n${THIRD}`);
+    await run(view);
+    expect(view.pairs).toEqual(["abandon+", "legal+public-marker-passphrase", "zoo+"]);
+  });
 });

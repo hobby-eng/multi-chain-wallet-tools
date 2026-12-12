@@ -24,6 +24,7 @@ import {
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
+import { SectionOutput } from "./recovery-section-output.js";
 
 function selectedFormat(selector: string): SskrShareFormat {
   const value = required<HTMLSelectElement>(selector).value;
@@ -58,8 +59,12 @@ function installSskr(context: RecoveryFeatureContext): void {
     "Hide shares",
   );
   const created = required<HTMLElement>("#sskr-create-result");
+  const creation = new SectionOutput(context.jobs, required("#sskr-create-panel"), created, {
+    source: "sskr",
+    toggle: required("#toggle-sskr-created"),
+  });
   required<HTMLButtonElement>("#create-sskr").addEventListener("click", () => {
-    created.replaceChildren();
+    const current = creation.begin();
     try {
       const shares = splitSskrShares(
         context.readMnemonic("sskr", "#sskr-source"),
@@ -67,19 +72,13 @@ function installSskr(context: RecoveryFeatureContext): void {
         groupEditor.read(),
         selectedFormat("#sskr-create-encoding"),
       );
-      renderSensitiveShares(
-        created,
-        shares,
-        context.writeClipboard,
-        [],
-        [],
-        () => context.jobs.ready,
-      );
+      renderSensitiveShares(created, shares, context.writeClipboard, [], [], current);
     } catch (e) {
       created.textContent = displayFailure(e, "SSKR creation failed.");
     }
   });
   const restored = required<HTMLElement>("#sskr-restore-result");
+  new SectionOutput(context.jobs, required("#sskr-restore-panel"), restored);
   required<HTMLButtonElement>("#restore-sskr").addEventListener("click", () => {
     RenderedSecrets.replace(restored);
     try {

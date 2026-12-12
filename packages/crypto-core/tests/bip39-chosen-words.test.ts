@@ -198,6 +198,31 @@ describe("BIP39 phrase with chosen words", () => {
     for (const batch of handedOut) expect(batch.every((byte) => byte === 0)).toBe(true);
   });
 
+  it("clears the word indexes of every rejected draw and of the phrase it returns (R63 L-1)", async () => {
+    // Seed 13 rejects draws for a missing "happy" (all twelve indexes read) and for "zoo" (fewer).
+    const { source } = seededSource(13);
+    const fill = vi.spyOn(Array.prototype, "fill");
+    let phrase: string;
+    let cleared: unknown[];
+    try {
+      phrase = await generateMnemonicWithChosenWords(
+        { wordCount: 12, chosen: [{ word: "happy", position: "anywhere" }], neverUse: ["zoo"] },
+        { randomBytes: source },
+      );
+    } finally {
+      cleared = [...fill.mock.contexts];
+      fill.mockRestore();
+    }
+    expect(phrase).toBe("happy earth soup world provide zebra promote off dress illness hold rain");
+    const indexArrays = cleared.filter((context): context is number[] => Array.isArray(context));
+    // 302 draws: one stopped at "zoo" in its fourth word, 300 without "happy", and the phrase.
+    expect(indexArrays.map((indexes) => indexes.length).sort((a, b) => a - b)).toEqual([
+      3,
+      ...Array.from({ length: 301 }, () => 12),
+    ]);
+    for (const indexes of indexArrays) expect(indexes.every((index) => index === 0)).toBe(true);
+  });
+
   it("does not start when already cancelled", async () => {
     const { source, handedOut } = seededSource(3);
     const control = new AbortController();

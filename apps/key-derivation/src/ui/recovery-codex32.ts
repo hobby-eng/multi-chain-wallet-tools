@@ -21,6 +21,7 @@ import {
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
+import { SectionOutput } from "./recovery-section-output.js";
 /** Owns the native controls and independent backup and restore operations. */
 export class Codex32Feature {
   readonly #context: RecoveryFeatureContext;
@@ -35,6 +36,7 @@ export class Codex32Feature {
   readonly #codex32Unsplit: HTMLInputElement;
   readonly #codex32CreateResult: HTMLElement;
   readonly #codex32RestoreResult: HTMLElement;
+  readonly #creation: SectionOutput;
   /** Bind controls; every secret operation admits the current readiness gate. */
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
@@ -49,6 +51,13 @@ export class Codex32Feature {
     this.#codex32Unsplit = required<HTMLInputElement>("#codex32-unsplit");
     this.#codex32CreateResult = required<HTMLElement>("#codex32-create-result");
     this.#codex32RestoreResult = required<HTMLElement>("#codex32-restore-result");
+    this.#creation = new SectionOutput(
+      context.jobs,
+      required("#codex32-create-panel"),
+      this.#codex32CreateResult,
+      { source: "codex32", toggle: required("#toggle-codex32-created") },
+    );
+    new SectionOutput(context.jobs, required("#codex32-restore-panel"), this.#codex32RestoreResult);
     this.#installControls();
   }
   #installControls(): void {
@@ -120,7 +129,7 @@ export class Codex32Feature {
     }
   };
   readonly #create = () => {
-    this.#codex32CreateResult.replaceChildren();
+    const current = this.#creation.begin();
     let secretData: Uint8Array | undefined;
     try {
       this.#context.jobs.assertReady();
@@ -175,7 +184,7 @@ export class Codex32Feature {
         this.#context.writeClipboard,
         [],
         [],
-        () => this.#context.jobs.ready,
+        current,
       );
     } catch (cause) {
       this.#codex32CreateResult.textContent =

@@ -19,6 +19,7 @@ import {
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
+import { SectionOutput } from "./recovery-section-output.js";
 function displayFailure(cause: unknown, fallback: string): string {
   const message = describeUnknownError(cause, fallback);
   freeThrownValue(cause);
@@ -33,6 +34,8 @@ export class GordianEnvelopeFeature {
   readonly #groupEditor: ReturnType<typeof installThresholdGroupEditor>;
   readonly #result: HTMLElement;
   readonly #restored: HTMLElement;
+  /** The records Create made, or the recipient keys Derive made: both read the create section. */
+  readonly #creation: SectionOutput;
   /** Bind controls; every secret operation admits the current readiness gate. */
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
@@ -46,6 +49,13 @@ export class GordianEnvelopeFeature {
     });
     this.#result = required<HTMLElement>("#envelope-create-result");
     this.#restored = required<HTMLElement>("#envelope-restore-result");
+    this.#creation = new SectionOutput(
+      context.jobs,
+      required("#gordian-envelope-create-panel"),
+      this.#result,
+      { source: "gordian-envelope", toggle: required("#toggle-envelope-created") },
+    );
+    new SectionOutput(context.jobs, required("#gordian-envelope-restore-panel"), this.#restored);
     this.#installControls();
   }
   #installControls(): void {
@@ -109,7 +119,7 @@ export class GordianEnvelopeFeature {
       !this.#includePassphrase.checked;
   };
   readonly #create = () => {
-    RenderedSecrets.replace(this.#result);
+    const current = this.#creation.begin();
     let entropy: Uint8Array | null = null;
     try {
       this.#context.jobs.assertReady();
@@ -143,7 +153,7 @@ export class GordianEnvelopeFeature {
           ? ["Seed Envelope record"]
           : records.map((_, index) => `SSKR Envelope record ${index + 1}`),
         [],
-        () => this.#context.jobs.ready,
+        current,
       );
     } catch (e) {
       RenderedSecrets.text(this.#result, displayFailure(e, "Envelope creation failed."));
@@ -152,7 +162,7 @@ export class GordianEnvelopeFeature {
     }
   };
   readonly #deriveRecipient = () => {
-    RenderedSecrets.replace(this.#result);
+    const current = this.#creation.begin();
     let seed: Uint8Array | null = null;
     try {
       this.#context.jobs.assertReady();
@@ -176,7 +186,7 @@ export class GordianEnvelopeFeature {
         this.#context.writeClipboard,
         ["Recipient private key", "Recipient public key"],
         [],
-        () => this.#context.jobs.ready,
+        current,
       );
     } catch (e) {
       RenderedSecrets.text(this.#result, displayFailure(e, "Recipient derivation failed."));
