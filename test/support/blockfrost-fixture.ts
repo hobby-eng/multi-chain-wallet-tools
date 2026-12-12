@@ -17,6 +17,12 @@ export const ENDPOINT = "https://cardano-mainnet.blockfrost.io/api/v0";
 /** A project ID of the mainnet shape that is visibly fake; no real key is ever used in a test. */
 export const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
 
+/**
+ * A second fake project ID, made from the first one's text. It exists only because the test of a
+ * 402, which stops only its own project, needs two IDs to tell apart (R63 Scanner L-2).
+ */
+export const SECOND_TEST_KEY = TEST_KEY.replace(/TESTONLY$/u, "SECONDID");
+
 /** The fake project ID as the reader takes it. */
 export const key = new ProviderKey(TEST_KEY);
 

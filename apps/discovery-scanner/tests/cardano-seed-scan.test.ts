@@ -26,6 +26,12 @@ import { runCardanoScanSelfTest } from "../src/coins/cardano/self-test.js";
 import { wipeRecoveryInputSnapshot } from "../src/input-snapshot.js";
 import { openProviderKeys } from "../src/provider-keys.js";
 import { recoveryWorkbookRows } from "../src/report-workbook.js";
+import {
+  needsLargeScanConfirmation,
+  seedLookupEstimate,
+  seedLookupsPerPhrase,
+  type SeedLookupSettings,
+} from "../src/scan-estimate.js";
 import type { RecoveryScanConfig, RecoveryScanContext } from "../src/types.js";
 import type { RecoveryInputSnapshot } from "../src/view.js";
 
@@ -285,6 +291,16 @@ describe("Cardano's seed scan", () => {
     expect(asked.map((batch) => batch.length)).toEqual([1, 1, 1]);
     expect(new Set(asked.flat()).size).toBe(3);
     expect(result.overview.find(({ label }) => label === "Wallet roots")?.value).toBe("3");
+  });
+
+  it("asks to confirm 400 phrases, since a 24-word phrase reads three roots' stake accounts", () => {
+    // R63 L-1: at two lookups a phrase, 400 phrases stayed at 800, under the gate.
+    const settings = {} as SeedLookupSettings; // Cardano's count reads no setting.
+    const lookups = seedLookupsPerPhrase([CARDANO_SEED_RECOVERY_ADAPTER], settings);
+    expect(lookups).toBe(3);
+    const estimate = seedLookupEstimate(400, lookups, "5");
+    expect(estimate.lookups).toBe(1_200);
+    expect(needsLargeScanConfirmation(estimate)).toBe(true);
   });
 
   it("searches an account's payment keys to one bound for all its stake keys, up to the ceiling", () => {

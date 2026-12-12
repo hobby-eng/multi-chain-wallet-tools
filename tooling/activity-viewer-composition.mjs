@@ -128,7 +128,8 @@ function selectedAdaptersSource(root, options) {
     adapters.push("BITCOIN_ACTIVITY_ADAPTER");
   }
   // Cardano reads Blockfrost with the person's own project ID, through one reader for the page, so
-  // that its pace and its stop after a 402 or 418 hold across lookups.
+  // that its pace and its stops hold across lookups: a 402 stops only that project ID, a 418 every
+  // read.
   if (options.hasCoin("cardano")) {
     lines.push(
       `import { createCardanoActivityAdapter } from ${module("apps/activity-viewer/src/activity-cardano.ts")};`,

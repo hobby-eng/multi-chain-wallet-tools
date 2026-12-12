@@ -5,8 +5,8 @@ import { assetLine, cip67Label, createCardanoActivityAdapter } from "../src/acti
 import { CARDANO_LOOKUP_FORM } from "../src/cardano-lookup-form.js";
 import { createPublicActivityExport, publicActivityRows } from "../src/export-public.js";
 import type { AddressResult } from "../src/external-activity.js";
-import { formatAtomic } from "../src/external-result-cards.js";
-import { countedOnce, loadedBalance } from "../src/external-result-summary.js";
+import { formatAtomic, resultCard, transactionCard } from "../src/external-result-cards.js";
+import { countedOnce, loadedBalance, summaryStats } from "../src/external-result-summary.js";
 import { useDefaultLocale } from "../../../test/support/default-locale.js";
 import { workbookRecords } from "./export-test-support.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
@@ -363,4 +363,72 @@ describe("amounts where the locale groups with dots", () => {
       .query(STAKE, "mainnet", new AbortController().signal);
     expect(result.details).toContainEqual(["Withdrawable rewards", "1,234.56789 ADA"]);
   });
+
+  it("groups the counts and heights beside those amounts the same way", async () => {
+    // R63 Viewer L-1: in German, 1234 transactions read "1.234" beside "1,234 ADA".
+    useDefaultLocale("de-DE");
+    expect((1234).toLocaleString()).toBe("1.234");
+    const [newest] = HISTORY.transactions;
+    const provider = {
+      ...reader(),
+      addressSummary: vi.fn<BlockfrostReader["addressSummary"]>(async () => ({
+        ...ADDRESS_SUMMARY,
+        totals: { ...ADDRESS_SUMMARY.totals!, transactions: 1_234 },
+      })),
+      addressHistory: vi.fn<BlockfrostReader["addressHistory"]>(async () => ({
+        ...HISTORY,
+        transactions: [{ ...newest!, height: 12_345_678, assetsMoved: 1_234 }],
+        total: 1_234,
+      })),
+    };
+    const adapter = createCardanoActivityAdapter(provider);
+    const result = await adapter
+      .providerKey!.open(KEY)
+      .query(ADDRESS, "mainnet", new AbortController().signal);
+    const counted = countedOnce([result]);
+    const stats = summaryStats(page, adapter, [result], counted, loadedBalance(counted).balance);
+    expect(stats.map((card) => texts(card).slice(1))).toContainEqual(["Transactions", "1,234"]);
+    expect(detailRows(resultCard(page, result, adapter))).toEqual(
+      expect.arrayContaining([
+        ["Transactions", "1,234"],
+        ["Account query block height", "15,243,593"],
+        ["Transactions shown", "The newest 1 of 1,234"],
+      ]),
+    );
+    expect(detailRows(transactionCard(page, result.transactions![0]!, adapter))).toEqual(
+      expect.arrayContaining([
+        ["Block height", "12,345,678"],
+        ["Native assets moved", "1,234"],
+      ]),
+    );
+  });
 });
+
+/** An element as the Viewer's cards build it: its text and its children, nothing else. */
+class CardElement {
+  className = "";
+  textContent = "";
+  readonly children: CardElement[] = [];
+  constructor(readonly tagName: string) {}
+  append(...nodes: CardElement[]): void {
+    this.children.push(...nodes);
+  }
+}
+
+/** A page that makes the elements the cards ask for: the DOM is the page's edge. */
+const page = {
+  createElement: (tagName: string) => new CardElement(tagName),
+} as unknown as Document;
+
+/** The texts of an element's children, in order. */
+const texts = (element: HTMLElement): string[] =>
+  (element as unknown as CardElement).children.map(({ textContent }) => textContent);
+
+/** The term and definition pairs of a card's description list. */
+function detailRows(card: HTMLElement): [string, string][] {
+  const list = (card as unknown as CardElement).children.find(({ tagName }) => tagName === "dl");
+  const cells = list === undefined ? [] : texts(list as unknown as HTMLElement);
+  return cells.flatMap((term, index) =>
+    index % 2 === 0 ? [[term, cells[index + 1] ?? ""] as [string, string]] : [],
+  );
+}

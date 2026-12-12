@@ -1,4 +1,5 @@
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
+import { groupedCount } from "@ckd/export/amount-text.js";
 import { downloadBlob } from "@ckd/export/download.js";
 import { createPublicActivityExport, type PublicActivityExport } from "./export-public.js";
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
@@ -337,7 +338,7 @@ function renderResults(
 ): void {
   const counted = countedOnce(loaded);
   const { balance, repeated } = loadedBalance(counted);
-  const count = loaded.length.toLocaleString();
+  const count = groupedCount(loaded.length);
   const [only] = loaded;
   elements.resultsHeading.textContent = `${metadata.label} address activity`;
   elements.resultsDescription.textContent =
@@ -656,7 +657,7 @@ class ExternalLookup {
   /** Says what the lookup of `count` values of `selected`'s coin loads. */
   #announce(selected: ExternalActivityAdapter, count: number): void {
     const { status, diagnosticDetail } = this.#elements;
-    status.textContent = `Loading ${count.toLocaleString()} ${selected.label} address${count === 1 ? "" : "es"}…`;
+    status.textContent = `Loading ${groupedCount(count)} ${selected.label} address${count === 1 ? "" : "es"}…`;
     status.hidden = false;
     diagnosticDetail.textContent = selected.readsHistory
       ? "Validating public addresses and loading current state plus confirmed lifetime history."

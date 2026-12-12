@@ -5,7 +5,7 @@
 // page's field once, at the start of a lookup, into a ProviderKey, which the lookup drops when it
 // ends; no request is made before it has the mainnet shape.
 import { readCardanoMainnetAddress } from "@ckd/coins/cardano/address.js";
-import { groupedAmount } from "@ckd/export/amount-text.js";
+import { groupedAmount, groupedCount } from "@ckd/export/amount-text.js";
 import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
 import { CARDANO_FACTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
@@ -108,7 +108,7 @@ function assetRows(
   assets: readonly CardanoAsset[],
   complete: boolean,
 ): (readonly [string, string])[] {
-  const count = `${assets.length.toLocaleString()}${complete ? "" : " or more (the list reached its read limit or moved while read)"}`;
+  const count = `${groupedCount(assets.length)}${complete ? "" : " or more (the list reached its read limit or moved while read)"}`;
   return [
     ["Native assets", count],
     ...assets.map((asset, index) => [`Asset ${index + 1}`, assetLine(asset)] as const),
@@ -152,8 +152,8 @@ function transactionRecords(history: CardanoAddressHistory): PublicTransactionRe
 function historyShown({ transactions, total }: CardanoAddressHistory): string {
   if (total === 0) return "None: the address has no transaction";
   return transactions.length === total
-    ? `All ${total.toLocaleString()}, newest first; they add up to the totals and the balance`
-    : `The newest ${transactions.length.toLocaleString()} of ${total.toLocaleString()}`;
+    ? `All ${groupedCount(total)}, newest first; they add up to the totals and the balance`
+    : `The newest ${groupedCount(transactions.length)} of ${groupedCount(total)}`;
 }
 
 /** The times of an address's first and newest transactions, when it has any. */
@@ -221,7 +221,7 @@ function stakeResult(summary: CardanoStakeAccountSummary, height: string): Addre
       ["Vote delegated to DRep", account.drep ?? "None"],
       [
         "Addresses naming this stake key",
-        `${summary.addresses.length.toLocaleString()}${summary.addressesComplete ? "" : " or more (the list reached its read limit)"}${summary.addresses.length === 0 ? "" : `: ${summary.addresses.join(" ")}`}`,
+        `${groupedCount(summary.addresses.length)}${summary.addressesComplete ? "" : " or more (the list reached its read limit)"}${summary.addresses.length === 0 ? "" : `: ${summary.addresses.join(" ")}`}`,
       ],
       ...assetRows(summary.assets, summary.assetsComplete),
     ],
