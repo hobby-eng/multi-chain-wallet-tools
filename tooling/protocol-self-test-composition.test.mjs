@@ -311,30 +311,34 @@ describe("selected worker self-tests", () => {
   });
 });
 
-describe("Scanner offline address-search self-tests", () => {
+// The Scanner has no local address search (R64 Scanner M-1): the Deriver's Wallet Matcher owns it.
+describe("Scanner without a local address search", () => {
   it.each([
-    [["bitcoin"], ["seed-discovery", "wallet-matcher"], true],
-    [["bitcoin", "dash"], ["seed-discovery", "wallet-matcher"], true],
-    [["dash"], ["seed-discovery", "wallet-matcher"], false],
-    [["bitcoin"], ["seed-discovery"], false],
-    [["bitcoin"], ["watch-only-discovery"], false],
-    [["bitcoin"], ["watch-only-discovery", "wallet-matcher"], false],
-  ])("matches the actual runner for %j / %j", (coins, features, included) => {
+    [["bitcoin"], ["seed-discovery"]],
+    [
+      ["bitcoin", "dash"],
+      ["seed-discovery", "custom-paths"],
+    ],
+    [["dash"], ["seed-discovery"]],
+    [["bitcoin"], ["watch-only-discovery"]],
+  ])("composes no address-search runner or local-search check for %j / %j", (coins, features) => {
     const selection = options(coins, features);
-    const source = discoverySource(selection);
     const app = discoveryAppEntry("/workspace", selection);
-    expect(source.includes(LOCAL_SEARCH_SELF_TEST.module)).toBe(included);
-    expect(app.includes("createBitcoinAddressSearchRunner")).toBe(included);
-    if (included) expect(occurrences(source, LOCAL_SEARCH_SELF_TEST.symbol)).toBe(2);
+    expect(discoverySource(selection)).not.toContain(LOCAL_SEARCH_SELF_TEST.module);
+    expect(app).not.toMatch(/AddressSearch|address-search/u);
+    expect(app).toContain(
+      "startDiscoveryScanner(registry, runRecoverySelfTest, assertValidMnemonic, SELECTED_DISCOVERY_FEATURES, SELECTED_WATCH_ONLY_PROFILE);",
+    );
   });
 
-  it("each edition's canonical Scanner checks local search at startup where it searches locally", () => {
+  it("each edition's canonical Scanner composes neither the runner nor its startup check", () => {
     for (const profile of Object.values(BUILD_PROFILES)) {
-      const source = discoverySource(parseToolFeatureOptions("discovery-scanner", profile, []));
-      // Multi-Chain searches addresses offline; Dash Community has no offline runner.
-      expect(occurrences(source, LOCAL_SEARCH_SELF_TEST.symbol), profile.id).toBe(
-        profile.id === "multi-chain" ? 2 : 0,
-      );
+      const selection = parseToolFeatureOptions("discovery-scanner", profile, []);
+      expect(
+        occurrences(discoverySource(selection), LOCAL_SEARCH_SELF_TEST.symbol),
+        profile.id,
+      ).toBe(0);
+      expect(discoveryAppEntry("/workspace", selection), profile.id).not.toContain("AddressSearch");
     }
   });
 });
@@ -353,12 +357,12 @@ describe("path and local-search graph gates", () => {
     }
   });
 
-  it("rejects local-search checks without the feature and requires both modules with it", () => {
+  it("rejects local-search checks without the Deriver's matcher and in every Scanner build", () => {
     const local = LOCAL_SEARCH_SELF_TEST.sourceMarkers.map((marker) => `packages${marker}`);
     for (const file of local) {
       expect(() => assertKeyDerivationComposition(options(["dash"]), [file])).toThrow(/excluded/u);
       expect(() => assertDiscoveryComposition(options(["dash"]), [file])).toThrow(
-        /excluded local address search/u,
+        /has no local address search/u,
       );
     }
     const matcher = options(["dash"], ["wallet-matcher"]);
@@ -366,17 +370,18 @@ describe("path and local-search graph gates", () => {
     expect(() => assertKeyDerivationComposition(matcher, local.slice(1))).toThrow(
       /startup self-test/u,
     );
-    const scanner = options(["bitcoin"], ["seed-discovery", "wallet-matcher"]);
+    // Even a Bitcoin seed Scanner refuses it.
+    const scanner = options(["bitcoin"], ["seed-discovery"]);
     const base = [
       "packages/network-boundary/src/request-validation.ts",
       "packages/coin-protocols/src/coins/bitcoin/profiles.ts",
       "apps/discovery-scanner/src/seed-scan-input.ts",
       "packages/secret-vault/src/worker-bootstrap.ts",
-      "apps/discovery-scanner/src/address-search-feature.ts",
     ];
-    expect(() => assertDiscoveryComposition(scanner, [...base, ...local])).not.toThrow();
-    expect(() => assertDiscoveryComposition(scanner, [...base, local[1]])).toThrow(
-      /startup self-test/u,
-    );
+    expect(() => assertDiscoveryComposition(scanner, base)).not.toThrow();
+    for (const file of local)
+      expect(() => assertDiscoveryComposition(scanner, [...base, file])).toThrow(
+        /has no local address search/u,
+      );
   });
 });

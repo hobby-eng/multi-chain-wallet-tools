@@ -354,12 +354,6 @@ import { describeUnknownError, freeThrownValue } from ${JSON.stringify(resolve(r
 startNetworkBoundaryWorker(selectedRecoveryNetworkService, executeSelectedRecoveryNetworkRequest, validateSelectedRecoveryNetworkRequest, (cause) => { const message = describeUnknownError(cause); freeThrownValue(cause); return message; });`;
 }
 
-function hasLocalAddressSearch(options) {
-  return (
-    options.has("wallet-matcher") && options.hasCoin("bitcoin") && options.has("seed-discovery")
-  );
-}
-
 export function discoveryAppEntry(root, options) {
   const lines = [
     // The vault holds the phrase and the keys: the other transports leave its realm first.
@@ -383,21 +377,10 @@ export function discoveryAppEntry(root, options) {
     );
     lines.push("const runRecoverySelfTest = createPublicInputBoundarySelfTest();");
   }
-  if (hasLocalAddressSearch(options)) {
-    lines.push(
-      `import { createBitcoinAddressSearchRunner } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/address-search-feature.ts"))};`,
-    );
-    lines.push(
-      `import { getBitcoinAddressSearchAdapter } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/bitcoin-address-search-runtime.ts"))};`,
-    );
-    lines.push(
-      "const addressSearch = createBitcoinAddressSearchRunner(getBitcoinAddressSearchAdapter);",
-    );
-  } else lines.push("const addressSearch = undefined;");
   lines.push("import { SELECTED_WATCH_ONLY_PROFILE } from 'ckd:selected-watch-only-profile';");
   lines.push("import { SELECTED_DISCOVERY_FEATURES } from 'ckd:selected-discovery-features';");
   lines.push(
-    "startDiscoveryScanner(registry, runRecoverySelfTest, assertValidMnemonic, SELECTED_DISCOVERY_FEATURES, addressSearch, SELECTED_WATCH_ONLY_PROFILE);",
+    "startDiscoveryScanner(registry, runRecoverySelfTest, assertValidMnemonic, SELECTED_DISCOVERY_FEATURES, SELECTED_WATCH_ONLY_PROFILE);",
   );
   return lines.join("\n");
 }
@@ -429,8 +412,6 @@ function selfTestSource(root, options) {
       "runPublicInputGuardStartupCheck",
       "apps/discovery-scanner/src/public-input-self-test.ts",
     ]);
-  if (hasLocalAddressSearch(options))
-    modules.push([LOCAL_SEARCH_SELF_TEST.symbol, LOCAL_SEARCH_SELF_TEST.module]);
   const imports = modules.map(
     ([symbol, file]) => `import { ${symbol} } from ${JSON.stringify(resolve(root, file))};`,
   );
@@ -466,7 +447,6 @@ function featureRuntimeSource(root, options) {
   const fields = [
     `seedDiscovery: ${options.has("seed-discovery")}`,
     `watchOnlyDiscovery: ${options.has("watch-only-discovery")}`,
-    `walletMatcher: ${options.has("wallet-matcher")}`,
     `customPaths: ${options.has("custom-paths")}`,
     `boundaryDescription: ${JSON.stringify(
       options.has("seed-discovery")
@@ -635,7 +615,6 @@ function assertExcludedDiscoveryModules(options, normalized) {
     bitcoin: [
       "/coins/bitcoin/",
       "/bitcoin-service.ts",
-      "/bitcoin-address-search-runtime.ts",
       "/wallet-recovery/src/watch-only/bitcoin.ts",
     ],
     dash: [
@@ -686,7 +665,6 @@ function assertExcludedDiscoveryModules(options, normalized) {
       "/watch-only.ts",
       "/public-input-self-test.ts",
     ],
-    "wallet-matcher": ["/address-search-feature.ts", "/bitcoin-address-search-runtime.ts"],
     "custom-paths": ["/coins/custom-path.ts", "/custom-path-editor.ts"],
   };
   for (const [feature, values] of Object.entries(featureMarkers)) {
@@ -697,15 +675,15 @@ function assertExcludedDiscoveryModules(options, normalized) {
         `Discovery Scanner excluded ${feature}, but its modules remain:\n${leaked.join("\n")}`,
       );
   }
-  if (!hasLocalAddressSearch(options)) {
-    const leaked = normalized.filter((input) =>
-      LOCAL_SEARCH_SELF_TEST.sourceMarkers.some((marker) => input.includes(marker)),
+  // The Scanner has no local address search (R64 Scanner M-1): the Deriver's Wallet Matcher owns
+  // it, so its startup self-test stays out of every Scanner build.
+  const leakedLocalSearch = normalized.filter((input) =>
+    LOCAL_SEARCH_SELF_TEST.sourceMarkers.some((marker) => input.includes(marker)),
+  );
+  if (leakedLocalSearch.length)
+    throw new Error(
+      `Discovery Scanner has no local address search, but its self-test remains:\n${leakedLocalSearch.join("\n")}`,
     );
-    if (leaked.length)
-      throw new Error(
-        `Discovery Scanner excluded local address search, but its self-test remains:\n${leaked.join("\n")}`,
-      );
-  }
   if (!options.has("seed-discovery")) {
     const leaked = normalized.filter(
       (input) => input.includes("/crypto-core/src/bip39.ts") || input.includes("/secret-vault/"),
@@ -790,9 +768,4 @@ function assertSelectedDiscoveryModules(options, normalized) {
   if (options.has("watch-only-discovery"))
     requireInput("watch-only-discovery", "/watch-only-input.ts");
   if (options.has("custom-paths")) requireInput("custom-paths", "/coins/custom-path.ts");
-  if (hasLocalAddressSearch(options)) {
-    requireInput("wallet-matcher", "/address-search-feature.ts");
-    for (const marker of LOCAL_SEARCH_SELF_TEST.sourceMarkers)
-      requireInput("Local address search startup self-test", marker);
-  }
 }

@@ -168,8 +168,6 @@ export class ToolBuildPolicy {
     if (this.#toolId === "discovery-scanner") {
       if (!selected.has("seed-discovery") && !selected.has("watch-only-discovery"))
         refuse("Discovery Scanner requires seed-discovery, watch-only-discovery, or both.");
-      if (selected.has("wallet-matcher") && !selected.has("seed-discovery"))
-        refuse("Discovery Scanner wallet-matcher requires seed-discovery.");
       // An account coin and Cardano are scanned from a phrase only; a single address belongs to
       // the Viewer.
       const seedOnly = coins.filter(scannedFromSeedOnly);

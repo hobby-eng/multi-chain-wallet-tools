@@ -41,7 +41,7 @@ export const TOOL_MANIFESTS = Object.freeze({
   ),
   "discovery-scanner": manifest(
     ["bitcoin", "cardano", "dash", "ethereum", ...EVM_NETWORK_IDS, ...ACCOUNT_COIN_IDS],
-    ["seed-discovery", "watch-only-discovery", "wallet-matcher", "custom-paths"],
+    ["seed-discovery", "watch-only-discovery", "custom-paths"],
   ),
   "psbt-inspector": manifest(
     ["bitcoin", "dash"],

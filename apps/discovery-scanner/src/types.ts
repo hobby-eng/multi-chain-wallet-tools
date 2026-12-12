@@ -3,7 +3,6 @@ import type { NetworkName } from "@ckd/core/types.js";
 import type { RecoveryTaskLimiter } from "./concurrency.js";
 import type { RecoveryNetworkApi, RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
 import type { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
-import type { RecoveryInputSnapshot, DiscoveryScannerView } from "./view.js";
 import type {
   DetectedWatchOnlyMaterial,
   RecoveryWatchOnlyInput,
@@ -25,27 +24,6 @@ export interface RecoverySeedInput {
   mnemonic: string;
   passphrase: string;
 }
-
-interface AddressSearchRunnerContext {
-  inputMode: RecoveryInputMode;
-  recoveryInputs: (snapshot: RecoveryInputSnapshot) => RecoverySeedInput[];
-  wipeInputObjects: (inputs: RecoverySeedInput[]) => void;
-  sessionSecretGuard: Pick<SecretEgressGuard, "registerString" | "registerBytes" | "clear">;
-  view: Pick<
-    DiscoveryScannerView,
-    "resetResults" | "resetAddressSearch" | "setStatus" | "renderAddressSearch" | "showError"
-  >;
-  resetState: () => void;
-  prepareRun: () => { controller: AbortController; generation: number };
-  isCurrentRun: (generation: number) => boolean;
-  finishRun: (generation: number) => void;
-  describeUnknownError: (cause: unknown) => string;
-}
-
-export type AddressSearchRunner = (
-  snapshot: RecoveryInputSnapshot,
-  context: AddressSearchRunnerContext,
-) => void;
 
 export type RecoverySectionId =
   "core" | "legacyCore" | "coinjoin" | "providerCollateral" | "platform" | "identity" | "shielded";

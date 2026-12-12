@@ -61,7 +61,6 @@ interface DiscoveryScannerDependencies {
   recoveryNetworkApi: typeof import("@ckd/network-boundary/client.js").recoveryNetworkApi;
   requestRecoveryExport: typeof import("./download-client.js").requestRecoveryExport;
   runRecoverySelfTest: () => Promise<RecoverySelfTestReport>;
-  addressSearchRunner?: import("./types.js").AddressSearchRunner;
 }
 
 // One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
@@ -271,40 +270,7 @@ export function createDiscoveryScannerController(
     view.resetResults();
     view.hideStatus();
     view.clearError();
-    view.resetAddressSearch();
     setRunning(false);
-  }
-
-  function startAddressSearch(snapshot: RecoveryInputSnapshot): void {
-    if (dependencies.addressSearchRunner === undefined)
-      throw new Error("Local address search is unavailable in this profile.");
-    dependencies.addressSearchRunner(snapshot, {
-      inputMode,
-      recoveryInputs,
-      wipeInputObjects,
-      sessionSecretGuard,
-      view,
-      resetState: () => {
-        currentResults = [];
-        validatedExports.clear();
-        view.resetResults();
-        view.resetAddressSearch();
-      },
-      prepareRun: () => {
-        currentAbort = new AbortController();
-        const controller = currentAbort;
-        const generation = ++runGeneration;
-        setRunning(true);
-        return { controller, generation };
-      },
-      isCurrentRun: (generation) => generation === runGeneration,
-      finishRun: (generation) => {
-        if (generation !== runGeneration) return;
-        currentAbort = null;
-        setRunning(false);
-      },
-      describeUnknownError: dependencies.describeUnknownError,
-    });
   }
 
   /** Refuses a seed scan above the large-scan limit unless the person confirmed the warning. */
@@ -466,17 +432,6 @@ export function createDiscoveryScannerController(
     let inputs: RecoverySeedInput[] = [];
     try {
       const snapshot = view.readInputs();
-      if (
-        snapshot.addressSearchEnabled === true &&
-        (snapshot.addressSearchTargets ?? "").trim().length > 0
-      ) {
-        try {
-          startAddressSearch(snapshot);
-        } finally {
-          wipeInputSnapshot(snapshot);
-        }
-        return;
-      }
       if (snapshot.sourceMode === "public") {
         startWatchOnlyScan(snapshot);
         return;

@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecoveryConcurrencyLimiter, mapRecoveryTasks } from "../src/concurrency.js";
 import { createDiscoveryScannerController } from "../src/controller.js";
 import { ALL_DISCOVERY_FEATURES } from "./all-discovery-features.js";
-import { createBitcoinAddressSearchRunner } from "../src/address-search-feature.js";
 import { scanCandidates } from "../src/candidate-scan.js";
 import { customScanPaths } from "../src/coins/custom-path.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryInputSnapshot, DiscoveryScannerView } from "../src/view.js";
 import type { RecoveryWalletResult } from "../src/types.js";
-import type { RuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { BITCOIN_SEED_RECOVERY_ADAPTER } from "../src/coins/bitcoin/seed.js";
 import { createEvmSeedRecoveryAdapter } from "../src/coins/evm/seed.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
@@ -149,8 +147,6 @@ function testView() {
     progressSectionLabel: vi.fn(() => "Preparing"),
     renderLiveFinding: vi.fn(),
     renderResults: vi.fn(),
-    renderAddressSearch: vi.fn(),
-    resetAddressSearch: vi.fn(),
     showSelfTestPassed: vi.fn(),
     showSelfTestFailed: vi.fn(),
   } as unknown as DiscoveryScannerView;
@@ -632,91 +628,6 @@ describe("Discovery Scanner controller", () => {
       });
     }
   }
-
-  it("routes opt-in Bitcoin target searches locally across seed inputs without network RPC", async () => {
-    vi.stubGlobal("window", { addEventListener: vi.fn() });
-    const { view, controls } = testView();
-    const state = {
-      ...snapshot(),
-      coinId: "bitcoin",
-      singleMnemonic:
-        "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
-      addressSearchEnabled: true,
-      addressSearchTargets:
-        "1BoatSLRHtKNngkdXEeobR76b53LETtpyT\n1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
-      addressSearchStart: "0",
-      addressSearchCount: "1",
-    };
-    vi.mocked(view.readInputs).mockReturnValue(state);
-    const networkApi = vi.fn(async () => ({
-      ping: async () => "isolated-network-worker-v1" as const,
-    }));
-    const derive = vi.fn(async (input: { branch: number }) => ({
-      basicSummary: [],
-      summary: [],
-      notices: [],
-      rows:
-        input.branch === 0
-          ? [
-              {
-                index: 0,
-                path: "m/44'/0'/0'/0/0",
-                basic: [{ key: "address", value: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT" }],
-                advanced: [],
-              },
-            ]
-          : [],
-    }));
-    const dependencies = {
-      ...ALL_DISCOVERY_FEATURES,
-      RecoveryConcurrencyLimiter,
-      SecretEgressGuard,
-      mapRecoveryTasks,
-      assertValidMnemonic: (value: string) => value.trim(),
-      getRecoveryCoin: () => ({
-        id: "bitcoin",
-        label: "Bitcoin",
-        networks: ["mainnet"],
-        minimumSeedLookups: minimumSeedLookups("bitcoin"),
-        scan: vi.fn(),
-      }),
-      listRecoveryCoins: () => [],
-      recoveryNetworkApi: networkApi,
-      addressSearchRunner: createBitcoinAddressSearchRunner(
-        () =>
-          ({
-            id: "bitcoin-legacy",
-            derive,
-            batchSize: 1,
-            addressesEqual: (left: string, right: string) => left === right,
-          }) as unknown as RuntimeCoinAdapter,
-      ),
-      createRecoveryExport: vi.fn(),
-      requestRecoveryExport: vi.fn(),
-      runRecoverySelfTest: async () => ({ checks: [], durationMs: 1 }),
-      describeUnknownError: (cause: unknown) =>
-        cause instanceof Error ? cause.message : String(cause),
-    } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
-    const controller = createDiscoveryScannerController(view, dependencies);
-    controller.start();
-    await settle();
-    networkApi.mockClear();
-    controls.startButton.click();
-    await vi.waitFor(() =>
-      expect(view.setStatus).toHaveBeenCalledWith(
-        "Local Bitcoin address search complete. No network worker was used.",
-      ),
-    );
-    expect(networkApi).not.toHaveBeenCalled();
-    expect(derive).toHaveBeenCalledWith(expect.objectContaining({ branch: 0, start: 0, count: 1 }));
-    expect(view.renderAddressSearch).toHaveBeenLastCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({ match: expect.objectContaining({ index: 0 }) }),
-      ]),
-      1,
-      1,
-    );
-  });
 });
 
 // The selected source determines the scan; hidden field contents never override it.

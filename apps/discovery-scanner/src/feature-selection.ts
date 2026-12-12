@@ -22,7 +22,6 @@ import type {
 export interface DiscoveryFeatureRuntime {
   readonly seedDiscovery: boolean;
   readonly watchOnlyDiscovery: boolean;
-  readonly walletMatcher: boolean;
   readonly customPaths: boolean;
   readonly boundaryDescription: string;
   readonly scanCandidates?: typeof scanCandidates;

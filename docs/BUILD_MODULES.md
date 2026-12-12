@@ -65,7 +65,6 @@ Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitr
 | ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------- |
 | `seed-discovery`       | Discover used wallet structures from one or many mnemonics.                       | Required                                  |
 | `watch-only-discovery` | Discover activity from xpubs, descriptors and other non-spending public material. | Public Input Boundary; no seed/Vault code |
-| `wallet-matcher`       | Reuse the shared matcher to locate known addresses across candidate wallets.      | Required                                  |
 | `custom-paths`         | Add explicit derivation templates to selected source modes.                       | Inherits its host mode                    |
 
 Batch processing, progress, cancellation and base export are always included.
@@ -127,7 +126,7 @@ pnpm build:html -- --profile multi-chain --tool psbt-inspector \
 
 The executable Deriver, `<page name>_Desktop-<platform>` next to the page (such as `Wallet_Key_Derivation_Tool_Desktop-linux-x86_64`), is built from a canonical Deriver page after the HTML build: `node tooling/build-key-derivation-launchers.mjs [--profile dash-community] [--platforms host|container|<list>]`. Selective builds have no executable version.
 
-Selective artifacts are written below `dist/custom-builds/` unless `--output path/to/file.html` is supplied. `--output` rejects every path inside either canonical edition directory; canonical release artifacts can only be written by complete profile builds. Invalid combinations fail before bundling; for example, `wallet-matcher` requires `seed-discovery`, and an Inspector build requires at least one workflow.
+Selective artifacts are written below `dist/custom-builds/` unless `--output path/to/file.html` is supplied. `--output` rejects every path inside either canonical edition directory; canonical release artifacts can only be written by complete profile builds. Invalid combinations fail before bundling; for example, a Discovery Scanner build requires `seed-discovery`, `watch-only-discovery` or both, and an Inspector build requires at least one workflow.
 
 ## Exhaustive build matrix
 

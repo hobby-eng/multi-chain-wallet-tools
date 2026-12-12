@@ -26,7 +26,6 @@ import type { DiscoveryFeatureRuntime } from "../src/feature-selection.js";
 export const ALL_DISCOVERY_FEATURES: DiscoveryFeatureRuntime = {
   seedDiscovery: true,
   watchOnlyDiscovery: true,
-  walletMatcher: true,
   customPaths: true,
   boundaryDescription:
     "Opaque-origin Secret Vault · connect-src/worker-src 'none' · isolated network worker · scan-end export tripwire · secret candidates discarded before download · shell export broker · max 5 requests",

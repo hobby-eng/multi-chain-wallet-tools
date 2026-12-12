@@ -192,11 +192,7 @@ describe("account coin tooling", () => {
 
   it("scans account coins from seed phrases only and offers public keys only beside another coin", () => {
     const parse = (args) => parseToolFeatureOptions("discovery-scanner", MULTI_CHAIN, args);
-    expect(parse(["--coins", "solana"]).selected).toEqual([
-      "seed-discovery",
-      "wallet-matcher",
-      "custom-paths",
-    ]);
+    expect(parse(["--coins", "solana"]).selected).toEqual(["seed-discovery", "custom-paths"]);
     expect(() => parse(["--coins", "solana", "--features", "watch-only-discovery"])).toThrow(
       /seed phrases only/u,
     );
@@ -215,7 +211,7 @@ describe("account coin tooling", () => {
     for (const args of [
       ["--features", "watch-only-discovery"],
       ["--features", "watch-only-discovery,custom-paths"],
-      ["--exclude", "seed-discovery,wallet-matcher"],
+      ["--exclude", "seed-discovery"],
     ])
       expect(parse(args).coins).toEqual(watchCoins);
     // Cardano, scanned from seed phrases only as well, joins the seed builds in the menu's order.
@@ -230,12 +226,7 @@ describe("account coin tooling", () => {
       parse(["--exclude-coins", watchCoins.join(","), "--features", "watch-only-discovery"]),
     ).toThrow(/No coin left for discovery-scanner: .*solana.* seed-discovery feature/u);
     expect(() =>
-      parse([
-        "--exclude-coins",
-        watchCoins.join(","),
-        "--exclude",
-        "seed-discovery,wallet-matcher",
-      ]),
+      parse(["--exclude-coins", watchCoins.join(","), "--exclude", "seed-discovery"]),
     ).toThrow(/No coin left for discovery-scanner/u);
   });
 

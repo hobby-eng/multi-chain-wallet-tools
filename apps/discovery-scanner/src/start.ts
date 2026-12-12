@@ -13,7 +13,6 @@ import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import { createDiscoveryScannerView } from "./view.js";
-import type { AddressSearchRunner } from "./types.js";
 import type { WatchOnlyAdapterLike } from "@ckd/recovery/watch-only/types.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
 import { assertDiscoveryFeatureRuntime } from "./feature-runtime-validation.js";
@@ -23,7 +22,6 @@ export function startDiscoveryScanner(
   runRecoverySelfTest: () => Promise<RecoverySelfTestReport>,
   assertValidMnemonic: typeof import("@ckd/core/bip39.js").assertValidMnemonic,
   features: DiscoveryFeatureRuntime,
-  addressSearchRunner?: AddressSearchRunner,
   watchOnlyProfile?: {
     prefixCoins: Readonly<Record<string, string>>;
     multiChain: boolean;
@@ -95,7 +93,6 @@ export function startDiscoveryScanner(
     recoveryNetworkApi,
     requestRecoveryExport,
     runRecoverySelfTest,
-    ...(addressSearchRunner === undefined ? {} : { addressSearchRunner }),
   });
 
   controller.start();

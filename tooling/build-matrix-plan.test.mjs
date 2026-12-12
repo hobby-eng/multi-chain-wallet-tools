@@ -22,8 +22,10 @@ describe("exhaustive standalone build matrix", () => {
     // panel's shares, so sskr needs mnemocode: the 25,984 Deriver builds with sskr and without
     // mnemocode are refused (156,721 before). Cardano in the Viewer adds 1 Viewer coin set
     // (130,737 before). Cardano in the Scanner, scanned from seed phrases only, adds itself alone in
-    // its 4 seed feature sets, as an account coin does (130,738 before).
-    expect(plan).toHaveLength(130742);
+    // its 4 seed feature sets, as an account coin does (130,738 before). Without the Scanner's
+    // wallet-matcher feature (R64 Scanner M-1), the Scanner has 6 feature sets of 10: 112
+    // Multi-Chain and 4 Dash Community Scanner builds fewer (130,742 before).
+    expect(plan).toHaveLength(130626);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 
@@ -41,8 +43,6 @@ describe("exhaustive standalone build matrix", () => {
             (feature) => feature === "seed-discovery" || feature === "watch-only-discovery",
           ),
         ).toBe(true);
-        if (job.features.includes("wallet-matcher"))
-          expect(job.features).toContain("seed-discovery");
         if (job.coins.some((coin) => isAccountCoin(coin) || coin === "cardano"))
           expect(job.features).toContain("seed-discovery");
       }
@@ -51,11 +51,13 @@ describe("exhaustive standalone build matrix", () => {
 
   it("can constrain planning without changing composition rules", () => {
     const discovery = createBuildMatrixPlan(["multi-chain"], "discovery-scanner");
-    // 15 coin sets without an account coin × 10 feature sets; each account coin alone × 4 (seed
-    // discovery, no public-key scans); 8 sets with every table coin × 8 (seed discovery), and the
-    // same 8 sets without the account coins × 2 (watch-only, with or without custom paths).
-    // Cardano, a coin of the single-key table, is one of those table coins (266 before).
-    expect(discovery).toHaveLength(270);
+    // 15 coin sets without an account coin × 6 feature sets; each account coin and Cardano alone ×
+    // 2 (seed discovery with or without custom paths, no public-key scans); 8 sets with every table
+    // coin × 4 (seed discovery), and the same 8 sets without the account coins × 2 (watch-only,
+    // with or without custom paths). Cardano, a coin of the single-key table, is one of those table
+    // coins (266 before); the Scanner's wallet-matcher feature is gone (R64 Scanner M-1, 270
+    // before).
+    expect(discovery).toHaveLength(158);
     // Watch-only builds hold several EVM networks again, never an account coin.
     const watchOnly = discovery.filter(({ features }) => !features.includes("seed-discovery"));
     expect(
@@ -78,8 +80,9 @@ describe("bounded standalone build smoke matrix", () => {
   it("selects a stable unique subset of valid builds", () => {
     // Each of the nine account coins and of the EVM networks alone, in the Scanner and in the
     // Viewer; Cardano alone in the Deriver (120 before), in the Viewer (121 before), and in the
-    // Scanner (122 before).
-    expect(smoke).toHaveLength(123);
+    // Scanner (122 before). The Scanner's wallet-matcher feature, gone (R64 Scanner M-1), took one
+    // minimal build in each edition (123 before).
+    expect(smoke).toHaveLength(121);
     expect(new Set(smoke.map(({ relativePath }) => relativePath)).size).toBe(smoke.length);
     for (const job of smoke) {
       expect(

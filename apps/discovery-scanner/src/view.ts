@@ -19,7 +19,6 @@ import type {
   RecoverySectionId,
   RecoveryWalletResult,
 } from "./types.js";
-import type { MultiSeedAddressResult } from "@ckd/recovery/multi-seed-search.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
 import type { CandidateSource } from "./candidate-list-import.js";
 import { CandidateListPanel } from "./candidate-list-panel.js";
@@ -43,8 +42,6 @@ import {
   type SeedLookupSettings,
 } from "./scan-estimate.js";
 import { defined } from "@ckd/core/defined.js";
-
-declare const __DASH_COMMUNITY__: boolean;
 
 export { groupRecoveryResultsByCoin } from "./discovery-results-view.js";
 
@@ -106,10 +103,6 @@ export interface RecoveryInputSnapshot {
   scanShieldedPool: boolean;
   /** The person confirmed a scan above the large-scan lookup limit. */
   largeScanConfirmed?: boolean;
-  addressSearchEnabled?: boolean;
-  addressSearchTargets?: string;
-  addressSearchStart?: string;
-  addressSearchCount?: string;
   /**
    * The text of each provider key's field, by the id of its coin, read at the start; the scan
    * reads it once into its own checked form, and the snapshot's wipe drops it.
@@ -141,7 +134,6 @@ export function createDiscoveryScannerView(
     requireQueryElement<T>(document, selector, "Recovery UI");
   document.body.dataset.seedDiscovery = String(features.seedDiscovery);
   document.body.dataset.watchOnlyDiscovery = String(features.watchOnlyDiscovery);
-  document.body.dataset.walletMatcher = String(features.walletMatcher);
   document.body.dataset.customPaths = String(features.customPaths);
   const form = required<HTMLFormElement>("#recovery-form");
   const coinInput = document.querySelector<HTMLSelectElement>("#recovery-coin");
@@ -255,8 +247,6 @@ export function createDiscoveryScannerView(
   defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
     !features.seedDiscovery;
   customPathOptions.dataset.featureEnabled = String(features.customPaths);
-  const addressSearchPanel = document.querySelector<HTMLElement>("#address-search-panel");
-  if (addressSearchPanel !== null) addressSearchPanel.hidden = !features.walletMatcher;
 
   const singleMnemonic = seedElement<HTMLTextAreaElement>("#single-mnemonic", "textarea");
   const singlePassphrase = seedElement<HTMLInputElement>("#single-passphrase", "input");
@@ -314,13 +304,6 @@ export function createDiscoveryScannerView(
   SCANNER_ORCHESTRATION_CONCURRENCY.populate(batchConcurrencyInput);
   const includeUsedZeroInput = required<HTMLInputElement>("#include-used-zero-balance");
   const scanShieldedInput = required<HTMLInputElement>("#scan-shielded");
-  const addressSearchEnabled = document.querySelector<HTMLInputElement>("#address-search-enabled");
-  const addressSearchTargets =
-    document.querySelector<HTMLTextAreaElement>("#address-search-targets");
-  const addressSearchStart = document.querySelector<HTMLInputElement>("#address-search-start");
-  const addressSearchCount = document.querySelector<HTMLInputElement>("#address-search-count");
-  const addressSearchResults = document.querySelector<HTMLElement>("#address-search-results");
-  const addressSearchProgress = document.querySelector<HTMLElement>("#address-search-progress");
   const estimate = required<HTMLElement>("#scan-estimate");
   const largeScanWarning = required<HTMLElement>("#large-scan-warning");
   const largeScanLookups = required<HTMLElement>("#large-scan-lookups");
@@ -386,14 +369,6 @@ export function createDiscoveryScannerView(
     requestConcurrencyInput,
     includeUsedZeroInput,
     scanShieldedInput,
-    ...(addressSearchEnabled === null
-      ? []
-      : [
-          addressSearchEnabled,
-          defined(addressSearchTargets),
-          defined(addressSearchStart),
-          defined(addressSearchCount),
-        ]),
   ];
   const componentSettings: Record<
     | "core"
@@ -701,10 +676,6 @@ export function createDiscoveryScannerView(
         identityGapLimit: identityGapInput.value,
         ...lookupSettings(coinId),
         largeScanConfirmed: largeScanConfirm.checked,
-        addressSearchEnabled: addressSearchEnabled?.checked ?? false,
-        addressSearchTargets: addressSearchTargets?.value ?? "",
-        addressSearchStart: addressSearchStart?.value ?? "",
-        addressSearchCount: addressSearchCount?.value ?? "",
         providerKeyTexts: Object.fromEntries(
           [...providerKeyFields].map(([coinId, { field }]) => [coinId, field.read((text) => text)]),
         ),
@@ -803,8 +774,6 @@ export function createDiscoveryScannerView(
         accountInput,
       ])
         input.disabled = publicInput;
-      if (addressSearchPanel !== null && !__DASH_COMMUNITY__)
-        addressSearchPanel.hidden = publicInput || coinInput?.value !== "bitcoin";
       if (coinInput !== null) {
         coinInput.disabled = candidateMode();
         defined(coinInput.parentElement).hidden = candidateMode();
@@ -975,37 +944,6 @@ export function createDiscoveryScannerView(
         this.updateEstimate();
         startButtonLabel.textContent = "Run a new scan";
       } else this.updateEstimate();
-    },
-    renderAddressSearch(
-      results: readonly MultiSeedAddressResult[],
-      completed: number,
-      total: number,
-    ): void {
-      if (addressSearchResults === null || addressSearchProgress === null) return;
-      addressSearchResults.replaceChildren();
-      addressSearchProgress.textContent = `Completed ${completed} of ${total} target searches.`;
-      for (const result of results) {
-        const row = document.createElement("article");
-        row.className = "finding-card";
-        const title = document.createElement("strong");
-        title.textContent = `${result.seedLabel} · ${result.target.input}`;
-        const detail = document.createElement("p");
-        detail.textContent =
-          result.error !== undefined
-            ? `Error: ${result.error}`
-            : result.match === null
-              ? "No matching derived address in the selected range."
-              : `Match at index ${result.match.index} · ${result.match.path} · ${result.match.address}`;
-        row.append(title, detail);
-        addressSearchResults.append(row);
-      }
-      addressSearchResults.hidden = results.length === 0;
-    },
-    resetAddressSearch(): void {
-      if (addressSearchResults === null || addressSearchProgress === null) return;
-      addressSearchResults.replaceChildren();
-      addressSearchResults.hidden = true;
-      addressSearchProgress.textContent = "";
     },
     showProgress(): void {
       progressShell.hidden = false;
