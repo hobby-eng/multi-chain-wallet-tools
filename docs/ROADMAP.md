@@ -67,6 +67,19 @@ Idea recorded on 2026-10-05. Today the Discovery Scanner and Activity Viewer dep
 - [ ] Monitor Dash Core releases, DIPs and descriptor/RPC documentation for new address/script types and corresponding descriptor expressions. Current account descriptor exports cover Core L1 P2PKH via `pkh(...)` only (BIP44, legacy mobile and mobile DIP9 CoinJoin paths). Do not assume a new Platform or Orchard address format is a Core descriptor.
 - [ ] When upstream support is specified and available, verify mainnet/testnet address and key encodings, derivation paths, public/private descriptor syntax, checksum rules and minimum Core version. Add independent vectors and Core import/derive-address tests before enabling generation, scanner detection or export.
 
+### Platform protocol 16: post-quantum addresses
+
+Dash Platform v5.2-dev (protocol 16, not released on 2026-12-13; v5.1.1 is protocol 15) stops crediting P2PKH and P2SH Platform addresses. It adds post-quantum P2PQKH addresses (type byte `0x00`, `dash1q…`) and P2PQSH addresses (`0xd8`, `dash1m…`), according to the Platform book. The Deriver's DIP17/18 tab gives `dash1k…` P2PKH addresses.
+
+- [ ] Check each Dash Platform release for protocol 16. When it ships, warn on the DIP17/18 results that Platform no longer credits these addresses.
+- [ ] Add the new post-quantum address types to the Deriver, Scanner and Viewer once their key derivation and encoding are specified, with independent vectors from Platform's own code.
+
+### DIP13 application keys (6' and 7')
+
+DIP13 gained sub-features 6' (application session authentication) and 7' (application encryption) on 2026-12-09 (dips PR #191). Both need DIP14 256-bit hardened children.
+
+- [ ] Consider 7' keys, which can be recovered from the phrase, the identity ID and the data contract ID: add `Dip14PrivateNode.hardenedChild` with the DIP14 hardened test vector, an independent oracle, and fields for the identity ID, the contract ID, the key purpose and the rotation. 6' is left out: its path needs the requesting app's public key, and DIP13 tells wallets not to recover or scan it.
+
 References: [Dash Core releases](https://github.com/dashpay/dash/releases), [DIPs](https://github.com/dashpay/dips), [descriptor utilities](https://docs.dash.org/en/stable/docs/core/api/remote-procedure-calls-util.html#deriveaddresses), [importdescriptors](https://docs.dash.org/en/stable/docs/core/api/remote-procedure-calls-wallet.html#importdescriptors).
 
 ## Bitcoin P2MR addresses (BIP-360)
