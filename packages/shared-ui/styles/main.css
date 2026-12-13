@@ -1256,15 +1256,26 @@ button:disabled,
   margin: 6px 0 14px;
   overflow-wrap: anywhere;
 }
-.root-material-card {
+.root-material-card,
+.summary-card.root-material-card {
   position: relative;
-  border-color: var(--rule-accent-3);
+  border-color: var(--root-card-rule);
   background: var(--surface-panel-11);
-  box-shadow: var(--ring-inset-3);
+  box-shadow: var(--root-card-shadow);
   padding-left: 23px;
 }
+/* The account card of Simple mode: public keys only, so a plain card without the gold of secrets. */
+.public-card-kicker {
+  color: var(--muted);
+  font: 800 10px var(--mono);
+  letter-spacing: 0.14em;
+  margin-bottom: 7px;
+}
+.public-card-note {
+  margin: 0 0 12px;
+}
 .root-card-kicker {
-  color: var(--accent);
+  color: var(--root-card-kicker);
   font: 800 10px var(--mono);
   letter-spacing: 0.14em;
   margin-bottom: 7px;

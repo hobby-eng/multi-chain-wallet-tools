@@ -41,6 +41,11 @@ interface WatchOnlyExport {
   mimeType: "text/plain" | "application/json";
   /** Watch-only material cannot spend, but exposes the wallet's address graph or activity. */
   privacySensitive: true;
+  /**
+   * The account field that already shows this text: the page then offers Save beside that field
+   * and shows no separate watch-only panel, so the same key does not appear twice.
+   */
+  fieldKey?: string;
 }
 
 /** Separate explicit export; privateText grants account spending access and is never public report data. */

@@ -365,6 +365,10 @@
   --ring-inset: none;
   --ring-inset-2: var(--ring-inset);
   --ring-inset-3: var(--ring-inset);
+  /* The neutral accent would hide it: the account card of secrets takes the warning colours. */
+  --root-card-rule: var(--rule-warn);
+  --root-card-shadow: inset 4px 0 var(--fg-warn);
+  --root-card-kicker: var(--fg-warn);
   --ring-inset-4: var(--ring-inset);
   --ring-inset-5: var(--ring-inset);
   --shadow: none;

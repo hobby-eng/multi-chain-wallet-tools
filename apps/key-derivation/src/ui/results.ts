@@ -27,6 +27,13 @@ export interface ResultsRenderOptions {
   rowLimit?: number;
 }
 
+/** The account fields that Simple mode shows: public, and enough to set up a watch-only wallet. */
+const PUBLIC_ACCOUNT_KEYS: ReadonlySet<string> = new Set([
+  "masterXpub",
+  "accountPath",
+  "masterFingerprint",
+]);
+
 /**
  * Renders result fields, paging and disclosure controls through one composition entry.
  * @help deriver-column-path
@@ -73,6 +80,15 @@ export class ResultRendering {
     if (field.secret) new RenderedSecrets(element, field.value, revealed);
     else element.textContent = field.value;
     return element;
+  }
+
+  /** Saves the result's watch-only export, the text of `field`, as a file. */
+  static #saveButton(field: ResultField): HTMLButtonElement {
+    const save = ResultRendering.#element("button", "secondary compact", "Save");
+    save.type = "button";
+    save.dataset.saveWatchOnly = "";
+    save.setAttribute("aria-label", `Save ${field.label} as a file`);
+    return save;
   }
 
   static #copyButton(
@@ -478,28 +494,52 @@ export class ResultRendering {
     RenderedSecrets.clear(listRoot);
     noticesRoot.replaceChildren();
 
-    const accountFields =
-      options.mode === "advanced"
-        ? [...result.basicSummary, ...result.summary]
-        : result.basicSummary;
-    if (accountFields.length > 0 || (options.mode === "advanced" && result.summary.length > 0)) {
-      const card = ResultRendering.#element("article", "key-card summary-card root-material-card");
+    // Advanced shows every account field in the gold card with its warning. Simple shows only the
+    // public ones (PUBLIC_ACCOUNT_KEYS and the result's own Simple fields) in a plain card.
+    const advanced = options.mode === "advanced";
+    const accountFields = advanced
+      ? [...result.basicSummary, ...result.summary]
+      : [
+          ...result.basicSummary,
+          ...result.summary.filter((field) => !field.secret && PUBLIC_ACCOUNT_KEYS.has(field.key)),
+        ];
+    if (accountFields.length > 0) {
+      const card = ResultRendering.#element(
+        "article",
+        advanced
+          ? "key-card summary-card root-material-card"
+          : "key-card summary-card public-account-card",
+      );
       card.append(
-        ResultRendering.#element("div", "root-card-kicker", "ACCOUNT-SCOPED MATERIAL"),
+        advanced
+          ? ResultRendering.#element("div", "root-card-kicker", "ACCOUNT-SCOPED MATERIAL")
+          : ResultRendering.#element("div", "public-card-kicker", "ACCOUNT · PUBLIC KEYS"),
         ResultRendering.#element(
           "h3",
           undefined,
-          "Account / root details — source of all results below",
+          advanced
+            ? "Account / root details — source of all results below"
+            : "Account details — source of all results below",
         ),
         ResultRendering.#element("div", "path", `${result.pathTemplate} · ${result.networkLabel}`),
-        ResultRendering.#element(
-          "div",
-          "root-warning",
-          "Critical: revealing or copying root/account secrets can compromise every address derived from this account, not only one row.",
-        ),
+        advanced
+          ? ResultRendering.#element(
+              "div",
+              "root-warning",
+              "Critical: revealing or copying root/account secrets can compromise every address derived from this account, not only one row.",
+            )
+          : ResultRendering.#element(
+              "p",
+              "field-note public-card-note",
+              "No private keys. Anyone who has these keys can see this account's addresses and balance; Advanced shows the private ones.",
+            ),
       );
       for (const field of accountFields) {
-        card.append(ResultRendering.#fieldRow(field, { scope: "summary" }, options));
+        const row = ResultRendering.#fieldRow(field, { scope: "summary" }, options);
+        // The field that the watch-only export repeats takes its Save beside its Copy.
+        if (field.key === result.watchOnly?.fieldKey)
+          row.querySelector(".field-actions")?.append(ResultRendering.#saveButton(field));
+        card.append(row);
       }
       summaryRoot.append(card);
     }

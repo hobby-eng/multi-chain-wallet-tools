@@ -37,6 +37,7 @@ import { GenerationProgress } from "./generation-progress.js";
 type DocumentAction =
   | { kind: "bulk"; button: HTMLButtonElement; action: unknown }
   | { kind: "download"; button: HTMLButtonElement; action: unknown }
+  | { kind: "save-watch-only"; button: HTMLButtonElement }
   | {
       kind: "copy-field";
       button: HTMLButtonElement;
@@ -530,7 +531,11 @@ export class KeyDerivationView {
     for (const [action, button] of Object.entries(this.descriptorButtons)) {
       AccountExportController.updateButton(button, action, descriptors !== undefined, revealed);
     }
-    const watchOnly = descriptors === undefined ? result?.watchOnly : undefined;
+    // A watch-only export that an account field already shows is saved from that field instead.
+    const watchOnly =
+      descriptors === undefined && result?.watchOnly?.fieldKey === undefined
+        ? result?.watchOnly
+        : undefined;
     this.watchOnlyPanel.hidden = watchOnly === undefined;
     this.copyWatchOnlyButton.disabled = watchOnly === undefined || !revealed;
     this.downloadWatchOnlyButton.disabled = watchOnly === undefined || !revealed;
@@ -645,6 +650,8 @@ export class KeyDerivationView {
         action: bulkButton.dataset.bulk,
       };
     }
+    const saveButton = target.closest<HTMLButtonElement>("[data-save-watch-only]");
+    if (saveButton !== null) return { kind: "save-watch-only", button: saveButton };
     const downloadButton = target.closest<HTMLButtonElement>("[data-download]");
     if (downloadButton?.dataset.download !== undefined) {
       return {

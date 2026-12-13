@@ -285,6 +285,16 @@ export class DerivationResultPanel {
     view.document.addEventListener("click", (event) => {
       const action = view.documentActionFrom(event.target);
       if (action === null) return;
+      if (action.kind === "save-watch-only") {
+        // Saved from the account field that shows the same public text, so no reveal is needed.
+        const watchOnly = results.current?.watchOnly;
+        if (watchOnly === undefined) return;
+        this.#options.downloadText(watchOnly.text, watchOnly.fileName, watchOnly.mimeType);
+        view.showStatus(
+          `Created ${watchOnly.fileName}. Treat it as private wallet metadata even though it cannot spend.`,
+        );
+        return;
+      }
       if (action.kind === "bulk" || action.kind === "download") {
         this.#export(action.button, action.action, action.kind === "download");
         return;

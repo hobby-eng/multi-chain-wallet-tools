@@ -425,6 +425,10 @@
   --ring-inset: inset 0 1px rgba(215, 233, 255, 0.12);
   --ring-inset-2: inset 0 1px rgba(255, 255, 255, 0.025);
   --ring-inset-3: inset 4px 0 var(--accent), 0 16px 38px rgba(0, 0, 0, 0.2);
+  /* The account card of Advanced mode, which holds the account's private keys */
+  --root-card-rule: var(--rule-accent-3);
+  --root-card-shadow: var(--ring-inset-3);
+  --root-card-kicker: var(--accent);
   --ring-inset-4: inset 0 0 0 1px rgba(110, 157, 206, 0.08);
   --ring-inset-5: inset 0 -2px 0 #f5a623;
   --ring-primary: none;

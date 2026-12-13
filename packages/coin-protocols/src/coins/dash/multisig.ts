@@ -99,6 +99,7 @@ function deriveDashMultisigMode(
         fileName: `dash-multisig-${mode}-${options.network}-account-${options.account}-cosigner-xpub.txt`,
         mimeType: "text/plain",
         privacySensitive: true,
+        fieldKey: "descriptorAccountKey",
       },
       rows,
       notices: [
