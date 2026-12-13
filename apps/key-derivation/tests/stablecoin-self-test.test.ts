@@ -14,11 +14,17 @@ describe("stablecoin self-test", () => {
       HOST_ADDRESSES,
     )({ getRuntimeCoinAdapter });
     expect(report.passed).toBe(true);
-    expect(report.checks).toHaveLength(18);
+    expect(report.checks).toHaveLength(20);
     expect(report.checks).toContain("USDT (Tether) on Tron · Tron BIP44 address");
     expect(report.checks).toContain("USDC on Base · Ethereum EOA · BIP44 address");
     expect(report.checks).toContain(
       "USDT (Tether) on TON · TON Trust Wallet · m/44'/607'/i' address",
+    );
+    expect(report.checks).toContain(
+      "USDT (Tether) on Avalanche C-Chain · Avalanche C-Chain · coin type 60 address",
+    );
+    expect(report.checks).toContain(
+      "USDC on BNB Smart Chain · Binance-Peg (bridged by Binance) · BNB Smart Chain BIP44 · coin type 60 address",
     );
   });
 

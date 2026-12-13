@@ -1,7 +1,8 @@
 // The stablecoin table and the Coin menu entries built on it: every identifier and its decimals as
-// the issuers publish them and the chains answered on 2026-12-13, only networks the issuers mint on,
-// the copied network facts in step with the connected tools' tables, and entries that reach their
-// host coin's variant and keep its addresses.
+// the issuers publish them and the chains answered on 2026-12-13, the networks the issuers mint on
+// and, after them, the one copy another company mints (Binance-Peg on BNB Smart Chain), the copied
+// network facts in step with the connected tools' tables, and entries that reach their host coin's
+// variant and keep its addresses.
 import { describe, expect, it } from "vitest";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
@@ -41,6 +42,8 @@ const PINNED = {
     solana: ["Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", 6],
     near: ["usdt.tether-token.near", 6],
     ton: ["EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs", 6],
+    // eth_call decimals() on bsc-rpc.publicnode.com, 2026-12-13: 0x12.
+    "bnb-chain": ["0x55d398326f99059fF775485246999027B3197955", 18],
   },
   usdc: {
     ethereum: ["0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", 6],
@@ -55,6 +58,7 @@ const PINNED = {
     hedera: ["0.0.456858", 6],
     xrp: ["rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE", null, "5553444300000000000000000000000000000000"],
     injective: ["0xa00C59fF5a080D2b954d0c75e46E22a0c371235a", 6],
+    "bnb-chain": ["0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", 18],
   },
 } as const;
 
@@ -70,7 +74,7 @@ function row(id: "usdt" | "usdc") {
 }
 
 describe("stablecoin table", () => {
-  it.each(["usdt", "usdc"] as const)("%s holds exactly its issuer's networks, pinned", (id) => {
+  it.each(["usdt", "usdc"] as const)("%s holds exactly its listed networks, pinned", (id) => {
     const pinned: Readonly<Record<string, readonly unknown[]>> = PINNED[id];
     const networks = row(id).networks;
     expect(networks.map(({ network }) => network)).toEqual(Object.keys(pinned));
@@ -82,17 +86,33 @@ describe("stablecoin table", () => {
       ]).toEqual(pinned[network.network]);
   });
 
-  it("leaves out bridged copies and stopped networks", () => {
+  it("lists its issuer's own networks first, then Binance's copy on BNB Smart Chain", () => {
+    for (const token of STABLECOINS) {
+      const issuers = token.networks.map(({ issuer }) => issuer);
+      const own = issuers.filter((issuer) => issuer === token.issuer).length;
+      expect(issuers.slice(own)).toEqual(["Binance"]);
+      const copy = token.networks.at(-1);
+      expect(copy?.network).toBe("bnb-chain");
+      expect(copy?.displayName).toBe("BNB Smart Chain · Binance-Peg (bridged by Binance)");
+    }
+  });
+
+  it("leaves out other bridged copies and stopped networks", () => {
     const usdt = row("usdt").networks.map(({ network }) => network);
     const usdc = row("usdc").networks.map(({ network }) => network);
-    // USDT0 on Arbitrum, OP Mainnet and Polygon is bridged; Binance-Peg USDT on BNB Chain too.
-    for (const bridged of ["arbitrum", "optimism", "polygon", "bnb-chain"])
-      expect(usdt).not.toContain(bridged);
-    // Circle stopped USDC on Tron; neither issuer mints on BNB Chain or Gnosis.
-    for (const missing of ["tron", "bnb-chain", "gnosis"]) expect(usdc).not.toContain(missing);
+    // USDT0 on Arbitrum, OP Mainnet and Polygon is bridged.
+    for (const bridged of ["arbitrum", "optimism", "polygon"]) expect(usdt).not.toContain(bridged);
+    // Circle stopped USDC on Tron; neither issuer mints on Gnosis.
+    for (const missing of ["tron", "gnosis"]) expect(usdc).not.toContain(missing);
   });
 
   it("keeps the copied network facts in step with the connected tools' tables", () => {
+    // The EVM networks whose own coin the Deriver has; the others' coin is Ethereum's ETH.
+    const ownCoins: Readonly<Record<string, string>> = {
+      avalanche: "avalanche",
+      polygon: "polygon",
+      "bnb-chain": "bnb-smart-chain",
+    };
     for (const { networks } of STABLECOINS)
       for (const network of networks) {
         const evm = EVM[network.network];
@@ -100,7 +120,8 @@ describe("stablecoin table", () => {
           expect(network.chainId).toBe(evm.networks.mainnet.chainId);
           expect(network.name).toBe(evm.label);
           expect(network.feeCoin).toBe(evm.asset);
-          expect(network.host).toBe("ethereum");
+          expect(network.host).toBe(ownCoins[network.network] ?? "ethereum");
+          expect(network.evmSide).toBeUndefined();
         } else expect(network.feeCoin).toBe(ACCOUNT[network.network]?.asset);
       }
   });
@@ -112,10 +133,14 @@ describe("stablecoin table", () => {
         expect(tokenProgram).toBe(host === "solana" ? SPL_TOKEN_PROGRAM : undefined);
   });
 
-  it("names a host coin of the Deriver for every network", () => {
+  it("names a host coin of the Deriver for every network, and a variant of it where given", () => {
     const families = new Set(COIN_FAMILIES.map(({ id }) => id));
     for (const { networks } of STABLECOINS)
-      for (const { host } of networks) expect(families.has(host)).toBe(true);
+      for (const { host, hostVariant } of networks) {
+        expect(families.has(host)).toBe(true);
+        if (hostVariant !== undefined)
+          expect(getCoinFamily(host).adapters.map(({ id }) => id)).toContain(hostVariant);
+      }
   });
 });
 
@@ -141,8 +166,22 @@ describe("stablecoin entries", () => {
       "Solana",
       "NEAR",
       "TON",
+      "BNB Smart Chain · Binance-Peg (bridged by Binance)",
     ]);
-    expect(tokenNetworks(usdc)).toHaveLength(12);
+    expect(tokenNetworks(usdc)).toHaveLength(13);
+    // Avalanche holds the tokens on its C-Chain only, BNB Smart Chain and Polygon on their one tab.
+    for (const [family, network, hosts] of [
+      [usdt, "avalanche", ["avalanche-c-chain"]],
+      [usdc, "avalanche", ["avalanche-c-chain"]],
+      [usdc, "polygon", ["polygon"]],
+      [usdt, "bnb-chain", ["bnb-smart-chain"]],
+      [usdc, "bnb-chain", ["bnb-smart-chain"]],
+    ] as const)
+      expect(
+        family.adapters
+          .filter(({ token }) => token?.network === network)
+          .map(({ token }) => token?.hostAdapterId),
+      ).toEqual(hosts);
     const solana = usdc.adapters.filter(({ token }) => token?.network === "solana");
     expect(solana.map(({ id }) => id)).toEqual(["usdc.solana.solana", "usdc.solana.solana-ledger"]);
     const ton = usdt.adapters.filter(({ token }) => token?.network === "ton");
@@ -263,7 +302,9 @@ describe("stablecoin results", () => {
       expect(result.notices[0]).toContain("chain ID 8453");
       expect(result.notices[0]).toContain("the same 0x address on every EVM network");
       expect(getCoinAdapter("usdc.base.ethereum").token?.feeNote).toContain("(ETH)");
-      expect(getCoinAdapter("usdc.polygon.ethereum").token?.feeNote).toContain("(POL)");
+      expect(getCoinAdapter("usdc.polygon.polygon").token?.feeNote).toContain("(POL)");
+      expect(getCoinAdapter("usdt.avalanche.avalanche-c-chain").token?.feeNote).toContain("(AVAX)");
+      expect(getCoinAdapter("usdt.bnb-chain.bnb-smart-chain").token?.feeNote).toContain("(BNB)");
     } finally {
       if (!(host instanceof Promise)) clearDerivationResult(host);
       clearDerivationResult(result);
@@ -295,6 +336,46 @@ describe("stablecoin results", () => {
       expect(result.notices[0]).toContain("needs its 0x EVM address");
     } finally {
       if (!(plain instanceof Promise)) clearDerivationResult(plain);
+      clearDerivationResult(result);
+    }
+  });
+
+  it("show Binance-Peg USDT on BNB Smart Chain at the 0x address, saying Tether does not issue it", () => {
+    const entry = getCoinAdapter("usdt.bnb-chain.bnb-smart-chain");
+    const notice =
+      "Not issued by Tether: Binance mints it against tokens it holds, and only Binance redeems it.";
+    expect(entry.token?.issuerNote).toBe(notice);
+    expect(getCoinAdapter("usdt.ethereum.ethereum").token?.issuerNote).toBeUndefined();
+    const result = labelled(entry);
+    try {
+      expect(addressOf(result)).toEqual({
+        value: "0x9858EfFD232B4033E47d90003D41EC34EcaEda94",
+        scheme: undefined,
+      });
+      expect(result.title).toBe(
+        "USDT on BNB Smart Chain · Binance-Peg (bridged by Binance) (BEP-20) · your BNB Smart Chain address",
+      );
+      expect(result.notices[0]).toBe(notice);
+      expect(result.notices[1]).toContain(
+        "contract 0x55d398326f99059fF775485246999027B3197955, chain ID 56",
+      );
+      expect(result.notices[1]).toContain("the same 0x address on every EVM network");
+      expect(getCoinAdapter("usdc.bnb-chain.bnb-smart-chain").token?.issuerNote).toBe(
+        notice.replace("Tether", "Circle"),
+      );
+    } finally {
+      clearDerivationResult(result);
+    }
+  });
+
+  it("show USDT on Avalanche at the C-Chain's 0x address, not as an EVM side", () => {
+    const result = labelled(getCoinAdapter("usdt.avalanche.avalanche-c-chain"));
+    try {
+      expect(addressOf(result).value).toBe("0x9858EfFD232B4033E47d90003D41EC34EcaEda94");
+      expect(result.title).toBe("USDT on Avalanche C-Chain (ERC-20) · your Avalanche address");
+      expect(result.notices[0]).toContain("the same 0x address on every EVM network");
+      expect(result.notices[0]).not.toContain("EVM side");
+    } finally {
       clearDerivationResult(result);
     }
   });

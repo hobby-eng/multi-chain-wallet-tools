@@ -878,7 +878,9 @@
             ></label
           >
           <div class="option-explainer">
-            <p class="field-note">Payment addresses are matched locally across the selected coin's compatible paths.</p>
+            <p id="matcher-scope-note" class="field-note" aria-live="polite">
+              Payment addresses are matched locally across the selected coin's compatible paths.
+            </p>
             <details id="matcher-coin-notes" class="recovery-help option-help" data-help="deriver-matcher-addresses">
               <summary>More details</summary>
               <div class="recovery-help-popover">
@@ -892,6 +894,11 @@
                   Cardano: a base or enterprise address is matched with the receive keys of each variant, and with its
                   change keys when change addresses are searched; a stake address (stake1…) with the stake keys of the
                   index range. A base address is found only when its stake key belongs to the same wallet.
+                </p>
+                <p id="matcher-token-note">
+                  USDT and USDC have no addresses of their own. Choosing one searches the addresses of the coins of its
+                  networks, each coin on its own, and each match names the networks where that address can hold the
+                  token.
                 </p>
                 <p id="matcher-zcash-note">
                   Zcash: each receiver of a unified address (u1…) is searched on its own, as a Sapling address (zs1…)

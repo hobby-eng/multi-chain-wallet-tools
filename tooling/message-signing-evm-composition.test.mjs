@@ -20,11 +20,15 @@ const ENVELOPE = [
   "packages/crypto-core/src/message-signing-recoverable.ts",
 ];
 const EVM_NOTE = "apps/key-derivation/src/ui/message-signing-policy-evm.ts";
+const EVM_ANSWERS = "apps/key-derivation/src/workers/message-signer-self-test-evm.ts";
 
 describe("EIP-191 and TIP-191 message signing composes with each coin alone", () => {
   it.each([
     ["ethereum", "ETHEREUM", "Ethereum", true],
     ["ethereum-classic", "ETHEREUM_CLASSIC", "EthereumClassic", true],
+    ["avalanche", "AVALANCHE", "Avalanche", true],
+    ["bnb-smart-chain", "BNB_SMART_CHAIN", "BnbSmartChain", true],
+    ["polygon", "POLYGON", "Polygon", true],
     ["tron", "TRON", "Tron", false],
   ])(
     "composes only %s's policy, signer, key field and known answers",
@@ -47,9 +51,14 @@ describe("EIP-191 and TIP-191 message signing composes with each coin alone", ()
       expect(() =>
         assertKeyDerivationComposition(build([coin]), [...ENVELOPE, FEATURE]),
       ).not.toThrow();
+    for (const coin of ["ethereum-classic", "avalanche", "bnb-smart-chain", "polygon"])
+      expect(() =>
+        assertKeyDerivationComposition(build([coin]), [EVM_NOTE, EVM_ANSWERS, FEATURE]),
+      ).not.toThrow();
+    // Ethereum keeps its own known answers.
     expect(() =>
-      assertKeyDerivationComposition(build(["ethereum-classic"]), [EVM_NOTE, FEATURE]),
-    ).not.toThrow();
+      assertKeyDerivationComposition(build(["ethereum"]), [EVM_ANSWERS, FEATURE]),
+    ).toThrow("Shared module message-signer-self-test-evm");
     expect(() => assertKeyDerivationComposition(build(["tron"]), [EVM_NOTE, FEATURE])).toThrow(
       "Shared module message-signing-policy-evm",
     );

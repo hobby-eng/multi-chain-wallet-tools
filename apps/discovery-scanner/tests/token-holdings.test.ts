@@ -40,14 +40,17 @@ const config = {
   includeUsedZeroBalance: false,
 } as RecoveryScanConfig;
 
-/** A token provider where `holder` holds 12.5 of the token and every other address nothing. */
+/**
+ * A token provider where `holder` holds 12,500,000 units of the token (12.5 of a token of 6
+ * decimals) and every other address nothing, at the decimals of the token's row.
+ */
 function tokenBalances(holder: string) {
   return vi.fn<TokenBalancesNetworkApi["tokenBalances"]>(
     async (token, coin, _network, addresses): Promise<TokenBalancesView> => ({
       token,
       coin,
       id: tokenNetwork(token, coin).id,
-      decimals: 6,
+      decimals: tokenNetwork(token, coin).decimals ?? 0,
       height: null,
       entries: addresses.map((address) => ({
         address,
@@ -179,6 +182,36 @@ describe("tokens in an EVM network's scans", () => {
     const asked = new Set(tokens.mock.calls.flatMap(([, , , addresses]) => addresses));
     expect(asked.size).toBeGreaterThanOrEqual(21);
     expect(metric(result, "USDC located")).toBe("12.5 USDC");
+  });
+
+  it("says in BNB Chain's note that Tether and Circle do not issue Binance's copies", async () => {
+    const tokens = [tokenNetwork("usdt", "bnb-chain"), tokenNetwork("usdc", "bnb-chain")];
+    const bnb = createEvmRecoveryAdapter(evmNetwork("bnb-chain"), { tokens: tokenScan(tokens) });
+    const emptyBnb = vi.fn<RecoveryNetworkApi["evmAccounts"]>(
+      async (_coin, _network, addresses): Promise<EvmAccountBatchView> => ({
+        chainId: "56",
+        blockNumber: "9",
+        entries: addresses.map((address) => ({ address, balance: "0", nonce: "0" })),
+      }),
+    );
+    const result = await bnb.scan(
+      seed,
+      config,
+      context({ evmAccounts: emptyBnb, tokenBalances: tokenBalances(EVM_FIRST) }),
+    );
+    const warning = result.sections[0]?.warning ?? "";
+    expect(warning).toContain(
+      "USDT on BNB Chain is not issued by Tether: Binance mints it against tokens it holds, and only Binance redeems it.",
+    );
+    expect(warning).toContain("USDC on BNB Chain is not issued by Circle:");
+    expect(warning).toContain("pays fees in BNB");
+    // Base's USDC is Circle's own: its note names no other issuer.
+    const own = await base.scan(
+      seed,
+      config,
+      context({ evmAccounts: emptyBase, tokenBalances: tokenBalances(EVM_FIRST) }),
+    );
+    expect(own.sections[0]?.warning ?? "").not.toContain("not issued by");
   });
 
   it("reads no token on a testnet, which has none here", async () => {

@@ -84,6 +84,7 @@ function mount(seedOf: RecoveryFeatureContext["mnemonicToSeed"] = mnemonicToSeed
         : "input",
       panel,
     );
+  page.add("matcher-scope-note", "p", panel);
   page.add("clear-all", "button");
   page.require("matcher-coin").value = "bitcoin";
   page.require("matcher-network").value = "mainnet";

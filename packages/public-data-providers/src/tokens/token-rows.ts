@@ -10,6 +10,8 @@ import type { TokenNetworkFacts } from "./token-facts.js";
 interface TableNetwork {
   readonly network: string;
   readonly name: string;
+  readonly displayName?: string;
+  readonly issuer: string;
   readonly chainId?: number;
   readonly standard: string;
   readonly idLabel: string;
@@ -24,6 +26,7 @@ interface TableNetwork {
 interface TableToken {
   readonly label: string;
   readonly symbol: string;
+  readonly issuer: string;
   readonly networks: readonly TableNetwork[];
 }
 
@@ -125,6 +128,9 @@ function rowOf(
     label: facts.label,
     network: network.network,
     name: network.name,
+    ...(network.displayName === undefined ? {} : { displayName: network.displayName }),
+    tokenIssuer: facts.issuer,
+    issuer: network.issuer,
     standard: network.standard,
     idLabel: network.idLabel,
     id: network.id,

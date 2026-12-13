@@ -97,5 +97,8 @@
       "operator": "Blockscout",
       "incomplete": "Blockscout lists the token's ERC-20 transfers; whether it also lists bank-module sends of the same token is not established, so transfers may be missing."
     }
+  },
+  "bnb-chain": {
+    "balance": "evm-erc20"
   }
 }

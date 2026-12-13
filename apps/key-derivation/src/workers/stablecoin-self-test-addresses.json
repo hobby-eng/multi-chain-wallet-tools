@@ -1,5 +1,14 @@
 {
   "ethereum": { "adapterId": "ethereum", "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94" },
+  "avalanche": {
+    "adapterId": "avalanche-c-chain",
+    "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
+  },
+  "bnb-smart-chain": {
+    "adapterId": "bnb-smart-chain",
+    "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
+  },
+  "polygon": { "adapterId": "polygon", "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94" },
   "tron": { "adapterId": "tron", "address": "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH" },
   "solana": { "adapterId": "solana", "address": "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk" },
   "near": {

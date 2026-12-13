@@ -1,6 +1,8 @@
 import { BITCOIN_MATCHER } from "./address-targets.js";
 import { DASH_MATCHER } from "./matcher-targets-dash.js";
+import { AVALANCHE_MATCHER } from "./matcher-targets-avalanche.js";
 import { BITCOIN_CASH_MATCHER } from "./matcher-targets-bitcoin-cash.js";
+import { BNB_SMART_CHAIN_MATCHER } from "./matcher-targets-bnb-smart-chain.js";
 import { CARDANO_MATCHER } from "./matcher-targets-cardano.js";
 import { COSMOS_MATCHER } from "./matcher-targets-cosmos.js";
 import { DOGECOIN_MATCHER } from "./matcher-targets-dogecoin.js";
@@ -10,6 +12,7 @@ import { HEDERA_MATCHER } from "./matcher-targets-hedera.js";
 import { INJECTIVE_MATCHER } from "./matcher-targets-injective.js";
 import { LITECOIN_MATCHER } from "./matcher-targets-litecoin.js";
 import { NEAR_MATCHER } from "./matcher-targets-near.js";
+import { POLYGON_MATCHER } from "./matcher-targets-polygon.js";
 import { SOLANA_MATCHER } from "./matcher-targets-solana.js";
 import { STELLAR_MATCHER } from "./matcher-targets-stellar.js";
 import { TON_MATCHER } from "./matcher-targets-ton.js";
@@ -31,6 +34,9 @@ export const MULTI_CHAIN_MATCHER_COINS: readonly MatcherCoin[] = [
   XRP_MATCHER,
   TRON_MATCHER,
   ETHEREUM_CLASSIC_MATCHER,
+  AVALANCHE_MATCHER,
+  BNB_SMART_CHAIN_MATCHER,
+  POLYGON_MATCHER,
   COSMOS_MATCHER,
   INJECTIVE_MATCHER,
   SOLANA_MATCHER,

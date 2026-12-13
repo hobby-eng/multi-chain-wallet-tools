@@ -75,7 +75,14 @@ describe("wallet matcher target detection", () => {
         "mainnet",
         false,
       )[0]?.adapterIds,
-    ).toEqual(["ethereum", "ethereum-classic", "hedera-ecdsa"]);
+    ).toEqual([
+      "ethereum",
+      "ethereum-classic",
+      "avalanche-c-chain",
+      "bnb-smart-chain",
+      "polygon",
+      "hedera-ecdsa",
+    ]);
     expect(() =>
       detectDashMatcherTargets("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", "mainnet", false),
     ).toThrow();

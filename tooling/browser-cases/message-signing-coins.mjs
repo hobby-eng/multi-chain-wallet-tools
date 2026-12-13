@@ -44,6 +44,9 @@ const VARIANTS = [
   ["zcash", "zcash", /^t1/u, "Zcash compact t1 P2PKH"],
   ["ethereum", "ethereum", /^0x/u, "Ethereum personal_sign (EIP-191), every EVM network"],
   ["ethereum-classic", "ethereum-classic", /^0x/u, "Ethereum Classic personal_sign (EIP-191)"],
+  ["avalanche", "avalanche-c-chain", /^0x/u, "Avalanche C-Chain personal_sign (EIP-191)"],
+  ["bnb-smart-chain", "bnb-smart-chain", /^0x/u, "BNB Smart Chain personal_sign (EIP-191)"],
+  ["polygon", "polygon", /^0x/u, "Polygon personal_sign (EIP-191)"],
   ["tron", "tron", /^T/u, "Tron signMessageV2 (TIP-191)"],
   [
     "solana",

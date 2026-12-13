@@ -149,6 +149,10 @@ const KNOWN: Readonly<Record<string, Known>> = {
     },
   },
   "usdc-arbitrum": { balance: "158163265", used: true, decimals: 6 },
+  // Binance-Peg USDT and USDC on BNB Smart Chain keep 18 decimals; no keyless provider serves their
+  // history, so only the balance is read.
+  "usdt-bnb-chain": { balance: "1225471001558912395507", used: true, decimals: 18 },
+  "usdc-bnb-chain": { balance: "48537246995308665046", used: true, decimals: 18 },
   "usdc-optimism": {
     balance: "24433911",
     used: true,
@@ -244,7 +248,9 @@ const KNOWN: Readonly<Record<string, Known>> = {
 };
 
 const read = async (name: string) => {
-  const [token = "", network = ""] = name.split("-");
+  // The token, then the network, whose id may have hyphens of its own ("bnb-chain").
+  const [token = "", ...words] = name.split("-");
+  const network = words.join("-");
   const service = allTokensService();
   const recording = recorded(name);
   const facts = tokenNetwork(token, network);

@@ -2,10 +2,12 @@
 // An entry adds no cryptography. It is a variant of its network's own coin (its host) under the
 // token's name: the worker derives with the host's variant, and each result is labelled with the
 // token, its network and its identifier. An EVM token on a coin with addresses of its own (USDC on
-// Injective) also shows the account's 0x form in Basic mode. Crypto-free and data-free: a build
+// Injective) also shows the account's 0x form in Basic mode, and a copy that another company mints
+// (Binance-Peg USDT on BNB Smart Chain) says that the token's issuer does not issue it. Crypto-free and data-free: a build
 // passes the rows of its own tokens and networks (tooling/key-derivation-composition.mjs).
 import type { DerivationResult, ResultField } from "@ckd/core/types.js";
 import { familyId, type CoinAdapter, type TokenEntry } from "../registry-base.js";
+import { issuerNotice } from "./issuer.js";
 import type { StablecoinNetwork, StablecoinRow } from "./table.js";
 
 /**
@@ -34,23 +36,15 @@ function feeNote(symbol: string, network: StablecoinNetwork): string {
 /** The key of the 0x form that an account coin with an EVM side shows beside its own address. */
 const EVM_ADDRESS_FIELD = "evmAddress";
 
-/**
- * Whether the token is an EVM contract on a network whose coin has addresses of its own (USDC on
- * Injective): its senders on the EVM side need the account's 0x form.
- */
-function onEvmSide(network: StablecoinNetwork): boolean {
-  return network.chainId !== undefined && network.host !== "ethereum";
-}
-
 /** The sentence that names the token on its network by its identifier. */
 function tokenNote(symbol: string, network: StablecoinNetwork, hostName: string): string {
   const code = network.code === undefined ? "" : ` and code ${network.code}`;
   const chain = network.chainId === undefined ? "" : `, chain ID ${network.chainId}`;
   let address = `your ${hostName} address below`;
-  if (network.host === "ethereum")
-    address = `your ${hostName} address below, the same 0x address on every EVM network`;
-  else if (onEvmSide(network))
+  if (network.evmSide === true)
     address = `your ${hostName} account below. A sender on the EVM side, such as MetaMask or an exchange that withdraws on ${network.name} EVM, needs its 0x EVM address; other senders use its ${hostName} address. Both name the same account`;
+  else if (network.chainId !== undefined)
+    address = `your ${hostName} address below, the same 0x address on every EVM network`;
   return `${symbol} on ${network.name} is the ${network.standard} token with ${network.idLabel} ${network.id}${code}${chain}. It arrives at ${address}. Send it on ${network.name} only.`;
 }
 
@@ -75,6 +69,7 @@ class StablecoinEntry implements TokenEntry {
   readonly hostAdapterId: string;
   readonly hostDefault: boolean;
   readonly feeNote: string;
+  readonly issuerNote: string | undefined;
   readonly #title: string;
   readonly #notes: readonly string[];
   readonly #evmSide: boolean;
@@ -86,14 +81,16 @@ class StablecoinEntry implements TokenEntry {
     isDefault: boolean,
   ) {
     this.network = network.network;
-    this.networkName = network.name;
+    this.networkName = network.displayName ?? network.name;
     this.hostAdapterId = host.id;
     this.hostDefault = isDefault;
     this.feeNote = feeNote(row.symbol, network);
-    this.#evmSide = onEvmSide(network);
-    this.#title = `${row.symbol} on ${network.name} (${network.standard}) · your ${host.group} address`;
+    this.issuerNote = issuerNotice(row.issuer, network.issuer);
+    this.#evmSide = network.evmSide === true;
+    this.#title = `${row.symbol} on ${this.networkName} (${network.standard}) · your ${host.group} address`;
     const recipient = RECIPIENT_NOTES[network.host];
     this.#notes = Object.freeze([
+      ...(this.issuerNote === undefined ? [] : [this.issuerNote]),
       tokenNote(row.symbol, network, host.group),
       this.feeNote,
       ...(recipient === undefined ? [] : [recipient]),
@@ -122,8 +119,9 @@ function defaultVariantOf(variants: readonly CoinAdapter[]): CoinAdapter | undef
 
 /**
  * The Coin menu's entries of `rows`: for each token, each network whose host coin `hosts` holds,
- * one entry per variant of that coin, in the rows' network order. The family of a token opens with
- * its first network on its host's default variant.
+ * one entry per variant of that coin that holds the token (StablecoinNetwork.hostVariant), in the
+ * rows' network order. The family of a token opens with its first network on its host's default
+ * variant.
  * @help concept-tokens-vs-coins
  */
 export function stablecoinAdapters(
@@ -133,7 +131,11 @@ export function stablecoinAdapters(
   return rows.flatMap((row) => {
     let familyDefault = true;
     return row.networks.flatMap((network) => {
-      const variants = hosts.filter(({ group }) => familyId(group) === network.host);
+      const variants = hosts.filter(
+        ({ id, group }) =>
+          familyId(group) === network.host &&
+          (network.hostVariant === undefined || id === network.hostVariant),
+      );
       const hostDefault = defaultVariantOf(variants);
       return variants.map((host) => {
         const isDefault = host === hostDefault;
@@ -143,7 +145,7 @@ export function stablecoinAdapters(
           ...host,
           id: `${row.id}.${network.network}.${host.id}`,
           group: row.label,
-          label: `${row.symbol} on ${network.name} · ${host.variantLabel}`,
+          label: `${row.symbol} on ${network.displayName ?? network.name} · ${host.variantLabel}`,
           defaultVariant,
           token: new StablecoinEntry(row, network, host, isDefault),
         };

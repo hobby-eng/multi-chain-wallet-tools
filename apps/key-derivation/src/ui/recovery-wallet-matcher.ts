@@ -3,8 +3,8 @@ import {
   type MatcherProgress,
   type MatcherSearchOutcome,
 } from "@ckd/recovery/matcher-plan.js";
+import { MatcherScope } from "@ckd/recovery/matcher-scope.js";
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
-import { isTokenFamily } from "@ckd/coins/registry-base.js";
 import { installNumberedInput, updateLineNumbers } from "@ckd/ui/dom.js";
 import { MnemonicEntries } from "@ckd/core/mnemonic-entries.js";
 import { textLines } from "@ckd/core/text-lines.js";
@@ -68,10 +68,7 @@ export class WalletMatcher {
       "Hide lists",
     );
     const coin = required<HTMLSelectElement>("#matcher-coin");
-    // A token's addresses are its networks' coins': the Matcher offers the coins only.
-    const families = this.#context.registry.COIN_FAMILIES.filter(
-      (family) => !isTokenFamily(family),
-    );
+    const families = this.#context.registry.COIN_FAMILIES;
     for (const family of families) {
       const option = coin.ownerDocument.createElement("option");
       option.value = family.id;
@@ -86,12 +83,20 @@ export class WalletMatcher {
     change.addEventListener("change", () => {
       preference = change.checked;
     });
+    // The note under the fields says what a token's search compares while a token is chosen.
+    const scopeNote = required<HTMLElement>("#matcher-scope-note");
+    const coinScope = scopeNote.textContent;
     const synchronize = (): void => {
       coin.disabled = forceAll.checked || families.length < 2;
       change.checked = forceAll.checked || preference;
       change.disabled = forceAll.checked;
+      scopeNote.textContent =
+        (forceAll.checked
+          ? undefined
+          : MatcherScope.tokenNote(this.#context.registry, coin.value)) ?? coinScope;
     };
     forceAll.addEventListener("change", synchronize);
+    coin.addEventListener("change", synchronize);
     synchronize();
     const gutter = required<HTMLElement>("#matcher-seed-lines");
     installNumberedInput(this.#seeds, gutter);

@@ -47,7 +47,15 @@ describe("stablecoins in the build", () => {
       expect(TOOL_MANIFESTS[tool].coins.slice(-2)).toEqual(["usdt", "usdc"]);
     for (const token of STABLECOIN_IDS)
       expect(TOOL_MANIFESTS["psbt-inspector"].coins).not.toContain(token);
-    expect(stablecoinHosts("usdt")).toEqual(["ethereum", "tron", "solana", "near", "ton"]);
+    expect(stablecoinHosts("usdt")).toEqual([
+      "ethereum",
+      "avalanche",
+      "tron",
+      "solana",
+      "near",
+      "ton",
+      "bnb-smart-chain",
+    ]);
     expect(stablecoinNetworks("usdt")).toEqual([
       "ethereum",
       "avalanche",
@@ -55,6 +63,7 @@ describe("stablecoins in the build", () => {
       "solana",
       "near",
       "ton",
+      "bnb-chain",
     ]);
   });
 
@@ -154,7 +163,7 @@ describe("stablecoins in the connected tools", () => {
 
   it("refuse a token without one of its networks, and leave it out of the Dash Community Edition", () => {
     expect(() => parse("activity-viewer", ["--coins", "bitcoin,usdt"])).toThrow(
-      /needs one of its networks: ethereum, avalanche, tron, solana, near, ton/u,
+      /needs one of its networks: ethereum, avalanche, tron, solana, near, ton, bnb-chain/u,
     );
     expect(() => parse("discovery-scanner", ["--coins", "usdc"])).toThrow(
       /needs one of its networks/u,

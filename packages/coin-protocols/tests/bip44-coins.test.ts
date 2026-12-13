@@ -1,8 +1,11 @@
-// The BIP44 coins (Litecoin, Dogecoin, Bitcoin Cash, Zcash, XRP, Tron, Ethereum Classic, Cosmos,
-// Injective) against two independent sources: Trust Wallet's wallet-core, whose
-// tests/common/CoinAddressDerivationTests.cpp derives every coin's address from the private key
-// 0x46…46, and MnemoCode's own Rust (its WebAssembly, vendored), which finds each address the
-// Deriver gives for the public "abandon … about" phrase at the path the Deriver names.
+// The BIP44 coins (Litecoin, Dogecoin, Bitcoin Cash, Zcash, XRP, Tron, Ethereum Classic, Avalanche's
+// C-Chain, BNB Smart Chain, Polygon, Cosmos, Injective) against two independent sources: Trust
+// Wallet's wallet-core, whose tests/common/CoinAddressDerivationTests.cpp derives every coin's
+// address from the private key 0x46…46 (AvalancheCChain, SmartChain and Polygon expect Ethereum's
+// address, at 61e6abc8), and MnemoCode's own Rust (its WebAssembly, vendored), which finds each
+// address the Deriver gives for the public "abandon … about" phrase at the path the Deriver names:
+// the EVM coins at Ethereum's coin type 60, under MnemoCode's Ethereum. Avalanche's X-Chain and
+// P-Chain have their own tests (avalanche.test.ts).
 import { beforeAll, describe, expect, it } from "vitest";
 import { hexToBytes, secp256k1 } from "@ckd/core/crypto.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
@@ -12,6 +15,10 @@ import { paymentQrPayload } from "@ckd/ui/payment-qr.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import type { MnemoCodeBinding } from "@ckd/recovery-backup/mnemocode-engine.js";
 import type { Bip44CoinKeys } from "@ckd/coins/bip44-coin.js";
+import { avalancheDerivation, avalancheKeys } from "@ckd/coins/avalanche/index.js";
+import { AVALANCHE_PROFILES } from "@ckd/coins/avalanche/profiles.js";
+import { bnbSmartChainDerivation, BNB_SMART_CHAIN_KEYS } from "@ckd/coins/bnb-smart-chain/index.js";
+import { polygonDerivation, POLYGON_KEYS } from "@ckd/coins/polygon/index.js";
 import { bitcoinCashDerivation, BITCOIN_CASH_KEYS } from "@ckd/coins/bitcoin-cash/index.js";
 import { cosmosDerivation, COSMOS_KEYS } from "@ckd/coins/cosmos/index.js";
 import { dogecoinDerivation, DOGECOIN_KEYS } from "@ckd/coins/dogecoin/index.js";
@@ -33,6 +40,8 @@ const nativeSegwit = LITECOIN_PROFILES.find(
   ({ adapterId }) => adapterId === "litecoin-native-segwit",
 );
 if (nativeSegwit === undefined) throw new Error("Litecoin native SegWit profile is missing.");
+const [cChain] = AVALANCHE_PROFILES;
+if (cChain?.adapterId !== "avalanche-c-chain") throw new Error("Avalanche C-Chain comes first.");
 
 /** wallet-core's expected addresses for the private key 0x46 x 32, each coin's default form. */
 const WALLET_CORE: readonly (readonly [string, Bip44CoinKeys, string])[] = [
@@ -43,6 +52,9 @@ const WALLET_CORE: readonly (readonly [string, Bip44CoinKeys, string])[] = [
   ["XRP", XRP_KEYS, "rJHMeqKu8Ep7Fazx8MQG6JunaafBXz93YQ"],
   ["Tron", TRON_KEYS, "TQLCsShbQNXMTVCjprY64qZmEA4rBarpQp"],
   ["Ethereum Classic", ETHEREUM_CLASSIC_KEYS, "0x9d8A62f656a8d1615C1294fd71e9CFb3E4855A4F"],
+  ["Avalanche C-Chain", avalancheKeys(cChain), "0x9d8A62f656a8d1615C1294fd71e9CFb3E4855A4F"],
+  ["BNB Smart Chain", BNB_SMART_CHAIN_KEYS, "0x9d8A62f656a8d1615C1294fd71e9CFb3E4855A4F"],
+  ["Polygon", POLYGON_KEYS, "0x9d8A62f656a8d1615C1294fd71e9CFb3E4855A4F"],
   ["Cosmos", COSMOS_KEYS, "cosmos1hkfq3zahaqkkzx5mjnamwjsfpq2jk7z0emlrvp"],
   ["Injective", INJECTIVE_KEYS, "inj1nk9x9ajk4rgkzhqjjn7hr6w0k0jg2kj0knl55v"],
 ];
@@ -59,6 +71,9 @@ const ADAPTERS: readonly (readonly [string, string, Derivation])[] = [
   ["xrp", "xrp", xrpDerivation],
   ["tron", "tron", tronDerivation],
   ["ethereum-classic", "ethereum-classic", ethereumClassicDerivation],
+  ["avalanche-c-chain", "ethereum", avalancheDerivation],
+  ["bnb-smart-chain", "ethereum", bnbSmartChainDerivation],
+  ["polygon", "ethereum", polygonDerivation],
   ["cosmos", "cosmos", cosmosDerivation],
   ["injective", "injective", injectiveDerivation],
 ];

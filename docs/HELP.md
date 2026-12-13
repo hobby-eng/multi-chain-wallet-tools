@@ -119,6 +119,7 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
   - [Pallas and Vesta](#pallas-and-vesta)
   - [secp256k1](#secp256k1)
 - [Keys and formats](#keys-and-formats)
+  - [Avalanche X-Chain and P-Chain addresses](#avalanche-x-chain-and-p-chain-addresses)
   - [Base58Check](#base58check)
   - [Cardano addresses and keys](#cardano-addresses-and-keys)
   - [CashAddr](#cashaddr)
@@ -156,11 +157,11 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
   - [Mistakes in the words and what they do](#mistakes-in-the-words-and-what-they-do)
 - [Coins and networks](#coins-and-networks)
   - [Arbitrum One](#arbitrum-one)
-  - [Avalanche C-Chain](#avalanche-c-chain)
+  - [Avalanche](#avalanche)
   - [Base](#base)
   - [Bitcoin](#bitcoin)
   - [Bitcoin Cash](#bitcoin-cash)
-  - [BNB Chain](#bnb-chain)
+  - [BNB Smart Chain](#bnb-smart-chain)
   - [Cardano](#cardano)
   - [Cosmos](#cosmos)
   - [Dash](#dash)
@@ -249,7 +250,7 @@ The status line shows "Encrypting n of N…", then "Encrypted N generated privat
 
 #### BIP85 child seeds
 
-[BIP85](#bip85-deterministic-entropy) derives independent secrets from one wallet: another wallet's recovery phrase, a WIF private key, a root xprv or raw hex entropy. Ticking "Show Child seeds · BIP85" adds a tab of that name with this panel, in both editions. The parent is the phrase and BIP39 passphrase of Generate & Derive. While the panel is open and the phrase looks complete, an edit of either, or of a field below, derives the child again after 300 ms in the derivation worker; nothing is stored.
+[BIP85](#bip85-deterministic-entropy) derives independent secrets from one wallet: another wallet's recovery phrase, a WIF private key, a root xprv or raw hex entropy. In both editions, the "Child seeds · BIP85" switch has its own row between steps 01 and 02 and opens the Child seeds block under it. Steps 02 and 03 stay visible and keep working while the block is open. The parent is the phrase and BIP39 passphrase of Generate & Derive. Opening the block derives the child at once when the phrase is complete; after that, an edit of the phrase, the passphrase or a field of the block derives it again after 300 ms in the derivation worker, and Enter in a field of the block derives it at once. Nothing is stored. Unticking the switch closes the block and, as Clear does, empties the child secret, the child wallet's rows and its passphrase, and revokes the child phrase's link to Recover & Back Up.
 
 One parent backup restores every child, such as a hot wallet or a device's phrase, given a note of each child's application, length and index. A child reveals neither the parent nor its siblings, since each comes from a hardened key through HMAC-SHA512. The parent is a single point of failure: it recomputes every child, no child restores it, and another parent passphrase gives other children. For a forgotten index, try from 0 upward; the [Wallet Matcher](#wallet-matcher) can test candidate child phrases against a known address. BIP85 wallets such as [COLDCARD](https://coldcard.com/docs/bip85/) derive the same children, and a child phrase opens in any BIP39 wallet.
 
@@ -331,7 +332,7 @@ An optional second BIP39 passphrase, for the child wallet. It changes the child 
 
 ###### Derived wallet settings
 
-The edition's coins with the main panel's Coin, Network, Derivation type, Account, Branch, Start index and Number of results (at most 200 per branch), and change and CoinJoin where the coin has them. From a BIP39 seed it omits TON's Telegram wallet tab and offers only Cardano's Ledger tab, as a note says. Bitcoin offers Silent Payments; no coin offers Child seeds.
+The edition's coins with the main panel's Coin, Network, Derivation type, Account, Branch, Start index and Number of results (at most 200 per branch), and change and CoinJoin where the coin has them. USDT (Tether) and USDC come with the same [Network picker](#network-of-a-stablecoin) and fee note as in the main panel, and their tabs are those of the chosen network's coin. From a BIP39 seed the child wallet omits TON's Telegram wallet tab and offers only Cardano's Ledger tab, as a note says. Bitcoin offers Silent Payments; no coin offers Child seeds.
 
 <a id="deriver-bip85-wallet-results"></a>
 
@@ -1495,7 +1496,7 @@ Three buttons in the top bar, Default, Dark and Light, set the page's colours. E
 
 ### Generate & Derive
 
-The main panel takes an English BIP39 recovery phrase, typed or generated, and an optional BIP39 passphrase, and derives keys and addresses for the chosen coin, derivation type, account and index range. Its steps are numbered 01 (phrase and passphrase), 02 (protocol and derivation settings) and 03 (results and exports).
+The main panel takes an English BIP39 recovery phrase, typed or generated, and an optional BIP39 passphrase, and derives keys and addresses for the chosen coin, derivation type, account and index range. Its steps are numbered 01 (phrase and passphrase), 02 (protocol and derivation settings) and 03 (results and exports). Between 01 and 02, the optional [Child seeds](#bip85-child-seeds) block derives BIP85 children of the phrase without taking the place of 02 and 03.
 
 Everything runs in the page and its Web Workers, which send and store nothing. The browser cannot guarantee that its memory is erased, and a compromised browser or operating system can read what you type, so use an offline, trusted computer and test with an empty wallet first. Generation, derivation and address search stay disabled until the startup [self-test](#cryptographic-self-test-badge) passes. The Dash Community Edition offers Dash only, without TON or Silent Payments.
 
@@ -1645,7 +1646,7 @@ Reveals or hides the private and privacy-sensitive values of the results: privat
 
 #### Coin
 
-The coin to derive. The Multi-Chain Edition lists every coin of its build; the EVM networks share Ethereum's entry, since one 0x address serves them all, and USDT (Tether) and USDC add a [Network](#network-of-a-stablecoin) picker. A new coin derives at once with the derivation type last chosen for it in this session, or its default. See [Coins and networks](#coins-and-networks).
+The coin to derive. The Multi-Chain Edition lists every coin of its build. Avalanche, BNB Smart Chain and Polygon have entries of their own so that you can find them by name, though their 0x address is the Ethereum address of the same phrase; the other EVM networks, such as Arbitrum One or Base, share Ethereum's entry. USDT (Tether) and USDC add a [Network](#network-of-a-stablecoin) picker. A new coin derives at once with the derivation type last chosen for it in this session, or its default. See [Coins and networks](#coins-and-networks).
 
 <a id="deriver-network"></a>
 
@@ -1657,13 +1658,13 @@ Mainnet or Testnet, for Bitcoin and Dash only; every other coin derives mainnet.
 
 #### Network of a stablecoin
 
-For USDT (Tether) and USDC, this picker replaces Mainnet and Testnet with the networks where the issuer mints the token and whose coin the build derives. The tabs and rows become that coin's: your Ethereum address on Base or Arbitrum One, your T… account on Tron, your Phantom or Ledger address on Solana. A new network keeps the wallet type where it has one. See [USDT (Tether)](#usdt-tether), [USDC](#usdc) and [Tokens and coins](#tokens-and-coins).
+For USDT (Tether) and USDC, this picker replaces Mainnet and Testnet with the networks of the token whose coin the build derives: first those where the issuer mints it, then "BNB Smart Chain · Binance-Peg (bridged by Binance)". The tabs and rows become that network's coin's: your Ethereum address on Base or Arbitrum One, your Avalanche C-Chain address, your T… account on Tron, your Phantom or Ledger address on Solana. A new network keeps the wallet type where it has one. On BNB Smart Chain the note under the picker warns first that Tether or Circle does not issue the token there: Binance mints it against tokens it holds, and only Binance redeems it. See [USDT (Tether)](#usdt-tether), [USDC](#usdc) and [Tokens and coins](#tokens-and-coins).
 
 <a id="deriver-stablecoin-fees"></a>
 
 #### Fees of a token transfer
 
-The note under the Network picker names the coin that pays the chosen network's fees. A token transfer is paid in that coin, never in the token ([Tokens and coins](#tokens-and-coins)); the [USDT (Tether)](#usdt-tether) and [USDC](#usdc) tables give it per network. Stellar and the XRP Ledger also lock a reserve in their coin for each trustline or trust line, and NEAR a storage deposit for each token an account registers with.
+The note under the Network picker names the coin that pays the chosen network's fees: ETH on Ethereum, Arbitrum One, OP Mainnet and Base, AVAX on Avalanche's C-Chain, BNB on BNB Smart Chain, POL on Polygon, and so on. A token transfer is paid in that coin, never in the token ([Tokens and coins](#tokens-and-coins)); the [USDT (Tether)](#usdt-tether) and [USDC](#usdc) tables give it per network. Stellar and the XRP Ledger also lock a reserve in their coin for each trustline or trust line, and NEAR a storage deposit for each token an account registers with.
 
 Some wallets send gasless, with a service paying the fee and taking its cost from the tokens, such as [GasFree](https://gasfree.io) on Tron, Tonkeeper's [gasless transfers](https://docs.ton.org/standard/wallets/gasless) from W5 wallets on TON, or [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) paymasters on EVM networks. These belong to the sending wallet; the Deriver neither signs nor sends.
 
@@ -1678,7 +1679,9 @@ In `m/44'/0'/a'/c/i`, `'` marks a [hardened step](#hardened-and-normal-derivatio
 The tabs of each coin, in short; the coin's own section gives the paths, address formats, standards and the tab selected first:
 
 - [Bitcoin](#bitcoin): Legacy BIP44, Nested SegWit BIP49, Native SegWit BIP84 and Taproot BIP86, whose addresses begin with 1, 3, bc1q and bc1p.
+- [Avalanche](#avalanche): C-Chain at Ethereum's coin type 60, the same 0x address as Ethereum; X-Chain and P-Chain at coin type 9000, with X-avax1… and P-avax1… addresses of one key.
 - [Bitcoin Cash](#bitcoin-cash): BIP44 at coin type 145, or at Bitcoin's coin type 0, which wallets made around the 2017 fork kept.
+- [BNB Smart Chain](#bnb-smart-chain): BIP44 at Ethereum's coin type 60; the 0x address is the Ethereum address.
 - [Cardano](#cardano): Icarus for Yoroi, Lace, Daedalus, Trust Wallet and Trezor; Ledger for Ledger devices and BitBox02, always with other addresses; Icarus-Trezor for 24 words on older Trezor firmware.
 - [Cosmos](#cosmos): BIP44 at coin type 118, with cosmos1… accounts.
 - [Dash](#dash): Core BIP44 for Dash Core and the Dash mobile wallets; the other tabs give multisig cosigner keys and Platform, identity, DashPay, masternode and shielded keys.
@@ -1689,6 +1692,7 @@ The tabs of each coin, in short; the coin's own section gives the paths, address
 - [Injective](#injective): BIP44 at Ethereum's coin type 60, with inj1… accounts.
 - [Litecoin](#litecoin): Legacy, Nested SegWit and Native SegWit at coin type 2, whose addresses begin with L, M and ltc1q.
 - [NEAR](#near): keys at m/44'/397'/i', and the NEAR Ledger app's at m/44'/397'/0'/0'/i'; the address is the key's implicit account.
+- [Polygon](#polygon): BIP44 at Ethereum's coin type 60; the 0x address is the Ethereum address.
 - [Solana](#solana): Phantom and Solflare derive account i at m/44'/501'/i'/0', Ledger at m/44'/501'/i'.
 - [Stellar](#stellar): SEP-0005 accounts at m/44'/148'/i'.
 - [TON](#ton): Telegram wallet reads a TON phrase; Trust Wallet and Ledger derive TON keys from a BIP39 phrase.
@@ -1727,7 +1731,7 @@ The third level of a BIP44-style path (`m/purpose'/coin'/account'/…`), always 
 
 #### Branch, Address branch and Role
 
-The level after the account. Bitcoin-like coins derive branch 0 (receive), and branch 1 with [Also generate change addresses](#also-generate-change-addresses). Ethereum, Ethereum Classic, Tron, XRP, Cosmos, Injective and Hedera's ECDSA keys offer "Address branch": 0, the common path, or 1, an alternate path. Cardano offers "Role (CIP-1852)": 0 receive, 1 change, 2 the stake key.
+The level after the account. Bitcoin-like coins derive branch 0 (receive), and branch 1 with [Also generate change addresses](#also-generate-change-addresses). Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain, Polygon, Tron, XRP, Cosmos, Injective and Hedera's ECDSA keys offer "Address branch": 0, the common path, or 1, an alternate path. Cardano offers "Role (CIP-1852)": 0 receive, 1 change, 2 the stake key.
 
 <a id="deriver-start-index"></a>
 
@@ -1843,7 +1847,7 @@ Advanced cards of BIP32 coins show the row's child xprv, which holds the private
 
 #### Find a known address
 
-Checks whether a known address belongs to the phrase with the selected coin, type, account and passphrase. The worker derives the branches the results show (receive, change when ticked, or the two CoinJoin branches) over the index range and compares each address by the coin's own rule, so the letter case of a 0x address does not matter; nothing leaves the page. Tabs with keys but no address keep Search off: Dash's two multisig cosigner tabs, Identity DIP13 and TON's Telegram wallet. Child seeds and Silent Payments have panels of their own. For several phrases, accounts or coins, use the [Wallet Matcher](#wallet-matcher).
+Checks whether a known address belongs to the phrase with the selected coin, type, account and passphrase. Its fields sit in step 03, directly above the address table. The worker derives the branches the results show (receive, change when ticked, or the two CoinJoin branches) over the index range and compares each address by the coin's own rule, so the letter case of a 0x address does not matter; nothing leaves the page. Tabs with keys but no address keep Search off: Dash's two multisig cosigner tabs, Identity DIP13 and TON's Telegram wallet. Silent Payments replaces the main results with a panel of its own and has no search; the search stays usable while the [Child seeds](#bip85-child-seeds) block is open, and it searches the main phrase, not the child. For several phrases, accounts or coins, use the [Wallet Matcher](#wallet-matcher).
 
 <a id="deriver-expected-address"></a>
 
@@ -1875,22 +1879,22 @@ A pen button beside an address in the results opens "Sign or verify a message". 
 
 Each coin offers the formats its wallets use; the first is the default.
 
-| Coin and address type                           | Formats                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Bitcoin Legacy P2PKH                            | [BIP-322](#bip322-generic-signed-messages) full; compact P2PKH ([BIP137](#bip137-compact-message-signatures)) |
-| Bitcoin Nested SegWit / Native SegWit / Taproot | BIP-322 full · P2SH-P2WPKH / BIP-322 simple · P2WPKH / BIP-322 simple · P2TR                                  |
-| Dash Core, legacy mobile, CoinJoin              | Dash Core compact P2PKH                                                                                       |
-| Litecoin legacy, nested, native                 | Litecoin compact (Core, BIP137)                                                                               |
-| Dogecoin, Bitcoin Cash, Zcash t1                | compact P2PKH of each coin                                                                                    |
-| Ethereum (every EVM network), Ethereum Classic  | `personal_sign` ([EIP-191](#eip-191-signed-data))                                                             |
-| Tron                                            | `signMessageV2` ([TIP-191](#tip-191-tron-signed-messages))                                                    |
-| Solana                                          | raw-bytes `signMessage`; off-chain message, solana-sdk/CLI v0                                                 |
-| Stellar                                         | [SEP-53](#sep-53-stellar-message-signing) signed message                                                      |
-| NEAR                                            | [NEP-413](#nep-413-near-message-signing) `signMessage`                                                        |
-| TON                                             | TON Connect `signData`, text or binary                                                                        |
-| Cosmos; Injective                               | [ADR-036](#adr-036-cosmos-arbitrary-message-signing); Injective ADR-036 or EIP-191                            |
-| Hedera                                          | `hedera_signMessage` ([HIP-820](#hip-820-hedera-message-signing)), Ed25519 or ECDSA                           |
-| Cardano                                         | [CIP-30](#cip-8-and-cip-30-cardano-message-signing) `signData` (CIP-8 COSE_Sign1)                             |
+| Coin and address type                                                                       | Formats                                                                                                       |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Bitcoin Legacy P2PKH                                                                        | [BIP-322](#bip322-generic-signed-messages) full; compact P2PKH ([BIP137](#bip137-compact-message-signatures)) |
+| Bitcoin Nested SegWit / Native SegWit / Taproot                                             | BIP-322 full · P2SH-P2WPKH / BIP-322 simple · P2WPKH / BIP-322 simple · P2TR                                  |
+| Dash Core, legacy mobile, CoinJoin                                                          | Dash Core compact P2PKH                                                                                       |
+| Litecoin legacy, nested, native                                                             | Litecoin compact (Core, BIP137)                                                                               |
+| Dogecoin, Bitcoin Cash, Zcash t1                                                            | compact P2PKH of each coin                                                                                    |
+| Ethereum (every EVM network), Ethereum Classic, Avalanche C-Chain, BNB Smart Chain, Polygon | `personal_sign` ([EIP-191](#eip-191-signed-data))                                                             |
+| Tron                                                                                        | `signMessageV2` ([TIP-191](#tip-191-tron-signed-messages))                                                    |
+| Solana                                                                                      | raw-bytes `signMessage`; off-chain message, solana-sdk/CLI v0                                                 |
+| Stellar                                                                                     | [SEP-53](#sep-53-stellar-message-signing) signed message                                                      |
+| NEAR                                                                                        | [NEP-413](#nep-413-near-message-signing) `signMessage`                                                        |
+| TON                                                                                         | TON Connect `signData`, text or binary                                                                        |
+| Cosmos; Injective                                                                           | [ADR-036](#adr-036-cosmos-arbitrary-message-signing); Injective ADR-036 or EIP-191                            |
+| Hedera                                                                                      | `hedera_signMessage` ([HIP-820](#hip-820-hedera-message-signing)), Ed25519 or ECDSA                           |
+| Cardano                                                                                     | [CIP-30](#cip-8-and-cip-30-cardano-message-signing) `signData` (CIP-8 COSE_Sign1)                             |
 
 BIP-322 signatures are built with btcutil's BIP-322 code and verified against the address before they are shown; full signatures start with `ful`, simple ones with `smp`. Solana's off-chain message is the version 0 that solana-sdk and the Solana CLI's `sign-offchain-message` write; the version 0 of Anza's specification adds an application domain and the signers, and the specification recommends version 1, so a wallet that follows it will not verify this signature. A message is at most 64 KiB of UTF-8 text, signed exactly as typed.
 
@@ -2182,6 +2186,8 @@ The addresses to look for, one per numbered line, at most 1,000 of up to 512 cha
 
 Every compatible path of this coin is searched, such as Bitcoin's Legacy, Nested SegWit, Native SegWit and Taproot accounts, or Dash Core, CoinJoin, Identity funding and Platform. The Dash Community Edition searches Dash only. "Search every supported coin and derivation profile" overrides this choice.
 
+USDT (Tether) and USDC are on the list too. A token has no addresses of its own ([tokens and coins](#tokens-and-coins)), so choosing one searches the addresses of its networks' coins, and the note under the fields names them. A 0x address is searched once for each coin whose tabs give it (Ethereum, Avalanche's C-Chain, BNB Smart Chain, Polygon and, for USDC, Hedera's ECDSA keys), so one address can give several matches with the same path; a T… address is searched under Tron, and so on. Each match names the token, its networks on that coin and the coin's derivation type, such as "USDC on Ethereum, Arbitrum One, OP Mainnet, Base · Ethereum EOA · BIP44". USDC on Injective is found by the account's inj1… address. An address that none of the token's networks uses is refused with its line number.
+
 <a id="deriver-matcher-network"></a>
 
 #### Network (Matcher)
@@ -2226,7 +2232,7 @@ Find wallet matches starts the search, with progress shown as "Checking n/N addr
 
 #### Matcher results
 
-One row per match: Seed (the phrase's line), Known target (the address, or the receiver of a unified address, that was found), Wallet structure and Path. "Copy public matches" and "Save public matches" export the table as TSV without any secret. "Show private keys" derives each matched path's private fields again into a "Matched private keys" column, the main private key in Simple mode and every private field in Advanced, which "Copy private matches" and "Save private matches" export. For a Zcash shielded match these are the account's viewing keys and Sapling spending key; no Orchard spending key is shown.
+One row per match: Seed (the phrase's line), Known target (the address, or the receiver of a unified address, that was found), Wallet structure and Path. For USDT or USDC, Wallet structure names the token and its networks on that address before the coin's derivation type. "Copy public matches" and "Save public matches" export the table as TSV without any secret. "Show private keys" derives each matched path's private fields again into a "Matched private keys" column, the main private key in Simple mode and every private field in Advanced, which "Copy private matches" and "Save private matches" export. For a Zcash shielded match these are the account's viewing keys and Sapling spending key; no Orchard spending key is shown.
 
 <a id="scanner-overview"></a>
 
@@ -2454,7 +2460,7 @@ For a coin other than Dash, a note lists the path profiles (the BIP44, BIP49, BI
 
 #### USDT and USDC in a scan
 
-In builds with USDT or USDC, mainnet scans also read each checked address's token balance: seed and public-key scans on EVM networks, seed scans on Tron, Solana, NEAR, TON, Hedera, Stellar, the XRP Ledger and Injective. The network's own provider ([as in the Viewer](#stablecoin-address-viewer)) answers the Network Worker's `token.balances` request, one more request per address batch (per address where read singly), counted in the estimate. History is not read.
+In builds with USDT or USDC, mainnet scans also read each checked address's token balance: seed and public-key scans on EVM networks (BNB Chain with Binance's copies, which the section's note names as such), seed scans on Tron, Solana, NEAR, TON, Hedera, Stellar, the XRP Ledger and Injective. The network's own provider ([as in the Viewer](#stablecoin-address-viewer)) answers the Network Worker's `token.balances` request, one more request per address batch (per address where read singly), counted in the estimate. History is not read.
 
 An address with the token, or with its token account, trust line, association or storage registration, counts as used for the [gap limit](#gap-limit-and-large-scans), so a wallet that only received stablecoins is scanned past its first addresses. Where only current balances show (EVM networks, Tron, Injective), an address that sent all its tokens counts as used only through its own transactions (nonce, or Tron account), and one emptied by a gasless transfer someone else paid for may not count.
 
@@ -2640,25 +2646,25 @@ Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos (`cosmos1
 
 Choose **USDT (Tether)** or **USDC** and paste one mainnet address; no API key is needed. It is read on each network of the token ([USDT](#usdt-tether), [USDC](#usdc)) whose coin the build includes and whose format matches, one result per network: `0x` on the EVM networks and, for USDC, Injective and Hedera; `T…` on Tron, `G…` on Stellar, `r…` on the XRP Ledger, `ed25519:…` on NEAR, and so on.
 
-Each result shows the balance, the token's identifier and whether a token account, trust line, association or storage registration exists. Tokens are matched by contract, mint, issuer or token ID, never by symbol, so look-alikes are ignored. The summary adds networks in one unit; as decimals differ (Stellar 7, the XRP Ledger as many as needed), exports carry `decimals`, `token_network` and `token_id` per row. Balances come from the provider the Viewer uses for each network's coin: PublicNode (EVM networks, Solana), TronGrid, TON Center, FastNEAR, the Hedera mirror node, Horizon, the XRP Ledger cluster or Injective's REST gateway. History comes from:
+Each result shows the balance, the token's identifier and whether a token account, trust line, association or storage registration exists. Tokens are matched by contract, mint, issuer or token ID, never by symbol, so look-alikes are ignored. The summary adds networks in one unit; as decimals differ (Stellar 7, Binance's copies on BNB Smart Chain 18, the XRP Ledger as many as needed), exports carry `decimals`, `token_network` and `token_id` per row. A result on BNB Smart Chain is titled "BNB Smart Chain · Binance-Peg (bridged by Binance)" and has an Issuer line that says Tether or Circle does not issue it. Balances come from the provider the Viewer uses for each network's coin: PublicNode (EVM networks, Solana), TronGrid, TON Center, FastNEAR, the Hedera mirror node, Horizon, the XRP Ledger cluster or Injective's REST gateway. History comes from:
 
-| Network                     | Provider                                                        | Limits                                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ethereum, Avalanche C-Chain | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100                                                                                          |
-| OP Mainnet                  | Blockscout (`explorer.optimism.io`)                             | 20 pages of 50                                                                                                                              |
-| Base, Polygon               | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50; Polygon's token filter can be slow                                                                                          |
-| Injective                   | Blockscout (`blockscout.injective.network`)                     | Always partial: ERC-20 transfers; bank-module sends not established                                                                         |
-| Tron                        | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                       |
-| TON                         | TON Center                                                      | 20 pages of 100, about one request a second; no mints or burns                                                                              |
-| NEAR                        | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request per 10 seconds                                                                                                  |
-| Hedera                      | Mirror node                                                     | From account creation, about 60 days a page, 40 pages; partial for a deleted account                                                        |
-| Stellar                     | Horizon                                                         | Always partial: one year kept; claimable balances, pool operations and trades are not payments                                              |
-| XRP Ledger                  | XRP Ledger cluster (full history)                               | 10 pages of 200, one request per 5 seconds; every trust-line change counts, including offers, AMM trades, checks, escrows and transfer fees |
-| Arbitrum One, Solana        | none                                                            | Balance only: no keyless provider serves their token history                                                                                |
+| Network                               | Provider                                                        | Limits                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ethereum, Avalanche C-Chain           | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100                                                                                          |
+| OP Mainnet                            | Blockscout (`explorer.optimism.io`)                             | 20 pages of 50                                                                                                                              |
+| Base, Polygon                         | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50; Polygon's token filter can be slow                                                                                          |
+| Injective                             | Blockscout (`blockscout.injective.network`)                     | Always partial: ERC-20 transfers; bank-module sends not established                                                                         |
+| Tron                                  | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                       |
+| TON                                   | TON Center                                                      | 20 pages of 100, about one request a second; no mints or burns                                                                              |
+| NEAR                                  | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request per 10 seconds                                                                                                  |
+| Hedera                                | Mirror node                                                     | From account creation, about 60 days a page, 40 pages; partial for a deleted account                                                        |
+| Stellar                               | Horizon                                                         | Always partial: one year kept; claimable balances, pool operations and trades are not payments                                              |
+| XRP Ledger                            | XRP Ledger cluster (full history)                               | 10 pages of 200, one request per 5 seconds; every trust-line change counts, including offers, AMM trades, checks, escrows and transfer fees |
+| Arbitrum One, Solana, BNB Smart Chain | none                                                            | Balance only: no keyless provider serves their token history                                                                                |
 
 A complete history shows totals, transaction count and dates. A history cut by its page limit, kept only in part or missing movements (Injective, Stellar) is partial: no totals or dates, and a note saying why and, for those two, what was found. A failed history provider, or a read stopped as timed out after two minutes, leaves the history unavailable but the balance shown. A failed balance provider marks that network unavailable, the rest are still read, and the summary's partial balance names it. XRP Ledger amounts below 10^-30 round toward zero, with a note.
 
-The EVM networks, Tron and Injective have no token account, so zero means no balance now, whatever came before. On Solana only the associated token account, where wallets receive, is read; tokens in other token accounts are missed. Fees are paid in the network's coin (ETH, AVAX, TRX, SOL and so on), which each result names but does not read; look the address up under that coin to check it can pay ([tokens and coins](#tokens-and-coins)).
+The EVM networks, Tron and Injective have no token account, so zero means no balance now, whatever came before. On Solana only the associated token account, where wallets receive, is read; tokens in other token accounts are missed. Fees are paid in the network's coin (ETH, AVAX, BNB, POL, TRX, SOL and so on), which each result names but does not read; look the address up under that coin to check it can pay ([tokens and coins](#tokens-and-coins)).
 
 <a id="viewer-show-input"></a>
 
@@ -3465,7 +3471,7 @@ An optional passphrase of printable ASCII (code points 32 to 126) encrypts the s
 
 ### SLIP-44: Registered coin types
 
-[SLIP-44](https://github.com/satoshilabs/slips/blob/master/slip-0044.md) registers the `coin_type'` numbers of the second [BIP44](#bip44-multi-account-hierarchy) level, so that two coins never share a branch by accident. The tools use 0 Bitcoin (1 on every testnet), 2 Litecoin, 3 Dogecoin, 5 Dash, 60 Ethereum and every EVM network, 61 Ethereum Classic, 118 Cosmos, 133 Zcash, 144 XRP, 145 Bitcoin Cash, 148 Stellar, 195 Tron, 397 NEAR, 501 Solana, 607 TON, 1815 Cardano and 3030 Hedera. Injective derives at Ethereum's 60, the Deriver offers Bitcoin Cash at 0 as well as 145, and Ethereum Classic wallets that keep 60 show the Ethereum addresses.
+[SLIP-44](https://github.com/satoshilabs/slips/blob/master/slip-0044.md) registers the `coin_type'` numbers of the second [BIP44](#bip44-multi-account-hierarchy) level, so that two coins never share a branch by accident. The tools use 0 Bitcoin (1 on every testnet), 2 Litecoin, 3 Dogecoin, 5 Dash, 60 Ethereum and every EVM network, 61 Ethereum Classic, 118 Cosmos, 133 Zcash, 144 XRP, 145 Bitcoin Cash, 148 Stellar, 195 Tron, 397 NEAR, 501 Solana, 607 TON, 1815 Cardano, 3030 Hedera and 9000 Avalanche's X-Chain and P-Chain. Injective, Avalanche's C-Chain, BNB Smart Chain and Polygon derive at Ethereum's 60, as their wallets do; SLIP-44 also lists 9005 for the C-Chain, 9006 for BNB Smart Chain and 966 for Polygon's former MATIC, which these wallets do not use. The Deriver offers Bitcoin Cash at 0 as well as 145, and Ethereum Classic wallets that keep 60 show the Ethereum addresses.
 
 <a id="standard-slip132"></a>
 
@@ -3519,47 +3525,48 @@ BLS12-381 is a pairing-friendly Weierstrass curve that Sean Bowe designed for Zc
 
 ### Curves, signatures and addresses by coin
 
-The table lists every coin and the key types of Dash Platform, Dash masternodes and the Zcash shielded pools. Each coin's section names its [key tree and paths](#derivation-path). The EVM networks other than Ethereum and Ethereum Classic appear only in the Discovery Scanner and the Activity Viewer, which derive them at Ethereum's path.
+The table lists every coin and the key types of Dash Platform, Dash masternodes and the Zcash shielded pools. Each coin's section names its [key tree and paths](#derivation-path). Arbitrum One, OP Mainnet, Base and Gnosis appear only in the Discovery Scanner and the Activity Viewer, which derive them at Ethereum's path; the Deriver shows their addresses under Ethereum.
 
-| Coin or key type                        | Curve                   | Signatures                        | Address format                                                                                                                            |
-| --------------------------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [Bitcoin](#bitcoin)                     | secp256k1               | ECDSA; BIP340 Schnorr for Taproot | [Base58Check](#base58check) 1…, 3…; [Bech32](#bip173-and-bip350-bech32-and-bech32m) bc1q…; Bech32m bc1p…; [sp1…](#bip352-silent-payments) |
-| [Dash](#dash)                           | secp256k1               | ECDSA                             | Base58Check X…, 7…                                                                                                                        |
-| Dash Platform payment keys              | secp256k1               | ECDSA                             | [Bech32m dash1…](#dash-platform-address)                                                                                                  |
-| Dash identity keys                      | secp256k1               | ECDSA (key type ECDSA_SECP256K1)  | none; registered on Platform                                                                                                              |
-| Dash identity funding keys              | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
-| DashPay contact keys                    | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
-| Dash masternode owner and voting keys   | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
-| Dash masternode operator key            | BLS12-381               | BLS                               | 48-byte [public key in hex](#dash-masternode-key-forms)                                                                                   |
-| Dash Evonode Platform node key          | Ed25519                 | EdDSA                             | 20-byte [node ID in hex](#dash-masternode-key-forms)                                                                                      |
-| Dash shielded (Orchard)                 | Pallas                  | RedPallas                         | [Bech32m dash1…](#dash-shielded-address)                                                                                                  |
-| [Ethereum](#ethereum)                   | secp256k1               | ECDSA, recoverable                | [0x + 40 hex, EIP-55](#eip-55-checksummed-ethereum-addresses)                                                                             |
-| [Litecoin](#litecoin)                   | secp256k1               | ECDSA                             | L…, M… (old 3…), ltc1q…                                                                                                                   |
-| [Dogecoin](#dogecoin)                   | secp256k1               | ECDSA                             | D…                                                                                                                                        |
-| [Bitcoin Cash](#bitcoin-cash)           | secp256k1               | ECDSA                             | [CashAddr](#cashaddr) bitcoincash:q…; legacy 1…                                                                                           |
-| [Zcash](#zcash) transparent             | secp256k1               | ECDSA                             | [t1…](#zcash-address-and-key-forms)                                                                                                       |
-| Zcash Sapling                           | Jubjub                  | RedJubjub                         | [zs1…](#zcash-address-and-key-forms), inside u1…                                                                                          |
-| Zcash Orchard                           | Pallas                  | RedPallas                         | [u1…](#zcash-address-and-key-forms) (ZIP-316)                                                                                             |
-| [XRP](#xrp)                             | secp256k1               | ECDSA                             | [r…](#xrp-classic-address)                                                                                                                |
-| [Tron](#tron)                           | secp256k1               | ECDSA, recoverable                | [T…](#tron-address)                                                                                                                       |
-| [Ethereum Classic](#ethereum-classic)   | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
-| [Cosmos](#cosmos)                       | secp256k1               | ECDSA (ADR-036 for messages)      | [cosmos1…](#cosmos-and-injective-addresses)                                                                                               |
-| [Injective](#injective)                 | secp256k1               | ECDSA (eth_secp256k1)             | [inj1…](#cosmos-and-injective-addresses)                                                                                                  |
-| [Solana](#solana)                       | Ed25519                 | EdDSA                             | [base58 public key](#solana-address-and-key)                                                                                              |
-| [Stellar](#stellar)                     | Ed25519                 | EdDSA                             | [StrKey G…](#sep-23-stellar-strkey)                                                                                                       |
-| [NEAR](#near)                           | Ed25519                 | EdDSA                             | [64 hex implicit account](#near-implicit-account-and-keys)                                                                                |
-| [Hedera](#hedera)                       | Ed25519 or secp256k1    | EdDSA or ECDSA                    | [alias 0.0.(DER key)](#hedera-keys-and-account-alias); 0x for ECDSA                                                                       |
-| [TON](#ton)                             | Ed25519                 | EdDSA                             | [UQ…, EQ…](#ton-address)                                                                                                                  |
-| [Cardano](#cardano)                     | Ed25519 (BIP32-Ed25519) | EdDSA                             | [addr1…, stake1…](#cardano-addresses-and-keys)                                                                                            |
-| [BNB Chain](#bnb-chain)                 | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [Polygon](#polygon)                     | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [Arbitrum One](#arbitrum-one)           | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [OP Mainnet](#op-mainnet)               | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [Base](#base)                           | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [Avalanche C-Chain](#avalanche-c-chain) | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [Gnosis](#gnosis)                       | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
-| [USDT (Tether)](#usdt-tether)           | as the network's coin   | as the network's coin             | the address of the network's coin                                                                                                         |
-| [USDC](#usdc)                           | as the network's coin   | as the network's coin             | the address of the network's coin                                                                                                         |
+| Coin or key type                      | Curve                   | Signatures                        | Address format                                                                                                                            |
+| ------------------------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [Bitcoin](#bitcoin)                   | secp256k1               | ECDSA; BIP340 Schnorr for Taproot | [Base58Check](#base58check) 1…, 3…; [Bech32](#bip173-and-bip350-bech32-and-bech32m) bc1q…; Bech32m bc1p…; [sp1…](#bip352-silent-payments) |
+| [Dash](#dash)                         | secp256k1               | ECDSA                             | Base58Check X…, 7…                                                                                                                        |
+| Dash Platform payment keys            | secp256k1               | ECDSA                             | [Bech32m dash1…](#dash-platform-address)                                                                                                  |
+| Dash identity keys                    | secp256k1               | ECDSA (key type ECDSA_SECP256K1)  | none; registered on Platform                                                                                                              |
+| Dash identity funding keys            | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
+| DashPay contact keys                  | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
+| Dash masternode owner and voting keys | secp256k1               | ECDSA                             | Base58Check X…                                                                                                                            |
+| Dash masternode operator key          | BLS12-381               | BLS                               | 48-byte [public key in hex](#dash-masternode-key-forms)                                                                                   |
+| Dash Evonode Platform node key        | Ed25519                 | EdDSA                             | 20-byte [node ID in hex](#dash-masternode-key-forms)                                                                                      |
+| Dash shielded (Orchard)               | Pallas                  | RedPallas                         | [Bech32m dash1…](#dash-shielded-address)                                                                                                  |
+| [Ethereum](#ethereum)                 | secp256k1               | ECDSA, recoverable                | [0x + 40 hex, EIP-55](#eip-55-checksummed-ethereum-addresses)                                                                             |
+| [Litecoin](#litecoin)                 | secp256k1               | ECDSA                             | L…, M… (old 3…), ltc1q…                                                                                                                   |
+| [Dogecoin](#dogecoin)                 | secp256k1               | ECDSA                             | D…                                                                                                                                        |
+| [Bitcoin Cash](#bitcoin-cash)         | secp256k1               | ECDSA                             | [CashAddr](#cashaddr) bitcoincash:q…; legacy 1…                                                                                           |
+| [Zcash](#zcash) transparent           | secp256k1               | ECDSA                             | [t1…](#zcash-address-and-key-forms)                                                                                                       |
+| Zcash Sapling                         | Jubjub                  | RedJubjub                         | [zs1…](#zcash-address-and-key-forms), inside u1…                                                                                          |
+| Zcash Orchard                         | Pallas                  | RedPallas                         | [u1…](#zcash-address-and-key-forms) (ZIP-316)                                                                                             |
+| [XRP](#xrp)                           | secp256k1               | ECDSA                             | [r…](#xrp-classic-address)                                                                                                                |
+| [Tron](#tron)                         | secp256k1               | ECDSA, recoverable                | [T…](#tron-address)                                                                                                                       |
+| [Ethereum Classic](#ethereum-classic) | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
+| [Avalanche](#avalanche) C-Chain       | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
+| Avalanche X-Chain and P-Chain         | secp256k1               | ECDSA                             | [X-avax1…, P-avax1…](#avalanche-x-chain-and-p-chain-addresses)                                                                            |
+| [BNB Smart Chain](#bnb-smart-chain)   | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
+| [Polygon](#polygon)                   | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
+| [Cosmos](#cosmos)                     | secp256k1               | ECDSA (ADR-036 for messages)      | [cosmos1…](#cosmos-and-injective-addresses)                                                                                               |
+| [Injective](#injective)               | secp256k1               | ECDSA (eth_secp256k1)             | [inj1…](#cosmos-and-injective-addresses)                                                                                                  |
+| [Solana](#solana)                     | Ed25519                 | EdDSA                             | [base58 public key](#solana-address-and-key)                                                                                              |
+| [Stellar](#stellar)                   | Ed25519                 | EdDSA                             | [StrKey G…](#sep-23-stellar-strkey)                                                                                                       |
+| [NEAR](#near)                         | Ed25519                 | EdDSA                             | [64 hex implicit account](#near-implicit-account-and-keys)                                                                                |
+| [Hedera](#hedera)                     | Ed25519 or secp256k1    | EdDSA or ECDSA                    | [alias 0.0.(DER key)](#hedera-keys-and-account-alias); 0x for ECDSA                                                                       |
+| [TON](#ton)                           | Ed25519                 | EdDSA                             | [UQ…, EQ…](#ton-address)                                                                                                                  |
+| [Cardano](#cardano)                   | Ed25519 (BIP32-Ed25519) | EdDSA                             | [addr1…, stake1…](#cardano-addresses-and-keys)                                                                                            |
+| [Arbitrum One](#arbitrum-one)         | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
+| [OP Mainnet](#op-mainnet)             | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
+| [Base](#base)                         | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
+| [Gnosis](#gnosis)                     | secp256k1               | ECDSA                             | 0x, EIP-55                                                                                                                                |
+| [USDT (Tether)](#usdt-tether)         | as the network's coin   | as the network's coin             | the address of the network's coin                                                                                                         |
+| [USDC](#usdc)                         | as the network's coin   | as the network's coin             | the address of the network's coin                                                                                                         |
 
 The Signatures column names the scheme each chain verifies. The tools sign only messages, with the schemes of the [message signing](#message-signing-and-verification) panel; they sign no transactions and make no RedPallas, RedJubjub or BLS signatures.
 
@@ -3592,6 +3599,12 @@ secp256k1 is the short Weierstrass curve y² = x³ + 7 over the prime field of p
 ## Keys and formats
 
 A wallet is a tree of key pairs grown from one secret: the recovery phrase gives a seed, the seed gives a master key, and a derivation path leads from the master key to each account and address. Every key is a number or a point on one of the [elliptic curves](#elliptic-curves), and the strings a wallet shows encode those numbers with a prefix and, usually, a checksum. Five formats are described with their standard instead: Bech32 and Bech32m ([BIP173](#bip173-and-bip350-bech32-and-bech32m), [BIP350](#bip173-and-bip350-bech32-and-bech32m)), BIP38 encrypted keys ([BIP38](#bip38-passphrase-protected-private-key)), EIP-55 addresses ([EIP-55](#eip-55-checksummed-ethereum-addresses)), Stellar StrKey ([SEP-23](#sep-23-stellar-strkey)) and Silent Payment addresses ([BIP352](#bip352-silent-payments)).
+
+<a id="format-avalanche"></a>
+
+### Avalanche X-Chain and P-Chain addresses
+
+An X-Chain or P-Chain address is the chain's alias, a hyphen and a [Bech32](#bip173-and-bip350-bech32-and-bech32m) string (BIP173, not Bech32m) of the 20-byte HASH160 of the compressed secp256k1 public key, as [avalanchejs](https://github.com/ava-labs/avalanchejs/blob/master/src/utils/address.ts) and Avalanche's [cryptographic primitives](https://build.avax.network/docs/rpcs/other/standards/cryptographic-primitives) define it. Its prefix is `avax` on mainnet and `fuji` on the Fuji testnet, so one key gives `X-avax1…` and `P-avax1…` on mainnet and `X-fuji1…` on Fuji. The X-Chain and P-Chain addresses of one key differ only in the alias, and the Bech32 checksum does not cover the alias. The C-Chain is an EVM chain and uses 0x addresses instead ([Avalanche](#avalanche)). Private keys are shown in [hex](#hex).
 
 <a id="format-base58check"></a>
 
@@ -3813,7 +3826,7 @@ A coin is the native asset of its network, such as ETH, TRX or SOL: the network'
 
 A token has no keys or addresses of its own: the holder's address holds it, and the keys of the network's coin move it. That is why the Deriver's [USDT](#usdt-tether) and [USDC](#usdc) entries show the addresses of each network's coin, and why one phrase holds USDT on Tron and on Ethereum at two different addresses. A token transfer is a transaction of its network, so its fee is paid in the network's coin, never in the token, and an address that holds only tokens cannot send them until it also holds a little of that coin ([fees of a token transfer](#fees-of-a-token-transfer)).
 
-The same token on two networks is two separate assets: a transfer never crosses to another network, even where the address is the same, as on the EVM networks. Bridged copies such as USDT0 or Binance-Peg USDT are further tokens backed by originals locked elsewhere; the Deriver offers only networks where the issuer mints the token itself. Recognise a token by its contract, mint, token ID or issuer, never by its symbol, which anyone can copy.
+The same token on two networks is two separate assets: a transfer never crosses to another network, even where the address is the same, as on the EVM networks. Bridged copies such as USDT0 or Binance-Peg USDT are further tokens backed by originals locked elsewhere, and only their bridge redeems them. The Deriver offers the networks where the issuer mints the token itself, and one copy, Binance-Peg USDT and USDC on BNB Smart Chain, labelled as Binance's in the picker, the results and the connected tools. Recognise a token by its contract, mint, token ID or issuer, never by its symbol, which anyone can copy.
 
 <a id="format-ton"></a>
 
@@ -3951,9 +3964,25 @@ The Discovery Scanner (seed, watch-only and custom paths) and the Activity Viewe
 
 <a id="coin-avalanche"></a>
 
-### Avalanche C-Chain
+### Avalanche
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read Avalanche C-Chain mainnet, chain ID 43114, native asset AVAX. Only the C-Chain is read; the X-Chain and P-Chain use other address forms, which the tools do not derive. Its accounts are [Ethereum](#ethereum)'s, so the Deriver's Ethereum rows are your addresses here too, and the Scanner checks Ethereum's three layouts. The provider is PublicNode, `avalanche-c-chain-rpc.publicnode.com`, read as the Ethereum section describes; no transaction history is read.
+The Deriver offers Avalanche's three chains on mainnet; the Scanner (seed, watch-only and custom paths) and the Viewer read its C-Chain only. The Deriver's tabs are C-Chain · coin type 60, selected first, and X-Chain and P-Chain at coin type 9000 ([SLIP-44](#slip-44-registered-coin-types) AVAX), all with [secp256k1](#secp256k1) keys. Core, the Avalanche Wallet and the Ledger Avalanche app use these two roots and no others. Fuji, the testnet, uses the same paths and keys, so the Deriver shows its forms beside the mainnet ones instead of a Network choice.
+
+The connected tools read Avalanche C-Chain mainnet, chain ID 43114, native asset AVAX. Its accounts are [Ethereum](#ethereum)'s, so the Scanner checks Ethereum's three layouts. The provider is PublicNode, `avalanche-c-chain-rpc.publicnode.com`, read as the Ethereum section describes; no transaction history is read. The X-Chain and P-Chain are not read.
+
+<a id="coin-avalanche-c-chain"></a>
+
+#### Avalanche C-Chain
+
+The C-Chain is an EVM chain, and Core and MetaMask derive it at Ethereum's path `m/44'/60'/account'/branch/index`, with an Address branch field. Its [EIP-55](#eip-55-checksummed-ethereum-addresses) `0x…` address is therefore your Ethereum address, on mainnet and on the Fuji C-Chain (chain ID 43113) alike. USDT and USDC on Avalanche arrive at this address, and message signing offers `personal_sign` ([EIP-191](#eip-191-signed-data)).
+
+<a id="coin-avalanche-x-chain"></a>
+
+<a id="coin-avalanche-p-chain"></a>
+
+#### Avalanche X-Chain and P-Chain
+
+The X-Chain, for assets, and the P-Chain, for staking, share their keys at `m/44'/9000'/account'/branch/index`, with Receive and Change tabs. Each tab shows its own form of one address, `X-avax1…` or `P-avax1…` ([Avalanche X-Chain and P-Chain addresses](#avalanche-x-chain-and-p-chain-addresses)), and Advanced mode adds the Fuji testnet form (`X-fuji1…`) and the address bytes. Current Core gives account a the path `m/44'/9000'/a'/0/i`. Earlier Core versions and the old Avalanche Wallet used account 0 only: Core's account i is index i there, and the Avalanche Wallet kept change addresses on branch 1. The address search and the [Wallet Matcher](#wallet-matcher) take an address with or without its `X-` or `P-` prefix. Avalanche's own message format for these chains is not offered.
 
 <a id="coin-base"></a>
 
@@ -4013,9 +4042,13 @@ Path `m/44'/145'/account'/branch/index`, the tab the Deriver selects first. 145 
 
 <a id="coin-bnb-chain"></a>
 
-### BNB Chain
+<a id="coin-bnb-smart-chain"></a>
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read BNB Smart Chain mainnet, chain ID 56, native asset BNB. It is an EVM network, so its accounts are [Ethereum](#ethereum)'s and the Scanner checks Ethereum's three layouts; the older BNB Beacon Chain's `bnb1…` addresses are not derived. Balances and nonces come from PublicNode's JSON-RPC at `bsc-rpc.publicnode.com`, read as the Ethereum section describes. No transaction history is read for this network.
+### BNB Smart Chain
+
+The Deriver offers BNB Smart Chain mainnet, chain ID 56, native coin BNB, as one tab, BIP44 · coin type 60. It is an EVM chain, and its wallets (MetaMask, Trust Wallet and others) derive it at Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch field, so its `0x…` address is your Ethereum address; message signing offers `personal_sign` ([EIP-191](#eip-191-signed-data)). The older BNB Beacon Chain's `bnb1…` addresses are not derived. BNB Smart Chain is also where Binance's copies of USDT and USDC live ([USDT](#usdt-tether), [USDC](#usdc)).
+
+The Scanner (seed, watch-only and custom paths) and the Viewer read it under the name BNB Chain. The Scanner checks Ethereum's three layouts. Balances and nonces come from PublicNode's JSON-RPC at `bsc-rpc.publicnode.com`, read as the Ethereum section describes. No transaction history is read for this network.
 
 <a id="coin-cardano"></a>
 
@@ -4141,7 +4174,7 @@ Only the Deriver offers Dogecoin, on mainnet. Its single tab, BIP44, derives [se
 
 ### Ethereum
 
-The Deriver derives Ethereum keys without a network; the Discovery Scanner (seed, watch-only and custom paths) and the Activity Viewer read mainnet (chain ID 1) and the Sepolia testnet (chain ID 11155111). Keys are [secp256k1](#secp256k1) keys at `m/44'/60'/account'/branch/index`; the Deriver's single tab, EOA · BIP44, has an Address branch field with 0 (the common path) and 1. The [EIP-55](#eip-55-checksummed-ethereum-addresses) `0x…` address is yours on every EVM network: Arbitrum One, Avalanche C-Chain, Base, BNB Chain, Gnosis, OP Mainnet and Polygon share these keys, layouts and lookups, and their sections give only what differs.
+The Deriver derives Ethereum keys without a network; the Discovery Scanner (seed, watch-only and custom paths) and the Activity Viewer read mainnet (chain ID 1) and the Sepolia testnet (chain ID 11155111). Keys are [secp256k1](#secp256k1) keys at `m/44'/60'/account'/branch/index`; the Deriver's single tab, EOA · BIP44, has an Address branch field with 0 (the common path) and 1. The [EIP-55](#eip-55-checksummed-ethereum-addresses) `0x…` address is yours on every EVM network: Arbitrum One, Avalanche C-Chain, Base, BNB Smart Chain, Gnosis, OP Mainnet and Polygon share these keys, layouts and lookups, and their sections give only what differs. The Deriver also lists [Avalanche](#avalanche), [BNB Smart Chain](#bnb-smart-chain) and [Polygon](#polygon) as coins of their own, with the same addresses.
 
 The Scanner checks three layouts: standard BIP44 `m/44'/60'/a'/0/i` (MetaMask, Trezor), Ledger Live accounts `m/44'/60'/i'/0/0` and legacy Ledger/MEW `m/44'/60'/0'/i`. Its watch-only scan takes a public key or an account, branch or leaf xpub. Balances and nonces come from PublicNode's JSON-RPC (`ethereum-rpc.publicnode.com`, Sepolia `ethereum-sepolia-rpc.publicnode.com`). On every EVM network a lookup first asks `eth_chainId` and refuses an endpoint of another chain, then reads the balance and nonce of up to 100 addresses at one block height in one JSON-RPC batch. History comes from Blockscout (`eth.blockscout.com`, Sepolia `eth-sepolia.blockscout.com`), at most 20 pages of 50 entries per stream.
 
@@ -4235,7 +4268,9 @@ The Scanner (seed, watch-only and custom paths) and the Viewer read OP Mainnet, 
 
 ### Polygon
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read Polygon PoS mainnet, chain ID 137, native asset POL. An Ethereum wallet's address is the same account on Polygon ([Ethereum](#ethereum)), and the Scanner checks Ethereum's three layouts. Balances and nonces come from PublicNode's JSON-RPC at `polygon-bor.publicnode.com`, read as the Ethereum section describes. Transaction history is not read for Polygon.
+The Deriver offers Polygon PoS mainnet, chain ID 137, as one tab, BIP44 · coin type 60. Polygon's own coin is POL, which replaced MATIC as its fee coin in September 2024. It is an EVM chain whose wallets derive it at Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch field, so its `0x…` address is your Ethereum address; message signing offers `personal_sign` ([EIP-191](#eip-191-signed-data)). USDC on Polygon arrives at this address.
+
+The Scanner (seed, watch-only and custom paths) and the Viewer read Polygon PoS mainnet, and the Scanner checks Ethereum's three layouts. Balances and nonces come from PublicNode's JSON-RPC at `polygon-bor.publicnode.com`, read as the Ethereum section describes. Transaction history is not read for Polygon.
 
 <a id="coin-solana"></a>
 
@@ -4309,45 +4344,51 @@ TronGrid at `api.trongrid.io` answers `GET /v1/accounts/{T…}` for each address
 
 ### USDC
 
-Circle issues USDC and lists its networks and contracts at [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). The Deriver offers it on Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, the XRP Ledger and Injective; the Activity Viewer reads its [balances and history](#stablecoin-address-viewer), and the Discovery Scanner its balances [in scans](#usdt-and-usdc-in-a-scan). USDC has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), so once its [Network](#network-of-a-stablecoin) is chosen the Deriver shows the tabs and rows of that network's coin. Each result names the token, its network and identifier, the [fee](#fees-of-a-token-transfer) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin; the payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
+Circle issues USDC and lists its networks and contracts at [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). The Deriver offers it on Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, the XRP Ledger and Injective, where Circle mints it, and then Binance's copy on BNB Smart Chain; the Activity Viewer reads its [balances and history](#stablecoin-address-viewer), and the Discovery Scanner its balances [in scans](#usdt-and-usdc-in-a-scan). USDC has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), so once its [Network](#network-of-a-stablecoin) is chosen the Deriver shows the tabs and rows of that network's coin. Each result names the token, its network and identifier, the [fee](#fees-of-a-token-transfer) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin; the payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
 
-| Network           | Standard                          | Identifier                                                                                              | Decimals                   | Address that receives it      | Fee coin |
-| ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------- | -------- |
-| Ethereum          | ERC-20, chain ID 1                | contract `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`                                                   | 6                          | [Ethereum](#ethereum) 0x      | ETH      |
-| Arbitrum One      | ERC-20, chain ID 42161            | contract `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`                                                   | 6                          | Ethereum 0x                   | ETH      |
-| OP Mainnet        | ERC-20, chain ID 10               | contract `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`                                                   | 6                          | Ethereum 0x                   | ETH      |
-| Base              | ERC-20, chain ID 8453             | contract `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`                                                   | 6                          | Ethereum 0x                   | ETH      |
-| Polygon           | ERC-20, chain ID 137              | contract `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359`                                                   | 6                          | Ethereum 0x                   | POL      |
-| Avalanche C-Chain | ERC-20, chain ID 43114            | contract `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`                                                   | 6                          | Ethereum 0x                   | AVAX     |
-| Solana            | SPL token                         | mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`                                                     | 6                          | [Solana](#solana)             | SOL      |
-| Stellar           | Stellar asset                     | code `USDC`, issuer `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`                          | 7, as every Stellar amount | [Stellar](#stellar) G…        | XLM      |
-| NEAR              | NEP-141                           | contract account `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`                     | 6                          | [NEAR](#near)                 | NEAR     |
-| Hedera            | Hedera Token Service              | token ID `0.0.456858`                                                                                   | 6                          | [Hedera](#hedera)             | HBAR     |
-| XRP Ledger        | issued currency                   | currency `5553444300000000000000000000000000000000` (USDC), issuer `rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE` | none: decimal amounts      | [XRP](#xrp) r…                | XRP      |
-| Injective         | MultiVM ERC-20, EVM chain ID 1776 | contract `0xa00C59fF5a080D2b954d0c75e46E22a0c371235a`, bank denom `erc20:0xa00C…235a`                   | 6                          | [Injective](#injective) inj1… | INJ      |
+| Network                                            | Standard                          | Identifier                                                                                              | Decimals                   | Address that receives it               | Fee coin |
+| -------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------- | -------- |
+| Ethereum                                           | ERC-20, chain ID 1                | contract `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`                                                   | 6                          | [Ethereum](#ethereum) 0x               | ETH      |
+| Arbitrum One                                       | ERC-20, chain ID 42161            | contract `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`                                                   | 6                          | Ethereum 0x                            | ETH      |
+| OP Mainnet                                         | ERC-20, chain ID 10               | contract `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`                                                   | 6                          | Ethereum 0x                            | ETH      |
+| Base                                               | ERC-20, chain ID 8453             | contract `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`                                                   | 6                          | Ethereum 0x                            | ETH      |
+| Polygon                                            | ERC-20, chain ID 137              | contract `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359`                                                   | 6                          | [Polygon](#polygon) 0x                 | POL      |
+| Avalanche C-Chain                                  | ERC-20, chain ID 43114            | contract `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`                                                   | 6                          | [Avalanche](#avalanche) C-Chain 0x     | AVAX     |
+| Solana                                             | SPL token                         | mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`                                                     | 6                          | [Solana](#solana)                      | SOL      |
+| Stellar                                            | Stellar asset                     | code `USDC`, issuer `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`                          | 7, as every Stellar amount | [Stellar](#stellar) G…                 | XLM      |
+| NEAR                                               | NEP-141                           | contract account `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`                     | 6                          | [NEAR](#near)                          | NEAR     |
+| Hedera                                             | Hedera Token Service              | token ID `0.0.456858`                                                                                   | 6                          | [Hedera](#hedera)                      | HBAR     |
+| XRP Ledger                                         | issued currency                   | currency `5553444300000000000000000000000000000000` (USDC), issuer `rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE` | none: decimal amounts      | [XRP](#xrp) r…                         | XRP      |
+| Injective                                          | MultiVM ERC-20, EVM chain ID 1776 | contract `0xa00C59fF5a080D2b954d0c75e46E22a0c371235a`, bank denom `erc20:0xa00C…235a`                   | 6                          | [Injective](#injective) inj1…          | INJ      |
+| BNB Smart Chain · Binance-Peg (bridged by Binance) | BEP-20, chain ID 56               | contract `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d`                                                   | 18                         | [BNB Smart Chain](#bnb-smart-chain) 0x | BNB      |
 
 On the EVM networks the receiving address is the same 0x address. On Injective it is the inj1… account, but USDC there is an EVM contract, so the result also shows the account's 0x form (the same 20 bytes) in Simple mode: a sender on Injective's EVM side, such as MetaMask or an exchange that withdraws on Injective EVM, needs it. Some networks need a step before an address can hold USDC. On Solana the token sits in an associated token account of the address, which a sending wallet usually creates. Stellar needs a trustline to the issuer and the XRP Ledger a trust line, each of which raises the account's reserve. On Hedera the account must be associated with the token or have a free automatic association slot, and on NEAR it must be registered with the token contract.
 
-Some networks are left out. Circle stopped minting USDC on Tron in February 2024 and ended its Circle Mint support there in February 2025 ([Circle](https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain)), so the old Tron contract `TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8` is not offered. Circle has no USDC on BNB Chain, Gnosis, Ethereum Classic, TON or Cardano, and the USDC on Cosmos Hub is Noble's, carried over IBC. Linea, ZKsync Era, Celo and other EVM networks that Circle lists are not among the tools' EVM networks yet, though an Ethereum 0x address is valid on them. Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui or Starknet, are not offered either.
+The last row is not Circle's. Circle does not list BNB Smart Chain; Binance mints Binance-Peg USDC there against USDC it holds, and only Binance redeems it ([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)). It has 18 decimals, not 6, so one USDC is 10^18 units. The picker, the results and the connected tools show this, and the Deriver's note warns: "Not issued by Circle: Binance mints it against tokens it holds, and only Binance redeems it." The Viewer and the Scanner read its balance only; no provider without an API key serves its transfer history.
+
+Some networks are left out. Circle stopped minting USDC on Tron in February 2024 and ended its Circle Mint support there in February 2025 ([Circle](https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain)), so the old Tron contract `TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8` is not offered. Circle has no USDC on Gnosis, Ethereum Classic, TON or Cardano (on Cardano only USDCx, a different token), and the USDC on Cosmos Hub is Noble's, carried over IBC. Linea, ZKsync Era, Celo and other EVM networks that Circle lists are not among the tools' EVM networks yet, though an Ethereum 0x address is valid on them. Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui or Starknet, are not offered either.
 
 <a id="coin-usdt"></a>
 
 ### USDT (Tether)
 
-Tether issues USDT and lists its networks and contracts at [tether.to](https://tether.to/en/supported-protocols). The Deriver offers it on Ethereum, Avalanche C-Chain, Tron, Solana, NEAR and TON; the Activity Viewer reads its [balances and history](#stablecoin-address-viewer), and the Discovery Scanner its balances [in scans](#usdt-and-usdc-in-a-scan). Like USDC it has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), and the Deriver handles it as the [USDC](#usdc) section describes: after the [Network](#network-of-a-stablecoin) choice the tabs are the network coin's, such as Phantom and Ledger on Solana, or the Telegram wallet, Trust Wallet and Ledger on TON.
+Tether issues USDT and lists its networks and contracts at [tether.to](https://tether.to/en/supported-protocols). The Deriver offers it on Ethereum, Avalanche C-Chain, Tron, Solana, NEAR and TON, where Tether mints it, and then Binance's copy on BNB Smart Chain; the Activity Viewer reads its [balances and history](#stablecoin-address-viewer), and the Discovery Scanner its balances [in scans](#usdt-and-usdc-in-a-scan). Like USDC it has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), and the Deriver handles it as the [USDC](#usdc) section describes: after the [Network](#network-of-a-stablecoin) choice the tabs are the network coin's, such as Phantom and Ledger on Solana, or the Telegram wallet, Trust Wallet and Ledger on TON.
 
-| Network           | Standard               | Identifier                                                       | Decimals | Address that receives it | Fee coin |
-| ----------------- | ---------------------- | ---------------------------------------------------------------- | -------- | ------------------------ | -------- |
-| Ethereum          | ERC-20, chain ID 1     | contract `0xdAC17F958D2ee523a2206206994597C13D831ec7`            | 6        | [Ethereum](#ethereum) 0x | ETH      |
-| Avalanche C-Chain | ERC-20, chain ID 43114 | contract `0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7`            | 6        | Ethereum 0x              | AVAX     |
-| Tron              | TRC-20                 | contract `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`                    | 6        | [Tron](#tron) T…         | TRX      |
-| Solana            | SPL token              | mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`              | 6        | [Solana](#solana)        | SOL      |
-| NEAR              | NEP-141                | contract account `usdt.tether-token.near`                        | 6        | [NEAR](#near)            | NEAR     |
-| TON               | Jetton (TEP-74)        | jetton master `EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs` | 6        | [TON](#ton) UQ…          | TON      |
+| Network                                            | Standard               | Identifier                                                       | Decimals | Address that receives it               | Fee coin |
+| -------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | -------- | -------------------------------------- | -------- |
+| Ethereum                                           | ERC-20, chain ID 1     | contract `0xdAC17F958D2ee523a2206206994597C13D831ec7`            | 6        | [Ethereum](#ethereum) 0x               | ETH      |
+| Avalanche C-Chain                                  | ERC-20, chain ID 43114 | contract `0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7`            | 6        | [Avalanche](#avalanche) C-Chain 0x     | AVAX     |
+| Tron                                               | TRC-20                 | contract `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`                    | 6        | [Tron](#tron) T…                       | TRX      |
+| Solana                                             | SPL token              | mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`              | 6        | [Solana](#solana)                      | SOL      |
+| NEAR                                               | NEP-141                | contract account `usdt.tether-token.near`                        | 6        | [NEAR](#near)                          | NEAR     |
+| TON                                                | Jetton (TEP-74)        | jetton master `EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs` | 6        | [TON](#ton) UQ…                        | TON      |
+| BNB Smart Chain · Binance-Peg (bridged by Binance) | BEP-20, chain ID 56    | contract `0x55d398326f99059fF775485246999027B3197955`            | 18       | [BNB Smart Chain](#bnb-smart-chain) 0x | BNB      |
 
 Tether's symbol is `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere; the identifier, not the symbol, tells the real token from a copy. On Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on NEAR the account must be registered with the token contract; on TON the first transfer creates the jetton wallet of the address.
 
-Some networks are left out. USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token, minted against USDT locked on Ethereum, and Binance-Peg USDT on BNB Chain is Binance's; Tether lists neither, so the Deriver does not offer them. Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand. Kava, Celo and Kaia are EVM networks that Tether lists but the tools do not support yet, though an Ethereum 0x address is valid on them. Networks Tether lists whose coin the Deriver does not derive, such as Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered either.
+The last row is not Tether's: Tether lists BNB Smart Chain for its gold token XAU₮ only. Binance mints Binance-Peg USDT there against USDT it holds, and only Binance redeems it ([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)); the contract calls itself "Tether USD", so the name proves nothing. It has 18 decimals, not 6. The Deriver's note warns: "Not issued by Tether: Binance mints it against tokens it holds, and only Binance redeems it." The Viewer and the Scanner read its balance only.
+
+Some networks are left out. USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token, minted against USDT locked on Ethereum; Tether does not list it, so the Deriver does not offer it. Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand. Kava, Celo and Kaia are EVM networks that Tether lists but the tools do not support yet, though an Ethereum 0x address is valid on them. Networks Tether lists whose coin the Deriver does not derive, such as Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered either.
 
 <a id="coin-xrp"></a>
 

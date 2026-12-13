@@ -43,6 +43,21 @@ export const MESSAGE_SIGNING_COINS = Object.freeze({
     startup: ["runEthereumClassicMessageSigningSelfTest"],
     full: ["runEthereumClassicMessageSigningFullSelfTest"],
   },
+  avalanche: {
+    prefix: "AVALANCHE",
+    startup: ["runAvalancheMessageSigningSelfTest"],
+    full: ["runAvalancheMessageSigningFullSelfTest"],
+  },
+  "bnb-smart-chain": {
+    prefix: "BNB_SMART_CHAIN",
+    startup: ["runBnbSmartChainMessageSigningSelfTest"],
+    full: ["runBnbSmartChainMessageSigningFullSelfTest"],
+  },
+  polygon: {
+    prefix: "POLYGON",
+    startup: ["runPolygonMessageSigningSelfTest"],
+    full: ["runPolygonMessageSigningFullSelfTest"],
+  },
   tron: { prefix: "TRON", startup: ["runTronMessageSigningSelfTest"], full: [] },
   solana: {
     prefix: "SOLANA",

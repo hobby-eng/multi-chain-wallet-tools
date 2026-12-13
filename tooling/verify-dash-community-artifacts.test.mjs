@@ -43,9 +43,28 @@ describe("Dash Community artifact exclusion rules", () => {
   it("rejects the EVM networks by name, endpoint and chain-id request, but not the word Base", () => {
     expect(
       findDashArtifactViolations("BNB Chain · Avalanche C-Chain · https://bsc-rpc.publicnode.com"),
-    ).toEqual(["EVM network BNB Chain", "EVM network Avalanche C-Chain", "EVM endpoint"]);
+    ).toEqual([
+      "Avalanche or BNB Smart Chain",
+      "EVM network BNB Chain",
+      "EVM network Avalanche C-Chain",
+      "EVM endpoint",
+    ]);
     expect(findDashArtifactViolations('{"method":"eth_chainId"}')).toEqual(["EVM endpoint"]);
     expect(findDashArtifactViolations("Base58Check · Base URL")).toEqual([]);
+  });
+
+  it("rejects the Deriver's Avalanche and BNB Smart Chain and Binance's stablecoin copies", () => {
+    for (const text of [
+      "Avalanche",
+      "X-avax1p9575chzhvcwvmvzaqh7yeld76r3af0ha56phl",
+      "BNB Smart Chain",
+      "BNB Smart Chain · Binance-Peg (bridged by Binance)",
+    ])
+      expect([text, findDashArtifactViolations(text)]).toEqual([
+        text,
+        ["Avalanche or BNB Smart Chain"],
+      ]);
+    expect(findDashArtifactViolations("Polygon")).toEqual(["EVM network Polygon"]);
   });
 
   it("rejects the stablecoins and their Network picker, but not the generic token hook", () => {

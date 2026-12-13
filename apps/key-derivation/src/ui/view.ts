@@ -23,7 +23,7 @@ import {
   type CoinMetadataRegistry,
   type DerivationControlValues,
   type DerivationControls,
-  type TokenNetworkControls,
+  tokenNetworkControls,
 } from "./inputs.js";
 import { resultBranchGroup, type BranchResultState, type ResultBranch } from "./result-branches.js";
 import { renderResults, updateSecretVisibility, type ResultsRenderOptions } from "./results.js";
@@ -44,22 +44,6 @@ type DocumentAction =
       fieldKey: string;
       rowIndex?: number;
     };
-
-/** The Network picker of the token entries, which only a build with tokens has. */
-function tokenNetworkControls(document: Document): { tokenNetwork?: TokenNetworkControls } {
-  const select = document.querySelector<HTMLSelectElement>("#token-network");
-  if (select === null) return {};
-  const required = <T extends Element>(selector: string): T =>
-    requireQueryElement<T>(document, selector, "Application template");
-  return {
-    tokenNetwork: {
-      field: required<HTMLElement>("#token-network-field"),
-      select,
-      feeRow: required<HTMLElement>("#token-fee-row"),
-      feeNote: required<HTMLElement>("#token-fee-note"),
-    },
-  };
-}
 
 /** Native fields and rendering bindings; wallet rules and export admission stay in their libraries. */
 export class KeyDerivationView {
@@ -174,7 +158,7 @@ export class KeyDerivationView {
       count: this.required<HTMLInputElement>("#count"),
       preview: this.required<HTMLElement>("#path-preview"),
       textControls: this.required<HTMLElement>("#protocol-text-controls"),
-      ...tokenNetworkControls(document),
+      ...tokenNetworkControls(document, ""),
     };
     this.errorRoot = this.required<HTMLElement>("#error");
     this.statusRoot = this.required<HTMLElement>("#status");

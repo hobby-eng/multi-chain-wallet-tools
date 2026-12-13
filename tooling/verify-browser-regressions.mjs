@@ -22,6 +22,7 @@ import { CopyFeedbackCase } from "./browser-cases/copy-feedback.mjs";
 import { Bip85ManualStartCase } from "./browser-cases/bip85-manual-start.mjs";
 import { Bip85BlockCase } from "./browser-cases/bip85-block.mjs";
 import { SingleKeyCoinsCase } from "./browser-cases/single-key-coins.mjs";
+import { StablecoinNetworksCase } from "./browser-cases/stablecoin-networks.mjs";
 import { CardanoCase } from "./browser-cases/cardano.mjs";
 import { ZcashShieldedCase } from "./browser-cases/zcash-shielded.mjs";
 import { CardanoConnectedCase } from "./browser-cases/cardano-connected.mjs";
@@ -263,6 +264,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           execute: async (context, run) => {
             const page = await open(context, profile, "key-derivation", run);
             run.checks.push(await SingleKeyCoinsCase.run(page));
+          },
+        });
+        cases.push({
+          name: "stablecoin-networks",
+          execute: async (context, run) => {
+            const page = await open(context, profile, "key-derivation", run);
+            run.checks.push(await StablecoinNetworksCase.run(page));
           },
         });
         cases.push({

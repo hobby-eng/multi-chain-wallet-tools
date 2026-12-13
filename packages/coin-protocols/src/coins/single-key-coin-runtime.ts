@@ -2,7 +2,9 @@
 // only inside isolated derivation workers or tests.
 import type { Bip32BatchOptions, DerivationResult } from "@ckd/core/types.js";
 import type { RuntimeCoinAdapter } from "./runtime-types.js";
+import { avalancheDerivation } from "./avalanche/index.js";
 import { bitcoinCashDerivation } from "./bitcoin-cash/index.js";
+import { bnbSmartChainDerivation } from "./bnb-smart-chain/index.js";
 import { cardanoDerivation } from "./cardano/index.js";
 import { cosmosDerivation } from "./cosmos/index.js";
 import { dogecoinDerivation } from "./dogecoin/index.js";
@@ -11,6 +13,7 @@ import { hederaDerivation } from "./hedera/index.js";
 import { injectiveDerivation } from "./injective/index.js";
 import { litecoinDerivation } from "./litecoin/index.js";
 import { nearDerivation } from "./near/index.js";
+import { polygonDerivation } from "./polygon/index.js";
 import { solanaDerivation } from "./solana/index.js";
 import { stellarDerivation } from "./stellar/index.js";
 import { tonDerivation } from "./ton/index.js";
@@ -26,6 +29,9 @@ const DERIVATIONS = [
   xrpDerivation,
   tronDerivation,
   ethereumClassicDerivation,
+  avalancheDerivation,
+  bnbSmartChainDerivation,
+  polygonDerivation,
   cosmosDerivation,
   injectiveDerivation,
   solanaDerivation,

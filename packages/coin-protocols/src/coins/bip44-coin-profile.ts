@@ -1,6 +1,7 @@
 // The public facts of a coin that keeps one secp256k1 key per BIP44-style address and differs from
 // the others only in its paths and its address form: Litecoin, Dogecoin, Bitcoin Cash, Zcash's
-// transparent addresses, XRP, Tron, Ethereum Classic, Cosmos, Injective and Hedera's ECDSA keys.
+// transparent addresses, XRP, Tron, Ethereum Classic, Avalanche, BNB Smart Chain, Polygon, Cosmos,
+// Injective and Hedera's ECDSA keys.
 // Crypto-free, so that the page's registry and its previews read them without the derivation
 // runtime.
 import { DerivationPathProfile } from "../derivation-path.js";

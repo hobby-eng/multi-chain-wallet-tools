@@ -21,6 +21,9 @@ import { BITCOIN_CASH_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-bi
 import { ZCASH_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-zcash.js";
 import { ETHEREUM_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-ethereum.js";
 import { ETHEREUM_CLASSIC_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-ethereum-classic.js";
+import { AVALANCHE_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-avalanche.js";
+import { BNB_SMART_CHAIN_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-bnb-smart-chain.js";
+import { POLYGON_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-polygon.js";
 import { TRON_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-tron.js";
 import { SOLANA_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-solana.js";
 import { STELLAR_MESSAGE_SIGNING_POLICY } from "./message-signing-policy-stellar.js";
@@ -41,6 +44,9 @@ export const installMessageSigningFeature = createMessageSigningInstaller(
     ZCASH_MESSAGE_SIGNING_POLICY,
     ETHEREUM_MESSAGE_SIGNING_POLICY,
     ETHEREUM_CLASSIC_MESSAGE_SIGNING_POLICY,
+    AVALANCHE_MESSAGE_SIGNING_POLICY,
+    BNB_SMART_CHAIN_MESSAGE_SIGNING_POLICY,
+    POLYGON_MESSAGE_SIGNING_POLICY,
     TRON_MESSAGE_SIGNING_POLICY,
     SOLANA_MESSAGE_SIGNING_POLICY,
     STELLAR_MESSAGE_SIGNING_POLICY,

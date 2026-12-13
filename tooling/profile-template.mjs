@@ -423,6 +423,8 @@ function bip85Markup(profile, derivationHelp) {
             <div class="form-grid">
               <div class="span-two"><label for="bip85-wallet-coin">Coin</label><select id="bip85-wallet-coin" data-doc="deriver-bip85-wallet-controls"></select></div>
               <div id="bip85-wallet-network-field" class="nested-standard-content"><label for="bip85-wallet-network">Network</label><select id="bip85-wallet-network"></select></div>
+              <div id="bip85-wallet-token-network-field" class="nested-standard-content" hidden><label for="bip85-wallet-token-network">Network</label><select id="bip85-wallet-token-network" autocomplete="off"></select></div>
+              <div id="bip85-wallet-token-fee-row" class="span-three nested-standard-content" hidden><p id="bip85-wallet-token-fee-note" class="field-note warning"></p></div>
               <div class="protocol-tabs-field span-three"><div class="field-heading-row"><label id="bip85-wallet-tabs-label">Derivation type</label>${derivationHelp}</div><div id="bip85-wallet-tabs" class="protocol-tabs primary-mode-tabs" role="radiogroup" aria-labelledby="bip85-wallet-tabs-label">${childSilentPayment.tab}</div></div>${CHILD_WALLET_CARDANO_NOTE}${childSilentPayment.toggle === "" ? "" : `<div class="feature-tab-options span-three">${childSilentPayment.toggle}</div>`}${childSilentPayment.panel}
               <div id="bip85-wallet-legacy-field" hidden><input id="bip85-wallet-legacy-toggle" type="checkbox" hidden></div>
               <div id="bip85-wallet-account-field" class="nested-standard-content"><label id="bip85-wallet-account-label" for="bip85-wallet-account">Account</label><input id="bip85-wallet-account" type="number" value="0" min="0" max="2147483647"></div>

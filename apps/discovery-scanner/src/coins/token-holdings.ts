@@ -6,6 +6,7 @@
 // of it, is used, so that a wallet that only received tokens extends the post-use gap
 // as a funded one does, and an address that holds a token is shown even with no balance of the
 // network's own coin. Only Mainnet has tokens here.
+import { issuerNotice } from "@ckd/coins/stablecoins/issuer.js";
 import type { NetworkRequestInvoker } from "@ckd/network-boundary/recovery-protocol.js";
 import type { NetworkName } from "@ckd/core/types.js";
 import type { TokenBalancesView } from "@ckd/network-boundary/data-types.js";
@@ -174,7 +175,14 @@ class TokenHoldings<State> implements TokenSource<State> {
     if (this.#tokens.length === 0) return "";
     const names = this.#tokens.map(tokenOnNetwork).join(" and ");
     const fee = this.#tokens[0]?.feeCoin ?? "";
-    return `${names} balances are read too; an address that holds one, or still has a token account, trust line, association or registration of it, counts as used for the post-use gap. Moving them pays fees in ${fee}, the network's own coin.`;
+    // A copy that another company mints (Binance-Peg on BNB Smart Chain) says so, token by token.
+    const issuers = this.#tokens.flatMap(
+      (facts) => issuerNotice(facts.tokenIssuer, facts.issuer, tokenOnNetwork(facts)) ?? [],
+    );
+    return [
+      `${names} balances are read too; an address that holds one, or still has a token account, trust line, association or registration of it, counts as used for the post-use gap. Moving them pays fees in ${fee}, the network's own coin.`,
+      ...issuers,
+    ].join(" ");
   }
 
   /** Adds `held` to its token's total, at the most places any of its answers needed. */

@@ -5,6 +5,7 @@
 // its own with its balance and, where a provider without a key serves it, its transfer history.
 // Tokens are matched by their identifier on each network, never by their symbol.
 import { associatedTokenAccount } from "@ckd/coins/solana/token-account.js";
+import { issuerNotice } from "@ckd/coins/stablecoins/issuer.js";
 import { balanceOnlyHistory } from "@ckd/network-boundary/recovery-history.js";
 import {
   rescaleAtomic,
@@ -94,6 +95,24 @@ function tokenDetail(facts: TokenNetworkFacts): readonly [string, string] {
   ];
 }
 
+/**
+ * What a result says of a copy that another company mints on the network (Binance-Peg USDT on BNB
+ * Smart Chain): none where the token's issuer mints it there.
+ */
+function issuerDetails(facts: TokenNetworkFacts): (readonly [string, string])[] {
+  const notice = issuerNotice(facts.tokenIssuer, facts.issuer);
+  return notice === undefined ? [] : [["Issuer", notice]];
+}
+
+/**
+ * `history` with the notice of a copy that another company mints after its own note, so that the
+ * summary, which adds the networks and lists their notes, says that its total holds the copy.
+ */
+function withIssuerNotice(facts: TokenNetworkFacts, history: RecoveryHistory): RecoveryHistory {
+  const notice = issuerNotice(facts.tokenIssuer, facts.issuer, tokenOnNetwork(facts));
+  return notice === undefined ? history : { ...history, note: `${history.note} ${notice}`.trim() };
+}
+
 /** What a result says of the token's fees, paid in the network's own coin. */
 function feeDetail(facts: TokenNetworkFacts): readonly [string, string] {
   return [
@@ -117,6 +136,16 @@ function recordDetail(
   ];
 }
 
+/** What a result names as its token: the network, by its picker's name, the identifier, the fee coin. */
+function resultToken(facts: TokenNetworkFacts): NonNullable<AddressResult["token"]> {
+  return {
+    network: facts.network,
+    networkName: facts.displayName ?? facts.name,
+    id: facts.id,
+    feeCoin: facts.feeCoin,
+  };
+}
+
 /**
  * The result of `address` on the network `facts` whose balance read failed: balance and history
  * unknown, never zero, so that no total counts the network.
@@ -130,18 +159,13 @@ function failedNetwork(facts: TokenNetworkFacts, address: string, cause: unknown
     decimals,
     nonce: null,
     blockHeight: null,
-    token: {
-      network: facts.network,
-      networkName: facts.name,
-      id: facts.id,
-      feeCoin: facts.feeCoin,
-    },
-    details: [tokenDetail(facts), feeDetail(facts)],
-    history: {
+    token: resultToken(facts),
+    details: [tokenDetail(facts), ...issuerDetails(facts), feeDetail(facts)],
+    history: withIssuerNotice(facts, {
       ...balanceOnly(facts, decimals),
       status: "unavailable",
       note: `${tokenOnNetwork(facts)}: the balance provider failed (${causeText(cause)}); the balance, received and sent totals, and dates are unknown.`,
-    },
+    }),
   };
 }
 
@@ -173,14 +197,17 @@ async function readNetwork(
     decimals,
     nonce: null,
     blockHeight: view.height === null ? null : BigInt(view.height),
-    token: {
-      network: facts.network,
-      networkName: facts.name,
-      id: facts.id,
-      feeCoin: facts.feeCoin,
-    },
-    details: [tokenDetail(facts), recordDetail(facts, service, entry.used), feeDetail(facts)],
-    history: history === null ? balanceOnly(facts, decimals) : historyAt(history, decimals),
+    token: resultToken(facts),
+    details: [
+      tokenDetail(facts),
+      ...issuerDetails(facts),
+      recordDetail(facts, service, entry.used),
+      feeDetail(facts),
+    ],
+    history: withIssuerNotice(
+      facts,
+      history === null ? balanceOnly(facts, decimals) : historyAt(history, decimals),
+    ),
   };
 }
 

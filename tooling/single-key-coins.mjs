@@ -15,6 +15,20 @@ const ENVELOPE_SIGNING = [
 ];
 
 /**
+ * The modules of the coins whose 0x rows sign EIP-191 personal_sign as Ethereum does (Ethereum
+ * Classic, Avalanche's C-Chain, BNB Smart Chain, Polygon): the envelope signing, the page's note
+ * that Ethereum shares, and their known answers.
+ */
+const EVM_SIGNING = [
+  ...ENVELOPE_SIGNING,
+  "message-signing-policy-evm",
+  "message-signer-self-test-evm",
+];
+
+/** The modules of the coins whose rows show Ethereum's 0x address, its reading in the Matcher too. */
+const EVM_ROWS = ["keccak-account", "matcher-targets-evm", ...EVM_SIGNING];
+
+/**
  * The modules of ADR-036's signing (SHARED_MODULES), which Cosmos and Injective share: the sign
  * document, the secp256k1 signature without a recovery id, the reading of a wallet's response, and
  * the page's texts.
@@ -69,7 +83,27 @@ export const SINGLE_KEY_COINS = Object.freeze({
     prefix: "ETHEREUM_CLASSIC",
     derivation: "ethereumClassicDerivation",
     kinds: ["bip44"],
-    shared: ["keccak-account", ...ENVELOPE_SIGNING, "message-signing-policy-evm"],
+    shared: [...EVM_ROWS],
+  },
+  // The EVM coins at Ethereum's coin type 60, and Avalanche, whose C-Chain is one and whose X-Chain
+  // and P-Chain encode HASH160 in bech32; their 0x rows sign as Ethereum Classic's do.
+  avalanche: {
+    prefix: "AVALANCHE",
+    derivation: "avalancheDerivation",
+    kinds: ["bip44"],
+    shared: [...EVM_ROWS],
+  },
+  "bnb-smart-chain": {
+    prefix: "BNB_SMART_CHAIN",
+    derivation: "bnbSmartChainDerivation",
+    kinds: ["bip44"],
+    shared: [...EVM_ROWS],
+  },
+  polygon: {
+    prefix: "POLYGON",
+    derivation: "polygonDerivation",
+    kinds: ["bip44"],
+    shared: [...EVM_ROWS],
   },
   cosmos: {
     prefix: "COSMOS",
@@ -261,6 +295,18 @@ export const SHARED_MODULES = Object.freeze({
   "message-signing-policy-evm": {
     marker: "/message-signing-policy-evm.ts",
     ownCoins: ["ethereum"],
+  },
+  // The Wallet Matcher's reading of a 0x address for the coins whose rows show it, only with
+  // wallet-matcher; Ethereum keeps its own, which also reads testnet addresses.
+  "matcher-targets-evm": {
+    marker: "/wallet-recovery/src/matcher-targets-evm.ts",
+    ownCoins: [],
+  },
+  // The personal_sign known answers of the coins that sign as Ethereum does, only with
+  // message-signing; Ethereum keeps its own.
+  "message-signer-self-test-evm": {
+    marker: "/message-signer-self-test-evm.ts",
+    ownCoins: [],
   },
   // The Ed25519 message signing of Solana, Stellar, NEAR, TON and Hedera's Ed25519 rows, only with
   // message-signing; and the reading of a wallet's response, which every account coin but Solana

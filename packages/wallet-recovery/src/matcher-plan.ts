@@ -233,6 +233,14 @@ export class WalletMatcherPlan implements Disposable {
   }
 
   /**
+   * The adapter id the worker derives `id` with: a token's entry (USDT on Tron) derives with its
+   * host coin's variant, as the Deriver's rows do (DerivationBranches); any other adapter with its own.
+   */
+  #workerAdapterId(id: string): string {
+    return this.#adapter(id).token?.hostAdapterId ?? id;
+  }
+
+  /**
    * The seed readers that the targets' variants need, by seed key: BIP39's seed for a variant
    * without a seedSource, else the reader of its own (a CIP-3 root for Cardano's Icarus variants).
    * Refuses a variant whose seed this build cannot read, before any seed is made.
@@ -346,7 +354,7 @@ export class WalletMatcherPlan implements Disposable {
       this.#assertLive();
       if (!current()) return { kind: "stopped" };
       const results = await worker.searchMany(
-        job.adapter.id,
+        this.#workerAdapterId(job.adapter.id),
         {
           seed: this.#seedOf(job.seedIndex, job.adapter),
           network: this.#network,
@@ -374,7 +382,7 @@ export class WalletMatcherPlan implements Disposable {
           normalizedAddress: target.normalized,
           ...(target.fieldKeys === undefined ? {} : { fieldKeys: target.fieldKeys }),
           adapterId: job.adapter.id,
-          adapter: job.adapter.label,
+          adapter: MatcherScope.label(this.#registry, job.adapter),
           account: job.account,
           branch: job.branch,
           index: result.index,
@@ -463,7 +471,7 @@ export class WalletMatcherPlan implements Disposable {
       for (const finding of findings) {
         this.#assertLive();
         if (!current()) return undefined;
-        const derived = await worker.derive(finding.adapterId, {
+        const derived = await worker.derive(this.#workerAdapterId(finding.adapterId), {
           seed: this.#seedOf(finding.seedNumber - 1, this.#adapter(finding.adapterId)),
           network: this.#network,
           account: finding.account,

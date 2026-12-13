@@ -1,7 +1,11 @@
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
+import { englishList } from "@ckd/core/listing.js";
 import {
+  isTokenFamily,
   resolveCoinProtocol,
+  tokenNetworksOn,
   type CoinAdapter,
+  type CoinFamily,
   type CoinRegistry,
 } from "@ckd/coins/registry-base.js";
 import type { NetworkName } from "@ckd/core/types.js";
@@ -13,9 +17,26 @@ const ERRORS = new ErrorCatalog("wallet.matcher-scope", {
   profiles: () => "No compatible search profiles are available for the selected coin.",
 });
 
+/**
+ * The entries of a token family that a search tries, one per host variant (the first in the
+ * family's order): the entries on one variant derive the same addresses, so one search of it
+ * answers for every network of the token on it.
+ */
+function entriesByHost(family: CoinFamily): Map<string, string> {
+  const entries = new Map<string, string>();
+  for (const { id, token } of family.adapters)
+    if (token !== undefined && !entries.has(token.hostAdapterId))
+      entries.set(token.hostAdapterId, id);
+  return entries;
+}
+
 /** Coin/profile and receive/change admission shared by Matcher hosts. */
 export class MatcherScope {
-  /** Scope the detector's build-compatible address profiles to the selected coin. */
+  /**
+   * Scope the detector's build-compatible address profiles to the selected coin. A token (USDT,
+   * USDC) has no addresses of its own: a target belongs to it when one of its networks' coins reads
+   * it, and is searched with the token's entry on each such coin's variant.
+   */
   static targets(
     input: string,
     network: NetworkName,
@@ -31,8 +52,10 @@ export class MatcherScope {
     // One reading of the lines, every profile tried; the selected coin is checked against the
     // adapters of the coin that read each address (coinAdapterIds).
     const detected = detector(input, network, true);
-    if (!allCoins) {
-      const family = registry.getCoinFamily(coinId);
+    const family = allCoins ? undefined : registry.getCoinFamily(coinId);
+    if (family !== undefined && isTokenFamily(family))
+      return MatcherScope.#tokenTargets(detected, family);
+    if (family !== undefined) {
       for (const target of detected) {
         const own = target.coinAdapterIds ?? target.adapterIds;
         if (!own.some((id) => familyFor(id) === coinId)) {
@@ -42,12 +65,64 @@ export class MatcherScope {
     }
     return detected.map((target) => {
       const adapterIds = target.adapterIds.filter((id) => {
-        const family = familyFor(id);
-        return family !== undefined && (allCoins || family === coinId);
+        const own = familyFor(id);
+        return own !== undefined && (allCoins || own === coinId);
       });
       if (adapterIds.length === 0) throw ERRORS.create("profiles", []);
       return { ...target, adapterIds };
     });
+  }
+
+  /**
+   * The targets of a token family: each its token's entries on the coins that read it. A 0x address
+   * is searched under each coin whose rows show it (Ethereum, Avalanche's C-Chain, BNB Smart Chain,
+   * Polygon), although they derive it at the same path: deliberately, so that each finding names
+   * its coin and the token's networks on it, and its reveal and signing are that coin's.
+   */
+  static #tokenTargets(
+    detected: readonly WalletMatcherTarget[],
+    family: CoinFamily,
+  ): WalletMatcherTarget[] {
+    const entries = entriesByHost(family);
+    return detected.map((target) => {
+      const own = target.coinAdapterIds ?? target.adapterIds;
+      const adapterIds = own.flatMap((id) => {
+        const entry = entries.get(id);
+        return entry === undefined ? [] : [entry];
+      });
+      if (adapterIds.length === 0) throw ERRORS.create("coin", [target.line, family.label]);
+      return { ...target, adapterIds };
+    });
+  }
+
+  /**
+   * What a match of `adapter` is called: the adapter's label, or for a token's entry the token, every
+   * network of it on the entry's host variant and that variant, such as "USDC on Ethereum, Arbitrum
+   * One, OP Mainnet, Base · Ethereum EOA · BIP44".
+   */
+  static label(registry: CoinRegistry, adapter: CoinAdapter): string {
+    const token = adapter.token;
+    if (token === undefined) return adapter.label;
+    const family = registry.getCoinFamily(registry.getAdapterFamilyId(adapter));
+    const host = registry.getCoinAdapter(token.hostAdapterId);
+    return `${family.label} on ${tokenNetworksOn(family, token.hostAdapterId).join(", ")} · ${host.label}`;
+  }
+
+  /**
+   * What the page says while the token `coinId` is selected: why its addresses are its networks'
+   * coins', and which coins are searched; undefined for a coin.
+   */
+  static tokenNote(registry: CoinRegistry, coinId: string): string | undefined {
+    const family = registry.getCoinFamily(coinId);
+    if (!isTokenFamily(family)) return undefined;
+    const coins = [
+      ...new Set(
+        family.adapters.flatMap(({ token }) =>
+          token === undefined ? [] : [registry.getCoinAdapter(token.hostAdapterId).group],
+        ),
+      ),
+    ];
+    return `${family.label} has no addresses of its own; it is received at addresses of its networks' coins. The search compares your ${englishList(coins)} addresses, and each match names the networks where that address can hold the token.`;
   }
 
   /** Only address adapters with explicit receive/change metadata gain a change branch.

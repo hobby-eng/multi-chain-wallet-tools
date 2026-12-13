@@ -9,6 +9,9 @@ import { BITCOIN_CASH_MESSAGE_SIGNING } from "@ckd/coins/bitcoin-cash/message-si
 import { ZCASH_MESSAGE_SIGNING } from "@ckd/coins/zcash/message-signing.js";
 import { ETHEREUM_MESSAGE_SIGNING } from "@ckd/coins/ethereum/message-signing.js";
 import { ETHEREUM_CLASSIC_MESSAGE_SIGNING } from "@ckd/coins/ethereum-classic/message-signing.js";
+import { AVALANCHE_MESSAGE_SIGNING } from "@ckd/coins/avalanche/message-signing.js";
+import { BNB_SMART_CHAIN_MESSAGE_SIGNING } from "@ckd/coins/bnb-smart-chain/message-signing.js";
+import { POLYGON_MESSAGE_SIGNING } from "@ckd/coins/polygon/message-signing.js";
 import { TRON_MESSAGE_SIGNING } from "@ckd/coins/tron/message-signing.js";
 import { SOLANA_MESSAGE_SIGNING } from "@ckd/coins/solana/message-signing.js";
 import { STELLAR_MESSAGE_SIGNING } from "@ckd/coins/stellar/message-signing.js";
@@ -27,6 +30,9 @@ import { BITCOIN_CASH_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-p
 import { ZCASH_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-zcash.js";
 import { ETHEREUM_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-ethereum.js";
 import { ETHEREUM_CLASSIC_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-ethereum-classic.js";
+import { AVALANCHE_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-avalanche.js";
+import { BNB_SMART_CHAIN_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-bnb-smart-chain.js";
+import { POLYGON_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-polygon.js";
 import { TRON_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-tron.js";
 import { SOLANA_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-solana.js";
 import { STELLAR_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy-stellar.js";
@@ -46,6 +52,9 @@ const coins = [
   ZCASH_MESSAGE_SIGNING,
   ETHEREUM_MESSAGE_SIGNING,
   ETHEREUM_CLASSIC_MESSAGE_SIGNING,
+  AVALANCHE_MESSAGE_SIGNING,
+  BNB_SMART_CHAIN_MESSAGE_SIGNING,
+  POLYGON_MESSAGE_SIGNING,
   TRON_MESSAGE_SIGNING,
   SOLANA_MESSAGE_SIGNING,
   STELLAR_MESSAGE_SIGNING,
@@ -66,6 +75,9 @@ const policies = combineMessageSigningPolicies(
   ZCASH_MESSAGE_SIGNING_POLICY,
   ETHEREUM_MESSAGE_SIGNING_POLICY,
   ETHEREUM_CLASSIC_MESSAGE_SIGNING_POLICY,
+  AVALANCHE_MESSAGE_SIGNING_POLICY,
+  BNB_SMART_CHAIN_MESSAGE_SIGNING_POLICY,
+  POLYGON_MESSAGE_SIGNING_POLICY,
   TRON_MESSAGE_SIGNING_POLICY,
   SOLANA_MESSAGE_SIGNING_POLICY,
   STELLAR_MESSAGE_SIGNING_POLICY,

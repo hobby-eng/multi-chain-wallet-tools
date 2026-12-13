@@ -55,7 +55,10 @@ const DASH_FORBIDDEN_ARTIFACT_PATTERNS = [
   // plumbing of the Deriver's script (the "#token-network" lookup, the derivation stream's label
   // hook) is code without a token and stays allowed; only a token or its picker is refused.
   [/\bUSD[CT]\b|\bstablecoins?\b|\bTether\b/iu, "stablecoin"],
-  [/\bid=["']?token-(?:network|fee)/u, "stablecoin network picker"],
+  [/\bid=["']?(?:bip85-wallet-)?token-(?:network|fee)/u, "stablecoin network picker"],
+  // The Deriver's Avalanche and BNB Smart Chain, by name, by an X- or P-Chain address prefix and by
+  // the Binance-Peg copies of the stablecoins; Polygon is among the EVM networks below.
+  [/\bAvalanche\b|\bavax1|\bBNB Smart Chain\b|\bBinance-Peg\b/u, "Avalanche or BNB Smart Chain"],
   // The EVM networks of the connected tools, by name ("Base" is too common a word; the endpoint
   // pattern finds it), by endpoint and by their chain-id request.
   ...EVM_NETWORKS.filter(({ label }) => label !== "Base").map(({ label }) => [

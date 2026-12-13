@@ -83,15 +83,38 @@ describe("a stablecoin's lookup check", () => {
 
 describe("a stablecoin's lookup", () => {
   it("reads an 0x address on each EVM network of the token, one result each", async () => {
-    recordedProviders(["usdt-ethereum", "usdt-avalanche"]);
+    recordedProviders(["usdt-ethereum", "usdt-avalanche", "usdt-bnb-chain"]);
     const usdt = createTokenActivityAdapter(USDT, allTokensService());
     const results = await usdt.queryAll?.(VITALIK, "mainnet", new AbortController().signal);
     expect(
-      results?.map(({ coin, balanceAtomic, token }) => [coin, balanceAtomic, token?.networkName]),
+      results?.map(({ coin, balanceAtomic, decimals, token }) => [
+        coin,
+        balanceAtomic,
+        decimals,
+        token?.networkName,
+      ]),
     ).toEqual([
-      ["ethereum", 337290488n, "Ethereum"],
-      ["avalanche", 2002129n, "Avalanche C-Chain"],
+      ["ethereum", 337290488n, 6, "Ethereum"],
+      ["avalanche", 2002129n, 6, "Avalanche C-Chain"],
+      [
+        "bnb-chain",
+        1225471001558912395507n,
+        18,
+        "BNB Smart Chain · Binance-Peg (bridged by Binance)",
+      ],
     ]);
+    // Binance's copy says that Tether does not issue it, and reads no history.
+    expect(results?.[2]?.details).toContainEqual([
+      "Issuer",
+      "Not issued by Tether: Binance mints it against tokens it holds, and only Binance redeems it.",
+    ]);
+    expect(results?.[2]?.history.note).toContain("balance only");
+    // The summary, which adds the networks, lists the notes: it says the total holds the copy.
+    expect(results?.[2]?.history.note).toContain(
+      "USDT on BNB Chain is not issued by Tether: Binance mints it against tokens it holds, and only Binance redeems it.",
+    );
+    expect(results?.[0]?.history.note ?? "").not.toContain("not issued by");
+    expect((results?.[0]?.details ?? []).map(([label]) => label)).not.toContain("Issuer");
     expect(results?.[0]?.history).toMatchObject({
       status: "complete",
       source: "Powered by Routescan.io APIs",
@@ -103,11 +126,15 @@ describe("a stablecoin's lookup", () => {
   });
 
   it("keeps a network's balance when its history provider fails, its history unknown", async () => {
-    recordedProviders(["usdt-ethereum", "usdt-avalanche"], ["api.routescan.io"]);
+    recordedProviders(["usdt-ethereum", "usdt-avalanche", "usdt-bnb-chain"], ["api.routescan.io"]);
     const usdt = createTokenActivityAdapter(USDT, allTokensService());
     const results = await usdt.queryAll?.(VITALIK, "mainnet", new AbortController().signal);
-    expect(results?.map(({ balanceAtomic }) => balanceAtomic)).toEqual([337290488n, 2002129n]);
-    for (const { history } of results ?? []) {
+    expect(results?.map(({ balanceAtomic }) => balanceAtomic)).toEqual([
+      337290488n,
+      2002129n,
+      1225471001558912395507n,
+    ]);
+    for (const { history } of (results ?? []).slice(0, 2)) {
       expect(history.status).toBe("unavailable");
       expect(history.totalReceivedAtomic).toBeNull();
       expect(history.note).toContain("history provider failed");
@@ -116,7 +143,7 @@ describe("a stablecoin's lookup", () => {
 
   it("shows a network whose balance read failed as unavailable and reads the others", async () => {
     recordedProviders(
-      ["usdt-ethereum", "usdt-avalanche"],
+      ["usdt-ethereum", "usdt-avalanche", "usdt-bnb-chain"],
       ["avalanche-c-chain-rpc.publicnode.com"],
     );
     const usdt = createTokenActivityAdapter(USDT, allTokensService());
@@ -126,10 +153,14 @@ describe("a stablecoin's lookup", () => {
     ).toEqual([
       ["ethereum", 337290488n, "complete"],
       ["avalanche", null, "unavailable"],
+      ["bnb-chain", 1225471001558912395507n, "unsupported"],
     ]);
     expect(results[1]?.history.note).toContain("balance provider failed");
-    // The summary adds the networks it read and names the one it leaves out.
-    expect(loadedBalance(results).balance).toBe(337290488n);
+    // The summary adds the networks it read, at BNB Smart Chain's 18 places, and names the one it
+    // leaves out.
+    expect(loadedBalance(atCommonScale(usdt, results).loaded).balance).toBe(
+      337290488n * 10n ** 12n + 1225471001558912395507n,
+    );
     expect(resultHelpText(results, 0, 0)).toContain(
       "The balance leaves out Avalanche C-Chain, whose balance could not be read",
     );

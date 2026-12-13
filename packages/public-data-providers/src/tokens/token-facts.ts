@@ -57,6 +57,15 @@ export interface TokenNetworkFacts {
   readonly network: string;
   /** The network's name, such as "Base". */
   readonly name: string;
+  /**
+   * The network's name with who issues the token there, where its issuer does not, such as "BNB
+   * Smart Chain · Binance-Peg (bridged by Binance)".
+   */
+  readonly displayName?: string;
+  /** The company that issues the token on the networks it lists itself, such as "Tether". */
+  readonly tokenIssuer: string;
+  /** Who mints and redeems the token on this network: the token's issuer, or a bridge's. */
+  readonly issuer: string;
   /** The token standard, such as "ERC-20". */
   readonly standard: string;
   /** What the identifier is, such as "contract" or "mint". */

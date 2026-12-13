@@ -1,7 +1,9 @@
 import { runBitcoinDerivationSelfTest } from "./derivation-self-test-bitcoin.js";
 import { runDashDerivationSelfTest } from "./derivation-self-test-dash.js";
 import { runEthereumDerivationSelfTest } from "./derivation-self-test-ethereum.js";
+import { runAvalancheDerivationSelfTest } from "./derivation-self-test-avalanche.js";
 import { runBitcoinCashDerivationSelfTest } from "./derivation-self-test-bitcoin-cash.js";
+import { runBnbSmartChainDerivationSelfTest } from "./derivation-self-test-bnb-smart-chain.js";
 import { runCardanoDerivationSelfTest } from "./derivation-self-test-cardano.js";
 import { runCosmosDerivationSelfTest } from "./derivation-self-test-cosmos.js";
 import { runDogecoinDerivationSelfTest } from "./derivation-self-test-dogecoin.js";
@@ -10,6 +12,7 @@ import { runInjectiveDerivationSelfTest } from "./derivation-self-test-injective
 import { runHederaDerivationSelfTest } from "./derivation-self-test-hedera.js";
 import { runLitecoinDerivationSelfTest } from "./derivation-self-test-litecoin.js";
 import { runNearDerivationSelfTest } from "./derivation-self-test-near.js";
+import { runPolygonDerivationSelfTest } from "./derivation-self-test-polygon.js";
 import { runSolanaDerivationSelfTest } from "./derivation-self-test-solana.js";
 import { runStellarDerivationSelfTest } from "./derivation-self-test-stellar.js";
 import { runTonDerivationSelfTest } from "./derivation-self-test-ton.js";
@@ -35,6 +38,9 @@ export function runDerivationSelfTest(): Promise<CryptoSelfTestReport> {
     runXrpDerivationSelfTest,
     runTronDerivationSelfTest,
     runEthereumClassicDerivationSelfTest,
+    runAvalancheDerivationSelfTest,
+    runBnbSmartChainDerivationSelfTest,
+    runPolygonDerivationSelfTest,
     runCosmosDerivationSelfTest,
     runInjectiveDerivationSelfTest,
     runSolanaDerivationSelfTest,

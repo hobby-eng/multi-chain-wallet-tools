@@ -133,6 +133,32 @@ const ETHEREUM_CLASSIC = Object.freeze([
   "Ethereum Classic master/account extended-key integrity",
   "Ethereum Classic Ledger legacy · m/44'/60'/160720'/0'/i",
 ]);
+const AVALANCHE = Object.freeze([
+  "avalanche-c-chain mainnet path metadata",
+  "avalanche-c-chain path boundary refusal",
+  "avalanche-x-chain mainnet path metadata",
+  "avalanche-x-chain path boundary refusal",
+  "avalanche-p-chain mainnet path metadata",
+  "avalanche-p-chain path boundary refusal",
+  "Avalanche C-Chain · coin type 60",
+  "Avalanche X-Chain · coin type 9000",
+  "Avalanche P-Chain · coin type 9000",
+  "Avalanche master/account extended-key integrity",
+  "Avalanche X-Chain Fuji testnet address",
+  "Avalanche P-Chain · Ledger Avalanche app vector",
+]);
+const BNB_SMART_CHAIN = Object.freeze([
+  "bnb-smart-chain mainnet path metadata",
+  "bnb-smart-chain path boundary refusal",
+  "BNB Smart Chain BIP44 · coin type 60",
+  "BNB Smart Chain master/account extended-key integrity",
+]);
+const POLYGON = Object.freeze([
+  "polygon mainnet path metadata",
+  "polygon path boundary refusal",
+  "Polygon BIP44 · coin type 60",
+  "Polygon master/account extended-key integrity",
+]);
 const COSMOS = Object.freeze([
   "cosmos mainnet path metadata",
   "cosmos path boundary refusal",
@@ -215,6 +241,9 @@ const MULTI_CHAIN = Object.freeze({
     ...XRP,
     ...TRON,
     ...ETHEREUM_CLASSIC,
+    ...AVALANCHE,
+    ...BNB_SMART_CHAIN,
+    ...POLYGON,
     ...COSMOS,
     ...INJECTIVE,
     ...SOLANA,

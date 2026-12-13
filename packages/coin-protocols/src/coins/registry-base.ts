@@ -106,6 +106,11 @@ export interface TokenEntry {
   readonly hostDefault: boolean;
   /** The note beside the Network picker: the network's own coin that pays a transfer's fee. */
   readonly feeNote: string;
+  /**
+   * The notice of a copy that another company mints on this network (Binance-Peg USDT on BNB Smart
+   * Chain): the token's issuer does not issue it there. Undefined where the issuer does.
+   */
+  readonly issuerNote: string | undefined;
   /** Labels a result of the host's variant with the token, in place; its keys stay as they are. */
   label(result: DerivationResult): void;
 }
@@ -315,6 +320,21 @@ export function tokenNetworks(family: CoinFamily): { network: string; name: stri
     if (token !== undefined && !networks.has(token.network))
       networks.set(token.network, token.networkName);
   return [...networks].map(([network, name]) => ({ network, name }));
+}
+
+/**
+ * The names of the networks of a token family whose entries stand on the host variant
+ * `hostAdapterId`, each once, in the family's order: an address of that variant holds the token on
+ * each of them (USDC at an Ethereum address on Ethereum, Arbitrum One, OP Mainnet and Base).
+ */
+export function tokenNetworksOn(family: CoinFamily, hostAdapterId: string): string[] {
+  return [
+    ...new Set(
+      family.adapters.flatMap(({ token }) =>
+        token?.hostAdapterId === hostAdapterId ? [token.networkName] : [],
+      ),
+    ),
+  ];
 }
 
 /**

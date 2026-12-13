@@ -1,6 +1,7 @@
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { DerivationInput, type SharedDerivationParameters } from "@ckd/coins/derivation-input.js";
 import { tokenNetworks, type CoinAdapter, type CoinFamily } from "@ckd/coins/registry-base.js";
+import { requireQueryElement } from "@ckd/ui/dom.js";
 
 /**
  * Supplemental Deriver workspace; null selects ordinary address derivation. Child seeds are a block
@@ -51,6 +52,29 @@ export interface TokenNetworkControls {
   select: HTMLSelectElement;
   feeRow: HTMLElement;
   feeNote: HTMLElement;
+}
+
+/**
+ * The Network picker of the token entries in `document`, its ids prefixed by `idPrefix` ("" for the
+ * original wallet, "bip85-wallet-" for the child wallet), or none in a build without tokens, whose
+ * template has no picker; a picker with a missing part is refused.
+ */
+export function tokenNetworkControls(
+  document: Document,
+  idPrefix: string,
+): { tokenNetwork?: TokenNetworkControls } {
+  const select = document.querySelector<HTMLSelectElement>(`#${idPrefix}token-network`);
+  if (select === null) return {};
+  const required = <T extends Element>(id: string): T =>
+    requireQueryElement<T>(document, `#${idPrefix}${id}`, "Application template");
+  return {
+    tokenNetwork: {
+      field: required<HTMLElement>("token-network-field"),
+      select,
+      feeRow: required<HTMLElement>("token-fee-row"),
+      feeNote: required<HTMLElement>("token-fee-note"),
+    },
+  };
 }
 
 import type { DerivationParameters as DerivationControlValues } from "@ckd/coins/derivation-request.js";
@@ -258,7 +282,11 @@ export class DerivationControlsView {
     picker.field.hidden = token === undefined;
     picker.feeRow.hidden = token === undefined;
     picker.select.replaceChildren();
-    picker.feeNote.textContent = token?.feeNote ?? "";
+    // A copy that another company mints says so first, then which coin pays the fees.
+    picker.feeNote.textContent =
+      token === undefined
+        ? ""
+        : [token.issuerNote, token.feeNote].filter((note) => note !== undefined).join(" ");
     if (token === undefined) return;
     for (const { network, name } of tokenNetworks(family)) {
       const option = document.createElement("option");

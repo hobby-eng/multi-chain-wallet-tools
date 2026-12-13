@@ -3,6 +3,21 @@ import { MessageSigners } from "@ckd/coins/message-signing.js";
 import { ETHEREUM_MESSAGE_SIGNING } from "@ckd/coins/ethereum/message-signing.js";
 import { ETHEREUM_CLASSIC_MESSAGE_SIGNING } from "@ckd/coins/ethereum-classic/message-signing.js";
 import { TRON_MESSAGE_SIGNING } from "@ckd/coins/tron/message-signing.js";
+import { AVALANCHE_MESSAGE_SIGNING } from "@ckd/coins/avalanche/message-signing.js";
+import { BNB_SMART_CHAIN_MESSAGE_SIGNING } from "@ckd/coins/bnb-smart-chain/message-signing.js";
+import { POLYGON_MESSAGE_SIGNING } from "@ckd/coins/polygon/message-signing.js";
+import {
+  runAvalancheMessageSigningFullSelfTest,
+  runAvalancheMessageSigningSelfTest,
+} from "../src/workers/message-signer-self-test-avalanche.js";
+import {
+  runBnbSmartChainMessageSigningFullSelfTest,
+  runBnbSmartChainMessageSigningSelfTest,
+} from "../src/workers/message-signer-self-test-bnb-smart-chain.js";
+import {
+  runPolygonMessageSigningFullSelfTest,
+  runPolygonMessageSigningSelfTest,
+} from "../src/workers/message-signer-self-test-polygon.js";
 import {
   runEthereumMessageSigningFullSelfTest,
   runEthereumMessageSigningSelfTest,
@@ -18,6 +33,9 @@ const signers = new MessageSigners([
   ETHEREUM_MESSAGE_SIGNING,
   ETHEREUM_CLASSIC_MESSAGE_SIGNING,
   TRON_MESSAGE_SIGNING,
+  AVALANCHE_MESSAGE_SIGNING,
+  BNB_SMART_CHAIN_MESSAGE_SIGNING,
+  POLYGON_MESSAGE_SIGNING,
 ]);
 const features: FeatureFunctions = {
   signDerivedMessage: signers.sign,
@@ -29,6 +47,12 @@ const CHECKS = [
   runEthereumClassicMessageSigningSelfTest,
   runEthereumClassicMessageSigningFullSelfTest,
   runTronMessageSigningSelfTest,
+  runAvalancheMessageSigningSelfTest,
+  runAvalancheMessageSigningFullSelfTest,
+  runBnbSmartChainMessageSigningSelfTest,
+  runBnbSmartChainMessageSigningFullSelfTest,
+  runPolygonMessageSigningSelfTest,
+  runPolygonMessageSigningFullSelfTest,
 ];
 
 describe("the known answers of EIP-191 and TIP-191 message signing", () => {

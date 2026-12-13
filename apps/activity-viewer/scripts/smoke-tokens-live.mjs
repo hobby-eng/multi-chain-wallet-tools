@@ -23,6 +23,7 @@ const PUBLIC_ADDRESSES = Object.freeze({
   base: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
   polygon: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
   avalanche: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "bnb-chain": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
   // USDT's TRC-20 contract, which receives the token too.
   tron: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
   // A public exchange wallet that holds USDC in its associated token account.

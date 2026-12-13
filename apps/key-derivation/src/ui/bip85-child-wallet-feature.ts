@@ -1,7 +1,7 @@
 import { ResultMode } from "@ckd/ui/result-mode.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
-import { CoinFamilyCatalog } from "@ckd/coins/registry-base.js";
+import { CoinFamilyCatalog, tokenNetworkVariant } from "@ckd/coins/registry-base.js";
 import type { DerivationResult, DisplayMode, ResultField } from "@ckd/core/types.js";
 import { displayedFields, inspectSelectedRows } from "@ckd/export/formatter.js";
 import {
@@ -11,6 +11,7 @@ import {
   populateCoinSelect,
   readControls,
   silentPaymentsOffered,
+  tokenNetworkControls,
   updatePathPreview,
   type CoinMetadataRegistry,
   type DerivationControlValues,
@@ -195,7 +196,9 @@ export class Bip85ChildWallet {
       count: required<HTMLInputElement>("#bip85-wallet-count"),
       preview: required<HTMLElement>("#bip85-wallet-path"),
     };
-    return this.#completeControls(nested) ? nested : null;
+    if (!this.#completeControls(nested)) return null;
+    // A build with tokens (USDT, USDC) gives the child wallet their Network picker too.
+    return { ...nested, ...tokenNetworkControls(this.#options.document, "bip85-wallet-") };
   };
   readonly #completeControls = (controls: {
     [Key in keyof DerivationControls]: DerivationControls[Key] | null;
@@ -436,6 +439,13 @@ export class Bip85ChildWallet {
       if (this.#controls === null) return;
       this.#selectSilentPayment(false);
       this.#configure(this.#options.getDefaultCoinAdapter(this.#controls.coin.value));
+    });
+    // A token's Network picker opens the token's entry on the chosen network.
+    this.#controls.tokenNetwork?.select.addEventListener("change", (event) => {
+      if (this.#controls === null || this.#adapter === null) return;
+      if (!(event.target instanceof HTMLSelectElement)) return;
+      const family = this.#registry.getCoinFamily(this.#controls.coin.value);
+      this.#configure(tokenNetworkVariant(family, event.target.value, this.#adapter));
     });
     this.#controls.protocolTabs.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;

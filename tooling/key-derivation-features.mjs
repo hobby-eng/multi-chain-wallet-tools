@@ -279,9 +279,16 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (!features.hasCoin("ton")) rendered = removeBalancedElement(rendered, "ton-generation");
   else if (!features.has("mhfe"))
     rendered = removeBalancedElement(rendered, "ton-wallet-check-warning");
-  // The stablecoins' Network picker and its fee note come with USDT or USDC.
+  // The stablecoins' Network pickers and their fee notes, and the Matcher's note on tokens, come
+  // with USDT or USDC.
   if (!STABLECOIN_IDS.some((coin) => features.hasCoin(coin)))
-    for (const id of ["token-network-field", "token-fee-row"])
+    for (const id of [
+      "token-network-field",
+      "token-fee-row",
+      "bip85-wallet-token-network-field",
+      "bip85-wallet-token-fee-row",
+      "matcher-token-note",
+    ])
       rendered = removeBalancedElement(rendered, id);
   // The child wallet's note on its one Cardano tab, and the Matcher's on Cardano's roles, come with
   // Cardano.

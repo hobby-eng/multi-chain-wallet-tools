@@ -16,6 +16,8 @@ const KNOWN: readonly (readonly [string, readonly string[]])[] = [
   ["t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F", ["zcash"]],
   ["rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3", ["xrp"]],
   ["TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH", ["tron"]],
+  ["X-avax1p9575chzhvcwvmvzaqh7yeld76r3af0ha56phl", ["avalanche-x-chain"]],
+  ["P-avax1p9575chzhvcwvmvzaqh7yeld76r3af0ha56phl", ["avalanche-p-chain"]],
   ["cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4", ["cosmos"]],
   ["inj1npvwllfr9dqr8erajqqr6s0vxnk2ak55re90dz", ["injective"]],
   ["HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk", ["solana", "solana-ledger"]],
@@ -57,12 +59,32 @@ describe("single-key coins in the Wallet Matcher", () => {
     );
   });
 
-  it("give a 0x address to Ethereum, Ethereum Classic and Hedera's ECDSA keys alike", () => {
+  it("give a 0x address to Ethereum, Ethereum Classic, the EVM coins and Hedera's ECDSA keys alike", () => {
     expect(targetOf("0xFA22515E43658ce56A7682B801e9B5456f511420")?.adapterIds).toEqual([
       "ethereum",
       "ethereum-classic",
+      "avalanche-c-chain",
+      "bnb-smart-chain",
+      "polygon",
       "hedera-ecdsa",
     ]);
+  });
+
+  it("read an Avalanche X-Chain or P-Chain address by its alias, and a bare avax1… for both", () => {
+    const address = "avax1p9575chzhvcwvmvzaqh7yeld76r3af0ha56phl";
+    expect(targetOf(`X-${address}`)).toMatchObject({
+      normalized: `x-${address}`,
+      adapterIds: ["avalanche-x-chain"],
+    });
+    expect(targetOf(`P-${address}`)?.adapterIds).toEqual(["avalanche-p-chain"]);
+    expect(targetOf(address)?.adapterIds).toEqual(["avalanche-x-chain", "avalanche-p-chain"]);
+    // A C- alias, a Fuji testnet address and a broken checksum are not mainnet X/P addresses.
+    for (const refused of [
+      `C-${address}`,
+      "X-fuji1p9575chzhvcwvmvzaqh7yeld76r3af0h3x77mq",
+      `X-${address.slice(0, -1)}m`,
+    ])
+      expect(() => targetOf(refused)).toThrow(/not recognized/u);
   });
 
   it("search a legacy 1… or 3… address under Bitcoin and under the coin whose rows show that form", () => {

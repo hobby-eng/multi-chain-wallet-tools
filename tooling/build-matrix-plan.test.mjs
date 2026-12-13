@@ -25,8 +25,10 @@ describe("exhaustive standalone build matrix", () => {
     // (130,737 before). Cardano in the Scanner, scanned from seed phrases only, adds itself alone in
     // its 4 seed feature sets, as an account coin does (130,738 before). Without the Scanner's
     // wallet-matcher feature (R64 Scanner M-1), the Scanner has 6 feature sets of 10: 112
-    // Multi-Chain and 4 Dash Community Scanner builds fewer (130,742 before).
-    expect(plan).toHaveLength(130626);
+    // Multi-Chain and 4 Dash Community Scanner builds fewer (130,742 before). Avalanche, BNB Smart
+    // Chain and Polygon, coins of the single-key table that sign as Ethereum Classic does, add
+    // 3,840 Deriver builds, 1,280 each in the sets of a coin alone (130,626 before).
+    expect(plan).toHaveLength(134466);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 
@@ -82,8 +84,9 @@ describe("bounded standalone build smoke matrix", () => {
     // Each of the nine account coins and of the EVM networks alone, in the Scanner and in the
     // Viewer; Cardano alone in the Deriver (120 before), in the Viewer (121 before), and in the
     // Scanner (122 before). The Scanner's wallet-matcher feature, gone (R64 Scanner M-1), took one
-    // minimal build in each edition (123 before).
-    expect(smoke).toHaveLength(121);
+    // minimal build in each edition (123 before). Avalanche, BNB Smart Chain and Polygon add their
+    // own Deriver builds (121 before).
+    expect(smoke).toHaveLength(124);
     expect(new Set(smoke.map(({ relativePath }) => relativePath)).size).toBe(smoke.length);
     for (const job of smoke) {
       expect(
