@@ -14,7 +14,11 @@ import { singleKeyCoinSelfTest } from "./single-key-coin-self-test.js";
 
 /** Its public key, from ton-crypto's vector. */
 const TON_TEST_PUBLIC_KEY = "f6c450a16bb1c514e22f1977e390a3025599aa1e7b00068a6aacf2119484c1bd";
-/** That key's addresses, W5 first as the Telegram wallet tab shows them. */
+/**
+ * That key's addresses in TON's standard wallet contracts, W5 first, as the TON phrase's result
+ * shows them. Telegram's own wallet uses another contract (WalletTg), so its address is none of
+ * these.
+ */
 export const TON_TEST_ADDRESSES: Readonly<Record<TonWalletVersion, string>> = Object.freeze({
   w5: "UQDSLOFVamNZzdy4LulclcCBEFkRReZ7WscBCLAw3Pg53h3h",
   v4r2: "UQAYZ-rchbaHK4IUkCvcyl3V8spcAnO8IBRCNvS3are-CbyQ",

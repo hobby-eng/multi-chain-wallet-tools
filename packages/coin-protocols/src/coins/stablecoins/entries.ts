@@ -1,8 +1,9 @@
 // The Coin menu's stablecoin entries: USDT and USDC on each network whose coin the build derives.
 // An entry adds no cryptography. It is a variant of its network's own coin (its host) under the
 // token's name: the worker derives with the host's variant, and each result is labelled with the
-// token, its network and its identifier. Crypto-free and data-free: a build passes the rows of its
-// own tokens and networks (tooling/key-derivation-composition.mjs).
+// token, its network and its identifier. An EVM token on a coin with addresses of its own (USDC on
+// Injective) also shows the account's 0x form in Basic mode. Crypto-free and data-free: a build
+// passes the rows of its own tokens and networks (tooling/key-derivation-composition.mjs).
 import type { DerivationResult, ResultField } from "@ckd/core/types.js";
 import { familyId, type CoinAdapter, type TokenEntry } from "../registry-base.js";
 import type { StablecoinNetwork, StablecoinRow } from "./table.js";
@@ -30,15 +31,36 @@ function feeNote(symbol: string, network: StablecoinNetwork): string {
   return `To send ${symbol} you need a little of the network's own coin (${network.feeCoin}) for fees. Some wallets offer gasless sending that takes the fee from the tokens instead.`;
 }
 
+/** The key of the 0x form that an account coin with an EVM side shows beside its own address. */
+const EVM_ADDRESS_FIELD = "evmAddress";
+
+/**
+ * Whether the token is an EVM contract on a network whose coin has addresses of its own (USDC on
+ * Injective): its senders on the EVM side need the account's 0x form.
+ */
+function onEvmSide(network: StablecoinNetwork): boolean {
+  return network.chainId !== undefined && network.host !== "ethereum";
+}
+
 /** The sentence that names the token on its network by its identifier. */
 function tokenNote(symbol: string, network: StablecoinNetwork, hostName: string): string {
   const code = network.code === undefined ? "" : ` and code ${network.code}`;
   const chain = network.chainId === undefined ? "" : `, chain ID ${network.chainId}`;
-  const address =
-    network.host === "ethereum"
-      ? `your ${hostName} address below, the same 0x address on every EVM network`
-      : `your ${hostName} address below`;
+  let address = `your ${hostName} address below`;
+  if (network.host === "ethereum")
+    address = `your ${hostName} address below, the same 0x address on every EVM network`;
+  else if (onEvmSide(network))
+    address = `your ${hostName} account below. A sender on the EVM side, such as MetaMask or an exchange that withdraws on ${network.name} EVM, needs its 0x EVM address; other senders use its ${hostName} address. Both name the same account`;
   return `${symbol} on ${network.name} is the ${network.standard} token with ${network.idLabel} ${network.id}${code}${chain}. It arrives at ${address}. Send it on ${network.name} only.`;
+}
+
+/** Moves the account's 0x form from Advanced to Basic mode, right after its address. */
+function showEvmAddress(basic: ResultField[], advanced: ResultField[]): void {
+  const at = advanced.findIndex(({ key }) => key === EVM_ADDRESS_FIELD);
+  if (at < 0) return;
+  const [evm] = advanced.splice(at, 1);
+  const address = basic.findIndex(({ key }) => key === "address");
+  if (evm !== undefined) basic.splice(address + 1, 0, evm);
 }
 
 /** Drops a payment field's URI scheme: a coin's payment URI would ask for the coin, not the token. */
@@ -55,6 +77,7 @@ class StablecoinEntry implements TokenEntry {
   readonly feeNote: string;
   readonly #title: string;
   readonly #notes: readonly string[];
+  readonly #evmSide: boolean;
 
   constructor(
     row: StablecoinRow,
@@ -67,6 +90,7 @@ class StablecoinEntry implements TokenEntry {
     this.hostAdapterId = host.id;
     this.hostDefault = isDefault;
     this.feeNote = feeNote(row.symbol, network);
+    this.#evmSide = onEvmSide(network);
     this.#title = `${row.symbol} on ${network.name} (${network.standard}) · your ${host.group} address`;
     const recipient = RECIPIENT_NOTES[network.host];
     this.#notes = Object.freeze([
@@ -80,6 +104,7 @@ class StablecoinEntry implements TokenEntry {
     result.title = this.#title;
     result.notices = [...this.#notes, ...result.notices];
     for (const row of result.rows) {
+      if (this.#evmSide) showEvmAddress(row.basic, row.advanced);
       plainAddresses(row.basic);
       plainAddresses(row.advanced);
       for (const group of row.groups ?? []) {

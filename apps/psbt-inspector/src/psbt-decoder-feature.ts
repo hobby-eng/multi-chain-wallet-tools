@@ -490,12 +490,9 @@ export function installPsbtDecoderFeature(): void {
       const serializedSize = parsed.transaction.raw.length;
       cards.push(
         detailRows([
-          [
-            "Transaction ID",
-            parsed.chain === "dash" && parsed.transaction.dashType !== 0
-              ? "Unavailable from the special-transaction PSBT encoding alone"
-              : transactionId(parsed.transaction.raw),
-          ],
+          // A Dash special transaction's raw bytes are Dash Core's serialisation, payload included,
+          // so its ID is their double SHA-256 as for any other transaction.
+          ["Transaction ID", transactionId(parsed.transaction.raw)],
           ["Serialized size", `${serializedSize} bytes`],
           ["Virtual size", `${serializedSize} vB (unsigned transaction has no witness data)`],
           ["Weight", `${serializedSize * 4} WU`],

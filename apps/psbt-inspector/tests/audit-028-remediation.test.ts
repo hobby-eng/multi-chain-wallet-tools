@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { parsePsbt, type ParsedPsbt } from "../src/psbt.js";
-import { pairName, pairSummary } from "../src/psbt-presentation.js";
+import { pairName, pairSummary, transactionId } from "../src/psbt-presentation.js";
 import { analyzeInputSigning } from "../src/signing-commitments.js";
 import { readTransaction, parsedTransactionId } from "../src/transaction.js";
 import { CONSENSUS_LIMITS } from "../src/consensus-limits.js";
@@ -11,6 +11,7 @@ import {
   DASH_ASSET_LOCK_PAYLOAD,
   DASH_ASSET_LOCK_PSBT,
   DASH_ASSET_LOCK_TRANSACTION,
+  DASH_ASSET_LOCK_TXID,
   DASH_SPECIAL_PAYLOAD,
   DASH_SPECIAL_TRANSACTION_BODY,
   DASH_SPECIAL_WIRE,
@@ -29,6 +30,12 @@ const assetLockPayload = Buffer.from(DASH_ASSET_LOCK_PAYLOAD, "hex");
 const assetLockTransaction = Buffer.from(DASH_ASSET_LOCK_TRANSACTION, "hex");
 // The transaction without its one-byte payload length and the payload.
 const assetLockBody = assetLockTransaction.subarray(0, -(assetLockPayload.length + 1));
+
+/** A transaction ID by Node's own SHA-256: the double hash of the bytes, byte-reversed. */
+function nodeTxid(bytes: Uint8Array): string {
+  const once = createHash("sha256").update(bytes).digest();
+  return createHash("sha256").update(once).digest().reverse().toString("hex");
+}
 
 function smallLength(value: number): Buffer {
   if (!Number.isSafeInteger(value) || value < 0 || value >= COMPACT_SIZE_SINGLE_BYTE_LIMIT)
@@ -122,12 +129,21 @@ describe("AUD-028-FUN003 Dash special transaction framing", () => {
     },
   );
 
-  it("reads a Dash Core-serialised asset-lock PSBT with its CompactSize-prefixed payload", () => {
+  it("reads an asset-lock PSBT in Dash Core's layout with its CompactSize-prefixed payload", () => {
     const parsed = parsePsbt(DASH_ASSET_LOCK_PSBT, "dash");
     expect(parsed.transaction).toMatchObject({ version: 3, dashType: 8 });
     expect(bytesToHex(parsed.transaction!.extraPayload!)).toBe(DASH_ASSET_LOCK_PAYLOAD);
     expect(bytesToHex(parsed.transaction!.raw)).toBe(DASH_ASSET_LOCK_TRANSACTION);
     expect(parsed.transaction!.outputs[0]?.value).toBe(100_000n);
+  });
+
+  // The raw bytes are Dash Core's serialisation, payload included, so the Inspector shows their
+  // SHA-256d as the ID of a special transaction too.
+  it("gives a special transaction's ID from its raw bytes, payload included", () => {
+    const parsed = parsePsbt(DASH_ASSET_LOCK_PSBT, "dash");
+    expect(transactionId(parsed.transaction!.raw)).toBe(DASH_ASSET_LOCK_TXID);
+    expect(parsedTransactionId(parsed.transaction!)).toBe(DASH_ASSET_LOCK_TXID);
+    expect(nodeTxid(assetLockTransaction)).toBe(DASH_ASSET_LOCK_TXID);
   });
 
   // Dash Core v24.0.6 serialises the PSBT global transaction with the wire framing
@@ -148,6 +164,7 @@ describe("AUD-028-FUN003 Dash special transaction framing", () => {
     unsigned.set([2, 0, 1, 0], 0);
     const parsed = parsePsbt(v0([], [], [], unsigned), "dash");
     expect(parsed.transaction).toMatchObject({ version: 2, dashType: 1, extraPayload: null });
+    expect(transactionId(parsed.transaction!.raw)).toBe(nodeTxid(unsigned));
     expect(readTransaction(unsigned, "dash").extraPayload).toBeNull();
     expect(() => readTransaction(Buffer.concat([unsigned, Buffer.from([0])]), "dash")).toThrow();
   });

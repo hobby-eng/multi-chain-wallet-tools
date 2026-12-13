@@ -10,7 +10,10 @@
 // - networks a token reaches only through a bridge, such as USDT0 on Arbitrum, OP Mainnet and
 //   Polygon, and Binance-Peg USDT on BNB Chain: their issuers do not list them;
 // - networks the issuer has stopped: USDC on Tron (Circle ended its minting in February 2024);
-// - networks whose coin the Deriver does not derive, such as Kava, Celo, Aptos or Noble.
+// - EVM networks missing from the connected tools' EVM network table, such as Kava, Celo and Kaia
+//   for USDT, or Linea and ZKsync Era for USDC: not offered yet, although an Ethereum 0x address is
+//   valid there too;
+// - networks whose coin the Deriver does not derive, such as Aptos or Noble.
 // The chain IDs, network names and fee coins of the EVM networks repeat those of the connected
 // tools' EVM network table (packages/public-data-providers/src/evm-networks.json), and the fee
 // coins of the other networks the account coin table's assets: deliberate copy, because the offline
@@ -36,6 +39,11 @@ export interface StablecoinNetwork {
   readonly idLabel: string;
   /** The contract, mint, jetton master, contract account, token ID or issuer. */
   readonly id: string;
+  /**
+   * The program that owns a Solana mint, the classic SPL Token program or Token-2022: a token
+   * account's address depends on it (solana/token-account.ts). Solana rows only.
+   */
+  readonly tokenProgram?: string;
   /** The asset or currency code that goes with an issuer (Stellar, XRP Ledger). */
   readonly code?: string;
   /** The token's decimal places on the network; null where amounts are decimal floats (XRPL). */

@@ -104,7 +104,7 @@ export function deriveTonStandard(options: Bip32BatchOptions): DerivationResult 
     const { basic, advanced } = keyFields(["w5", "v4r2", "v3r2"], privateKey, publicKey);
     return {
       id: TON_STANDARD_ADAPTER,
-      title: "TON · Telegram wallet and TON phrase",
+      title: "TON phrase · W5, v4R2 and v3R2 addresses of its key",
       networkLabel: "TON mainnet (basechain)",
       pathTemplate: TON_STANDARD_PATH,
       basicSummary: [],

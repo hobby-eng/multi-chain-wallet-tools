@@ -51,6 +51,11 @@ const DASH_FORBIDDEN_ARTIFACT_PATTERNS = [
   // Zcash's Orchard keys: the binding's error codes, the module's name and the tab's label. Dash's
   // own Orchard module names none of these.
   [/zcash\.orchard\.|zcash_orchard_wasm|\bShielded Orchard and Sapling\b/u, "Zcash Orchard"],
+  // The stablecoins (USDT, USDC) by name and their Network picker's markup. The generic token
+  // plumbing of the Deriver's script (the "#token-network" lookup, the derivation stream's label
+  // hook) is code without a token and stays allowed; only a token or its picker is refused.
+  [/\bUSD[CT]\b|\bstablecoins?\b|\bTether\b/iu, "stablecoin"],
+  [/\bid=["']?token-(?:network|fee)/u, "stablecoin network picker"],
   // The EVM networks of the connected tools, by name ("Base" is too common a word; the endpoint
   // pattern finds it), by endpoint and by their chain-id request.
   ...EVM_NETWORKS.filter(({ label }) => label !== "Base").map(({ label }) => [

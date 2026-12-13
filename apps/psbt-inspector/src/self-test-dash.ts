@@ -8,7 +8,7 @@ import { decodeDescriptor } from "./descriptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { buildConcreteMultisigWallet } from "./multisig-wallet.js";
 import { buildPolicy, policyHex } from "./policy.js";
-import { parsePsbt } from "./psbt.js";
+import { parsePsbt, transactionId } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { readTransaction } from "./transaction.js";
@@ -16,6 +16,7 @@ import { analyzeInputSigning } from "./signing-commitments.js";
 import {
   DASH_ASSET_LOCK_PAYLOAD,
   DASH_ASSET_LOCK_PSBT,
+  DASH_ASSET_LOCK_TXID,
   DASH_MINIMAL_PSBT,
   DASH_SPECIAL_PAYLOAD,
   DASH_SPECIAL_WIRE,
@@ -59,10 +60,16 @@ export const dashPsbtDecoder: InspectorCheck = {
     expectRefused("Dash wire truncation refusal", () =>
       readTransaction(wire.subarray(0, -1), "dash"),
     );
+    const assetLock = defined(parsePsbt(DASH_ASSET_LOCK_PSBT, "dash").transaction);
     expectSame(
       "Dash PSBT asset-lock payload",
-      bytesToHex(defined(parsePsbt(DASH_ASSET_LOCK_PSBT, "dash").transaction?.extraPayload)),
+      bytesToHex(defined(assetLock.extraPayload)),
       DASH_ASSET_LOCK_PAYLOAD,
+    );
+    expectSame(
+      "Dash asset-lock transaction ID",
+      transactionId(assetLock.raw),
+      DASH_ASSET_LOCK_TXID,
     );
     const baseline = parsePsbt(DASH_MINIMAL_PSBT, "dash");
     expectSame(

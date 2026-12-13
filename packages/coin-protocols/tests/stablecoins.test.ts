@@ -21,6 +21,11 @@ import {
   getCoinFamily,
 } from "../src/coins/registry.js";
 import { getRuntimeCoinAdapter } from "../src/coins/runtime-registry.js";
+import {
+  associatedTokenAccount,
+  SPL_TOKEN_PROGRAM,
+  TOKEN_2022_PROGRAM,
+} from "../src/coins/solana/token-account.js";
 import { stablecoinAdapters } from "../src/coins/stablecoins/entries.js";
 import { STABLECOINS } from "../src/coins/stablecoins/table.js";
 import evmNetworks from "../../public-data-providers/src/evm-networks.json";
@@ -98,6 +103,13 @@ describe("stablecoin table", () => {
           expect(network.host).toBe("ethereum");
         } else expect(network.feeCoin).toBe(ACCOUNT[network.network]?.asset);
       }
+  });
+
+  it("names the token program of each Solana mint, and of no other network's token", () => {
+    // Both mints belong to the classic SPL Token program (getAccountInfo, 2026-12-13).
+    for (const { networks } of STABLECOINS)
+      for (const { host, tokenProgram } of networks)
+        expect(tokenProgram).toBe(host === "solana" ? SPL_TOKEN_PROGRAM : undefined);
   });
 
   it("names a host coin of the Deriver for every network", () => {
@@ -258,6 +270,35 @@ describe("stablecoin results", () => {
     }
   });
 
+  it("show an EVM token on Injective at the account's 0x form too, in Basic mode", () => {
+    const plain = getRuntimeCoinAdapter("injective").derive({
+      seed: hexToBytes(ABANDON_ABOUT_SEED_HEX),
+      network: "mainnet",
+      account: 0,
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
+    const result = labelled(getCoinAdapter("usdc.injective.injective"));
+    try {
+      if (plain instanceof Promise) throw new Error("A synchronous derivation was expected.");
+      const keys = (fields: readonly { key: string }[] | undefined) =>
+        (fields ?? []).map(({ key }) => key);
+      // The coin's own result keeps its 0x form in Advanced mode; the token's moves it to Basic.
+      expect(keys(plain.rows[0]?.advanced)).toContain("evmAddress");
+      expect(keys(result.rows[0]?.basic).slice(0, 2)).toEqual(["address", "evmAddress"]);
+      expect(keys(result.rows[0]?.advanced)).not.toContain("evmAddress");
+      // Injective's account is Ethereum's at coin type 60: the same 0x address.
+      expect(result.rows[0]?.basic[1]?.value).toBe("0x9858EfFD232B4033E47d90003D41EC34EcaEda94");
+      expect(addressOf(result).value).toMatch(/^inj1/u);
+      expect(result.notices[0]).toContain("chain ID 1776");
+      expect(result.notices[0]).toContain("needs its 0x EVM address");
+    } finally {
+      if (!(plain instanceof Promise)) clearDerivationResult(plain);
+      clearDerivationResult(result);
+    }
+  });
+
   it("say what the network needs before the address can hold the token", () => {
     const result = labelled(getCoinAdapter("usdc.stellar.stellar"));
     try {
@@ -316,3 +357,29 @@ describe("stablecoin results", () => {
 });
 
 type RuntimeDerive = ReturnType<typeof getRuntimeCoinAdapter>["derive"];
+
+describe("Solana associated token accounts", () => {
+  // A public exchange wallet and USDC's mint. The classic account is the one the network holds
+  // (getAccountInfo, 2026-12-13); the Token-2022 account of the same pair was computed by an
+  // independent standard-library reimplementation of find_program_address.
+  const owner = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
+  const mint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+  it("derive under the token program the table names for the mint", () => {
+    const usdc = row("usdc").networks.find(({ network }) => network === "solana");
+    expect(associatedTokenAccount(owner, mint, usdc?.tokenProgram ?? "")).toBe(
+      "FzbcyEZ9m8xjtergWgWDq7mfPoHEbboBF791B6cTpzbq",
+    );
+    expect(associatedTokenAccount(owner, mint)).toBe(
+      associatedTokenAccount(owner, mint, SPL_TOKEN_PROGRAM),
+    );
+    expect(associatedTokenAccount(owner, mint, TOKEN_2022_PROGRAM)).toBe(
+      "5icejwGV1ziAyvc3AdoASfXjj17s9d1zFtCn6fwSNJFc",
+    );
+  });
+
+  it("refuse a program that is neither token program", () => {
+    expect(associatedTokenAccount(owner, mint, "11111111111111111111111111111111")).toBeNull();
+    expect(associatedTokenAccount(owner, mint, "not base58 0")).toBeNull();
+  });
+});

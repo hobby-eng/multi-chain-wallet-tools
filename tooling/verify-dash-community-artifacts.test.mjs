@@ -48,6 +48,15 @@ describe("Dash Community artifact exclusion rules", () => {
     expect(findDashArtifactViolations("Base58Check · Base URL")).toEqual([]);
   });
 
+  it("rejects the stablecoins and their Network picker, but not the generic token hook", () => {
+    for (const text of ["USDT (Tether)", "usdc.solana.solana", "Stablecoin entries", "Tether"])
+      expect([text, findDashArtifactViolations(text)]).toEqual([text, ["stablecoin"]]);
+    expect(findDashArtifactViolations('<select id="token-network"></select>')).toEqual([
+      "stablecoin network picker",
+    ]);
+    expect(findDashArtifactViolations('querySelector("#token-network")')).toEqual([]);
+  });
+
   it("leaves embedded base64 runs of 512 characters or more out of the word scan", () => {
     const pad = (length) => "A".repeat(length);
     // A word that falls inside a long run is binary by chance, as "+XRP/" might be.

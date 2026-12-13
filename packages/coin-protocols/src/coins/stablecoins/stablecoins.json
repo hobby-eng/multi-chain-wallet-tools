@@ -43,6 +43,7 @@
         "standard": "SPL",
         "idLabel": "mint",
         "id": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
         "decimals": 6,
         "feeCoin": "SOL"
       },
@@ -146,6 +147,7 @@
         "standard": "SPL",
         "idLabel": "mint",
         "id": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
         "decimals": 6,
         "feeCoin": "SOL"
       },

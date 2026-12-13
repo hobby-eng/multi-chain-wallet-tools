@@ -33,6 +33,7 @@ import {
 } from "./discovery-composition.mjs";
 import { parseToolFeatureOptions, selectedProviderOrigins } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
+import { findDashArtifactViolations } from "./verify-dash-community-artifacts.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -114,6 +115,16 @@ describe("stablecoins in the build", () => {
       parseKeyDerivationFeatures(BUILD_PROFILES["dash-community"], []),
     );
     expect(dashPage).not.toMatch(/token-network|token-fee|USDT|USDC|stablecoin/iu);
+    // The built Dash pages are scanned by the Dash Community artifact rules, which refuse the
+    // picker's markup as the Multi-Chain template writes it.
+    const multiPage = applyKeyDerivationFeatureTemplate(
+      template,
+      parseKeyDerivationFeatures(BUILD_PROFILES["multi-chain"], []),
+    );
+    expect(findDashArtifactViolations(multiPage)).toContain("stablecoin network picker");
+    expect(findDashArtifactViolations(dashPage)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^stablecoin/u)]),
+    );
   });
 });
 
