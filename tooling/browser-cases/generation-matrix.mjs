@@ -209,7 +209,7 @@ export class GenerationMatrixCase {
     await this.#tick("#wallet-check-enabled", true);
     await page.locator("#passphrase").fill("TREZOR");
     if (chosen) await this.#wish("abandon", "1");
-    await this.#estimate(/, 1 in 20 over /u);
+    await this.#estimate(/ with \d+ threads?/u);
     await this.#unmarked();
     await this.#heldOnWorkers(ABOVE_COUNTER, FILLER.check, name, /about 65,536 draws\.$/u);
     assert.equal(await this.#phrase(), ABOVE);
@@ -230,7 +230,7 @@ export class GenerationMatrixCase {
     await page.locator("#passphrase").fill(BOTH_PASSPHRASE);
     if (chosen) await this.#wish("bubble", "2");
     await this.#marked(name);
-    const estimate = await this.#estimate(/, 1 in 20 over /u);
+    const estimate = await this.#estimate(/ with \d+ threads?/u);
     // The browser's own randomness: the draw runs, its count rises, and Stop ends it at once.
     await this.#press(24);
     await waitText(page, "#generation-line", /about 16,777,216 draws\.$/u, 500);
@@ -378,7 +378,7 @@ export class GenerationMatrixCase {
   /** The measured time under the options; returns its line. */
   async #estimate(pattern) {
     const page = this.#page;
-    await waitText(page, "#generation-time", /^about .+ with \d+ threads?, 1 in 20 over /u);
+    await waitText(page, "#generation-time", /^about .+ with \d+ threads?/u);
     const line = await page.locator("#generation-time").innerText();
     assert.match(line, pattern);
     await this.#shoot(`estimate-${this.#checks.length}`);

@@ -192,13 +192,13 @@ describe("the lines of a draw with the generation options", () => {
     expect(timeOutlook({ kind: "failed" }, both)).toBe(
       "speed not measured; the draw shows it, can take hours",
     );
-    // 65,536 draws at 1,024 a second: 64 s on average, and ln 20 times that for 1 search in 20.
+    // 65,536 draws at 1,024 a second: 64 s on average.
     expect(timeOutlook({ kind: "measured", threads: 4, drawsPerSecond: 1024 }, check)).toBe(
-      "about 1 min 4 s with 4 threads, 1 in 20 over 3 min 11 s",
+      "about 1 min 4 s with 4 threads",
     );
-    // 16,777,216 draws at 5,000 a second: 55 min 55 s on average, 2 h 47 min for 1 in 20.
+    // 16,777,216 draws at 5,000 a second: 55 min 55 s on average.
     expect(timeOutlook({ kind: "measured", threads: 4, drawsPerSecond: 5000 }, both)).toBe(
-      "about 55 min 55 s with 4 threads, 1 in 20 over 2 h 47 min",
+      "about 55 min 55 s with 4 threads",
     );
   });
 });

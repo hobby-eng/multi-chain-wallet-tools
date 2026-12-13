@@ -1641,7 +1641,7 @@ The position menu offers Anywhere, Word 1 to Word 23 and Last word, refusing a p
 
 #### Generation outlook
 
-With an option that checks the phrase ticked, this line gives the random bits kept and what took the rest, such as "About 240 of 256 random bits kept (16 for the MHFE wallet check)", as a "Not recommended: …" warning when chosen words take more than the checks. Then comes the time measured here with the chosen threads, the average and the time 1 search in 20 exceeds, such as "about 1 min 4 s with 4 threads, 1 in 20 over 3 min 11 s". Each try succeeds by chance, so a draw has no fixed end.
+With an option that checks the phrase ticked, this line gives the random bits kept and what took the rest, such as "About 240 of 256 random bits kept (16 for the MHFE wallet check)", as a "Not recommended: …" warning when chosen words take more than the checks. Then comes the average time measured here with the chosen threads, such as "about 1 min 4 s with 4 threads". Each try succeeds by chance, so a draw has no fixed end and can take longer.
 
 <a id="deriver-seed-diagnostic"></a>
 

@@ -45,11 +45,6 @@ export type DrawSpeedState =
   | { readonly kind: "failed" };
 
 const MILLISECONDS_PER_SECOND = 1000;
-/**
- * The draws are tries of a geometric distribution: a search lasts longer than k times its average
- * with odds of about e^-k, so 1 search in 20 lasts more than ln 20 ≈ 3 times the average.
- */
-const ONE_IN_TWENTY_FACTOR = Math.log(20);
 /** Draws on average from which a search not measured yet can take hours on a usual computer. */
 const HOURS_LIKELY_DRAWS = 2 ** 20;
 
@@ -213,6 +208,5 @@ export function timeOutlook(
       : `speed not measured; the draw shows it${hours}`;
   }
   const average = (expected / speed.drawsPerSecond) * MILLISECONDS_PER_SECOND;
-  const longer = average * ONE_IN_TWENTY_FACTOR;
-  return `about ${time(average)} with ${threads(speed.threads)}, 1 in 20 over ${time(longer)}`;
+  return `about ${time(average)} with ${threads(speed.threads)}`;
 }
