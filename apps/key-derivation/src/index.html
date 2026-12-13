@@ -4271,17 +4271,26 @@
                 </div>
               </div>
               <div class="mnemocode-sample-cards">
-                <div class="backup-options-grid two-options">
-                  <div>
-                    <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
-                    <select id="mnemocode-card-sample-words"></select>
+                <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
+                <!-- The length, the choice of every design and Save sample cards, on one line. -->
+                <div class="mnemocode-sample-row">
+                  <select id="mnemocode-card-sample-words"></select>
+                  <div class="field-heading-row">
+                    <label class="checkbox-row" for="mnemocode-card-sample-all">
+                      <input id="mnemocode-card-sample-all" type="checkbox" />
+                      Every design, on sheets
+                    </label>
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
+                      <summary class="help-mark" aria-label="What every design on sheets gives">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Every design, on sheets</h3>
+                        <p>
+                          Draws every card design instead of the one chosen above, laid out on sheets, so that you can
+                          compare them before you choose. Unticked, the samples use the chosen design only.
+                        </p>
+                      </div>
+                    </details>
                   </div>
-                  <label class="checkbox-row" for="mnemocode-card-sample-all">
-                    <input id="mnemocode-card-sample-all" type="checkbox" />
-                    Every design, on sheets
-                  </label>
-                </div>
-                <div class="actions">
                   <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
                   <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
                     <summary class="help-mark" aria-label="What sample cards are">?</summary>
