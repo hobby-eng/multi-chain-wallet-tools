@@ -1,0 +1,287 @@
+{
+  "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://base-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "method": "eth_chainId",
+            "params": []
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "method": "eth_blockNumber",
+            "params": []
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "result": "0x2105"
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "result": "0x429207c"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://base-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "method": "eth_call",
+            "params": [
+              {
+                "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "data": "0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
+              },
+              "0x429207c"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "result": "0x0000000000000000000000000000000000000000000000000000000004e06a1f"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd8da6bf26964af9d7eed9e03e53415d37aa96045/token-transfers?type=ERC-20&token=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "block_hash": "0x200469d7b4b67e329168f0d1ae264066cdd961084e95bc85297cd8390af62d4b",
+              "block_number": 62528026,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0x8f75D1047B83568710aee86f7C6B4D13591e8cb3",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 205,
+              "method": "transfer",
+              "timestamp": "2026-11-26T12:26:20.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "circulating_market_cap": "69726458772",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999783",
+                "holders_count": "15978250",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "4118946121505646",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5368761832"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "2211"
+              },
+              "transaction_hash": "0x7dc09592f4940e7ed8c3df10f9b438bb26764429032a1aaba14159db5fbd916a",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0x991238732eca87701b06abe2bde44cfd4e8c4b7dffa36ee31a83a7e57d5f7b98",
+              "block_number": 62516941,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0x49Acb13D27785B4A1Fb0F61Be7413980392a79E6",
+                "implementations": [
+                  {
+                    "address_hash": "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B",
+                    "name": null
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 23,
+              "method": "transfer",
+              "timestamp": "2026-11-26T11:49:23.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "circulating_market_cap": "69726458772",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999783",
+                "holders_count": "15978250",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "4118946121505646",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5368761832"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "2212"
+              },
+              "transaction_hash": "0xfe8ee004d774e78b6c9984aa9c12cc1894e275736b0a1d3896459637613c2816",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0x7a72c1cb3c623ec0d134c40e24243660baa561b0fc632d01cbd9223805d95264",
+              "block_number": 62135395,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0x8f75D1047B83568710aee86f7C6B4D13591e8cb3",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 238,
+              "method": "transfer",
+              "timestamp": "2026-11-25T14:37:34.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "circulating_market_cap": "69726458772",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999783",
+                "holders_count": "15978250",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "4118946121505646",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5368761832"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "2204"
+              },
+              "transaction_hash": "0x15331c1a72e15a651fcbf4be005073d4a77a8393f9fb88d6b893bd2a67b02378",
+              "type": "token_transfer"
+            }
+          ],
+          "next_page_params": null
+        }
+      }
+    }
+  ]
+}

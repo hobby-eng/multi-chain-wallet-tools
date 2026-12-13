@@ -1,0 +1,95 @@
+{
+  "address": "UQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_p0p",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://toncenter.com/api/v3/jetton/wallets?owner_address=UQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_p0p&jetton_address=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&limit=1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jetton_wallets": [
+            {
+              "address": "0:E655D099D9200BBF27C20D594F2EBD21A0F854C608CD16D4C0C5E9B3F55FC2E7",
+              "balance": "1060",
+              "owner": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "jetton": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "last_transaction_lt": "122673810000005",
+              "code_hash": "iUaPAseOVwgC45l5yFFvw43wfqdqSDV+BTbyuns+43s=",
+              "data_hash": "WnNWXQM8p3LVZpMtzsIxzGyj42kuw1ahegbGILi3Rlc="
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://toncenter.com/api/v3/jetton/transfers?owner_address=UQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_p0p&jetton_master=EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs&limit=100&offset=0&sort=desc"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jetton_transfers": [
+            {
+              "query_id": "0",
+              "source": "0:F857A9F17FEF54686B24A4CFA74F1F856BA130A95C005622903703D59E77C07B",
+              "destination": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "amount": "80000000",
+              "source_wallet": "0:E67C165DA6AD10A367F006242C5C3D498B9E7C1D563CF39FF2281DB27FF347EB",
+              "jetton_master": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "transaction_hash": "56cbu7hoHnepeITk/ScxHkd1djhclaNlGwruYoAuScE=",
+              "transaction_lt": "122673810000003",
+              "transaction_now": 1797082309,
+              "transaction_aborted": false,
+              "response_destination": "0:F857A9F17FEF54686B24A4CFA74F1F856BA130A95C005622903703D59E77C07B",
+              "custom_payload": null,
+              "decoded_custom_payload": null,
+              "forward_ton_amount": "1",
+              "forward_payload": null,
+              "decoded_forward_payload": null,
+              "trace_id": "8r+2PIlJJ5mLF9sPr2XF44aP6VnB+QV7G4Y/dVqdyTA="
+            },
+            {
+              "query_id": "0",
+              "source": "0:F857A9F17FEF54686B24A4CFA74F1F856BA130A95C005622903703D59E77C07B",
+              "destination": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "amount": "80000000",
+              "source_wallet": "0:E67C165DA6AD10A367F006242C5C3D498B9E7C1D563CF39FF2281DB27FF347EB",
+              "jetton_master": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "transaction_hash": "rzi6rweg7Nh+JRpXMXiltGbfWkXsWtVUgwBjmd1CiMY=",
+              "transaction_lt": "122673609000029",
+              "transaction_now": 1797082229,
+              "transaction_aborted": false,
+              "response_destination": "0:F857A9F17FEF54686B24A4CFA74F1F856BA130A95C005622903703D59E77C07B",
+              "custom_payload": null,
+              "decoded_custom_payload": null,
+              "forward_ton_amount": "1",
+              "forward_payload": null,
+              "decoded_forward_payload": null,
+              "trace_id": "fjpeUfKzvG7PNTeLuXUqOHabSRbDRQ8T2xXxfE/OFno="
+            },
+            {
+              "query_id": "8251570856085406610",
+              "source": "0:E5B28AEDAD8B310450A71EBD49F2601DCB596ACBAA6D82192DA03DB8AFBBF5B3",
+              "destination": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "amount": "2000000",
+              "source_wallet": "0:F3B820086F20D8AA91FDE1A12ED283C623FD5BAC8E895762B3BF065D2A1651E3",
+              "jetton_master": "0:B113A994B5024A16719F69139328EB759596C38A25F59028B146FECDC3621DFE",
+              "transaction_hash": "zs8Vevy7UoI3ewF5tCkcXuBEOwq21QImHWOAv3p24QI=",
+              "transaction_lt": "122627207000003",
+              "transaction_now": 1797063686,
+              "transaction_aborted": false,
+              "response_destination": "0:E5B28AEDAD8B310450A71EBD49F2601DCB596ACBAA6D82192DA03DB8AFBBF5B3",
+              "custom_payload": null,
+              "decoded_custom_payload": null,
+              "forward_ton_amount": "1",
+              "forward_payload": null,
+              "decoded_forward_payload": null,
+              "trace_id": "CE1rM4waVxw4GQLGezUdiXKNOnqUSSBCAO+0B6cwQxs="
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

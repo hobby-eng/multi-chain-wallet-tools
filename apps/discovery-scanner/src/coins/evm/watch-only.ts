@@ -23,6 +23,7 @@ import type {
 } from "../../types.js";
 import { AddressBook, scanBranches } from "../../address-book.js";
 import type { RecoveryCoinFacts } from "../registry.js";
+import { NO_TOKENS, type TokenScan, type WithTokens } from "../token-scan.js";
 import { EVM_VERSIONS, EvmAccounts, evmAmountFormatter } from "./accounts.js";
 
 function addressForNode(node: HDKey): string {
@@ -85,7 +86,11 @@ function extendedKey(value: string, label: string): HDKey {
 }
 
 /** The watch-only scan of the EVM network `facts`, reported as the coin `coin`. */
-export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts) {
+export function evmWatchOnlyScan(
+  facts: EvmNetworkFacts,
+  coin: RecoveryCoinFacts,
+  tokens: TokenScan = NO_TOKENS,
+) {
   const { label, asset } = facts;
   const format = evmAmountFormatter(facts);
   return async (
@@ -100,7 +105,8 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
     const gateway = secrets.gateway(context);
     const walletScan = new WalletScan(input, coin, config.network);
     const accounts = new EvmAccounts(gateway, facts, config.network, context.signal);
-    const book = new AddressBook(accounts);
+    const holdings = tokens.holdings(accounts, gateway, config.network, context.signal);
+    const book = new AddressBook(holdings);
     const findings: RecoveryFinding[] = [];
     let scanned = 0;
     let descriptionText: string;
@@ -109,10 +115,16 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
       address: string,
       path: string,
       profileLabel: string,
-      entry: EvmAccountView,
+      state: WithTokens<EvmAccountView>,
     ): void => {
+      const entry = state.own;
       const balance = BigInt(entry.balance);
-      if (balance === 0n && !(config.includeUsedZeroBalance && accounts.used(entry))) return;
+      if (
+        balance === 0n &&
+        !(holdings.holds?.(state) ?? false) &&
+        !(config.includeUsedZeroBalance && holdings.used(state))
+      )
+        return;
       const finding: RecoveryFinding = {
         id: `${facts.id}:watch:${address}`,
         title: address,
@@ -123,6 +135,7 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
           { label: "Scan profile", value: profileLabel },
           { label: "Relative derivation path", value: path, copyable: true },
           { label: "Transactions sent / nonce", value: BigInt(entry.nonce).toString() },
+          ...holdings.fields(state),
         ],
       };
       findings.push(finding);
@@ -164,8 +177,8 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
           }),
           lookUp: (chunk, target) =>
             book.batch(chunk, target, { includeUsedZeroBalance: config.includeUsedZeroBalance }),
-          show: ({ derived: item, state: entry }) =>
-            recordFinding(item.address, item.path, profile.label, entry),
+          show: ({ derived: item, state }) =>
+            recordFinding(item.address, item.path, profile.label, state),
           progress: (checked, target) =>
             context.onProgress({
               inputId: input.id,
@@ -188,12 +201,14 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
       title: `${label} watch-only EOA addresses`,
       description: descriptionText,
       state: "complete",
-      metrics: book.scanMetrics(format, scanned),
+      metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
       findings,
       scanned,
       source: accounts.chain.rpc,
       proof: `${accounts.chain.name} JSON-RPC state at block ${accounts.blocks.latest ?? 0n} · chain id ${accounts.chain.chainId}`,
-      ...(warning === undefined ? {} : { warning }),
+      ...(warning === undefined && !holdings.reads
+        ? {}
+        : { warning: [warning, holdings.note()].filter(Boolean).join(" ") }),
     };
     return walletScan.result({
       overview: [
@@ -202,7 +217,7 @@ export function evmWatchOnlyScan(facts: EvmNetworkFacts, coin: RecoveryCoinFacts
       ],
       sections: [section],
       warnings: [
-        `Only native ${asset} is scanned; tokens and smart-contract wallets require separate recovery tooling.`,
+        `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols} are` : " is"} scanned; ${(holdings.reads ? tokens.outside : "Tokens").toLowerCase()} and smart-contract wallets require separate recovery tooling.`,
       ],
     });
   };

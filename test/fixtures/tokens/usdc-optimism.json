@@ -1,0 +1,292 @@
+{
+  "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://optimism-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "method": "eth_chainId",
+            "params": []
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "method": "eth_blockNumber",
+            "params": []
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "result": "0xa"
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "result": "0x9954013"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://optimism-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "method": "eth_call",
+            "params": [
+              {
+                "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+                "data": "0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
+              },
+              "0x9954013"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "result": "0x000000000000000000000000000000000000000000000000000000000174d4f7"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xd8da6bf26964af9d7eed9e03e53415d37aa96045/token-transfers?type=ERC-20&token=0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "block_hash": "0xc0e62423165e0054734a83ada43211709f302c32c66e46e214bffe161c6878d5",
+              "block_number": 155148258,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0xfD690983d9849c951D3dbf712D88F4edFEFCc86A",
+                "implementations": [
+                  {
+                    "address_hash": "0x84b09261530b7dA3F1Aba7a64fc85Cc2E7e3dEA4",
+                    "name": "EtherFiSafe"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": "BeaconProxy",
+                "private_tags": [],
+                "proxy_type": "eip1967_beacon",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 93,
+              "method": "processWithdrawal",
+              "timestamp": "2026-08-05T02:01:33.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+                "circulating_market_cap": "69727622699",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999807",
+                "holders_count": "675258",
+                "name": "USD Coin",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "139972089143499",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5347918146"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "10000"
+              },
+              "transaction_hash": "0x14011685f2212ead3bd1975ce967e6f273ece3cd0e776b88567e201dceda1ef8",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0x331265d789ef3d3863e1bb02091e51a50c420d544e40334787cb556777d054b2",
+              "block_number": 155143682,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0xfD690983d9849c951D3dbf712D88F4edFEFCc86A",
+                "implementations": [
+                  {
+                    "address_hash": "0x84b09261530b7dA3F1Aba7a64fc85Cc2E7e3dEA4",
+                    "name": "EtherFiSafe"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": "BeaconProxy",
+                "private_tags": [],
+                "proxy_type": "eip1967_beacon",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 131,
+              "method": "processWithdrawal",
+              "timestamp": "2026-08-04T23:29:01.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+                "circulating_market_cap": "69727622699",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999807",
+                "holders_count": "675258",
+                "name": "USD Coin",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "139972089143499",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5347918146"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "10000"
+              },
+              "transaction_hash": "0x24e692da8ac34673d62bc045ae1039e3a1125b85e92ec34ea49cce1c39f1b120",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0xa6ec1d8f9b12a8514110919d23832678d24ec59cb44ae660b41ab1f6f4baf462",
+              "block_number": 153402642,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0x25e5e82f5702A27C3466fE68f14abDbbAdFca826",
+                "implementations": [],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": "Hinkal",
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 4,
+              "method": "transact",
+              "timestamp": "2026-06-25T16:14:21.000000Z",
+              "to": {
+                "ens_domain_name": "vitalik.eth",
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [
+                  {
+                    "address_hash": "0x5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d",
+                    "name": "AmbireAccount7702"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "eip7702",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+                "circulating_market_cap": "69727622699",
+                "circulating_supply": "69741068384.63518",
+                "decimals": "6",
+                "exchange_rate": "0.999807",
+                "holders_count": "675258",
+                "name": "USD Coin",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "139972089143499",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5347918146"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "10000"
+              },
+              "transaction_hash": "0x2e184aa24ccf2ed4a56573e1b14953b9ded9cb68083974a59dffe02a551339a4",
+              "type": "token_transfer"
+            }
+          ],
+          "next_page_params": null
+        }
+      }
+    }
+  ]
+}

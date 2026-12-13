@@ -7,8 +7,18 @@ import { isAccountCoin } from "./account-coins.mjs";
 export function scannedFromSeedOnly(coin) {
   return isAccountCoin(coin) || coin === "cardano";
 }
+
+/** The coins of `coins` that the Scanner scans: all but the stablecoins, read within their networks. */
+function scanTargets(coins) {
+  return coins.filter((coin) => !isStablecoin(coin));
+}
 import { messageSigningCoinsOf } from "./message-signing-coins.mjs";
-import { STABLECOIN_IDS, stablecoinHosts } from "./stablecoins.mjs";
+import {
+  isStablecoin,
+  STABLECOIN_IDS,
+  stablecoinHosts,
+  stablecoinNetworks,
+} from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
 class InvalidBuildSelection extends Error {}
@@ -80,7 +90,7 @@ export class ToolBuildPolicy {
     return this.#definition.features.filter((feature) => {
       // Public-key scans need a coin that has them; an account coin and Cardano have none.
       if (this.#toolId === "discovery-scanner" && feature === "watch-only-discovery")
-        return !coins.every(scannedFromSeedOnly);
+        return !scanTargets(coins).every(scannedFromSeedOnly);
       if (this.#toolId !== "key-derivation") return true;
       if (feature === "silent-payments")
         return this.#profile.capabilities.bitcoinSilentPayments && coins.includes("bitcoin");
@@ -93,11 +103,21 @@ export class ToolBuildPolicy {
 
   /**
    * The coins of `coins` that `features` can scan: a Discovery Scanner without seed-discovery
-   * leaves out the account coins and Cardano, which it scans from seed phrases only.
+   * leaves out the account coins and Cardano, which it scans from seed phrases only, and a
+   * connected tool a stablecoin none of whose networks is left.
    */
   scannableCoins(coins, features) {
-    if (this.#toolId !== "discovery-scanner" || features.includes("seed-discovery")) return coins;
-    return coins.filter((coin) => !scannedFromSeedOnly(coin));
+    const scanned =
+      this.#toolId !== "discovery-scanner" || features.includes("seed-discovery")
+        ? coins
+        : coins.filter((coin) => !scannedFromSeedOnly(coin));
+    if (this.#toolId === "key-derivation") return scanned;
+    // A connected tool reads a stablecoin on its networks: one without them is left out too.
+    return scanned.filter(
+      (coin) =>
+        !isStablecoin(coin) ||
+        stablecoinNetworks(coin).some((network) => scanned.includes(network)),
+    );
   }
 
   /**
@@ -172,6 +192,13 @@ export class ToolBuildPolicy {
       if (selected.has("multisig") && !coins.includes("bitcoin") && !coins.includes("dash"))
         refuse('The "multisig" feature requires Bitcoin or Dash.');
     }
+    if (this.#toolId === "activity-viewer" || this.#toolId === "discovery-scanner")
+      // A stablecoin is read on its networks: it needs one of them.
+      for (const token of STABLECOIN_IDS.filter((coin) => coins.includes(coin))) {
+        const networks = stablecoinNetworks(token);
+        if (!networks.some((network) => coins.includes(network)))
+          refuse(`The "${token}" coin needs one of its networks: ${networks.join(", ")}.`);
+      }
     if (this.#toolId === "discovery-scanner") {
       if (!selected.has("seed-discovery") && !selected.has("watch-only-discovery"))
         refuse("Discovery Scanner requires seed-discovery, watch-only-discovery, or both.");
@@ -182,7 +209,7 @@ export class ToolBuildPolicy {
         refuse(
           `Discovery Scanner scans these coins (${seedOnly.join(", ")}) from seed phrases only: add seed-discovery or leave them out with --exclude-coins.`,
         );
-      if (seedOnly.length === coins.length && selected.has("watch-only-discovery"))
+      if (seedOnly.length === scanTargets(coins).length && selected.has("watch-only-discovery"))
         refuse(
           "Discovery Scanner watch-only-discovery needs a coin with public-key scans; the account coins and Cardano have none.",
         );

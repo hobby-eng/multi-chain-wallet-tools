@@ -214,8 +214,8 @@ describe("Cardano activity adapter", () => {
       results: [result],
     });
     expect(JSON.stringify(rows)).not.toContain(KEY);
-    expect(rows[0]?.at(-2)).toBe("assets");
-    expect(rows[1]?.at(-2)).toBe(1);
+    expect(rows[0]?.at(-4)).toBe("assets");
+    expect(rows[1]?.at(-4)).toBe(1);
   });
 
   it("shows the reader's waits during a lookup through its onWait, and stops listening after it", async () => {
@@ -325,8 +325,8 @@ describe("Cardano activity adapter", () => {
     const [csvHeader, csvAddress] = (
       await (await createPublicActivityExport(state, "csv")).blob.text()
     ).split("\r\n");
-    expect(csvHeader?.endsWith(',"assets","included_in"')).toBe(true);
-    expect(csvAddress?.endsWith(`,"1","${STAKE}"`)).toBe(true);
+    expect(csvHeader?.endsWith(',"assets","included_in","token_network","token_id"')).toBe(true);
+    expect(csvAddress?.endsWith(`,"1","${STAKE}","",""`)).toBe(true);
     const workbook = (await createPublicActivityExport(state, "xlsx")).blob;
     expect((await workbookRecords(workbook, 1)).map((row) => row.included_in)).toEqual([STAKE, ""]);
     const json = JSON.parse(

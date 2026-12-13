@@ -69,6 +69,35 @@ export interface AccountStatesView {
   /** One entry per requested address, in the request's order. */
   entries: AccountStateView[];
 }
+/** One address's balance of a token on one network (token.balances). */
+export interface TokenBalanceView {
+  address: string;
+  /** The balance in the token's atomic units at the view's decimals, as decimal text. */
+  balance: string;
+  /**
+   * Whether the network shows the address used the token: it holds some, or still has a token
+   * account, trust line, association or storage registration of it. A network that keeps no such
+   * record (ERC-20, TRC-20, a bank balance) shows only a balance held now.
+   */
+  used: boolean;
+}
+export interface TokenBalancesView {
+  /** The token's id, such as "usdc". */
+  token: string;
+  /** The network's coin id, such as "base". */
+  coin: string;
+  /** The token's identifier on the network, as the token table names it. */
+  id: string;
+  /**
+   * The decimal places of the balances: the token table's, or on a network of decimal floats (the
+   * XRP Ledger) the places its amounts need.
+   */
+  decimals: number;
+  /** The block, ledger or slot the provider read, as decimal text; null where it reports none. */
+  height: string | null;
+  /** One entry per requested address, in the request's order. */
+  entries: TokenBalanceView[];
+}
 export const RECOVERY_UTXO_ADDRESS_BATCH = 100;
 export const RECOVERY_EVM_ACCOUNT_BATCH = 100;
 /** The most stake addresses one cardano.stake-accounts request asks for. */

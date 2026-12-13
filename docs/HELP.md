@@ -3705,8 +3705,34 @@ lock's credit output to name the funding key.
 For a coin other than Dash, a note under the component boxes lists what the scan covers: the path
 profiles (for Bitcoin, BIP44, BIP49, BIP84 and BIP86 families; for EVM networks the standard
 MetaMask path, Ledger Live accounts and the legacy Ledger/MEW path), the 20-address gap, what is
-left out (tokens, contract wallets, staking, history where not read) and which providers receive the
-addresses.
+left out (other tokens, contract wallets, staking, history where not read) and which providers
+receive the addresses.
+
+<a id="scanner-stablecoins"></a>
+
+#### USDT and USDC in a scan
+
+When the build includes USDT or USDC, the scan of each of their networks also reads the token
+balance of every address it checks: an EVM network's seed and watch-only scans, and the seed scans
+of Tron, Solana, NEAR, TON, Hedera, Stellar, the XRP Ledger and Injective. The balances come from
+the network's own provider, as listed under [Stablecoin address](#viewer-input-stablecoins), through
+the Network Worker's `token.balances` request. Token history is not read.
+
+An address that holds the token, or still has a token account, trust line, association or storage
+registration of it, counts as used for the [20-address gap](#scanner-gap-limit), the same as an
+address with a balance of the network's coin. A wallet that only received USDT or USDC is therefore
+scanned past its first addresses instead of stopping early. On the EVM networks, Tron and Injective
+only a current balance is visible: an address that received the token and later sent all of it
+counts as used only through its own transactions (its nonce, or its account on Tron), and one
+emptied by a gasless transfer that someone else paid for may not count at all.
+
+An address that holds a token is shown even with no balance of the network's coin. Its result lists
+the token balance with the token's identifier, and the section shows a **USDT located** or **USDC
+located** total. The balances are in the JSON export's fields and in the CSV `metadata` column. The
+section note names the coin that pays the network's fees. Each token adds one provider request per
+batch of addresses (one per address on networks read one at a time), which the scan's estimate
+includes. Only Mainnet has tokens; a testnet scan reads none. A Hedera account that two of the
+seed's keys reach counts in the token total of each of them, unlike its HBAR, which counts once.
 
 <a id="scanner-cardano-key"></a>
 
@@ -4138,8 +4164,9 @@ the current BTC balance and the confirmed lifetime history of the address. See
 A `0x` address of Ethereum or another EVM network; a mixed-case address must pass its
 [EIP-55](#standard-eip55) checksum. The lookup reads the balance and account nonce from the
 network's JSON-RPC endpoint after checking its chain ID. Ethereum and Ethereum Classic also load
-address history from Blockscout; the other EVM networks read no history. Tokens are not shown. See
-[Ethereum](#coin-ethereum).
+address history from Blockscout; the other EVM networks read no history. Tokens are not shown here;
+USDT and USDC have their own entries in the Coin menu ([Stablecoin address](#viewer-input-stablecoins)).
+See [Ethereum](#coin-ethereum).
 
 <a id="viewer-input-cardano"></a>
 
@@ -4160,6 +4187,57 @@ Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.
 key), or a NEAR account public key (`ed25519:…`). The lookup reads the current balance, and the
 account sequence where the network has one; address history is not read. Hedera also lists the
 account numbers it finds.
+
+<a id="viewer-input-stablecoins"></a>
+
+#### Stablecoin address (USDT, USDC)
+
+Choose **USDT (Tether)** or **USDC** in the Coin menu and paste one address. The Viewer reads it on
+every network of the token whose address format matches it, and shows one result per network. A
+`0x` address is read on each EVM network of the token and, for USDC, also as the same account on
+Injective and Hedera. A `T…` address is read on Tron, `G…` on Stellar, `r…` on the XRP Ledger, an
+`ed25519:…` NEAR key on NEAR, and so on. The networks are those of [USDT](#coin-usdt) and
+[USDC](#coin-usdc) whose coin the build includes. Mainnet only.
+
+Each result shows the token balance, the token's identifier on that network, and whether the
+address holds a token account, trust line, association or storage registration for it. The token
+is matched by its contract, mint, issuer or token ID, never by its symbol, so copies with the same
+symbol are ignored. The summary adds the networks together in one unit. A network may write the
+token with more decimal places than the others (Stellar uses 7, and XRP Ledger amounts use as many
+as they need), and exports give each row its own `decimals`, `token_network` and `token_id`.
+
+Balances come from each network's own provider, the same one the Viewer uses for that coin:
+PublicNode for the EVM networks and Solana, TronGrid, TON Center, FastNEAR, the Hedera mirror node,
+Horizon, the XRP Ledger cluster and Injective's REST gateway. Transfer history comes from:
+
+| Network                     | History provider                                                | Limits                                                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ethereum, Avalanche C-Chain | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100 transfers                                                                                                     |
+| OP Mainnet                  | Blockscout of the OP Mainnet explorer (`explorer.optimism.io`)  | 20 pages of 50 transfers                                                                                                                                         |
+| Base, Polygon               | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50 transfers; Polygon's token filter can be slow                                                                                                     |
+| Injective                   | Blockscout (`blockscout.injective.network`)                     | Always partial: it lists the token's ERC-20 transfers, and whether it also lists sends through Injective's bank module is not established                        |
+| Tron                        | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                                            |
+| TON                         | TON Center                                                      | 20 pages of 100, about one request a second; mints and burns are not transfers and are not read                                                                  |
+| NEAR                        | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request every 10 seconds                                                                                                                     |
+| Hedera                      | Hedera mirror node                                              | Each account from its creation; the mirror node answers about 60 days a page, 40 pages in all                                                                    |
+| Stellar                     | Horizon                                                         | Always partial: SDF's Horizon keeps one year, and claimable balances, liquidity pool operations and trades are not payments                                      |
+| XRP Ledger                  | XRP Ledger cluster (full history)                               | Always partial: payments count by their delivered amount, while offers, AMM deposits and withdrawals, checks, escrows and transfer fees also change a trust line |
+| Arbitrum One, Solana        | none                                                            | Balance only: no provider without a key serves their token history                                                                                               |
+
+A history read to its end shows received and sent totals, the transaction count and dates. One that
+reaches its page limit, that its provider keeps only in part, or whose provider leaves out some
+movements of the token (Injective, Stellar, the XRP Ledger) is marked partial and shows no totals or
+dates rather than wrong ones; its note says why, and for those three networks also what the
+read found. If a history provider fails, the balance is still shown and
+the history is marked unavailable. On Solana only the associated token account of the address is
+read, which is where wallets receive the token; tokens held in any other token account are missed.
+
+Moving the token pays the network's fee in its own coin (ETH, AVAX, TRX, SOL and so on), and each
+result names that coin. The lookup does not read that coin's balance; look the address up under the
+network's own coin to see whether it can pay the fee. See [Fees of a token
+transfer](#deriver-stablecoin-fees).
+
+Each provider sees the addresses it is asked about and your IP address. No API key is needed.
 
 <a id="viewer-show-input"></a>
 
@@ -5510,7 +5588,7 @@ Path template `m/84'/2'/account'/branch/index` ([BIP84](#standard-bip84), [text]
 
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Keys:** two kinds, as the Hiero (Hedera) SDK derives them: Ed25519 and ECDSA secp256k1, one Deriver tab each. **Accounts:** Hedera numbers an account `0.0.N` when the network creates it, so no account number can be derived from a phrase. What the Deriver shows is the key's alias `0.0.<DER public key>` ([HIP-32](https://hips.hedera.com/hip/hip-32)); sending HBAR to an alias creates the account, and wallets then show its number.
 
-**Provider:** the public mainnet mirror node `mainnet.mirrornode.hedera.com`, one request at a time (20 per batch). An account number or EVM address reads that account; a key's alias reads every account that key alone controls (one page of at most 100); an ECDSA key's alias also reads the account of its EVM address alias. Balances count tinybars (10^8 per HBAR); tokens and unpaid staking rewards are not read. The Viewer also takes `0.0.N` numbers with or without their checksum. An account behind a key list or threshold key is not found from the seed. The mirror node sees the keys, aliases or numbers asked about and your IP address; no API key is needed.
+**Provider:** the public mainnet mirror node `mainnet.mirrornode.hedera.com`, one request at a time (20 per batch). An account number or EVM address reads that account; a key's alias reads every account that key alone controls (one page of at most 100); an ECDSA key's alias also reads the account of its EVM address alias. Balances count tinybars (10^8 per HBAR); tokens and unpaid staking rewards are not read here; USDC is read under [its own entry](#viewer-input-stablecoins). The Viewer also takes `0.0.N` numbers with or without their checksum. An account behind a key list or threshold key is not found from the seed. The mirror node sees the keys, aliases or numbers asked about and your IP address; no API key is needed.
 
 <a id="coin-hedera-ed25519"></a>
 
@@ -5552,7 +5630,7 @@ Path template `m/44'/397'/0'/0'/i'`, five hardened levels by [SLIP-10](#standard
 
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [Ed25519](#curve-ed25519) by [SLIP-10](#standard-slip10), every level hardened, under Solana's [SLIP-44](#standard-slip44) coin type 501. **Address:** the base58 of the 32-byte public key, without a checksum. The private key is shown as the base58 64-byte keypair that Phantom imports. Two tabs cover the two common layouts.
 
-**Provider:** PublicNode's JSON-RPC `solana-rpc.publicnode.com`, one batch per lookup of up to 10 addresses: `getMultipleAccounts` for the balances and `getSignaturesForAddress` with limit 1 for each address, which tells an emptied, used address from an unused one as far as the node keeps signatures. Balances count lamports (10^9 per SOL); tokens, stake and history are not read. The Scanner checks both layouts through 20-address post-use gaps. The provider sees the addresses and your IP address; no API key is needed.
+**Provider:** PublicNode's JSON-RPC `solana-rpc.publicnode.com`, one batch per lookup of up to 10 addresses: `getMultipleAccounts` for the balances and `getSignaturesForAddress` with limit 1 for each address, which tells an emptied, used address from an unused one as far as the node keeps signatures. Balances count lamports (10^9 per SOL); tokens, stake and history are not read here; USDT and USDC are read under [their own entries](#viewer-input-stablecoins). The Scanner checks both layouts through 20-address post-use gaps. The provider sees the addresses and your IP address; no API key is needed.
 
 <a id="coin-solana-phantom"></a>
 
@@ -5572,7 +5650,7 @@ Path template `m/44'/501'/i'`, three hardened levels by [SLIP-10](#standard-slip
 
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [Ed25519](#curve-ed25519) by [SLIP-10](#standard-slip10), path `m/44'/148'/i'` with every level hardened, as [SEP-0005](#standard-sep5) ([text](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0005.md)) defines for every Stellar wallet that derives from a BIP39 phrase; 148 is Stellar's SLIP-44 coin type. The single tab, SEP-0005, takes i as the row index. **Address:** the StrKey account ID beginning with `G`; the secret seed begins with `S`. An account exists only after it receives the base reserve in XLM. Message signing follows SEP-53, as Freighter and the Stellar SDKs write it.
 
-**Provider:** Stellar's Horizon at `horizon.stellar.org`, `GET /accounts/{G…}` for each address, one request at a time (20 per batch). Balances are read exactly in stroops (10^7 per XLM), including any reserve the network keeps locked; tokens and history are not read. The Scanner checks `m/44'/148'/i'` through a 20-address post-use gap. Horizon sees the account IDs and your IP address; no API key is needed.
+**Provider:** Stellar's Horizon at `horizon.stellar.org`, `GET /accounts/{G…}` for each address, one request at a time (20 per batch). Balances are read exactly in stroops (10^7 per XLM), including any reserve the network keeps locked; tokens and history are not read here; USDC is read under [its own entry](#viewer-input-stablecoins). The Scanner checks `m/44'/148'/i'` through a 20-address post-use gap. Horizon sees the account IDs and your IP address; no API key is needed.
 
 <a id="coin-ton"></a>
 
@@ -5612,13 +5690,13 @@ A TON address is not a hash of the key alone: it is the hash of the wallet contr
 
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [secp256k1](#curve-secp256k1), path `m/44'/195'/account'/branch/index` with Tron's [SLIP-44](#standard-slip44) coin type 195 and an Address branch field (0 is the common path). **Address:** the last 20 bytes of Keccak-256 of the public key, as Ethereum takes them, after the byte 0x41, in [Base58Check](#format-base58check), so addresses begin with `T`. Message signing follows TronLink and the Ledger Tron app. The single tab, BIP44, gives the T… accounts of Tron wallets.
 
-**Provider:** TronGrid at `api.trongrid.io`, `GET /v1/accounts/{T…}` for each address, one request at a time (20 per batch). An account exists once it was activated. The balance counts sun (10^6 per TRX); frozen (staked) TRX, tokens and history are not read. The Scanner checks the BIP44 address index and Ledger Live's account index `m/44'/195'/i'/0/0` through 20-address post-use gaps. TronGrid sees the addresses and your IP address; no API key is needed.
+**Provider:** TronGrid at `api.trongrid.io`, `GET /v1/accounts/{T…}` for each address, one request at a time (20 per batch). An account exists once it was activated. The balance counts sun (10^6 per TRX); frozen (staked) TRX, tokens and history are not read here; USDT is read under [its own entry](#viewer-input-stablecoins). The Scanner checks the BIP44 address index and Ledger Live's account index `m/44'/195'/i'/0/0` through 20-address post-use gaps. TronGrid sees the addresses and your IP address; no API key is needed.
 
 <a id="coin-usdc"></a>
 
 ### USDC
 
-**Tools:** Deriver, Multi-Chain Edition. **Issuer:** Circle, which lists the networks and contracts it issues USDC on at [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). **Networks in the Deriver:** Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, the XRP Ledger and Injective. **Keys and addresses:** those of each network's own coin; USDC has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
+**Tools:** Deriver; Activity Viewer and Discovery Scanner ([balances and history](#viewer-input-stablecoins), [in scans](#scanner-stablecoins)); Multi-Chain Edition. **Issuer:** Circle, which lists the networks and contracts it issues USDC on at [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). **Networks in the Deriver:** Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, the XRP Ledger and Injective. **Keys and addresses:** those of each network's own coin; USDC has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
 
 Choose USDC in the Coin menu, then the network in the [Network](#deriver-token-network) picker. The derivation type tabs and the rows are then the network coin's, and each result names the token, its network and its identifier, together with the [fee](#deriver-stablecoin-fees) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin. The payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
 
@@ -5645,7 +5723,7 @@ On Ethereum and the other EVM networks the address is the same 0x address; on In
 
 ### USDT (Tether)
 
-**Tools:** Deriver, Multi-Chain Edition. **Issuer:** Tether, which lists the networks and contracts it issues USDT on at [tether.to](https://tether.to/en/supported-protocols). **Networks in the Deriver:** Ethereum, Avalanche C-Chain, Tron, Solana, NEAR and TON. **Keys and addresses:** those of each network's own coin; USDT has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
+**Tools:** Deriver; Activity Viewer and Discovery Scanner ([balances and history](#viewer-input-stablecoins), [in scans](#scanner-stablecoins)); Multi-Chain Edition. **Issuer:** Tether, which lists the networks and contracts it issues USDT on at [tether.to](https://tether.to/en/supported-protocols). **Networks in the Deriver:** Ethereum, Avalanche C-Chain, Tron, Solana, NEAR and TON. **Keys and addresses:** those of each network's own coin; USDT has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
 
 Choose USDT (Tether) in the Coin menu, then the network in the [Network](#deriver-token-network) picker. The derivation type tabs and the rows are then the network coin's: Phantom and Ledger on Solana, the Telegram wallet, Trust Wallet and Ledger on TON. Each result names the token, its network and its identifier, together with the [fee](#deriver-stablecoin-fees) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin. The payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
 
@@ -5668,7 +5746,7 @@ Tether's symbol is `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere; th
 
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** XRP Ledger mainnet. **Curve and keys:** [secp256k1](#curve-secp256k1), path `m/44'/144'/account'/branch/index` with XRP's [SLIP-44](#standard-slip44) coin type 144 and an Address branch field; Ledger Live counts its XRP accounts with the Account field. **Address:** the classic address, HASH160 of the public key in Base58Check with Ripple's own alphabet, beginning with `r`. The private key is shown as hex. A family seed (`s…`), which some XRP wallets use instead of a BIP39 phrase, is a different secret and is not derived. An account exists only after it receives the reserve.
 
-**Provider:** the public rippled cluster `xrplcluster.com`, JSON-RPC `account_info` of each address in the latest validated ledger, one request at a time (20 per batch), since rippled has no batch call. Balances count drops (10^6 per XRP), including the locked reserve; tokens and history are not read. The Scanner checks the BIP44 address index and Ledger Live's account index through 20-address post-use gaps. The provider sees the addresses and your IP address; no API key is needed.
+**Provider:** the public rippled cluster `xrplcluster.com`, JSON-RPC `account_info` of each address in the latest validated ledger, one request at a time (20 per batch), since rippled has no batch call. Balances count drops (10^6 per XRP), including the locked reserve; tokens and history are not read here; USDC is read under [its own entry](#viewer-input-stablecoins). The Scanner checks the BIP44 address index and Ledger Live's account index through 20-address post-use gaps. The provider sees the addresses and your IP address; no API key is needed.
 
 <a id="coin-zcash"></a>
 

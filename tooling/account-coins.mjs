@@ -66,9 +66,10 @@ export function accountFormFiles(api) {
 
 /**
  * The source of the readers of `rows` against the providers' modules (`module` resolves a file):
- * their imports and the expression of an array of readers, each row inlined.
+ * their imports and the expression of an array of readers, each row inlined, their paces taken from
+ * the build's shared OriginPaces named `paces` where one is given.
  */
-export function accountReadersSource(rows, module) {
+export function accountReadersSource(rows, module, paces) {
   const providers = new Map(rows.map(({ api }) => [api, accountProviderModule(api)]));
   return {
     imports: [
@@ -77,7 +78,7 @@ export function accountReadersSource(rows, module) {
         ({ symbol, file }) => `import { ${symbol} } from ${module(file)};`,
       ),
     ],
-    readers: `[${rows.map((row) => `new AccountStatesReader(${JSON.stringify(row)}, ${providers.get(row.api).symbol})`).join(", ")}]`,
+    readers: `[${rows.map((row) => `new AccountStatesReader(${JSON.stringify(row)}, ${providers.get(row.api).symbol}${paces === undefined ? "" : `, ${paces}`})`).join(", ")}]`,
   };
 }
 

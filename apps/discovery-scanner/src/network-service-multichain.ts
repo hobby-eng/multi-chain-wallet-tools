@@ -1,5 +1,6 @@
 import { CardanoStakeService } from "@ckd/public-data-providers/cardano/stake-service.js";
 import { PublicMultiChainDataService } from "@ckd/public-data-providers/multi-chain-service.js";
+import { allTokensService } from "@ckd/public-data-providers/tokens/token-networks.js";
 import type {
   AccountStatesView,
   EvmAccountBatchView,
@@ -13,14 +14,27 @@ import type {
   CardanoStakeNetworkApi,
   RecoveryNetwork,
   RevealedOnRequest,
+  TokenBalancesNetworkApi,
+  TokenBalancesView,
 } from "@ckd/network-boundary/protocol.js";
 
 export class MultiChainRecoveryNetworkService
   extends DirectRecoveryNetworkService
-  implements CardanoStakeNetworkApi
+  implements CardanoStakeNetworkApi, TokenBalancesNetworkApi
 {
   readonly #public = new PublicMultiChainDataService();
   readonly #cardano = new CardanoStakeService();
+  readonly #tokens = allTokensService();
+
+  tokenBalances(
+    token: string,
+    coin: string,
+    network: RecoveryNetwork,
+    addresses: string[],
+    signal?: AbortSignal,
+  ): Promise<TokenBalancesView> {
+    return this.#tokens.balances(token, coin, network, addresses, signal);
+  }
 
   override addressHistory(
     coin: string,

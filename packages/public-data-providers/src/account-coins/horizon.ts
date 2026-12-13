@@ -36,14 +36,19 @@ function nativeBalance(checks: AccountAnswerChecks, balances: unknown, decimals:
   return stroops.toString();
 }
 
-/** The state of `address`; Horizon reports no ledger with an account. */
-async function readAccount(
+/**
+ * Horizon's account `address` at `endpoint` (GET /accounts/{G…}), or null for an account the
+ * ledger does not hold; the stablecoins' trustline reader asks it too
+ * (tokens/balances/horizon-asset.ts).
+ */
+export async function horizonAccount(
+  endpoint: string,
   address: string,
-  { facts, checks, signal }: ProviderRead,
-): Promise<AddressRead> {
+  { checks, signal }: Pick<ProviderRead, "checks" | "signal">,
+): Promise<Record<string, unknown> | null> {
   // A canonical account ID is base32 only: it needs no escaping in the path.
   const { status, body } = await fetchJsonAnswer(
-    `${facts.endpoint}/accounts/${address}`,
+    `${endpoint}/accounts/${address}`,
     [NOT_FOUND_STATUS],
     signal,
   );
@@ -51,9 +56,17 @@ async function readAccount(
   if (status === NOT_FOUND_STATUS) {
     if (answer.type !== NOT_FOUND_PROBLEM || answer.status !== NOT_FOUND_STATUS)
       throw checks.fail("an error");
-    return { state: NO_ACCOUNT(address), height: null };
+    return null;
   }
   if (answer.account_id !== address) throw checks.fail("the state of another account");
+  return answer;
+}
+
+/** The state of `address`; Horizon reports no ledger with an account. */
+async function readAccount(address: string, read: ProviderRead): Promise<AddressRead> {
+  const { facts, checks } = read;
+  const answer = await horizonAccount(facts.endpoint, address, read);
+  if (answer === null) return { state: NO_ACCOUNT(address), height: null };
   return {
     state: {
       address,

@@ -11,12 +11,14 @@ import {
   validateEvmAccountsPayload,
 } from "@ckd/public-data-providers/evm-network-facts.js";
 import { EVM_NETWORKS } from "@ckd/public-data-providers/evm-networks.js";
+import { allTokensService } from "@ckd/public-data-providers/tokens/token-networks.js";
 import {
   RECOVERY_CORE_ADDRESS_BATCH,
   RECOVERY_PLATFORM_ADDRESS_BATCH,
   RECOVERY_UTXO_ADDRESS_BATCH,
   type CardanoStakeNetworkApi,
   type RecoveryNetworkApi,
+  type TokenBalancesNetworkApi,
   type RecoveryNetworkRequest,
 } from "@ckd/network-boundary/protocol.js";
 import {
@@ -52,6 +54,8 @@ const addressBatch =
 
 // Every account coin of the table: it refuses a payload as the development service would.
 const ALL_ACCOUNT_STATES = new AccountStatesService(ACCOUNT_COIN_READERS);
+// Every token of the token table on every network, likewise.
+const ALL_TOKENS = allTokensService();
 // Bitcoin and every EVM network whose row names a history endpoint.
 const HISTORY_COINS = ["bitcoin", ...EVM_NETWORKS.filter(hasEvmHistory).map(({ id }) => id)];
 
@@ -88,6 +92,7 @@ const ALL_OPERATION_VALIDATORS: NetworkOperationValidators = {
       EVM_NETWORKS.map(({ id }) => id),
     ),
   "account.states": (value) => ALL_ACCOUNT_STATES.validatePayload(value),
+  "token.balances": (value) => ALL_TOKENS.validatePayload(value),
   "cardano.stake-accounts": validateCardanoStakeAccountsPayload,
   "cardano.stake-account-detail": validateCardanoStakeAccountDetailPayload,
 };
@@ -96,8 +101,13 @@ const ALL_OPERATION_VALIDATORS: NetworkOperationValidators = {
 export const validateRecoveryNetworkRequest = (value: unknown): RecoveryNetworkRequest =>
   validateNetworkRequest(value, ALL_OPERATION_VALIDATORS);
 
-/** A service of the development worker: Cardano's reads where it has them (the Multi-Chain one). */
-export type DevelopmentNetworkService = RecoveryNetworkApi & Partial<CardanoStakeNetworkApi>;
+/**
+ * A service of the development worker: Cardano's and the tokens' reads where it has them (the
+ * Multi-Chain one).
+ */
+export type DevelopmentNetworkService = RecoveryNetworkApi &
+  Partial<CardanoStakeNetworkApi> &
+  Partial<TokenBalancesNetworkApi>;
 
 /** The Cardano reads of `service`, or the refusal of a service without them. */
 function cardanoReads(service: DevelopmentNetworkService): CardanoStakeNetworkApi {
@@ -178,6 +188,19 @@ export async function executeRecoveryNetworkRequest(
         request.payload.addresses,
         signal,
       );
+    case "token.balances": {
+      const { tokenBalances } = service;
+      if (tokenBalances === undefined)
+        throw new Error("This build rejected an unsupported network operation.");
+      return tokenBalances.call(
+        service,
+        request.payload.token,
+        request.payload.coin,
+        request.payload.network,
+        request.payload.addresses,
+        signal,
+      );
+    }
     case "cardano.stake-accounts":
       return cardanoReads(service).cardanoStakeAccounts(
         request.payload.network,

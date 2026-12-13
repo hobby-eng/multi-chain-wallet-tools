@@ -1,0 +1,143 @@
+// A Hedera Token Service token's history at the accounts a value names, from the public mainnet
+// mirror node: for each live account (hederaMirrorAccounts), its transactions from its creation on
+// (/api/v1/transactions?account.id=…&order=asc, 100 a page), each page covering at most the mirror
+// node's time window, followed by the page's next timestamp until the mirror node has no more. A
+// transaction's token transfers of the token at the account are its signed changes of balance; a
+// failed transaction moved nothing.
+import { hederaMirrorAccounts, type MirrorRead } from "../../account-coins/hedera-mirror.js";
+import type { RecoveryHistory } from "../../types.js";
+import { fetchTokenJson } from "../token-fetch.js";
+import type { TokenHistoryProvider, TokenRead } from "../token-service.js";
+import { pageLimitNote, startHistory, type TokenTransfer } from "./transfer-totals.js";
+
+const PAGE_SIZE = 100;
+/**
+ * More pages than other histories: the mirror node answers at most a window of about 60 days a
+ * page, so an account a few years old needs that many pages even without transactions.
+ */
+const MAX_PAGES = 40;
+/** A consensus timestamp: seconds and nanoseconds. */
+const CONSENSUS = /^[0-9]{1,12}\.[0-9]{9}$/u;
+/** The next page link the mirror node gives: the same query after a timestamp. */
+const NEXT_TIMESTAMP = /[?&]timestamp=gt:([0-9]{1,12}\.[0-9]{9})(?:&|$)/u;
+const SUCCESS = "SUCCESS";
+
+/** The ISO date of a consensus timestamp. */
+function consensusDate(value: string): string {
+  return new Date(Number(value.split(".")[0]) * 1000).toISOString();
+}
+
+/** The account's creation timestamp, where its history starts. */
+async function createdAt(id: string, endpoint: string, read: TokenRead): Promise<string> {
+  const { checks } = read;
+  const answer = checks.record(
+    await read.paced(() =>
+      fetchTokenJson(`${endpoint}/api/v1/accounts/${id}?transactions=false`, read),
+    ),
+    "malformed account data",
+  );
+  if (answer.account !== id) throw checks.fail("the state of another account");
+  const created = answer.created_timestamp;
+  if (typeof created !== "string" || !CONSENSUS.test(created))
+    throw checks.fail("an account without its creation time");
+  return created;
+}
+
+/**
+ * The token transfers of the account `id`, added to `totals`; whether the mirror node's pages
+ * ended within `budget`, and the pages it took.
+ */
+async function readAccount(
+  id: string,
+  endpoint: string,
+  read: TokenRead,
+  add: (transfer: TokenTransfer) => void,
+  budget: number,
+): Promise<{ readonly complete: boolean; readonly pages: number }> {
+  const { facts, checks } = read;
+  let after = `gte:${await createdAt(id, endpoint, read)}`;
+  for (let pages = 1; pages <= budget; pages += 1) {
+    const answer = checks.record(
+      await read.paced(() =>
+        fetchTokenJson(
+          `${endpoint}/api/v1/transactions?account.id=${id}&order=asc&limit=${PAGE_SIZE}&timestamp=${after}`,
+          read,
+        ),
+      ),
+      "a malformed history page",
+    );
+    const items = answer.transactions;
+    if (!Array.isArray(items) || items.length > PAGE_SIZE)
+      throw checks.fail("a malformed history page");
+    for (const value of items as unknown[]) {
+      const item = checks.record(value, "a malformed transaction");
+      const time = item.consensus_timestamp;
+      if (typeof time !== "string" || !CONSENSUS.test(time)) throw checks.fail("an invalid time");
+      if (item.result !== SUCCESS || !Array.isArray(item.token_transfers)) continue;
+      let change = 0n;
+      for (const entry of item.token_transfers as unknown[]) {
+        const transfer = checks.record(entry, "a malformed token transfer");
+        if (transfer.token_id !== facts.id || transfer.account !== id) continue;
+        const amount = transfer.amount;
+        if (typeof amount !== "number" || !Number.isSafeInteger(amount))
+          throw checks.fail("a token transfer amount");
+        change += BigInt(amount);
+      }
+      if (change !== 0n)
+        add({
+          transaction: `${id}@${time}`,
+          time: consensusDate(time),
+          received: change > 0n ? change : 0n,
+          sent: change < 0n ? -change : 0n,
+        });
+    }
+    const next = checks.record(answer.links, "a page without its links").next;
+    if (next === null) return { complete: true, pages };
+    const match = typeof next === "string" ? NEXT_TIMESTAMP.exec(next) : null;
+    if (match === null) throw checks.fail("a malformed history cursor");
+    const following = `gt:${match[1]}`;
+    if (following === after) throw checks.fail("a repeated history cursor");
+    after = following;
+  }
+  return { complete: false, pages: budget };
+}
+
+/** The history of the accounts that the canonical `address` names, of the row's token. */
+async function readHistory(address: string, read: TokenRead): Promise<RecoveryHistory> {
+  const { checks, history, totals } = startHistory(read);
+  const { signal } = read;
+  const mirror: MirrorRead = { endpoint: history.endpoint, checks, signal };
+  const accounts = [
+    ...new Set(
+      (await hederaMirrorAccounts(address, mirror))
+        .filter(({ deleted }) => !deleted)
+        .map(({ id }) => id),
+    ),
+  ];
+  let budget = MAX_PAGES;
+  let complete = true;
+  for (const id of accounts) {
+    if (budget === 0) {
+      complete = false;
+      break;
+    }
+    const account = await readAccount(
+      id,
+      history.endpoint,
+      read,
+      (transfer) => totals.add(transfer),
+      budget,
+    );
+    budget -= account.pages;
+    complete &&= account.complete;
+  }
+  return totals.result(
+    history.operator,
+    complete,
+    pageLimitNote(totals.count, MAX_PAGES),
+    `Accounts read: ${accounts.length === 0 ? "none on the network" : accounts.join(", ")}.`,
+  );
+}
+
+/** The mirror node's token history reader (api "hedera-hts"). */
+export const HEDERA_HTS_TOKEN_HISTORY: TokenHistoryProvider = { read: readHistory };

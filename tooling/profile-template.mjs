@@ -15,6 +15,7 @@ import { EmbeddedDerivation } from "../packages/coin-protocols/src/coins/embedde
 import { orderCoins } from "../packages/coin-protocols/src/coins/coin-order.ts";
 import { ACCOUNT_COIN_GROUP, ACCOUNT_COINS } from "./account-coins.mjs";
 import { EVM_NETWORK_GROUP, EVM_NETWORKS } from "./evm-networks.mjs";
+import { STABLECOIN_IDS, stablecoinLabel } from "./stablecoins.mjs";
 
 /** The WIF version bytes of each coin and network, as the BIP85 WIF choice offers them. */
 const WIF_VERSIONS = {
@@ -56,7 +57,8 @@ const CHILD_WALLET_CARDANO_NOTE = `<p id="${CHILD_WALLET_ID_PREFIX}cardano-note"
 
 /**
  * The coins of the Multi-Chain Activity Viewer's coin menu, each EVM network and account coin in its
- * table's group; a selective build removes the options of the coins it leaves out.
+ * table's group, and the stablecoins; a selective build removes the options of the coins it leaves
+ * out.
  */
 export const ACTIVITY_VIEWER_COINS = Object.freeze([
   { id: "bitcoin", label: "Bitcoin" },
@@ -64,6 +66,8 @@ export const ACTIVITY_VIEWER_COINS = Object.freeze([
   ...EVM_NETWORKS.map(({ id, label }) => ({ id, label, group: EVM_NETWORK_GROUP })),
   { id: "dash", label: "Dash" },
   ...ACCOUNT_COINS.map(({ id, label }) => ({ id, label, group: ACCOUNT_COIN_GROUP })),
+  // The stablecoins, each read on every network of it the build selects.
+  ...STABLECOIN_IDS.map((id) => ({ id, label: stablecoinLabel(id) })),
 ]);
 
 /**

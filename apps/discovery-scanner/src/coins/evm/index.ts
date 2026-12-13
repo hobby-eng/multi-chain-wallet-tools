@@ -13,5 +13,5 @@ export function createEvmRecoveryAdapter(
   options: EvmCoinOptions = {},
 ): RecoveryCoinAdapter {
   const seed = createEvmSeedRecoveryAdapter(facts, options);
-  return { ...seed, ...evmWatchOnlyScans(facts, seed) };
+  return { ...seed, ...evmWatchOnlyScans(facts, seed, options.tokens) };
 }

@@ -1,5 +1,9 @@
 import type { NetworkName } from "@ckd/core/types.js";
-import type { CardanoStakeAccountDetailView, CardanoStakeAccountView } from "./data-types.js";
+import type {
+  CardanoStakeAccountDetailView,
+  CardanoStakeAccountView,
+  TokenBalancesView,
+} from "./data-types.js";
 
 export type PublicRecoveryRequestInput =
   | {
@@ -17,6 +21,14 @@ export type PublicRecoveryRequestInput =
       operation: "account.states";
       /** `coin` is the id of an account coin of the account coin table, such as "solana". */
       payload: { network: NetworkName; coin: string; addresses: string[] };
+    }
+  | {
+      operation: "token.balances";
+      /**
+       * `token` is a stablecoin of the token table and `coin` one of its networks, such as "usdc"
+       * and "base"; 1 to the network's batch of addresses in its canonical form.
+       */
+      payload: { network: NetworkName; token: string; coin: string; addresses: string[] };
     }
   | {
       operation: "cardano.stake-accounts";
@@ -39,6 +51,22 @@ export type PublicRecoveryRequestInput =
  */
 export interface RevealedOnRequest {
   reveal(): string;
+}
+
+/**
+ * The stablecoins' balance read across the boundary, which a build composes only with a token: in
+ * the vault through the request invoker (TokenBalancesClient), in the Network Worker through its
+ * token service.
+ */
+export interface TokenBalancesNetworkApi {
+  /** The balances of `addresses` of `token` on the network `coin` (token.balances). */
+  tokenBalances(
+    token: string,
+    coin: string,
+    network: NetworkName,
+    addresses: string[],
+    signal?: AbortSignal,
+  ): Promise<TokenBalancesView>;
 }
 
 /**

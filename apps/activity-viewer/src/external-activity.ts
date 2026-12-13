@@ -5,7 +5,7 @@ import { createPublicActivityExport, type PublicActivityExport } from "./export-
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
-import { runPublicInputGuardSelfTest } from "@ckd/secret-boundary/public-input-guard-self-test.js";
+import { adapterSelfTests } from "./adapter-self-tests.js";
 import {
   assertBatchWithinLimit,
   assertLookupTextSize,
@@ -13,8 +13,10 @@ import {
 } from "./batch.js";
 import { resultCard, transactionCard } from "./external-result-cards.js";
 import {
+  atCommonScale,
   completenessText,
   countedOnce,
+  loadedNoun,
   loadedBalance,
   lookupProof,
   resultHelpText,
@@ -40,6 +42,18 @@ export interface AddressResult {
   coin: string;
   address: string;
   balanceAtomic: bigint;
+  /**
+   * The decimal places of this result's amounts where they are not its coin's (a stablecoin's on
+   * its network, such as Stellar's 7 or the places an XRP Ledger amount needs); absent otherwise.
+   */
+  decimals?: number;
+  /** Where the result is a stablecoin's on one of its networks: the network and the token's id. */
+  token?: {
+    readonly network: string;
+    readonly networkName: string;
+    readonly id: string;
+    readonly feeCoin: string;
+  };
   nonce: bigint | null;
   blockHeight: bigint | null;
   /**
@@ -108,7 +122,7 @@ export interface QueryOptions {
 }
 
 /** How a lookup of a coin reads one checked value. */
-type AddressQuery = Pick<ExternalActivityAdapter, "query">;
+type AddressQuery = Pick<ExternalActivityAdapter, "query" | "queryAll">;
 
 /**
  * The person's own provider key that a coin's reads need (Cardano's Demeter API key): the page's
@@ -151,6 +165,18 @@ export interface ExternalActivityAdapter extends LookupForm {
     signal: AbortSignal,
     options?: QueryOptions,
   ): Promise<AddressResult>;
+  /**
+   * Where one value reads as several results (a stablecoin's address on each of its networks that
+   * takes it): all of them, which a lookup shows in place of `query`'s one.
+   */
+  queryAll?(
+    address: string,
+    network: PublicDataNetwork,
+    signal: AbortSignal,
+    options?: QueryOptions,
+  ): Promise<readonly AddressResult[]>;
+  /** What the input's help says a lookup loads, where the coin's own words say it better. */
+  lookupHelp?: string;
   /** The known answers of the address checks, at startup; throws when one differs. */
   selfTest(): readonly string[];
   /**
@@ -183,34 +209,6 @@ function stateRead(adapter: Pick<ExternalActivityAdapter, "nonceLabel">): string
 /** What a person enters for `adapter`: a public address, unless the coin names another form. */
 function inputName(adapter: Pick<ExternalActivityAdapter, "inputName">): string {
   return adapter.inputName ?? "public address";
-}
-
-/**
- * Runs the known answers of what screens and reads the addresses once, before any lookup: the
- * public-input guard that refuses secret material typed as an address (it runs here too because a
- * build without Dash has no other startup check of it), then every adapter's address checks. The
- * names of the checks that passed, or the reason that keeps lookups closed.
- */
-function adapterSelfTests(
-  adapters: readonly ExternalActivityAdapter[],
-): { readonly checks: readonly string[] } | { readonly failure: string; readonly cause: unknown } {
-  try {
-    // Coins that share their address checks (the EVM networks) name them once.
-    return {
-      checks: [
-        ...new Set([
-          ...runPublicInputGuardSelfTest(),
-          ...adapters.flatMap((adapter) => adapter.selfTest()),
-        ]),
-      ],
-    };
-  } catch (cause) {
-    const reason = cause instanceof Error ? cause.message : String(cause);
-    return {
-      failure: `${reason} Lookups stay closed: do not use this copy of the tool.`,
-      cause,
-    };
-  }
 }
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
@@ -323,9 +321,11 @@ function presentCoinInput(
   // The field in the Orchard boundary takes the same name for assistive technology.
   fields.setLabel(label);
   fields.setPlaceholders(selected.singlePlaceholder, selected.batchPlaceholder);
-  elements.inputHelp.textContent = selected.readsHistory
-    ? `Loads current ${selected.asset} balance and confirmed lifetime address history. Only public addresses are sent to fixed network providers.`
-    : `Loads current ${selected.asset} ${stateRead(selected)}; ${selected.label} address history is not read. Only public values are sent to fixed network providers.`;
+  elements.inputHelp.textContent =
+    selected.lookupHelp ??
+    (selected.readsHistory
+      ? `Loads current ${selected.asset} balance and confirmed lifetime address history. Only public addresses are sent to fixed network providers.`
+      : `Loads current ${selected.asset} ${stateRead(selected)}; ${selected.label} address history is not read. Only public values are sent to fixed network providers.`);
   elements.scanLabel.textContent = batchMode
     ? `Load ${selected.label} address batch`
     : `Load ${selected.label} address activity`;
@@ -338,14 +338,18 @@ function renderResults(
   metadata: ExternalActivityAdapter,
   loaded: readonly AddressResult[],
 ): void {
-  const counted = countedOnce(loaded);
+  // The summary adds amounts of one unit, written at the most decimal places any result has.
+  const common = atCommonScale(metadata, loaded);
+  const counted = countedOnce(common.loaded);
   const { balance, repeated } = loadedBalance(counted);
   const count = groupedCount(loaded.length);
   const [only] = loaded;
   elements.resultsHeading.textContent = `${metadata.label} address activity`;
   elements.resultsDescription.textContent =
-    loaded.length === 1 && only !== undefined ? only.address : `${count} public addresses`;
-  elements.summary.replaceChildren(...summaryStats(document, metadata, loaded, counted, balance));
+    loaded.length === 1 && only !== undefined ? only.address : loadedNoun(loaded);
+  elements.summary.replaceChildren(
+    ...summaryStats(document, common.metadata, common.loaded, counted, balance),
+  );
   elements.ledgerTitle.textContent = "Address history summaries";
   elements.ledgerOrder.textContent = `${count} loaded`;
   elements.resultHelp.textContent = resultHelpText(
@@ -365,7 +369,7 @@ function renderResults(
   ].join(" + ");
   elements.diagnosticRequests.textContent = "Bounded provider requests";
   elements.diagnosticProof.textContent = lookupProof(metadata, loaded);
-  elements.status.textContent = `${metadata.label} activity loaded for ${count} address${loaded.length === 1 ? "" : "es"}.`;
+  elements.status.textContent = `${metadata.label} activity loaded: ${loadedNoun(loaded)}.`;
 }
 
 /**
@@ -385,9 +389,12 @@ async function loadAddresses(
   const unique = [...new Map(values.map((value) => [adapter.dedupeKey(value), value])).values()];
   for (const value of unique) {
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    const result = await reader.query(value, network, signal, options);
+    const results =
+      reader.queryAll === undefined
+        ? [await reader.query(value, network, signal, options)]
+        : await reader.queryAll(value, network, signal, options);
     if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    loaded.push(result);
+    loaded.push(...results);
   }
   return loaded;
 }

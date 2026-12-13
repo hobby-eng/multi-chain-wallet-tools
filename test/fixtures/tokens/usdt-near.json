@@ -1,0 +1,188 @@
+{
+  "address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": "0",
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "usdt.tether-token.near",
+            "method_name": "ft_balance_of",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiMTcyMDg2MjhmODRmNWQ2YWQzM2YwZGEzYmJiZWIyN2ZmY2IzOThlYWM1MDFhMzFiZDZhZDIwMTFlMzYxMzNhMSJ9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "CzXQP6vaRVdHC34DAMsPLsYVPukYGPuYEs2LU7H2LHcn",
+            "block_height": 228828674,
+            "logs": [],
+            "result": [
+              34,
+              53,
+              57,
+              57,
+              49,
+              51,
+              48,
+              48,
+              34
+            ]
+          },
+          "id": "0"
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": "0",
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "usdt.tether-token.near",
+            "method_name": "storage_balance_of",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiMTcyMDg2MjhmODRmNWQ2YWQzM2YwZGEzYmJiZWIyN2ZmY2IzOThlYWM1MDFhMzFiZDZhZDIwMTFlMzYxMzNhMSJ9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "9AnxrNKAKkjJYem6JJko3wze9XQFbAqYvamQkfUNjGQm",
+            "block_height": 228828675,
+            "logs": [],
+            "result": [
+              123,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              34,
+              49,
+              50,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              34,
+              44,
+              34,
+              97,
+              118,
+              97,
+              105,
+              108,
+              97,
+              98,
+              108,
+              101,
+              34,
+              58,
+              34,
+              48,
+              34,
+              125
+            ]
+          },
+          "id": "0"
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://api.nearblocks.io/v3/accounts/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft-txns?contract=usdt.tether-token.near&limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "affected_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "block": {
+                "block_hash": "FoYJoEAHgGvWUCtiw1bMrAXLZs6q9aRPBPQW6D6takny",
+                "block_height": "188864406",
+                "block_timestamp": "1773105790775031138"
+              },
+              "block_timestamp": "1773105791950397340",
+              "cause": "TRANSFER",
+              "contract_account_id": "usdt.tether-token.near",
+              "delta_amount": "100",
+              "event_index": 3,
+              "event_type": 1,
+              "involved_account_id": "60bb2cc01d43c7300a4d89473d96cbb7d8ec6a4974d6965c3ac63cfb7834672c",
+              "meta": {
+                "contract": "usdt.tether-token.near",
+                "decimals": 6,
+                "name": "Tether USD",
+                "reference": null,
+                "symbol": "USDt"
+              },
+              "receipt_id": "DTmPey1i98nJUgWcfQeh5hwmmrKd6Uft2PRzkxK8uZKP",
+              "shard_id": 5,
+              "transaction_hash": "6ATpKQaCzMLdNduMZpw9B56r6WJNnJGGrH8g1ZQXCtyN"
+            },
+            {
+              "affected_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "block": {
+                "block_hash": "BtJSXALvDAH9yhYxRpFVnCUhGJgiuWhAR77nXeRgPMRM",
+                "block_height": "135123344",
+                "block_timestamp": "1734365889641427499"
+              },
+              "block_timestamp": "1734365890651024315",
+              "cause": "TRANSFER",
+              "contract_account_id": "usdt.tether-token.near",
+              "delta_amount": "5991200",
+              "event_index": 5,
+              "event_type": 1,
+              "involved_account_id": "vasiaantipko1991.tg",
+              "meta": {
+                "contract": "usdt.tether-token.near",
+                "decimals": 6,
+                "name": "Tether USD",
+                "reference": null,
+                "symbol": "USDt"
+              },
+              "receipt_id": "DU47YuHTAFNGewS8U3rGBJagmmoh7UxSBXMpsxCo5aE1",
+              "shard_id": 5,
+              "transaction_hash": "EoLRmGWcLWJ1GsZq6Vh2u3VSRLW8TSYRnywd8sJDm8Aa"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

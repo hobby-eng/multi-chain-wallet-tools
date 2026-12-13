@@ -1,0 +1,151 @@
+{
+  "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "method": "eth_chainId",
+            "params": []
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "method": "eth_blockNumber",
+            "params": []
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "result": "0xa86a"
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "result": "0x6238498"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "method": "eth_call",
+            "params": [
+              {
+                "to": "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7",
+                "data": "0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
+              },
+              "0x6238498"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "result": "0x00000000000000000000000000000000000000000000000000000000001e8cd1"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=tokentx&contractaddress=0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7&address=0xd8da6bf26964af9d7eed9e03e53415d37aa96045&page=1&offset=100&sort=asc"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "1",
+          "message": "OK",
+          "result": [
+            {
+              "blockNumber": "29753280",
+              "timeStamp": "1683548864",
+              "hash": "0xd2663cd04185f16aebc1b56e5f0919396e6cf13b47e498f2b46eed3bbf4605ab",
+              "nonce": "352",
+              "blockHash": "0xf8e84b5fbbe98b5e13ac8f2f1bf8a84c74ea5a298890637859272b75295279cf",
+              "from": "0xc31fc94f3fd088ee53ac915d6e8a14ff25a23c47",
+              "contractAddress": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "996065",
+              "tokenName": "TetherToken",
+              "tokenSymbol": "USDt",
+              "tokenDecimal": "6",
+              "transactionIndex": "9",
+              "gas": "573930",
+              "gasPrice": "25000000000",
+              "gasUsed": "449020",
+              "cumulativeGasUsed": "3740002",
+              "input": "deprecated",
+              "methodId": "0x4d8160ba",
+              "functionName": "strictlySwapAndCall(address _srcTokenIn, uint256 _srcAmountIn, bytes _srcTokenInPermitEnvelope, address _srcSwapRouter, bytes _srcSwapCalldata, address _srcTokenOut, uint256 _srcTokenExpectedAmountOut, address _srcTokenRefundRecipient, address _target, bytes _targetData) payable",
+              "confirmations": "73237714"
+            },
+            {
+              "blockNumber": "29842011",
+              "timeStamp": "1683728853",
+              "hash": "0x68aa4a6be943acacee0a4b7605f817493edde2fabefb91af89c1d6bf958f4c5d",
+              "nonce": "171",
+              "blockHash": "0x7bc1476c10ef3c5cfc205f68004ab112fd94d47abe26f87786cc744407024b57",
+              "from": "0x116cc9ba7a09e27baa2eed993e5839f56d8b8c7b",
+              "contractAddress": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "996065",
+              "tokenName": "TetherToken",
+              "tokenSymbol": "USDt",
+              "tokenDecimal": "6",
+              "transactionIndex": "3",
+              "gas": "258423",
+              "gasPrice": "30000000000",
+              "gasUsed": "194124",
+              "cumulativeGasUsed": "886142",
+              "input": "deprecated",
+              "methodId": "0xc358547e",
+              "functionName": "fulfillOrder((uint64 makerOrderNonce, bytes makerSrc, uint256 giveChainId, bytes giveTokenAddress, uint256 giveAmount, uint256 takeChainId, bytes takeTokenAddress, uint256 takeAmount, bytes receiverDst, bytes givePatchAuthoritySrc, bytes orderAuthorityAddressDst, bytes allowedTakerDst, bytes allowedCancelBeneficiarySrc, bytes externalCall) _order, uint256 _fulFillAmount, bytes32 _orderId, bytes _permitEnvelope, address _unlockAuthority) payable",
+              "confirmations": "73148983"
+            },
+            {
+              "blockNumber": "56906515",
+              "timeStamp": "1738819944",
+              "hash": "0x360133af0dcfb860ab74031f269432beb65d139a8e1bf72ea719dedffbd291fe",
+              "nonce": "4",
+              "blockHash": "0x00ffa8bf94ed16ca4532c67066d06e53b4f8877eb71d3466c44d60375d90df99",
+              "from": "0x2d2f053e82995f0202b85e6b8ca13fa6bcd33a3a",
+              "contractAddress": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "9999",
+              "tokenName": "TetherToken",
+              "tokenSymbol": "USDt",
+              "tokenDecimal": "6",
+              "transactionIndex": "2",
+              "gas": "44392",
+              "gasPrice": "2565423813",
+              "gasUsed": "44014",
+              "cumulativeGasUsed": "138576",
+              "input": "deprecated",
+              "methodId": "0xa9059cbb",
+              "functionName": "transfer(address _recipient, uint256 _amount) returns (bool)",
+              "confirmations": "46084479"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

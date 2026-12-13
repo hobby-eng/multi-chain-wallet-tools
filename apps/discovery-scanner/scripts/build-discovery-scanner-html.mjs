@@ -46,6 +46,7 @@ import {
 } from "../../../tooling/build-profiles.mjs";
 import { verifyDashSdkBuild } from "../../../tooling/verify-dash-sdk-build.mjs";
 import { assertSelectedAccountEndpoints } from "../../../tooling/account-coins.mjs";
+import { assertSelectedTokenEndpoints } from "../../../tooling/stablecoins.mjs";
 import { assertSelectedEvmEndpoints } from "../../../tooling/evm-networks.mjs";
 import { mnemocodeWasmPlugin } from "../../../tooling/mnemocode-wasm-plugin.mjs";
 import { WORKBOOK_ZIP_MODULE, workbookZipPlugin } from "../../../tooling/workbook-zip.mjs";
@@ -322,6 +323,7 @@ html = withScriptHash(html, "__SHELL_INLINE_SCRIPT_HASH__", "Recovery shell");
 if (options.hasCoin("dash")) assertScannerDashPage(html);
 assertSelectedEvmEndpoints(options, html, "Discovery Scanner artifact");
 assertSelectedAccountEndpoints(options, html, "Discovery Scanner artifact");
+assertSelectedTokenEndpoints(options, html, "Discovery Scanner artifact", "discovery-scanner");
 const unexpandedMarker = /__[A-Z][A-Z0-9_]+__/u.exec(html)?.[0];
 if (unexpandedMarker !== undefined)
   throw new Error(

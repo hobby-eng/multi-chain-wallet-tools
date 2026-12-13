@@ -112,6 +112,60 @@ export function summaryStats(
   ];
 }
 
+/** `value` atomic units at `from` decimal places, written at `to` (at least `from`). */
+function atPlaces(value: bigint, from: number, to: number): bigint {
+  return value * 10n ** BigInt(to - from);
+}
+
+/**
+ * `loaded` lookups of `metadata`'s coin written at the most decimal places any of them has, with
+ * `metadata` at those places, so that a summary adds amounts of one unit: a stablecoin's networks
+ * write it with different places (Stellar's 7, the places an XRP Ledger amount needs).
+ */
+export function atCommonScale<Adapter extends Pick<ExternalActivityAdapter, "decimals">>(
+  metadata: Adapter,
+  loaded: readonly AddressResult[],
+): { metadata: Adapter; loaded: AddressResult[] } {
+  const decimals = loaded.reduce(
+    (most, { decimals: own }) => Math.max(most, own ?? metadata.decimals),
+    metadata.decimals,
+  );
+  const scaled = loaded.map((result) => {
+    const from = result.decimals ?? metadata.decimals;
+    if (from === decimals) return result;
+    const at = (value: string | null): string | null =>
+      value === null ? null : atPlaces(BigInt(value), from, decimals).toString();
+    return {
+      ...result,
+      decimals,
+      balanceAtomic: atPlaces(result.balanceAtomic, from, decimals),
+      ...(result.accounts === undefined
+        ? {}
+        : {
+            accounts: result.accounts.map(({ id, balance }) => ({
+              id,
+              balance: atPlaces(balance, from, decimals),
+            })),
+          }),
+      history: {
+        ...result.history,
+        decimals,
+        totalReceivedAtomic: at(result.history.totalReceivedAtomic),
+        totalSentAtomic: at(result.history.totalSentAtomic),
+        totalFeesAtomic: at(result.history.totalFeesAtomic),
+      },
+    };
+  });
+  return { metadata: { ...metadata, decimals }, loaded: scaled };
+}
+
+/** What `loaded` lookups are, counted: public addresses, or a stablecoin's network results. */
+export function loadedNoun(loaded: readonly AddressResult[]): string {
+  const tokens = loaded.some(({ token }) => token !== undefined);
+  const noun = tokens ? "network result" : "public address";
+  return `${groupedCount(loaded.length)} ${noun}${loaded.length === 1 ? "" : tokens ? "s" : "es"}`;
+}
+
 /** The notes of `loaded` lookups, and how many accounts more than one of them reached. */
 export function resultHelpText(
   loaded: readonly AddressResult[],

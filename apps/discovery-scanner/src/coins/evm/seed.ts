@@ -24,6 +24,7 @@ import type { AddressLayout, CoinAddressScheme, SeedAddresses } from "@ckd/coins
 import type { RecoveryCoinFacts } from "../registry.js";
 import { EVM_VERSIONS, EvmAccounts, evmAmountFormatter } from "./accounts.js";
 import { evmCoinFacts, type EvmCoinOptions } from "./coin.js";
+import { NO_TOKENS, type TokenScan } from "../token-scan.js";
 import { evmLayouts } from "./layouts.js";
 
 interface EvmPathProfile {
@@ -87,6 +88,7 @@ function evmSeedScan(
   facts: EvmNetworkFacts,
   coin: RecoveryCoinFacts,
   own: CoinAddressScheme | undefined,
+  tokens: TokenScan,
 ) {
   const { label, asset } = facts;
   const format = evmAmountFormatter(facts);
@@ -105,10 +107,11 @@ function evmSeedScan(
     evmChain(facts, config.network);
     const { secrets, seed, gateway } = SeedScanSecrets.forSeed(input, context);
     const root = rootFromSeed(seed, EVM_VERSIONS);
-    const chainAccounts = new EvmAccounts(gateway, facts, config.network, context.signal);
-    const book = new AddressBook(chainAccounts);
-    const found = AddressFindings.reportedTo(context, input.id, "core");
     const walletScan = new WalletScan(input, coin, config.network);
+    const found = AddressFindings.reportedTo(context, input.id, "core");
+    const chainAccounts = new EvmAccounts(gateway, facts, config.network, context.signal);
+    const holdings = tokens.holdings(chainAccounts, gateway, config.network, context.signal);
+    const book = new AddressBook(holdings);
     let opened: SeedAddresses | undefined;
     try {
       const ownAddresses = own?.open(seed);
@@ -132,7 +135,8 @@ function evmSeedScan(
             includeUsedZeroBalance: config.includeUsedZeroBalance,
             maximum: profile.maximumCount,
           }),
-        show: ({ derived: item, state: entry }) => {
+        show: ({ derived: item, state }) => {
+          const entry = state.own;
           const balance = BigInt(entry.balance);
           found.show(chainAccounts.key(item.address), item.path, () => ({
             id: `${facts.id}:${profile.id}:${item.index}`,
@@ -145,6 +149,7 @@ function evmSeedScan(
               { label: "Derivation path", value: item.path, copyable: true },
               { label: "Profile index", value: String(item.index) },
               { label: "Transactions sent / nonce", value: BigInt(entry.nonce).toString() },
+              ...holdings.fields(state),
             ],
           }));
         },
@@ -163,14 +168,15 @@ function evmSeedScan(
         title: `${label} EOA addresses`,
         description: `Scans ${evmLayouts(own).length} standard EOA profiles${config.scanCustomPath ? " and the selected custom paths" : ""} through independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps.`,
         state: book.gap.truncated ? "partial" : "complete",
-        metrics: book.scanMetrics(format, scanned),
+        metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
         findings: found.list,
         scanned,
         source: chainAccounts.chain.rpc,
         proof: `${chainAccounts.chain.name} JSON-RPC account batches at heights ${lowest ?? "unavailable"}–${highest ?? "unavailable"} · chain id ${chainAccounts.chain.chainId} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
         warning: [
           book.gap.warning,
-          "Each account batch uses an explicit block height; different batches may use different heights. This is a single-source public RPC view, without a block-hash snapshot across reorganizations. Token balances and contract-wallet ownership are not scanned.",
+          `Each account batch uses an explicit block height; different batches may use different heights. This is a single-source public RPC view, without a block-hash snapshot across reorganizations. ${holdings.reads ? tokens.outside : "Tokens"} and contract-wallet ownership are not scanned.`,
+          holdings.note(),
         ]
           .filter(Boolean)
           .join(" "),
@@ -179,7 +185,7 @@ function evmSeedScan(
         overview: book.accountOverview(format, profiles.length),
         sections: [section],
         warnings: [
-          `Only native ${asset} in mnemonic-derived EOAs is scanned; tokens and smart-contract wallets require separate recovery tooling.`,
+          `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols}` : ""} in mnemonic-derived EOAs ${holdings.reads ? "are" : "is"} scanned; ${(holdings.reads ? tokens.outside : "Tokens").toLowerCase()} and smart-contract wallets require separate recovery tooling.`,
         ],
       });
     } finally {
@@ -199,12 +205,15 @@ export function createEvmSeedRecoveryAdapter(
   options: EvmCoinOptions = {},
 ): RecoveryCoinAdapter {
   const coin = evmCoinFacts(facts, options);
+  const tokens = options.tokens ?? NO_TOKENS;
   return {
     ...coin,
-    // Every standard wallet profile, receive addresses only.
-    minimumSeedLookups: (settings) =>
-      evmLayouts(options.addresses).length *
-      lookupBatches(settings.coreReceiveCount, RECOVERY_EVM_ACCOUNT_BATCH),
-    scan: evmSeedScan(facts, coin, options.addresses),
+    // Every standard wallet profile, receive addresses only, and each token's reads on top.
+    minimumSeedLookups: (settings) => {
+      const lookups = (perRequest: number): number =>
+        evmLayouts(options.addresses).length * lookupBatches(settings.coreReceiveCount, perRequest);
+      return lookups(RECOVERY_EVM_ACCOUNT_BATCH) + tokens.lookups(lookups);
+    },
+    scan: evmSeedScan(facts, coin, options.addresses, tokens),
   };
 }

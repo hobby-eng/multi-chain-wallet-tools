@@ -10,6 +10,7 @@ import {
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { evmScanEstimate } from "../../scan-estimate.js";
 import type { RecoveryCoinFacts } from "../registry.js";
+import type { TokenScan } from "../token-scan.js";
 import { evmCustomPathTemplate, evmLayouts, evmOwnLayoutsNote } from "./layouts.js";
 
 /** The coin menus' group of every EVM network, Ethereum's included. */
@@ -58,6 +59,8 @@ export interface EvmCoinOptions {
    * network alone.
    */
   readonly privacy?: string;
+  /** The scan of the stablecoins of the network, read for each address (tokenScan). */
+  readonly tokens?: TokenScan;
 }
 
 /** The coin facts of the EVM network `facts`; without `getHistory` its history is unsupported. */
@@ -88,7 +91,7 @@ export function evmCoinFacts(
     standardScan: {
       receiveLabel: `${label} EOA address minimum`,
       coverage: `Scan ${layouts.length} common ${label} externally owned account path profiles.`,
-      note: `${label} discovery checks ${layouts.map((layout) => layout.label).join("; ")} by default, extending each through a ${ADDRESS_DISCOVERY_GAP}-address post-use gap.${ownNote === undefined ? "" : ` In these paths, a is the Account setting, and account indexes i' start at it; a path without a or i' ignores the Account setting. ${ownNote}`} Duplicate addresses are queried and counted once. ${EVM_DERIVER_NOTE} Tokens and contract wallets are outside this scan. ${privacy}`,
+      note: `${label} discovery checks ${layouts.map((layout) => layout.label).join("; ")} by default, extending each through a ${ADDRESS_DISCOVERY_GAP}-address post-use gap.${ownNote === undefined ? "" : ` In these paths, a is the Account setting, and account indexes i' start at it; a path without a or i' ignores the Account setting. ${ownNote}`} Duplicate addresses are queried and counted once.${options.tokens === undefined ? "" : ` Each address's ${options.tokens.symbols} balances are read too, and an address that holds one counts as used.`} ${EVM_DERIVER_NOTE} ${options.tokens?.outside ?? "Tokens"} and contract wallets are outside this scan. ${privacy}`,
       startLabel: `Scan ${label} holdings`,
       estimate: (receiveCount, _changeCount, estimate) =>
         evmScanEstimate(label, layouts.length, receiveCount, estimate),

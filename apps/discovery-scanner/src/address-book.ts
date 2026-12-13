@@ -19,6 +19,11 @@ export interface AddressSource<State> {
   balance(state: State): bigint;
   /** Whether the address was ever used: funds, transactions or a nonce. */
   used(state: State): boolean;
+  /**
+   * Whether the address holds something besides its coin's own balance that the scan reports (a
+   * stablecoin on the network), so that it is shown and counted funded with an empty own balance.
+   */
+  holds?(state: State): boolean;
   /** The key that tells two addresses apart; Ethereum's ignores letter case. */
   key?(address: string): string;
 }
@@ -66,7 +71,7 @@ export class AddressBook<State> {
       if (used) {
         target = this.gap.extend(target, derived.index, options.maximum);
       }
-      if (this.#source.balance(state) > 0n || (used && options.includeUsedZeroBalance))
+      if (this.#holdsValue(state) || (used && options.includeUsedZeroBalance))
         shown.push({ derived, state });
     }
     return { target, shown };
@@ -141,6 +146,11 @@ export class AddressBook<State> {
     return this.#source.key?.(address) ?? address;
   }
 
+  /** Whether `state` holds the coin's own balance or something else the scan reports. */
+  #holdsValue(state: State): boolean {
+    return this.#source.balance(state) > 0n || this.#source.holds?.(state) === true;
+  }
+
   async #lookUp(addresses: readonly string[]): Promise<void> {
     const missing = [...new Set(addresses)].filter(
       (address) => !this.#states.has(this.#key(address)),
@@ -151,10 +161,9 @@ export class AddressBook<State> {
       throw new Error("The provider's batch did not keep the requested result count.");
     states.forEach((state, position) => {
       this.#states.set(this.#key(defined(missing[position])), state);
-      const balance = this.#source.balance(state);
-      this.#balance += balance;
+      this.#balance += this.#source.balance(state);
       if (this.#source.used(state)) this.#used += 1;
-      if (balance > 0n) this.#funded += 1;
+      if (this.#holdsValue(state)) this.#funded += 1;
     });
   }
 }

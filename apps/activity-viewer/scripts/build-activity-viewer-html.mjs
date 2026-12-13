@@ -41,6 +41,7 @@ import {
 } from "../../../tooling/build-profiles.mjs";
 import { verifyDashSdkBuild } from "../../../tooling/verify-dash-sdk-build.mjs";
 import { assertSelectedAccountEndpoints } from "../../../tooling/account-coins.mjs";
+import { assertSelectedTokenEndpoints } from "../../../tooling/stablecoins.mjs";
 import { assertSelectedEvmEndpoints } from "../../../tooling/evm-networks.mjs";
 import { workbookZipPlugin } from "../../../tooling/workbook-zip.mjs";
 
@@ -119,6 +120,7 @@ const html = inlineApplication(template, css, javascript, "Viewer", {
 if (options.hasCoin("dash")) assertViewerDashPage(inlineScriptOf(html, "Viewer"));
 assertSelectedEvmEndpoints(options, html, "Activity Viewer artifact");
 assertSelectedAccountEndpoints(options, html, "Activity Viewer artifact");
+assertSelectedTokenEndpoints(options, html, "Activity Viewer artifact", "activity-viewer");
 writeToolArtifact(root, tool, customArtifact, html, artifactDisplayName);
 
 /**

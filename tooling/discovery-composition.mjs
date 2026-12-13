@@ -36,6 +36,14 @@ import {
   removeUnselectedKeyFields,
 } from "./discovery-cardano-composition.mjs";
 import { scannedFromSeedOnly } from "./tool-build-policy.mjs";
+import { isStablecoin } from "./stablecoins.mjs";
+import {
+  assertDiscoveryTokenModules,
+  TOKEN_SCAN,
+  tokenNetworkRuntime,
+  tokenNetworkService,
+  tokenScanOf,
+} from "./discovery-token-composition.mjs";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 
@@ -104,42 +112,55 @@ export function discoveryRegistrySource(root, options) {
   const accounts = new Map(selectedAccountCoins(options).map((row) => [row.id, row]));
   const walletCoins = selectedEvmWalletCoins(options);
   const imports = new Map();
-  const entries = options.coins.map((coin) => {
-    // Cardano is scanned from seed phrases only, whatever else the build scans.
-    if (coin === "cardano") return imports.set(...CARDANO_SEED_ADAPTER) && CARDANO_SEED_ADAPTER[0];
-    const account = accounts.get(coin);
-    if (account !== undefined) {
-      // Each account coin is its row, inlined, and the Deriver's derivation of the same coin.
-      const addresses = singleKeyAddressesModule(coin);
-      imports.set(...ACCOUNT_SEED_FACTORY);
-      imports.set(addresses.symbol, addresses.file);
-      return `${ACCOUNT_SEED_FACTORY[0]}(${JSON.stringify(account)}, ${addresses.symbol})`;
-    }
-    const row = evm.get(coin);
-    if (row === undefined) {
-      const [symbol, file] = selectedAdapter(coin, options);
-      imports.set(symbol, file);
-      return symbol;
-    }
-    // Each EVM network is its row of the EVM network table, inlined, so that the build names no
-    // other network, with the privacy note of the build's networks, its history where its row names
-    // one, and its own wallets' layouts where its Deriver coin has them.
-    const [factory, file] = evmFactory(options);
-    imports.set(factory, file);
-    imports.set(...EVM_PRIVACY);
-    const extras = ["privacy: evmPrivacy"];
-    if (hasEvmHistory(row)) {
-      imports.set(...EVM_HISTORY);
-      extras.push(`getHistory: ${EVM_HISTORY[0]}(${JSON.stringify(coin)})`);
-    }
-    const walletCoin = evmWalletCoin(row);
-    if (walletCoin !== undefined && walletCoins.includes(walletCoin)) {
-      const addresses = singleKeyAddressesModule(walletCoin);
-      imports.set(addresses.symbol, addresses.file);
-      extras.push(`addresses: ${addresses.symbol}`);
-    }
-    return `${factory}(${JSON.stringify(row)}, { ${extras.join(", ")} })`;
-  });
+  // A network's stablecoins are read in its own scans: the token scan of its rows, inlined.
+  const tokenScan = (coin) => {
+    const scan = tokenScanOf(options, coin);
+    if (scan !== null) imports.set(...TOKEN_SCAN);
+    return scan;
+  };
+  // The stablecoins are no coins of the menu: their networks' adapters read them.
+  const entries = options.coins
+    .filter((coin) => !isStablecoin(coin))
+    .map((coin) => {
+      // Cardano is scanned from seed phrases only, whatever else the build scans.
+      if (coin === "cardano")
+        return imports.set(...CARDANO_SEED_ADAPTER) && CARDANO_SEED_ADAPTER[0];
+      const account = accounts.get(coin);
+      if (account !== undefined) {
+        // Each account coin is its row, inlined, and the Deriver's derivation of the same coin.
+        const addresses = singleKeyAddressesModule(coin);
+        imports.set(...ACCOUNT_SEED_FACTORY);
+        imports.set(addresses.symbol, addresses.file);
+        const scan = tokenScan(coin);
+        return `${ACCOUNT_SEED_FACTORY[0]}(${JSON.stringify(account)}, ${addresses.symbol}${scan === null ? "" : `, ${scan}`})`;
+      }
+      const row = evm.get(coin);
+      if (row === undefined) {
+        const [symbol, file] = selectedAdapter(coin, options);
+        imports.set(symbol, file);
+        return symbol;
+      }
+      // Each EVM network is its row of the EVM network table, inlined, so that the build names no
+      // other network, with the privacy note of the build's networks, its history where its row names
+      // one, and its own wallets' layouts where its Deriver coin has them.
+      const [factory, file] = evmFactory(options);
+      imports.set(factory, file);
+      imports.set(...EVM_PRIVACY);
+      const extras = ["privacy: evmPrivacy"];
+      if (hasEvmHistory(row)) {
+        imports.set(...EVM_HISTORY);
+        extras.push(`getHistory: ${EVM_HISTORY[0]}(${JSON.stringify(coin)})`);
+      }
+      const scan = tokenScan(coin);
+      if (scan !== null) extras.push(`tokens: ${scan}`);
+      const walletCoin = evmWalletCoin(row);
+      if (walletCoin !== undefined && walletCoins.includes(walletCoin)) {
+        const addresses = singleKeyAddressesModule(walletCoin);
+        imports.set(addresses.symbol, addresses.file);
+        extras.push(`addresses: ${addresses.symbol}`);
+      }
+      return `${factory}(${JSON.stringify(row)}, { ${extras.join(", ")} })`;
+    });
   const lines = [...imports].map(
     ([symbol, file]) => `import { ${symbol} } from ${JSON.stringify(resolve(root, file))};`,
   );
@@ -214,10 +235,20 @@ function networkServiceSource(root, options) {
     );
   }
   const accounts = selectedAccountCoins(options);
+  const tokenService = tokenNetworkService(root, options);
+  // The account coins' readers and the token service share one pace per provider origin.
+  if (accounts.length > 0 || tokenService !== null) {
+    imports.push(
+      `import { OriginPaces } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/pacer.ts"))};`,
+    );
+    setup.push("const paces = new OriginPaces();");
+  }
   if (accounts.length > 0) {
     // Each account coin is its row, inlined, with its api's provider.
-    const { imports: readerImports, readers } = accountReadersSource(accounts, (file) =>
-      JSON.stringify(resolve(root, file)),
+    const { imports: readerImports, readers } = accountReadersSource(
+      accounts,
+      (file) => JSON.stringify(resolve(root, file)),
+      "paces",
     );
     imports.push(
       `import { AccountStatesService } from ${JSON.stringify(resolve(root, "packages/public-data-providers/src/account-states-service.ts"))};`,
@@ -228,6 +259,11 @@ function networkServiceSource(root, options) {
       "accountStates(coin, network, addresses, signal) { return accounts.states(coin, network, addresses, signal); }",
       "validateAccountStates(value) { accounts.validatePayload(value); }",
     );
+  }
+  if (tokenService !== null) {
+    imports.push(...tokenService.imports);
+    setup.push(...tokenService.setup);
+    methods.push(...tokenService.methods);
   }
   if (options.hasCoin("cardano")) {
     const cardano = cardanoNetworkService(root);
@@ -305,6 +341,11 @@ export function discoveryNetworkRuntimeSource(root, options) {
     cases.push(
       `case 'account.states': return service.accountStates(request.payload.coin, request.payload.network, request.payload.addresses, signal);`,
     );
+  }
+  const tokenRuntime = tokenNetworkRuntime(options);
+  if (tokenRuntime !== null) {
+    validators.push(...tokenRuntime.validators);
+    cases.push(...tokenRuntime.cases);
   }
   const cardanoImport = [];
   if (options.hasCoin("cardano")) {
@@ -439,7 +480,9 @@ function watchOnlyProfileSource(root, options) {
   if (evmIds.length > 0)
     depthCases.push(`if (${JSON.stringify(evmIds)}.includes(adapterId)) return [3, 4, 5];`);
   // An account coin and Cardano have no public-key scan: the coins of this profile are the others.
-  const watchCoins = options.coins.filter((coin) => !scannedFromSeedOnly(coin));
+  const watchCoins = options.coins.filter(
+    (coin) => !scannedFromSeedOnly(coin) && !isStablecoin(coin),
+  );
   return `const prefixCoins = ${JSON.stringify(prefixCoins)};
 export const SELECTED_WATCH_ONLY_PROFILE = { prefixCoins, multiChain: ${watchCoins.length > 1}, networklessAdapterIds: ${JSON.stringify(evmIds)}, supportedDepths: (adapterId) => { ${depthCases.join(" ")} throw new Error('Unsupported watch-only adapter.'); }, singleChainCoinId: ${JSON.stringify(watchCoins[0])} };`;
 }
@@ -684,7 +727,9 @@ function assertSelectedDiscoveryModules(options, normalized) {
   };
   requireInput("runtime network request validation", "/network-boundary/src/request-validation.ts");
   for (const coin of options.coins)
-    if (!isEvmCoin(coin)) requireInput(`${coin} coin support`, `/coins/${coin}/`);
+    if (!isEvmCoin(coin) && !isStablecoin(coin))
+      requireInput(`${coin} coin support`, `/coins/${coin}/`);
+  assertDiscoveryTokenModules(options, normalized, requireInput);
   // Each selected network whose row names a history endpoint reads it; without one, no EVM history
   // module stays.
   const histories = selectedEvmHistoryNetworks(options);

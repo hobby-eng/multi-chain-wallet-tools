@@ -1,0 +1,230 @@
+{
+  "address": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "_links": {
+            "self": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+            },
+            "transactions": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/transactions{?cursor,limit,order}",
+              "templated": true
+            },
+            "operations": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/operations{?cursor,limit,order}",
+              "templated": true
+            },
+            "payments": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/payments{?cursor,limit,order}",
+              "templated": true
+            },
+            "effects": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/effects{?cursor,limit,order}",
+              "templated": true
+            },
+            "offers": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/offers{?cursor,limit,order}",
+              "templated": true
+            },
+            "trades": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/trades{?cursor,limit,order}",
+              "templated": true
+            },
+            "data": {
+              "href": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/data/{key}",
+              "templated": true
+            }
+          },
+          "id": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "account_id": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+          "sequence": "144373126631784461",
+          "sequence_ledger": 62313360,
+          "sequence_time": "1777311197",
+          "subentry_count": 6,
+          "home_domain": "circle.com",
+          "last_modified_ledger": 65969702,
+          "last_modified_time": "2026-12-13T05:29:54Z",
+          "thresholds": {
+            "low_threshold": 2,
+            "med_threshold": 2,
+            "high_threshold": 2
+          },
+          "flags": {
+            "auth_required": false,
+            "auth_revocable": true,
+            "auth_immutable": false,
+            "auth_clawback_enabled": false
+          },
+          "balances": [
+            {
+              "balance": "25924695126.3319105",
+              "limit": "922337203685.4775807",
+              "buying_liabilities": "896412508559.1456702",
+              "selling_liabilities": "0.0000000",
+              "last_modified_ledger": 65960575,
+              "is_authorized": true,
+              "is_authorized_to_maintain_liabilities": true,
+              "asset_type": "credit_alphanum12",
+              "asset_code": "USDCAllow",
+              "asset_issuer": "GDIEKKIQWMIZ4LD3RP3ABPN7X5KEAEWYMR634BRHB7EULIMEVREWLF3G"
+            },
+            {
+              "balance": "32122.3642843",
+              "buying_liabilities": "0.0000000",
+              "selling_liabilities": "0.0000000",
+              "asset_type": "native"
+            }
+          ],
+          "signers": [
+            {
+              "weight": 1,
+              "key": "GAUKFO2NIYEFO773KJZKLPSPYNQ6M7INPEAIQIJCIH7EEVP2KSVQWGH4",
+              "type": "ed25519_public_key"
+            },
+            {
+              "weight": 1,
+              "key": "GAXFRO4MH6FSBJMNECVZJ6R3ZXANI7CFCMVN47IDNRQDHII3J5HTOZGB",
+              "type": "ed25519_public_key"
+            },
+            {
+              "weight": 1,
+              "key": "GB73YPMX5R5673G35HHAXYUNRS4R4QZEUHCRT3OUAMSH2NUM6KT4N3KO",
+              "type": "ed25519_public_key"
+            },
+            {
+              "weight": 1,
+              "key": "GC6ANHZDMCPKU55BUQIJKI3VOYEMETF7Z46HXQRCNONQXPEXQHCVIAFP",
+              "type": "ed25519_public_key"
+            },
+            {
+              "weight": 0,
+              "key": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+              "type": "ed25519_public_key"
+            }
+          ],
+          "data": {},
+          "num_sponsoring": 0,
+          "num_sponsored": 0,
+          "paging_token": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://horizon.stellar.org/accounts/GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN/payments?order=asc&limit=200"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "_embedded": {
+            "records": [
+              {
+                "_links": {
+                  "self": {
+                    "href": "https://horizon.stellar.org/operations/256284654217375831"
+                  },
+                  "transaction": {
+                    "href": "https://horizon.stellar.org/transactions/7a78eb70093abb387d0d3da79c774eb716e2b3f08495df7c850b85a1287af6db"
+                  },
+                  "effects": {
+                    "href": "https://horizon.stellar.org/operations/256284654217375831/effects"
+                  },
+                  "succeeds": {
+                    "href": "https://horizon.stellar.org/effects?order=desc&cursor=256284654217375831"
+                  },
+                  "precedes": {
+                    "href": "https://horizon.stellar.org/effects?order=asc&cursor=256284654217375831"
+                  }
+                },
+                "id": "256284654217375831",
+                "paging_token": "256284654217375831",
+                "transaction_successful": true,
+                "source_account": "GAEFKUZZJO45K25EVLSP4KXNXMBWR5JUACJOXLMBCFOP45B4P2F46LWM",
+                "type": "payment",
+                "type_i": 1,
+                "created_at": "2025-11-02T22:07:43Z",
+                "transaction_hash": "7a78eb70093abb387d0d3da79c774eb716e2b3f08495df7c850b85a1287af6db",
+                "asset_type": "native",
+                "from": "GAEFKUZZJO45K25EVLSP4KXNXMBWR5JUACJOXLMBCFOP45B4P2F46LWM",
+                "to": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+                "amount": "0.0000001"
+              },
+              {
+                "_links": {
+                  "self": {
+                    "href": "https://horizon.stellar.org/operations/256309620862238721"
+                  },
+                  "transaction": {
+                    "href": "https://horizon.stellar.org/transactions/3340f87199fc228e7a0082d58422662dce6f3bb6b559dcff01edd9d9cc76d89d"
+                  },
+                  "effects": {
+                    "href": "https://horizon.stellar.org/operations/256309620862238721/effects"
+                  },
+                  "succeeds": {
+                    "href": "https://horizon.stellar.org/effects?order=desc&cursor=256309620862238721"
+                  },
+                  "precedes": {
+                    "href": "https://horizon.stellar.org/effects?order=asc&cursor=256309620862238721"
+                  }
+                },
+                "id": "256309620862238721",
+                "paging_token": "256309620862238721",
+                "transaction_successful": true,
+                "source_account": "GBYEQK4GKIQ6PW7YGM6SNN5SGKNJ2ZPOIOJ3RXAHHKHQAHV4I66TXO6S",
+                "type": "payment",
+                "type_i": 1,
+                "created_at": "2025-11-03T07:22:16Z",
+                "transaction_hash": "3340f87199fc228e7a0082d58422662dce6f3bb6b559dcff01edd9d9cc76d89d",
+                "asset_type": "credit_alphanum4",
+                "asset_code": "USDC",
+                "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+                "from": "GBYEQK4GKIQ6PW7YGM6SNN5SGKNJ2ZPOIOJ3RXAHHKHQAHV4I66TXO6S",
+                "to": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+                "amount": "2379976.8400000"
+              },
+              {
+                "_links": {
+                  "self": {
+                    "href": "https://horizon.stellar.org/operations/256311708216598529"
+                  },
+                  "transaction": {
+                    "href": "https://horizon.stellar.org/transactions/aecf4f3318cebb5d88f1ee977cb7c4c0ce687972bed6c1d3e409e038a3a7ed0e"
+                  },
+                  "effects": {
+                    "href": "https://horizon.stellar.org/operations/256311708216598529/effects"
+                  },
+                  "succeeds": {
+                    "href": "https://horizon.stellar.org/effects?order=desc&cursor=256311708216598529"
+                  },
+                  "precedes": {
+                    "href": "https://horizon.stellar.org/effects?order=asc&cursor=256311708216598529"
+                  }
+                },
+                "id": "256311708216598529",
+                "paging_token": "256311708216598529",
+                "transaction_successful": true,
+                "source_account": "GBYEQK4GKIQ6PW7YGM6SNN5SGKNJ2ZPOIOJ3RXAHHKHQAHV4I66TXO6S",
+                "type": "payment",
+                "type_i": 1,
+                "created_at": "2025-11-03T08:08:22Z",
+                "transaction_hash": "aecf4f3318cebb5d88f1ee977cb7c4c0ce687972bed6c1d3e409e038a3a7ed0e",
+                "asset_type": "credit_alphanum4",
+                "asset_code": "USDC",
+                "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+                "from": "GBYEQK4GKIQ6PW7YGM6SNN5SGKNJ2ZPOIOJ3RXAHHKHQAHV4I66TXO6S",
+                "to": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+                "amount": "1654078.4100000"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

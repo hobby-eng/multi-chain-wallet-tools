@@ -22,6 +22,7 @@ import { AddressBook, AddressFindings, scanBranches } from "../../address-book.j
 import { lookupBatches } from "../../scan-estimate.js";
 import type { Heights } from "../height-range.js";
 import type { RecoveryCoinFacts } from "../registry.js";
+import { NO_TOKENS, type TokenScan } from "../token-scan.js";
 import { accountCoinFacts } from "./coin.js";
 import { AccountStates } from "./states.js";
 
@@ -52,9 +53,12 @@ function scanProfiles(
   return profiles;
 }
 
-/** What the section says besides its gap: the provider's view and what it leaves out. */
-const ACCOUNT_SECTION_WARNING =
-  "Each request reads the provider's latest state, so different requests may read different heights; this is a single-source public provider view. Balances include any reserve the network keeps locked. An account that was emptied and closed no longer exists on its network and reads as unused, unless the provider still lists its transactions (Solana's signatures) or its deleted account (Hedera). A Hedera account that two addresses reach counts once, with the first. Tokens, staked amounts and transaction history are not read.";
+/**
+ * What the section says besides its gap: the provider's view and what it leaves out (`outside`,
+ * the tokens it does not read).
+ */
+const accountSectionWarning = (outside: string): string =>
+  `Each request reads the provider's latest state, so different requests may read different heights; this is a single-source public provider view. Balances include any reserve the network keeps locked. An account that was emptied and closed no longer exists on its network and reads as unused, unless the provider still lists its transactions (Solana's signatures) or its deleted account (Hedera). A Hedera account that two addresses reach counts once, with the first. ${outside}, staked amounts and transaction history are not read.`;
 
 /** The section proof's heights, or that the provider reports none. */
 function heightsText(heights: Heights): string {
@@ -124,10 +128,11 @@ function accountFinding(
   };
 }
 
-/** The seed scan of the account coin `facts`, reported as the coin `coin`. */
+/** The seed scan of the account coin `facts` and its tokens `tokens`, reported as the coin `coin`. */
 function accountSeedScan(
   facts: AccountCoinFacts,
   addresses: CoinAddressScheme,
+  tokens: TokenScan,
   coin: RecoveryCoinFacts,
 ): RecoveryCoinAdapter["scan"] {
   const { label, asset } = facts;
@@ -141,7 +146,8 @@ function accountSeedScan(
       // Held for the wipe below; the scan's callbacks read the constant.
       opened = seedAddresses;
       const states = new AccountStates(gateway, facts, context.signal);
-      const book = new AddressBook(states);
+      const holdings = tokens.holdings(states, gateway, config.network, context.signal);
+      const book = new AddressBook(holdings);
       const found = AddressFindings.reportedTo(context, input.id, "core");
       const walletScan = new WalletScan(input, coin, config.network);
       const scanned = await scanBranches(profiles, ({ layout, maximumCount }, before) => ({
@@ -160,9 +166,17 @@ function accountSeedScan(
             maximum: maximumCount,
           }),
         show: ({ derived: item, state }) =>
-          found.show(item.address, item.path, () =>
-            accountFinding(facts, layout, item, state, states.balance(state)),
-          ),
+          found.show(item.address, item.path, () => {
+            const finding = accountFinding(
+              facts,
+              layout,
+              item,
+              state.own,
+              states.balance(state.own),
+            );
+            finding.fields.push(...holdings.fields(state));
+            return finding;
+          }),
         progress: (checked, target) =>
           context.onProgress({
             inputId: input.id,
@@ -177,18 +191,20 @@ function accountSeedScan(
         title: `${label} addresses`,
         description: `Scans ${profiles.length} wallet path profile${profiles.length === 1 ? "" : "s"} through independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps.`,
         state: book.gap.truncated ? "partial" : "complete",
-        metrics: book.scanMetrics(format, scanned),
+        metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
         findings: found.list,
         scanned,
         source: facts.endpoint,
         proof: `${label} account states from ${new URL(facts.endpoint).host} ${heightsText(states.heights)} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
-        warning: [book.gap.warning, ACCOUNT_SECTION_WARNING].filter(Boolean).join(" "),
+        warning: [book.gap.warning, accountSectionWarning(tokens.outside), holdings.note()]
+          .filter(Boolean)
+          .join(" "),
       };
       return walletScan.result({
         overview: book.accountOverview(format, profiles.length),
         sections: [section],
         warnings: [
-          `Only native ${asset} at the listed path profiles is scanned; tokens, staking and other wallets' paths require separate recovery tooling.`,
+          `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols}` : ""} at the listed path profiles ${holdings.reads ? "are" : "is"} scanned; ${tokens.outside.toLowerCase()}, staking and other wallets' paths require separate recovery tooling.`,
         ],
       });
     } finally {
@@ -203,19 +219,24 @@ function accountSeedScan(
 
 /**
  * The seed adapter of the account coin `facts` (an account coin table row), whose addresses
- * `addresses` derives: the coin's own derivation (packages/coin-protocols/src/coins/<coin>/).
+ * `addresses` derives: the coin's own derivation (packages/coin-protocols/src/coins/<coin>/); with
+ * the scan of the stablecoins of its network (`tokens`, a composed build's tokenScan).
  */
 export function createAccountSeedRecoveryAdapter(
   facts: AccountCoinFacts,
   addresses: CoinAddressScheme,
+  tokens: TokenScan = NO_TOKENS,
 ): RecoveryCoinAdapter {
-  const coin = accountCoinFacts(facts, addresses);
+  const coin = accountCoinFacts(facts, addresses, tokens);
   return {
     ...coin,
-    // Every layout, from the minimum; each provider request reads addressesPerRequest addresses.
-    minimumSeedLookups: (settings) =>
-      addresses.layouts.length *
-      lookupBatches(settings.coreReceiveCount, facts.addressesPerRequest),
-    scan: accountSeedScan(facts, addresses, coin),
+    // Every layout, from the minimum; each provider request reads addressesPerRequest addresses,
+    // and each token's reads come on top.
+    minimumSeedLookups: (settings) => {
+      const lookups = (perRequest: number): number =>
+        addresses.layouts.length * lookupBatches(settings.coreReceiveCount, perRequest);
+      return lookups(facts.addressesPerRequest) + tokens.lookups(lookups);
+    },
+    scan: accountSeedScan(facts, addresses, tokens, coin),
   };
 }

@@ -1,0 +1,151 @@
+{
+  "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "method": "eth_chainId",
+            "params": []
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "method": "eth_blockNumber",
+            "params": []
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "result": "0xa86a"
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "result": "0x62384bd"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://avalanche-c-chain-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "method": "eth_call",
+            "params": [
+              {
+                "to": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+                "data": "0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
+              },
+              "0x62384bd"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "result": "0x00000000000000000000000000000000000000000000000000000000000fed2c"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=tokentx&contractaddress=0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e&address=0xd8da6bf26964af9d7eed9e03e53415d37aa96045&page=1&offset=100&sort=asc"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "1",
+          "message": "OK",
+          "result": [
+            {
+              "blockNumber": "23482177",
+              "timeStamp": "1670731393",
+              "hash": "0xffa54ae8a7af581bc7a76e3e7819c576ca85c08ba3666159d11120ad43666941",
+              "nonce": "227",
+              "blockHash": "0x585d2db17d5c5f306d9a0773aede55bc3d3c504086f7e4d8a9ad5b47d634a144",
+              "from": "0x004eeeaebdb07a66449feecbdcee298987174f05",
+              "contractAddress": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "1000000",
+              "tokenName": "USD Coin",
+              "tokenSymbol": "USDC",
+              "tokenDecimal": "6",
+              "transactionIndex": "0",
+              "gas": "99097",
+              "gasPrice": "27000000000",
+              "gasUsed": "65524",
+              "cumulativeGasUsed": "65524",
+              "input": "deprecated",
+              "methodId": "0xa9059cbb",
+              "functionName": "transfer(address to, uint256 value) returns (bool)",
+              "confirmations": "79508848"
+            },
+            {
+              "blockNumber": "54530525",
+              "timeStamp": "1734551631",
+              "hash": "0xfb1b8ce2fb73033a16667d74eb3ee1669a02705f5c1a395a6cc87ea325351ce6",
+              "nonce": "54",
+              "blockHash": "0xfd7eac4d8741057df829a08e409a8ddf20a0b0faf7190c7f76920604ec0531fa",
+              "from": "0x0ad6b783d48d33a0a0d5a1750e5be95afeafcfa7",
+              "contractAddress": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "1915",
+              "tokenName": "USD Coin",
+              "tokenSymbol": "USDC",
+              "tokenDecimal": "6",
+              "transactionIndex": "4",
+              "gas": "68141",
+              "gasPrice": "1570000000",
+              "gasUsed": "45047",
+              "cumulativeGasUsed": "414277",
+              "input": "deprecated",
+              "methodId": "0xa9059cbb",
+              "functionName": "transfer(address to, uint256 value) returns (bool)",
+              "confirmations": "48460500"
+            },
+            {
+              "blockNumber": "55345036",
+              "timeStamp": "1736040599",
+              "hash": "0x9f216ac02b6b897bf4fa04613e8a7ba6d95630432105b07dfced1f7d5295930b",
+              "nonce": "9",
+              "blockHash": "0x0eb67c182a22ba87d567698a07d71931a1ac1e301032feea238a9df0625ce726",
+              "from": "0x42e7da399d2b2acc2c238dbd63072b28e7019a69",
+              "contractAddress": "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e",
+              "to": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
+              "value": "31764",
+              "tokenName": "USD Coin",
+              "tokenSymbol": "USDC",
+              "tokenDecimal": "6",
+              "transactionIndex": "1",
+              "gas": "68140",
+              "gasPrice": "2500000000",
+              "gasUsed": "45047",
+              "cumulativeGasUsed": "73999",
+              "input": "deprecated",
+              "methodId": "0xa9059cbb",
+              "functionName": "transfer(address to, uint256 value) returns (bool)",
+              "confirmations": "47645989"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

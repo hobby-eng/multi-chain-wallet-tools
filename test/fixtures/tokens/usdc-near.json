@@ -1,0 +1,215 @@
+{
+  "address": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": "0",
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "method_name": "ft_balance_of",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiMTcyMDg2MjhmODRmNWQ2YWQzM2YwZGEzYmJiZWIyN2ZmY2IzOThlYWM1MDFhMzFiZDZhZDIwMTFlMzYxMzNhMSJ9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "AwrxnDFJ2t3M2h5UBELTQ9gTeLDx9hZZ6LBVnv96CTEt",
+            "block_height": 228828760,
+            "logs": [],
+            "result": [
+              34,
+              57,
+              52,
+              48,
+              54,
+              56,
+              55,
+              52,
+              49,
+              57,
+              34
+            ]
+          },
+          "id": "0"
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://free.rpc.fastnear.com",
+        "body": {
+          "jsonrpc": "2.0",
+          "id": "0",
+          "method": "query",
+          "params": {
+            "request_type": "call_function",
+            "finality": "final",
+            "account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "method_name": "storage_balance_of",
+            "args_base64": "eyJhY2NvdW50X2lkIjoiMTcyMDg2MjhmODRmNWQ2YWQzM2YwZGEzYmJiZWIyN2ZmY2IzOThlYWM1MDFhMzFiZDZhZDIwMTFlMzYxMzNhMSJ9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "jsonrpc": "2.0",
+          "result": {
+            "block_hash": "AwrxnDFJ2t3M2h5UBELTQ9gTeLDx9hZZ6LBVnv96CTEt",
+            "block_height": 228828760,
+            "logs": [],
+            "result": [
+              123,
+              34,
+              116,
+              111,
+              116,
+              97,
+              108,
+              34,
+              58,
+              34,
+              49,
+              50,
+              53,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              48,
+              34,
+              44,
+              34,
+              97,
+              118,
+              97,
+              105,
+              108,
+              97,
+              98,
+              108,
+              101,
+              34,
+              58,
+              34,
+              48,
+              34,
+              125
+            ]
+          },
+          "id": "0"
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://api.nearblocks.io/v3/accounts/17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1/ft-txns?contract=17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1&limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "affected_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "block": {
+                "block_hash": "4ridoCyr3sjhFoe6j8tiYrAL7VK9K3G62Ak98GUYssgK",
+                "block_height": "224532205",
+                "block_timestamp": "1794669694654524946"
+              },
+              "block_timestamp": "1794669695177224698",
+              "cause": "TRANSFER",
+              "contract_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "delta_amount": "100000",
+              "event_index": 3,
+              "event_type": 1,
+              "involved_account_id": "lukisanksatriya.near",
+              "meta": {
+                "contract": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+                "decimals": 6,
+                "name": "USDC",
+                "reference": null,
+                "symbol": "USDC"
+              },
+              "receipt_id": "8GQtfkKxJpJ8AcTj7B6tGDMRyz6bKUz63rmbo6xcSrGJ",
+              "shard_id": 10,
+              "transaction_hash": "HyfaF9gWrC3vM5SuJzQc2KWvfuQSmBPTG2wyRSWuJV8y"
+            },
+            {
+              "affected_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "block": {
+                "block_hash": "7nMWhc6ZaF7TPFrnNgxRipw8wE8DW7KLQsTfxV9S7Me9",
+                "block_height": "223923416",
+                "block_timestamp": "1794317910723405522"
+              },
+              "block_timestamp": "1794317911207024199",
+              "cause": "TRANSFER",
+              "contract_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "delta_amount": "300000",
+              "event_index": 1,
+              "event_type": 1,
+              "involved_account_id": "frsrcom.near",
+              "meta": {
+                "contract": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+                "decimals": 6,
+                "name": "USDC",
+                "reference": null,
+                "symbol": "USDC"
+              },
+              "receipt_id": "HVTqddsGWjhb4ehnozTu6uGsWmyYwyXCQ6kM77V1vDmo",
+              "shard_id": 10,
+              "transaction_hash": "B24LdfKFBdeohnmcodk3TN9YRc4kaB5wKyAw42RNpjDV"
+            },
+            {
+              "affected_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "block": {
+                "block_hash": "FYEg6umf3CXyfyddBNa3T74xmW9QNExbsAmifAVc76TE",
+                "block_height": "222468509",
+                "block_timestamp": "1793478059134230732"
+              },
+              "block_timestamp": "1793478059733085683",
+              "cause": "TRANSFER",
+              "contract_account_id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+              "delta_amount": "150000000",
+              "event_index": 1,
+              "event_type": 1,
+              "involved_account_id": "3c4fca5b885eb2e675d4c00f6983a402c4074bd3a52ec41849ad27d611e520bf",
+              "meta": {
+                "contract": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+                "decimals": 6,
+                "name": "USDC",
+                "reference": null,
+                "symbol": "USDC"
+              },
+              "receipt_id": "8JFauLWEQR1ctLyhm45GZmZ6AiRmvj3U2wqXB9WZ659X",
+              "shard_id": 10,
+              "transaction_hash": "GnSiPyBcCELGBjBzU5mkRpVK7GrbwywPCm6EzoabTA7h"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

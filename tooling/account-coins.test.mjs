@@ -212,13 +212,15 @@ describe("account coin tooling", () => {
       ["--features", "watch-only-discovery,custom-paths"],
       ["--exclude", "seed-discovery"],
     ])
-      expect(parse(args).coins).toEqual(watchCoins);
+      expect(parse(args).coins).toEqual([...watchCoins, "usdt", "usdc"]);
     // Cardano, scanned from seed phrases only as well, joins the seed builds in the menu's order.
     expect(parse([]).coins).toEqual([
       "bitcoin",
       "cardano",
       ...watchCoins.slice(1),
       ...Object.keys(ENDPOINTS),
+      "usdt",
+      "usdc",
     ]);
     // Without seed-discovery, excluding every other coin leaves none, and the refusal says why.
     expect(() =>

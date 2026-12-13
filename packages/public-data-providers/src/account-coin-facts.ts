@@ -98,8 +98,11 @@ export const ACCOUNT_COIN_ERRORS = Object.freeze({
 
 /** The checks of one account coin's provider answers, each failing with its coded error. */
 export interface AccountAnswerChecks {
-  /** The coded refusal of an answer that is `what`, such as "malformed account data". */
-  readonly fail: (what: string) => AccountCoinError;
+  /**
+   * The coded refusal of an answer that is `what`, such as "malformed account data": an
+   * AccountCoinError, or the coded error of a token reader that shares these checks.
+   */
+  readonly fail: (what: string) => Error;
   /** `value` as a plain object, or the refusal of `what`. */
   readonly record: (value: unknown, what: string) => Record<string, unknown>;
   /**
@@ -168,7 +171,10 @@ function isAccountList(value: unknown, balance: string): value is NumberedAccoun
 }
 
 /** Whether `value` is a plain object with exactly the keys `keys` (sorted). */
-function hasExactKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+export function hasExactKeys(
+  value: unknown,
+  keys: readonly string[],
+): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const own = Object.keys(value).sort();
   return own.length === keys.length && own.every((key, index) => key === keys[index]);

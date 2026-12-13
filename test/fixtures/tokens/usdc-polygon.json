@@ -1,0 +1,277 @@
+{
+  "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://polygon-bor.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "method": "eth_chainId",
+            "params": []
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "method": "eth_blockNumber",
+            "params": []
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "chainId",
+            "result": "0x89"
+          },
+          {
+            "jsonrpc": "2.0",
+            "id": "block",
+            "result": "0x5e61178"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://polygon-bor.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "method": "eth_call",
+            "params": [
+              {
+                "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+                "data": "0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa96045"
+              },
+              "0x5e61178"
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "balance:0",
+            "result": "0x0000000000000000000000000000000000000000000000000000000000e8ba58"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xd8da6bf26964af9d7eed9e03e53415d37aa96045/token-transfers?type=ERC-20&token=0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "block_hash": "0xf42eb532dd83a7a5f741057e2c82f6f8ac85cc87a9edb252e14bb3b516f048f3",
+              "block_number": 98647437,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0x17199293FE4A516993c615561F295b370384cBa7",
+                "implementations": [
+                  {
+                    "address_hash": "0x29fcB43b46531BcA003ddC8FCB67FFE91900C762",
+                    "name": "SafeL2"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "master_copy",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 59,
+              "method": "execTransaction",
+              "timestamp": "2026-12-07T20:50:57.000000Z",
+              "to": {
+                "ens_domain_name": null,
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+                "circulating_market_cap": "69723957838",
+                "circulating_supply": "69738709446.65813",
+                "decimals": "6",
+                "exchange_rate": "0.999788",
+                "holders_count": "4194342",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "581669848421780",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5311857087"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "27000"
+              },
+              "transaction_hash": "0x13e3f2e395dbb16eb360f36d275d86eac1251e7600f3e38afc6d29bf4fb8c7da",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0x128d0686d018d7052c98a27f1a2352148676fb7d437c752b8d13e229ea123fe5",
+              "block_number": 98642878,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0xBb7A9cF516152b67A912B9C9E57B12f7BEA0B24a",
+                "implementations": [
+                  {
+                    "address_hash": "0x58CA52ebe0DadfdF531Cde7062e76746de4Db1eB",
+                    "name": "DepositWallet"
+                  }
+                ],
+                "is_contract": true,
+                "is_scam": false,
+                "is_verified": true,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": "erc7760",
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 251,
+              "method": "proxy",
+              "timestamp": "2026-12-07T18:56:59.000000Z",
+              "to": {
+                "ens_domain_name": null,
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+                "circulating_market_cap": "69723957838",
+                "circulating_supply": "69738709446.65813",
+                "decimals": "6",
+                "exchange_rate": "0.999788",
+                "holders_count": "4194342",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "581669848421780",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5311857087"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "3000000"
+              },
+              "transaction_hash": "0x574e4a4d23fe7fd93fc5da9bee36d0895d94bbb8cd424e239c7d225a89458ddd",
+              "type": "token_transfer"
+            },
+            {
+              "block_hash": "0x0f67bcf43319dddc7a2808c6308b46a15abea659848cfb5410d6c12997c230a3",
+              "block_number": 97224835,
+              "from": {
+                "ens_domain_name": null,
+                "hash": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "log_index": 622,
+              "method": "transferFrom",
+              "timestamp": "2026-11-13T04:05:09.000000Z",
+              "to": {
+                "ens_domain_name": null,
+                "hash": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+                "implementations": [],
+                "is_contract": false,
+                "is_scam": false,
+                "is_verified": false,
+                "metadata": null,
+                "name": null,
+                "private_tags": [],
+                "proxy_type": null,
+                "public_tags": [],
+                "reputation": "ok",
+                "watchlist_names": []
+              },
+              "token": {
+                "address_hash": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+                "circulating_market_cap": "69723957838",
+                "circulating_supply": "69738709446.65813",
+                "decimals": "6",
+                "exchange_rate": "0.999788",
+                "holders_count": "4194342",
+                "name": "USDC",
+                "new_ui_multiplier": null,
+                "reputation": "ok",
+                "symbol": "USDC",
+                "total_supply": "581669848421780",
+                "type": "ERC-20",
+                "ui_multiplier": null,
+                "ui_multiplier_effective_at": null,
+                "volume_24h": "5311857087"
+              },
+              "token_type": "ERC-20",
+              "total": {
+                "decimals": "6",
+                "ui_multiplier": null,
+                "value": "100000"
+              },
+              "transaction_hash": "0xa7e66feaabe9f482d0c11e671a6dc9c139540399c18e156fee70bf878c7e45de",
+              "type": "token_transfer"
+            }
+          ],
+          "next_page_params": null
+        }
+      }
+    }
+  ]
+}

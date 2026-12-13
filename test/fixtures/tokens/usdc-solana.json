@@ -1,0 +1,69 @@
+{
+  "address": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://solana-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "accounts",
+            "method": "getMultipleAccounts",
+            "params": [
+              [
+                "FzbcyEZ9m8xjtergWgWDq7mfPoHEbboBF791B6cTpzbq"
+              ],
+              {
+                "encoding": "jsonParsed",
+                "commitment": "finalized"
+              }
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "result": {
+              "context": {
+                "apiVersion": "4.5.0-rc.1",
+                "slot": 480944248
+              },
+              "value": [
+                {
+                  "data": {
+                    "parsed": {
+                      "info": {
+                        "isNative": false,
+                        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                        "owner": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+                        "state": "frozen",
+                        "tokenAmount": {
+                          "amount": "1972502781730",
+                          "decimals": 6,
+                          "uiAmount": 1972502.78173,
+                          "uiAmountString": "1972502.78173"
+                        }
+                      },
+                      "type": "account"
+                    },
+                    "program": "spl-token",
+                    "space": 165
+                  },
+                  "executable": false,
+                  "lamports": 2040003,
+                  "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                  "rentEpoch": 18446744073709552000,
+                  "space": 165
+                }
+              ]
+            },
+            "id": "accounts"
+          }
+        ]
+      }
+    }
+  ]
+}

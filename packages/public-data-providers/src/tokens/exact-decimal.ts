@@ -1,0 +1,36 @@
+// Exact decimal amounts, as the XRP Ledger writes an issued currency's amounts: decimal floats of
+// up to 16 significant digits, in plain or scientific notation. Read exactly into an integer of
+// units at a number of decimal places, never through a floating-point number.
+
+/** An exact decimal amount: `units` × 10^-`places`, with no trailing zero in `units` past the point. */
+export interface ExactDecimal {
+  readonly units: bigint;
+  readonly places: number;
+}
+
+/** A decimal in plain or scientific notation, bounded so that no parse grows without limit. */
+const DECIMAL = /^(-?)([0-9]{1,40})(?:\.([0-9]{1,100}))?(?:[eE]([+-]?[0-9]{1,3}))?$/u;
+
+/** `text` as an exact decimal, or null when it is not a bounded decimal number. */
+export function parseExactDecimal(text: string): ExactDecimal | null {
+  const match = DECIMAL.exec(text);
+  if (match === null) return null;
+  const [, sign = "", whole = "", fraction = "", exponent = "0"] = match;
+  let units = BigInt(`${whole}${fraction}`);
+  let places = fraction.length - Number(exponent);
+  if (places < 0) {
+    units *= 10n ** BigInt(-places);
+    places = 0;
+  }
+  while (places > 0 && units % 10n === 0n) {
+    units /= 10n;
+    places -= 1;
+  }
+  return { units: sign === "-" ? -units : units, places: units === 0n ? 0 : places };
+}
+
+/** `amount` in units of 10^-`places`, or null when it needs more decimal places than that. */
+export function unitsAt(amount: ExactDecimal, places: number): bigint | null {
+  if (amount.places > places) return null;
+  return amount.units * 10n ** BigInt(places - amount.places);
+}

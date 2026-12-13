@@ -15,6 +15,15 @@ import {
   selectedEvmNetworks,
 } from "./evm-networks.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
+import {
+  selectedTokenRows,
+  STABLECOIN_IDS,
+  stablecoinLabel,
+  TOKEN_SHARED_MARKERS,
+  tokenFormModule,
+  tokenServiceSource,
+  unselectedTokenMarkers,
+} from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { replaceBalancedElement as replaceHtmlElement } from "./html-elements.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
@@ -90,6 +99,23 @@ function selectedLookupFormsSource(root, options) {
   const formOf = new Map(apis.map((form) => [form.api, form.symbol]));
   for (const { id, label, api } of accounts)
     forms.push(`accountLookupForm(${JSON.stringify({ id, label })}, ${formOf.get(api)})`);
+  // Each stablecoin's check reads a value with its networks' forms, which the networks' own checks
+  // already bring (the account coins' forms) or the EVM networks' token form.
+  const tokens = selectedTokenRows(options);
+  const tokenForms = new Map(
+    tokens.map(({ balance }) => [balance.form, tokenFormModule(balance.form)]),
+  );
+  for (const token of STABLECOIN_IDS.filter((id) => tokens.some((row) => row.token === id))) {
+    const networks = tokens
+      .filter((row) => row.token === token)
+      .map(
+        ({ network, balance }) =>
+          `{ network: ${JSON.stringify(network)}, form: ${tokenForms.get(balance.form).symbol} }`,
+      );
+    forms.push(
+      `tokenLookupForm(${JSON.stringify({ id: token, label: stablecoinLabel(token) })}, [${networks.join(", ")}])`,
+    );
+  }
   const lines = [
     ...(options.hasCoin("bitcoin")
       ? [
@@ -109,6 +135,14 @@ function selectedLookupFormsSource(root, options) {
       : [
           `import { accountLookupForm } from ${module("packages/public-data-providers/src/account-form.ts")};`,
           ...apis.map(({ symbol, file }) => `import { ${symbol} } from ${module(file)};`),
+        ]),
+    ...(tokens.length === 0
+      ? []
+      : [
+          `import { tokenLookupForm } from ${module("apps/activity-viewer/src/token-lookup-form.ts")};`,
+          ...[...tokenForms.values()]
+            .filter(({ form }) => !apis.some(({ api }) => api === form))
+            .map(({ symbol, file }) => `import { ${symbol} } from ${module(file)};`),
         ]),
   ];
   return `${lines.join("\n")}\nexport const SELECTED_LOOKUP_FORMS = [${forms.join(", ")}];`;
@@ -158,8 +192,15 @@ function selectedAdaptersSource(root, options) {
       );
   }
   const accounts = selectedAccountCoins(options);
+  const tokens = selectedTokenRows(options);
+  // The account coins' readers and the token service share one pace per provider origin.
+  if (accounts.length > 0 || tokens.length > 0)
+    lines.push(
+      `import { OriginPaces } from ${module("packages/public-data-providers/src/pacer.ts")};`,
+      "const paces = new OriginPaces();",
+    );
   if (accounts.length > 0) {
-    const { imports, readers } = accountReadersSource(accounts, module);
+    const { imports, readers } = accountReadersSource(accounts, module, "paces");
     lines.push(
       `import { createAccountActivityAdapter } from ${module("apps/activity-viewer/src/activity-account.ts")};`,
       `import { AccountStatesService } from ${module("packages/public-data-providers/src/account-states-service.ts")};`,
@@ -170,6 +211,21 @@ function selectedAdaptersSource(root, options) {
     adapters.push(
       "...accountReaders.map((reader) => createAccountActivityAdapter(reader, accountStates))",
     );
+  }
+  // The stablecoins, each read on the build's networks of it through one token service.
+  if (tokens.length > 0) {
+    const { imports, service } = tokenServiceSource(tokens, module, true, "paces");
+    lines.push(
+      `import { createTokenActivityAdapter } from ${module("apps/activity-viewer/src/activity-token.ts")};`,
+      ...imports,
+      `const tokenService = ${service};`,
+    );
+    for (const token of STABLECOIN_IDS.filter((id) => tokens.some((row) => row.token === id))) {
+      const { symbol } = tokens.find((row) => row.token === token);
+      adapters.push(
+        `createTokenActivityAdapter(${JSON.stringify({ id: token, label: stablecoinLabel(token), symbol })}, tokenService)`,
+      );
+    }
   }
   return `${lines.join("\n")}\nexport const SELECTED_EXTERNAL_ACTIVITY_ADAPTERS = [${adapters.join(", ")}];`;
 }
@@ -234,7 +290,42 @@ export function activityProviderSummary(options) {
     ...orderCoins(selectedAccountCoins(options), ({ label }) => label).map(
       ({ label, endpoint }) => `${label}: ${new URL(endpoint).host}`,
     ),
+    ...tokenProviderLines(options),
   ].join(" · ");
+}
+
+/** Orders two tickers alphabetically. */
+const compareText = (first, second) => first.localeCompare(second, "en");
+
+/** The attributions that history providers ask of a public use of their APIs. */
+const ATTRIBUTIONS = Object.freeze({
+  Routescan: " (Powered by Routescan.io APIs)",
+  NearBlocks: " (Powered by NearBlocks.io APIs)",
+});
+
+/**
+ * The provider lines of a build's stablecoins: their balances come from each network's own
+ * provider, named above; each history operator with the networks it serves, and the attributions
+ * Routescan and NearBlocks ask for.
+ */
+function tokenProviderLines(options) {
+  const rows = selectedTokenRows(options);
+  if (rows.length === 0) return [];
+  const symbols = [...new Set(rows.map(({ symbol }) => symbol))].sort(compareText).join(", ");
+  const operators = Map.groupBy(
+    rows.filter(({ history }) => history !== undefined),
+    ({ history }) => history.operator,
+  );
+  return [
+    `${symbols} balances: each network's provider`,
+    ...[...operators].map(([operator, histories]) => {
+      const tokens = [...new Set(histories.map(({ symbol }) => symbol))]
+        .sort(compareText)
+        .join(", ");
+      const networks = [...new Set(histories.map(({ name }) => name))].join(", ");
+      return `${tokens} history on ${networks}: ${operator}${ATTRIBUTIONS[operator] ?? ""}`;
+    }),
+  ];
 }
 
 /**
@@ -435,6 +526,22 @@ export function assertActivityViewerComposition(options, inputs) {
     throw new Error(
       `Activity Viewer excluded account coins, but their modules remain:\n${leakedAccounts.join("\n")}`,
     );
+  // Each selected token's readers and the modules they share; no unselected reader.
+  const tokens = selectedTokenRows(options);
+  const tokenShared = TOKEN_SHARED_MARKERS["activity-viewer"];
+  for (const { balance } of tokens) requireInput("tokens", `/tokens/balances/${balance.api}.ts`);
+  if (tokens.length > 0) for (const marker of tokenShared) requireInput("tokens", marker);
+  const tokenAbsent = [
+    ...unselectedTokenMarkers(options, "activity-viewer"),
+    ...(tokens.length > 0 ? [] : [...tokenShared, "/token-lookup-form.ts"]),
+  ];
+  const leakedTokens = normalized.filter((input) =>
+    tokenAbsent.some((marker) => input.includes(marker)),
+  );
+  if (leakedTokens.length > 0)
+    throw new Error(
+      `Activity Viewer excluded tokens or their readers, but their modules remain:\n${leakedTokens.join("\n")}`,
+    );
   if (options.coins.some(isEvmCoin)) {
     requireInput("EVM networks", "/activity-evm.ts");
     requireInput("EVM networks", "/evm-service.ts");
@@ -490,12 +597,19 @@ const NETWORK_MODULES = [
  */
 function lookupFormFiles(options) {
   const apis = [...new Set(selectedAccountCoins(options).map(({ api }) => api))];
+  const tokens = selectedTokenRows(options);
   return [
     ...(options.hasCoin("bitcoin") || selectedEvmNetworks(options).length > 0
       ? ["packages/public-data-providers/src/address-normalization.ts"]
       : []),
     ...(apis.length > 0 ? ["packages/public-data-providers/src/account-form.ts"] : []),
     ...apis.flatMap(accountFormFiles),
+    ...(tokens.length > 0
+      ? ["packages/public-data-providers/src/tokens/token-address-form.ts"]
+      : []),
+    ...(tokens.some(({ balance }) => balance.form === "evm")
+      ? ["packages/public-data-providers/src/tokens/evm-form.ts"]
+      : []),
   ].map((file) => `/${file.replace(/^packages\//u, "")}`);
 }
 

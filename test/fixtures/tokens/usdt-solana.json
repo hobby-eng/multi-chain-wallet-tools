@@ -1,0 +1,69 @@
+{
+  "address": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://solana-rpc.publicnode.com",
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "id": "accounts",
+            "method": "getMultipleAccounts",
+            "params": [
+              [
+                "CyBjGpte4Npi5zNkdtWumPxVW4kpMR8BuFSbA587xZES"
+              ],
+              {
+                "encoding": "jsonParsed",
+                "commitment": "finalized"
+              }
+            ]
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "jsonrpc": "2.0",
+            "result": {
+              "context": {
+                "apiVersion": "4.5.0-rc.1",
+                "slot": 480944029
+              },
+              "value": [
+                {
+                  "data": {
+                    "parsed": {
+                      "info": {
+                        "isNative": false,
+                        "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+                        "owner": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+                        "state": "initialized",
+                        "tokenAmount": {
+                          "amount": "3817840038",
+                          "decimals": 6,
+                          "uiAmount": 3817.840038,
+                          "uiAmountString": "3817.840038"
+                        }
+                      },
+                      "type": "account"
+                    },
+                    "program": "spl-token",
+                    "space": 165
+                  },
+                  "executable": false,
+                  "lamports": 7178548,
+                  "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                  "rentEpoch": 18446744073709552000,
+                  "space": 165
+                }
+              ]
+            },
+            "id": "accounts"
+          }
+        ]
+      }
+    }
+  ]
+}

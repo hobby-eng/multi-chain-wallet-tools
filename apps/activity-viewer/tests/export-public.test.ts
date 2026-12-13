@@ -86,9 +86,9 @@ describe("public activity export", () => {
       ],
     };
     const rows = publicActivityRows(hedera);
-    expect(rows[0]?.at(-3)).toBe("account_ids");
-    expect(rows[1]?.at(-3)).toBe("0.0.163372 0.0.629081");
-    expect(publicActivityRows(state)[1]?.at(-3)).toBeNull();
+    expect(rows[0]?.at(-5)).toBe("account_ids");
+    expect(rows[1]?.at(-5)).toBe("0.0.163372 0.0.629081");
+    expect(publicActivityRows(state)[1]?.at(-5)).toBeNull();
     // The native-asset count and the stake address that counts an address are Cardano's only.
     expect(rows[1]?.slice(-2)).toEqual([null, null]);
     const file = await createPublicActivityExport(hedera, "json", new Date("2026-01-02T03:04:05Z"));
@@ -102,7 +102,11 @@ describe("public activity export", () => {
     ]);
     const csv = await (await createPublicActivityExport(hedera, "csv")).blob.text();
     // The CSV encoder ends its lines with CRLF.
-    expect(csv.split("\r\n")[0]?.endsWith(',"account_ids","assets","included_in"')).toBe(true);
+    expect(
+      csv
+        .split("\r\n")[0]
+        ?.endsWith(',"account_ids","assets","included_in","token_network","token_id"'),
+    ).toBe(true);
   });
 
   it("adds the transaction records as a second CSV table and an XLSX sheet", async () => {

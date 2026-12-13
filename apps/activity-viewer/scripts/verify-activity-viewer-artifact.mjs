@@ -21,6 +21,7 @@ import { DASH_MARK_CREDIT } from "../../../tooling/profile-template.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
 import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
+import { tokenArtifactMarkers } from "../../../tooling/stablecoins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
 import { compileFunction } from "node:vm";
@@ -226,6 +227,17 @@ for (const marker of profile.id === "multi-chain" ? accountMarkers.required : []
 for (const marker of profile.id === "dash-community" ? accountMarkers.forbidden : []) {
   if (html.includes(marker))
     throw new Error(`Dash Community Viewer artifact names account coin marker ${marker}.`);
+}
+// Every stablecoin of the token table with its identifiers, history hosts and attributions in the
+// Multi-Chain Edition, none of them in the Dash Community one.
+const tokenMarkers = tokenArtifactMarkers("activity-viewer");
+for (const marker of profile.id === "multi-chain" ? tokenMarkers.required : []) {
+  if (!html.includes(marker))
+    throw new Error(`Multi-Chain Viewer artifact is missing token marker ${marker}.`);
+}
+for (const marker of profile.id === "dash-community" ? tokenMarkers.forbidden : []) {
+  if (html.includes(marker))
+    throw new Error(`Dash Community Viewer artifact names token marker ${marker}.`);
 }
 // Cardano's provider, its key header and field in the Multi-Chain Edition, none of them in the
 // Dash Community one, and no embedded key or key in a URL in either.

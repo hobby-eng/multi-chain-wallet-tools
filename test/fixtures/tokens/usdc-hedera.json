@@ -1,0 +1,312 @@
+{
+  "address": "0.0.439909",
+  "exchanges": [
+    {
+      "request": {
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/accounts/0.0.439909?transactions=false"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "account": "0.0.439909",
+          "alias": null,
+          "auto_renew_period": 7776000,
+          "balance": {
+            "balance": 15762547534,
+            "timestamp": "1748051910.591058931",
+            "tokens": [
+              {
+                "token_id": "0.0.456858",
+                "balance": 162296466
+              }
+            ]
+          },
+          "created_timestamp": "1631649186.961124000",
+          "decline_reward": false,
+          "deleted": false,
+          "ethereum_nonce": 0,
+          "evm_address": "0x000000000000000000000000000000000006b665",
+          "expiry_timestamp": "1639425186.961124000",
+          "key": {
+            "_type": "ProtobufEncoded",
+            "key": "2a950108021290010a221220137fa1ade88945f71e960e54e9c2e53cd99cec271fd09898ab279e2791dc7b8d0a2212203e3b78bffb79361dde9dd1d14a234249960dcbc62bc44d539d1f054a3e26fa970a2212208739ea4801c3bfdbed440797d6b13957289e294e8a6643859494652b0e67d54d0a2212207949a968b2b8078f5eb700638220857cb0035cc4e074e083d7260f1c6dbe4830"
+          },
+          "max_automatic_token_associations": 0,
+          "memo": "",
+          "pending_reward": 0,
+          "receiver_sig_required": null,
+          "staked_account_id": null,
+          "staked_node_id": null,
+          "stake_period_start": null,
+          "transactions": [],
+          "links": {
+            "next": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/accounts/0.0.439909/tokens?token.id=0.0.456858&limit=1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "tokens": [
+            {
+              "automatic_association": false,
+              "balance": 162296466,
+              "created_timestamp": "1632175205.445296000",
+              "decimals": 6,
+              "token_id": "0.0.456858",
+              "freeze_status": "UNFROZEN",
+              "kyc_status": "NOT_APPLICABLE"
+            }
+          ],
+          "links": {
+            "next": "/api/v1/accounts/0.0.439909/tokens?token.id=0.0.456858&limit=1"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/accounts/0.0.439909?transactions=false"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "account": "0.0.439909",
+          "alias": null,
+          "auto_renew_period": 7776000,
+          "balance": {
+            "balance": 15762547534,
+            "timestamp": "1748051910.591058931",
+            "tokens": [
+              {
+                "token_id": "0.0.456858",
+                "balance": 162296466
+              }
+            ]
+          },
+          "created_timestamp": "1631649186.961124000",
+          "decline_reward": false,
+          "deleted": false,
+          "ethereum_nonce": 0,
+          "evm_address": "0x000000000000000000000000000000000006b665",
+          "expiry_timestamp": "1639425186.961124000",
+          "key": {
+            "_type": "ProtobufEncoded",
+            "key": "2a950108021290010a221220137fa1ade88945f71e960e54e9c2e53cd99cec271fd09898ab279e2791dc7b8d0a2212203e3b78bffb79361dde9dd1d14a234249960dcbc62bc44d539d1f054a3e26fa970a2212208739ea4801c3bfdbed440797d6b13957289e294e8a6643859494652b0e67d54d0a2212207949a968b2b8078f5eb700638220857cb0035cc4e074e083d7260f1c6dbe4830"
+          },
+          "max_automatic_token_associations": 0,
+          "memo": "",
+          "pending_reward": 0,
+          "receiver_sig_required": null,
+          "staked_account_id": null,
+          "staked_node_id": null,
+          "stake_period_start": null,
+          "transactions": [],
+          "links": {
+            "next": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/accounts/0.0.439909?transactions=false"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "account": "0.0.439909",
+          "alias": null,
+          "auto_renew_period": 7776000,
+          "balance": {
+            "balance": 15762547534,
+            "timestamp": "1748051910.591058931",
+            "tokens": [
+              {
+                "token_id": "0.0.456858",
+                "balance": 162296466
+              }
+            ]
+          },
+          "created_timestamp": "1631649186.961124000",
+          "decline_reward": false,
+          "deleted": false,
+          "ethereum_nonce": 0,
+          "evm_address": "0x000000000000000000000000000000000006b665",
+          "expiry_timestamp": "1639425186.961124000",
+          "key": {
+            "_type": "ProtobufEncoded",
+            "key": "2a950108021290010a221220137fa1ade88945f71e960e54e9c2e53cd99cec271fd09898ab279e2791dc7b8d0a2212203e3b78bffb79361dde9dd1d14a234249960dcbc62bc44d539d1f054a3e26fa970a2212208739ea4801c3bfdbed440797d6b13957289e294e8a6643859494652b0e67d54d0a2212207949a968b2b8078f5eb700638220857cb0035cc4e074e083d7260f1c6dbe4830"
+          },
+          "max_automatic_token_associations": 0,
+          "memo": "",
+          "pending_reward": 0,
+          "receiver_sig_required": null,
+          "staked_account_id": null,
+          "staked_node_id": null,
+          "stake_period_start": null,
+          "transactions": [],
+          "links": {
+            "next": null
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "url": "https://mainnet.mirrornode.hedera.com/api/v1/transactions?account.id=0.0.439909&order=asc&limit=100&timestamp=gte:1631649186.961124000"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "transactions": [
+            {
+              "batch_key": null,
+              "bytes": null,
+              "charged_tx_fee": 11065777,
+              "consensus_timestamp": "1631649186.961124000",
+              "entity_id": "0.0.439909",
+              "high_volume": false,
+              "high_volume_pricing_multiplier": null,
+              "max_fee": "200000000",
+              "max_custom_fees": [],
+              "memo_base64": "",
+              "name": "CRYPTOCREATEACCOUNT",
+              "nft_transfers": [],
+              "node": "0.0.7",
+              "nonce": 0,
+              "parent_consensus_timestamp": null,
+              "result": "SUCCESS",
+              "scheduled": false,
+              "staking_reward_transfers": [],
+              "token_transfers": [],
+              "transaction_hash": "A9k6Ht0OsjKGvKz2VPKGEo5c0DIObPQJ591BWCImzbN2YXAFamQstNV96VymET6o",
+              "transaction_id": "0.0.437115-1631649172-444498504",
+              "transfers": [
+                {
+                  "account": "0.0.7",
+                  "amount": 528879,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.98",
+                  "amount": 10536898,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.437115",
+                  "amount": -1011065777,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.439909",
+                  "amount": 1000000000,
+                  "is_approval": false
+                }
+              ],
+              "valid_duration_seconds": "120",
+              "valid_start_timestamp": "1631649172.444498504"
+            },
+            {
+              "batch_key": null,
+              "bytes": null,
+              "charged_tx_fee": 22142,
+              "consensus_timestamp": "1631649685.347143000",
+              "entity_id": null,
+              "high_volume": false,
+              "high_volume_pricing_multiplier": null,
+              "max_fee": "100000000",
+              "max_custom_fees": [],
+              "memo_base64": "Q2lyY2xlIHRyYW5zZmVyIEhCQVI=",
+              "name": "CRYPTOTRANSFER",
+              "nft_transfers": [],
+              "node": "0.0.13",
+              "nonce": 0,
+              "parent_consensus_timestamp": null,
+              "result": "SUCCESS",
+              "scheduled": false,
+              "staking_reward_transfers": [],
+              "token_transfers": [],
+              "transaction_hash": "goDw5k0JX5930sAbcGdFxZgo1AW0Q3jMPOSXWCaCBhILVG+RG/lC6TpPqkCY+xAd",
+              "transaction_id": "0.0.437115-1631649671-901396972",
+              "transfers": [
+                {
+                  "account": "0.0.13",
+                  "amount": 897,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.98",
+                  "amount": 21245,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.437115",
+                  "amount": -10000022142,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.439909",
+                  "amount": 10000000000,
+                  "is_approval": false
+                }
+              ],
+              "valid_duration_seconds": "120",
+              "valid_start_timestamp": "1631649671.901396972"
+            },
+            {
+              "batch_key": null,
+              "bytes": null,
+              "charged_tx_fee": 335223084,
+              "consensus_timestamp": "1632175205.445296000",
+              "entity_id": "0.0.456858",
+              "high_volume": false,
+              "high_volume_pricing_multiplier": null,
+              "max_fee": "3000000000",
+              "max_custom_fees": [],
+              "memo_base64": "",
+              "name": "TOKENCREATION",
+              "nft_transfers": [],
+              "node": "0.0.3",
+              "nonce": 0,
+              "parent_consensus_timestamp": null,
+              "result": "SUCCESS",
+              "scheduled": false,
+              "staking_reward_transfers": [],
+              "token_transfers": [],
+              "transaction_hash": "LatAkrGuxhGeloXgoVMDvsVdQCj2a9ZK88ectqFT645DBsbIQ783c3kuoehDskSj",
+              "transaction_id": "0.0.439909-1632175200-000000000",
+              "transfers": [
+                {
+                  "account": "0.0.3",
+                  "amount": 7731743,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.98",
+                  "amount": 327491341,
+                  "is_approval": false
+                },
+                {
+                  "account": "0.0.439909",
+                  "amount": -335223084,
+                  "is_approval": false
+                }
+              ],
+              "valid_duration_seconds": "120",
+              "valid_start_timestamp": "1632175200.000000000"
+            }
+          ],
+          "links": {
+            "next": null
+          }
+        }
+      }
+    }
+  ]
+}

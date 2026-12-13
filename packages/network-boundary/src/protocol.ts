@@ -15,6 +15,8 @@ export type {
   EvmAccountView,
   NumberedAccountView,
   RecoveryHistory,
+  TokenBalancesView,
+  TokenBalanceView,
   UtxoAddressView,
 } from "./data-types.js";
 // These ceilings are part of the reviewed public-provider request contract.

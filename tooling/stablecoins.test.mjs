@@ -21,7 +21,17 @@ import {
   selectedStablecoinHostAddresses,
   selectedStablecoinRows,
   stablecoinHosts,
+  stablecoinNetworks,
+  assertSelectedTokenEndpoints,
+  selectedTokenRows,
+  tokenProviderOrigins,
 } from "./stablecoins.mjs";
+import { createActivityViewerCompositionPlugin } from "./activity-viewer-composition.mjs";
+import {
+  discoveryNetworkRuntimeSource,
+  discoveryRegistrySource,
+} from "./discovery-composition.mjs";
+import { parseToolFeatureOptions, selectedProviderOrigins } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 
@@ -30,12 +40,21 @@ const multiChain = new ToolBuildPolicy("key-derivation", BUILD_PROFILES["multi-c
 const dash = new ToolBuildPolicy("key-derivation", BUILD_PROFILES["dash-community"]);
 
 describe("stablecoins in the build", () => {
-  it("are coins of the Deriver's manifest only, after the coins they stand on", () => {
+  it("are coins of the Deriver's and the connected tools' manifests, after the coins they stand on", () => {
     expect(STABLECOIN_IDS).toEqual(["usdt", "usdc"]);
-    expect(TOOL_MANIFESTS["key-derivation"].coins.slice(-2)).toEqual(["usdt", "usdc"]);
-    for (const tool of ["activity-viewer", "discovery-scanner", "psbt-inspector"])
-      for (const token of STABLECOIN_IDS) expect(TOOL_MANIFESTS[tool].coins).not.toContain(token);
+    for (const tool of ["key-derivation", "activity-viewer", "discovery-scanner"])
+      expect(TOOL_MANIFESTS[tool].coins.slice(-2)).toEqual(["usdt", "usdc"]);
+    for (const token of STABLECOIN_IDS)
+      expect(TOOL_MANIFESTS["psbt-inspector"].coins).not.toContain(token);
     expect(stablecoinHosts("usdt")).toEqual(["ethereum", "tron", "solana", "near", "ton"]);
+    expect(stablecoinNetworks("usdt")).toEqual([
+      "ethereum",
+      "avalanche",
+      "tron",
+      "solana",
+      "near",
+      "ton",
+    ]);
   });
 
   it("belong to the Multi-Chain profile and never to the Dash Community Edition", () => {
@@ -95,5 +114,100 @@ describe("stablecoins in the build", () => {
       parseKeyDerivationFeatures(BUILD_PROFILES["dash-community"], []),
     );
     expect(dashPage).not.toMatch(/token-network|token-fee|USDT|USDC|stablecoin/iu);
+  });
+});
+
+describe("stablecoins in the connected tools", () => {
+  const parse = (tool, args, profile = "multi-chain") =>
+    parseToolFeatureOptions(tool, BUILD_PROFILES[profile], args);
+
+  it("read a token on the selected networks of it only, from their own endpoints", () => {
+    const rows = selectedTokenRows(options(["base", "tron", "usdc"]));
+    expect(rows.map(({ token, network }) => `${token}:${network}`)).toEqual(["usdc:base"]);
+    expect(rows[0]?.balance.endpoint).toBe("https://base-rpc.publicnode.com");
+  });
+
+  it("admit only the history origins of the selected rows, in the Viewer's CSP alone", () => {
+    const viewer = parse("activity-viewer", ["--coins", "base,usdc"]);
+    expect(selectedProviderOrigins(viewer)).toEqual([
+      "https://base-rpc.publicnode.com",
+      "https://base.blockscout.com",
+    ]);
+    const scanner = parse("discovery-scanner", ["--coins", "base,usdc"]);
+    expect(selectedProviderOrigins(scanner)).toEqual(["https://base-rpc.publicnode.com"]);
+    expect(selectedProviderOrigins(parse("activity-viewer", ["--coins", "base"]))).toEqual([
+      "https://base-rpc.publicnode.com",
+    ]);
+    expect(tokenProviderOrigins(options(STABLECOIN_IDS))).toEqual([]);
+  });
+
+  it("refuse a token without one of its networks, and leave it out of the Dash Community Edition", () => {
+    expect(() => parse("activity-viewer", ["--coins", "bitcoin,usdt"])).toThrow(
+      /needs one of its networks: ethereum, avalanche, tron, solana, near, ton/u,
+    );
+    expect(() => parse("discovery-scanner", ["--coins", "usdc"])).toThrow(
+      /needs one of its networks/u,
+    );
+    expect(parse("activity-viewer", [], "dash-community").coins).toEqual(["dash"]);
+    expect(() => parse("activity-viewer", ["--coins", "dash,usdt"], "dash-community")).toThrow(
+      /only Dash/u,
+    );
+  });
+
+  it("compose the Viewer's token adapters and the Orchard boundary's checks from the selected rows", () => {
+    const selection = options(["ethereum", "tron", "usdt"]);
+    const plugin = createActivityViewerCompositionPlugin(ROOT, selection);
+    const adapters = composedSource(plugin, "ckd:selected-activity-adapters");
+    expect(adapters).toContain("createTokenActivityAdapter");
+    expect(adapters).toContain("TRONGRID_TRC20_TOKEN_BALANCES");
+    expect(adapters).toContain("ROUTESCAN_TOKEN_HISTORY");
+    expect(adapters).not.toContain("SOLANA_SPL_TOKEN_BALANCES");
+    expect(adapters).not.toContain("avalanche");
+    const forms = composedSource(plugin, "ckd:selected-lookup-forms");
+    expect(forms).toContain("tokenLookupForm(");
+    expect(forms).toContain("EVM_TOKEN_FORM");
+    expect(forms).not.toMatch(/fetch|token-service/u);
+  });
+
+  it("compose the Scanner's token reads into their networks' scans, without history", () => {
+    const selection = options(["base", "solana", "usdc"], ["seed-discovery"]);
+    const registry = discoveryRegistrySource(ROOT, selection);
+    expect(registry).toContain("tokenScan(");
+    expect(registry).not.toContain("blockscout");
+    expect(registry).not.toMatch(/coins\/usdc\//u);
+    expect(registry.match(/createAccountSeedRecoveryAdapter\(/gu)).toHaveLength(1);
+    const runtime = discoveryNetworkRuntimeSource(ROOT, selection);
+    expect(runtime).toContain("'token.balances': (value) => service.validateTokenBalances(value)");
+    expect(
+      discoveryNetworkRuntimeSource(ROOT, options(["base"], ["seed-discovery"])),
+    ).not.toContain("token.balances");
+  });
+
+  it("refuse a page that names a history host of an unselected row", () => {
+    const selection = options(["base", "usdc"]);
+    expect(() =>
+      assertSelectedTokenEndpoints(
+        selection,
+        "… polygon.blockscout.com …",
+        "Viewer",
+        "activity-viewer",
+      ),
+    ).toThrow(/polygon\.blockscout\.com/u);
+    expect(() =>
+      assertSelectedTokenEndpoints(
+        selection,
+        "… base.blockscout.com …",
+        "Viewer",
+        "activity-viewer",
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertSelectedTokenEndpoints(
+        selection,
+        "… base.blockscout.com …",
+        "Scanner",
+        "discovery-scanner",
+      ),
+    ).toThrow(/base\.blockscout\.com/u);
   });
 });

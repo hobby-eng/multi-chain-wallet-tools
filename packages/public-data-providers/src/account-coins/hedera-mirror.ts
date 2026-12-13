@@ -8,7 +8,8 @@
 // an account created by a transfer to that address holds before it ever signs, so it has no key
 // yet. The mirror node answers 404 for a number or an address it does not hold. A state lists the
 // accounts it found with their balances and sums them; a deleted account counts as used and holds
-// nothing. Staking rewards not yet paid and tokens are not read.
+// nothing. Staking rewards not yet paid are not read; the stablecoins' token balances read the
+// accounts a value names here too (tokens/balances/hedera-hts.ts).
 import {
   hederaLongZeroAddress,
   hederaLookupOf,
@@ -33,8 +34,15 @@ const NOT_FOUND_STATUS = 404;
 /** The mirror node's key types of an account that one Ed25519 or one ECDSA key controls. */
 const KEY_TYPES = { key: "ED25519", "ecdsa-key": "ECDSA_SECP256K1" } as const;
 
+/** What a read of the mirror node needs: its endpoint, the answer checks and the abort signal. */
+export interface MirrorRead {
+  readonly endpoint: string;
+  readonly checks: AccountAnswerChecks;
+  readonly signal: AbortSignal | undefined;
+}
+
 /** One account of a mirror node answer: its number, whether deleted, balance and EVM address. */
-interface MirrorAccount {
+export interface MirrorAccount {
   readonly id: string;
   readonly deleted: boolean;
   readonly balance: string;
@@ -107,12 +115,12 @@ function isNamed(
 /** The account a number or an EVM address names, by the mirror node's account path, or none. */
 async function readNamed(
   lookup: Extract<HederaLookup, { kind: "account" | "evm" }>,
-  { facts, checks, signal }: ProviderRead,
+  { endpoint, checks, signal }: MirrorRead,
 ): Promise<MirrorAccount[]> {
   const path = lookup.kind === "account" ? lookup.id : lookup.address;
   // A number is digits and dots, an EVM address 0x and hex: neither needs escaping in a path.
   const { status, body } = await fetchJsonAnswer(
-    `${facts.endpoint}/api/v1/accounts/${path}?transactions=false`,
+    `${endpoint}/api/v1/accounts/${path}?transactions=false`,
     [NOT_FOUND_STATUS],
     signal,
   );
@@ -133,10 +141,10 @@ async function readNamed(
 async function readKey(
   publicKey: string,
   type: (typeof KEY_TYPES)[keyof typeof KEY_TYPES],
-  { facts, checks, signal }: ProviderRead,
+  { endpoint, checks, signal }: MirrorRead,
 ): Promise<MirrorAccount[]> {
   const { body } = await fetchJsonAnswer(
-    `${facts.endpoint}/api/v1/accounts?account.publickey=${publicKey}&balance=true&limit=${MAX_NUMBERED_ACCOUNTS}&order=asc`,
+    `${endpoint}/api/v1/accounts?account.publickey=${publicKey}&balance=true&limit=${MAX_NUMBERED_ACCOUNTS}&order=asc`,
     [],
     signal,
   );
@@ -156,23 +164,40 @@ async function readKey(
   return found;
 }
 
-/** The state of `address`, by what it names; the mirror node reports no height. */
-async function readAccount(address: string, read: ProviderRead): Promise<AddressRead> {
+/**
+ * The accounts the canonical `address` names, as the mirror node lists them: the account of a
+ * number or an EVM address, or the accounts a key alone controls (and an ECDSA key's alias
+ * account, read last); deleted ones included. Refuses a value that is not a canonical lookup.
+ */
+export async function hederaMirrorAccounts(
+  address: string,
+  read: MirrorRead,
+): Promise<MirrorAccount[]> {
   const lookup = hederaLookupOf(address);
-  // The service admitted canonical addresses only.
-  if (lookup === null) throw ACCOUNT_COIN_ERRORS.address(read.facts.label);
+  if (lookup === null) throw read.checks.fail("an address it cannot read");
   switch (lookup.kind) {
     case "key":
-      return stateOf(address, await readKey(lookup.publicKey, KEY_TYPES.key, read));
+      return readKey(lookup.publicKey, KEY_TYPES.key, read);
     case "ecdsa-key": {
       const byKey = await readKey(lookup.publicKey, KEY_TYPES["ecdsa-key"], read);
       const byAlias = await readNamed({ kind: "evm", address: lookup.evmAddress }, read);
       // The alias's account, read last, is the later state of an account both found.
-      return stateOf(address, [...byKey, ...byAlias]);
+      return [...byKey, ...byAlias];
     }
     default:
-      return stateOf(address, await readNamed(lookup, read));
+      return readNamed(lookup, read);
   }
+}
+
+/** The state of `address`, by what it names; the mirror node reports no height. */
+async function readAccount(address: string, read: ProviderRead): Promise<AddressRead> {
+  // The service admitted canonical addresses only.
+  if (hederaLookupOf(address) === null) throw ACCOUNT_COIN_ERRORS.address(read.facts.label);
+  const { facts, checks, signal } = read;
+  return stateOf(
+    address,
+    await hederaMirrorAccounts(address, { endpoint: facts.endpoint, checks, signal }),
+  );
 }
 
 /** Hedera's provider (api "hedera-mirror"). */

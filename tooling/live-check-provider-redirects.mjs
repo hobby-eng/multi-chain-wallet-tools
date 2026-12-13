@@ -16,7 +16,10 @@
 // finds a host or a scheme that moved, not a route that moved within its origin. The inputs are
 // public: the first addresses of the public test phrase "abandon … about" that the tests and smoke
 // checks use, or a status endpoint where the fixtures hold no address (Bitcoin testnet). Cardano's
-// Demeter endpoint is left out: it answers only with a person's key.
+// Demeter endpoint is left out: it answers only with a person's key. The stablecoins' history
+// providers are asked for the first EVM account's or NEAR account's transfers of the token; two of
+// them (BROWSER_ONLY_HOSTS) answer a client that is not a browser with a Cloudflare challenge
+// (403) and serve browsers, so their 403 is reported as such and does not fail the run.
 //
 // Usage: node tooling/live-check-provider-redirects.mjs
 // Exit status: 0 when every endpoint answers the tools' request with 2xx and no redirect; 1 when
@@ -31,6 +34,7 @@ import { BUILD_PROFILES } from "./build-profiles.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { withNodeModule } from "./node-module.mjs";
+import { TOKEN_NETWORK_ROWS } from "./stablecoins.mjs";
 import { parseToolFeatureOptions, selectedProviderOrigins } from "./tool-feature-options.mjs";
 
 // m/44'/0'/0'/0/0 and m/44'/60'/0'/0/0 of the public test phrase (multi-chain-service.test.ts,
@@ -101,6 +105,20 @@ const ACCOUNT_REQUESTS = Object.freeze({
 // The paths that the pinned Dash SDK (@dashevo/wasm-sdk, in its WebAssembly) asks the quorum hosts
 // in trusted mode, the only mode the tools use. Its verified mode asks `/proofs` as well.
 const DASH_QUORUM_PATHS = Object.freeze(["/masternodes", "/quorums", "/previous"]);
+/**
+ * The first request of each token history api whose origin is not an account coin's own
+ * (packages/public-data-providers/src/tokens/history/), with a public fixture.
+ */
+const TOKEN_HISTORY_REQUESTS = Object.freeze({
+  routescan: (row) =>
+    `${row.history.endpoint}?module=account&action=tokentx&contractaddress=${row.id}&address=${EVM_ADDRESS.toLowerCase()}&page=1&offset=1&sort=asc`,
+  blockscout: (row) =>
+    `${row.history.endpoint}/addresses/${EVM_ADDRESS.toLowerCase()}/token-transfers?type=ERC-20&token=${row.id}`,
+  nearblocks: (row) =>
+    `${row.history.endpoint}/v3/accounts/${ACCOUNT_FIXTURES.near}/ft-txns?contract=${row.id}&limit=1`,
+});
+/** Hosts that challenge a client that is not a browser (Cloudflare) and serve browsers. */
+export const BROWSER_ONLY_HOSTS = Object.freeze(["base.blockscout.com", "polygon.blockscout.com"]);
 const TIMEOUT_MS = 20_000;
 const PAUSE_MS = 300;
 
@@ -186,6 +204,21 @@ export function providerChecks(bitcoin, admitted = admittedOrigins()) {
     if (request === undefined || address === undefined)
       throw new Error(`No live check is written for ${row.id} (api ${row.api}).`);
     checks.push({ label: `${row.label} (${row.api})`, ...request(row, address) });
+  }
+  // Each token history provider on an origin of its own, once per origin; the others are the
+  // account coins' own endpoints, checked above.
+  const tokenOrigins = new Set();
+  for (const row of TOKEN_NETWORK_ROWS) {
+    const request = row.history === undefined ? undefined : TOKEN_HISTORY_REQUESTS[row.history.api];
+    if (request === undefined) continue;
+    const url = request(row);
+    if (tokenOrigins.has(new URL(url).origin)) continue;
+    tokenOrigins.add(new URL(url).origin);
+    checks.push({
+      label: `${row.symbol} on ${row.name} history (${row.history.api})`,
+      url,
+      ...(BROWSER_ONLY_HOSTS.includes(new URL(url).host) ? { browserOnly: true } : {}),
+    });
   }
   for (const [name, label] of [
     ["dashScan", "DashScan"],
@@ -273,18 +306,30 @@ async function main() {
   console.log(
     `Provider redirect check, ${new Date().toISOString()}: ${checks.length} endpoints, one GET each and the tools' POST to each JSON-RPC endpoint.`,
   );
-  const counts = { answer: 0, redirect: 0, inconclusive: 0, unreachable: 0, getOnly: 0 };
+  const counts = {
+    answer: 0,
+    redirect: 0,
+    inconclusive: 0,
+    unreachable: 0,
+    getOnly: 0,
+    challenged: 0,
+  };
   for (const [index, check] of checks.entries()) {
     if (index > 0) await delay(PAUSE_MS);
     const { verdict, getOnly, lines } = await probe(check);
-    counts[verdict.kind] += 1;
+    // A browser-only host's challenge says nothing about a browser's request: not a failure.
+    const challenged =
+      check.browserOnly === true && verdict.kind === "inconclusive" && verdict.status === 403;
+    counts[challenged ? "challenged" : verdict.kind] += 1;
+    if (challenged)
+      lines.push("Cloudflare challenge of a client that is not a browser: check from a browser");
     if (getOnly) counts.getOnly += 1;
     console.log(
       [check.label, `  URL ${check.url}`, ...lines.map((line) => `  ${line}`)].join("\n"),
     );
   }
   console.log(
-    `Summary (the tools' requests): ${counts.answer} answered without a redirect, ${counts.redirect} redirected, ${counts.inconclusive} refused or failed (inconclusive), ${counts.unreachable} unreachable; ${counts.getOnly} JSON-RPC endpoints redirect a GET only.`,
+    `Summary (the tools' requests): ${counts.answer} answered without a redirect, ${counts.redirect} redirected, ${counts.inconclusive} refused or failed (inconclusive), ${counts.unreachable} unreachable, ${counts.challenged} challenged as not a browser; ${counts.getOnly} JSON-RPC endpoints redirect a GET only.`,
   );
   if (counts.redirect + counts.inconclusive + counts.unreachable > 0) process.exitCode = 1;
 }

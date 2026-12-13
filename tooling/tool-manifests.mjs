@@ -35,14 +35,31 @@ export const TOOL_MANIFESTS = Object.freeze({
     ],
   ),
   // The connected tools also read the EVM networks of the EVM network table
-  // (tooling/evm-networks.mjs) and the account coins of the account coin table
-  // (tooling/account-coins.mjs).
+  // (tooling/evm-networks.mjs), the account coins of the account coin table
+  // (tooling/account-coins.mjs), and the stablecoins on those of their networks a build selects
+  // (tooling/stablecoins.mjs).
   "activity-viewer": manifest(
-    ["bitcoin", "cardano", "dash", "ethereum", ...EVM_NETWORK_IDS, ...ACCOUNT_COIN_IDS],
+    [
+      "bitcoin",
+      "cardano",
+      "dash",
+      "ethereum",
+      ...EVM_NETWORK_IDS,
+      ...ACCOUNT_COIN_IDS,
+      ...STABLECOIN_IDS,
+    ],
     [],
   ),
   "discovery-scanner": manifest(
-    ["bitcoin", "cardano", "dash", "ethereum", ...EVM_NETWORK_IDS, ...ACCOUNT_COIN_IDS],
+    [
+      "bitcoin",
+      "cardano",
+      "dash",
+      "ethereum",
+      ...EVM_NETWORK_IDS,
+      ...ACCOUNT_COIN_IDS,
+      ...STABLECOIN_IDS,
+    ],
     ["seed-discovery", "watch-only-discovery", "custom-paths"],
   ),
   "psbt-inspector": manifest(

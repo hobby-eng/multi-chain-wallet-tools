@@ -79,14 +79,21 @@ export function resultCard(
   result: AddressResult,
   metadata: ExternalActivityAdapter,
 ): HTMLElement {
-  const { label, asset, decimals } = metadata;
+  const { label, asset } = metadata;
+  const decimals = result.decimals ?? metadata.decimals;
   const card = document.createElement("article");
   card.className = "viewer-activity-card viewer-address-card direction-neutral";
   const head = document.createElement("div");
   head.className = "viewer-activity-head";
   const title = document.createElement("div");
   title.append(
-    textElement(document, "viewer-direction", `${label} public address`),
+    textElement(
+      document,
+      "viewer-direction",
+      result.token === undefined
+        ? `${label} public address`
+        : `${asset} on ${result.token.networkName}`,
+    ),
     textElement(document, "viewer-position", result.address),
   );
   head.append(
@@ -98,7 +105,10 @@ export function resultCard(
     ["Current balance", formatAtomic(result.balanceAtomic, asset, decimals)],
     ["Total received", formatAtomic(result.history.totalReceivedAtomic, asset, decimals)],
     ["Total sent", formatAtomic(result.history.totalSentAtomic, asset, decimals)],
-    ["Total fees", formatAtomic(result.history.totalFeesAtomic, asset, decimals)],
+    // A token's fees are paid in its network's own coin, which its details name.
+    ...(result.token === undefined
+      ? [["Total fees", formatAtomic(result.history.totalFeesAtomic, asset, decimals)] as const]
+      : []),
     ["Transactions", formatCount(result.history.transactionCount)],
     ["Pending transactions", formatCount(result.history.pendingTransactionCount)],
     ["First seen", formatDate(result.history.firstSeen)],

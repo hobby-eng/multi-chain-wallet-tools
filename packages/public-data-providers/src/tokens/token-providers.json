@@ -1,0 +1,102 @@
+{
+  "ethereum": {
+    "balance": "evm-erc20",
+    "history": {
+      "api": "routescan",
+      "endpoint": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api",
+      "operator": "Routescan",
+      "pace": 600
+    }
+  },
+  "avalanche": {
+    "balance": "evm-erc20",
+    "history": {
+      "api": "routescan",
+      "endpoint": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api",
+      "operator": "Routescan",
+      "pace": 600
+    }
+  },
+  "arbitrum": {
+    "balance": "evm-erc20"
+  },
+  "optimism": {
+    "balance": "evm-erc20",
+    "history": {
+      "api": "blockscout",
+      "endpoint": "https://explorer.optimism.io/api/v2",
+      "operator": "Blockscout (OP Mainnet explorer)"
+    }
+  },
+  "base": {
+    "balance": "evm-erc20",
+    "history": {
+      "api": "blockscout",
+      "endpoint": "https://base.blockscout.com/api/v2",
+      "operator": "Blockscout"
+    }
+  },
+  "polygon": {
+    "balance": "evm-erc20",
+    "history": {
+      "api": "blockscout",
+      "endpoint": "https://polygon.blockscout.com/api/v2",
+      "operator": "Blockscout"
+    }
+  },
+  "tron": {
+    "balance": "trongrid-trc20",
+    "history": {
+      "api": "trongrid-trc20",
+      "pace": 1000
+    }
+  },
+  "solana": {
+    "balance": "solana-spl"
+  },
+  "near": {
+    "balance": "near-nep141",
+    "history": {
+      "api": "nearblocks",
+      "endpoint": "https://api.nearblocks.io",
+      "operator": "NearBlocks",
+      "pace": 10000
+    }
+  },
+  "ton": {
+    "balance": "toncenter-jetton",
+    "history": {
+      "api": "toncenter-jetton"
+    }
+  },
+  "hedera": {
+    "balance": "hedera-hts",
+    "history": {
+      "api": "hedera-hts"
+    }
+  },
+  "stellar": {
+    "balance": "horizon-asset",
+    "history": {
+      "api": "horizon-asset",
+      "incomplete": "Claimable balances, liquidity pool operations and trades also move the asset and are not payments, so they are not counted."
+    }
+  },
+  "xrp": {
+    "balance": "xrpl-trustline",
+    "history": {
+      "api": "xrpl-trustline",
+      "pace": 5000,
+      "incomplete": "Offers, AMM deposits and withdrawals, checks, escrows and transfer fees also change a trust line and are not counted."
+    }
+  },
+  "injective": {
+    "balance": "injective-bank",
+    "history": {
+      "api": "blockscout",
+      "endpoint": "https://blockscout.injective.network/api/v2",
+      "operator": "Blockscout",
+      "incomplete": "Blockscout lists the token's ERC-20 transfers; whether it also lists bank-module sends of the same token is not established, so transfers may be missing."
+    }
+  }
+}

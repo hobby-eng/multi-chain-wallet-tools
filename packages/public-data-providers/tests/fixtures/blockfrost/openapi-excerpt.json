@@ -155,11 +155,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -182,11 +178,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -209,11 +201,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -236,11 +224,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -263,11 +247,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -290,11 +270,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -411,11 +387,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -438,11 +410,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -465,11 +433,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -492,11 +456,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -519,11 +479,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -546,11 +502,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -599,10 +551,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
+            "enum": ["asc", "desc"],
             "default": "asc"
           },
           "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
@@ -624,9 +573,7 @@
                       "description": "Address associated with the stake key"
                     }
                   },
-                  "required": [
-                    "address"
-                  ]
+                  "required": ["address"]
                 }
               }
             }
@@ -650,11 +597,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -677,11 +620,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -704,11 +643,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -731,11 +666,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -758,11 +689,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -785,11 +712,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -838,10 +761,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
+            "enum": ["asc", "desc"],
             "default": "asc"
           },
           "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
@@ -869,10 +789,7 @@
                       "description": "The quantity of the unit"
                     }
                   },
-                  "required": [
-                    "unit",
-                    "quantity"
-                  ]
+                  "required": ["unit", "quantity"]
                 }
               }
             }
@@ -896,11 +813,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -923,11 +836,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -950,11 +859,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -977,11 +882,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1004,11 +905,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1031,11 +928,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1084,10 +977,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "sent_sum": {
@@ -1106,10 +996,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "tx_count": {
@@ -1117,12 +1004,7 @@
                     "description": "Count of all transactions for all addresses associated with the account"
                   }
                 },
-                "required": [
-                  "stake_address",
-                  "received_sum",
-                  "sent_sum",
-                  "tx_count"
-                ]
+                "required": ["stake_address", "received_sum", "sent_sum", "tx_count"]
               }
             }
           }
@@ -1145,11 +1027,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1172,11 +1050,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1199,11 +1073,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1226,11 +1096,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1253,11 +1119,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1280,11 +1142,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1333,10 +1191,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
+            "enum": ["asc", "desc"],
             "default": "asc"
           },
           "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
@@ -1386,10 +1241,7 @@
                             "description": "The quantity of the unit"
                           }
                         },
-                        "required": [
-                          "unit",
-                          "quantity"
-                        ]
+                        "required": ["unit", "quantity"]
                       }
                     },
                     "block": {
@@ -1446,11 +1298,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1473,11 +1321,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1500,11 +1344,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1527,11 +1367,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1554,11 +1390,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1581,11 +1413,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1634,10 +1462,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "stake_address": {
@@ -1647,10 +1472,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "byron",
-                      "shelley"
-                    ],
+                    "enum": ["byron", "shelley"],
                     "description": "Address era"
                   },
                   "script": {
@@ -1658,13 +1480,7 @@
                     "description": "True if this is a script address"
                   }
                 },
-                "required": [
-                  "address",
-                  "amount",
-                  "stake_address",
-                  "type",
-                  "script"
-                ]
+                "required": ["address", "amount", "stake_address", "type", "script"]
               }
             }
           }
@@ -1687,11 +1503,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1714,11 +1526,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1741,11 +1549,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1768,11 +1572,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1795,11 +1595,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1822,11 +1618,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1875,10 +1667,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "sent_sum": {
@@ -1897,10 +1686,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "tx_count": {
@@ -1908,12 +1694,7 @@
                     "description": "Count of all transactions on the address"
                   }
                 },
-                "required": [
-                  "address",
-                  "received_sum",
-                  "sent_sum",
-                  "tx_count"
-                ]
+                "required": ["address", "received_sum", "sent_sum", "tx_count"]
               }
             }
           }
@@ -1936,11 +1717,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1963,11 +1740,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -1990,11 +1763,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2017,11 +1786,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2044,11 +1809,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2071,11 +1832,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2124,10 +1881,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
+            "enum": ["asc", "desc"],
             "default": "asc"
           },
           "description": "The ordering of items from the point of view of the blockchain,\nnot the page listing itself. By default, we return oldest first, newest last.\n"
@@ -2179,12 +1933,7 @@
                       "description": "Block creation time in UNIX time"
                     }
                   },
-                  "required": [
-                    "tx_hash",
-                    "tx_index",
-                    "block_height",
-                    "block_time"
-                  ]
+                  "required": ["tx_hash", "tx_index", "block_height", "block_time"]
                 }
               }
             }
@@ -2208,11 +1957,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2235,11 +1980,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2262,11 +2003,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2289,11 +2026,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2316,11 +2049,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2343,11 +2072,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2417,10 +2142,7 @@
                           "description": "The quantity of the unit"
                         }
                       },
-                      "required": [
-                        "unit",
-                        "quantity"
-                      ]
+                      "required": ["unit", "quantity"]
                     }
                   },
                   "fees": {
@@ -2537,11 +2259,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2564,11 +2282,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2591,11 +2305,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2618,11 +2328,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2645,11 +2351,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2672,11 +2374,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2735,10 +2433,7 @@
                                 "description": "The quantity of the unit"
                               }
                             },
-                            "required": [
-                              "unit",
-                              "quantity"
-                            ]
+                            "required": ["unit", "quantity"]
                           }
                         },
                         "tx_hash": {
@@ -2810,10 +2505,7 @@
                                 "description": "The quantity of the unit"
                               }
                             },
-                            "required": [
-                              "unit",
-                              "quantity"
-                            ]
+                            "required": ["unit", "quantity"]
                           }
                         },
                         "output_index": {
@@ -2857,11 +2549,7 @@
                     }
                   }
                 },
-                "required": [
-                  "hash",
-                  "inputs",
-                  "outputs"
-                ]
+                "required": ["hash", "inputs", "outputs"]
               }
             }
           }
@@ -2884,11 +2572,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2911,11 +2595,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2938,11 +2618,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2965,11 +2641,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -2992,11 +2664,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }
@@ -3019,11 +2687,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "error",
-                  "message",
-                  "status_code"
-                ]
+                "required": ["error", "message", "status_code"]
               }
             }
           }

@@ -3,6 +3,7 @@ import { basename, isAbsolute, relative, resolve } from "node:path";
 import { ACCOUNT_COIN_IDS, accountProviderOrigins } from "./account-coins.mjs";
 import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
+import { tokenProviderOrigins } from "./stablecoins.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
@@ -52,6 +53,7 @@ export function parseToolFeatureOptions(toolId, profile, args = process.argv.sli
   const custom =
     includedCoins.length + excludedCoins.length + included.length + excluded.length > 0;
   return Object.freeze({
+    tool: toolId,
     custom,
     coins: Object.freeze(definition.coins.filter((coin) => selectedCoins.has(coin))),
     selected: Object.freeze(definition.features.filter((feature) => selected.has(feature))),
@@ -80,9 +82,18 @@ const FIXED_PROVIDER_ORIGINS = Object.freeze({
   ),
 });
 
-/** The fixed provider origins of the selected coins; refuses a selection that has none. */
+/**
+ * The fixed provider origins of the selected coins, with the token history providers of a Viewer
+ * build (the Scanner reads token balances only, from the networks' own endpoints); refuses a
+ * selection that has none.
+ */
 export function selectedProviderOrigins(options) {
-  const origins = [...new Set(options.coins.flatMap((coin) => FIXED_PROVIDER_ORIGINS[coin] ?? []))];
+  const origins = [
+    ...new Set([
+      ...options.coins.flatMap((coin) => FIXED_PROVIDER_ORIGINS[coin] ?? []),
+      ...(options.tool === "activity-viewer" ? tokenProviderOrigins(options) : []),
+    ]),
+  ];
   if (origins.length === 0)
     throw new Error("No fixed CSP provider origins exist for the selected coins.");
   return origins;

@@ -55,13 +55,16 @@ export class PublicActivityReport {
         "account_ids",
         "assets",
         "included_in",
+        "token_network",
+        "token_id",
       ],
       ...state.results.map((result) => [
         state.coin,
         state.network,
         result.address,
         state.asset,
-        state.decimals,
+        // A stablecoin's network writes it with its own places (decimals of its result).
+        result.decimals ?? state.decimals,
         result.balanceAtomic.toString(),
         result.nonce?.toString() ?? null,
         result.blockHeight?.toString() ?? null,
@@ -85,6 +88,9 @@ export class PublicActivityReport {
         // stake address): a row whose included_in is another row's address is in that row's sums,
         // as the screen counts it, and is left out of a total (0.1.5 Viewer review L-2).
         result.includedIn ?? null,
+        // A stablecoin's result: its network, and its contract, mint, issuer or token ID there.
+        result.token?.network ?? null,
+        result.token?.id ?? null,
       ]),
     ];
   }

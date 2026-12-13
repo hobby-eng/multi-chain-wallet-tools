@@ -1,7 +1,6 @@
 // The account.states operation: the balances and states of an account coin's addresses, each coin
 // read by the provider of its api (account-coins/<api>.ts). The readers come from the caller (a
 // composed build passes those of its selected rows), so this module names no coin and no endpoint.
-import { networkCancelledError } from "@ckd/core/error-handling.js";
 import { exactNetworkPayload } from "@ckd/network-boundary/request-validation.js";
 import type { AccountStatesView, AccountStateView } from "@ckd/network-boundary/data-types.js";
 import {
@@ -11,7 +10,7 @@ import {
   type AccountAnswerChecks,
   type AccountCoinFacts,
 } from "./account-coin-facts.js";
-import { Pacer } from "./pacer.js";
+import { OriginPaces, pacedTurns, type Pacer, type PacedRead } from "./pacer.js";
 import type { PublicDataNetwork } from "./types.js";
 import { accountOf, type AccountAddressForm, type AddressFormVectors } from "./account-form.js";
 
@@ -26,18 +25,9 @@ const MAX_ADDRESS_LENGTH = 128;
  * What a provider reads with: the coin's row, its answer checks, the caller's abort signal, and
  * the row's pace.
  */
-export interface ProviderRead {
+export interface ProviderRead extends PacedRead {
   readonly facts: AccountCoinFacts;
   readonly checks: AccountAnswerChecks;
-  readonly signal: AbortSignal | undefined;
-  /**
-   * Runs `request` (one address's read) in its turn: on a row with a pace, alone and at least the
-   * pace after the end of the reader's previous paced read; a lookup cancelled while it waits
-   * leaves its place at once. Rejects as cancelled when the signal aborts before `request` starts.
-   */
-  paced<T>(request: () => Promise<T>): Promise<T>;
-  /** Waits one pace (none on a row without one), as before a retry; rejects when cancelled. */
-  readonly rest: () => Promise<void>;
 }
 
 /**
@@ -69,11 +59,15 @@ export class AccountStatesReader {
   /** The row's pace, kept across every read of this reader; none where the row has none. */
   readonly #pacer: Pacer | null;
 
-  constructor(facts: AccountCoinFacts, provider: AccountProvider) {
+  /**
+   * The reader of `facts` with `provider`, its pace taken from `paces`, which a build shares with
+   * the other readers of the same providers (the token service).
+   */
+  constructor(facts: AccountCoinFacts, provider: AccountProvider, paces = new OriginPaces()) {
     this.facts = facts;
     this.#provider = provider;
     this.#checks = accountAnswerChecks(facts);
-    this.#pacer = facts.pace === undefined ? null : new Pacer(facts.pace);
+    this.#pacer = facts.pace === undefined ? null : paces.pacer(facts.endpoint, facts.pace);
   }
 
   /** The typed form's short name in placeholders, such as "r…". */
@@ -113,16 +107,10 @@ export class AccountStatesReader {
 
   /** The states of `addresses` from the coin's endpoint; a malformed or failed answer fails. */
   read(addresses: readonly string[], signal?: AbortSignal): Promise<AccountStatesView> {
-    const pacer = this.#pacer;
     return this.#provider.read(addresses, {
       facts: this.facts,
       checks: this.#checks,
-      signal,
-      paced: (request) => {
-        if (pacer !== null) return pacer.run(request, signal);
-        return signal?.aborted ? Promise.reject(networkCancelledError()) : request();
-      },
-      rest: () => (pacer === null ? Promise.resolve() : pacer.rest(signal)),
+      ...pacedTurns(this.#pacer, signal),
     });
   }
 }
