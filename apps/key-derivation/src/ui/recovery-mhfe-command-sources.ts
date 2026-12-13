@@ -101,9 +101,17 @@ export class EncryptSettings implements MhfeCommandSource {
     return command.encrypt(this.read(parameters));
   }
 
-  /** 24 words has no option, which the length note explains; a made password mhfe makes itself. */
+  /**
+   * 24 words has no option, which the length note explains; a made password mhfe makes itself, and
+   * random characters from its own alphabet.
+   */
   notes(): Readonly<Record<string, boolean>> {
-    return { length: !this.#length.sameLength, made: this.#newPassword.kind !== "own" };
+    const kind = this.#newPassword.kind;
+    return {
+      length: !this.#length.sameLength,
+      made: kind !== "own",
+      chars: kind === "characters",
+    };
   }
 }
 
@@ -327,8 +335,10 @@ export class RekeyCommandSource implements MhfeCommandSource {
 
   notes(): Readonly<Record<string, boolean>> {
     const outside = this.#fields.reference.outsideMhfe() === true;
+    const kind = this.#fields.newPassword.kind;
     return {
-      made: this.#fields.newPassword.kind !== "own",
+      made: kind !== "own",
+      chars: kind === "characters",
       path: !outside && this.#confirm() === "address" && this.#fields.searchesOnePath(),
       ...coinNote(this.#fields.reference),
     };

@@ -18,10 +18,15 @@ function mount(defer = false) {
   confirmLabel.setAttribute("for", "mhfe-encrypt-password-confirm");
   confirmLabel.textContent = "Confirm password";
   for (const id of ["made-check-word-note", "made-once", "status"]) page.add(`mhfe-encrypt-${id}`);
-  for (const id of ["password", "password-confirm"]) {
+  for (const id of ["password", "password-confirm"])
     page.add(`mhfe-encrypt-${id}`, "input").type = "password";
-    page.add(`toggle-mhfe-encrypt-${id}`, "button");
-  }
+  // One Show button for the password and its repetition.
+  page.add("toggle-mhfe-encrypt-passwords", "button");
+  // The length and kinds of random characters.
+  page.add("mhfe-encrypt-chars");
+  page.add("mhfe-encrypt-chars-length", "select");
+  for (const kind of ["lower", "upper", "digits", "symbols"])
+    page.add(`mhfe-encrypt-chars-${kind}`, "input");
   page.add("clear-all", "button");
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
@@ -49,10 +54,7 @@ function mount(defer = false) {
   const choice = new NewPasswordChoice(
     engine,
     "encrypt",
-    {
-      password: new PasswordField("mhfe-encrypt-password", "password"),
-      repeat: new PasswordField("mhfe-encrypt-password-confirm", "password repetition"),
-    },
+    PasswordField.pair("mhfe-encrypt-password", "both password fields"),
     document.querySelector<HTMLElement>("#mhfe-encrypt-status")!,
     jobs,
   );
@@ -65,7 +67,29 @@ function mount(defer = false) {
     await settlePromises();
   };
   const field = () => page.require("mhfe-encrypt-password");
-  return { page, jobs, choice, choose, generate, field, release, making };
+  const repeat = () => page.require("mhfe-encrypt-password-confirm");
+  const show = () => page.require("toggle-mhfe-encrypt-passwords").click();
+  /** Sets one kind of character, as a click on its checkbox does. */
+  const tick = (kind: string, checked: boolean) => {
+    const box = page.require(`mhfe-encrypt-chars-${kind}`);
+    box.checked = checked;
+    box.dispatchEvent(new Event("change"));
+  };
+  const length = () => page.require("mhfe-encrypt-chars-length");
+  return {
+    page,
+    jobs,
+    choice,
+    choose,
+    generate,
+    field,
+    repeat,
+    show,
+    tick,
+    length,
+    release,
+    making,
+  };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -73,23 +97,84 @@ afterEach(() => {
 });
 
 it.each(["blur", "hidden"] as const)(
-  "conceals a generated password on %s and allows deliberate viewing again",
+  "conceals a generated password and its copy on %s and allows deliberate viewing again",
   async (event) => {
     const view = mount();
     view.choose();
     await view.generate();
     expect(view.field().value).toBe(MADE);
     expect(view.field().type).toBe("password");
-    view.page.require("toggle-mhfe-encrypt-password").click();
-    expect(view.field().type).toBe("text");
+    view.show();
+    expect([view.field().type, view.repeat().type]).toEqual(["text", "text"]);
     view.page.hideOrBlur(event);
-    expect(view.field().type).toBe("password");
+    expect([view.field().type, view.repeat().type]).toEqual(["password", "password"]);
+    expect(view.page.require("toggle-mhfe-encrypt-passwords").textContent).toBe("Show");
     view.page.visibilityState = "visible";
-    view.page.require("toggle-mhfe-encrypt-password").click();
-    expect(view.field().type).toBe("text");
+    view.show();
+    expect([view.field().type, view.repeat().type]).toEqual(["text", "text"]);
     expect(view.field().value).toBe(MADE);
   },
 );
+
+it("conceals both fields on Clear and keeps a shown pair shown across Generate", async () => {
+  const view = mount();
+  view.choose();
+  await view.generate();
+  view.show();
+  await view.generate();
+  expect([view.field().type, view.repeat().type]).toEqual(["text", "text"]);
+  view.page.require("clear-all").click();
+  expect([view.field().type, view.repeat().type]).toEqual(["password", "password"]);
+  expect(view.page.require("toggle-mhfe-encrypt-passwords").getAttribute("aria-pressed")).toBe(
+    "false",
+  );
+});
+
+it.each(["length", "kind of character", "clear", "kind"] as const)(
+  "retires random characters made by the page on a change of %s",
+  async (reason) => {
+    const owners: SecretValue<string>[] = [];
+    const original = SecretValue.text.bind(SecretValue);
+    vi.spyOn(SecretValue, "text").mockImplementation((text) => {
+      const owner = original(text);
+      owners.push(owner);
+      return owner;
+    });
+    const view = mount();
+    view.choose("characters");
+    await view.generate();
+    expect(owners).toHaveLength(1);
+    expect(view.field().value).toHaveLength(16);
+    if (reason === "length") {
+      view.length().value = "20";
+      view.length().dispatchEvent(new Event("change"));
+    } else if (reason === "kind of character") view.tick("symbols", false);
+    else if (reason === "clear") view.page.require("clear-all").click();
+    else view.choose("own");
+    expect(() => owners[0]!.value).toThrow("wiped");
+    expect(view.field().value).toBe("");
+    expect(view.page.require("mhfe-encrypt-made-summary").hidden).toBe(true);
+  },
+);
+
+it("keeps one kind of character ticked, moves a short length up and resets on Clear", () => {
+  const view = mount();
+  view.choose("characters");
+  expect(view.page.require("mhfe-encrypt-chars").hidden).toBe(false);
+  expect(view.length().value).toBe("16");
+  for (const kind of ["lower", "upper", "symbols"]) view.tick(kind, false);
+  expect(view.page.require("mhfe-encrypt-chars-digits").disabled).toBe(true);
+  expect(view.length().value).toBe("20");
+  view.tick("lower", true);
+  expect(view.page.require("mhfe-encrypt-chars-digits").disabled).toBe(false);
+  // Still allowed for a–z and 0–9, so it stays.
+  expect(view.length().value).toBe("20");
+  view.page.require("clear-all").click();
+  expect(view.page.require("mhfe-encrypt-chars").hidden).toBe(true);
+  for (const kind of ["lower", "upper", "digits", "symbols"])
+    expect(view.page.require(`mhfe-encrypt-chars-${kind}`).checked).toBe(true);
+  expect(view.length().value).toBe("16");
+});
 it.each(["gate", "kind"] as const)(
   "never publishes a pending password after %s revoked it",
   async (event) => {

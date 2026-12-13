@@ -32,6 +32,11 @@ function passwordPage() {
       panel,
     );
   page.add("toggle-mhfe-password-rolls", "button", panel);
+  // The length and kinds of random characters.
+  page.add("mhfe-password-chars", "div", panel);
+  page.add("mhfe-password-chars-length", "select", panel);
+  for (const kind of ["lower", "upper", "digits", "symbols"])
+    page.add(`mhfe-password-chars-${kind}`, "input", panel);
   page.require("mhfe-password-count").value = "5";
   const button = document.querySelector<HTMLButtonElement>("#mhfe-password-make")!;
   const jobs = new RecoveryJobGate();
@@ -133,4 +138,69 @@ it("keeps a password shown with Show shown when Make another replaces it", async
   } finally {
     Reflect.deleteProperty(element, "isConnected");
   }
+});
+
+it("makes random characters itself, of the length and kinds chosen, without MHFE", async () => {
+  const { page, jobs } = passwordPage();
+  const passwords = vi.fn(async () => {
+    throw new Error("Random characters do not reach MHFE.");
+  });
+  const engine: MhfePasswordEngine = {
+    whenPassed() {},
+    passwordParameters: async () => {
+      throw new Error("This fixture does not load startup parameters.");
+    },
+    passwords,
+  };
+  new MhfePasswordTab({ jobs, writeClipboard: async () => undefined }, engine);
+  const kind = page.require("mhfe-password-kind");
+  kind.value = "characters";
+  kind.dispatchEvent(new Event("change"));
+  // The length and kinds replace the count of words, and dice make words only.
+  expect(page.require("mhfe-password-chars").hidden).toBe(false);
+  expect(page.require("mhfe-password-count").hidden).toBe(true);
+  expect(page.require("mhfe-password-count-label").hidden).toBe(true);
+  expect(page.require("mhfe-password-dice").disabled).toBe(true);
+  for (const unticked of ["upper", "symbols"]) {
+    const box = page.require(`mhfe-password-chars-${unticked}`);
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+  }
+  const length = page.require("mhfe-password-chars-length");
+  expect(length.value).toBe("16");
+  length.value = "13";
+  page.require("mhfe-password-make").click();
+  await settlePromises();
+  const result = page.require("mhfe-password-result");
+  const output = result.querySelectorAll("textarea")[0]!;
+  expect(output.value).toMatch(/^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{13}$/u);
+  expect(output.classList.contains("concealed")).toBe(true);
+  expect(result.text).toContain("13 characters (a–z, 0–9), about 67.2 bits.");
+  expect(passwords).not.toHaveBeenCalled();
+  // Back to words, the count returns and the characters hide.
+  kind.value = "words";
+  kind.dispatchEvent(new Event("change"));
+  expect(page.require("mhfe-password-chars").hidden).toBe(true);
+  expect(page.require("mhfe-password-count").hidden).toBe(false);
+});
+
+it("refuses a length of characters the list does not offer and shows no password", async () => {
+  const { page, jobs } = passwordPage();
+  const engine: MhfePasswordEngine = {
+    whenPassed() {},
+    passwordParameters: async () => {
+      throw new Error("This fixture does not load startup parameters.");
+    },
+    passwords: vi.fn(),
+  };
+  new MhfePasswordTab({ jobs, writeClipboard: async () => undefined }, engine);
+  const kind = page.require("mhfe-password-kind");
+  kind.value = "characters";
+  kind.dispatchEvent(new Event("change"));
+  page.require("mhfe-password-chars-length").value = "65";
+  page.require("mhfe-password-make").click();
+  await settlePromises();
+  const result = page.require("mhfe-password-result");
+  expect(result.querySelectorAll("textarea")).toHaveLength(0);
+  expect(result.text).toContain("Choose a length from 10 to 64 characters for these characters.");
 });

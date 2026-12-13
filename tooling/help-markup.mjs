@@ -4,6 +4,11 @@
 // ("mhfe:"), MHFE's HOW-IT-WORKS ("mhfe-how:") or MnemoCode's README ("mnemocode:"), as
 // help-links.mjs reads it. help-document.mjs reads the anchor of each call as the mark's tag.
 
+/** `text` with the characters that HTML text must escape escaped. */
+export function escapeHtml(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
 /**
  * A paragraph of a popover: its text, or `{ id, text, hidden, data }` for one the page finds by its
  * `id`, or by its data attribute `data-{data}`, and fills, shows or hides.

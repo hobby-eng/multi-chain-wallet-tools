@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { BUILD_PROFILES, getToolBuild } from "./build-profiles.mjs";
+import { escapeHtml } from "./help-markup.mjs";
 
 // The executable version of the Key Derivation Tool (apps/key-derivation/launcher) carries the
 // tool's page inside it: the whole Deriver, served to this computer only so that MHFE runs in fast
@@ -90,10 +91,6 @@ export function removeLegacyLaunchers(page) {
 
 /** The marker of the Deriver template where its help says how to get the executable version. */
 export const DESKTOP_VERSION_MARKER = "__DESKTOP_VERSION_NOTE__";
-
-/** `text` with the characters that HTML text must escape escaped. */
-const escapeHtml = (text) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /**
  * What the Deriver page and the documents of `profile` say about getting the executable version:

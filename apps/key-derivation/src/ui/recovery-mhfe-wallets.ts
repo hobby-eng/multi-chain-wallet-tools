@@ -55,11 +55,12 @@ export class MhfeWalletsTab {
     "mhfe-wallets-main-passphrase",
     "BIP39 passphrase of the main wallet",
   );
-  readonly #password = new PasswordField("mhfe-wallets-password", "hidden wallet password");
-  readonly #repeat = new PasswordField(
-    "mhfe-wallets-password-confirm",
-    "hidden wallet password repetition",
+  readonly #passwords = PasswordField.pair(
+    "mhfe-wallets-password",
+    "both hidden wallet password fields",
   );
+  readonly #password = this.#passwords.password;
+  readonly #repeat = this.#passwords.repeat;
   readonly #review: PasswordReview;
   readonly #marked: MarkedContainer;
   readonly #inputs: InputRevision;

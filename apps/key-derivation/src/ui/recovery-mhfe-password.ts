@@ -1,7 +1,9 @@
-// The Password tab of the MHFE panel (`mhfe password`): makes a password of words from the EFF list,
-// of words with a check word, or of random characters, from the browser's random generator inside
-// the package's worker or from real dice. A quick call: nothing to cancel.
+// The Password tab of the MHFE panel (`mhfe password`): makes a password of words from the EFF list
+// or of words with a check word, from the browser's random generator inside the package's worker or
+// from real dice, or of random characters of the length and kinds chosen, which the page makes
+// itself with the browser's generator (CharacterPasswordRecipe). A quick call: nothing to cancel.
 import { concealedValue } from "./recovery-mhfe-cards.js";
+import { CharacterPasswordOptions, recipeSummary } from "./recovery-mhfe-character-options.js";
 import type { MhfePasswordsParameters } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
@@ -21,9 +23,9 @@ export interface MhfePasswordEngine extends Pick<MhfeEngine, "whenPassed" | "pas
   passwords(): Promise<Pick<Awaited<ReturnType<MhfeEngine["passwords"]>>, "make">>;
 }
 
-function strengthLine(kind: PasswordKind, count: number, bits: number): string {
+/** The line under a password of words: how many and how strong. */
+function strengthLine(kind: "words" | "checkWord", count: number, bits: number): string {
   const rounded = bits.toFixed(1);
-  if (kind === "characters") return `${count} random characters, about ${rounded} bits.`;
   if (kind === "checkWord")
     return (
       `${count} words from the EFF list and a check word, about ${rounded} bits. The last word is ` +
@@ -41,6 +43,7 @@ export class MhfePasswordTab {
   readonly #rolls = required<HTMLTextAreaElement>("#mhfe-password-rolls");
   readonly #result = required<HTMLElement>("#mhfe-password-result");
   readonly #make = required<HTMLButtonElement>("#mhfe-password-make");
+  readonly #characters = new CharacterPasswordOptions("mhfe-password-chars");
   readonly #inputs: InputRevision;
   #parameters: MhfePasswordsParameters | undefined;
   #running = false;
@@ -93,24 +96,20 @@ export class MhfePasswordTab {
   }
 
   /**
-   * The count follows the kind; dice make words only. A check-word password has no count, so its
-   * label and field hide; the tab's "?" stays on their row.
+   * The count of words shows for dice words only: a check-word password has none, and random
+   * characters have their length and kinds instead; the tab's "?" stays on the count's row. Dice
+   * make words only.
    */
   #showKind(): void {
     const kind = this.#kind();
-    this.#countLabel.hidden = kind === "checkWord";
-    this.#count.hidden = kind === "checkWord";
-    this.#countLabel.textContent =
-      kind === "characters" ? "Number of characters" : "Number of words";
+    this.#countLabel.hidden = kind !== "words";
+    this.#count.hidden = kind !== "words";
+    this.#characters.hidden = kind !== "characters";
     const parameters = this.#parameters;
     if (parameters !== undefined) {
-      this.#count.max = String(
-        kind === "characters" ? parameters.mostCharacters : parameters.mostWords,
-      );
+      this.#count.max = String(parameters.mostWords);
       if (document.activeElement !== this.#count)
-        this.#count.value = String(
-          kind === "characters" ? parameters.defaultCharacters : parameters.defaultWords,
-        );
+        this.#count.value = String(parameters.defaultWords);
     }
     this.#dice.disabled = kind === "characters";
     if (kind === "characters") this.#dice.checked = false;
@@ -119,17 +118,34 @@ export class MhfePasswordTab {
 
   #makePassword(): void {
     if (this.#running || this.#make.disabled || !this.#context.jobs.ready) return;
-    const inputsCurrent = this.#inputs.capture();
-    const ready = this.#context.jobs.captureReadiness();
-    const current = (): boolean => inputsCurrent() && ready();
-    this.#running = true;
-    this.#make.disabled = true;
     // A password shown with Show stays shown when another one replaces it.
     const shown = [...this.#result.querySelectorAll(".share-secret")].some(
       (output) => !output.classList.contains("concealed"),
     );
     this.#result.replaceChildren();
     const kind = this.#kind();
+    if (kind === "characters") this.#makeCharacters(shown);
+    else this.#makeWords(kind, shown);
+  }
+
+  /** Random characters, made at once by the page; their owner is wiped once they are shown. */
+  #makeCharacters(shown: boolean): void {
+    try {
+      const recipe = this.#characters.recipe();
+      using password = recipe.make();
+      this.#show(password.value, `${recipeSummary(recipe)}.`, shown);
+    } catch (cause) {
+      this.#refuse(cause);
+    }
+  }
+
+  /** Words, with or without a check word, made by MHFE in its worker or from the dice typed. */
+  #makeWords(kind: "words" | "checkWord", shown: boolean): void {
+    const inputsCurrent = this.#inputs.capture();
+    const ready = this.#context.jobs.captureReadiness();
+    const current = (): boolean => inputsCurrent() && ready();
+    this.#running = true;
+    this.#make.disabled = true;
     const count = Number(this.#count.value);
     const dice = this.#dice.checked ? { dice: this.#rolls.value } : {};
     void this.#engine
@@ -151,47 +167,48 @@ export class MhfePasswordTab {
                 "warning-callout",
               ),
             );
-          // No Copy: typing the password from the written copy into Encode, twice, also tests the
-          // copy, and the clipboard keeps nothing.
-          const { output, actions } = concealedValue(
-            made.password,
-            { subject: "password" },
-            this.#context,
-            false,
-          );
-          this.#result.append(
-            output,
-            actions,
-            paragraph(
-              strengthLine(
-                kind,
-                kind === "characters"
-                  ? made.password.length
-                  : made.password.trim().split(/\s+/u).length - Number(kind === "checkWord"),
-                made.bits,
-              ),
-              "field-note",
-            ),
-            paragraph(
-              "Not stored: write it down, apart from the container. It disappears when you make another one or " +
-                "leave the page.",
-              "field-note",
-            ),
-          );
-          // Show acts only on a field on the page.
-          if (shown) actions.querySelector("button")?.click();
-          this.#make.textContent = "Make another";
+          const words = made.password.trim().split(/\s+/u).length - Number(kind === "checkWord");
+          this.#show(made.password, strengthLine(kind, words, made.bits), shown);
         },
         (cause: unknown) => {
-          if (!current()) return;
-          this.#result.append(
-            paragraph(describe(cause, "No password was made."), "warning-callout"),
-          );
+          if (current()) this.#refuse(cause);
         },
       )
       .finally(() => {
         this.#running = false;
         this.#make.disabled = !this.#context.jobs.ready;
       });
+  }
+
+  /**
+   * The password made, concealed unless the one it replaces was shown (`shown`), with `strength`
+   * under it and the note that it is not stored.
+   */
+  #show(password: string, strength: string, shown: boolean): void {
+    // No Copy: typing the password from the written copy into Encode, twice, also tests the copy,
+    // and the clipboard keeps nothing.
+    const { output, actions } = concealedValue(
+      password,
+      { subject: "password" },
+      this.#context,
+      false,
+    );
+    this.#result.append(
+      output,
+      actions,
+      paragraph(strength, "field-note"),
+      paragraph(
+        "Not stored: write it down, apart from the container. It disappears when you make another one or " +
+          "leave the page.",
+        "field-note",
+      ),
+    );
+    // Show acts only on a field on the page.
+    if (shown) actions.querySelector("button")?.click();
+    this.#make.textContent = "Make another";
+  }
+
+  #refuse(cause: unknown): void {
+    this.#result.append(paragraph(describe(cause, "No password was made."), "warning-callout"));
   }
 }

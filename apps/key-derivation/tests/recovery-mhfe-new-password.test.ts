@@ -9,10 +9,11 @@ import { MhfeEncodeTab } from "../src/ui/recovery-mhfe-encode.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
 
-// A new container password made by MHFE, as mhfe offers it where one is set (made_password.rs):
-// made when the person presses Generate, put into the password field itself, read-only and
-// concealed, used without a second field, and named in the result by how it was made, never by its
-// words. Driven through the real Encode tab with a synthetic package.
+// A new container password made on Generate, as mhfe offers it where one is set (made_password.rs):
+// words made by MHFE, or random characters of the length and kinds chosen made by the page itself;
+// put into the password field itself, read-only and concealed, typed back into the second field,
+// and named in the result by how it was made, never by its words. Driven through the real Encode
+// tab with a synthetic package.
 
 // The public BIP39 test phrase.
 const PHRASE =
@@ -156,21 +157,28 @@ describe("a container password made by MHFE in Encode", () => {
     // Generate again makes a new one in its place.
     await page.generate();
     expect(page.made).toHaveLength(2);
-    // Once shown with Show, the next password made is shown too.
-    page.element("#toggle-mhfe-encrypt-password").click();
+    // One Show shows both fields, and once shown, the next password made is shown too.
+    page.element("#toggle-mhfe-encrypt-passwords").click();
     expect(page.element("#mhfe-encrypt-password").type).toBe("text");
+    expect(page.element("#mhfe-encrypt-password-confirm").type).toBe("text");
+    expect(page.element("#toggle-mhfe-encrypt-passwords").getAttribute("aria-label")).toBe(
+      "Hide both password fields",
+    );
     await page.generate();
     expect(page.made).toHaveLength(3);
     expect(page.element("#mhfe-encrypt-password").type).toBe("text");
+    page.element("#toggle-mhfe-encrypt-passwords").click();
+    expect(page.element("#mhfe-encrypt-password").type).toBe("password");
+    expect(page.element("#mhfe-encrypt-password-confirm").type).toBe("password");
   });
 
-  it("asks each kind of mhfe password", async () => {
+  it("asks MHFE for words only: random characters are made by the page", async () => {
     const page = setup();
     await page.choose("checkWord");
     await page.generate();
     await page.choose("characters");
     await page.generate();
-    expect(page.made).toEqual([{ kind: "checkWord" }, { kind: "characters" }]);
+    expect(page.made).toEqual([{ kind: "checkWord" }]);
   });
 
   it("encrypts nothing with a made kind before Generate", async () => {
@@ -224,6 +232,51 @@ describe("a container password made by MHFE in Encode", () => {
     expect(page.element("#mhfe-encrypt-made-summary").hidden).toBe(true);
   });
 
+  it("makes random characters of the length and kinds chosen, shown only for that kind", async () => {
+    const page = setup();
+    const options = page.element("#mhfe-encrypt-chars");
+    expect(options.hidden).toBe(true);
+    await page.choose("characters");
+    expect(options.hidden).toBe(false);
+    expect(page.element("#mhfe-encrypt-chars-length").value).toBe("16");
+    await page.generate();
+    const made = page.element("#mhfe-encrypt-password").value;
+    expect(made).toHaveLength(16);
+    for (const kind of [/[a-z]/u, /[A-Z]/u, /[0-9]/u, /[^a-zA-Z0-9]/u]) expect(made).toMatch(kind);
+    expect(page.element("#mhfe-encrypt-made-summary").textContent).toBe(
+      "Generated: 16 characters (a–z, A–Z, 0–9, symbols), about 104.6 bits.",
+    );
+    // Digits alone need 20 characters for 64 bits: the length moves up, and the password made
+    // for the earlier choice is dropped.
+    for (const kind of ["lower", "upper", "symbols"]) {
+      page.element(`#mhfe-encrypt-chars-${kind}`).checked = false;
+      page.element(`#mhfe-encrypt-chars-${kind}`).dispatchEvent(new Event("change"));
+    }
+    expect(page.element("#mhfe-encrypt-password").value).toBe("");
+    expect(page.element("#mhfe-encrypt-made-summary").hidden).toBe(true);
+    expect(page.element("#mhfe-encrypt-chars-length").value).toBe("20");
+    expect(page.element("#mhfe-encrypt-chars-digits").disabled).toBe(true);
+    await page.generate();
+    expect(page.element("#mhfe-encrypt-password").value).toMatch(/^[0-9]{20}$/u);
+    page.typeBack(page.element("#mhfe-encrypt-password").value);
+    await page.encrypt();
+    expect(page.encrypted).toHaveLength(1);
+    expect(page.made).toEqual([]);
+    await page.choose("own");
+    expect(options.hidden).toBe(true);
+  });
+
+  it("refuses a length the list does not offer and makes nothing", async () => {
+    const page = setup();
+    await page.choose("characters");
+    page.element("#mhfe-encrypt-chars-length").value = "9";
+    await page.generate();
+    expect(page.element("#mhfe-encrypt-password").value).toBe("");
+    expect(page.element("#mhfe-encrypt-status").textContent).toBe(
+      "Choose a length from 10 to 64 characters for these characters.",
+    );
+  });
+
   it("keeps the person's own password, typed twice", async () => {
     const page = setup();
     page.element("#mhfe-encrypt-password").value = "synthetic own password";
@@ -247,6 +300,21 @@ describe("no password made in Encode at a memory level the browser cannot run", 
     expect(page.element("#mhfe-encrypt-password").value).toBe("");
     expect(page.element("#mhfe-encrypt-made-summary").hidden).toBe(true);
   }
+
+  it("names mhfe's own characters in the command and hides the page's choice of them", async () => {
+    const page = setup();
+    await page.open();
+    await page.choose("characters");
+    expect(page.element("#mhfe-encrypt-chars").hidden).toBe(false);
+    await page.level(2);
+    expect(page.element("#mhfe-encrypt-chars").hidden).toBe(true);
+    expect(commandShown(page)).toBe(
+      "mhfe encrypt --pim 0 --mem 2 --same-length --new-password chars --repair-words 0",
+    );
+    expect(page.element("#mhfe-encrypt-command-chars").hidden).toBe(false);
+    await page.choose("words");
+    expect(page.element("#mhfe-encrypt-command-chars").hidden).toBe(true);
+  });
 
   it("makes none when the kind is chosen at a higher level, and Generate is off", async () => {
     const page = setup();

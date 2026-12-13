@@ -49,8 +49,9 @@ export class MhfeEncodeTab {
   readonly #status = required<HTMLElement>("#mhfe-encrypt-status");
   readonly #readBack = required<HTMLElement>("#mhfe-encrypt-read");
   readonly #source = required<HTMLTextAreaElement>("#mhfe-source");
-  readonly #password = new PasswordField("mhfe-encrypt-password", "MHFE password");
-  readonly #repeat = new PasswordField("mhfe-encrypt-password-confirm", "password confirmation");
+  readonly #passwords = PasswordField.pair("mhfe-encrypt-password", "both password fields");
+  readonly #password = this.#passwords.password;
+  readonly #repeat = this.#passwords.repeat;
   readonly #review: PasswordReview;
   readonly #newPassword: NewPasswordChoice;
   readonly #settings: EncryptSettings;

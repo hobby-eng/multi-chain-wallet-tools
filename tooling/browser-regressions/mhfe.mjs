@@ -30,7 +30,7 @@ async function mhfeMadePassword(context, profile, run) {
       "Type my own · typed twice",
       "Five dice words · 64.6 bits",
       "Five words and a check word",
-      "Random characters · 93.3 bits",
+      "Random characters",
     ]);
   }
   // Change password warns every user about the wallets of other passwords and asks nothing, in
@@ -44,12 +44,14 @@ async function mhfeMadePassword(context, profile, run) {
   await page.locator("#mhfe-rekey-pim").fill("2");
   assert.equal(await page.locator("#mhfe-rekey-warning").innerText(), keepOld);
   await page.locator("#mhfe-rekey-pim-choice").selectOption("0");
+  await mhfeOtherPasswordPairs(page);
   await page.locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-create-panel"]').click();
   await page.locator("#mhfe-source").fill(mnemonic);
+  const field = page.locator("#mhfe-encrypt-password");
+  await mhfeCharacterPassword(page, field);
   await page.locator("#mhfe-encrypt-password-kind").selectOption("words");
   // A made kind has a read-only field with Generate beside it, and the second field takes the
   // password typed back from the person's written copy.
-  const field = page.locator("#mhfe-encrypt-password");
   assert.equal(await field.evaluate((input) => input.readOnly), true);
   assert.equal(
     await page.locator('label[for="mhfe-encrypt-password-confirm"]').textContent(),
@@ -74,8 +76,12 @@ async function mhfeMadePassword(context, profile, run) {
     await page.locator("#mhfe-encrypt-made-once").evaluate((note) => note.hidden),
     false,
   );
-  await page.locator("#toggle-mhfe-encrypt-password").click();
+  // One Show shows the password and its copy together.
+  const show = page.locator("#toggle-mhfe-encrypt-passwords");
+  await show.click();
   assert.equal(await field.getAttribute("type"), "text");
+  assert.equal(await page.locator("#mhfe-encrypt-password-confirm").getAttribute("type"), "text");
+  assert.equal(await show.getAttribute("aria-label"), "Hide both password fields");
   // Generate again replaces it. The field is emptied first, so wait for the new password itself.
   await page.locator("#mhfe-encrypt-generate").click();
   await page.waitForFunction((before) => {
@@ -105,10 +111,100 @@ async function mhfeMadePassword(context, profile, run) {
   assert.equal(await copy.inputValue(), "");
   await page.locator("#mhfe-encrypt-stop").click();
   await waitText(page, "#mhfe-encrypt-status", /worker and its memory were discarded/u);
+  await mhfePasswordTabCharacters(page);
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE made password: offered in Encode and Change password; nothing made before Generate, five dice words put concealed into the password field, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; storage/no HTTP",
+    "MHFE made password: offered in Encode and Change password; nothing made before Generate, random characters made by the page from the length and kinds chosen, five dice words put concealed into the password field, one Show for both fields, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; random characters in the Password tab; storage/no HTTP",
+  );
+}
+
+/**
+ * Encode's random characters: the length and kinds show for that kind only, all four kinds at 16
+ * characters first; Generate makes a password with each kind, and digits alone move the length up
+ * to 20, keep their one checkbox ticked and drop the password made before.
+ */
+async function mhfeCharacterPassword(page, field) {
+  const options = page.locator("#mhfe-encrypt-chars");
+  assert.equal(await options.isVisible(), false);
+  await page.locator("#mhfe-encrypt-password-kind").selectOption("characters");
+  assert.equal(await options.isVisible(), true);
+  const length = page.locator("#mhfe-encrypt-chars-length");
+  assert.equal(await length.inputValue(), "16");
+  const lengths = await length.locator("option").allTextContents();
+  assert.deepEqual([lengths[0], lengths.at(-1), lengths.length], ["10", "64", 55]);
+  await page.locator("#mhfe-encrypt-generate").click();
+  await page.waitForFunction(
+    () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "").length === 16,
+  );
+  const made = await field.inputValue();
+  for (const kind of [/[a-z]/u, /[A-Z]/u, /[0-9]/u, /[^A-Za-z0-9]/u]) assert.match(made, kind);
+  assert.equal(
+    await page.locator("#mhfe-encrypt-made-summary").textContent(),
+    "Generated: 16 characters (a–z, A–Z, 0–9, symbols), about 104.6 bits.",
+  );
+  for (const kind of ["lower", "upper", "symbols"])
+    await page.locator(`#mhfe-encrypt-chars-${kind}`).uncheck();
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await length.inputValue(), "20");
+  assert.equal(await page.locator("#mhfe-encrypt-chars-digits").isDisabled(), true);
+  await page.locator("#mhfe-encrypt-generate").click();
+  await page.waitForFunction(() =>
+    /^[0-9]{20}$/u.test(document.querySelector("#mhfe-encrypt-password")?.value ?? ""),
+  );
+}
+
+/** Whether both fields of a pair are shown as text (true) or concealed (false). */
+async function pairShown(page, id, shown) {
+  for (const field of [`#${id}`, `#${id}-confirm`])
+    assert.equal(await page.locator(field).getAttribute("type"), shown ? "text" : "password");
+}
+
+/**
+ * Change password's new password: random characters with their own row, dropped when a kind is
+ * unticked, and one Show for the password and its repetition. Hidden wallets' one Show acts on
+ * both of its fields too; they wait for a session, so it is pressed as a script would.
+ */
+async function mhfeOtherPasswordPairs(page) {
+  await page.locator("#mhfe-rekey-new-password-kind").selectOption("characters");
+  assert.equal(await page.locator("#mhfe-rekey-new-chars").isVisible(), true);
+  await page.locator("#mhfe-rekey-new-generate").click();
+  await page.waitForFunction(
+    () => (document.querySelector("#mhfe-rekey-new-password")?.value ?? "").length === 16,
+  );
+  await page.locator("#mhfe-rekey-new-chars-symbols").uncheck();
+  assert.equal(await page.locator("#mhfe-rekey-new-password").inputValue(), "");
+  const show = page.locator("#toggle-mhfe-rekey-new-passwords");
+  await show.click();
+  await pairShown(page, "mhfe-rekey-new-password", true);
+  await show.click();
+  await pairShown(page, "mhfe-rekey-new-password", false);
+  await page.locator("#mhfe-rekey-new-password-kind").selectOption("own");
+  const wallets = page.locator("#toggle-mhfe-wallets-passwords");
+  await wallets.evaluate((button) => button.click());
+  await pairShown(page, "mhfe-wallets-password", true);
+  await wallets.evaluate((button) => button.click());
+  await pairShown(page, "mhfe-wallets-password", false);
+}
+
+/** The Password tab's random characters: the length and kinds replace the count of words. */
+async function mhfePasswordTabCharacters(page) {
+  await page
+    .locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-password-panel"]')
+    .click();
+  await page.locator("#mhfe-password-kind").selectOption("characters");
+  assert.equal(await page.locator("#mhfe-password-count").isVisible(), false);
+  assert.equal(await page.locator("#mhfe-password-chars").isVisible(), true);
+  await page.locator("#mhfe-password-chars-symbols").uncheck();
+  await page.locator("#mhfe-password-chars-length").selectOption("12");
+  await page.locator("#mhfe-password-make").click();
+  const output = page.locator("#mhfe-password-result textarea");
+  await output.waitFor({ state: "attached" });
+  assert.match(await output.inputValue(), /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]{12}$/u);
+  await waitText(
+    page,
+    "#mhfe-password-result",
+    /12 characters \(a–z, A–Z, 0–9\), about \d+\.\d bits\./u,
   );
 }
 

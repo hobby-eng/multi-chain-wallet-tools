@@ -1548,24 +1548,16 @@
                   <option value="own" selected>Type my own · typed twice</option>
                   <option value="words">Five dice words · 64.6 bits</option>
                   <option value="checkWord">Five words and a check word</option>
-                  <option value="characters">Random characters · 93.3 bits</option>
+                  <option value="characters">Random characters</option>
                 </select>
               </div>
             </div>
-            __MHFE_ENCRYPT_SETTINGS__ __MHFE_ENCRYPT_COMMAND__
+            __MHFE_ENCRYPT_CHARACTERS__ __MHFE_ENCRYPT_SETTINGS__ __MHFE_ENCRYPT_COMMAND__
             <div class="backup-options-grid mhfe-password-grid">
               <div class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-encrypt-password">MHFE password</label>
                   __MHFE_ENCRYPT_PASSWORD_HELP__
-                  <button
-                    id="toggle-mhfe-encrypt-password"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
                 </div>
                 <div class="mhfe-password-entry">
                   <input
@@ -1605,7 +1597,7 @@
                     </div>
                   </details>
                   <button
-                    id="toggle-mhfe-encrypt-password-confirm"
+                    id="toggle-mhfe-encrypt-passwords"
                     class="secondary compact"
                     type="button"
                     aria-pressed="false"
@@ -2445,24 +2437,16 @@
                   <option value="own" selected>Type my own · typed twice</option>
                   <option value="words">Five dice words · 64.6 bits</option>
                   <option value="checkWord">Five words and a check word</option>
-                  <option value="characters">Random characters · 93.3 bits</option>
+                  <option value="characters">Random characters</option>
                 </select>
               </div>
             </div>
-            __MHFE_REKEY_NEW_SETTINGS__
+            __MHFE_REKEY_CHARACTERS__ __MHFE_REKEY_NEW_SETTINGS__
             <div class="backup-options-grid mhfe-password-grid">
               <div class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-new-password">New container password</label>
                   __MHFE_REKEY_PASSWORD_HELP__
-                  <button
-                    id="toggle-mhfe-rekey-new-password"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
                 </div>
                 <div class="mhfe-password-entry">
                   <input id="mhfe-rekey-new-password" data-word-list="eff" type="password" autocomplete="off" />
@@ -2496,7 +2480,7 @@
                     </div>
                   </details>
                   <button
-                    id="toggle-mhfe-rekey-new-password-confirm"
+                    id="toggle-mhfe-rekey-new-passwords"
                     class="secondary compact"
                     type="button"
                     aria-pressed="false"
@@ -2760,14 +2744,6 @@
                         <p>Each password other than the container's own opens a hidden wallet of its own.</p>
                       </div>
                     </details>
-                    <button
-                      id="toggle-mhfe-wallets-password"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
                   </div>
                   <input id="mhfe-wallets-password" data-word-list="eff" type="password" autocomplete="off" />
                 </div>
@@ -2775,7 +2751,7 @@
                   <div class="field-heading-row">
                     <label for="mhfe-wallets-password-confirm">Repeat the hidden wallet password</label>
                     <button
-                      id="toggle-mhfe-wallets-password-confirm"
+                      id="toggle-mhfe-wallets-passwords"
                       class="secondary compact"
                       type="button"
                       aria-pressed="false"
@@ -2945,11 +2921,11 @@
                       <h3>Kinds of password</h3>
                       <p>
                         Dice words are easy to say and type. A check word repairs one mistyped word. Random characters
-                        are letters and digits.
+                        use the kinds of characters you tick.
                       </p>
                       <p>
-                        Four or better five dice words make a strong password. Each EFF dice word adds about 12.9 bits,
-                        each random character about 5.8; the check word adds no strength.
+                        Four or better five dice words make a strong password. Each EFF dice word adds about 12.9 bits;
+                        the check word adds no strength.
                       </p>
                     </div>
                   </details>
@@ -2972,9 +2948,9 @@
                     <div class="recovery-help-popover">
                       <h3>Password</h3>
                       <p>
-                        Makes a strong password of words from the EFF list of 7,776 words, or of random characters. The
-                        randomness comes from this browser's cryptographic generator inside the MHFE worker, or from
-                        real dice.
+                        Makes a strong password of words from the EFF list of 7,776 words, or of random characters. MHFE
+                        draws the words with this browser's cryptographic generator inside its worker, or takes real
+                        dice; this page draws random characters with the same browser generator.
                       </p>
                     </div>
                   </details>
@@ -2982,6 +2958,7 @@
                 <input id="mhfe-password-count" type="number" min="1" step="1" data-doc="deriver-mhfe-password-count" />
               </div>
             </div>
+            __MHFE_PASSWORD_CHARACTERS__
             <div class="field-heading-row">
               <label class="checkbox-row" for="mhfe-password-dice">
                 <input id="mhfe-password-dice" type="checkbox" />

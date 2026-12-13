@@ -17,6 +17,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { HELP_DOCUMENT_PATH, helpSections } from "./help-document.mjs";
+import { escapeHtml } from "./help-markup.mjs";
 import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { HELP_CLASSES } from "../packages/shared-ui/src/help-popovers.ts";
 
@@ -68,11 +69,7 @@ export class LinkedDocument {
    */
   moreLink(section, context) {
     this.#refuseSection(section, context);
-    const heading = this.#headings
-      .get(section)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;");
+    const heading = escapeHtml(this.#headings.get(section));
     const hidden = ` about “${heading}”${this.#where} (opens in a new tab)`;
     return `<p class="help-more"><a href="${this.#marker}#${section}" ${OPENED_APART}>More<span class="visually-hidden">${hidden}</span></a></p>`;
   }

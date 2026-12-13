@@ -65,7 +65,7 @@ export class MhfeEncryptCommandCase {
     const made = await page.locator("#mhfe-encrypt-password").inputValue();
     const words =
       "mhfe encrypt --pim 3 --mem 0 --same-length --new-password words --repair-words 4";
-    await this.#expect(words, { encrypt: true, madeNote: true });
+    await this.#expect(words, { encrypt: true, madeNote: true, charsNote: false });
     await this.#copy(words);
 
     // Raised above level 0, the page drops that password: only mhfe makes one there.
@@ -97,7 +97,9 @@ export class MhfeEncryptCommandCase {
     await page.locator("#mhfe-repair-count").selectOption("0");
     const chars = "mhfe encrypt --pim 3 --mem 2 --new-password chars --repair-words 0";
     await this.#noPasswordMade(chars);
-    await this.#expect(chars, { encrypt: false, lengthNote: true });
+    // mhfe makes its own sixteen characters, so the page's length and kinds are not offered here.
+    await this.#expect(chars, { encrypt: false, lengthNote: true, charsNote: true });
+    assert.equal(await page.locator("#mhfe-encrypt-chars").isVisible(), false);
     await page.locator("#mhfe-encrypt-password-kind").selectOption("own");
     await page.locator("#mhfe-encrypt-pim-choice").selectOption("0");
     await level.selectOption("21");
@@ -170,7 +172,7 @@ export class MhfeEncryptCommandCase {
   }
 
   /** The command shown, or none for null, with Encrypt open or closed and the notes of its "?". */
-  async #expect(line, { encrypt, lengthNote, madeNote }) {
+  async #expect(line, { encrypt, lengthNote, madeNote, charsNote }) {
     const page = this.#page;
     assert.equal(await page.locator("#mhfe-encrypt").isEnabled(), encrypt);
     assert.equal(await page.locator("#mhfe-encrypt-command").isVisible(), line !== null);
@@ -181,6 +183,8 @@ export class MhfeEncryptCommandCase {
     if (lengthNote !== undefined)
       assert.equal(await shown("#mhfe-encrypt-command-length"), lengthNote);
     if (madeNote !== undefined) assert.equal(await shown("#mhfe-encrypt-command-made"), madeNote);
+    if (charsNote !== undefined)
+      assert.equal(await shown("#mhfe-encrypt-command-chars"), charsNote);
   }
 
   /** Presses Copy and checks that exactly `line` was written and the page says so. */

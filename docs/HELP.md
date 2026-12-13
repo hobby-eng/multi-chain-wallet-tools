@@ -651,19 +651,25 @@ Extra BIP39 words, computed from the finished container and kept on a separate c
 
 ###### The container password: type your own, or let MHFE make one
 
-A list: **Type my own** (typed twice, selected at first), **Five dice words**, **Words and a check word**, or **Sixteen random characters**. A made kind turns the password field read-only and puts **Generate** beside it; the password comes from the browser's cryptographic generator inside the MHFE worker. See [Kinds of password](#kinds-of-password).
+A list: **Type my own** (typed twice, selected at first), **Five dice words**, **Five words and a check word**, or **Random characters**. A made kind turns the password field read-only and puts **Generate** beside it. MHFE makes the words with the browser's cryptographic generator inside its worker. This page makes random characters itself, with the same generator, from the length and kinds of characters chosen below the list (see [Random characters: length and kinds](#random-characters-length-and-kinds)). See [Kinds of password](#kinds-of-password).
 
 <a id="deriver-mhfe-encrypt-password"></a>
 
 ###### MHFE password and Confirm password
 
-The password that locks the container. It is not the wallet's BIP39 passphrase: choose a different one, never the same text, so that knowing one does not give the other. One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. The field comes after the PIM and memory level, at the bottom of the tab. This is not the wallet's BIP39 passphrase: never use one text for both.
+The password that locks the container. It is not the wallet's BIP39 passphrase: choose a different one, never the same text, so that knowing one does not give the other. One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. One **Show** at the end of the second field's title shows both fields, and **Hide** conceals both; leaving the page or Clear conceals them too. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. The field comes after the PIM and memory level, at the bottom of the tab. This is not the wallet's BIP39 passphrase: never use one text for both.
 
 <a id="deriver-mhfe-made-password"></a>
 
-###### Password made by MHFE
+###### Generated password
 
-**Generate** makes a password of the kind chosen and puts it into the password field, read-only and concealed until **Show**. The field's "?" says what was made, such as "5 words from the EFF list, about 64.6 bits", and that it is never stored: write it down apart from the container, then type it back from that copy into "Type the generated password back", as mhfe asks. The page uses the password only once the copy matches exactly, and empties a wrong copy. Generate again replaces it, shown at once if you pressed **Show**; another kind, Clear, or a memory level the page does not run drops it. Change password works the same way for its new password.
+**Generate** makes a password of the kind chosen and puts it into the password field, read-only and concealed until **Show**. The field's "?" says what was made, such as "5 words from the EFF list, about 64.6 bits" or "16 characters (a–z, A–Z, 0–9, symbols), about 104.6 bits", and that it is never stored: write it down apart from the container, then type it back from that copy into "Type the generated password back", as mhfe asks. The page uses the password only once the copy matches exactly, and empties a wrong copy. Generate again replaces it, shown at once if you pressed **Show**; another kind, another length or kind of character, Clear, or a memory level the page does not run drops it. The result card says who made the password, MHFE or this page, and how, never the password itself. Change password works the same way for its new password.
+
+<a id="deriver-mhfe-character-options"></a>
+
+###### Random characters: length and kinds
+
+For **Random characters**, a row under the kind of password holds **Length** and four checkboxes: **a–z**, **A–Z**, **0–9** and **symbols**, all ticked at first. The symbols are the 32 punctuation characters of printable ASCII, ``!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~``, without the space. Length lists only the lengths that give at least 64 bits with the kinds ticked, about as strong as five dice words, up to 64 characters; it starts at 16. Unticking a kind can raise the shortest length, and a length below it moves up: digits alone start at 20. One kind always stays ticked. Every kind ticked appears at least once in the password, and the bits shown count only such passwords. Write the password clearly: 0 and O, and 1, l and I, look alike, and some symbols are hard to type on other keyboard layouts; leaving symbols out avoids the latter. This page makes the password with the browser's cryptographic generator, drawing each character without bias, not MHFE, whose own random characters use one fixed alphabet without look-alike characters. The Password tab has the same row.
 
 <a id="deriver-mhfe-password-review"></a>
 
@@ -693,7 +699,7 @@ The memory level's "?" in each tab says it: a browser gives WebAssembly at most 
 
 ###### The mhfe command with these settings
 
-Encode, Decode, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy**; the "?" beside its title says what mhfe will ask, with the tab's notes. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and MEM, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
+Encode, Decode, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy**; the "?" beside its title says what mhfe will ask, with the tab's notes. With random characters chosen, the "?" adds that mhfe makes its own sixteen characters, letters and digits without look-alike characters, since it has no option for the length and kinds chosen here. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and MEM, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
 
 <a id="deriver-mhfe-encrypt"></a>
 
@@ -878,7 +884,7 @@ The main wallet's BIP39 passphrase, or empty, asked at each session start. It se
 
 ###### Hidden wallet password and Open wallet
 
-A password typed twice, with its strength note and check word review. **Open wallet** recovers its wallet in 12 rounds and shows the phrase and its fingerprint. There is no need to write the phrase down, since the container and this password give it again. Use a separate strong password for each wallet. Every password other than the container's own opens a hidden wallet of its own, so a mistyped password opens another wallet instead of failing.
+A password typed twice, with its strength note and check word review; one **Show** reveals both fields. **Open wallet** recovers its wallet in 12 rounds and shows the phrase and its fingerprint. There is no need to write the phrase down, since the container and this password give it again. Use a separate strong password for each wallet. Every password other than the container's own opens a hidden wallet of its own, so a mistyped password opens another wallet instead of failing.
 
 <a id="deriver-mhfe-repair"></a>
 
@@ -902,19 +908,19 @@ Type a container and press **Make repair words** for 2, 4, 6 or 8 words, four re
 
 ##### MHFE: Password
 
-Makes a password from the EFF list of 7,776 words or from random characters, as [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password) does, using the browser's cryptographic generator in the MHFE worker or real dice. Nothing is stored: write it down apart from the container. Choose dice words, words with a check word, or random characters, and how many words or characters; a password with a check word has a fixed length.
+Makes a password from the EFF list of 7,776 words, as [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password) does, with the browser's cryptographic generator in the MHFE worker or real dice, or of random characters, which this page makes with the same browser generator. Nothing is stored: write it down apart from the container. Choose dice words and how many, words with a check word, which have a fixed length, or random characters with their [length and kinds](#random-characters-length-and-kinds).
 
 <a id="deriver-mhfe-password-kinds"></a>
 
 ###### Kinds of password
 
-**Dice words** from the [EFF large wordlist](https://www.eff.org/dice) give about 64.6 bits for five and are easy to type years later. **Words and a check word** add a sixth word computed from five, which lets MHFE repair one mistyped word or restore one forgotten word typed as `?`; it adds no strength and is as secret as the rest. **Random characters** give about 93.3 bits for sixteen, without look-alike letters. MHFE rates a password below about 50 bits as weak. More: [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password).
+**Dice words** from the [EFF large wordlist](https://www.eff.org/dice) give about 64.6 bits for five and are easy to type years later. **Words and a check word** add a sixth word computed from five, which lets MHFE repair one mistyped word or restore one forgotten word typed as `?`; it adds no strength and is as secret as the rest. **Random characters** use the kinds of characters you tick, at a length of at least 64 bits; this page makes them, while `mhfe password --chars` uses its own alphabet without look-alike characters. MHFE rates a password below about 50 bits as weak. More: [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password).
 
 <a id="deriver-mhfe-password-count"></a>
 
-###### Number of words or characters
+###### Number of words
 
-1 to 32 words (5 by default) or 1 to 64 characters (16 by default). A password with a check word always has five words and the check word, so the field is hidden for it. A count rated weak brings a warning with its bits.
+1 to 32 dice words, 5 by default. A password with a check word always has five words and the check word, so the field is hidden for it; random characters take their [length and kinds](#random-characters-length-and-kinds) instead. A count rated weak brings a warning with its bits.
 
 <a id="deriver-mhfe-password-dice"></a>
 

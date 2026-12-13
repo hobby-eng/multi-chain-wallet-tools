@@ -15,6 +15,7 @@ import {
 } from "./derivation-help-markup.mjs";
 import { MHFE_CHOICE_MARKUP, mhfeCoinCommandNote } from "./mhfe-choice-markup.mjs";
 import { MHFE_FIELD_HELP_MARKUP } from "./mhfe-field-help.mjs";
+import { MHFE_COMMAND_CHARS_NOTE, MHFE_PASSWORD_MARKUP } from "./mhfe-password-markup.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -165,44 +166,6 @@ function mhfeMemoryLevelHelp(note) {
   );
 }
 
-/** The kind of a new container password, in Encode and Change password. */
-function mhfePasswordKindHelp(anchor) {
-  return optionHelp(
-    anchor,
-    "What the password kinds are",
-    "Kinds of password",
-    [
-      "Type your own twice, or choose a kind and press Generate: MHFE makes it with the browser's cryptographic generator, and you type it back from your written copy. Five dice words give about 64.6 bits and are easy to type; a check word adds no strength but repairs one mistyped word; sixteen random characters give about 93.3 bits.",
-    ],
-    "mhfe:mhfe-password",
-  );
-}
-
-/**
- * The "?" of a new container password field, `#mhfe-{prefix}-password`: the rules of the text,
- * and, once Generate has made one, what was made (`#mhfe-{prefix}-made-summary`, with
- * `#mhfe-{prefix}-made-check-word-note` for a check word), which the page fills and shows.
- */
-function mhfeNewPasswordHelp(prefix, anchor, lead = []) {
-  const made = `mhfe-${prefix}-made`;
-  return optionHelp(anchor, "About the password", "Container password", [
-    "This password locks the container. It is not the wallet's BIP39 passphrase: choose a different one, never the same text.",
-    ...lead,
-    "Case and spaces count; line breaks and other control characters are refused. Four or better five dice words make a strong password.",
-    { id: `${made}-summary`, text: "", hidden: true },
-    {
-      id: `${made}-check-word-note`,
-      text: "The last word is the check word; it adds no strength and is just as secret.",
-      hidden: true,
-    },
-    {
-      id: `${made}-once`,
-      text: "Not stored anywhere: write it down, apart from the container.",
-      hidden: true,
-    },
-  ]);
-}
-
 /**
  * The PIM and the memory level of an MHFE tab side by side, each with its "?": the PIM list
  * `#mhfe-{prefix}-pim-choice` with its field for another value, `#mhfe-{prefix}-pim`, both filled
@@ -268,6 +231,7 @@ function mhfeCommandBlock(
 const MHFE_COMMAND_MARKUP = {
   ...MHFE_CHOICE_MARKUP,
   ...MHFE_FIELD_HELP_MARKUP,
+  ...MHFE_PASSWORD_MARKUP,
   __MHFE_ENCRYPT_SETTINGS__: mhfeWorkSettings("encrypt", MHFE_MEMORY_NOTES.encode),
   __MHFE_DECRYPT_SETTINGS__: mhfeWorkSettings("decrypt", MHFE_MEMORY_NOTES.open),
   __MHFE_CHECK_SETTINGS__: mhfeWorkSettings("check", MHFE_MEMORY_NOTES.open),
@@ -282,12 +246,6 @@ const MHFE_COMMAND_MARKUP = {
     " of the new container",
   ),
   __MHFE_WALLETS_SETTINGS__: mhfeWorkSettings("wallets", MHFE_MEMORY_NOTES.open),
-  __MHFE_ENCRYPT_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-encrypt-password-kind"),
-  __MHFE_REKEY_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-rekey-new"),
-  __MHFE_ENCRYPT_PASSWORD_HELP__: mhfeNewPasswordHelp("encrypt", "deriver-mhfe-encrypt-password"),
-  __MHFE_REKEY_PASSWORD_HELP__: mhfeNewPasswordHelp("rekey-new", "deriver-mhfe-encrypt-password", [
-    "The new password replaces the old one in the new container.",
-  ]),
   __MHFE_ENCRYPT_COMMAND__: mhfeCommandBlock("encrypt", {
     command: "encrypt",
     readme: "mhfe-encrypt",
@@ -299,6 +257,7 @@ const MHFE_COMMAND_MARKUP = {
         shown: false,
       },
       { name: "made", text: MHFE_COMMAND_MADE, shown: false },
+      MHFE_COMMAND_CHARS_NOTE,
     ],
     kept: "its PIM and MEM",
   }),
@@ -345,6 +304,7 @@ const MHFE_COMMAND_MARKUP = {
     asks: "mhfe asks for the container phrase, both passwords, the BIP39 passphrase and the address or fingerprint when it runs, so none of them reaches the shell history.",
     notes: [
       { name: "made", text: MHFE_COMMAND_MADE, shown: false },
+      MHFE_COMMAND_CHARS_NOTE,
       {
         name: "path",
         text: "mhfe rekey has no option for one derivation path: it reads the coin from the address and searches its usual range. For an address outside that range, confirm by the fingerprint.",

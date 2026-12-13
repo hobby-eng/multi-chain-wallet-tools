@@ -84,11 +84,12 @@ export class MhfeRekeyTab {
   readonly #length: PhraseLengthChoice;
   readonly #container: ContainerField;
   readonly #old: ContainerPassword;
-  readonly #newPassword = new PasswordField("mhfe-rekey-new-password", "new container password");
-  readonly #newRepeat = new PasswordField(
-    "mhfe-rekey-new-password-confirm",
-    "new container password repetition",
+  readonly #newPasswords = PasswordField.pair(
+    "mhfe-rekey-new-password",
+    "both new password fields",
   );
+  readonly #newPassword = this.#newPasswords.password;
+  readonly #newRepeat = this.#newPasswords.repeat;
   readonly #newPim = new PimField("rekey-new");
   readonly #newReview: PasswordReview;
   readonly #walletPassphrase = new WalletPassphraseQuestion("rekey");

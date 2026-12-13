@@ -1,6 +1,6 @@
 import { BIP39_WORD_COUNTS } from "@ckd/core/bip39-word-counts.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
-import { PasswordControl } from "./password-control.js";
+import { PasswordControl, PasswordDisclosure } from "./password-control.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 // Input fields that the MHFE operation tabs share: the PIM with its checkbox, a password with its
 // Show button, the check word review of a password, its strength warning, a container field, the
@@ -160,18 +160,47 @@ export function option(value: string, text: string): HTMLOptionElement {
   return element;
 }
 
-/** A password or passphrase input with a Show/Hide button; `label` names it for screen readers. */
+/**
+ * A password or passphrase input with a Show/Hide button, `#toggle-{id}`, of its own or, for a new
+ * password and its repetition (pair()), shared with the other field.
+ */
 export class PasswordField {
   readonly #control: PasswordControl;
 
-  /** Compatibility binding for MHFE's field IDs; disclosure itself belongs to PasswordControl. */
-  constructor(id: string, label: string) {
-    this.#control = new PasswordControl(
-      required<HTMLInputElement>(`#${id}`),
-      required<HTMLButtonElement>(`#toggle-${id}`),
+  /** The input `#{id}` with its own Show button, which `label` names for screen readers. */
+  constructor(id: string, label: string);
+  /** A field of a pair, whose control shares its Show button (pair()). */
+  constructor(control: PasswordControl);
+  constructor(field: string | PasswordControl, label = "") {
+    this.#control =
+      typeof field === "string"
+        ? new PasswordControl(
+            required<HTMLInputElement>(`#${field}`),
+            required<HTMLButtonElement>(`#toggle-${field}`),
+            label,
+          )
+        : field;
+  }
+
+  /**
+   * A new password `#{id}` and its repetition `#{id}-confirm`, with one Show button for both,
+   * `#toggle-{id}s`, at the end of their heading row; `label` names both fields for screen
+   * readers, such as "both password fields".
+   */
+  static pair(id: string, label: string): { password: PasswordField; repeat: PasswordField } {
+    const password = required<HTMLInputElement>(`#${id}`);
+    const repeat = required<HTMLInputElement>(`#${id}-confirm`);
+    const shared = new PasswordDisclosure(
+      [password, repeat],
+      required<HTMLButtonElement>(`#toggle-${id}s`),
       label,
     );
+    return {
+      password: new PasswordField(new PasswordControl(password, shared)),
+      repeat: new PasswordField(new PasswordControl(repeat, shared)),
+    };
   }
+
   /** Native input used by operation progress to drop the typed password. */
   get input(): HTMLInputElement {
     return this.#control.input;
@@ -184,7 +213,7 @@ export class PasswordField {
   clear(): void {
     this.#control.clear();
   }
-  /** Shows the text as dots again, as after a Hide. */
+  /** Shows the text as dots again, as after a Hide; a pair's other field too. */
   conceal(): void {
     this.#control.setVisible(false);
   }

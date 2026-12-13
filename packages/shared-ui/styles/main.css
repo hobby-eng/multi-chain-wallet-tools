@@ -2828,6 +2828,49 @@ footer p {
   flex-basis: 100%;
 }
 
+/* A password and its repetition share one Show button at the end of the second title: both titles
+   keep the button's height, so that the two fields stay level. */
+#mhfe-panel .mhfe-password-grid .field-heading-row {
+  min-height: 2.5rem;
+}
+
+#mhfe-panel .mhfe-password-grid .field-heading-row > .option-help {
+  align-self: center;
+}
+
+/* The length and kinds of random characters: one row under the kind of password, wrapping on a
+   narrow screen. */
+#mhfe-panel .mhfe-character-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+#mhfe-panel .mhfe-character-options[hidden] {
+  display: none;
+}
+
+#mhfe-panel .mhfe-character-options > label {
+  margin: 0;
+}
+
+#mhfe-panel .mhfe-character-options > select {
+  width: auto;
+  min-width: 5rem;
+}
+
+#mhfe-panel .mhfe-character-classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+#mhfe-panel .mhfe-character-classes > label {
+  align-items: center;
+  margin: 0;
+}
+
 /* The field for a PIM that the list does not offer, under the list. */
 #mhfe-panel .mhfe-pim-other {
   width: 100%;
