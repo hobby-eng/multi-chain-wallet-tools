@@ -5,15 +5,19 @@
 // - data-doc="<anchor>" on a field, control, result or column without a help mark;
 // - a one-line `@help <anchor>` in the doc comment of a module that implements a concept, a
 //   standard or a format with no control of its own;
-// - every feature and coin of TOOL_MANIFESTS: `feature-<id>` and `coin-<id>`, and for each Deriver
-//   feature but `derive` its method in "Backup and recovery methods", `method-<id>`.
-// Every tag needs a written section, and every section a tag. A chapter heading (`##`) is the
-// document's structure and needs no tag of its own.
+// - every feature and coin of TOOL_MANIFESTS: `feature-<id>` and `coin-<id>`.
+// Every tag needs a written section, and every section a tag. A section is an anchor line
+// `<a id="…"></a>` before its heading; several anchor lines in a row name the same section, so that
+// two tags can share one text. A chapter heading (`##`) is the document's structure and needs no tag
+// of its own. Links inside the document lead to the anchors GitHub gives the headings
+// (markdown-anchors.mjs), which every Markdown previewer understands; the anchor lines are for the
+// tools' "More" links.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { githubSlug, internalLinkProblems, markdownHeadings } from "./markdown-anchors.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
 /** The help document, relative to the repository root. */
@@ -52,27 +56,38 @@ function countWords(markdown) {
 }
 
 /**
- * The sections of the help document, in order: each runs from its anchor line to the next one,
- * and its heading is the first line after the anchor.
+ * The sections of the help document, in order, one entry for each anchor. A section starts with
+ * one or more anchor lines in a row; its heading is the first line after them, and it runs to the
+ * next anchor line or to the next heading of its own level or a higher one, so that a chapter
+ * without an anchor ends the section before it. Anchors in a row share the heading and the text.
  */
 export function helpSections(markdown) {
   const sections = [];
   let current;
+  let fenced = false;
   for (const line of markdown.split("\n")) {
-    const anchor = line.match(ANY_ANCHOR_LINE);
+    if (/^\s{0,3}(?:```|~~~)/u.test(line)) fenced = !fenced;
+    const anchor = fenced ? null : line.match(ANY_ANCHOR_LINE);
+    const heading = fenced ? null : line.match(/^(#{1,6}) (.+)$/u);
     if (anchor !== null) {
-      current = { anchor: anchor[1], heading: undefined, level: 0, body: [] };
-      sections.push(current);
+      if (current === undefined || current.heading !== undefined) {
+        /** @type {string[]} */
+        const anchors = [];
+        sections.push((current = { anchors, heading: undefined, level: 0, body: [] }));
+      }
+      current.anchors.push(anchor[1]);
     } else if (current !== undefined && current.heading === undefined && line.trim() !== "") {
-      const heading = line.match(/^(#{1,6}) (.+)$/u);
       current.heading = heading?.[2] ?? "";
       current.level = heading?.[1].length ?? 0;
       if (heading === null) current.body.push(line);
-    } else if (current !== undefined) current.body.push(line);
+    } else if (heading !== null && current !== undefined && heading[1].length <= current.level)
+      current = undefined;
+    else if (current !== undefined) current.body.push(line);
   }
-  return sections.map(({ anchor, heading, level, body }) => {
+  return sections.flatMap(({ anchors, heading, level, body }) => {
     const text = body.join("\n").trim();
-    return Object.freeze({ anchor, heading, level, text, words: countWords(text) });
+    const words = countWords(text);
+    return anchors.map((anchor) => Object.freeze({ anchor, heading, level, text, words }));
   });
 }
 
@@ -81,15 +96,12 @@ export function helpAnchors(markdown) {
   return helpSections(markdown).map(({ anchor }) => anchor);
 }
 
-/** The tags of TOOL_MANIFESTS: each feature and coin, and the method of each Deriver feature. */
+/** The tags of TOOL_MANIFESTS: each feature and each coin. */
 export function manifestTags() {
   const tags = [];
   for (const [tool, { coins, features }] of Object.entries(TOOL_MANIFESTS)) {
-    for (const feature of features) {
+    for (const feature of features)
       tags.push({ anchor: `feature-${feature}`, kind: "feature", source: tool });
-      if (tool === "key-derivation" && feature !== "derive")
-        tags.push({ anchor: `method-${feature}`, kind: "feature", source: tool });
-    }
     for (const coin of coins) tags.push({ anchor: `coin-${coin}`, kind: "coin", source: tool });
   }
   return tags;
@@ -179,13 +191,32 @@ export function helpDocumentProblems(markdown, tags) {
         `Section #${section.anchor} has ${section.words} words, fewer than ${minimum}.`,
       );
   }
-  for (const [, anchor] of markdown.matchAll(/\]\(#([^)\s]+)\)/gu))
-    if (!byAnchor.has(anchor)) problems.push(`A link leads to #${anchor}, which no section has.`);
+  problems.push(...anchorProblems(markdown, sections));
   const table = byAnchor.get(CURVE_TABLE)?.text ?? "";
-  for (const coin of allCoins())
-    if (!table.includes(`(#coin-${coin})`))
-      problems.push(`The table #${CURVE_TABLE} has no row linking #coin-${coin}.`);
+  for (const coin of allCoins()) {
+    const heading = byAnchor.get(`coin-${coin}`)?.heading;
+    const targets = [`coin-${coin}`, ...(heading === undefined ? [] : [githubSlug(heading)])];
+    if (!targets.some((target) => table.includes(`(#${target})`)))
+      problems.push(`The table #${CURVE_TABLE} has no row linking the section of #coin-${coin}.`);
+  }
   return [...new Set(problems)];
+}
+
+/**
+ * The problems of the document's anchors and links: a link that leads to no heading and no
+ * section anchor, a heading whose GitHub anchor another heading has, and an anchor line that names
+ * another heading's GitHub anchor, which GitHub would then hold twice.
+ */
+function anchorProblems(markdown, sections) {
+  const problems = internalLinkProblems(
+    markdown,
+    sections.map(({ anchor }) => anchor),
+  );
+  const headingOf = new Map(markdownHeadings(markdown).map(({ slug, text }) => [slug, text]));
+  for (const { anchor, heading } of sections)
+    if (headingOf.has(anchor) && headingOf.get(anchor) !== heading)
+      problems.push(`Anchor #${anchor} is also the GitHub anchor of "${headingOf.get(anchor)}".`);
+  return problems;
 }
 
 /**

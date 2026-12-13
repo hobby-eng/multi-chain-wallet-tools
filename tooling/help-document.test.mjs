@@ -1,7 +1,7 @@
 // docs/HELP.md against the tags in the code: every tag (a help mark's data-help, a field's
-// data-doc, a module's `@help`, each feature, method and coin of TOOL_MANIFESTS) has a written
-// section, every section has a tag, no section is a stub or shorter than its minimum, every link
-// inside the document leads to a section, and the curve table has a row for every coin.
+// data-doc, a module's `@help`, each feature and coin of TOOL_MANIFESTS) has a written section,
+// every section has a tag, no section is a stub or shorter than its minimum, every link inside the
+// document leads to a heading or a section, and the curve table has a row for every coin.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +66,40 @@ describe("the check of the help document", () => {
     expect(problems).toMatch(/#orphan-section has no tag/u);
     expect(problems).toMatch(/#feature-x is not written yet/u);
     expect(problems).toMatch(/coin #coin-y \(t\) has no section/u);
-    expect(problems).toMatch(/#nowhere, which no section has/u);
+    expect(problems).toMatch(/the link to #nowhere leads to no heading or listed anchor/u);
+  });
+
+  it("reads anchor lines in a row as one section that each of their tags may name", () => {
+    const tags = [
+      { anchor: "feature-x", kind: "feature", source: "t" },
+      { anchor: "deriver-x", kind: "data-doc", source: "t" },
+    ];
+    const markdown = `${table}<a id="feature-x"></a>\n\n<a id="deriver-x"></a>\n\n### X\n\n${"word ".repeat(60)}\n`;
+    expect(
+      helpSections(markdown).map(({ anchor, heading, words }) => [anchor, heading, words]),
+    ).toEqual([
+      ["concept-curve-table", "concept-curve-table", 60],
+      ["feature-x", "X", 60],
+      ["deriver-x", "X", 60],
+    ]);
+    // The synthetic curve table links no coin; only the problems of the two tags count here.
+    const ofTags = (problem) => /#(?:feature|deriver)-x\b/u.test(problem);
+    expect(helpDocumentProblems(markdown, tags).filter(ofTags)).toEqual([]);
+  });
+
+  it("ends a section at a heading of its level without an anchor, which needs no tag", () => {
+    const markdown = `${section("concept-curve-table", 60, "###")}\n## Chapter\n\n${"more ".repeat(40)}\n`;
+    const [curveTable] = helpSections(markdown);
+    expect(curveTable.words).toBe(60);
+    expect(curveTable.text).not.toMatch(/more/u);
+  });
+
+  it("refuses an anchor line that names another heading's GitHub anchor", () => {
+    const tags = [{ anchor: "coin-x", kind: "coin", source: "t" }];
+    const markdown = `${table}<a id="coin-x"></a>\n\n### X\n\n${"word ".repeat(60)}\n\n### Coin X\n\nText.\n`;
+    expect(helpDocumentProblems(markdown, tags).join("\n")).toMatch(
+      /#coin-x is also the GitHub anchor of "Coin X"/u,
+    );
   });
 
   it("asks a help mark's section for more words than a plain field's", () => {
