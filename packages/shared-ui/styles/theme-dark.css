@@ -1,0 +1,92 @@
+/*
+ * Dark theme: neutral near-black surfaces, grey controls and no glow, grid or gradient. Chosen
+ * with the theme switch (data-theme="dark" on the root element, theme-switch.ts). With
+ * theme-dark-light.css, which holds what Dark and Light share, it defines the token names of
+ * theme-default.css. Advanced mode changes only the page background (--surface-page-advanced).
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* The names the stylesheets used before the themes */
+  --selection-text: #ffffff;
+  --danger: #f08a8a;
+  --ok: #71c6a0;
+
+  /* Surfaces */
+  --surface-backdrop: rgba(0, 0, 0, 0.62);
+  --surface-bad: #281a1b;
+  --surface-button: #222327;
+  --surface-button-hover: #292c32;
+  --surface-field: #18191c;
+  --surface-good: #16221c;
+  --surface-head: #222327;
+  --surface-hover: #2e3035;
+  --surface-page: #141415;
+  --surface-page-advanced: #0f1216;
+  --surface-panel: #1c1d20;
+  --surface-pop: #222327;
+  --surface-selected: #303237;
+  --surface-track: #18191c;
+  --surface-warn: #272319;
+  --surface-well: #222327;
+
+  /* Fills: bars, dots and icons */
+  --fill-accent: #d6d8de;
+  --fill-bad: #f08a8a;
+  --fill-muted: #7a7e88;
+  --fill-warn: #e3b866;
+
+  /* Text */
+  --fg: #ededf0;
+  --fg-accent: #d6d8de;
+  --fg-bad-strong: #f6caca;
+  --fg-decor: rgba(237, 237, 240, 0.06);
+  --fg-dim: #7a7e88;
+  --fg-good-strong: #c2e6d4;
+  --fg-muted: #969ba7;
+  --fg-on-fill: #141415;
+  --fg-selected: #ffffff;
+  --fg-soft: #b6b8c1;
+  --fg-warn: #e3b866;
+  --fg-warn-strong: #dcca9f;
+
+  /* Lines */
+  --rule: #34363c;
+  --rule-accent: #5d606a;
+  --rule-bad: #643739;
+  --rule-control: #34363c;
+  --rule-control-hover: #45474e;
+  --rule-field: #45474e;
+  --rule-focus: #d6d8de;
+  --rule-good: #2f5443;
+  --rule-panel: #2a2c31;
+  --rule-selected: #64676f;
+  --rule-soft: #2a2c31;
+  --rule-strong: #45474e;
+  --rule-warn: #54472b;
+
+  /* Shadows, rings and glows */
+  --conceal: 0 0 10px rgba(237, 237, 240, 0.5);
+  --ring-button: inset 0 0 0 1px #34363c;
+  --ring-focus: 0 0 0 3px rgba(214, 216, 222, 0.18);
+  --ring-primary: inset 0 0 0 1px #34363c;
+  --shadow-2: var(--shadow);
+  --shadow-3: var(--shadow);
+  --shadow-4: var(--shadow);
+  --shadow-6: var(--shadow);
+  --shadow-7: var(--shadow);
+  --shadow-8: var(--shadow);
+  --shadow-9: var(--shadow);
+  --shadow-10: var(--shadow);
+  --shadow-11: var(--shadow);
+  --shadow-12: var(--shadow);
+  --shadow-13: var(--shadow);
+  --shadow-15: var(--shadow);
+  --shadow-17: var(--shadow);
+  --shadow-18: var(--shadow);
+  --shadow-21: var(--shadow);
+  --shadow-25: var(--shadow);
+  --shadow-27: var(--shadow);
+  --shadow-28: var(--shadow);
+  --shadow-selected: 0 0 0 1px #64676f;
+}

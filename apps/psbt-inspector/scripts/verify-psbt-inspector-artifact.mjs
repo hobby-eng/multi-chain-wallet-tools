@@ -142,7 +142,8 @@ const profileMarkers =
         "Dash descriptor coverage",
         "SegWit, Taproot, Schnorr, and MuSig2 are excluded",
         'class="profile-brand-mark"',
-        "--dash-brand-blue",
+        // The Dash theme files define the mark's colour (dash-theme-*.css).
+        "--dash-brand-fill:",
       ]
     : [
         "Bitcoin PSBT v0 / v2",
@@ -165,6 +166,15 @@ for (const marker of profileMarkers)
     throw new Error(
       `PSBT & Multisig Inspector artifact is missing required profile marker: ${marker}`,
     );
+// The mark is drawn in that colour: its circle takes the theme's fill (dash-community.css).
+if (
+  profile.id === "dash-community" &&
+  !/\.profile-brand-mark svg circle\s*(?:,[^{]*)?\{[^}]*fill:\s*var\(--dash-brand-fill\)/u.test(
+    html,
+  )
+) {
+  throw new Error("Dash Community Inspector artifact does not recolour the Dash mark.");
+}
 if (html.includes("__INLINE_SCRIPT_CSP__") || html.includes("/*__INLINE_")) {
   throw new Error("PSBT & Multisig Inspector artifact still contains an unexpanded build marker.");
 }

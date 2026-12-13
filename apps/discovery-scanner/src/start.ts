@@ -13,6 +13,7 @@ import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import { createDiscoveryScannerView } from "./view.js";
+import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import type { WatchOnlyAdapterLike } from "@ckd/recovery/watch-only/types.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
 import { assertDiscoveryFeatureRuntime } from "./feature-runtime-validation.js";
@@ -34,6 +35,7 @@ export function startDiscoveryScanner(
   // Install explicitly so merely importing the client cannot mutate global browser state.
   installNetworkBoundaryListener();
   const view = createDiscoveryScannerView(document, BUILD_INFO, writeClipboard, features);
+  new ThemeSwitch().install(document);
   const controller = createDiscoveryScannerController(view, {
     RecoveryConcurrencyLimiter,
     SecretEgressGuard,

@@ -5,6 +5,7 @@ import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.j
 import { runBip39SelfTest } from "@ckd/bip39-self-test";
 import { writeClipboard } from "@ckd/export/clipboard.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
+import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { downloadBlob, downloadText } from "@ckd/export/download.js";
 import { DerivationWorkerClient } from "../workers/derive-client.js";
 import { createKeyDerivationController } from "./controller.js";
@@ -37,6 +38,7 @@ export function startKeyDerivationApp(
   });
   // Every "?" of the page, in Generate & Derive too, also in a build without Recover & Back Up.
   new HelpPopovers().install(document);
+  new ThemeSwitch().install(document);
   const modes = installTopLevelModes();
   const handoff = new RecoveryDeriverHandoff(document, () => modes.setMode("derive"));
   // The seeds other than BIP39's that the build's variants read (Cardano's), for the Matcher too.

@@ -13,6 +13,7 @@
 // fails every request; the same page code can still re-enable and read that frame's fields. The
 // narrower layout is the Scanner's: the providers and the Evo SDK in a Network Worker without DOM
 // access, the page a shell without third-party code. Not taken yet, recorded in SECURITY_AUDIT.md.
+import type { Theme } from "@ckd/ui/theme-switch.js";
 import { PrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { shieldedPageWire } from "@ckd/dash-network/shielded-page-wire.js";
 import {
@@ -80,6 +81,7 @@ interface FieldPresentation {
   placeholders: { single: string; batch: string };
   concealed: { single: boolean; batch: boolean };
   disabled: boolean;
+  theme: Theme | null;
 }
 
 /** What the fields are read as: a coin besides Dash, or the Dash type, on a network. */
@@ -253,6 +255,7 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
     placeholders: { single: "", batch: "" },
     concealed: { single: false, batch: false },
     disabled: false,
+    theme: null,
   };
 
   /**
@@ -408,6 +411,11 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
 
   setConcealed(single: boolean, batch: boolean): void {
     this.#present({ concealed: { single, batch } });
+  }
+
+  /** Gives the fields the theme chosen on the page. */
+  setTheme(theme: Theme): void {
+    this.#present({ theme });
   }
 
   clear(): void {

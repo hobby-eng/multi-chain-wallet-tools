@@ -14,6 +14,7 @@ import {
   readBoundaryEvent,
   readPageCommand,
 } from "../src/orchard-boundary-protocol.js";
+import { THEMES } from "@ckd/ui/theme-switch.js";
 import {
   boundary,
   closeBoundaries,
@@ -37,6 +38,17 @@ import {
 } from "./orchard-boundary-fixture.js";
 
 afterEach(closeBoundaries);
+
+/** A valid presentation of the fields, which the cases change one field of. */
+const PRESENT = {
+  type: "present",
+  queryMode: "single",
+  label: "",
+  placeholders: { single: "", batch: "" },
+  concealed: { single: false, batch: false },
+  disabled: false,
+  theme: null,
+} as const;
 
 describe("the Orchard boundary's protocol", () => {
   it.each([
@@ -77,11 +89,21 @@ describe("the Orchard boundary's protocol", () => {
         placeholders: { single: "", batch: "" },
         concealed: { single: false, batch: false },
         disabled: false,
+        theme: null,
       },
     ],
+    ["a theme the pages do not have", { ...PRESENT, theme: "sepia" }],
+    ["no theme", Object.fromEntries(Object.entries(PRESENT).filter(([key]) => key !== "theme"))],
+    ["a theme that is a number", { ...PRESENT, theme: 1 }],
+    ["a theme that is a list", { ...PRESENT, theme: ["dark"] }],
     ["no object", "cancel"],
   ])("refuses a page command with %s", (_label, command) => {
     expect(() => readPageCommand(command)).toThrow();
+  });
+
+  it.each([...THEMES, null])("passes the fields the theme %s unchanged", (theme) => {
+    const command = { ...PRESENT, theme };
+    expect(readPageCommand(command)).toEqual(command);
   });
 
   const noBatch = { lines: 0, orchard: false };

@@ -27,13 +27,40 @@ export function scriptCsp(text) {
   return `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 }
 
+/** The colour themes every page carries, Default first: its `:root` block is the default. */
+export const THEME_STYLESHEETS = Object.freeze([
+  "packages/shared-ui/styles/theme-default.css",
+  "packages/shared-ui/styles/theme-dark.css",
+  "packages/shared-ui/styles/theme-light.css",
+  "packages/shared-ui/styles/theme-dark-light.css",
+]);
+
+/** The selector of the Light theme chosen with the switch, and of the system's light preference. */
+const LIGHT_THEME = ':root[data-theme="light"]';
+const SYSTEM_LIGHT = ":root:not([data-theme])";
+
 /**
- * The page's styles, minified: the shared ones, the tool's own (`ownStylesheets`, from the
- * repository root), the tool shell and the profile's theme.
+ * The text of a theme stylesheet as the page takes it. A file that states tokens for the Light
+ * theme (`:root[data-theme="light"]`) states them once, for the switch; this adds the same blocks
+ * under `prefers-color-scheme: light` for a page whose theme nobody chose, so that a page shows
+ * Light there before any script runs. CSS cannot share one block between the two conditions.
+ */
+export function themeStylesheetText(text) {
+  if (!text.includes(LIGHT_THEME)) return text;
+  return `${text}\n@media (prefers-color-scheme: light) {\n${text.replaceAll(LIGHT_THEME, SYSTEM_LIGHT)}}\n`;
+}
+
+/**
+ * The page's styles, minified: the themes (the shared ones, then the profile's palette), the
+ * shared styles, the tool's own (`ownStylesheets`, from the repository root), the tool shell and
+ * the profile's theme rules.
  */
 export async function toolCss(root, profile, ownStylesheets = []) {
   const read = (path) => readFileSync(resolve(root, path), "utf8");
   const parts = [
+    ...[...THEME_STYLESHEETS, ...profile.themeTokenStylesheets].map((path) =>
+      themeStylesheetText(read(path)),
+    ),
     read("packages/shared-ui/styles/main.css"),
     ...ownStylesheets.map(read),
     read("packages/shared-ui/styles/tool-shell.css"),

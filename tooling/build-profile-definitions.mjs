@@ -101,6 +101,7 @@ export const BUILD_PROFILES = {
     desktopExecutables: true,
     capabilities: profileCapabilities["multi-chain"].capabilities,
     themeStylesheet: undefined,
+    themeTokenStylesheets: [],
     outputDirectory: "multi-chain-edition",
     manifestPath: `dist/multi-chain-edition/${CHECKSUM_MANIFEST_NAME}`,
     releaseDirectory: "dist/multi-chain-edition/release",
@@ -115,6 +116,14 @@ export const BUILD_PROFILES = {
     desktopExecutables: true,
     capabilities: profileCapabilities["dash-community"].capabilities,
     themeStylesheet: "packages/shared-ui/styles/dash-community.css",
+    // The edition's palette in each theme (theme-default.css, theme-dark.css, theme-light.css and
+    // theme-dark-light.css).
+    themeTokenStylesheets: [
+      "packages/shared-ui/styles/dash-theme-default.css",
+      "packages/shared-ui/styles/dash-theme-dark.css",
+      "packages/shared-ui/styles/dash-theme-light.css",
+      "packages/shared-ui/styles/dash-theme-dark-light.css",
+    ],
     outputDirectory: "dash-community-edition",
     manifestPath: `dist/dash-community-edition/${CHECKSUM_MANIFEST_NAME}`,
     releaseDirectory: "dist/dash-community-edition/release",

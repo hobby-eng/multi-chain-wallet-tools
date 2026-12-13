@@ -1,0 +1,96 @@
+/*
+ * Light theme: a light grey page, white panels and fields, grey buttons and no glow, grid or
+ * gradient. Chosen with the theme switch (data-theme="light" on the root element, theme-switch.ts),
+ * and the default when the system prefers a light appearance: the build adds a copy of this block
+ * for `@media (prefers-color-scheme: light)` on a root element without data-theme
+ * (tooling/html-artifact.mjs, themeStylesheetText), so that the page needs no script before its
+ * first paint. With theme-dark-light.css, which holds what Dark and Light share, it defines the
+ * token names of theme-default.css. Advanced mode changes only the page background
+ * (--surface-page-advanced).
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* The names the stylesheets used before the themes */
+  --selection-text: var(--fg);
+  --danger: #b4232c;
+  --ok: #16733e;
+
+  /* Surfaces */
+  --surface-backdrop: rgba(24, 26, 32, 0.42);
+  --surface-bad: #fdf0f0;
+  --surface-button: #eceef1;
+  --surface-button-hover: #e2e5e9;
+  --surface-field: #ffffff;
+  --surface-good: #eef8f2;
+  --surface-head: #f4f5f7;
+  --surface-hover: #f2f4f7;
+  --surface-page: #eef0f3;
+  --surface-page-advanced: #e1e5eb;
+  --surface-panel: #ffffff;
+  --surface-pop: #ffffff;
+  --surface-selected: #ffffff;
+  --surface-track: #eceef1;
+  --surface-warn: #fdf6e9;
+  --surface-well: #f6f7f9;
+
+  /* Fills: bars, dots and icons */
+  --fill-accent: #2b3139;
+  --fill-bad: #b4232c;
+  --fill-muted: #8d95a0;
+  --fill-warn: #a15c00;
+
+  /* Text */
+  --fg: #1f2329;
+  --fg-accent: #2b3139;
+  --fg-bad-strong: #8c1a22;
+  --fg-decor: rgba(31, 35, 41, 0.07);
+  --fg-dim: #707883;
+  --fg-good-strong: #0f5530;
+  --fg-muted: #5a626d;
+  --fg-on-fill: #ffffff;
+  --fg-selected: #1f2329;
+  --fg-soft: #434a54;
+  --fg-warn: #a15c00;
+  --fg-warn-strong: #6b3f00;
+
+  /* Lines */
+  --rule: #dde1e6;
+  --rule-accent: #8a929d;
+  --rule-bad: #eeb0b4;
+  --rule-control: #c3c8cf;
+  --rule-control-hover: #a9b0ba;
+  --rule-field: #c3c8cf;
+  --rule-focus: #2b3139;
+  --rule-good: #9fd2b3;
+  --rule-panel: #dde1e6;
+  --rule-selected: #aab1bb;
+  --rule-soft: #eceef1;
+  --rule-strong: #c3c8cf;
+  --rule-warn: #e5c287;
+
+  /* Shadows, rings and glows */
+  --conceal: 0 0 10px rgba(31, 35, 41, 0.5);
+  --ring-button: inset 0 0 0 1px #c3c8cf;
+  --ring-focus: 0 0 0 3px rgba(43, 49, 57, 0.16);
+  --ring-primary: var(--ring-button);
+  --shadow-2: 0 1px 2px rgba(20, 24, 31, 0.05);
+  --shadow-3: var(--shadow-2);
+  --shadow-4: var(--shadow-2);
+  --shadow-6: var(--shadow-2);
+  --shadow-7: var(--shadow-2);
+  --shadow-8: var(--shadow-2);
+  --shadow-9: var(--shadow-2);
+  --shadow-10: var(--shadow-2);
+  --shadow-11: var(--shadow-2);
+  --shadow-12: var(--shadow-2);
+  --shadow-13: var(--shadow-2);
+  --shadow-15: var(--shadow-2);
+  --shadow-17: var(--shadow-2);
+  --shadow-18: var(--shadow-2);
+  --shadow-21: var(--shadow-2);
+  --shadow-25: var(--shadow-2);
+  --shadow-27: var(--shadow-2);
+  --shadow-28: var(--shadow-2);
+  --shadow-selected: 0 0 0 1px #aab1bb;
+}

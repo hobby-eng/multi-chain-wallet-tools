@@ -11,8 +11,7 @@
     <title>__DOCUMENT_TITLE__</title>
     <style>
       :root {
-        color-scheme: dark;
-        background: #080b10;
+        background: var(--surface-page-2);
       }
       * {
         box-sizing: border-box;
@@ -21,8 +20,8 @@
         margin: 0;
         overflow-x: hidden;
         min-height: 100vh;
-        background: radial-gradient(circle at 78% -20%, #253247 0, transparent 35%), #080b10;
-        color: #f2f5f7;
+        background: var(--surface-page-2);
+        color: var(--text);
         font-family:
           Inter,
           ui-sans-serif,
@@ -75,15 +74,15 @@
         margin: 0;
       }
       .eyebrow {
-        color: #f5a623;
+        color: var(--accent);
         font-size: 12px;
         font-weight: 800;
         letter-spacing: 0.18em;
         margin-bottom: 12px;
       }
       .panel {
-        background: #111720;
-        border: 1px solid #29323e;
+        background: var(--panel);
+        border: 1px solid var(--line);
         border-radius: 16px;
         padding: 24px;
       }
@@ -96,13 +95,13 @@
   </head>
   <body spellcheck="false">
     <noscript>This viewer requires JavaScript and network access.</noscript>
-    <div class="viewer-ambient viewer-ambient-one" aria-hidden="true"></div>
-    <div class="viewer-ambient viewer-ambient-two" aria-hidden="true"></div>
 
     <header class="hero viewer-hero">
       <div class="viewer-topbar">
         <div class="viewer-brand">__PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span></div>
-        <div class="online-badge"><span></span> Network-enabled viewer</div>
+        <div class="topbar-actions">
+          <div class="online-badge"><span></span> Network-enabled viewer</div>
+        </div>
       </div>
 
       <div class="viewer-hero-grid">

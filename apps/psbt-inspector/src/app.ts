@@ -2,6 +2,7 @@
 import "@ckd/network-boundary/remove-transports.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
+import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { startsOnlyAtTopLevel } from "@ckd/ui/top-level-guard.js";
 import { installSelectedPsbtFeatures, selectedSelfTests } from "./feature-selection.js";
 import { InspectorSelfTest } from "./self-test.js";
@@ -44,6 +45,7 @@ function startPsbtInspector(): void {
   }
 
   new HelpPopovers().install(document);
+  new ThemeSwitch().install(document);
   installSelectedPsbtFeatures();
   required<HTMLElement>("psbt-build-version").textContent = BUILD_INFO.version;
   required<HTMLElement>("psbt-build-date").textContent = BUILD_INFO.releaseDate;

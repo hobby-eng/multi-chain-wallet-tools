@@ -93,6 +93,9 @@ function boundaryFields({
       batch.disabled = command.disabled;
       single.setAttribute("aria-label", command.label);
       batch.setAttribute("aria-label", command.label);
+      const root = single.ownerDocument.documentElement;
+      if (command.theme === null) delete root.dataset.theme;
+      else root.dataset.theme = command.theme;
     },
   };
 }

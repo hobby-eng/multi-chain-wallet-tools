@@ -17,6 +17,7 @@ function emptyBoundaryFields(): OrchardBoundaryFields {
     setQueryMode: none,
     setLabel: none,
     setConcealed: none,
+    setTheme: none,
     selectCoin: none,
     selectDashType: none,
     clear: none,

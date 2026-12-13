@@ -3,10 +3,10 @@
 // decryption. What crosses, and nothing else:
 //
 // page -> boundary, on the control port: the field presentation (single or batch query mode,
-//   placeholders, concealment, label, disabled); what the fields are read as (a Dash type or
-//   another coin of the build) and on which network; settle; Clear, Cancel and release; and the
-//   commands that start a lookup of a scope, opening its kept values as viewing keys, and scan with
-//   them (network, key mode, scope, diagnostics).
+//   placeholders, concealment, label, disabled, the colour theme chosen on the page); what the
+//   fields are read as (a Dash type or another coin of the build) and on which network; settle;
+//   Clear, Cancel and release; and the commands that start a lookup of a scope, opening its kept
+//   values as viewing keys, and scan with them (network, key mode, scope, diagnostics).
 // boundary -> page, on the control port: while a person types, only what the page shows of the
 //   fields: each field's kind (public input, Orchard input or refused), an Orchard value's shape
 //   (bundle, FVK, IVK, 32-byte or other length), the kind of an Identity lookup, and the batch's
@@ -31,6 +31,7 @@ import {
 } from "@ckd/dash-network/identity-lookup-input.js";
 import type { ActivitySnapshot, ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
+import { THEMES, type Theme } from "@ckd/ui/theme-switch.js";
 
 /**
  * The boundary's announcement to its parent window, `{ type, document }` with a token of the
@@ -117,6 +118,8 @@ export type PageCommand =
       readonly placeholders: { readonly single: string; readonly batch: string };
       readonly concealed: { readonly single: boolean; readonly batch: boolean };
       readonly disabled: boolean;
+      /** The theme chosen on the page, which the fields take too; null follows the system. */
+      readonly theme: Theme | null;
     }
   | { readonly type: "route"; readonly route: FieldRoute; readonly network: ViewerNetwork }
   | { readonly type: "settle"; readonly id: string }
@@ -268,7 +271,15 @@ export function readPageCommand(value: unknown): PageCommand {
   const command = requireRecord(value, "Orchard boundary command is not an object.");
   switch (command.type) {
     case "present": {
-      exactKeys(command, ["type", "queryMode", "label", "placeholders", "concealed", "disabled"]);
+      exactKeys(command, [
+        "type",
+        "queryMode",
+        "label",
+        "placeholders",
+        "concealed",
+        "disabled",
+        "theme",
+      ]);
       const placeholders = requireRecord(command.placeholders, "Placeholders are invalid.");
       const concealed = requireRecord(command.concealed, "Concealment is invalid.");
       exactKeys(placeholders, ["single", "batch"]);
@@ -280,6 +291,7 @@ export function readPageCommand(value: unknown): PageCommand {
         placeholders: { single: text(placeholders.single), batch: text(placeholders.batch) },
         concealed: { single: flag(concealed.single), batch: flag(concealed.batch) },
         disabled: flag(command.disabled),
+        theme: command.theme === null ? null : oneOf(command.theme, THEMES),
       };
     }
     case "route":
