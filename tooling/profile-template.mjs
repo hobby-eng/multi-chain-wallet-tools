@@ -394,7 +394,7 @@ function bip85Markup(profile, derivationHelp) {
         <span id="bip85-title" class="fold-title">Child seeds · BIP85</span>
       </label>${BIP85_HELP}<span class="fold-subtitle">New, separate wallets made from this phrase</span></div>`;
   const bip85Panel = `<div id="bip85-panel" class="bip85-group-body" hidden data-doc="deriver-bip85-fields">
-        <p class="warning-callout">Child secrets are new, separate wallets. Nothing in this section belongs to the recovery phrase above, and its addresses are not those of step 03.</p>
+        <p class="warning-callout">Child secrets are new, separate wallets derived from the parent seed phrase above as per BIP85. Addresses derived in this section do NOT belong to the parent seed phrase and are not those of step 03.</p>
         <p class="feature-intro">First level: the original mnemonic and its BIP39 passphrase above form the parent seed; BIP85 derives the child mnemonic or secret from it. Changing either parent field or the BIP85 index changes this result.</p>
         <div class="form-grid">
           <div><label for="bip85-application">Application</label><select id="bip85-application" data-doc="deriver-bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
