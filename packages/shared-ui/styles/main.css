@@ -2864,6 +2864,11 @@ footer p {
   height: auto;
   image-rendering: pixelated;
 }
+/* Concealed, the code is not rendered at all: a blur could be undone from a screenshot, and a
+   visible canvas offers "Save image" and "Copy image" on a right-click. The frame keeps its size. */
+.qr-image.concealed {
+  background: var(--panel2);
+}
 .qr-image.concealed canvas {
   visibility: hidden;
 }
@@ -2889,11 +2894,6 @@ footer p {
   display: grid;
   gap: 0.45rem;
   margin: 0;
-/* Concealed, the code is not rendered at all: a blur could be undone from a screenshot, and a
-   visible canvas offers "Save image" and "Copy image" on a right-click. The frame keeps its size. */
-.qr-image.concealed {
-  background: var(--panel2);
-}
   padding: 0;
   border: 0;
 }
