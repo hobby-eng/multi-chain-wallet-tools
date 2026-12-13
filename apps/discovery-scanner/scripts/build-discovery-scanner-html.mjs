@@ -81,7 +81,7 @@ let shellTemplate = applyProfileTemplate(
 vaultTemplate = applyDiscoveryFeatureTemplate(vaultTemplate, options);
 shellTemplate = applySelectedNetworkCsp(shellTemplate, options);
 // The shell shows only around and behind its vault frame; it takes the same theme tokens, so that
-// a light system preference does not see a dark frame while the vault loads.
+// the theme chosen with the switch colours it too.
 if (!shellTemplate.includes("/*__THEME_CSS__*/"))
   throw new Error("Recovery shell template is missing its theme marker.");
 const shellThemeCss = await themeCss(root, profile);

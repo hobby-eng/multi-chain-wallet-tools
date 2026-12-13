@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BUILD_PROFILES } from "./build-profiles.mjs";
-import { THEME_STYLESHEETS, themeStylesheetText } from "./html-artifact.mjs";
+import { THEME_STYLESHEETS, themeCss } from "./html-artifact.mjs";
 
 // The colour themes: every stylesheet takes its colours from tokens, and every theme defines every
 // token, so that a token added to one theme cannot be forgotten in another.
@@ -127,18 +127,14 @@ describe("the colour themes", () => {
     ).toEqual(["--border"]);
   });
 
-  it("follow the system's light preference until a theme is chosen", () => {
-    const light = `${STYLES}theme-light.css`;
-    const text = themeStylesheetText(read(light));
-    expect(text.startsWith(read(light))).toBe(true);
-    const system = text.slice(read(light).length);
-    expect(system).toContain("@media (prefers-color-scheme: light) {");
-    expect(system).toContain(":root:not([data-theme]) {");
-    expect(system).not.toContain('[data-theme="light"]');
-    // What Dark and Light share applies to the system's light preference too; Dark alone does not.
-    const both = themeStylesheetText(read(`${STYLES}theme-dark-light.css`));
-    expect(both).toContain(':root[data-theme="dark"],\n:root:not([data-theme]) {');
-    const dark = read(`${STYLES}theme-dark.css`);
-    expect(themeStylesheetText(dark)).toBe(dark);
+  it("open with Default whatever the system prefers", async () => {
+    for (const profile of Object.values(BUILD_PROFILES)) {
+      for (const sheet of [...THEME_STYLESHEETS, ...profile.themeTokenStylesheets])
+        expect(read(sheet), sheet).not.toMatch(/prefers-color-scheme/u);
+      const css = await themeCss(new URL(".", root).pathname, profile);
+      // Positive control: the Light theme is there, for the switch to choose.
+      expect(css, profile.id).toMatch(/\[data-theme="?light"?\]/u);
+      expect(css, profile.id).not.toMatch(/prefers-color-scheme|:not\(\[data-theme\]\)/u);
+    }
   });
 });

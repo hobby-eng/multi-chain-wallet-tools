@@ -1,12 +1,9 @@
 /*
  * Light theme: a light grey page, white panels and fields, grey buttons and no glow, grid or
- * gradient. Chosen with the theme switch (data-theme="light" on the root element, theme-switch.ts),
- * and the default when the system prefers a light appearance: the build adds a copy of this block
- * for `@media (prefers-color-scheme: light)` on a root element without data-theme
- * (tooling/html-artifact.mjs, themeStylesheetText), so that the page needs no script before its
- * first paint. With theme-dark-light.css, which holds what Dark and Light share, it defines the
- * token names of theme-default.css. Advanced mode changes only the page background
- * (--surface-page-advanced).
+ * gradient. Only the theme switch chooses it (data-theme="light" on the root element,
+ * theme-switch.ts); a page opens with Default whatever the system prefers. With
+ * theme-dark-light.css, which holds what Dark and Light share, it defines the token names of
+ * theme-default.css. Advanced mode changes only the page background (--surface-page-advanced).
  */
 :root[data-theme="light"] {
   color-scheme: light;

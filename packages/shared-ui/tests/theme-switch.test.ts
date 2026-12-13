@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { systemTheme, THEMES, ThemeSwitch } from "../src/theme-switch.js";
+import { DEFAULT_THEME, THEMES, ThemeSwitch } from "../src/theme-switch.js";
 
 /** An element of the fake page: what the switch reads and writes, and nothing else. */
 class FakeElement {
@@ -27,29 +27,25 @@ class FakeElement {
   }
 }
 
-/** A page with a top bar (or none), whose system prefers a light appearance or not; `change` flips it. */
+/**
+ * A page with a top bar (or none), whose system prefers a light appearance or not. The switch must
+ * never ask: matchMedia throws, so a page that consulted the system would fail the tests.
+ */
 function page(prefersLight: boolean, topBar = true) {
   const root = new FakeElement("html");
   const host = new FakeElement("div");
-  const system = { matches: prefersLight, listeners: [] as (() => void)[] };
-  const media = {
-    get matches() {
-      return system.matches;
-    },
-    addEventListener: (_type: "change", listener: () => void) => system.listeners.push(listener),
-  };
   const document = {
     documentElement: root,
-    defaultView: { matchMedia: () => media },
+    defaultView: {
+      matchMedia: () => {
+        throw new Error(`the switch consulted the system (prefers light: ${prefersLight})`);
+      },
+    },
     querySelector: (selector: string) => (topBar && selector === ".topbar-actions" ? host : null),
     createElement: (tag: string) => new FakeElement(tag),
   };
-  const change = (light: boolean) => {
-    system.matches = light;
-    for (const listener of system.listeners) listener();
-  };
   // The fake carries only what ThemeSwitch touches; the cast feeds it as a Document on purpose.
-  return { document: document as unknown as Document, root, host, change };
+  return { document: document as unknown as Document, root, host };
 }
 
 function pressed(host: FakeElement): string[] {
@@ -61,18 +57,16 @@ function pressed(host: FakeElement): string[] {
 }
 
 describe("the theme switch of a tool page", () => {
-  it("follows the system until someone chooses: Light when it prefers light, Default otherwise", () => {
-    expect(systemTheme(true)).toBe("light");
-    expect(systemTheme(false)).toBe("default");
-    const { document, root, host, change } = page(false);
-    const themes = new ThemeSwitch();
-    themes.install(document);
-    expect(root.dataset.theme).toBeUndefined();
-    expect(themes.theme).toBe("default");
-    expect(pressed(host)).toEqual(["Default"]);
-    change(true);
-    expect(themes.theme).toBe("light");
-    expect(pressed(host)).toEqual(["Light"]);
+  it("opens with Default whatever the system prefers, until someone chooses", () => {
+    expect(DEFAULT_THEME).toBe("default");
+    for (const prefersLight of [true, false]) {
+      const { document, root, host } = page(prefersLight);
+      const themes = new ThemeSwitch();
+      themes.install(document);
+      expect(root.dataset.theme).toBeUndefined();
+      expect(themes.theme).toBe("default");
+      expect(pressed(host)).toEqual(["Default"]);
+    }
   });
 
   it("is a labelled group of three real buttons, one pressed", () => {
@@ -89,11 +83,11 @@ describe("the theme switch of a tool page", () => {
       ["button", "button", "Dark"],
       ["button", "button", "Light"],
     ]);
-    expect(pressed(host)).toEqual(["Light"]);
+    expect(pressed(host)).toEqual(["Default"]);
   });
 
-  it("sets data-theme on the root element, and a choice outlives a change of the system", () => {
-    const { document, root, host, change } = page(true);
+  it("sets data-theme on the root element for each choice", () => {
+    const { document, root, host } = page(true);
     const themes = new ThemeSwitch();
     themes.install(document);
     for (const [index, theme] of THEMES.entries()) {
@@ -103,7 +97,6 @@ describe("the theme switch of a tool page", () => {
       expect(pressed(host)).toHaveLength(1);
     }
     themes.choose("dark");
-    change(false);
     expect(themes.theme).toBe("dark");
     expect(pressed(host)).toEqual(["Dark"]);
   });

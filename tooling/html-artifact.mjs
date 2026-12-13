@@ -35,25 +35,14 @@ export const THEME_STYLESHEETS = Object.freeze([
   "packages/shared-ui/styles/theme-dark-light.css",
 ]);
 
-/** The selector of the Light theme chosen with the switch, and of the system's light preference. */
-const LIGHT_THEME = ':root[data-theme="light"]';
-const SYSTEM_LIGHT = ":root:not([data-theme])";
-
 /**
- * The text of a theme stylesheet as the page takes it. A file that states tokens for the Light
- * theme (`:root[data-theme="light"]`) states them once, for the switch; this adds the same blocks
- * under `prefers-color-scheme: light` for a page whose theme nobody chose, so that a page shows
- * Light there before any script runs. CSS cannot share one block between the two conditions.
+ * The theme stylesheets of `profile` as a page takes them: the shared ones, then its palette's.
+ * Nothing follows the system's light or dark preference: a page opens with Default, its `:root`
+ * blocks, until the switch sets data-theme (packages/shared-ui/src/theme-switch.ts).
  */
-export function themeStylesheetText(text) {
-  if (!text.includes(LIGHT_THEME)) return text;
-  return `${text}\n@media (prefers-color-scheme: light) {\n${text.replaceAll(LIGHT_THEME, SYSTEM_LIGHT)}}\n`;
-}
-
-/** The theme stylesheets of `profile` as a page takes them: the shared ones, then its palette's. */
 function themeTexts(root, profile) {
   return [...THEME_STYLESHEETS, ...profile.themeTokenStylesheets].map((path) =>
-    themeStylesheetText(readFileSync(resolve(root, path), "utf8")),
+    readFileSync(resolve(root, path), "utf8"),
   );
 }
 
