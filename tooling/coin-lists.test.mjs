@@ -1,6 +1,6 @@
 // Every coin list that the build composes shows Bitcoin first, then the other coins alphabetically:
-// the Viewer's coin menu, the Inspector's chain menu, the Deriver's
-// derivation-type help.
+// the Viewer's coin menu and the Inspector's chain menu. The Deriver's derivation-type help gives
+// one example from the build's coins; docs/HELP.md lists every coin's types.
 import { describe, expect, it } from "vitest";
 import { BUILD_PROFILES, applyProfileTemplate, getToolBuild } from "./build-profiles.mjs";
 import { createDiscoveryCompositionPlugin } from "./discovery-composition.mjs";
@@ -84,11 +84,16 @@ describe("coin lists", () => {
     expect(names).toEqual(listOrder(names));
   });
 
-  it("names the coins of the derivation-type help in the Coin menu's order", () => {
-    const help = render("__DERIVATION_TYPE_HELP__", "key-derivation");
-    const names = [...help.matchAll(/<strong>([^<:]+):<\/strong>/gu)].map(([, name]) => name);
-    expect(names.length).toBeGreaterThan(10);
-    expect(names).toEqual(listOrder(names));
+  it("gives the derivation-type help one example from the build's own coins", () => {
+    const multiChain = render("__DERIVATION_TYPE_HELP__", "key-derivation");
+    expect(multiChain).toContain("Bitcoin, for example, has four");
+    const dash = render(
+      "__DERIVATION_TYPE_HELP__",
+      "key-derivation",
+      BUILD_PROFILES["dash-community"],
+    );
+    expect(dash).toContain("Dash, for example");
+    expect(dash).not.toContain("Bitcoin");
   });
 
   it("orders the coins of every composed Multi-Chain build and leaves the Dash Community build without the rule", () => {

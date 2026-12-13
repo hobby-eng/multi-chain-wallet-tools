@@ -163,7 +163,14 @@ async function zcashSearch(page) {
   await results.getByRole("button", { name: "Hide private keys" }).waitFor();
   const revealed = await results.innerText();
   assert.match(revealed, /uview1[02-9ac-hj-np-z]{504}/u);
-  assert.match(revealed, /Sapling extended spending key[^\n]*\n?\s*secret-extended-key-main1/u);
+  // Simple mode shows a row's main keys only; the Sapling spending key is one of Advanced's fields.
+  assert.doesNotMatch(revealed, /Sapling extended spending key/u);
+  await page.locator('[data-result-mode="advanced"]:visible').first().click();
+  assert.match(
+    await results.innerText(),
+    /Sapling extended spending key[^\n]*\n?\s*secret-extended-key-main1/u,
+  );
+  await page.locator('[data-result-mode="basic"]:visible').first().click();
   await results.getByRole("button", { name: "Hide private keys" }).click();
   assert.equal(
     await search(page, {
