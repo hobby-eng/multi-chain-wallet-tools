@@ -3094,7 +3094,23 @@ footer p {
   align-self: center;
 }
 
+/* A tab's own "?" says what the tab does: it ends the tab's first row at the right edge, after the
+   row's Show button if it has one. */
+.field-heading-row > .tab-help {
+  align-self: center;
+  margin-left: auto;
+}
+
+.field-heading-row > button ~ .tab-help {
+  margin-left: 0;
+}
+
 .field-heading-row label {
+  margin: 0;
+}
+
+/* A heading with its "?" takes the row's spacing, so that the "?" stays on the heading's line. */
+.field-heading-row > h3 {
   margin: 0;
 }
 
@@ -3119,26 +3135,10 @@ footer p {
 :is(.backup-operation, .operation-block)
   > .field-heading-row:has(+ :is(input, select, textarea, .protocol-tabs, .numbered-textarea)) {
   margin-bottom: -1rem;
-/* A tab's own "?" says what the tab does: it ends the tab's first row at the right edge, after the
-   row's Show button if it has one. */
-.field-heading-row > .tab-help {
-  align-self: center;
-  margin-left: auto;
-}
-
-.field-heading-row > button ~ .tab-help {
-  margin-left: 0;
-}
-
 }
 
 .matcher-secret-toggle {
   justify-self: start;
-/* A heading with its "?" takes the row's spacing, so that the "?" stays on the heading's line. */
-.field-heading-row > h3 {
-  margin: 0;
-}
-
 }
 
 .recovery-source-menu {
