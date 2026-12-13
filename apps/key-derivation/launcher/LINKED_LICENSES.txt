@@ -1,7 +1,7 @@
 Licenses of the crates linked into the executable Key Derivation Tool (apps/key-derivation/launcher)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 79a1f1e803e27f66c8e5790c78d78ef8fa2e3525070e688d47d1935fee47fc1d
+Cargo.lock SHA-256: 80b6e06ac8c7664ae7a56c1ec8e328638e78924cbb487689b0d032275d338abe
 Targets: x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu, x86_64-pc-windows-gnu, aarch64-apple-darwin, x86_64-apple-darwin
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.

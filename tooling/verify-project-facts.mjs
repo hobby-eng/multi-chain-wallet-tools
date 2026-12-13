@@ -205,11 +205,11 @@ const VENDORED_UPSTREAM_MARKDOWN = new Set([
 ]);
 /**
  * Links of hash-bound audit records whose targets are gone, each named here and kept as it was:
- * the reports of AUD-024 and AUD-033, collected in the 0.1.5 record, link three source files that
- * later changes removed; the AUD-030 parity matrix, whose bytes AUD-030 and AUD-034 record, links a
- * sibling repository's file that the sibling's current history no longer holds (MnemoCode's AUD-021
- * harness notes; MnemoCode's audits now run from AUD-001 again). Every other link is checked, the
- * version records' included.
+ * the reports collected in the 0.1.5 record link source files that later changes removed, and the
+ * draft notes of v0.1.5, renamed when that version became v0.2.0; the AUD-030 parity matrix, whose
+ * bytes AUD-030 and AUD-034 record, links a sibling repository's file that the sibling's current
+ * history no longer holds (MnemoCode's AUD-021 harness notes; MnemoCode's audits now run from
+ * AUD-001 again). Every other link is checked, the version records' included.
  */
 const FROZEN_LINKS = new Map([
   [
@@ -221,6 +221,8 @@ const FROZEN_LINKS = new Map([
       "../../tooling/build-recovery-sskr-wasm.mjs",
       // The footers' protocol lists, gone when the footers stopped listing protocols.
       "../../tooling/tool-protocol-footer.mjs",
+      // The draft notes of v0.1.5, now docs/releases/v0.2.0.md.
+      "../../docs/releases/v0.1.5.md",
     ]),
   ],
   [

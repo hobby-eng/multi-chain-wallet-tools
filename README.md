@@ -9,9 +9,9 @@ Changes after the latest release, including security-related dependency replacem
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/multi-chain-wallet-tools/attestations)
 
-This documentation describes **v0.1.5**, which is in preparation: the release candidate v0.1.5-rc.1 is published, and the latest stable release is v0.1.4. Both editions are built from the same tagged source revision.
+This documentation describes **v0.2.0**, which is in preparation. The latest stable release is v0.1.4; the release candidate v0.1.5-rc.1 is published, and its changes ship in v0.2.0. Both editions are built from the same tagged source revision.
 
-**Version 0.1.5 includes a major refactoring of the codebase.** The applications now organize their functionality into separate modules with defined responsibilities and shared core packages. Optional features have independent modules that can be included or left out when building the standalone HTML files.
+**Version 0.2.0 includes a major refactoring of the codebase.** The applications now organize their functionality into separate modules with defined responsibilities and shared core packages. Optional features have independent modules that can be included or left out when building the standalone HTML files.
 
 **Build only what you need:** use `--features` to select features, `--exclude` to remove features, `--coins` to select supported coins, and `--exclude-coins` to remove coins. You can build a tool with just the optional modules and coin support you want, leaving the other modules and their dependencies out of the resulting HTML. With no selection flags, each edition includes all of its available modules. See [Selective build modules](docs/BUILD_MODULES.md) for the available choices and example commands, and [Architecture](docs/ARCHITECTURE.md) for the code structure.
 
@@ -210,7 +210,7 @@ Start with the document that matches what you need:
 - [Test coverage](docs/COVERAGE.md) records the measured line coverage per module, its scope and how to reproduce it.
 - [Security audit](SECURITY_AUDIT.md), [audit records](docs/audits/README.md), [selective build modules](docs/BUILD_MODULES.md), and [roadmap](docs/ROADMAP.md) document reviewed risks, composition rules, evidence, and planned work.
 - [Third-party notices](THIRD_PARTY_NOTICES.md) and [attribution](ATTRIBUTION.md) identify dependencies and upstream work.
-- [v0.1.5 Multi-Chain notes](docs/releases/v0.1.5.md) and [v0.1.5 Dash Community notes](docs/releases/v0.1.5-dash-community.md) list the current release changes.
+- [v0.2.0 Multi-Chain notes](docs/releases/v0.2.0.md) and [v0.2.0 Dash Community notes](docs/releases/v0.2.0-dash-community.md) list the current release changes.
 - Developers can use [EXTENDING.md](EXTENDING.md) and [RELEASING.md](RELEASING.md).
 
 ## Build from source

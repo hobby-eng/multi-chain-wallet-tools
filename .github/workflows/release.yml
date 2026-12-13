@@ -32,7 +32,7 @@ jobs:
       - name: Require the tag to match package.json
         run: |
           EXPECTED_TAG="v$(jq --raw-output '.version' package.json)"
-          # A release candidate of the version, such as v0.1.5-rc.1, is published as a pre-release.
+          # A release candidate of the version, such as v0.2.0-rc.1, is published as a pre-release.
           if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ] && [[ ! "$GITHUB_REF_NAME" =~ ^${EXPECTED_TAG//./\\.}-rc\.[0-9]+$ ]]; then
             echo "Tag $GITHUB_REF_NAME does not match package version $EXPECTED_TAG" >&2
             exit 1

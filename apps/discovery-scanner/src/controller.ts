@@ -63,7 +63,7 @@ interface DiscoveryScannerDependencies {
   runRecoverySelfTest: () => Promise<RecoverySelfTestReport>;
 }
 
-// One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
+// One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
 // after the release.
 // oxlint-disable-next-line max-lines-per-function
 export function createDiscoveryScannerController(

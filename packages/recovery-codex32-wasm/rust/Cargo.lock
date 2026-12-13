@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "recovery-codex32-wasm"
-version = "0.1.5"
+version = "0.2.0"
 dependencies = [
  "codex32",
  "wasm-bindgen",

@@ -1,6 +1,6 @@
 [package]
 name = "zcash-orchard-wasm"
-version = "0.1.5"
+version = "0.2.0"
 edition = "2021"
 # orchard 0.16.0's own minimum.
 rust-version = "1.88"

@@ -108,9 +108,9 @@ chacha20 0.9.1                  chacha20poly1305 0.10.1
 cipher 0.4.4                    cobs 0.3.0
 corez 0.1.1                     cpufeatures 0.2.17
 critical-section 1.2.0          crypto-common 0.1.7
-dash-shielded-wasm 0.1.5
-recovery-codex32-wasm 0.1.5
-recovery-envelope-wasm 0.1.5
+dash-shielded-wasm 0.2.0
+recovery-codex32-wasm 0.2.0
+recovery-envelope-wasm 0.2.0
 document-features 0.2.12
 either 1.19.0                   embedded-io 0.4.0
 embedded-io 0.6.1               ff 0.13.1
@@ -310,7 +310,7 @@ zerovec-derive 0.11.7                            Unicode-3.0
 The Zcash Orchard module (`packages/zcash-orchard-wasm`) adds the following exact locked package/version/license entries beyond the closures listed above. Cargo archive SHA-256 values remain authoritative in its checked-in lockfile.
 
 ```text
-zcash-orchard-wasm 0.1.5                         MIT
+zcash-orchard-wasm 0.2.0                         MIT
 addchain 0.3.1                                   MIT OR Apache-2.0
 aead 0.6.1                                       MIT OR Apache-2.0
 aes 0.9.4                                        MIT OR Apache-2.0

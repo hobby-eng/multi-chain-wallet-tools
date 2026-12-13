@@ -1,7 +1,7 @@
 Licenses of the crates linked into the Gordian Envelope WebAssembly (recovery-envelope-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 8413c3582e62807fc927c787cb063983363e8489154083644ec9dd35c16f0739
+Cargo.lock SHA-256: ed6ba9dd0de75e6ded2cad3e5a7aeeb79fb62fc83afeb2757a6a3d6cb5da5e3a
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
