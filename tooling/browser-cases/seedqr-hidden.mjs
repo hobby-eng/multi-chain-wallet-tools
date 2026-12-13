@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import decodeQr from "qr/decode.js";
 import { syntheticQrPng } from "../../test/support/synthetic-png.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
+import {
+  assertSamePixels,
+  canvasSize,
+  pngPixels,
+  qrImagePixels,
+  qrImageState,
+} from "../browser-regressions/qr-pixels.mjs";
 
 // The public BIP39 test phrase, linked from Generate & Derive, and a synthetic contact: a made-up
 // name, a domain reserved for examples (RFC 2606) and a London number that Ofcom keeps for drama.
@@ -56,7 +64,8 @@ const exactly = (text) => new RegExp(`^${text.replaceAll(".", "\\.")}$`, "u");
 
 /**
  * The SeedQR tab's hidden form: Encode hides the Standard SeedQR of the public phrase behind a
- * contact card, refuses an empty name and a decoy too long for one QR, and saves MnemoCode's PNG;
+ * contact card, refuses an empty name and a decoy too long for one QR, shows MnemoCode's PNG
+ * itself concealed until Show payload, and saves it; an ordinary SeedQR shows its QR code too;
  * Decode imports that PNG and restores the phrase from its hidden record, refuses a hidden record
  * that is no SeedQR, still reads ordinary SeedQR images (MnemoCode's, another encoder's numeric
  * and binary ones, and a screenshot above MnemoCode's 2 megapixels), and says why a large decoy
@@ -67,12 +76,13 @@ export class SeedQrHiddenCase {
   static async run(context, profile, run, openWithLinkedPhrase, waitText, storageSnapshot) {
     const { page, before } = await openWithLinkedPhrase(context, profile, run, "seedqr");
     const png = await SeedQrHiddenCase.#encode(page, waitText);
+    await SeedQrHiddenCase.#ordinary(page);
     await SeedQrHiddenCase.#decode(page, waitText, png);
     await SeedQrHiddenCase.#mnemoCodeDecode(page);
     assert.deepEqual(await storageSnapshot(page), before);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Hidden SeedQR: vCard decoy, CompactSeedQR closed, empty-name and capacity refusals, saved PNG read back to the phrase, a record that is no SeedQR refused, ordinary SeedQR images (numeric, binary, 3 MP) still read, a large decoy's unread record named; a 3 MP MnemoCode record QR read",
+      "Hidden SeedQR: vCard decoy, CompactSeedQR closed, empty-name and capacity refusals, the PNG shown pixel for pixel and concealed with its record, an ordinary Standard and CompactSeedQR shown and read back, saved PNG read back to the phrase, a record that is no SeedQR refused, ordinary SeedQR images (numeric, binary, 3 MP) still read, a large decoy's unread record named; a 3 MP MnemoCode record QR read",
     );
   }
 
@@ -117,22 +127,63 @@ export class SeedQrHiddenCase {
     assert.equal(await card.locator(".decoy-text").textContent(), VCARD);
     const record = card.locator(".share-secret");
     assert.match((await record.getAttribute("class")) ?? "", /\bconcealed\b/u);
+    // MnemoCode's PNG itself, blurred with its record and shown with it, Save PNG under it.
+    const image = card.locator(".qr-image");
+    assert.equal(await qrImageState(image), "concealed");
     const save = card.locator("button", { hasText: "Save PNG" });
     assert.equal(await save.isDisabled(), true);
     await page.locator("#toggle-seedqr-created").click();
     assert.equal(await record.textContent(), DIGITS);
+    assert.equal(await qrImageState(image), "shown");
     const [download] = await Promise.all([page.waitForEvent("download"), save.click()]);
     assert.equal(download.suggestedFilename(), "contact-qr.png");
     const png = readFileSync(await download.path());
     assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+    const shown = await qrImagePixels(image);
+    assertSamePixels(shown, pngPixels(png), "The decoy QR shown");
+    assert.equal(decodeQr(shown), VCARD);
+    await page.locator("#toggle-seedqr-created").click();
+    assert.equal(await qrImageState(image), "concealed");
+    const canvas = await image.locator("canvas").elementHandle();
 
-    // An edit of the decoy takes the result away; the ordinary form opens CompactSeedQR again.
+    // An edit of the decoy takes the result and its pixels away; the ordinary form opens
+    // CompactSeedQR again.
     await page.locator("#seedqr-decoy-contact-title").fill("Designer");
     assert.equal(await card.count(), 0);
+    assert.deepEqual(await canvasSize(canvas), [0, 0]);
     await page.locator("#seedqr-qr-form-ordinary").check();
     assert.equal(await page.locator("#seedqr-decoy").isHidden(), true);
     assert.equal(await page.locator('#seedqr-format option[value="compact"]').isDisabled(), false);
     return png;
+  }
+
+  /** An ordinary SeedQR shows its QR code, drawn as its Save as PNG draws it, with its payload. */
+  static async #ordinary(page) {
+    const result = "#seedqr-create-result";
+    for (const [format, expected] of [
+      ["standard", DIGITS],
+      ["compact", COMPACT_ZEROS],
+    ]) {
+      await page.locator("#seedqr-format").selectOption(format);
+      await page.locator("#create-seedqr").click();
+      const image = page.locator(`${result} article .qr-image`);
+      await image.waitFor();
+      assert.equal(await qrImageState(image), "concealed", format);
+      await page.locator("#toggle-seedqr-created").click();
+      assert.equal(await qrImageState(image), "shown", format);
+      let bytes;
+      const text = decodeQr(await qrImagePixels(image), {
+        textDecoder: (segment) => {
+          bytes = Array.from(segment);
+          return new TextDecoder().decode(segment);
+        },
+      });
+      assert.deepEqual(format === "compact" ? bytes : text, expected, format);
+      // The QR action stays, with its own Save as PNG.
+      assert.equal(await page.locator(`${result} .qr-trigger`).count(), 1, format);
+    }
+    await page.locator("#seedqr-format").selectOption("standard");
+    assert.equal(await page.locator(`${result} .qr-image`).count(), 0);
   }
 
   static async #decode(page, waitText, png) {

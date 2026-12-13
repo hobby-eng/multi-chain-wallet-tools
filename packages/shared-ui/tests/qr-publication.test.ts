@@ -5,6 +5,7 @@ import { renderSensitiveShares } from "../../../apps/key-derivation/src/ui/recov
 import {
   concealedContainer,
   concealedWith,
+  repairCard,
 } from "../../../apps/key-derivation/src/ui/recovery-mhfe-cards.js";
 import { QrActionLifecycle } from "../src/qr-action-lifecycle.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
@@ -60,6 +61,19 @@ function control(root: HTMLElement, selector: string): HTMLButtonElement {
   return button;
 }
 
+/** MHFE's card of public synthetic repair words, the MHFE secret that still has a QR code. */
+function repairWords(access: Parameters<typeof repairCard>[2]): {
+  grid: HTMLElement;
+  actions: HTMLElement;
+} {
+  const card = repairCard("public synthetic words", "PUBLIC-TEST-PROFILE", access);
+  attach(card);
+  const grid = card.querySelector<HTMLElement>(".mhfe-repair-grid");
+  const actions = card.querySelector<HTMLElement>(".share-secret-actions");
+  if (grid === null || actions === null) throw new Error("The repair card is incomplete.");
+  return { grid, actions };
+}
+
 function expectCleared(): void {
   for (const canvas of page.canvases) {
     expect(canvas.width).toBe(0);
@@ -72,19 +86,17 @@ function expectCleared(): void {
 }
 
 it.each(["blur", "hidden", "pagehide"] as const)(
-  "conceals companion repair words and an open pinned QR after %s",
+  "conceals a companion and an open pinned QR of MHFE repair words after %s",
   (event) => {
     const jobs = new RecoveryJobGate();
     jobs.setReady(true);
-    const { output, actions } = concealedContainer(PUBLIC_PAYLOAD, "Public test container", {
+    const { grid: output, actions } = repairWords({
       jobs,
       writeClipboard: async () => undefined,
     });
     const companion = page.createElement("p");
     companion.textContent = "public synthetic repaired words";
     concealedWith(companion as unknown as HTMLElement, output, actions);
-    attach(output);
-    attach(actions);
     page.body.append(companion);
     control(actions, "button").click();
     expect(companion.classList.contains("concealed")).toBe(false);
@@ -127,7 +139,7 @@ it.each(["blur", "hidden"] as const)("conceals an MHFE card after %s", (event) =
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
   const access = { jobs, writeClipboard: vi.fn(async () => undefined) };
-  const { output, actions } = concealedContainer(PUBLIC_PAYLOAD, "Public test container", access);
+  const { output, actions } = concealedContainer(PUBLIC_PAYLOAD, access);
   attach(output);
   attach(actions);
   control(actions, "button").click();
@@ -141,9 +153,7 @@ it.each([false, true])("guards MHFE QR after readiness loss (reopened=%s)", asyn
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
   const access = { jobs, writeClipboard: vi.fn(async () => undefined) };
-  const { output, actions } = concealedContainer(PUBLIC_PAYLOAD, "Public test container", access);
-  attach(output);
-  attach(actions);
+  const { actions } = repairWords(access);
   control(actions, ".qr-trigger").click();
   expect(trace.encode).not.toHaveBeenCalled();
   control(actions, "button").click();

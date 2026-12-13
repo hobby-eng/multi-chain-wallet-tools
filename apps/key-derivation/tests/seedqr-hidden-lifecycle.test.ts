@@ -9,7 +9,7 @@ import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { recoveryFeature } from "../src/ui/recovery-seedqr.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
-import { edit, type RecoveryTestElement } from "./fake-recovery-page.js";
+import { edit, settlePromises, type RecoveryTestElement } from "./fake-recovery-page.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 
@@ -111,11 +111,17 @@ function savedHiddenPng(page: PassiveQrPage): Uint8Array {
 }
 
 it.each(["source edit", "decoy edit", "form change", "Clear all", "pagehide", "gate loss"])(
-  "zeroes the shown hidden SeedQR's PNG after %s",
-  (reason) => {
+  "zeroes the shown hidden SeedQR's PNG and its image after %s",
+  async (reason) => {
     const page = seedQrPage();
     const jobs = install();
+    vi.stubGlobal("createImageBitmap", () =>
+      Promise.resolve({ width: 290, height: 290, close: () => undefined }),
+    );
     const png = savedHiddenPng(page);
+    await settlePromises();
+    const [canvas] = page.canvases;
+    expect(canvas!.width).toBe(290);
     if (reason === "source edit") edit(page.require("seedqr-source"), "edited");
     else if (reason === "decoy edit") edit(page.require("seedqr-decoy-contact-name"), "Ana R.");
     else if (reason === "form change") {
@@ -125,6 +131,7 @@ it.each(["source edit", "decoy edit", "form change", "Clear all", "pagehide", "g
     else if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
     else jobs.setReady(false);
     expect(png.every((byte) => byte === 0)).toBe(true);
+    expect([canvas!.width, canvas!.height]).toEqual([0, 0]);
     expect(page.require("seedqr-create-result").children).toHaveLength(0);
   },
 );

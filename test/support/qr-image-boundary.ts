@@ -17,9 +17,15 @@ export class QrImageBoundary {
     const create = page.createElement.bind(page);
     page.createElement = (tag) => {
       const element = create(tag);
+      // A canvas reads an imported image, and a result draws its QR code on one (qr-image-view.ts).
       if (tag === "canvas")
         Object.assign(element, {
-          getContext: () => ({ drawImage() {}, getImageData: () => raster }),
+          getContext: () => ({
+            drawImage() {},
+            fillRect() {},
+            clearRect() {},
+            getImageData: () => raster,
+          }),
         });
       return element;
     };

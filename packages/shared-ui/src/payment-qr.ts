@@ -11,9 +11,15 @@ export function paymentQrPayload(field: ResultField): string | undefined {
     : `${field.paymentUriScheme}:${field.value}`;
 }
 
-type QrPayload = string | Readonly<Array<number>>;
-type QrEcc = "L" | "M" | "Q" | "H";
+/** What a QR code holds: text, or bytes as numbers. */
+export type QrPayload = string | Readonly<Array<number>>;
+/** A QR code's error correction level. */
+export type QrEcc = "L" | "M" | "Q" | "H";
 const SAVE_PNG = "Save as PNG";
+/** The light background and quiet zone of every QR code the page draws, in every theme. */
+const QR_LIGHT = "#ffffff";
+/** The dark modules of every QR code the page draws. */
+const QR_DARK = "#05070a";
 const PNG_RESET_DELAY_MS = 1400;
 
 export function qrMatrix(payload: QrPayload, ecc: QrEcc = "M"): boolean[][] {
@@ -37,6 +43,41 @@ function clearQrMatrix(matrix: boolean[][]): void {
   matrix.length = 0;
 }
 
+/**
+ * A canvas with the QR code of `payload`, as Save as PNG saves it: dark modules on white with a
+ * four-module quiet zone, 4 to 12 pixels a module. The caller owns the canvas and zeroes it.
+ */
+export function drawQrCode(document: Document, payload: QrPayload, ecc: QrEcc): HTMLCanvasElement {
+  const matrix = qrMatrix(payload, ecc);
+  try {
+    const scale = Math.max(4, Math.min(12, Math.floor(1024 / matrix.length)));
+    const canvas = document.createElement("canvas");
+    try {
+      canvas.width = matrix.length * scale;
+      canvas.height = matrix.length * scale;
+      const context = canvas.getContext("2d");
+      if (context === null) throw new Error("Canvas rendering is unavailable in this browser.");
+      context.imageSmoothingEnabled = false;
+      context.fillStyle = QR_LIGHT;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = QR_DARK;
+      for (let row = 0; row < matrix.length; row += 1) {
+        for (let column = 0; column < matrix.length; column += 1) {
+          if (matrix[row]?.[column] === true)
+            context.fillRect(column * scale, row * scale, scale, scale);
+        }
+      }
+      return canvas;
+    } catch (cause) {
+      canvas.width = 0;
+      canvas.height = 0;
+      throw cause;
+    }
+  } finally {
+    clearQrMatrix(matrix);
+  }
+}
+
 /** Owns one PNG export through asynchronous encoding and checks permission before publication. */
 export class QrPngExport {
   readonly #document: Document;
@@ -53,28 +94,10 @@ export class QrPngExport {
     current: () => boolean = () => true,
   ): Promise<boolean> {
     if (!current()) return false;
-    const matrix = qrMatrix(payload, ecc);
-    let canvas: HTMLCanvasElement | undefined;
+    const canvas = drawQrCode(this.#document, payload, ecc);
     try {
-      const scale = Math.max(4, Math.min(12, Math.floor(1024 / matrix.length)));
-      canvas = this.#document.createElement("canvas");
-      canvas.width = matrix.length * scale;
-      canvas.height = matrix.length * scale;
-      const context = canvas.getContext("2d");
-      if (context === null) throw new Error("Canvas rendering is unavailable in this browser.");
-      context.imageSmoothingEnabled = false;
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = "#05070a";
-      for (let row = 0; row < matrix.length; row += 1) {
-        for (let column = 0; column < matrix.length; column += 1) {
-          if (matrix[row]?.[column] === true)
-            context.fillRect(column * scale, row * scale, scale, scale);
-        }
-      }
-      const pngCanvas = canvas;
       const blob = await new Promise<Blob>((resolve, reject) => {
-        pngCanvas.toBlob((value) => {
+        canvas.toBlob((value) => {
           if (value === null)
             reject(new Error("The browser could not encode the QR image as PNG."));
           else resolve(value);
@@ -85,14 +108,8 @@ export class QrPngExport {
       downloadBlob(blob, `${qrFileStem(label)}-qr.png`);
       return true;
     } finally {
-      try {
-        if (canvas !== undefined) {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-      } finally {
-        clearQrMatrix(matrix);
-      }
+      canvas.width = 0;
+      canvas.height = 0;
     }
   }
 }
@@ -199,7 +216,7 @@ function renderMatrix(document: Document, payload: QrPayload, ecc: QrEcc): Eleme
     const background = document.createElementNS(svgNamespace, "rect");
     background.setAttribute("width", String(size));
     background.setAttribute("height", String(size));
-    background.setAttribute("fill", "#fff");
+    background.setAttribute("fill", QR_LIGHT);
     svg.append(background);
     const path = document.createElementNS(svgNamespace, "path");
     const commands: string[] = [];
@@ -207,7 +224,7 @@ function renderMatrix(document: Document, payload: QrPayload, ecc: QrEcc): Eleme
       for (let column = 0; column < size; column += 1)
         if (matrix[row]?.[column] === true) commands.push(`M${column} ${row}h1v1h-1z`);
     path.setAttribute("d", commands.join(""));
-    path.setAttribute("fill", "#05070a");
+    path.setAttribute("fill", QR_DARK);
     svg.append(path);
     return svg;
   } finally {

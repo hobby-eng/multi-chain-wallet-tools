@@ -107,6 +107,8 @@
   --surface-panel-26: #131c25;
   --surface-panel-27: linear-gradient(100deg, #18212b, #111821);
   --surface-pop: #101821;
+  /* A QR code on the page: light in every theme, so that a phone scans it from the screen. */
+  --surface-qr: #ffffff;
   --surface-selected: #11271e;
   --surface-selected-2: #211c12;
   --surface-selected-3: #211a0f;

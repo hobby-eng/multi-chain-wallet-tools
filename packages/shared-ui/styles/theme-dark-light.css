@@ -83,6 +83,8 @@
   --surface-panel-25: var(--surface-panel);
   --surface-panel-26: var(--surface-panel);
   --surface-panel-27: var(--surface-panel);
+  /* A QR code on the page: light in every theme, so that a phone scans it from the screen. */
+  --surface-qr: #ffffff;
   --surface-selected-2: var(--surface-selected);
   --surface-selected-3: var(--surface-selected);
   --surface-selected-4: var(--surface-selected);

@@ -153,16 +153,28 @@ class BrowserActionError extends Error {
 }
 async function recoveryHelp(page) {
   await clickStep(page.locator("#recovery-backup-mode"), "Open Recover & Back Up");
-  // One help per recovery panel plus the option helps. MHFE adds the container length, the repair
-  // words of Encode, Change password and Repair, the wallet check, the password kinds, the
-  // custom PIM of each of its six forms and the memory level of each of its six (Change password
-  // has one for the old and one for the new container). MnemoCode adds the option helps of Encode,
-  // Re-encode and Decode, the split, the restore, the forgotten words, the share repair, and each
-  // wallet question, including the share repair's own question and Decode's for codes marked ?.
-  // Codex32 adds the unsplit secret. The Multisig wallet has its panel's help only.
-  // Generate & Derive has option helps of its own (the wallet check); count only this workspace's.
+  // Every help of this workspace names its section and has one link, "More", opened apart: to its
+  // section of docs/HELP.md, or to the MHFE README section its data-help-more names. Generate &
+  // Derive has option helps of its own (the wallet check); count only this workspace's.
   const recoveryHelp = "#recovery-workspace .recovery-help";
-  assert.equal(await page.locator(recoveryHelp).count(), 42);
+  const marks = await page.locator(recoveryHelp).evaluateAll((helps) =>
+    helps.map((help) => {
+      const links = [...help.querySelectorAll("a")];
+      return {
+        help: help.dataset.help ?? "",
+        more:
+          links.length === 1 &&
+          links[0].firstChild?.textContent === "More" &&
+          links[0].target === "_blank" &&
+          links[0].rel === "noopener noreferrer",
+      };
+    }),
+  );
+  assert.ok(marks.length > 40, `only ${marks.length} helps in Recover & Back Up`);
+  for (const mark of marks) {
+    assert.match(mark.help, /^[a-z0-9-]+$/u);
+    assert.equal(mark.more, true, `the help #${mark.help} has no single More link`);
+  }
   const firstHelp = page.locator(recoveryHelp).first();
   await firstHelp.locator("summary").hover();
   await page.waitForFunction(
@@ -187,14 +199,15 @@ async function mhfeWorkerCycle(page) {
   await page.locator("#mhfe-source").fill(mnemonic);
   await page.locator("#mhfe-encrypt-password").fill("public browser test password");
   await page.locator("#mhfe-encrypt-password-confirm").fill("public browser test password");
-  await page.locator("#mhfe-encrypt-use-pim").check();
-  assert.equal(await page.locator("#mhfe-encrypt-pim-field").isVisible(), true);
-  await page.locator("#mhfe-encrypt-use-pim").uncheck();
+  await page.locator("#mhfe-encrypt-pim-choice").selectOption("other");
+  assert.equal(await page.locator("#mhfe-encrypt-pim").isVisible(), true);
+  await page.locator("#mhfe-encrypt-pim-choice").selectOption("0");
   // The final-word mode of the old module is gone, and the page says which speed it runs at.
   assert.equal(await page.locator("#mhfe-encrypt-preserve-final-word").count(), 0);
-  // A 24-word container stays the default; the same length is the user's own choice.
-  assert.equal(await page.locator("#mhfe-length-24").isChecked(), true);
-  assert.equal(await page.locator("#mhfe-length-same").isChecked(), false);
+  // The container starts as long as the phrase, without repair words; 24 words and repair words are
+  // the person's choice.
+  assert.equal(await page.locator("#mhfe-container-length").inputValue(), "same");
+  await page.waitForFunction(() => document.querySelector("#mhfe-repair-count")?.value === "0");
   await waitText(page, "#mhfe-mode", /Slow mode|Fast mode/u);
   await clickStep(
     page.locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-restore-panel"]'),

@@ -1,4 +1,5 @@
 import { QrActionLifecycle } from "@ckd/ui/qr-action-lifecycle.js";
+import { QR_IMAGE_CLASS } from "@ckd/ui/qr-image-view.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 
 interface ToggleLabels {
@@ -40,10 +41,12 @@ export class RecoverySecretToggle {
     const targets = [...this.#button.ownerDocument.querySelectorAll<HTMLElement>(this.#targets)];
     for (const target of targets) {
       target.classList.toggle("concealed", !this.#revealed);
-      if (!this.#revealed) {
-        const card = target.closest("article");
-        if (card !== null) QrActionLifecycle.hideWithin(card);
-      }
+      const card = target.closest("article");
+      if (card === null) continue;
+      // The card's QR image holds what its text holds: concealed and revealed with it.
+      for (const image of card.querySelectorAll<HTMLElement>(`.${QR_IMAGE_CLASS}`))
+        image.classList.toggle("concealed", !this.#revealed);
+      if (!this.#revealed) QrActionLifecycle.hideWithin(card);
     }
     for (const action of this.#scope.querySelectorAll<HTMLButtonElement>(".secret-copy-action"))
       if (this.#copiesTarget(action, targets)) action.disabled = !this.#revealed;

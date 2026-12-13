@@ -78,13 +78,18 @@ export class PassiveQrPage extends RecoveryTestPage {
       getBoundingClientRect: () => ({ width: 100, height: 100, top: 0, right: 100, bottom: 100 }),
     });
     if (tag === "canvas") {
+      // One context a canvas, as in a browser, so that a test reads what was drawn on it.
+      const context = {
+        imageSmoothingEnabled: true,
+        fillStyle: "",
+        fillRect: vi.fn(),
+        clearRect: vi.fn(),
+        drawImage: vi.fn(),
+      };
       const canvas = Object.assign(element, {
         width: 0,
         height: 0,
-        getContext: () =>
-          this.failure === "context"
-            ? null
-            : { imageSmoothingEnabled: true, fillStyle: "", fillRect: vi.fn() },
+        getContext: () => (this.failure === "context" ? null : context),
         toBlob: (callback: BlobCallback) => {
           if (this.failure === "blob") throw new Error("Synthetic canvas encoder rejection.");
           this.pending.push(callback);

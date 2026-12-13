@@ -8,24 +8,22 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import upngModule from "@pdf-lib/upng";
 import { unzipSync } from "fflate";
 import decodeQr from "qr/decode.js";
 import { BrowserHarness } from "./host.mjs";
 import { CardImageReadback } from "./card-image-readback.mjs";
 import { mnemoCodeInNode } from "./mnemocode-in-node.mjs";
+import {
+  assertSamePixels,
+  canvasSize,
+  pngPixels,
+  qrImagePixels,
+  qrImageState,
+} from "./qr-pixels.mjs";
 const { openSeedShiftEncoding, waitText, storageSnapshot } = BrowserHarness;
 
 if (process.env.BROWSER_REQUIRE_POPPLER === "1")
   assert.equal(hasPoppler, true, "The requested independent Poppler image oracle must run.");
-
-function pngPixels(bytes) {
-  const upng = upngModule.default ?? upngModule;
-  const image = upng.decode(
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-  );
-  return { width: image.width, height: image.height, data: new Uint8Array(upng.toRGBA8(image)[0]) };
-}
 
 function popplerPixels(pdf, width, height) {
   const directory = mkdtempSync(join(tmpdir(), "card-image-"));
@@ -87,7 +85,7 @@ function alphaAt(image, x, y) {
 async function mnemocodeCardImages(page, save, pdfArchive) {
   await page.locator("#mnemocode-card-file-format").selectOption("png");
   assert.match(
-    await page.locator("#mnemocode-card-output-note").innerText(),
+    (await page.locator("#mnemocode-card-output-note").textContent()) ?? "",
     /own numbered PNG image/u,
   );
   const archive = await save();
@@ -151,15 +149,27 @@ async function mnemocodeCardImages(page, save, pdfArchive) {
     assert.equal(decodeQr(expected), data);
     assertSamePicture(pixels, expected, "The sheet");
   }
-  // The PNG file of the QR code holds what the sheet's QR holds, as MnemoCode draws it; once saved,
-  // the page keeps no copy.
+  // The PNG file of the QR code holds what the sheet's QR holds, as MnemoCode draws it. The page
+  // shows that very PNG, blurred until Show QR codes; once saved, the page keeps no copy.
   const saveQr = async () => {
-    const button = page.locator("#mnemocode-cards-qr-images button").first();
+    const item = page.locator("#mnemocode-cards-qr-images .qr-image-item").first();
+    const image = item.locator(".qr-image");
+    assert.equal(await qrImageState(image), "concealed");
+    await page.locator("#toggle-mnemocode-cards-qr").click();
+    assert.equal(await qrImageState(image), "shown");
+    const shown = await qrImagePixels(image);
+    const canvas = await image.locator("canvas").elementHandle();
+    const button = item.locator("button");
     const [qrFile] = await Promise.all([page.waitForEvent("download"), button.click()]);
     assert.equal(qrFile.suggestedFilename(), "qr-code.png");
     assert.equal(await button.isDisabled(), true);
     assert.equal(await button.innerText(), "Saved qr-code.png");
-    return readFileSync(await qrFile.path());
+    const bytes = readFileSync(await qrFile.path());
+    assertSamePixels(shown, pngPixels(bytes), "The QR image shown");
+    // Saving wipes the PNG bytes but leaves the image on screen until the cards are retired.
+    assertSamePixels(await qrImagePixels(image), shown, "The QR image after Save");
+    assert.notDeepEqual(await canvasSize(canvas), [0, 0]);
+    return bytes;
   };
   assert.equal(decodeQr(pngPixels(await saveQr())), data);
   // With hidden data, the sheet and its PNG file show the same contact to ordinary scanners, and
@@ -247,7 +257,10 @@ async function mnemocodeCards(context, profile, run) {
   await page.locator("#mnemocode-card-page-size").selectOption("business");
   assert.equal(await page.locator("#mnemocode-card-qr").inputValue(), "none");
   assert.equal(await page.locator('#mnemocode-card-qr option[value="cards"]').isDisabled(), true);
-  assert.match(await page.locator("#mnemocode-card-output-note").innerText(), /own numbered PDF/u);
+  assert.match(
+    (await page.locator("#mnemocode-card-output-note").textContent()) ?? "",
+    /own numbered PDF/u,
+  );
   const archive = await save();
   assert.equal(archive.name, "cards-business.zip");
   await page.locator("#mnemocode-card-page-size").selectOption("a6");
@@ -272,15 +285,23 @@ async function mnemocodeCards(context, profile, run) {
   assert.equal(await page.locator("#mnemocode-cards-section").isVisible(), false);
   assert.equal(await page.locator("#export-mnemocode-cards").isVisible(), false);
 
-  // The Decode tab explains its options in the same way.
-  const helpText = async (id) =>
-    (await page.locator(`#${id} .recovery-help-popover`).textContent()) ?? "";
+  // The Decode tab explains its options in the same way, each "?" leading to MnemoCode's README.
   await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
-  assert.match(await helpText("mnemocode-decode-format-help"), /never guesses/u);
-  await page.locator("#mnemocode-decode-format").selectOption("colors");
-  assert.match(await helpText("mnemocode-decode-format-help"), /packed into colors/u);
-  await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
-  assert.match(await helpText("mnemocode-decode-mode-help"), /move every word back/u);
+  for (const [field, text, section] of [
+    [
+      "mnemocode-decode-format",
+      /Auto-detect takes a record's own representation/u,
+      "backup-formats",
+    ],
+    ["mnemocode-decode-mode", /Wrong dates give no error/u, "transformation-modes"],
+  ]) {
+    const help = page.locator(`.field-heading-row:has(label[for="${field}"]) .option-help`);
+    assert.match((await help.locator(".recovery-help-popover").textContent()) ?? "", text);
+    assert.equal(
+      await help.locator("a").getAttribute("href"),
+      `https://github.com/hobby-eng/mnemocode#${section}`,
+    );
+  }
   // Forgotten asks what is forgotten, as MnemoCode's menu does.
   await page.locator('[data-operation-tab][aria-controls="mnemocode-forgotten-panel"]').click();
   assert.equal(await page.locator('input[name="mnemocode-forgotten-kind"]').count(), 4);
@@ -320,28 +341,25 @@ export class MnemoCodeCardBrowserCases {
 }
 
 async function cardControls(page) {
-  // "How it works" follows the selected option, opens on hover and stays open after a click.
-  const formatHelp = page.locator("#mnemocode-format-help");
-  await page.locator("#mnemocode-encode-format").selectOption("unicode");
-  await formatHelp.locator("summary").hover();
-  await page.waitForFunction(() =>
-    document.querySelector("#mnemocode-format-help")?.hasAttribute("open"),
+  // The "?" beside Representation opens on hover, stays open after a click and closes on Escape;
+  // it names Embroidery among the forms and leads to MnemoCode's README.
+  const formatHelp = page.locator(
+    '#mnemocode-create-panel .field-heading-row:has(label[for="mnemocode-encode-format"]) .option-help',
   );
+  await formatHelp.locator("summary").hover();
+  await formatHelp.locator(".recovery-help-popover").waitFor({ state: "visible" });
   assert.match(
     await formatHelp.locator(".recovery-help-popover").innerText(),
-    /Traditional Chinese BIP39 list/u,
+    /Embroidery hides the phrase in the legend of a cross-stitch pattern/u,
   );
   await formatHelp.locator("summary").click();
   await page.locator("#mnemocode-panel h2").hover();
   assert.equal(await formatHelp.getAttribute("open"), "");
-  await page.locator("#mnemocode-encode-format").selectOption("indexes");
-  assert.match(await formatHelp.locator(".recovery-help-popover").innerText(), /from 1 to 2048/u);
   await page.keyboard.press("Escape");
   assert.equal(await formatHelp.getAttribute("open"), null);
-  // The mode popover is closed here, so its text is read without requiring it to be visible.
-  assert.match(
-    (await page.locator("#mnemocode-mode-help .recovery-help-popover").textContent()) ?? "",
-    /sorted from the oldest/u,
+  assert.equal(
+    await formatHelp.locator("a").getAttribute("href"),
+    "https://github.com/hobby-eng/mnemocode#backup-formats",
   );
 
   // Cards print colors or Unicode codes, so the section exists only for those representations.

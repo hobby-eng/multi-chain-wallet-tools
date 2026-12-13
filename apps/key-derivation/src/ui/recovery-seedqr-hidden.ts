@@ -5,6 +5,7 @@
 import { HiddenSeedQr, readHiddenSeedQr } from "@ckd/recovery-backup/hidden-seedqr.js";
 import { HIDDEN_SEEDQR_CHECK } from "@ckd/recovery-backup/hidden-seedqr-self-test.js";
 import type { HiddenQrReader } from "@ckd/ui/qr-image-import.js";
+import type { QrImageView } from "@ckd/ui/qr-image-view.js";
 import type { InputRevision } from "./recovery-input-revision.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
 import { DecoyFields } from "./recovery-decoy-fields.js";
@@ -19,6 +20,7 @@ export class HiddenSeedQrEncode {
   readonly #decoy = required<HTMLElement>("#seedqr-decoy");
   readonly #fields = new DecoyFields();
   #shown: HiddenSeedQr | undefined;
+  #image: QrImageView | undefined;
 
   /** Installs the choice and the decoy's fields; `inputs` counts their edits as the tab's. */
   constructor(inputs: InputRevision) {
@@ -45,7 +47,7 @@ export class HiddenSeedQrEncode {
     const kind = this.#fields.kind;
     const shown = new HiddenSeedQr(mnemonic, this.#fields.text());
     this.#shown = shown;
-    renderHiddenQrCard(
+    this.#image = renderHiddenQrCard(
       result,
       shown,
       {
@@ -60,8 +62,13 @@ export class HiddenSeedQrEncode {
     );
   }
 
-  /** Wipes the PNG shown, as far as the runtime allows; its card goes with the tab's result. */
+  /**
+   * Wipes the PNG shown, as far as the runtime allows, and its image; its card goes with the tab's
+   * result.
+   */
   wipe(): void {
+    this.#image?.wipe();
+    this.#image = undefined;
     this.#shown?.wipe();
     this.#shown = undefined;
   }

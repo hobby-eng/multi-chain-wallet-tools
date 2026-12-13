@@ -77,11 +77,32 @@ function setup(format: string) {
 }
 
 it.each(["standard", "compact"])("keeps a concealed %s SeedQR closed", (format) => {
-  const { page, trigger } = setup(format);
+  const { page, result, trigger } = setup(format);
   trigger.click();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  expect(page.canvases).toHaveLength(0);
+  // Only the card's own image is drawn, blurred until Show payload; no PNG export starts.
+  const image = result.querySelector(".qr-image");
+  expect(image?.classList.contains("concealed")).toBe(true);
+  expect(page.canvases).toEqual([image?.querySelector("canvas")]);
+  expect(page.pending).toHaveLength(0);
 });
+
+it.each(["standard", "compact"])(
+  "shows a %s SeedQR's image with its payload and wipes it with the result",
+  (format) => {
+    const { page, result } = setup(format);
+    const image = result.querySelector(".qr-image")!;
+    const [canvas] = page.canvases;
+    expect(canvas!.width).toBeGreaterThan(0);
+    page.require("toggle-seedqr-created").click();
+    expect(image.classList.contains("concealed")).toBe(false);
+    page.require("toggle-seedqr-created").click();
+    expect(image.classList.contains("concealed")).toBe(true);
+    page.require("seedqr-source").dispatchEvent(new Event("input", { bubbles: true }));
+    expect(result.children).toHaveLength(0);
+    expect([canvas!.width, canvas!.height]).toEqual([0, 0]);
+  },
+);
 
 it.each(["standard", "compact"])("revokes a pending %s SeedQR PNG on gate loss", async (format) => {
   const { page, jobs, result, trigger } = setup(format);
