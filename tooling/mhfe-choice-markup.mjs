@@ -61,7 +61,7 @@ function mhfeCoinChoice(prefix, matcher) {
     "Which coins are searched",
     "Coin of the address",
     [
-      "MHFE searches the addresses of its own coins itself, as mhfe check does, and an address whose form several of them share as each of them; choosing a coin narrows the search.",
+      "Autodetect reads the coin from the address's form and searches every coin that has it, such as each EVM coin for 0x…; choosing a coin narrows the search. MHFE searches the addresses of its own coins itself, as mhfe check does.",
       ...(matcher
         ? [
             {

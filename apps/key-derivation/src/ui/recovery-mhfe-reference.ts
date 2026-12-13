@@ -188,9 +188,7 @@ export class AddressCoinChoice {
     // Without a coin, MHFE searches every coin whose form the address has, so "1…", "3…" and "0x…"
     // are searched as two coins each; the search described below says how far.
     this.#select.replaceChildren(
-      ...(__DASH_COMMUNITY__
-        ? []
-        : [option(FROM_ADDRESS, "From the address · every coin whose form it has")]),
+      ...(__DASH_COMMUNITY__ ? [] : [option(FROM_ADDRESS, "Autodetect")]),
       ...(this.#matcher === undefined
         ? offered.map((coin) => option(coin.id, `${coin.name} · ${coin.addressForms}`))
         : this.#matcher.coinOptions(this.#select.ownerDocument)),
