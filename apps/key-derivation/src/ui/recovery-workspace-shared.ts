@@ -120,31 +120,9 @@ function groupNumberInput(
   return input;
 }
 
-function createThresholdGroupHelp(helpText: string): HTMLDetailsElement {
-  const help = document.createElement("details");
-  help.className = "threshold-group-help";
-  const helpSummary = document.createElement("summary");
-  helpSummary.textContent = "?";
-  helpSummary.setAttribute("aria-label", "How SSKR groups work");
-  const helpPopover = document.createElement("div");
-  helpPopover.className = "threshold-group-help-popover";
-  const helpTitle = document.createElement("strong");
-  helpTitle.textContent = "How SSKR groups work";
-  const text = document.createElement("p");
-  text.textContent = helpText;
-  const warning = document.createElement("p");
-  warning.className = "threshold-group-help-warning";
-  warning.textContent =
-    "Shares from different groups cannot be combined to satisfy one group's Shares required threshold.";
-  helpPopover.append(helpTitle, text, warning);
-  help.append(helpSummary, helpPopover);
-  return help;
-}
-
 type ThresholdGroupOptions = Readonly<{
   initial: readonly ThresholdGroupSpec[];
   minimumRows: 0 | 1;
-  help: string;
   /**
    * "table" (SSKR): "Groups required" and one aligned table of groups under the section heading.
    * "inline" (Gordian Envelope): each group is a row of two labelled fields, compact enough for one
@@ -189,8 +167,8 @@ export function installThresholdGroupEditor(
 /**
  * Renders the group settings as one aligned table: the "Groups required" field written in the editor's
  * HTML comes first, then a header row names the columns once, and each group row holds "Group N", its two
- * numbers and a Remove button. The help sits next to the section heading (the `.threshold-settings-heading`
- * around the editor), and "Add group" follows the table. Returns the element that holds the group rows.
+ * numbers and a Remove button. The page writes the help next to the section heading (the
+ * `.threshold-settings-heading` around the editor), and "Add group" follows the table. Returns the element that holds the group rows.
  */
 function installGroupTable(
   container: HTMLElement,
@@ -266,10 +244,6 @@ function installGroupTable(
     synchronizeRows();
   };
 
-  const heading = container
-    .closest(".threshold-settings")
-    ?.querySelector(".threshold-settings-heading");
-  (heading ?? container).append(createThresholdGroupHelp(options.help));
   add.addEventListener("click", () => {
     appendRow(NEW_GROUP_SPEC);
     changed();
@@ -353,7 +327,12 @@ function installInlineGroupRows(
 
   const addRow = document.createElement("div");
   addRow.className = "threshold-inline-add-row";
-  addRow.append(add, createThresholdGroupHelp(options.help));
+  // The group help is written in the page beside the editor (index.html; help-links.test.mjs
+  // renders it there); in this layout it follows Add group. A synthetic test page has none.
+  const help = container.parentElement?.querySelector<HTMLDetailsElement>(
+    ":scope > .threshold-group-help",
+  );
+  addRow.append(add, ...(help ? [help] : []));
   add.addEventListener("click", () => {
     appendRow(NEW_GROUP_SPEC);
     changed();
@@ -383,6 +362,10 @@ function setTab(
   });
 }
 
+/**
+ * The operation tabs of a recovery panel: each button shows its panel and hides the others.
+ * @help deriver-recovery-operation-tabs
+ */
 export function installTabs(root: ParentNode, buttonSelector: string, panelSelector: string): void {
   const buttons = [...root.querySelectorAll<HTMLButtonElement>(buttonSelector)];
   const panels = [...root.querySelectorAll<HTMLElement>(panelSelector)];
@@ -412,6 +395,7 @@ export function installTabs(root: ParentNode, buttonSelector: string, panelSelec
  * A Show/Hide button for concealed text. A button beside the label of its field says only "Show" or
  * "Hide", because the label already names the field; `subject` then gives screen readers the full action,
  * such as "Show container".
+ * @help deriver-recovery-secret-toggles
  */
 export function installSecretToggle(
   buttonSelector: string,
@@ -467,6 +451,7 @@ export function shownTextsIn(result: string): string {
  * with several cards it is a row holding "Copy all"; with one card, whose Copy already copies
  * everything, it is that card's own row. A card with codes in `apart` shows them apart above its
  * joined text (appendApartCodes); its Show button then needs shownTextsIn.
+ * @help deriver-recovery-share-cards
  */
 export function renderSensitiveShares(
   container: HTMLElement,
@@ -545,6 +530,7 @@ export function renderSensitiveShares(
 /**
  * A recovered phrase, concealed until shown, with Copy (left out when `copy` is undefined, for a
  * phrase that must not reach the clipboard), Use in Generate & Derive and the Seed Diagnostic.
+ * @help deriver-recovery-restored-phrase
  */
 export function renderRecoveredMnemonic(
   container: HTMLElement,
@@ -734,6 +720,7 @@ export const SHARES_FILE_IMPORT = {
  * Lets `field` be filled from a text file of the kind `file` names and, with `qr`, from QR images,
  * each refusal said on `say`. The file's button is put first: each button goes right after the
  * field, so that the QR button then comes first.
+ * @help deriver-recovery-qr-import
  */
 export function installFieldImports(
   field: HTMLTextAreaElement,

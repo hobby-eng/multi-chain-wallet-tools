@@ -71,6 +71,7 @@
     "test:browser:regressions": "node tooling/verify-browser-regressions.mjs",
     "test:browser:selective": "node tooling/verify-selective-browser-smoke.mjs",
     "check:layout": "node tooling/check-layout.mjs",
+    "help:stubs": "node tooling/help-stubs.mjs",
     "sync:mnemocode": "node tooling/sync-mnemocode-wasm.mjs",
     "licenses:linked": "node tooling/linked-licenses.mjs",
     "check:licenses": "node tooling/linked-licenses.mjs --check",

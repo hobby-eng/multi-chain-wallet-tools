@@ -22,6 +22,7 @@ export type {
 export { validateMusigPsbtFields } from "./psbt-validation.js";
 export { describeScript, pairName, pairSummary, transactionId } from "./psbt-presentation.js";
 
+/** @help standard-bip174 */
 export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
   const reader = new Reader(decodeText(text));
   const magic = reader.read(5);

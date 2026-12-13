@@ -20,6 +20,7 @@ export function encodePlatformP2sh(scriptHash: Uint8Array, hrp: string): string 
  * (7… or 8…) and, with the same HASH160, the Platform address (dash1s… or tdash1s…), which
  * Platform spends with exactly this bare OP_CHECKMULTISIG script. Fifteen compressed keys fill the
  * 520-byte limit of a P2SH redeem script.
+ * @help standard-bip16
  */
 export const DASH_P2SH_MULTISIG: MultisigScheme = {
   id: "dash-p2sh",

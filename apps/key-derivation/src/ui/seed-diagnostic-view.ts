@@ -5,7 +5,10 @@ import { RenderedSecrets } from "./secrets.js";
 /** One native render operation accepts a diagnostic or an input-free unavailable state. */
 export type SeedDiagnosticPresentation = MnemonicDiagnostic | { readonly unavailable: string };
 
-/** Native diagnostic presentation; every replaced private node loses its text before detachment. */
+/**
+ * Native diagnostic presentation; every replaced private node loses its text before detachment.
+ * @help deriver-mnemonic-construction
+ */
 export class SeedDiagnosticView {
   static #text(document: Document, tag: string, text: string, secret = false): HTMLElement {
     const element = document.createElement(tag);

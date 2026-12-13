@@ -27,6 +27,10 @@ function addressHash(address: string): Uint8Array {
   return sha256(sha256(encoded)).slice(0, ADDRESS_HASH_BYTES);
 }
 
+/**
+ * @help format-bip38
+ * @help standard-bip38
+ */
 export async function encryptBip38(
   privateKey: Uint8Array,
   compressed: boolean,

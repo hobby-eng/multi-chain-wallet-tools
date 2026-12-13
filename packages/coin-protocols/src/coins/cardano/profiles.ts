@@ -11,17 +11,24 @@ import { CoinVariant, type CoinVariantFacts } from "../coin-variant.js";
 /** CIP-3's master keys of a BIP39 phrase. */
 export type CardanoMaster = CardanoIcarusMaster | "ledger";
 
-/** CIP-1852's purpose and Cardano's coin type (SLIP-44 1815), the path's two fixed levels. */
+/**
+ * CIP-1852's purpose and Cardano's coin type (SLIP-44 1815), the path's two fixed levels.
+ * @help standard-cip1852
+ */
 export const CARDANO_PURPOSE = 1852;
 export const CARDANO_COIN_TYPE = 1815;
 
 /**
  * CIP-1852's roles that the Deriver shows: receive addresses, change addresses, and the stake key
  * (CIP-11). Roles 3 to 5 (CIP-105's DRep and committee keys) are not derived.
+ * @help coin-cardano-roles
  */
 export const CARDANO_ROLES = Object.freeze({ external: 0, internal: 1, staking: 2 });
 
-/** The stake key's index: CIP-11 "RECOMMENDS wallets only use address_index=0". */
+/**
+ * The stake key's index: CIP-11 "RECOMMENDS wallets only use address_index=0".
+ * @help standard-cip11
+ */
 export const CARDANO_STAKE_INDEX = 0;
 
 /** The seed source of each master: Icarus's come from the phrase's entropy, Ledger's from BIP39's seed. */
@@ -77,6 +84,9 @@ export class CardanoProfile extends CoinVariant {
  * Cardano's variants (CIP-3): Icarus, the master key of Yoroi, Lace, Daedalus's Shelley wallets and
  * Trezor from a BIP39 phrase; Ledger's, which Ledger devices and BitBox02 derive from the BIP39 seed; and
  * Icarus-Trezor, Trezor's for 24-word wallets made with older firmware.
+ * @help coin-cardano-icarus
+ * @help coin-cardano-ledger
+ * @help coin-cardano-icarus-trezor
  */
 export const CARDANO_PROFILES: readonly CardanoProfile[] = Object.freeze([
   new CardanoProfile({

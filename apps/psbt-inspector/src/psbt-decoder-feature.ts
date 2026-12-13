@@ -284,6 +284,7 @@ export function installPsbtDecoderFeature(): void {
     return section;
   }
 
+  /** @help inspector-psbt-verification-matrix */
   function verificationMatrix(
     title: string,
     checks: readonly import("./psbt.js").PsbtVerificationCheck[],
@@ -375,6 +376,10 @@ export function installPsbtDecoderFeature(): void {
 
   // Part of the page factory below, kept whole for 0.1.5; it is split with the factory after the
   // release.
+  /**
+   * @help inspector-psbt-signing-commitments
+   * @help inspector-psbt-transaction
+   */
   // oxlint-disable-next-line max-lines-per-function
   function render(parsed: ParsedPsbt): void {
     const selectedNetwork = network();

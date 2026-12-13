@@ -5,7 +5,10 @@ import { concatBytes, sha256 } from "@ckd/core/crypto.js";
 
 const PREFIX = new TextEncoder().encode("Stellar Signed Message:\n");
 
-/** The 32 bytes SEP-53 signs for `message`. */
+/**
+ * The 32 bytes SEP-53 signs for `message`.
+ * @help standard-sep53
+ */
 export function sep53SignedBytes(message: Uint8Array): Uint8Array {
   const payload = concatBytes(PREFIX, message);
   try {

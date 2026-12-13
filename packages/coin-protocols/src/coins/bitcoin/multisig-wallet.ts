@@ -16,6 +16,7 @@ import { field, paymentAddressField, type NetworkName } from "@ckd/core/types.js
 import type { MultisigCosignerPath, MultisigScheme } from "../multisig-wallet.js";
 import { defined } from "@ckd/core/defined.js";
 
+/** @help standard-bip48 */
 function bip48(scriptType: 0 | 1 | 2 | 3, label: string): MultisigCosignerPath {
   return {
     id: `bip48-${scriptType}`,
@@ -73,7 +74,10 @@ export const BITCOIN_P2SH_P2WSH_MULTISIG: MultisigScheme = {
   wif,
 };
 
-/** Legacy P2SH, `sh(sortedmulti(…))`, at most 15 compressed keys (520-byte redeem script). */
+/**
+ * Legacy P2SH, `sh(sortedmulti(…))`, at most 15 compressed keys (520-byte redeem script).
+ * @help standard-bip45
+ */
 export const BITCOIN_P2SH_MULTISIG: MultisigScheme = {
   id: "bitcoin-p2sh",
   label: "Bitcoin legacy P2SH multisig",
@@ -102,6 +106,7 @@ export const BITCOIN_P2SH_MULTISIG: MultisigScheme = {
 /**
  * Taproot cosigner paths. BIP48 defines no Taproot script type: 3' is the proposed extension that
  * some wallets use (bitcoin/bips#1473), and BIP87's m/87'/coin'/account' is the generic multisig path.
+ * @help standard-bip87
  */
 const TAPROOT_PATHS: readonly MultisigCosignerPath[] = [
   bip48(3, "BIP48 Taproot (proposed 3') · m/48'/coin'/account'/3'"),
@@ -131,6 +136,7 @@ function sortByXOnly(keys: readonly Uint8Array[]): Uint8Array[] {
 /**
  * Taproot script-path multisig, `tr(H, sortedmulti_a(m, …))` (BIP386/BIP387): one Tapscript leaf
  * `<k1> OP_CHECKSIG <k2> OP_CHECKSIGADD … <m> OP_NUMEQUAL` under BIP341's unspendable internal key.
+ * @help standard-bip341
  */
 export const BITCOIN_P2TR_MULTI_A_MULTISIG: MultisigScheme = {
   id: "bitcoin-p2tr-multi-a",
@@ -166,6 +172,7 @@ const MUSIG2_CHAIN_CODE = hexToBytes(
  * MuSig2 key-path Taproot, `tr(musig(…)/branch/*)` (BIP327, BIP328, draft BIP390): the cosigners'
  * account keys, sorted, aggregate into one key; its BIP328 node derives each address, which looks
  * like a single-key Taproot address. Every cosigner must sign.
+ * @help standard-bip327
  */
 export const BITCOIN_P2TR_MUSIG2_MULTISIG: MultisigScheme = {
   id: "bitcoin-p2tr-musig2",

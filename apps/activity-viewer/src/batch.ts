@@ -1,3 +1,4 @@
+// @help viewer-query-mode
 import { textLines } from "@ckd/core/text-lines.js";
 import {
   exceedsScreenedText,

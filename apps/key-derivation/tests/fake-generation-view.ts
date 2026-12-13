@@ -24,6 +24,7 @@ export function generationViews() {
   };
   const outlook = {
     box: new GenerationLine(),
+    line: new GenerationLine(),
     bits: new GenerationLine(),
     time: new GenerationLine(),
   };

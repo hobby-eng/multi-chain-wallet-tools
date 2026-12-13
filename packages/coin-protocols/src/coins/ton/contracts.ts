@@ -93,7 +93,10 @@ function dataCell(version: TonWalletVersion, publicKey: Uint8Array): CellRef {
   return (version === "v4r2" ? data.bit(false) : data).cell(); // v4: no plugins
 }
 
-/** The 32-byte account id of `version` for `publicKey`: its StateInit's representation hash. */
+/**
+ * The 32-byte account id of `version` for `publicKey`: its StateInit's representation hash.
+ * @help coin-ton-contracts
+ */
 export function tonWalletAccountId(version: TonWalletVersion, publicKey: Uint8Array): Uint8Array {
   const stateInit = new CellBits();
   for (const bit of STATE_INIT_BITS) stateInit.bit(bit);

@@ -77,13 +77,6 @@ describe("coin lists", () => {
     expect(names).toEqual(listOrder(names));
   });
 
-  it("names the coins of the derivation-type help in the Coin menu's order", () => {
-    const help = render("__DERIVATION_TYPE_HELP__", "key-derivation");
-    const names = [...help.matchAll(/<strong>([^<:]+):<\/strong>/gu)].map(([, name]) => name);
-    expect(names.length).toBeGreaterThan(10);
-    expect(names).toEqual(listOrder(names));
-  });
-
   it("orders the coins of every composed Multi-Chain build and leaves the Dash Community build without the rule", () => {
     const deriver = (selection) =>
       composedSource(

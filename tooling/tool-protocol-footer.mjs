@@ -18,7 +18,11 @@ export function selectedCoins(profile, selection) {
   );
 }
 
-/** User-visible protocol copy follows the actual selected coins, not the edition's maximum. */
+/**
+ * User-visible protocol copy follows the actual selected coins, not the edition's maximum.
+ * @help deriver-footer-protocols
+ * @help standard-overview
+ */
 export class ToolProtocolFooter {
   #coins;
 

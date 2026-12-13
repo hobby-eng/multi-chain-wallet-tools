@@ -17,6 +17,10 @@ export function assertBatch(start: number, count: number): void {
   }
 }
 
+/**
+ * @help concept-seed-and-master-key
+ * @help standard-bip32
+ */
 export function rootFromSeed(seed: Uint8Array, versions: Bip32Versions): HDKey {
   return HDKey.fromMasterSeed(seed, versions);
 }

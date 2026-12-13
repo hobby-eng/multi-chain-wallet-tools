@@ -1,3 +1,4 @@
+// @help viewer-overview
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
 import { ActivityStateSelfTest } from "./activity-state-self-test.js";

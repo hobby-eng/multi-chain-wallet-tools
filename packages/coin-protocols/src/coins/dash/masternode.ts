@@ -182,6 +182,8 @@ function accountKey<Key extends { wipe(): void }>(
  * The keys of one masternode per index: owner and voting (secp256k1, P2PKH), operator (BLS12-381)
  * and the Evonode's Platform node key (Ed25519). Dash Core does not derive them from a recovery
  * phrase; these are DIP9's paths as dashj and the Platform wallet library derive them.
+ * @help coin-dash-masternode
+ * @help format-dash-masternode-keys
  */
 export function deriveDashMasternode(options: Bip32BatchOptions): DerivationResult {
   const network = getDashNetwork(options.network);

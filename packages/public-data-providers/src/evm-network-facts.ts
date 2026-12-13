@@ -1,6 +1,7 @@
 // What an EVM network is to the tools: one row of the EVM network table (evm-networks.json), its units, its
 // endpoints and the request that asks it for accounts. No row lives here, so that a composed build
 // holds the rows of its selected networks only.
+// @help standard-eip155
 import { RECOVERY_EVM_ACCOUNT_BATCH } from "@ckd/network-boundary/data-types.js";
 import {
   assertOneOf,

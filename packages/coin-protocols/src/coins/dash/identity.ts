@@ -153,7 +153,11 @@ function standardKeyGroup(
   }
 }
 
-/** Derives candidate keys for the official four-key Dash Platform registration profile. */
+/**
+ * Derives candidate keys for the official four-key Dash Platform registration profile.
+ * @help coin-dash-identity
+ * @help standard-dip13
+ */
 export function deriveDashIdentity(options: Bip32BatchOptions): DerivationResult {
   const network = getDashNetwork(options.network);
   assertBatch(options.start, options.count);

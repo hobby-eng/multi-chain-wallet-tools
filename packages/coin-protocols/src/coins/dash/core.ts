@@ -13,6 +13,7 @@ const DASH_CORE: DashP2pkhChain = {
   notices: [],
 };
 
+/** @help coin-dash-core */
 export function deriveDashCore(options: Bip32BatchOptions): DerivationResult {
   return deriveDashP2pkhChain(DASH_CORE, options);
 }

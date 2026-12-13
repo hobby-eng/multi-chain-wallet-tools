@@ -149,15 +149,15 @@ describe("the lines of a draw with the generation options", () => {
 
   it("states the bits the checks and the wishes take, with only wishes not recommended", () => {
     expect(bitsOutlook(NO_WISHES, [CHECK])).toEqual({
-      text: "The phrase keeps about 240 of its 256 random bits (16 for the MHFE wallet check): still far more than enough.",
+      text: "About 240 of 256 random bits kept (16 for the MHFE wallet check)",
       alert: false,
     });
     expect(bitsOutlook(NO_WISHES, [TON])).toEqual({
-      text: "The phrase keeps about 248 of its 256 random bits (8 for TON's check): still far more than enough.",
+      text: "About 248 of 256 random bits kept (8 for TON's check)",
       alert: false,
     });
     expect(bitsOutlook(NO_WISHES, [TON, CHECK])).toEqual({
-      text: "The phrase keeps about 232 of its 256 random bits (8 for TON's check and 16 for the MHFE wallet check): still far more than enough.",
+      text: "About 232 of 256 random bits kept (8 for TON's check and 16 for the MHFE wallet check)",
       alert: false,
     });
     // A reported case: "happy" as the second word, with both checks.
@@ -165,16 +165,16 @@ describe("the lines of a draw with the generation options", () => {
       bitsOutlook({ ...NO_WISHES, chosen: [{ word: "happy", position: 2 }] }, [TON, CHECK]),
     ).toEqual({
       text:
-        "Not recommended: the phrase keeps about 221 of its 256 random bits (8 for TON's check, " +
+        "Not recommended: about 221 of 256 random bits kept (8 for TON's check, " +
         "16 for the MHFE wallet check, and the rest for your words), fewer than 232. A word " +
-        "anywhere in the phrase keeps more than one at a fixed position.",
+        "anywhere keeps more.",
       alert: true,
     });
     // A word anywhere already keeps more: no such advice.
     expect(
       bitsOutlook({ ...NO_WISHES, chosen: [{ word: "happy", position: "anywhere" }] }, [CHECK])
         .text,
-    ).toMatch(/^Not recommended: the phrase keeps about 233 of its 256 .*fewer than 240\.$/u);
+    ).toMatch(/^Not recommended: about 233 of 256 .*fewer than 240\.$/u);
     expect(() =>
       bitsOutlook({ ...NO_WISHES, chosen: [{ word: "notaword", position: 1 }] }, [TON]),
     ).toThrow("Chosen word 1 is not an English BIP39 word.");
@@ -184,24 +184,21 @@ describe("the lines of a draw with the generation options", () => {
     const check = MATRIX[4]!.plan.conditions;
     const both = MATRIX[6]!.plan.conditions;
     expect(timeOutlook({ kind: "measuring", threads: 1 }, check)).toBe(
-      "Measuring this computer's speed with 1 thread…",
+      "measuring the speed with 1 thread…",
     );
     expect(timeOutlook({ kind: "measuring", threads: 4 }, both)).toBe(
-      "Measuring this computer's speed with 4 threads… It can take hours.",
+      "measuring the speed with 4 threads…, can take hours",
     );
     expect(timeOutlook({ kind: "failed" }, both)).toBe(
-      "This computer's speed could not be measured; the draw shows it once it runs. It can take hours.",
+      "speed not measured; the draw shows it, can take hours",
     );
     // 65,536 draws at 1,024 a second: 64 s on average, and ln 20 times that for 1 search in 20.
     expect(timeOutlook({ kind: "measured", threads: 4, drawsPerSecond: 1024 }, check)).toBe(
-      "On this computer with 4 threads, a phrase takes about 1 min 4 s on average. The time " +
-        "varies, with no fixed end: 1 search in 20 takes more than 3 min 11 s.",
+      "about 1 min 4 s with 4 threads, 1 in 20 over 3 min 11 s",
     );
     // 16,777,216 draws at 5,000 a second: 55 min 55 s on average, 2 h 47 min for 1 in 20.
     expect(timeOutlook({ kind: "measured", threads: 4, drawsPerSecond: 5000 }, both)).toBe(
-      "On this computer with 4 threads, a phrase takes about 55 min 55 s on average. The time " +
-        "varies, with no fixed end: 1 search in 20 takes more than 2 h 47 min. It can take " +
-        "hours; Stop works at any time.",
+      "about 55 min 55 s with 4 threads, 1 in 20 over 2 h 47 min",
     );
   });
 });

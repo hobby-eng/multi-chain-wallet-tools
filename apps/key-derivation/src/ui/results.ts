@@ -1,3 +1,4 @@
+// @help deriver-column-extended-keys
 import {
   fieldColumns,
   isSigningAddressField,
@@ -26,7 +27,14 @@ export interface ResultsRenderOptions {
   rowLimit?: number;
 }
 
-/** Renders result fields, paging and disclosure controls through one composition entry. */
+/**
+ * Renders result fields, paging and disclosure controls through one composition entry.
+ * @help deriver-column-path
+ * @help deriver-column-address
+ * @help deriver-column-public-key
+ * @help deriver-column-private-key
+ * @help deriver-message-signing-open
+ */
 export class ResultRendering {
   static #element<K extends keyof HTMLElementTagNameMap>(
     tag: K,

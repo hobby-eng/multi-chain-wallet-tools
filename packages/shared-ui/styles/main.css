@@ -450,10 +450,19 @@ textarea.concealed {
 }
 /* What a phrase drawn with the options keeps and how long it takes, under the options. */
 .generation-outlook {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0 0 14px;
 }
 .generation-outlook > .field-note:first-child {
-  margin-top: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+/* The bits and the time share one line, apart by a middle dot. */
+.generation-outlook-line > #generation-time::before {
+  content: " · ";
 }
 /* The threads of the wallet check's draw: a short choice beside its label, its note below. */
 .draw-threads {
@@ -3607,9 +3616,11 @@ footer p {
   border-top: 1px solid var(--line);
 }
 
-/* A link in a "?" reads like the links to the sources. */
+/* A link in a "?" reads like the links to the sources, its "More" link included. */
 .upstream-links a,
-.recovery-help-popover a {
+.recovery-help-popover a,
+.linked-source-help-popover a,
+.threshold-group-help-popover a {
   color: var(--accent2);
   text-decoration: underline;
   text-underline-offset: 2px;

@@ -150,7 +150,7 @@ export function decodeHarness(mode: "direct" | "seedshift" = "direct", install =
   for (const id of ["mnemocode-decode-mode-help", "mnemocode-decode-format-help"]) {
     const help = page.add(id, "div", panel);
     const popover = page.createElement("div");
-    popover.className = "recovery-help-popover";
+    popover.className = "mnemocode-help-body";
     help.append(popover);
   }
   const block = page.add("mnemocode-decode-missing", "div", panel);

@@ -5,6 +5,8 @@ import { Ed25519CoinProfile } from "../ed25519-coin-profile.js";
  * m/44'/607'/i' (wallet-core's registry; v4R2 by default), and Ledger's m/44'/607'/0'/0'/i'/0'
  * (ton-ledger-ts pathForAccount: mainnet, basechain, account i, the last level reserved; v4 by
  * default). The TON phrase of the Telegram wallet is a variant of its own (TON_STANDARD_ADAPTER).
+ * @help coin-ton-trust-wallet
+ * @help coin-ton-ledger
  */
 export const TON_BIP39_PROFILES: readonly Ed25519CoinProfile[] = Object.freeze([
   new Ed25519CoinProfile({

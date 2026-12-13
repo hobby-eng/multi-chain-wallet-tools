@@ -1,5 +1,5 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
-import { applyMhfeReadmeLinks, mhfeReadmeMore } from "./mhfe-readme-links.mjs";
+import { applyHelpLinks, mhfeReadmeMore } from "./help-links.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -91,105 +91,46 @@ function coinMenuOptions(coins, selected) {
   return open === undefined ? markup : `${markup}</optgroup>`;
 }
 
-/** A "?" beside a hard option (only where the meaning is not plain at once). */
-function optionHelp(name, title, paragraphs) {
-  return `<details class="recovery-help option-help"><summary class="help-mark" aria-label="${name}">?</summary><div class="recovery-help-popover"><h3>${title}</h3>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</div></details>`;
+/**
+ * A "?" beside a hard option (only where the meaning is not plain at once): one or two short
+ * sentences, which the build ends with a "More" link to the section `anchor` of docs/HELP.md
+ * (help-links.mjs), where the long explanation lives.
+ */
+function optionHelp(anchor, name, title, paragraphs) {
+  return `<details class="recovery-help option-help" data-help="${anchor}"><summary class="help-mark" aria-label="${name}">?</summary><div class="recovery-help-popover"><h3>${title}</h3>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</div></details>`;
 }
 
-const SILENT_PAYMENT_HELP = optionHelp("What Silent Payments are", "Silent Payments · BIP352", [
-  "Adds a tab that derives this wallet's reusable Silent Payments address, which begins with sp1 on mainnet. You can publish it once: each payer's wallet makes a new Taproot output from it, which outsiders cannot link to the address.",
-  "Finding these payments needs a wallet that scans the blockchain for them; this offline page does not. Turn it on only if your wallet supports BIP352.",
-]);
-
-const BIP85_HELP = optionHelp("What child seeds are", "Child seeds · BIP85", [
-  "Adds a tab that derives new, independent secrets from this wallet: a recovery phrase for another wallet, a WIF private key, a root xprv or hex entropy. The same phrase, passphrase, application, length and BIP85 index always give the same child again; a 12-word and a 24-word child at one index are unrelated.",
-  "A child does not reveal its parent, but anyone with the parent phrase and its passphrase can make every child. Back up the parent: a child alone does not restore it.",
-]);
-
-/** What each coin's derivation tabs are, by the coin's name in the Coin menu. */
-const DERIVATION_TYPE_COPY = {
-  bitcoin: {
-    name: "Bitcoin",
-    text: "each tab is an address type, with its own path and its own addresses from the same phrase: Legacy BIP44, Nested SegWit BIP49, Native SegWit BIP84 and Taproot BIP86, whose mainnet addresses begin with 1, 3, bc1q and bc1p. Choose the type of your wallet's addresses.",
-  },
-  ethereum: {
-    name: "Ethereum",
-    text: "EOA · BIP44 gives the ordinary accounts that Ethereum wallets derive from a recovery phrase. The same 0x address is yours on every EVM network: Arbitrum, Avalanche C-Chain, Base, BNB Chain, Gnosis, Hyperliquid's HyperEVM, Optimism and Polygon among them.",
-  },
-  litecoin: {
-    name: "Litecoin",
-    text: "Legacy BIP44, Nested SegWit BIP49 and Native SegWit BIP84, whose addresses begin with L, M and ltc1q, at Litecoin's coin type 2.",
-  },
-  dogecoin: { name: "Dogecoin", text: "BIP44 gives the D… addresses of Dogecoin wallets." },
-  "bitcoin-cash": {
-    name: "Bitcoin Cash",
-    text: "BIP44 at its own coin type 145, or at Bitcoin's coin type 0, which wallets made around the 2017 fork kept; addresses in CashAddr form.",
-  },
-  zcash: {
-    name: "Zcash",
-    text: "Transparent BIP44 gives the public t1… addresses. Shielded Orchard and Sapling ZIP-32 gives a row for each diversifier index j of the account m/32'/133'/a': the unified address (u1…) of its Orchard receiver alone and, where j has a Sapling receiver, the one of its Orchard and Sapling receivers, its zs1… Sapling address and in Advanced mode the one with the transparent receiver too.",
-  },
-  xrp: {
-    name: "XRP",
-    text: "BIP44 at coin type 144 gives XRP Ledger r… accounts; Ledger Live counts accounts with the Account field.",
-  },
-  tron: { name: "Tron", text: "BIP44 at coin type 195 gives the T… accounts of Tron wallets." },
-  "ethereum-classic": {
-    name: "Ethereum Classic",
-    text: "BIP44 at coin type 61; wallets that keep it at Ethereum's coin type 60 show the Ethereum addresses.",
-  },
-  cosmos: {
-    name: "Cosmos",
-    text: "BIP44 at coin type 118 gives the cosmos1… accounts of the Cosmos Hub.",
-  },
-  injective: {
-    name: "Injective",
-    text: "BIP44 at Ethereum's coin type 60 gives inj1… accounts; the same key controls the 0x address.",
-  },
-  solana: {
-    name: "Solana",
-    text: "Phantom and Solflare derive account i at m/44'/501'/i'/0', Ledger at m/44'/501'/i'; every level is hardened (SLIP-10 Ed25519).",
-  },
-  stellar: {
-    name: "Stellar",
-    text: "SEP-0005 accounts at m/44'/148'/i', with their G… account ID and S… secret seed.",
-  },
-  near: { name: "NEAR", text: "keys at m/44'/397'/i'; the address is the key's implicit account." },
-  hedera: {
-    name: "Hedera",
-    text: "the Ed25519 and ECDSA keys of the Hedera SDK; the network numbers an account (0.0.N) when it is created.",
-  },
-  cardano: {
-    name: "Cardano",
-    text: "each tab is one of CIP-3's master keys: Icarus, the key of Yoroi, Lace, Daedalus (Shelley wallets), Trust Wallet and Trezor; Ledger, the key of Ledger devices and BitBox02, made from BIP39's seed; Icarus-Trezor, the key of Trezor wallets made from 24 words with older firmware. Ledger's addresses always differ from the other two; Icarus-Trezor's differ from Icarus's only for 24 words, and below 24 words the two tabs are equal. Every tab derives m/1852'/1815'/account'/role/index (CIP-1852), and Role chooses receive addresses, change addresses or the stake key.",
-  },
-  ton: {
-    name: "TON",
-    text: "Telegram wallet reads a TON phrase, whose one key the Telegram wallet and TON's own wallets keep; Trust Wallet (m/44'/607'/i') and Ledger (m/44'/607'/0'/0'/i'/0') derive TON keys from any BIP39 phrase. Each key has an address for each wallet contract: W5, v4R2 and v3R2.",
-  },
-  dash: {
-    name: "Dash",
-    text: "Core BIP44 holds the ordinary addresses of Dash Core and the Dash mobile wallets. The two Multisig tabs give one cosigner's account xpub for a shared P2SH wallet: Purpose48 for wallets that use that path, Core pkh signer for a Dash Core signer wallet. Platform DIP17 / DIP18 gives Dash Platform payment addresses, Identity DIP13 the keys of a Platform identity, Identity funding DIP13 the Dash Core addresses whose asset locks fund an identity, its top-ups, invitations and Platform address or shielded top-ups, DashPay DIP15 the addresses on which one DashPay contact pays you, from your and the contact's identity IDs, Masternode DIP9 a masternode's owner, voting, BLS operator and Evonode Platform node keys, and Shielded Orchard / ZIP-32 private Orchard addresses.",
-  },
-};
-
-/** The "?" of the derivation tabs, for the coins of this build only. */
-function derivationTypeHelp(coins) {
-  return optionHelp("What the derivation types are", "Derivation type", [
-    "Each tab is one way in which wallets derive keys and addresses from the phrase; the path below shows the one chosen.",
-    // The coins in the Coin menu's order (coin-order.ts).
-    ...orderCoins(
-      Object.entries(DERIVATION_TYPE_COPY).filter(([coin]) => coins.has(coin)),
-      ([, { name }]) => name,
-    ).map(([, { name, text }]) => `<strong>${name}:</strong> ${text}`),
-  ]);
+/** A "More details" popover beside a note, opened from those words instead of a "?". */
+function moreDetailsHelp(anchor, title, paragraphs) {
+  return `<details class="recovery-help option-help" data-help="${anchor}"><summary>More details</summary><div class="recovery-help-popover"><h3>${title}</h3>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</div></details>`;
 }
+
+const SILENT_PAYMENT_HELP = optionHelp(
+  "feature-silent-payments",
+  "What Silent Payments are",
+  "Silent Payments · BIP352",
+  [
+    "Adds a tab with this wallet's reusable sp1… address: each payer makes a new Taproot output from it, which outsiders cannot link to the address. Turn it on only if your wallet scans for BIP352 payments; this page does not.",
+  ],
+);
+
+const BIP85_HELP = optionHelp("feature-bip85", "What child seeds are", "Child seeds · BIP85", [
+  "Adds a tab that derives independent child secrets from this wallet: phrases, WIF keys, xprvs or hex. A child does not reveal its parent, but the parent phrase and passphrase recreate every child, so back up the parent.",
+]);
+
+/** The "?" of the derivation tabs; docs/HELP.md explains the types of every coin. */
+const DERIVATION_TYPE_HELP = optionHelp(
+  "deriver-derivation-type",
+  "What the derivation types are",
+  "Derivation type",
+  [
+    "Each tab is one way wallets derive keys and addresses from the same phrase, with its own path and address format. Choose the one your wallet uses; the path below shows it.",
+  ],
+);
 
 /** Shared by every MHFE operation with a custom PIM; one text, no copies in the page. */
-const MHFE_PIM_HELP = optionHelp("What the PIM is", "PIM", [
-  "The PIM multiplies the time of every encryption and recovery, yours included, by PIM + 1: PIM 1 doubles it. A recovery that takes four to seven minutes in this page at PIM 0 takes about 3 to 5 days at PIM 1023, or 21 to 43 hours in fast mode.",
-  "Unticked means PIM 0, the default, which needs no note. A container made with another PIM opens only with that same PIM, and nothing in the container records it: write it down with the password. A forgotten PIM can only be found by trying the values one by one, each a full recovery.",
-  "A stronger password protects more than a higher PIM: each extra random word multiplies an attacker's work by 7,776, a PIM only by a fixed factor.",
+const MHFE_PIM_HELP = optionHelp("deriver-mhfe-pim", "What the PIM is", "PIM", [
+  "Multiplies the time of every encryption and recovery by PIM + 1. A container opens only with its own PIM, which it does not record: write the PIM down with the password.",
   mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
 ]);
 
@@ -197,7 +138,10 @@ const MHFE_PIM_HELP = optionHelp("What the PIM is", "PIM", [
 const MHFE_BROWSER_LEVEL_LIMIT =
   "a browser gives WebAssembly at most 4 GiB, and the Argon2 code allows at most 2 GiB in such 32-bit builds";
 
-/** The note under a tab's MHFE settings: what the tab runs, why, and where the rest runs. */
+/**
+ * The note under a tab's MHFE settings: what the tab runs, why, and where the rest runs.
+ * @help deriver-mhfe-memory-note
+ */
 function mhfeMemoryNote(runs, elsewhere) {
   return `<p class="field-note mhfe-memory-note">${runs}: ${MHFE_BROWSER_LEVEL_LIMIT}. ${elsewhere}</p>`;
 }
@@ -222,10 +166,20 @@ const MHFE_MEMORY_NOTES = {
 };
 
 /** Shared by the memory level of every MHFE tab; one text, no copies in the page. */
-const MHFE_MEMORY_LEVEL_HELP = optionHelp("What the memory level is", "Memory level", [
-  "The memory of every Argon2 call, shown beside each level. It doubles every two levels, and the time of the encryption and of every recovery grows with it.",
-  "Level 0, the default, needs no note. A container made at another level opens only at that same level, on a computer with that much free memory, and nothing in the container records the level: write it down with the password, and choose a level that the computer you will recover on can provide.",
-  mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
+const MHFE_MEMORY_LEVEL_HELP = optionHelp(
+  "deriver-mhfe-memory-level",
+  "What the memory level is",
+  "Memory level",
+  [
+    "The memory of every Argon2 call, which doubles every two levels. A container opens only at its own level, which it does not record: write the level down, and pick one the recovering computer can provide.",
+    mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
+  ],
+);
+
+/** The repair words of the MHFE tabs that make a container: one text for Encode, Change password and Repair. */
+const MHFE_REPAIR_WORDS_HELP = moreDetailsHelp("deriver-mhfe-repair-words", "Repair words", [
+  "Each repair word mends one unreadable word of the container phrase, and two mend one wrong word, without the password. Keep the card apart from the container phrase and guard it as well; a new container needs a new card.",
+  mhfeReadmeMore("mhfe-repair", "mhfe repair"),
 ]);
 
 /** The memory level choice of an MHFE tab, `#mhfe-{prefix}-memory-level`, filled by the page. */
@@ -244,6 +198,7 @@ const MHFE_COMMAND_MADE = "mhfe makes the password itself and shows it once.";
  * The mhfe command block of an MHFE tab, `#mhfe-{prefix}-command`, which the page fills and shows
  * (recovery-mhfe-command.ts). `notes` are shown or hidden by the page, each named
  * `#mhfe-{prefix}-command-{name}`; `fixed` are always shown; `safety` says what is not copied.
+ * @help deriver-mhfe-command
  */
 function mhfeCommandBlock(prefix, { notes = [], fixed = [], safety }) {
   const id = `mhfe-${prefix}-command`;
@@ -336,6 +291,10 @@ const MHFE_COMMAND_MARKUP = {
 /**
  * Silent Payments tab, checkbox and panel. The original wallet uses an empty prefix; the derived child wallet
  * uses CHILD_WALLET_ID_PREFIX, so both workspaces share one markup and one runtime (silent-payment-feature.ts).
+ * @help deriver-sp-network
+ * @help deriver-sp-account
+ * @help deriver-sp-labels
+ * @help deriver-sp-results
  */
 function silentPaymentMarkup(idPrefix) {
   return {
@@ -378,6 +337,13 @@ function silentPaymentMarkup(idPrefix) {
   };
 }
 
+/**
+ * @help deriver-bip85-application
+ * @help deriver-bip85-index
+ * @help deriver-bip85-words
+ * @help deriver-bip85-wif-encoding
+ * @help deriver-bip85-bytes
+ */
 function bip85Markup(profile, derivationHelp) {
   // The derived child wallet offers Silent Payments with the same markup under its own ID prefix.
   // Child seeds are deliberately not offered there: a child of a child would nest without end.
@@ -396,34 +362,34 @@ function bip85Markup(profile, derivationHelp) {
       </label>${BIP85_HELP}</div>`;
   const bip85Panel = !profile.capabilities.bip85
     ? ""
-    : `<section class="supplemental-derivation span-three" id="bip85-panel" hidden>
+    : `<section class="supplemental-derivation span-three" id="bip85-panel" hidden data-doc="deriver-bip85-fields">
         <div class="supplemental-heading"><span class="step">85</span><h3>Child seeds · BIP85</h3></div>
         <p class="feature-intro">First level: the original mnemonic and its BIP39 passphrase above form the parent seed; BIP85 derives the child mnemonic or secret from it. Changing either parent field or the BIP85 index changes this result.</p>
         <div class="form-grid">
-          <div><label for="bip85-application">Application</label><select id="bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
-          <div><label for="bip85-index">Index</label><input id="bip85-index" type="number" min="0" max="${MAX_BIP32_INDEX}" value="0"></div>
-          <div id="bip85-words-field"><label for="bip85-words">Mnemonic words</label><select id="bip85-words">${BIP39_WORD_COUNTS.map((count) => `<option>${count}</option>`).join("")}</select></div>
-          <div id="bip85-wif-field" hidden><label for="bip85-wif-encoding">WIF encoding</label><select id="bip85-wif-encoding">${bip85WifOptions(profile)}</select><p class="field-note">The BIP85 path and 32-byte private key stay the same; this choice changes only the network prefix of the WIF transport string.</p></div>
-          <div id="bip85-bytes-field" hidden><label for="bip85-bytes">Entropy bytes</label><input id="bip85-bytes" type="number" min="${BIP85_HEX_BYTES.minimum}" max="${BIP85_HEX_BYTES.maximum}" value="${BIP85_HEX_BYTES.default}"></div>
+          <div><label for="bip85-application">Application</label><select id="bip85-application" data-doc="deriver-bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
+          <div><label for="bip85-index">Index</label><input id="bip85-index" type="number" min="0" max="${MAX_BIP32_INDEX}" value="0" data-doc="deriver-bip85-index"></div>
+          <div id="bip85-words-field"><label for="bip85-words">Mnemonic words</label><select id="bip85-words" data-doc="deriver-bip85-words">${BIP39_WORD_COUNTS.map((count) => `<option>${count}</option>`).join("")}</select></div>
+          <div id="bip85-wif-field" hidden><label for="bip85-wif-encoding">WIF encoding</label><select id="bip85-wif-encoding" data-doc="deriver-bip85-wif-encoding">${bip85WifOptions(profile)}</select><p class="field-note">The BIP85 path and 32-byte private key stay the same; this choice changes only the network prefix of the WIF transport string.</p></div>
+          <div id="bip85-bytes-field" hidden><label for="bip85-bytes">Entropy bytes</label><input id="bip85-bytes" type="number" min="${BIP85_HEX_BYTES.minimum}" max="${BIP85_HEX_BYTES.maximum}" value="${BIP85_HEX_BYTES.default}" data-doc="deriver-bip85-bytes"></div>
         </div>
-        <div class="actions"><button id="derive-bip85" class="primary" type="button">Derive child secret</button></div>
-        <div id="bip85-error" class="error" role="alert" hidden></div>
-        <div id="bip85-result" hidden>
-          <div class="signer-context"><div><span>Application path</span><code id="bip85-path"></code></div></div>
-          <div class="field-heading bip85-secret-heading"><label for="bip85-output">Derived secret</label><div class="section-head-actions"><details id="bip85-recovery-source-menu" class="recovery-source-menu" hidden><summary>Use in Recover &amp; Back Up</summary><div class="recovery-source-menu-items" aria-label="Recover and back up destination"><button type="button" data-recovery-source="bip85" data-recovery-target="matcher">Wallet Matcher</button><button type="button" data-recovery-source="bip85" data-recovery-target="seedqr">SeedQR</button><button type="button" data-recovery-source="bip85" data-recovery-target="mhfe">MHFE</button><button type="button" data-recovery-source="bip85" data-recovery-target="slip39">SLIP-39 shares</button><button type="button" data-recovery-source="bip85" data-recovery-target="sskr">Shamir shares (SSKR)</button><button type="button" data-recovery-source="bip85" data-recovery-target="gordian-envelope">Seed Envelope</button><button type="button" data-recovery-source="bip85" data-recovery-target="codex32">Codex32</button><button type="button" data-recovery-source="bip85" data-recovery-target="mnemocode">MnemoCode</button></div></details><button id="toggle-bip85-secret" class="secondary compact" type="button" aria-pressed="false">Show secret</button></div></div>
-          <textarea id="bip85-output" class="secret-value concealed" rows="3" readonly></textarea>
+        <div class="actions"><button id="derive-bip85" class="primary" type="button" data-doc="deriver-bip85-derive">Derive child secret</button></div>
+        <div id="bip85-error" class="error" role="alert" hidden data-doc="deriver-bip85-error"></div>
+        <div id="bip85-result" hidden data-doc="deriver-bip85-result">
+          <div class="signer-context"><div><span>Application path</span><code id="bip85-path" data-doc="deriver-bip85-path"></code></div></div>
+          <div class="field-heading bip85-secret-heading"><label for="bip85-output">Derived secret</label><div class="section-head-actions"><details id="bip85-recovery-source-menu" class="recovery-source-menu" hidden data-doc="deriver-bip85-recovery-source-menu"><summary>Use in Recover &amp; Back Up</summary><div class="recovery-source-menu-items" aria-label="Recover and back up destination"><button type="button" data-recovery-source="bip85" data-recovery-target="matcher">Wallet Matcher</button><button type="button" data-recovery-source="bip85" data-recovery-target="seedqr">SeedQR</button><button type="button" data-recovery-source="bip85" data-recovery-target="mhfe">MHFE</button><button type="button" data-recovery-source="bip85" data-recovery-target="slip39">SLIP-39 shares</button><button type="button" data-recovery-source="bip85" data-recovery-target="sskr">Shamir shares (SSKR)</button><button type="button" data-recovery-source="bip85" data-recovery-target="gordian-envelope">Seed Envelope</button><button type="button" data-recovery-source="bip85" data-recovery-target="codex32">Codex32</button><button type="button" data-recovery-source="bip85" data-recovery-target="mnemocode">MnemoCode</button></div></details><button id="toggle-bip85-secret" class="secondary compact" type="button" aria-pressed="false" data-doc="deriver-bip85-show-secret">Show secret</button></div></div>
+          <textarea id="bip85-output" class="secret-value concealed" rows="3" readonly data-doc="deriver-bip85-output"></textarea>
           <p class="field-note">This result is a new wallet secret. Reveal it only when needed. For a BIP39 result, “Show derived wallet” creates a separate workspace below without replacing the original recovery phrase above.</p>
-          <div class="actions"><button id="open-bip85-wallet" class="secondary" type="button" aria-expanded="false" hidden>Show derived wallet</button></div>
+          <div class="actions"><button id="open-bip85-wallet" class="secondary" type="button" aria-expanded="false" hidden data-doc="deriver-bip85-open-wallet">Show derived wallet</button></div>
           <section id="bip85-wallet-workspace" class="nested-wallet-workspace" hidden>
             <div class="supplemental-heading"><span class="step">↳</span><h3>Derived wallet workspace</h3></div>
             <p class="feature-intro">Uses the child mnemonic above without replacing the original recovery phrase. All derivation stays in memory in this tab.</p>
             <div class="child-wallet-passphrase">
               <label for="bip85-child-passphrase">Child-wallet BIP39 passphrase <span class="optional">optional, <span class="nowrap">case-sensitive</span></span></label>
-              <div class="secret-input-wrap"><input id="bip85-child-passphrase" type="password" autocomplete="off" placeholder="Leave blank unless this child wallet uses one"><button id="toggle-bip85-child-passphrase" class="secondary compact" type="button" aria-pressed="false">Show</button></div>
+              <div class="secret-input-wrap"><input id="bip85-child-passphrase" type="password" autocomplete="off" placeholder="Leave blank unless this child wallet uses one" data-doc="deriver-bip85-child-passphrase"><button id="toggle-bip85-child-passphrase" class="secondary compact" type="button" aria-pressed="false">Show</button></div>
               <p class="field-note">Second level: applied after the BIP85 child mnemonic is created. It does not change those words; it changes the child seed, addresses, and keys derived below.</p>
             </div>
             <div class="form-grid">
-              <div class="span-two"><label for="bip85-wallet-coin">Coin</label><select id="bip85-wallet-coin"></select></div>
+              <div class="span-two"><label for="bip85-wallet-coin">Coin</label><select id="bip85-wallet-coin" data-doc="deriver-bip85-wallet-controls"></select></div>
               <div id="bip85-wallet-network-field" class="nested-standard-content"><label for="bip85-wallet-network">Network</label><select id="bip85-wallet-network"></select></div>
               <div class="protocol-tabs-field span-three"><div class="field-heading-row"><label id="bip85-wallet-tabs-label">Derivation type</label>${derivationHelp}</div><div id="bip85-wallet-tabs" class="protocol-tabs primary-mode-tabs" role="radiogroup" aria-labelledby="bip85-wallet-tabs-label">${childSilentPayment.tab}</div></div>${CHILD_WALLET_CARDANO_NOTE}${childSilentPayment.toggle === "" ? "" : `<div class="feature-tab-options span-three">${childSilentPayment.toggle}</div>`}${childSilentPayment.panel}
               <div id="bip85-wallet-legacy-field" hidden><input id="bip85-wallet-legacy-toggle" type="checkbox" hidden></div>
@@ -438,7 +404,7 @@ function bip85Markup(profile, derivationHelp) {
             <div class="actions nested-standard-content"><button id="derive-bip85-wallet" class="primary" type="button">Derive child wallet addresses</button></div>
             <div id="bip85-wallet-error" class="error nested-standard-content" role="alert" hidden></div>
             <div id="bip85-wallet-status" class="status nested-standard-content" role="status" hidden></div>
-            <section id="bip85-wallet-results" class="nested-standard-content" hidden>
+            <section id="bip85-wallet-results" class="nested-standard-content" hidden data-doc="deriver-bip85-wallet-results">
               <div class="results-title nested-results-title">
                 <span id="bip85-wallet-result-title">Child wallet results</span>
                 <div class="result-controls">
@@ -506,35 +472,32 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     ? '<option value="p2sh">Legacy P2SH</option>'
     : '<option value="p2wsh">Native P2WSH</option><option value="p2sh">Legacy P2SH</option><option value="p2tr">Taproot P2TR · Tapscript policy</option><option value="p2tr-musig2">Taproot P2TR · MuSig2 key path</option>';
   const psbtWrapperHelp = optionHelp(
+    "inspector-output-wrapper",
     "What the output wrapper does",
     "Output wrapper",
-    !bitcoinPsbt
-      ? [
-          "Dash policies use Legacy P2SH: the address commits to the HASH160 of the policy's script, and the script may be at most 520 bytes, about 15 keys in plain multisig.",
-        ]
-      : [
-          "How the policy's script becomes an address. Native P2WSH (bc1q…) commits to the script's SHA-256 and is the usual choice for multisig. Legacy P2SH (3…) commits to its HASH160 and limits the script to 520 bytes, about 15 keys in plain multisig.",
-          "Taproot P2TR · Tapscript puts the policy in one script leaf behind an unspendable key, so only that script can spend. Taproot P2TR · MuSig2 is one aggregate key that all participants sign together: it has no script, so it is N-of-N only, without a timelock, and every signer must support MuSig2.",
-        ],
+    [
+      !bitcoinPsbt
+        ? "Dash policies use Legacy P2SH: the address commits to the script's HASH160, and the script may be at most 520 bytes, about 15 keys in plain multisig."
+        : "How the policy's script becomes an address: Native P2WSH is the usual choice for multisig, Legacy P2SH limits the script to 520 bytes, and the two Taproot forms hide the policy in a script leaf or replace it by one MuSig2 key that all must sign.",
+    ],
   );
-  const psbtRangedKeysHelp = optionHelp("What a ranged descriptor key is", "Ranged keys", [
-    "A key given as a descriptor with <code>&lt;0;1&gt;</code> and <code>*</code> stands for many keys. These fields pick the ones used for the address shown: the first or second multipath branch, usually receive or change, and the index that replaces <code>*</code>.",
-    !bitcoinPsbt
-      ? "The P2SH address is exported as a <code>raw()</code> descriptor of this one address: keep the ranged keys to make the others."
-      : "With P2WSH or Taproot the descriptor shown keeps the whole range. A P2SH address is exported as a <code>raw()</code> descriptor of this one address: keep the ranged keys to make the others.",
-  ]);
+  const psbtRangedKeysHelp = optionHelp(
+    "inspector-ranged-keys",
+    "What a ranged descriptor key is",
+    "Ranged keys",
+    [
+      "A key written with <code>&lt;0;1&gt;</code> and <code>*</code> stands for many keys; these fields pick the branch and index of the address shown. A P2SH address is exported for this one address only, so keep the ranged keys to make the others.",
+    ],
+  );
   const psbtScriptRoleHelp = optionHelp(
+    "inspector-script-role",
     "What the two kinds of script are",
     "What the script is",
-    !bitcoinPsbt
-      ? [
-          "Redeem script: the script that a spender reveals, such as a multisig script. The page also shows the P2SH address that commits to it.",
-          "scriptPubKey: the locking script of an output itself, as a block explorer shows it, such as <code>a914…87</code>. It is decoded as it stands.",
-        ]
-      : [
-          "Redeem / witness script: the script that a spender reveals, such as a multisig script. The page also shows the P2SH address that commits to it and, for Bitcoin, the P2WSH address.",
-          "scriptPubKey: the locking script of an output itself, as a block explorer shows it, such as <code>0020…</code> or <code>a914…87</code>. It is decoded as it stands.",
-        ],
+    [
+      !bitcoinPsbt
+        ? "A redeem script is what a spender reveals, such as a multisig script; the page also shows its P2SH address. A scriptPubKey is an output's own locking script, as a block explorer shows it."
+        : "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and P2WSH addresses. A scriptPubKey is an output's own locking script, as a block explorer shows it.",
+    ],
   );
   const psbtWalletWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
@@ -612,7 +575,10 @@ export const DASH_MARK_CREDIT =
   "The Dash mark is © Dash (dash.org), an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0).";
 const DASH_MARK_ATTRIBUTION = `<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Source: dash.org/brand-guidelines.</p>`;
 
-/** The line under each tool's passport grid that opens its folded licences and self-test details. */
+/**
+ * The line under each tool's passport grid that opens its folded licences and self-test details.
+ * @help deriver-passport-notes
+ */
 const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences and test details";
 
 export class ProfileTemplate {
@@ -636,7 +602,7 @@ export class ProfileTemplate {
     const recoveryCoinField =
       profile.id === "dash-community"
         ? ""
-        : '<div><label for="recovery-coin">Coin</label><select id="recovery-coin"></select></div>';
+        : '<div><label for="recovery-coin">Coin</label><select id="recovery-coin" data-doc="scanner-coin"></select></div>';
     // The Scanner's descriptors are Bitcoin's and Dash's, its Orchard viewing keys Dash's (R66 L-4).
     const publicKeyKinds = ["a public key", "account xpub"];
     if (coins.has("bitcoin") || coins.has("dash")) publicKeyKinds.push("descriptor");
@@ -654,7 +620,7 @@ export class ProfileTemplate {
     const activityCoinControl =
       profile.id === "dash-community"
         ? ""
-        : `<div class="viewer-coin-field"><label for="viewer-coin">Coin</label><select id="viewer-coin">${coinMenuOptions(ACTIVITY_VIEWER_COINS, "bitcoin")}</select><p class="field-note">Choose the coin before entering a public lookup.</p></div>`;
+        : `<div class="viewer-coin-field"><label for="viewer-coin">Coin</label><select id="viewer-coin" data-doc="viewer-coin">${coinMenuOptions(ACTIVITY_VIEWER_COINS, "bitcoin")}</select><p class="field-note">Choose the coin before entering a public lookup.</p></div>`;
     const psbtChainOptions =
       profile.id === "dash-community"
         ? '<option value="dash">Dash Core</option>'
@@ -669,8 +635,7 @@ export class ProfileTemplate {
     const silentPaymentTab = silentPayment.tab;
     const silentPaymentToggle = silentPayment.toggle;
     const silentPaymentPanel = silentPayment.panel;
-    const derivationHelp = derivationTypeHelp(coins);
-    const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, derivationHelp);
+    const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, DERIVATION_TYPE_HELP);
     const secondaryMarkup = secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt);
     const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
     const replacements = {
@@ -699,7 +664,8 @@ export class ProfileTemplate {
       __MHFE_MEMORY_NOTE__: MHFE_MEMORY_NOTES.open,
       __MHFE_REKEY_MEMORY_NOTE__: MHFE_MEMORY_NOTES.rekey,
       ...MHFE_COMMAND_MARKUP,
-      __DERIVATION_TYPE_HELP__: derivationHelp,
+      __DERIVATION_TYPE_HELP__: DERIVATION_TYPE_HELP,
+      __MHFE_REPAIR_WORDS_HELP__: MHFE_REPAIR_WORDS_HELP,
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
       __PASSPORT_NOTES_SUMMARY__: PASSPORT_NOTES_SUMMARY,
@@ -742,8 +708,9 @@ export class ProfileTemplate {
     for (const [marker, value] of Object.entries(replacements)) {
       if (value !== undefined) rendered = rendered.replaceAll(marker, value);
     }
-    // The MHFE help's links to MHFE's README, those of the markup above included.
-    rendered = applyMhfeReadmeLinks(rendered);
+    // Every help mark's "More" link to docs/HELP.md, and the MHFE help's links to MHFE's README,
+    // those of the markup above included.
+    rendered = applyHelpLinks(rendered, `${tool?.documentTitle ?? "Page"} template`);
     const remaining = rendered.match(
       /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|TOOL_NAME|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PASSPORT_NOTES_SUMMARY|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );

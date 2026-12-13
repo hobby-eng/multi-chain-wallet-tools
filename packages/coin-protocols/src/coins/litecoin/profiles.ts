@@ -16,7 +16,12 @@ const MODES = [
   },
 ] as const;
 
-/** Litecoin's single-key profiles under its coin type 2 (SLIP-44); native SegWit is the default. */
+/**
+ * Litecoin's single-key profiles under its coin type 2 (SLIP-44); native SegWit is the default.
+ * @help coin-litecoin-legacy
+ * @help coin-litecoin-nested-segwit
+ * @help coin-litecoin-native-segwit
+ */
 export const LITECOIN_PROFILES: readonly Bip44CoinProfile[] = Object.freeze(
   MODES.map(
     ({ mode, ...facts }) =>

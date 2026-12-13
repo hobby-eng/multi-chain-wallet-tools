@@ -4,6 +4,7 @@
 // the value's 16-bit limbs) are left to the garbage collector, as the text itself is. Text pasted at
 // a public input may hold a key, so the public-input guard decodes it here, and the XRP Ledger's
 // family seeds and addresses go through the same function.
+// @help concept-checksums
 import { base58, base58xrp } from "@scure/base";
 import { sha256, wipe } from "./crypto.js";
 

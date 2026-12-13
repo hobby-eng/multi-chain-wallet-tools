@@ -19,7 +19,10 @@ export interface UtxoAddressFacts {
   readonly p2sh: number;
 }
 
-/** The facts of a coin with native SegWit: its version bytes and its bech32 prefix. */
+/**
+ * The facts of a coin with native SegWit: its version bytes and its bech32 prefix.
+ * @help standard-bip173
+ */
 export interface SegwitAddressFacts extends UtxoAddressFacts {
   readonly bech32Hrp: string;
 }
@@ -52,7 +55,11 @@ export function p2shP2wpkhAddress(publicKey: Uint8Array, facts: UtxoAddressFacts
   };
 }
 
-/** P2WPKH (BIP84): the bech32 version 0 witness program of the key hash. */
+/**
+ * P2WPKH (BIP84): the bech32 version 0 witness program of the key hash.
+ * @help format-bech32
+ * @help standard-bip141
+ */
 export function p2wpkhAddress(publicKey: Uint8Array, facts: SegwitAddressFacts) {
   const publicKeyHash = hash160(publicKey);
   return {

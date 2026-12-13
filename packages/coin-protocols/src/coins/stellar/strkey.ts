@@ -9,7 +9,10 @@ import { STRKEY_PUBLIC_KEY, strKeyVersion } from "@ckd/core/strkey.js";
 /** A key's StrKey before its checksum: the version byte and the 32-byte key. */
 const KEY_BODY_BYTES = 33;
 
-/** The StrKey of `payload` under `version`; its working copies are wiped, since a seed is secret. */
+/**
+ * The StrKey of `payload` under `version`; its working copies are wiped, since a seed is secret.
+ * @help format-stellar
+ */
 export function strKey(version: number, payload: Uint8Array): string {
   const body = concatBytes(Uint8Array.of(version), payload);
   const crc = crc16Xmodem(body);

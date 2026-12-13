@@ -9,7 +9,10 @@ export function descriptorOrigin(fingerprint: string, accountPath: string): stri
   return `[${fingerprint}${accountPath.slice(1).replaceAll("'", "h")}]`;
 }
 
-/** Account-level keys only; origin metadata is descriptive, not a second derivation. */
+/**
+ * Account-level keys only; origin metadata is descriptive, not a second derivation.
+ * @help format-descriptor
+ */
 export function accountDescriptorExport(options: {
   script: "pkh" | "sh-wpkh" | "wpkh" | "tr";
   fingerprint: string;

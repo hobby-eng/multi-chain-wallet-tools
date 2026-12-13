@@ -5,7 +5,10 @@ import { field } from "@ckd/core/types.js";
 import { bip44CoinAddresses, bip44CoinDerivation, type Bip44CoinKeys } from "../bip44-coin.js";
 import { COSMOS_HRP, COSMOS_PROFILES } from "./profiles.js";
 
-/** The Cosmos SDK's secp256k1 account: bech32 "cosmos" of HASH160 of the compressed key. */
+/**
+ * The Cosmos SDK's secp256k1 account: bech32 "cosmos" of HASH160 of the compressed key.
+ * @help format-cosmos
+ */
 export const COSMOS_KEYS: Bip44CoinKeys = {
   networkLabel: "Cosmos Hub mainnet",
   versions: BIP32_MAINNET_VERSIONS,

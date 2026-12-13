@@ -31,6 +31,10 @@ const DASH_COINJOIN: DashP2pkhChain = {
   ],
 };
 
+/**
+ * @help coin-dash-coinjoin
+ * @help standard-dip9
+ */
 export function deriveDashCoinJoin(options: Bip32BatchOptions): DerivationResult {
   return deriveDashP2pkhChain(DASH_COINJOIN, options);
 }

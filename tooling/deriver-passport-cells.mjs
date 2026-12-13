@@ -8,7 +8,10 @@ import { hasSingleKeyKind, needsSharedModule } from "./single-key-coins.mjs";
 const KEY_TREES_MARKER = "__DERIVER_KEY_TREES__";
 const CRYPTO_LIBRARIES_MARKER = "__DERIVER_CRYPTO_LIBRARIES__";
 
-/** Each key-tree standard with its curve, and whether the selection `f` derives by it. */
+/**
+ * Each key-tree standard with its curve, and whether the selection `f` derives by it.
+ * @help deriver-passport-key-trees
+ */
 const KEY_TREES = Object.freeze([
   // Bitcoin's, Dash's and Ethereum's keys, the BIP44 single-key coins', and BIP85's child entropy.
   [
@@ -29,6 +32,7 @@ const KEY_TREES = Object.freeze([
 /**
  * The main cryptographic libraries, each as the dependency paragraph names it (the text before its
  * version) and as the cell shows it.
+ * @help deriver-passport-crypto-libraries
  */
 const CRYPTO_LIBRARIES = Object.freeze([
   ["Noble Curves/Hashes ", (version) => `noble-curves ${version} · noble-hashes ${version}`],

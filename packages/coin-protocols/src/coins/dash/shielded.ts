@@ -20,6 +20,7 @@ function initWasm(): void {
 /**
  * Calls the embedded official Dash Orchard WASM adapter. TS only validates and
  * presents its canonical raw encodings; it does not implement shielded math.
+ * @help coin-dash-shielded
  */
 export function deriveDashShielded(options: ShieldedBatchOptions): DerivationResult {
   const network = getDashNetwork(options.network);

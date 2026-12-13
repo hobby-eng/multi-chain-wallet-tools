@@ -20,6 +20,7 @@ function polymod(checksum: bigint, value: number): bigint {
   return next;
 }
 
+/** @help standard-bip380 */
 export function descriptorChecksum(descriptor: string): string {
   if (descriptor.includes("#"))
     throw new Error("Descriptor input must not already contain a checksum.");

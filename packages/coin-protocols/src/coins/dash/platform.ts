@@ -18,6 +18,11 @@ import { DIP17_PAYMENT_CHAINS } from "./platform-paths.js";
 import { DASH_PLATFORM_PATHS } from "./profiles.js";
 import { Bip32Key } from "@ckd/core/bip32-key.js";
 
+/**
+ * @help format-dash-platform-address
+ * @help standard-bip350
+ * @help standard-dip18
+ */
 export function encodePlatformP2pkh(publicKeyHash: Uint8Array, hrp: string): string {
   if (publicKeyHash.length !== DASH_PLATFORM_HASH_BYTES)
     throw new Error(`Platform P2PKH hash must be ${DASH_PLATFORM_HASH_BYTES} bytes.`);
@@ -25,7 +30,10 @@ export function encodePlatformP2pkh(publicKeyHash: Uint8Array, hrp: string): str
   return bech32m.encode(hrp, bech32m.toWords(payload));
 }
 
-/** Dash Platform payment keys and addresses per DIP17 + DIP18. */
+/**
+ * Dash Platform payment keys and addresses per DIP17 + DIP18.
+ * @help coin-dash-platform
+ */
 export function deriveDashPlatform(options: Bip32BatchOptions): DerivationResult {
   const network = getDashNetwork(options.network);
   assertIndex(options.account, "Account");

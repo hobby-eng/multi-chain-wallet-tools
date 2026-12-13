@@ -7,6 +7,7 @@
 // phrase's checksum byte, and equals Icarus at every other word count. No word list: the page reads
 // a phrase's entropy (cardano-icarus.ts), and the worker's keys (coin-protocols/src/bip32-ed25519.ts)
 // and known answers read the same rules here.
+// @help standard-cip3
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import {

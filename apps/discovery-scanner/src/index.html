@@ -148,14 +148,22 @@
             __RECOVERY_COIN_FIELD__
             <div>
               <label for="recovery-network">Network</label
-              ><select id="recovery-network">
+              ><select id="recovery-network" data-doc="scanner-network">
                 <option value="mainnet">Mainnet</option>
                 <option value="testnet">Testnet</option>
               </select>
             </div>
             <div>
               <label for="recovery-account">Account</label
-              ><input id="recovery-account" type="number" value="0" min="0" step="1" inputmode="numeric" />
+              ><input
+                id="recovery-account"
+                type="number"
+                value="0"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                data-doc="scanner-account"
+              />
             </div>
           </div>
 
@@ -164,7 +172,13 @@
               <div class="seed-mode-copy">
                 <strong>Seed input mode</strong><small>Scan one phrase or paste a line-by-line batch</small>
               </div>
-              <div id="seed-mode-tabs" class="seed-mode-tabs" role="group" aria-label="Seed input mode">
+              <div
+                id="seed-mode-tabs"
+                class="seed-mode-tabs"
+                role="group"
+                aria-label="Seed input mode"
+                data-doc="scanner-seed-mode"
+              >
                 <button class="seed-mode-tab active" data-input-mode="single" type="button" aria-pressed="true">
                   Single
                 </button>
@@ -172,8 +186,8 @@
               </div>
             </div>
             <label class="candidate-choice"
-              ><input id="automatic-candidates" type="checkbox" /> Search this phrase or batch across selected
-              coins</label
+              ><input id="automatic-candidates" type="checkbox" data-doc="scanner-candidate-coins" /> Search this phrase
+              or batch across selected coins</label
             >
             <div id="candidate-options" hidden>
               <p class="field-note">
@@ -203,6 +217,7 @@
                 placeholder="Enter 12, 15, 18, 21, or 24 BIP39 English words"
                 autocomplete="off"
                 autocapitalize="none"
+                data-doc="scanner-seed-phrase"
               ></textarea>
               <label for="single-passphrase">Optional BIP39 passphrase</label>
               <input
@@ -212,6 +227,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 placeholder="Leave blank if none was used"
+                data-doc="scanner-bip39-passphrase"
               />
             </div>
 
@@ -229,6 +245,7 @@
                       autocomplete="off"
                       autocapitalize="none"
                       placeholder="Phrase 1&#10;Phrase 2&#10;Phrase 3"
+                      data-doc="scanner-batch-phrases"
                     ></textarea>
                   </div>
                 </div>
@@ -251,7 +268,7 @@
               <div class="batch-concurrency-row">
                 <div>
                   <label for="batch-concurrency">Seed phrases scanned at once</label
-                  ><select id="batch-concurrency"></select>
+                  ><select id="batch-concurrency" data-doc="scanner-batch-concurrency"></select>
                 </div>
                 <p>
                   Sequential seed scanning is the reliable default. Parallel phrases remain optional, but can increase
@@ -262,7 +279,7 @@
               <p class="field-note">
                 Line N in the right box belongs to phrase N on the left. Empty passphrase lines are preserved.
               </p>
-              <details id="candidate-list-import" class="candidate-list-import">
+              <details id="candidate-list-import" class="candidate-list-import" data-doc="scanner-candidate-list">
                 <summary>Import a MnemoCode candidate list</summary>
                 <p class="field-note">
                   MnemoCode and the Wallet Deriver save the candidates of a forgotten word or date as one encrypted
@@ -316,6 +333,7 @@
               spellcheck="false"
               aria-describedby="watch-only-detection"
               placeholder="__RECOVERY_PUBLIC_KEY_PLACEHOLDER__"
+              data-doc="scanner-public-keys"
             ></textarea>
             <p class="field-note">
               Dash Core public descriptors: select Dash and paste a checksummed pkh([fingerprint/path]xpub/0/*) or /1/*
@@ -327,16 +345,30 @@
               For Dash legacy mobile keys, use <code>dash-legacy-xpub:</code> followed by the account or branch xpub. An
               account key scans receive and change; a branch key scans that branch only.
             </p>
-            <p id="watch-only-detection" class="field-note" role="status" aria-live="polite">
+            <p
+              id="watch-only-detection"
+              class="field-note"
+              role="status"
+              aria-live="polite"
+              data-doc="scanner-watch-only-detection"
+            >
               Paste one public key or a batch, one key per line. Coins are detected automatically.
             </p>
           </div>
 
           <div class="secret-actions">
-            <button id="reveal-recovery-input" class="secondary" type="button" aria-pressed="false">Show input</button>
+            <button
+              id="reveal-recovery-input"
+              class="secondary"
+              type="button"
+              aria-pressed="false"
+              data-doc="scanner-reveal-input"
+            >
+              Show input
+            </button>
             <label class="check-option"
-              ><input id="clear-input-on-start" type="checkbox" /> Clear input fields when scanning starts (another scan
-              will require re-entry)</label
+              ><input id="clear-input-on-start" type="checkbox" data-doc="scanner-clear-input-on-start" /> Clear input
+              fields when scanning starts (another scan will require re-entry)</label
             >
           </div>
         </section>
@@ -347,7 +379,9 @@
               <span class="step">02</span>
               <div>
                 <h2>Scan coverage</h2>
-                <p id="scan-coverage-description">Select the Dash components and address ranges you want to check.</p>
+                <p id="scan-coverage-description" data-doc="scanner-scan-coverage">
+                  Select the Dash components and address ranges you want to check.
+                </p>
               </div>
             </div>
             <span id="scan-estimate" class="scan-estimate">4 address batches + Orchard pool</span>
@@ -355,22 +389,28 @@
           <div id="seed-coverage">
             <div class="component-selection" role="group" aria-label="Dash components to scan" data-dash-coverage>
               <label class="component-option"
-                ><input id="scan-core" type="checkbox" checked /><span
+                ><input id="scan-core" type="checkbox" checked data-doc="scanner-dash-core" /><span
                   ><strong>Dash Core · L1</strong><small>BIP44 receive and change addresses</small></span
                 ></label
               >
               <label class="component-option"
-                ><input id="scan-platform-addresses" type="checkbox" checked /><span
-                  ><strong>Platform addresses</strong><small>DIP17 receive + internal/change</small></span
-                ></label
+                ><input
+                  id="scan-platform-addresses"
+                  type="checkbox"
+                  checked
+                  data-doc="scanner-platform-addresses"
+                /><span><strong>Platform addresses</strong><small>DIP17 receive + internal/change</small></span></label
               >
               <label class="component-option"
-                ><input id="scan-platform-identities" type="checkbox" checked /><span
-                  ><strong>Platform identities</strong><small>DIP13 identity discovery</small></span
-                ></label
+                ><input
+                  id="scan-platform-identities"
+                  type="checkbox"
+                  checked
+                  data-doc="scanner-platform-identities"
+                /><span><strong>Platform identities</strong><small>DIP13 identity discovery</small></span></label
               >
               <label class="component-option"
-                ><input id="scan-shielded" type="checkbox" checked /><span
+                ><input id="scan-shielded" type="checkbox" checked data-doc="scanner-orchard-pool" /><span
                   ><strong>Orchard pool</strong><small>Account-wide encrypted notes</small></span
                 ></label
               >
@@ -382,29 +422,34 @@
               data-dash-coverage
             >
               <label class="component-option" data-component-settings="core"
-                ><input id="scan-legacy-core" type="checkbox" /><span
+                ><input id="scan-legacy-core" type="checkbox" data-doc="scanner-legacy-mobile" /><span
                   ><strong>Legacy mobile Core</strong><small>Older Dash Wallet for Android backups.</small></span
                 ></label
               >
               <label class="component-option" data-component-settings="core"
-                ><input id="scan-coinjoin" type="checkbox" /><span
+                ><input id="scan-coinjoin" type="checkbox" data-doc="scanner-coinjoin" /><span
                   ><strong>Dash Mobile CoinJoin · DIP9</strong
                   ><small>Separate mobile receive and change chains.</small></span
                 ></label
               >
               <label class="component-option" data-component-settings="core"
-                ><input id="scan-provider-collateral" type="checkbox" /><span
+                ><input id="scan-provider-collateral" type="checkbox" data-doc="scanner-masternode-holdings" /><span
                   ><strong>Masternode holdings</strong><small>Rare DashSync/dashj collateral addresses.</small></span
                 ></label
               >
               <label class="component-option" data-component-settings="identity"
-                ><input id="scan-identity-funding" type="checkbox" /><span
+                ><input id="scan-identity-funding" type="checkbox" data-doc="scanner-identity-funding" /><span
                   ><strong>Discovered Identity funding details</strong
                   ><small>For identities found above, show the linked L1 asset-lock and funding inputs.</small></span
                 ></label
               >
             </div>
-            <p id="generic-coin-scan-note" class="coinjoin-path-note path-preview" hidden></p>
+            <p
+              id="generic-coin-scan-note"
+              class="coinjoin-path-note path-preview"
+              hidden
+              data-doc="scanner-coin-note"
+            ></p>
             <div id="cardano-provider-key-block" class="provider-key-block" hidden>
               <p id="cardano-provider-key-notice" class="field-note"></p>
               <label for="cardano-provider-key">Your Demeter API key (Cardano mainnet)</label>
@@ -421,6 +466,7 @@
                   data-1p-ignore="true"
                   data-lpignore="true"
                   data-form-type="other"
+                  data-doc="scanner-cardano-key"
                 />
                 <button
                   id="cardano-provider-key-toggle"
@@ -451,7 +497,12 @@
               >
               <div id="custom-path-field" class="custom-path-field" hidden>
                 <label class="custom-range-toggle"
-                  ><input id="custom-path-range" type="checkbox" aria-controls="custom-range-finish" />
+                  ><input
+                    id="custom-path-range"
+                    type="checkbox"
+                    aria-controls="custom-range-finish"
+                    data-doc="scanner-custom-path-range"
+                  />
                   <strong>Scan range</strong><small>Accounts in this custom path only</small></label
                 >
                 <div id="custom-path-parts" class="custom-path-parts" hidden>
@@ -479,6 +530,7 @@
                     autocapitalize="none"
                     spellcheck="false"
                     placeholder="m/44'/0'/0'/0/{index}"
+                    data-doc="scanner-custom-path-template"
                   /><small
                     >Use exactly one <code>{index}</code> segment, optionally hardened as <code>{index}'</code>.</small
                   >
@@ -496,11 +548,19 @@
                 </div>
                 <div>
                   <label for="custom-path-format">Address format</label
-                  ><select id="custom-path-format"></select>
+                  ><select id="custom-path-format" data-doc="scanner-custom-path-format"></select>
                 </div>
                 <div>
                   <label for="custom-path-count">Minimum addresses</label
-                  ><input id="custom-path-count" type="number" value="100" min="1" step="1" inputmode="numeric" />
+                  ><input
+                    id="custom-path-count"
+                    type="number"
+                    value="100"
+                    min="1"
+                    step="1"
+                    inputmode="numeric"
+                    data-doc="scanner-custom-path-count"
+                  />
                 </div>
                 <p id="custom-range-summary" class="field-note custom-range-summary" role="status"></p>
               </div>
@@ -512,7 +572,15 @@
             <div class="coverage-grid">
               <div id="recovery-receive-field" data-component-settings="core">
                 <label id="recovery-receive-label" for="core-receive-count">Core receive minimum</label
-                ><input id="core-receive-count" type="number" value="100" min="0" step="1" inputmode="numeric" />
+                ><input
+                  id="core-receive-count"
+                  type="number"
+                  value="100"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  data-doc="scanner-receive-change-minimum"
+                />
               </div>
               <div id="recovery-change-field" data-component-settings="core">
                 <label id="recovery-change-label" for="core-change-count">Core change minimum</label
@@ -582,15 +650,16 @@
                 max="2147483648"
                 step="1"
                 inputmode="numeric"
+                data-doc="scanner-watch-only-minimum"
               />
             </div>
             <div>
               <label for="request-concurrency">Parallel network requests</label
-              ><select id="request-concurrency"></select>
+              ><select id="request-concurrency" data-doc="scanner-request-concurrency"></select>
             </div>
           </div>
           <label class="shielded-option history-option"
-            ><input id="include-used-zero-balance" type="checkbox" /><span
+            ><input id="include-used-zero-balance" type="checkbox" data-doc="scanner-include-zero-balance" /><span
               ><strong>Show spent or previously used resources with zero balance</strong
               ><small
                 >Off by default. Enable to include previously used, spent, outgoing-only, or zero-balance resources when
@@ -599,14 +668,14 @@
               ></span
             ></label
           >
-          <div id="dash-scale-warning" class="scale-warning" data-dash-coverage>
+          <div id="dash-scale-warning" class="scale-warning" data-dash-coverage data-doc="scanner-gap-limit">
             <strong>Large scans are allowed and the counts above are minimums.</strong> Every Core and Platform branch
             continues until 20 addresses after the last used address, so a minimum of 100 can automatically become 120,
             140, or more. For example, 100,000 Core addresses require about 1,000 public DashScan batches per selected
             branch. Results appear progressively and cancellation is checked between batches; CPU, network traffic,
             memory used by findings, and total time can still be substantial.
           </div>
-          <div id="large-scan-warning" class="scale-warning" hidden>
+          <div id="large-scan-warning" class="scale-warning" hidden data-doc="scanner-large-scan-warning">
             <strong>This scan needs <span id="large-scan-lookups">at least 0</span> provider lookups.</strong> Public
             services limit requests per IP address, so this many can get your IP address slowed down, blocked, or
             banned, and the scan may end with incomplete results.
@@ -616,7 +685,12 @@
           </div>
           <div class="recovery-action-bar">
             <div class="actions">
-              <button id="start-recovery-scan" class="primary recovery-scan-button" type="button">
+              <button
+                id="start-recovery-scan"
+                class="primary recovery-scan-button"
+                type="button"
+                data-doc="scanner-start"
+              >
                 <span class="recovery-scan-icon" aria-hidden="true"></span
                 ><span id="start-recovery-scan-label">Scan Dash holdings</span>
               </button>
@@ -626,17 +700,18 @@
                 type="button"
                 title="Stops after the current batch finishes"
                 disabled
+                data-doc="scanner-cancel"
               >
                 Cancel
               </button>
-              <button id="clear-recovery" class="secondary" type="button">Clear</button>
+              <button id="clear-recovery" class="secondary" type="button" data-doc="scanner-clear">Clear</button>
             </div>
             <p>
               Batch seed scans and every HTTP/DAPI operation use separate bounded concurrency controls; no more than
               five network operations run at once.
             </p>
           </div>
-          <div id="recovery-error" class="error" role="alert" hidden></div>
+          <div id="recovery-error" class="error" role="alert" hidden data-doc="scanner-progress"></div>
           <div id="recovery-status" class="status" role="status" aria-live="polite" hidden></div>
           <div id="recovery-progress" class="progress-shell" hidden>
             <div class="progress-overall-bar"><span id="recovery-progress-bar"></span></div>
@@ -646,7 +721,7 @@
         </section>
       </form>
 
-      <section id="recovery-results" class="recovery-results" hidden>
+      <section id="recovery-results" class="recovery-results" hidden data-doc="scanner-results">
         <div class="results-title recovery-results-title">
           <div>
             <span class="step">03</span>
@@ -660,12 +735,13 @@
           </div>
           <div class="recovery-export-actions">
             <span>ALL RESULTS · STANDARD-WALLET HANDOFF</span
-            ><button id="export-recovery-csv" class="secondary" type="button">CSV · all</button
+            ><button id="export-recovery-csv" class="secondary" type="button" data-doc="scanner-export">
+              CSV · all</button
             ><button id="export-recovery-xlsx" class="secondary" type="button">XLSX · all</button
             ><button id="export-recovery-json" class="secondary" type="button">JSON · all</button>
           </div>
         </div>
-        <section class="recommended-recovery">
+        <section class="recommended-recovery" data-doc="scanner-handoff">
           <strong>Recommended recovery path</strong>
           <p>
             Verify the report, install a standard wallet for the selected network from its official source on a clean
@@ -683,7 +759,7 @@
       <div class="build-passport-head">
         <div>
           <span class="step">BUILD</span>
-          <h2 id="recovery-build-passport-title">Release passport</h2>
+          <h2 id="recovery-build-passport-title" data-doc="scanner-release-passport">Release passport</h2>
         </div>
         <span id="recovery-crypto-self-test-status" class="self-test-badge checking"
           >Cryptographic self-test running…</span

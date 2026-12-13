@@ -68,6 +68,18 @@ export class RecoveryTestElement extends FakeElement {
     return next instanceof RecoveryTestElement ? next : null;
   }
 
+  /** A template's content: in this synthetic page, the template's own children. */
+  get content(): RecoveryTestElement {
+    return this;
+  }
+
+  /** A copy of this element with its tag and classes, as a page copies its template's help. */
+  cloneNode(): RecoveryTestElement {
+    const copy = this.ownerDocument.createElement(this.tagName);
+    copy.className = String(this.className);
+    return copy;
+  }
+
   override get firstElementChild(): RecoveryTestElement | null {
     return (
       (this.children.find(
@@ -295,6 +307,10 @@ export class RecoveryTestPage extends EventTarget {
       "__MNEMOCODE_SEARCH_WORKER_SOURCE__",
       "Synthetic deferred worker; never executed",
     );
+    // The page's template of a linked phrase card's "?", which LinkedSources copies.
+    const help = this.createElement("details");
+    help.className = "linked-source-help";
+    this.add("linked-source-help-template", "template").append(help);
   }
 
   createElement(tag: string): RecoveryTestElement {

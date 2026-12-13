@@ -7,7 +7,10 @@ const ACCOUNT_ID_PREFIX = 0x00;
 /** The payload of a classic address: the type prefix and the 20-byte account ID. */
 const ADDRESS_PAYLOAD_BYTES = 21;
 
-/** The classic address ("r…") of a 20-byte account ID. */
+/**
+ * The classic address ("r…") of a 20-byte account ID.
+ * @help format-xrp
+ */
 export function xrpClassicAddress(accountId: Uint8Array): string {
   return encodeRippleBase58Check(concatBytes(Uint8Array.of(ACCOUNT_ID_PREFIX), accountId));
 }

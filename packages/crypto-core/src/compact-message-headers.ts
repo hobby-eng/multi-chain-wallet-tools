@@ -35,7 +35,10 @@ const SIGNING_BASE: Readonly<Record<CompactScriptType, number>> = Object.freeze(
 const ANY_TYPE: readonly CompactScriptType[] = Object.freeze(["p2pkh", "p2sh-p2wpkh", "p2wpkh"]);
 const P2PKH: readonly CompactScriptType[] = Object.freeze(["p2pkh"]);
 
-/** Reads `header` as a format of `headers` reads it; undefined for a header the format does not use. */
+/**
+ * Reads `header` as a format of `headers` reads it; undefined for a header the format does not use.
+ * @help standard-bip137
+ */
 export function readCompactHeader(
   header: number,
   headers: CompactHeaders,

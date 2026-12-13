@@ -88,6 +88,7 @@ export function createDiscoveryRenderers(
     return button;
   }
 
+  /** @help scanner-finding-fields */
   function findingCard(finding: RecoveryFinding, compact = false): HTMLElement {
     const card = document.createElement("article");
     card.className = "finding-card";
@@ -148,6 +149,7 @@ export function createDiscoveryRenderers(
     return metric;
   }
 
+  /** @help scanner-result-sections */
   function renderSection(section: RecoverySection, coinLabel = "Dash"): HTMLElement {
     const article = document.createElement("section");
     article.className = `scan-section ${section.state}`;

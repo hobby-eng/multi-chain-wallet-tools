@@ -92,7 +92,10 @@ function compareBytes(left: Uint8Array, right: Uint8Array): number {
   return left.length - right.length;
 }
 
-/** The keys in script order: BIP67's byte order, or as entered. */
+/**
+ * The keys in script order: BIP67's byte order, or as entered.
+ * @help standard-bip67
+ */
 export function orderMultisigKeys(
   keys: readonly Uint8Array[],
   order: MultisigKeyOrder,

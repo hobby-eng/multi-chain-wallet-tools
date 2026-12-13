@@ -3,6 +3,7 @@ import type { ResultField } from "@ckd/core/types.js";
 import { downloadBlob } from "@ckd/export/download.js";
 import { QrActionLifecycle } from "./qr-action-lifecycle.js";
 
+/** @help standard-bip21 */
 export function paymentQrPayload(field: ResultField): string | undefined {
   if (field.role !== "paymentAddress" || field.secret || field.value.length === 0) return undefined;
   return field.paymentUriScheme === undefined

@@ -49,26 +49,19 @@
 </fieldset>
 <div class="option-explainer">
   <p class="field-note">Only the wallet tells which candidate is yours. Each check computes the BIP39 seed once.</p>
-  <details class="recovery-help option-help">
+  <details class="recovery-help option-help" data-help="deriver-mnemocode-recognise-wallet">
     <summary>More details</summary>
     <div class="recovery-help-popover">
       <h3>Recognising the wallet</h3>
       <p>
-        A fingerprint has 32 bits: it is a filter, not proof, since a wrong candidate passes about once in four billion.
-        It is the fingerprint of the wallet itself: with Seedshift, of the phrase before the shift, which Encode shows
-        as the original fingerprint. The check unmasks each candidate with the dates first, so the encoded fingerprint
-        never matches.
+        A fingerprint has 32 bits: a filter, not proof. With Seedshift it is the original fingerprint, of the phrase
+        before the shift.
       </p>
       <p id="__MNEMOCODE_PREFIX__-wallet-address-help">
-        An address compares the wallet itself. It names its coin: it is read as every coin whose form it has and looked
-        for on the paths that each coin's wallets use, a path two coins share once, at the account, branch and index
-        below, by default the first receiving address of account 0, among as many addresses from there as the number
-        says.
+        An address is looked for on the paths its coin's wallets use, from the account, branch and index below.
       </p>
       <p id="__MNEMOCODE_PREFIX__-wallet-key-help">
-        A Bitcoin address's type names its path. A ypub or upub is looked for at BIP49 and a zpub or vpub at BIP84;
-        another extended key, a public key or a WIF at BIP44, BIP49, BIP84 and BIP86. An account xpub is compared at its
-        account.
+        A ypub or upub is looked for at BIP49, a zpub or vpub at BIP84, other keys at BIP44, BIP49, BIP84 and BIP86.
       </p>
     </div>
   </details>
@@ -141,7 +134,7 @@
 <div id="__MNEMOCODE_PREFIX__-wallet-network-field" hidden>
   <label for="__MNEMOCODE_PREFIX__-wallet-network">
     Network
-    <select id="__MNEMOCODE_PREFIX__-wallet-network">
+    <select id="__MNEMOCODE_PREFIX__-wallet-network" data-doc="deriver-mnemocode-wallet-network">
       <option value="mainnet">Mainnet</option>
       <option value="testnet">Testnet</option>
     </select>

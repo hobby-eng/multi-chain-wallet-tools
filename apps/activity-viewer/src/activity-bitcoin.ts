@@ -5,6 +5,7 @@ import { defined } from "@ckd/core/defined.js";
 
 type BitcoinActivityService = Pick<BitcoinPublicDataService, "addressHistory" | "utxoAddresses">;
 
+/** @help viewer-input-bitcoin */
 export function createBitcoinActivityAdapter(
   service: BitcoinActivityService = new BitcoinPublicDataService(),
 ): ExternalActivityAdapter {

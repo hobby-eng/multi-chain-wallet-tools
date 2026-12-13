@@ -1,3 +1,4 @@
+// @help viewer-dash-specifics
 import { trustedEvoSdk } from "./evo-sdk.js";
 import { EvoSDK, type ShieldedEncryptedNote as EvoShieldedEncryptedNote } from "@dashevo/evo-sdk";
 import { copyAndFreeEvoShieldedNote } from "./evo-shielded-note.js";

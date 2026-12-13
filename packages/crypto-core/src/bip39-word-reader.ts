@@ -42,7 +42,10 @@ function text(value: unknown): string {
   return Bip39Input.text(value);
 }
 
-/** English BIP39 spelling, including the unique four-letter prefixes MHFE accepts. */
+/**
+ * English BIP39 spelling, including the unique four-letter prefixes MHFE accepts.
+ * @help concept-wordlist
+ */
 export class Bip39WordReader {
   readonly #indexes = new Map(wordlist.map((word, index) => [word, index]));
   readonly #maximumWordUnits = Math.max(...wordlist.map((word) => word.length));

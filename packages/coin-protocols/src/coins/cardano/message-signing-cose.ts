@@ -84,7 +84,10 @@ export function sigStructure(protectedBytes: Uint8Array, payload: Uint8Array): U
   return encodeCbor([SIGNATURE_CONTEXT, protectedBytes, new Uint8Array(0), payload]);
 }
 
-/** The COSE_Sign1 of a payload carried in it and not hashed, as CIP-30's wallets return it. */
+/**
+ * The COSE_Sign1 of a payload carried in it and not hashed, as CIP-30's wallets return it.
+ * @help standard-cip8
+ */
 export function coseSign1(
   protectedBytes: Uint8Array,
   payload: Uint8Array,

@@ -22,6 +22,7 @@ export function compareCoinNames(first: string, second: string): number {
  * `coins` in list order. A coin with a group stands in it: the groups and the coins without one
  * are ordered by their names, the group that holds Bitcoin first, and the coins of a group follow
  * one another, ordered by their own names. Coins of equal name keep their given order.
+ * @help coins-and-networks
  */
 export function orderCoins<Coin>(
   coins: readonly Coin[],

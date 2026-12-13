@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyProfileTemplate, parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { DASH_MARK_CREDIT } from "../../../tooling/profile-template.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
 import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
@@ -71,6 +72,12 @@ assertNoUnsafeInline(csp, "Recovery shell");
 if (csp.includes("'unsafe-eval'")) throw new Error("Recovery CSP must never grant 'unsafe-eval'.");
 
 assertReviewedDynamicCode(html, "discovery-scanner");
+// Every help mark ends with its "More" link to its section of docs/HELP.md at this release's tag,
+// opened apart, and no other link of the page leads to a web address.
+scanHelpLinks(html, {
+  replacement: "#reviewed-help-section",
+  context: "Discovery Scanner artifact",
+});
 const scriptStart = html.indexOf("<script>");
 const scriptEnd = html.lastIndexOf("</script>");
 const styleStart = html.indexOf("<style>");

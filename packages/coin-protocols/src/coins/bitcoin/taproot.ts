@@ -59,10 +59,16 @@ export interface TaprootDetails {
   readonly scriptPubKeyHex: string;
 }
 
-/** The public-only projection, requiring no private key and carrying no private transports. */
+/**
+ * The public-only projection, requiring no private key and carrying no private transports.
+ * @help standard-bip340
+ */
 export type TaprootAddress = Omit<TaprootDetails, "outputPrivateKeyHex" | "outputPrivateKeyWif">;
 
-/** BIP341 key-path TapTweak for BIP86, owning temporary private output bytes until serialization. */
+/**
+ * BIP341 key-path TapTweak for BIP86, owning temporary private output bytes until serialization.
+ * @help standard-bip86
+ */
 export class Taproot implements Disposable {
   readonly #outputPrivateKey: Uint8Array;
 

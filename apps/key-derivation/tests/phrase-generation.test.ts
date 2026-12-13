@@ -51,6 +51,7 @@ function setup({ wishes = false, ton = false, check = false } = {}) {
   };
   const outlookElements = {
     box: new Control(),
+    line: new Control(),
     bits: new Control(),
     time: new Control(),
   };
@@ -260,9 +261,7 @@ describe("one press of Generate with any combination of the options", () => {
     expect(parts.checkOption.speed).toHaveBeenLastCalledWith(null);
     parts.tonOption.active.mockReturnValue(true);
     parts.generation.optionsChanged();
-    expect(parts.outlookElements.bits.textContent).toMatch(
-      /keeps about 248 of its 256 random bits/u,
-    );
+    expect(parts.outlookElements.bits.textContent).toMatch(/About 248 of 256 random bits kept/u);
     expect(parts.outlookElements.time.hidden).toBe(true);
     expect(parts.chosenWords.setConditioned).toHaveBeenLastCalledWith(true);
     parts.checkOption.active.mockReturnValue(true);
@@ -270,14 +269,14 @@ describe("one press of Generate with any combination of the options", () => {
     parts.generation.optionsChanged();
     // The speed is measured with TON's check, never with the chosen words.
     expect(parts.checkOption.speed).toHaveBeenLastCalledWith(true);
-    expect(parts.outlookElements.bits.textContent).toMatch(/^Not recommended: .* about 221 /u);
+    expect(parts.outlookElements.bits.textContent).toMatch(/^Not recommended: about 221 /u);
     expect(parts.outlookElements.time.textContent).toBe(
-      "Measuring this computer's speed with 4 threads… It can take hours.",
+      "measuring the speed with 4 threads…, can take hours",
     );
     // A measurement that ends updates the time.
     parts.checkOption.speed.mockReturnValue({ kind: "measured", threads: 4, drawsPerSecond: 5000 });
     parts.speedChanged();
-    expect(parts.outlookElements.time.textContent).toMatch(/^On this computer with 4 threads, /u);
+    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads, /u);
     // Wishes that cannot be met are said in the outlook; the time stays, as it has no words.
     parts.chosenWords.request.mockReturnValue({
       ...WISHES,
@@ -287,7 +286,7 @@ describe("one press of Generate with any combination of the options", () => {
     expect(parts.outlookElements.bits.textContent).toBe(
       "Chosen word 1 is not an English BIP39 word.",
     );
-    expect(parts.outlookElements.time.textContent).toMatch(/^On this computer with 4 threads, /u);
+    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads, /u);
   });
 });
 

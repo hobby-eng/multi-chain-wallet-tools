@@ -102,6 +102,7 @@ function order(points: number[], { classes }: Tables): void {
 /**
  * The NFKD of `text` by Unicode 18.0.0. A code point that Unicode 18.0.0 does not assign, and a lone
  * surrogate, stays as it is.
+ * @help concept-words-to-seed
  */
 export function nfkd(text: string): string {
   const own = loaded();

@@ -92,6 +92,7 @@ export const TON_BIP39_KEYS: Ed25519CoinKeys = {
  * The key of a TON phrase, as the Telegram wallet and TON's standard wallets derive it: `seed` is
  * the phrase's 64-byte TON entropy (@ckd/core/ton-mnemonic.js), not a BIP39 seed. One phrase has one
  * key, so the only range is its first row (the adapter's limits).
+ * @help coin-ton-telegram
  */
 export function deriveTonStandard(options: Bip32BatchOptions): DerivationResult {
   if (options.start !== 0 || options.count !== 1)

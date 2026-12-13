@@ -5,6 +5,8 @@
 /** The page's elements of the outlook. */
 export interface GenerationOutlookElements {
   readonly box: HTMLElement;
+  /** The one line that holds the bits and the time, marked as a warning for an alert. */
+  readonly line: HTMLElement;
   readonly bits: HTMLElement;
   readonly time: HTMLElement;
 }
@@ -28,9 +30,9 @@ export class GenerationOutlook {
    * is announced, and a passphrase typed while an option is ticked refreshes it on every key.
    */
   show(lines: GenerationOutlookLines | null): void {
-    const { box, bits, time } = this.#elements;
+    const { box, line, bits, time } = this.#elements;
     box.hidden = lines === null;
-    bits.classList.toggle("warning", lines?.bits.alert === true);
+    line.classList.toggle("warning", lines?.bits.alert === true);
     for (const [element, text] of [
       [bits, lines?.bits.text ?? null],
       [time, lines?.time ?? null],

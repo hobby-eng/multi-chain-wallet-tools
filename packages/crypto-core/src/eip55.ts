@@ -4,7 +4,11 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 /** The shape of an EVM account address: 0x and 40 hexadecimal digits, in any case. */
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/u;
 
-/** One checksum implementation, with separate formatting and public-input admission contracts. */
+/**
+ * One checksum implementation, with separate formatting and public-input admission contracts.
+ * @help format-eip55
+ * @help standard-eip55
+ */
 export class EthereumAddress {
   readonly #body: string;
 

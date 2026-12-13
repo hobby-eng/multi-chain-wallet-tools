@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { MHFE_README_SECTIONS, MHFE_README_URL } from "../mhfe-readme-links.mjs";
+import { MHFE_README } from "../help-links.mjs";
+
+const MHFE_README_URL = MHFE_README.url;
+const MHFE_README_SECTIONS = MHFE_README.sections;
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 import { byCodeUnits } from "../code-unit-order.mjs";
 

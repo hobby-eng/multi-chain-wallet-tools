@@ -2,6 +2,7 @@ import { MAX_BIP32_DEPTH } from "@ckd/core/bip32-limits.js";
 import { DESCRIPTOR_FRAGMENTS } from "./descriptor-fragments.js";
 import { fragmentBodies, splitTopLevelArguments } from "./balanced-syntax.js";
 
+/** @help standard-bip65 */
 export const CONSENSUS_LIMITS = Object.freeze({
   absoluteLockTimeThreshold: 500_000_000,
   bip68SequenceMask: 0x0000ffff,

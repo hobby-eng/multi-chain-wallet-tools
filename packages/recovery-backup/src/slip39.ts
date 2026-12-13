@@ -274,6 +274,7 @@ function createDigest(randomPart: Uint8Array, secret: Uint8Array): Uint8Array {
   return hmac(sha256, randomPart, secret).slice(0, DIGEST_LENGTH_BYTES);
 }
 
+/** @help method-shamir */
 function splitSecret(
   threshold: number,
   shareCount: number,
@@ -638,7 +639,10 @@ export class Slip39Share implements Slip39ShareInfo, Disposable {
   }
 }
 
-/** The host-neutral SLIP39 operations and their fixed generation limits. */
+/**
+ * The host-neutral SLIP39 operations and their fixed generation limits.
+ * @help standard-slip39
+ */
 export class Slip39 {
   /** Generation defaults, shared by front ends instead of repeating protocol limits. */
   static parameters(): { maximumShares: number; defaultIterationExponent: number } {

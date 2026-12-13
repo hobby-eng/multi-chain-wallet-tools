@@ -199,6 +199,7 @@ The **Source/build fingerprint** inside an HTML Release passport identifies its 
 
 Start with the document that matches what you need:
 
+- [Help and technical details](docs/HELP.md) explains every field, option and result of the four tools, the backup methods, the coins, the standards, the curves and the key formats; the short help in each tool links to its section.
 - [How Dash support works](docs/DASH.md) explains the four Dash resource models, tool roles, and data flow without implementation-level detail.
 - [Dash implementation and verification reference](docs/reference/DASH_IMPLEMENTATION.md) records exact paths, encodings, upstream pins, trust boundaries, protocol behavior, and verification fixtures.
 - [Architecture](docs/ARCHITECTURE.md) describes application/package ownership and the Scanner's Secret Vault boundary.

@@ -28,7 +28,10 @@ export function systemTheme(prefersLight: boolean): Theme {
   return prefersLight ? "light" : "default";
 }
 
-/** The switch of one page: it owns data-theme on the page's root element. */
+/**
+ * The switch of one page: it owns data-theme on the page's root element.
+ * @help deriver-theme-switch
+ */
 export class ThemeSwitch {
   readonly #buttons = new Map<Theme, HTMLButtonElement>();
   #root: HTMLElement | undefined;

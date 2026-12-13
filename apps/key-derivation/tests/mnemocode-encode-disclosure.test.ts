@@ -54,7 +54,7 @@ function page(jobs = new RecoveryJobGate()) {
   ])
     page.add(id, "div", root);
   for (const id of ["mnemocode-mode-help", "mnemocode-format-help"])
-    page.add(`${id}-popover`, "div", page.require(id)).className = "recovery-help-popover";
+    page.add(`${id}-popover`, "div", page.require(id)).className = "mnemocode-help-body";
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
   page.add("encode-mnemocode", "button", root);
   page.add("toggle-mnemocode-created", "button", root);

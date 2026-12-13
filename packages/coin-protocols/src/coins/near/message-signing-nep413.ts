@@ -73,7 +73,10 @@ export function admitNep413Inputs(inputs: Readonly<Record<string, string>> | und
   payloadTail(inputs);
 }
 
-/** The 32 bytes NEP-413 signs for `message` (UTF-8) and the request's inputs. */
+/**
+ * The 32 bytes NEP-413 signs for `message` (UTF-8) and the request's inputs.
+ * @help standard-nep413
+ */
 export function nep413SignedBytes(
   message: Uint8Array,
   inputs: Readonly<Record<string, string>> | undefined,

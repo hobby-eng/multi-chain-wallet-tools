@@ -15,7 +15,11 @@ export function ser32(index: number): Uint8Array {
   return out;
 }
 
-/** An Ed25519 key of SLIP-10: its 32-byte private key (the Ed25519 seed) and chain code. */
+/**
+ * An Ed25519 key of SLIP-10: its 32-byte private key (the Ed25519 seed) and chain code.
+ * @help curve-ed25519
+ * @help standard-slip10
+ */
 export class Slip10Ed25519Key {
   readonly #privateKey: Uint8Array;
   readonly #chainCode: Uint8Array;

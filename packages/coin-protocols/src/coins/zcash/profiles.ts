@@ -13,6 +13,7 @@ export const ZCASH_COIN_TYPE = 133;
 /**
  * Zcash's transparent P2PKH profile under its coin type 133 (SLIP-44), the coin's default variant;
  * its external branch also gives the shielded rows' transparent receivers.
+ * @help coin-zcash-transparent
  */
 export const ZCASH_TRANSPARENT_PROFILE = new Bip44CoinProfile({
   adapterId: "zcash",

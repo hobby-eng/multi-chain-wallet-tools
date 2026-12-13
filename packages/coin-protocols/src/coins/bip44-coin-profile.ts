@@ -17,7 +17,10 @@ interface ProfileFacts extends CoinVariantFacts {
   readonly branches: Bip44CoinBranches;
 }
 
-/** One variant of such a coin: its names and its paths m/purpose'/coin'/account'/branch/index. */
+/**
+ * One variant of such a coin: its names and its paths m/purpose'/coin'/account'/branch/index.
+ * @help standard-bip44
+ */
 export class Bip44CoinProfile extends CoinVariant {
   readonly #outputType: string;
   /** The BIP43 purpose of the variant's paths: 44, 49 or 84. */

@@ -102,7 +102,10 @@ function orchardKeyMode(state: InputState): string {
   return "Auto-detected by length";
 }
 
-/** The advanced Orchard type: every value a viewing key of the chosen capability, concealed. */
+/**
+ * The advanced Orchard type: every value a viewing key of the chosen capability, concealed.
+ * @help viewer-input-orchard
+ */
 function orchardPresentation(state: InputState): ModePresentation {
   const batch = state.queryMode === "batch";
   return {
@@ -130,7 +133,10 @@ function orchardPresentation(state: InputState): ModePresentation {
   };
 }
 
-/** The advanced Core type: public Dash Core addresses of the selected network. */
+/**
+ * The advanced Core type: public Dash Core addresses of the selected network.
+ * @help viewer-input-dash-core
+ */
 function corePresentation(state: InputState): ModePresentation {
   const batch = state.queryMode === "batch";
   const mainnet = state.network === "mainnet";
@@ -153,7 +159,10 @@ function corePresentation(state: InputState): ModePresentation {
   };
 }
 
-/** The advanced Platform type: Dash Platform payment addresses of the selected network. */
+/**
+ * The advanced Platform type: Dash Platform payment addresses of the selected network.
+ * @help viewer-input-platform-address
+ */
 function platformPresentation(state: InputState): ModePresentation {
   const batch = state.queryMode === "batch";
   const mainnet = state.network === "mainnet";
@@ -178,7 +187,10 @@ function platformPresentation(state: InputState): ModePresentation {
   };
 }
 
-/** The advanced Identity type: an Identity ID, a public key or its HASH160, or a DPNS name. */
+/**
+ * The advanced Identity type: an Identity ID, a public key or its HASH160, or a DPNS name.
+ * @help viewer-input-identity
+ */
 function identityPresentation(state: InputState): ModePresentation {
   const batch = state.queryMode === "batch";
   return {

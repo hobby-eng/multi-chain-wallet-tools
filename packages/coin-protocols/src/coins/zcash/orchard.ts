@@ -21,7 +21,10 @@ import {
   orchard_receiver_checks as orchardReceiverChecks,
 } from "@ckd/zcash-orchard-wasm/zcash_orchard_wasm.js";
 
-/** A raw Orchard receiver d ‖ pk_d (protocol §5.6.4.2). */
+/**
+ * A raw Orchard receiver d ‖ pk_d (protocol §5.6.4.2), a point of the Pallas curve.
+ * @help curve-pallas-vesta
+ */
 export const ORCHARD_RECEIVER_BYTES = 43;
 /** The Orchard FVK Encoding ak ‖ nk ‖ rivk (protocol §5.6.4.4), ZIP-316's FVK item. */
 export const ORCHARD_FVK_BYTES = 96;

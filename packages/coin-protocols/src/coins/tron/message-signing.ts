@@ -5,7 +5,10 @@ import { secp256k1HexKey } from "@ckd/core/derived-private-key.js";
 import { envelopeCoinSigning } from "../message-signing-envelope.js";
 import { TRON_PROFILES } from "./profiles.js";
 
-/** Tron's one format, for its T… addresses. */
+/**
+ * Tron's one format, for its T… addresses.
+ * @help standard-tip191
+ */
 export const TRON_MESSAGE_SIGNING = envelopeCoinSigning({
   envelope: "TRON",
   key: secp256k1HexKey("privateKey"),

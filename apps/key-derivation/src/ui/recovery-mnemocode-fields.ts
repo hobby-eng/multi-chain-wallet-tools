@@ -150,13 +150,16 @@ export class LastWordField {
   }
 }
 
-/** Keeps a "How it works" popover in step with the selected option. */
+/**
+ * Keeps a "How it works" popover in step with the selected option: its body, before the "More"
+ * link that the build adds to every popover.
+ */
 export function installOptionHelp(
   control: HTMLSelectElement | HTMLInputElement,
   helpSelector: string,
   helpFor: (value: string, checked: boolean) => MnemoCodeHelp | undefined,
 ): void {
-  const popover = required<HTMLElement>(`${helpSelector} .recovery-help-popover`);
+  const popover = required<HTMLElement>(`${helpSelector} .mnemocode-help-body`);
   const update = (): void => {
     const checked = control instanceof HTMLInputElement && control.checked;
     const help = helpFor(control.value, checked);

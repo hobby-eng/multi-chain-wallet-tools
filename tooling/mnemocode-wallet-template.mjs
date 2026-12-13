@@ -1,3 +1,4 @@
+// @help deriver-mnemocode-wallet-passphrase
 import { readFileSync } from "node:fs";
 
 const SOURCE = new URL(

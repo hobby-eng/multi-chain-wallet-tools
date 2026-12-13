@@ -29,6 +29,7 @@ const SEQUENCE_LABEL = "Account sequence";
  * the network numbers them (Hedera) and the height the provider read, from `accounts`; Mainnet
  * only, its history unsupported. A person types one of the coin's typed forms (NEAR's public key,
  * Hedera's account ID, a TON raw address), and the account it names is read.
+ * @help viewer-input-account-coins
  */
 export function createAccountActivityAdapter(
   reader: AccountStatesReader,

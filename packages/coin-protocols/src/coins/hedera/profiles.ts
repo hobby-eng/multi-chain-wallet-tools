@@ -4,6 +4,7 @@ import { Ed25519CoinProfile } from "../ed25519-coin-profile.js";
 /**
  * Hedera's Ed25519 keys as the Hiero (Hedera) SDK's toStandardEd25519PrivateKey derives them,
  * m/44'/3030'/0'/0'/i' by SLIP-10, the keys of HashPack and of Hedera's own wallets.
+ * @help coin-hedera-ed25519
  */
 export const HEDERA_ED25519_PROFILES: readonly Ed25519CoinProfile[] = Object.freeze([
   new Ed25519CoinProfile({
@@ -15,7 +16,10 @@ export const HEDERA_ED25519_PROFILES: readonly Ed25519CoinProfile[] = Object.fre
   }),
 ]);
 
-/** Hedera's ECDSA keys as the SDK's toStandardECDSAsecp256k1PrivateKey derives them, m/44'/3030'/0'/0/i. */
+/**
+ * Hedera's ECDSA keys as the SDK's toStandardECDSAsecp256k1PrivateKey derives them, m/44'/3030'/0'/0/i.
+ * @help coin-hedera-ecdsa
+ */
 export const HEDERA_ECDSA_PROFILES: readonly Bip44CoinProfile[] = Object.freeze([
   new Bip44CoinProfile({
     adapterId: "hedera-ecdsa",

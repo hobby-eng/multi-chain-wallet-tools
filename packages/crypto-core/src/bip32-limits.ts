@@ -2,7 +2,10 @@
 // account, branch or address index runs from 0 to MAX_BIP32_INDEX. It loads no key code, so that a
 // page or a worker reads the bound from here without BIP32 itself (AUD-024 family 23).
 
-/** The first hardened index, 2^31 (BIP32). */
+/**
+ * The first hardened index, 2^31 (BIP32).
+ * @help concept-hardened-derivation
+ */
 export const BIP32_HARDENED_OFFSET = 2 ** 31;
 /** The highest ordinary (non-hardened) index. */
 export const MAX_BIP32_INDEX = BIP32_HARDENED_OFFSET - 1;

@@ -113,10 +113,12 @@ function deriveDashMultisigMode(
   });
 }
 
+/** @help coin-dash-multisig-purpose48 */
 export function deriveDashMultisig(options: Bip32BatchOptions): DerivationResult {
   return deriveDashMultisigMode(options, "purpose48");
 }
 
+/** @help coin-dash-multisig-core-pkh */
 export function deriveDashCoreMultisig(options: Bip32BatchOptions): DerivationResult {
   return deriveDashMultisigMode(options, "core-pkh");
 }

@@ -94,6 +94,7 @@ export function parseBitcoinWatchDescriptor(value: string): ParsedBitcoinDescrip
   return null;
 }
 
+/** @help standard-slip132 */
 export function parseBitcoinSlip132(value: string): {
   node: HDKey;
   network: "mainnet" | "testnet";

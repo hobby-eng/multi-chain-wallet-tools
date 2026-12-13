@@ -1,3 +1,4 @@
+/** @help method-overview */
 export {
   createSlip39Shares,
   recoverSlip39Shares,

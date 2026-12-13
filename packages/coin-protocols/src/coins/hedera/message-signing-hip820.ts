@@ -28,7 +28,10 @@ export function admitHip820Message(message: string): void {
   if (!ASCII.test(message)) throw new Hip820MessageError("NOT_ASCII");
 }
 
-/** The bytes an Ed25519 key signs for `message`. */
+/**
+ * The bytes an Ed25519 key signs for `message`.
+ * @help standard-hip820
+ */
 export function hip820Bytes(message: string): Uint8Array {
   admitHip820Message(message);
   return envelope191("Hedera", new TextEncoder().encode(message));

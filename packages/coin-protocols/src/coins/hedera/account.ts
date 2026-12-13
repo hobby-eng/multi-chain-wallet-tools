@@ -29,7 +29,10 @@ const P3 = LETTERS ** 3;
 const P5 = LETTERS ** 5;
 const CHECKSUM_LETTERS = 5;
 
-/** The alias of an Ed25519 public key, 0.0.<DER public key>, as the Hiero SDK writes it. */
+/**
+ * The alias of an Ed25519 public key, 0.0.<DER public key>, as the Hiero SDK writes it.
+ * @help format-hedera
+ */
 export function hederaEd25519Alias(publicKey: Uint8Array): string {
   return `${MAINNET_PREFIX}${HEDERA_ED25519_PUBLIC_DER}${bytesToHex(publicKey)}`;
 }

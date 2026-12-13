@@ -4,6 +4,7 @@
 // delegations, the totals and assets of every address naming its key, and those addresses. The key
 // is read from the page's field once, at the start of a lookup, into a ProviderKey, which the
 // lookup drops when it ends; no request is made before it has the admitted shape.
+// @help viewer-input-cardano
 import { readCardanoMainnetAddress } from "@ckd/coins/cardano/address.js";
 import { groupedAmount, groupedCount } from "@ckd/export/amount-text.js";
 import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";

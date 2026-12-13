@@ -58,7 +58,6 @@ export class ChosenWordsPanel implements ChosenWordsFeature {
   readonly #barFill;
   readonly #bits;
   readonly #verdict;
-  readonly #rule;
   #conditioned = false;
   readonly #listeners: (() => void)[];
   constructor(page: Document = document) {
@@ -75,7 +74,6 @@ export class ChosenWordsPanel implements ChosenWordsFeature {
     this.#barFill = required<HTMLElement>("#chosen-words-bar-fill");
     this.#bits = required<HTMLElement>("#chosen-words-bits");
     this.#verdict = required<HTMLElement>("#chosen-words-verdict");
-    this.#rule = required<HTMLElement>("#chosen-words-rule");
     this.#listeners = [];
     this.#enabled.addEventListener("change", this.#update);
     this.#fields.onChange(this.#update);
@@ -102,7 +100,6 @@ export class ChosenWordsPanel implements ChosenWordsFeature {
     this.#panel.hidden = !this.#enabled.checked;
     // A generation option that checks the phrase states the bits itself.
     this.#strength.hidden = this.#conditioned;
-    this.#rule.hidden = this.#conditioned;
     if (this.#conditioned) return;
     const results = WORD_COUNTS.map((wordCount) => ({
       wordCount,

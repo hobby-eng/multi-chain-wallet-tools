@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -23,6 +24,12 @@ const { tool, html, pagePath } = currentArtifact(
   "PSBT & Multisig Inspector",
 );
 assertReviewedDynamicCode(html, "psbt-inspector");
+// Every help mark ends with its "More" link to its section of docs/HELP.md at this release's tag,
+// opened apart, and no other link of the page leads to a web address.
+scanHelpLinks(html, {
+  replacement: "#reviewed-help-section",
+  context: "PSBT & Multisig Inspector artifact",
+});
 const scriptStart = html.indexOf("<script>");
 const scriptEnd = html.lastIndexOf("</script>");
 if (scriptStart < 0 || scriptEnd <= scriptStart) {

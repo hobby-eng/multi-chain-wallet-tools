@@ -10,7 +10,10 @@ export { isSaplingAddressEncoding };
 /** The HRP of a Sapling payment address on mainnet. */
 const HRP = "zs";
 
-/** The zs1… text of a raw Sapling payment address, in lowercase. */
+/**
+ * The zs1… text of a raw Sapling payment address, in lowercase.
+ * @help standard-zip173
+ */
 export function saplingAddressText(raw: Uint8Array): string {
   return bech32.encode(HRP, bech32.toWords(raw), false);
 }

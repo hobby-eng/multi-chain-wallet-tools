@@ -1,6 +1,7 @@
 // First, so that it holds before any other module is evaluated: the shell asks no host, so its build
 // defines a fetch allowlist that refuses every URL. The shell keeps `connect-src https:` only because
 // its Network Worker, a Blob worker, takes the shell's policy.
+// @help scanner-overview
 import "@ckd/network-boundary/build-fetch-allowlist.js";
 import { createRecoveryWorkbook } from "./report-workbook.js";
 import { downloadBlob } from "@ckd/export/download.js";

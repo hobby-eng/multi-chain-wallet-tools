@@ -17,7 +17,10 @@ const ADDRESS_PREFIX = Object.freeze({ payment: "addr", reward: "stake" });
 /** Bytes of a key hash: BLAKE2b-224. */
 const KEY_HASH_BYTES = 28;
 
-/** CIP-5's prefixes of the keys that the Deriver shows. */
+/**
+ * CIP-5's prefixes of the keys that the Deriver shows.
+ * @help standard-cip5
+ */
 export type CardanoKeyPrefix =
   | "root_xsk"
   | "acct_xsk"
@@ -109,6 +112,7 @@ function prefixOf(type: number): string {
  * Whether `text` is a Cardano mainnet address of CIP-19: bech32 with a valid checksum under the
  * prefix addr or stake, whose header names mainnet. Any type is admitted (key or script hashes,
  * pointers); only addresses, never key texts.
+ * @help standard-cip19
  */
 export function isCardanoMainnetAddress(text: string): boolean {
   return mainnetAddress(text.trim()) !== undefined;
@@ -262,7 +266,10 @@ export function cardanoPaymentCredential(text: string): CardanoPaymentCredential
   return { script: reading.script, hash: bytesToHex(bytes.subarray(1, 1 + KEY_HASH_BYTES)) };
 }
 
-/** The CIP-5 bech32 text of a key, such as acct_xvk1…, from its bytes. */
+/**
+ * The CIP-5 bech32 text of a key, such as acct_xvk1…, from its bytes.
+ * @help format-cardano
+ */
 export function cardanoKeyText(prefix: CardanoKeyPrefix, bytes: Uint8Array): string {
   return bech32Text(prefix, bytes);
 }

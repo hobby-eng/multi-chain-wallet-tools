@@ -16,7 +16,10 @@ const XPRV_PAYLOAD = Object.freeze({ size: 78, chainCode: 13, marker: 45, key: 4
 
 type Bip85Root = Uint8Array | string;
 
-/** Owns BIP85 application paths, derivation and temporary-secret cleanup; no source is retained. */
+/**
+ * Owns BIP85 application paths, derivation and temporary-secret cleanup; no source is retained.
+ * @help standard-bip85
+ */
 export class Bip85 {
   static #entropyAt(source: Bip85Root, path: string): Uint8Array {
     const root =

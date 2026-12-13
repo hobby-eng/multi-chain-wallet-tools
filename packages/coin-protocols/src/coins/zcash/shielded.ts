@@ -248,7 +248,10 @@ function accountKey(seed: Uint8Array, account: number): SaplingExtendedSpendingK
   }
 }
 
-/** The rows of `options`: diversifier indexes from `options.start`, of the account `options.account`. */
+/**
+ * The rows of `options`: diversifier indexes from `options.start`, of the account `options.account`.
+ * @help coin-zcash-shielded
+ */
 export function deriveZcashShielded(
   profile: ZcashShieldedProfile,
   options: Bip32BatchOptions,

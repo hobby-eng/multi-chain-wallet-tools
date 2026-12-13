@@ -13,7 +13,11 @@ interface ProfileFacts {
   readonly defaultVariant?: boolean;
 }
 
-/** Public purpose/script metadata shared by previews, derivation and discovery. */
+/**
+ * Public purpose/script metadata shared by previews, derivation and discovery.
+ * @help standard-bip49
+ * @help standard-bip84
+ */
 export class BitcoinPurposeProfile {
   readonly #facts: Readonly<ProfileFacts>;
   readonly paths: DerivationPathProfile;
@@ -100,4 +104,10 @@ export class BitcoinPurposeProfile {
   }
 }
 
+/**
+ * @help coin-bitcoin-legacy
+ * @help coin-bitcoin-nested-segwit
+ * @help coin-bitcoin-native-segwit
+ * @help coin-bitcoin-taproot
+ */
 export const BITCOIN_PROFILES = BitcoinPurposeProfile.profiles;

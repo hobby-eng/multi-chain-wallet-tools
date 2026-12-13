@@ -24,6 +24,7 @@ function normalizeMnemonic(value: string): string {
   return Bip39Input.normalize(value);
 }
 
+/** @help concept-recovery-phrase */
 export function assertValidMnemonic(value: string): string {
   const mnemonic = normalizeMnemonic(value);
   const words = mnemonic.length === 0 ? [] : mnemonic.split(" ");
@@ -47,6 +48,7 @@ export function assertValidMnemonic(value: string): string {
  * BIP39's seed: PBKDF2-HMAC-SHA512 of the phrase, salted with "mnemonic" and the passphrase, 2048
  * rounds. Both are normalized by the Deriver's own NFKD of Unicode 18.0.0, which MHFE's
  * specification pins, never by the browser's, whose Unicode version varies.
+ * @help standard-bip39
  */
 export function mnemonicToSeed(mnemonic: string, passphrase = ""): Uint8Array {
   const password = utf8ToBytes(nfkd(assertValidMnemonic(mnemonic)));
@@ -59,6 +61,7 @@ export function mnemonicToSeed(mnemonic: string, passphrase = ""): Uint8Array {
   }
 }
 
+/** @help concept-recovery-phrase-what */
 export function generateMnemonic(wordCount: Bip39WordCount): string {
   assertBip39WordCount(wordCount);
   const entropy = secureRandomBytes(bip39EntropyBytes(wordCount));

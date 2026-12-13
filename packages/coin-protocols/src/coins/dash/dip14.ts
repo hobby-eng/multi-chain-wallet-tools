@@ -14,7 +14,10 @@ export function isCompatibilityIndex(index: Uint8Array): boolean {
   return index.length === 32 && index.subarray(0, 28).every((byte) => byte === 0);
 }
 
-/** A private node of a DIP14 path; it copies what it is given and wipes it on request. */
+/**
+ * A private node of a DIP14 path; it copies what it is given and wipes it on request.
+ * @help standard-dip14
+ */
 export class Dip14PrivateNode {
   readonly #privateKey: Uint8Array;
   readonly #chainCode: Uint8Array;

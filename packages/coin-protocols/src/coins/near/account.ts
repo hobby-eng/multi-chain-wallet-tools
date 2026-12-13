@@ -20,7 +20,10 @@ export function canonicalNearImplicitAccount(value: string): string | null {
   return /^[0-9a-f]{64}$/iu.test(value) ? value.toLowerCase() : null;
 }
 
-/** NEAR's text of a key's bytes: "ed25519:" and base58. */
+/**
+ * NEAR's text of a key's bytes: "ed25519:" and base58.
+ * @help format-near
+ */
 export function nearKeyText(bytes: Uint8Array): string {
   return `${KEY_PREFIX}${base58.encode(bytes)}`;
 }

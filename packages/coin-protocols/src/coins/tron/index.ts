@@ -5,7 +5,10 @@ import { bip44CoinAddresses, bip44CoinDerivation, type Bip44CoinKeys } from "../
 import { keccakAccount } from "../keccak-account.js";
 import { TRON_ADDRESS_PREFIX, TRON_PROFILES } from "./profiles.js";
 
-/** Tron's key and address encodings. */
+/**
+ * Tron's key and address encodings.
+ * @help format-tron
+ */
 export const TRON_KEYS: Bip44CoinKeys = {
   networkLabel: "Tron mainnet",
   versions: BIP32_MAINNET_VERSIONS,

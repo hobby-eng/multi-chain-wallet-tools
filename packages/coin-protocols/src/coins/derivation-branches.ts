@@ -10,7 +10,10 @@ export interface ResultBranchPlan {
   readonly workerAdapterId?: string;
 }
 
-/** Owns the metadata-based branch plan shared by derivation, signing and private-key encryption. */
+/**
+ * Owns the metadata-based branch plan shared by derivation, signing and private-key encryption.
+ * @help concept-receive-and-change
+ */
 export class DerivationBranches {
   readonly #plans: readonly ResultBranchPlan[];
 

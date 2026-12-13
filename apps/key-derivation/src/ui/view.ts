@@ -241,6 +241,7 @@ export class KeyDerivationView {
     });
     this.generationOutlook = new GenerationOutlook({
       box: this.required<HTMLElement>("#generation-outlook"),
+      line: this.required<HTMLElement>("#generation-outlook-line"),
       bits: this.required<HTMLElement>("#generation-bits"),
       time: this.required<HTMLElement>("#generation-time"),
     });

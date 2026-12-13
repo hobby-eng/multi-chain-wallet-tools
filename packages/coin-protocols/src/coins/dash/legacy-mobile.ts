@@ -29,6 +29,7 @@ const DASH_LEGACY_MOBILE: DashP2pkhChain = {
   ],
 };
 
+/** @help coin-dash-legacy-mobile */
 export function deriveDashLegacyMobile(options: Bip32BatchOptions): DerivationResult {
   return deriveDashP2pkhChain(DASH_LEGACY_MOBILE, options);
 }

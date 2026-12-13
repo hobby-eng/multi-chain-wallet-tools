@@ -136,7 +136,12 @@
           <div class="viewer-control-heading">
             <strong>Input type</strong><span>Detect automatically or choose a type manually.</span>
           </div>
-          <div class="viewer-detection-tabs" role="radiogroup" aria-label="Input detection mode">
+          <div
+            class="viewer-detection-tabs"
+            role="radiogroup"
+            aria-label="Input detection mode"
+            data-doc="viewer-input-type"
+          >
             <button class="viewer-detection-tab active" data-detection-mode="auto" type="button" aria-pressed="true">
               Auto detect
             </button>
@@ -144,7 +149,7 @@
               Advanced · choose type
             </button>
           </div>
-          <div id="viewer-advanced-modes" class="viewer-advanced-modes" hidden>
+          <div id="viewer-advanced-modes" class="viewer-advanced-modes" hidden data-doc="viewer-type-override">
             <div class="viewer-advanced-heading">
               <strong>Type override</strong
               ><span>Use when a value is ambiguous or you want to restrict the batch to one type.</span>
@@ -169,14 +174,14 @@
             <div class="viewer-network-field">
               __ACTIVITY_COIN_CONTROL__
               <label for="viewer-network">Dash network</label>
-              <select id="viewer-network">
+              <select id="viewer-network" data-doc="viewer-network">
                 <option value="mainnet">Mainnet</option>
                 <option value="testnet">Testnet</option>
               </select>
               <p class="field-note">Choose the network containing the address, Identity, or Orchard activity.</p>
               <div id="viewer-capability-controls" hidden>
                 <label class="viewer-capability-label" for="viewer-key-capability">Key capability</label>
-                <select id="viewer-key-capability">
+                <select id="viewer-key-capability" data-doc="viewer-key-capability">
                   <option value="automatic">Full / Incoming (auto)</option>
                   <option value="outgoing">Outgoing only (advanced)</option>
                 </select>
@@ -200,6 +205,7 @@
                     data-1p-ignore="true"
                     data-lpignore="true"
                     data-form-type="other"
+                    data-doc="viewer-cardano-key"
                   />
                   <button
                     id="cardano-provider-key-toggle"
@@ -221,13 +227,13 @@
               </div>
               <div id="viewer-history-field">
                 <label class="viewer-capability-label" for="viewer-history-limit">Newest history entries to load</label>
-                <input id="viewer-history-limit" type="number" step="1" />
+                <input id="viewer-history-limit" type="number" step="1" data-doc="viewer-history-limit" />
                 <p class="field-note">
                   Aggregated totals cover complete indexed history where available; each displayed history section is
                   capped at this limit.
                 </p>
               </div>
-              <div id="viewer-batch-controls" hidden>
+              <div id="viewer-batch-controls" hidden data-doc="viewer-batch-concurrency">
                 <label class="viewer-capability-label" for="viewer-batch-concurrency">Inputs queried at once</label>
                 <select id="viewer-batch-concurrency">
                   <option value="1">1 · sequential</option>
@@ -244,7 +250,10 @@
             </div>
             <div class="viewer-key-field">
               <label id="viewer-input-label"
-                >Any supported Dash lookup <span id="viewer-key-mode" class="viewer-key-mode">Auto detect</span></label
+                >Any supported Dash lookup
+                <span id="viewer-key-mode" class="viewer-key-mode" data-doc="viewer-lookup-input"
+                  >Auto detect</span
+                ></label
               >
               <div class="viewer-key-row">
                 <iframe
@@ -264,6 +273,7 @@
                     aria-pressed="false"
                     aria-label="Show viewing key"
                     hidden
+                    data-doc="viewer-show-input"
                   >
                     Show
                   </button>
@@ -288,11 +298,13 @@
 
           <div class="viewer-action-bar">
             <div class="actions">
-              <button class="primary viewer-scan-button" id="scan-button" type="submit" disabled>
+              <button class="primary viewer-scan-button" id="scan-button" type="submit" disabled data-doc="viewer-load">
                 <span class="viewer-scan-icon" aria-hidden="true"></span
                 ><span id="scan-button-label">Detect type &amp; load activity</span>
               </button>
-              <button class="secondary" id="cancel-button" type="button" disabled>Cancel</button>
+              <button class="secondary" id="cancel-button" type="button" disabled data-doc="viewer-cancel-clear">
+                Cancel
+              </button>
               <button class="secondary viewer-clear-button" id="clear-viewer" type="button">Clear</button>
             </div>
             <p class="viewer-action-note">Proof verification and complete indexed lookups may take a moment.</p>
@@ -301,7 +313,7 @@
           <div id="viewer-status" class="status" role="status" aria-live="polite" hidden></div>
           <section class="viewer-diagnostics" aria-labelledby="viewer-diagnostics-title">
             <div class="viewer-diagnostics-head">
-              <h3 id="viewer-diagnostics-title">Query &amp; scan diagnostics</h3>
+              <h3 id="viewer-diagnostics-title" data-doc="viewer-diagnostics">Query &amp; scan diagnostics</h3>
               <span id="diagnostic-state" class="diagnostic-state idle">Idle</span>
             </div>
             <div class="viewer-diagnostics-grid">
@@ -319,7 +331,7 @@
         </section>
       </form>
 
-      <section id="viewer-results" class="viewer-results" hidden>
+      <section id="viewer-results" class="viewer-results" hidden data-doc="viewer-results">
         <div class="results-title viewer-stage-heading viewer-results-title">
           <div>
             <span class="step">02</span>
@@ -329,7 +341,7 @@
             </div>
           </div>
           <div class="viewer-results-tools">
-            <div id="viewer-export-actions" class="viewer-export-actions" hidden>
+            <div id="viewer-export-actions" class="viewer-export-actions" hidden data-doc="viewer-export">
               <span>Export loaded data</span>
               <button id="viewer-export-csv" class="secondary" type="button" disabled>CSV</button>
               <button id="viewer-export-xlsx" class="secondary" type="button" disabled>XLSX</button>
@@ -343,7 +355,7 @@
           <div id="viewer-summary" class="viewer-summary"></div>
           <p id="viewer-completeness" class="viewer-completeness"></p>
         </section>
-        <section id="viewer-result-help" class="result-help">
+        <section id="viewer-result-help" class="result-help" data-doc="viewer-orchard-results">
           Results are note-level activity ordered by shielded-pool position. The current DAPI note query does not expose
           a state-transition hash or exact creation timestamp per encrypted note, so this viewer does not invent
           transaction IDs or dates. “Sent outputs” exclude notes that also decrypt as this wallet’s own change; protocol
@@ -364,7 +376,7 @@
       <div class="build-passport-head">
         <div>
           <span class="step">BUILD</span>
-          <h2 id="viewer-build-passport-title">Release passport</h2>
+          <h2 id="viewer-build-passport-title" data-doc="viewer-release-passport">Release passport</h2>
         </div>
         <span id="viewer-crypto-self-test-status" class="self-test-badge checking"
           >Cryptographic self-test running…</span

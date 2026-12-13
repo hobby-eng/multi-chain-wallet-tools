@@ -340,7 +340,7 @@ async function checkedMnemonic(context, profile, run) {
   for (const count of [12, 15, 18, 21])
     assert.equal(await page.locator(`#generate-${count}`).isDisabled(), true);
   // The check alone, as MHFE rated it: 16 of the 256 bits.
-  await waitText(page, "#generation-bits", /keeps about 240 of its 256 random bits/u);
+  await waitText(page, "#generation-bits", /About 240 of 256 random bits kept/u);
   // The check needs a passphrase; the refusal stands next to the Generate buttons.
   await page.locator("#generate-24").click();
   await waitText(page, "#generation-error", /needs a BIP39 passphrase/u);
@@ -360,11 +360,7 @@ async function checkedMnemonic(context, profile, run) {
   await page.locator("#chosen-words-never").fill("zoo");
   await waitText(page, "#chosen-words-panel", /rule out almost every wrong password/u);
   // A fixed word costs 11 bits and the check 16; the excluded word a small fraction of a bit.
-  await waitText(
-    page,
-    "#generation-bits",
-    /^Not recommended: the phrase keeps about 228 of its 256/u,
-  );
+  await waitText(page, "#generation-bits", /^Not recommended: about 228 of 256/u);
   assert.equal(await page.locator("#chosen-words-strength").isVisible(), false);
   const hasProfile = (phrase, passphrase) => {
     const seed = mnemonicToSeedSync(phrase, passphrase);

@@ -22,11 +22,7 @@ import {
   vendoredMnemoCodeVersion,
 } from "../../../tooling/key-derivation-features.mjs";
 import { assertDesktopVersionNote } from "../../../tooling/key-derivation-launchers.mjs";
-import {
-  MHFE_README_SECTIONS,
-  MHFE_README_URL,
-  mhfeReadmeLinks,
-} from "../../../tooling/mhfe-readme-links.mjs";
+import { MHFE_README, scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -148,7 +144,6 @@ const requiredIds = [
   "wallet-check-options",
   "wallet-check-passphrase-strength",
   "draw-threads",
-  "draw-threads-note",
   "coin",
   "protocol-tabs",
   "network",
@@ -499,21 +494,26 @@ const allowedOpenSourceLinks = [
   "https://github.com/apoelstra/rust-codex32",
   "https://github.com/hobby-eng/mhfe-spec",
   // MHFE's reference implementation, whose README the MHFE help's section links point into.
-  MHFE_README_URL,
+  MHFE_README.url,
   // The security note that the "?" of the Telegram option links to, only in a build with TON.
   ...(ids.includes("ton-generation") ? [TON_PHRASE_SECURITY_URL] : []),
 ];
 let securityScanSource = html.replaceAll("http://www.w3.org/2000/svg", "");
-// The MHFE help's links to sections of MHFE's README, each listed and opened apart; in a build with
+// Every help mark ends with its "More" link to its section of docs/HELP.md at this release's tag,
+// and the MHFE help links sections of MHFE's README, each listed and opened apart; in a build with
 // MHFE every listed section is linked at least once (MHFE's "Help links").
-const readme = mhfeReadmeLinks(securityScanSource, "#reviewed-mhfe-readme-section");
-securityScanSource = readme.scanned;
+const helpLinks = scanHelpLinks(securityScanSource, {
+  replacement: "#reviewed-help-section",
+  context: "Standalone artifact",
+  admitted: allowedOpenSourceLinks,
+});
+securityScanSource = helpLinks.scanned;
 const unlinked = ids.includes("mhfe-panel")
-  ? MHFE_README_SECTIONS.filter((section) => !readme.sections.includes(section))
+  ? MHFE_README.sections.filter((section) => !helpLinks.readmeSections.includes(section))
   : [];
 if (unlinked.length > 0)
   throw new Error(`The MHFE help links to no README section ${unlinked.join(", ")}.`);
-if (!ids.includes("mhfe-panel") && readme.sections.length > 0)
+if (!ids.includes("mhfe-panel") && helpLinks.readmeSections.length > 0)
   throw new Error("A build without MHFE links to MHFE's README.");
 for (const link of allowedOpenSourceLinks) {
   const marker = `href="${link}"`;

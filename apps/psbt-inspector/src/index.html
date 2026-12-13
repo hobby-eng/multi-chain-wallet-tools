@@ -123,7 +123,7 @@
           <div class="psbt-selector-grid">
             <div>
               <label for="psbt-chain">Transaction format</label
-              ><select id="psbt-chain">
+              ><select id="psbt-chain" data-doc="inspector-psbt-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -142,6 +142,7 @@
             autocapitalize="none"
             spellcheck="false"
             placeholder="cHNidP8... or 70736274ff..."
+            data-doc="inspector-psbt-input"
           ></textarea>
           <div class="actions">
             <button id="inspect-button" class="primary" type="button">Inspect PSBT</button
@@ -159,15 +160,17 @@
               </div>
             </div>
           </div>
-          <section class="panel"><div id="psbt-summary" class="psbt-summary"></div></section>
-          <section class="panel"><div id="transaction-details"></div></section>
+          <section class="panel">
+            <div id="psbt-summary" class="psbt-summary" data-doc="inspector-psbt-summary"></div>
+          </section>
+          <section class="panel"><div id="transaction-details" data-doc="inspector-psbt-accounting"></div></section>
           <details class="panel psbt-advanced-details">
             <summary>Raw / advanced PSBT maps</summary>
             <p class="field-note">
               These are the exact global, input, and output key-value records carried by the PSBT, including unknown and
               proprietary fields.
             </p>
-            <div id="map-details"></div>
+            <div id="map-details" data-doc="inspector-psbt-raw-maps"></div>
           </details>
         </section>
       </section>
@@ -189,7 +192,7 @@
           <div class="builder-grid">
             <div>
               <label for="script-chain">Chain</label
-              ><select id="script-chain">
+              ><select id="script-chain" data-doc="inspector-script-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -215,14 +218,14 @@
             <div>
               <div class="field-heading-row">
                 <label for="script-branch">Descriptor multipath branch</label>
-                <details class="recovery-help option-help">
+                <details class="recovery-help option-help" data-help="inspector-descriptor-branch">
                   <summary class="help-mark" aria-label="What the descriptor fields pick">?</summary>
                   <div class="recovery-help-popover">
                     <h3>Ranged descriptors</h3>
                     <p>
-                      A descriptor with <code>&lt;0;1&gt;</code> describes two branches, usually receive and change, and
-                      one with <code>*</code> a whole range of addresses. This field and the wildcard index pick the one
-                      address to decode. A descriptor without them ignores both.
+                      A descriptor with <code>&lt;0;1&gt;</code> has two branches, usually receive and change, and one
+                      with <code>*</code> a range of addresses. These fields pick the one address to decode; other
+                      descriptors ignore them.
                     </p>
                   </div>
                 </details>
@@ -246,6 +249,7 @@
             autocapitalize="none"
             spellcheck="false"
             placeholder="__PSBT_SCRIPT_PLACEHOLDER__"
+            data-doc="inspector-script-input"
           ></textarea>
           <p class="field-note">
             Descriptor input is shown as a policy tree with logical requirements and wrapper semantics. Raw Script is
@@ -258,7 +262,7 @@
           </div>
           <div id="script-error" class="error" role="alert" hidden></div>
         </section>
-        <section id="script-results" class="panel policy-results" hidden>
+        <section id="script-results" class="panel policy-results" hidden data-doc="inspector-script-results">
           <div class="section-head">
             <div>
               <span class="step">02</span>
@@ -296,7 +300,7 @@
           <div class="psbt-selector-grid">
             <div>
               <label for="verify-chain">Signature protocol</label
-              ><select id="verify-chain">
+              ><select id="verify-chain" data-doc="inspector-verify-inputs">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -334,7 +338,7 @@
           <div id="verify-error" class="error" role="alert" hidden></div>
         </section>
 
-        <section id="verify-results" class="panel policy-results" hidden>
+        <section id="verify-results" class="panel policy-results" hidden data-doc="inspector-verify-results">
           <div class="section-head">
             <div>
               <span class="step">02</span>
@@ -370,7 +374,7 @@
           <div class="psbt-selector-grid">
             <div>
               <label for="bip38-chain">Coin</label
-              ><select id="bip38-chain">
+              ><select id="bip38-chain" data-doc="inspector-bip38-inputs">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -406,7 +410,7 @@
           <div id="bip38-progress" class="status" role="status" aria-live="polite" hidden></div>
           <div id="bip38-error" class="error" role="alert" hidden></div>
         </section>
-        <section id="bip38-results" class="panel policy-results" hidden>
+        <section id="bip38-results" class="panel policy-results" hidden data-doc="inspector-bip38-results">
           <div class="section-head">
             <div>
               <span class="step">02</span>
@@ -441,7 +445,7 @@
           <div class="builder-grid">
             <div>
               <label for="builder-chain">Chain</label
-              ><select id="builder-chain">
+              ><select id="builder-chain" data-doc="inspector-builder-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -463,23 +467,14 @@
             <div>
               <div class="field-heading-row">
                 <label for="policy-mode">Policy shape</label>
-                <details class="recovery-help option-help">
+                <details class="recovery-help option-help" data-help="inspector-policy-shape">
                   <summary class="help-mark" aria-label="What the policy shapes mean">?</summary>
                   <div class="recovery-help-popover">
                     <h3>Policy shape</h3>
                     <p>
-                      Each shape is a set of spending paths, named in its option: “now” is a path open at once, “later”
-                      one that opens only when the timelock under Additional condition has passed. Plain multisig has
-                      one path; its optional lock delays every spend.
-                    </p>
-                    <p>
-                      HTLC-like also needs a 32-byte secret on the immediate path. Staged and escalating recovery have
-                      two locks, the second for the last fallback.
-                    </p>
-                    <p>
-                      Every shape with a timelock or a hashlock, plain multisig with a lock included, needs wallets and
-                      signers that support its exact Miniscript policy. Before funding, test a spend of each path with a
-                      small amount.
+                      Each shape is a set of spending paths: “now” opens at once, “later” only after the timelock below.
+                      Shapes with a timelock or hashlock need wallets that support their exact Miniscript policy, so
+                      test a small spend of each path first.
                     </p>
                   </div>
                 </details>
@@ -500,18 +495,14 @@
             <div class="preset-policy-field">
               <div class="field-heading-row">
                 <label for="builder-key-order">Key order</label>
-                <details class="recovery-help option-help">
+                <details class="recovery-help option-help" data-help="inspector-key-order">
                   <summary class="help-mark" aria-label="What the key order changes">?</summary>
                   <div class="recovery-help-popover">
                     <h3>Key order</h3>
                     <p>
-                      The order of the public keys is part of the script, so another order gives another address. BIP67
-                      sorted (<code>sortedmulti</code>) orders them by value, so every cosigner gets the same address
-                      however the keys were listed.
-                    </p>
-                    <p>
-                      Supplied order (<code>multi</code>) keeps the order entered. Choose it only to match an existing
-                      wallet that used that exact order.
+                      The order of the keys is part of the script, so another order gives another address. BIP67 sorted
+                      order gives every cosigner the same address; supplied order matches only a wallet that used that
+                      exact order.
                     </p>
                   </div>
                 </details>
@@ -523,24 +514,25 @@
             </div>
             <div class="preset-policy-field">
               <label for="required-signatures">Required signatures</label
-              ><input id="required-signatures" type="number" value="2" min="1" max="16" />
+              ><input
+                id="required-signatures"
+                type="number"
+                value="2"
+                min="1"
+                max="16"
+                data-doc="inspector-required-signatures"
+              />
             </div>
             <div class="preset-policy-field">
               <div class="field-heading-row">
                 <label for="lock-kind">Additional condition</label>
-                <details class="recovery-help option-help">
+                <details class="recovery-help option-help" data-help="inspector-timelocks">
                   <summary class="help-mark" aria-label="How the timelocks work">?</summary>
                   <div class="recovery-help-popover">
                     <h3>Timelocks</h3>
                     <p>
-                      An absolute lock opens at a block height or a moment in time, the same for every coin sent to the
-                      address. A relative lock counts from the confirmation of each coin received, so every payment
-                      waits its own full delay.
-                    </p>
-                    <p>
-                      A relative lock is at most 65,535 blocks, or 65,535 units of 512 seconds, about 388 days; a time
-                      is rounded up to whole units. Months here are 30 days. Unix time is compared with the median time
-                      of the last 11 blocks, which runs behind the clock.
+                      An absolute lock opens at one block height or time for every coin; a relative lock counts from
+                      each coin's own confirmation, at most 65,535 blocks or about 388 days.
                     </p>
                   </div>
                 </details>
@@ -577,16 +569,24 @@
                 autocapitalize="none"
                 spellcheck="false"
                 placeholder="02...&#10;03...&#10;02..."
+                data-doc="inspector-public-keys"
               ></textarea>
             </div>
             <div id="recovery-required-field" hidden>
               <label for="recovery-required">Recovery/backup required signatures</label
-              ><input id="recovery-required" type="number" value="1" min="1" max="16" />
+              ><input
+                id="recovery-required"
+                type="number"
+                value="1"
+                min="1"
+                max="16"
+                data-doc="inspector-recovery-keys"
+              />
             </div>
             <div id="second-lock-field" class="second-lock-grid" hidden>
               <div>
                 <label for="second-lock-kind">Second recovery lock</label
-                ><select id="second-lock-kind">
+                ><select id="second-lock-kind" data-doc="inspector-second-lock">
                   <option value="height">Spend after block height</option>
                   <option value="time">Spend after Unix time</option>
                   <option value="relative-blocks">Spend N blocks after confirmation</option>
@@ -625,17 +625,14 @@
             <div id="htlc-hash-field" class="span-three" hidden>
               <div class="field-heading-row">
                 <label for="htlc-hash-kind">Hashlock commitment</label>
-                <details class="recovery-help option-help">
+                <details class="recovery-help option-help" data-help="inspector-hashlock">
                   <summary class="help-mark" aria-label="What the hashlock is">?</summary>
                   <div class="recovery-help-popover">
                     <h3>Hashlock</h3>
                     <p>
-                      The immediate path also needs a 32-byte secret, the preimage, whose hash is the digest entered
-                      here; spending reveals it on the blockchain. sha256 and hash256 (double SHA-256) give 32-byte
-                      digests, ripemd160 and hash160 (SHA-256, then RIPEMD-160) 20-byte ones: use the one the other
-                      party's contract expects.
+                      The immediate path also needs a secret whose hash is the digest entered here; spending reveals it
+                      on the blockchain. Use the hash function the other party's contract expects.
                     </p>
-                    <p>The calculator below makes the digest of a phrase.</p>
                   </div>
                 </details>
               </div>
@@ -667,7 +664,14 @@
             <div id="emergency-key-field" class="span-three" hidden>
               <div id="emergency-required-control">
                 <label id="emergency-required-label" for="emergency-required">Emergency required signatures</label
-                ><input id="emergency-required" type="number" value="1" min="1" max="16" />
+                ><input
+                  id="emergency-required"
+                  type="number"
+                  value="1"
+                  min="1"
+                  max="16"
+                  data-doc="inspector-emergency-keys"
+                />
               </div>
               <label id="emergency-public-keys-label" for="emergency-public-keys"
                 >Emergency compressed public keys · one per line</label
@@ -683,7 +687,7 @@
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->
             <div id="custom-miniscript-field" class="span-three" hidden>
               <label for="custom-miniscript-context">Bitcoin script context</label>
-              <select id="custom-miniscript-context">
+              <select id="custom-miniscript-context" data-doc="inspector-custom-miniscript">
                 <option value="p2wsh">SegWit v0 · P2WSH (`multi`, compressed keys)</option>
                 <option value="tapscript">Taproot script path · Tapscript (`multi_a`, x-only keys)</option>
               </select>
@@ -718,6 +722,7 @@
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck="false"
+                  data-doc="inspector-preimage-calculator"
                 />
                 <button id="toggle-preimage-visibility" class="secret-toggle" type="button" aria-pressed="false">
                   Show
@@ -782,7 +787,9 @@
           </p>
           <!--__PSBT_DASH_END__-->
           <div class="actions">
-            <button id="build-policy" class="primary" type="button">Build address &amp; scripts</button>
+            <button id="build-policy" class="primary" type="button" data-doc="inspector-policy-results">
+              Build address &amp; scripts
+            </button>
           </div>
           <div id="builder-error" class="error" role="alert" hidden></div>
         </section>
@@ -837,7 +844,8 @@
             ><button class="secondary compact" data-copy="policy-script-pubkey" type="button">Copy</button>
           </div>
           <div id="dash-gui-row" class="policy-row" hidden>
-            <span>Full policy descriptor · Dash Core v21+</span><code id="dash-gui-command"></code>
+            <span>Full policy descriptor · Dash Core v21+</span
+            ><code id="dash-gui-command" data-doc="inspector-dash-import"></code>
             <div class="export-actions">
               <button
                 class="secondary compact"
@@ -910,7 +918,7 @@
           <div class="builder-grid">
             <div>
               <label for="wallet-chain">Chain</label
-              ><select id="wallet-chain">
+              ><select id="wallet-chain" data-doc="inspector-wallet-settings">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -961,6 +969,7 @@
                 autocapitalize="none"
                 spellcheck="false"
                 placeholder="02...&#10;03...&#10;or account xpubs / public signer descriptors:&#10;[d34db33f/48h/5h/0h/0h]xpub...&#10;pkh([d34db33f/44h/5h/0h]xpub.../0/*)#checksum"
+                data-doc="inspector-wallet-keys"
               ></textarea>
               <p class="field-note">
                 Input is detected automatically. If every line is a compressed child public key, the utility builds one
@@ -1018,7 +1027,7 @@
           </div>
           <div id="wallet-error" class="error" role="alert" hidden></div>
         </section>
-        <section id="wallet-results" class="panel policy-results" hidden>
+        <section id="wallet-results" class="panel policy-results" hidden data-doc="inspector-wallet-results">
           <div class="section-head">
             <div>
               <span class="step">02</span>
@@ -1036,7 +1045,7 @@
             </div>
             <label for="wallet-export-format">Clipboard format</label>
             <div class="wallet-export-grid">
-              <select id="wallet-export-format">
+              <select id="wallet-export-format" data-doc="inspector-wallet-export">
                 <option value="structured">Human-readable structured text</option>
                 <option value="plain">Plain values</option>
                 <option value="tsv">Tab-separated table</option>
@@ -1077,7 +1086,7 @@
             </button>
           </div>
           <div id="wallet-address-rows"></div>
-          <div id="wallet-advanced-output" hidden>
+          <div id="wallet-advanced-output" hidden data-doc="inspector-wallet-import">
             <div id="wallet-descriptors"></div>
             <div class="policy-row">
               <span>Import command</span><code id="wallet-import-text" class="scroll-code"></code
@@ -1100,7 +1109,7 @@
       <div class="build-passport-head">
         <div>
           <span class="step">BUILD</span>
-          <h2 id="psbt-passport-title">Release passport</h2>
+          <h2 id="psbt-passport-title" data-doc="inspector-release-passport">Release passport</h2>
         </div>
         <span id="psbt-self-test-status" class="self-test-badge checking">Self-test running…</span>
       </div>

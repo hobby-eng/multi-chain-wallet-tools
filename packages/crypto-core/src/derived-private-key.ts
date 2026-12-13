@@ -1,3 +1,4 @@
+// @help concept-private-key
 import { bytesToHex, hexToBytes, secp256k1 } from "./crypto.js";
 import { DerivationSecrets, DerivationSecretsError } from "./secrets.js";
 import { isSigningAddressField, type DerivationResult, type ResultField } from "./types.js";

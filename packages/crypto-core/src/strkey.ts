@@ -23,6 +23,7 @@ const SECRET_SEED_SHAPE = /^S[A-D][A-Z0-9]{54}$/u;
 /**
  * The version byte of `value` when it has the shape of a 32-byte key's StrKey, else undefined. The
  * checksum is not checked. The decoded bytes are wiped, since they may hold a secret seed.
+ * @help standard-sep23
  */
 export function strKeyVersion(value: string): number | undefined {
   if (!KEY_STRKEY_PATTERN.test(value)) return undefined;

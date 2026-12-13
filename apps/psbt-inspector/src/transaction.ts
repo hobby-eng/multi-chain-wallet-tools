@@ -27,6 +27,7 @@ export interface ParsedTransaction {
   readonly extraPayload: Uint8Array | null;
 }
 
+/** @help standard-dip2 */
 export function readTransaction(
   bytes: Uint8Array,
   chain: TransactionChain,

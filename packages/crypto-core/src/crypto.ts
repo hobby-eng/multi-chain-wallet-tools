@@ -1,3 +1,6 @@
+/** @help curve-overview */
+/** @help curve-secp256k1 */
+// @help concept-keys-overview
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { ripemd160 } from "@noble/hashes/legacy.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -14,6 +17,7 @@ export function hash160(bytes: Uint8Array): Uint8Array {
   return ripemd160(sha256(bytes));
 }
 
+/** @help format-base58check */
 export function encodeBase58Check(payload: Uint8Array): string {
   return base58check.encode(payload);
 }
@@ -59,6 +63,7 @@ export function encodeP2sh(hash: Uint8Array, prefix: number): string {
   return encodeBase58Check(concatBytes(Uint8Array.of(prefix), hash));
 }
 
+/** @help format-wif */
 export function encodeWif(privateKey: Uint8Array, prefix: number): string {
   if (privateKey.length !== 32) throw new Error("Private key must be 32 bytes.");
   const version = new WifVersion(prefix);

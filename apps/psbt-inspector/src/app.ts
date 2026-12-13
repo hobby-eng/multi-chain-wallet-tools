@@ -1,4 +1,5 @@
 // The page decrypts BIP38 keys: the other transports leave its realm before any other module runs.
+// @help inspector-overview
 import "@ckd/network-boundary/remove-transports.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";

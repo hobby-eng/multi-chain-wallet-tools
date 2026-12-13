@@ -1,3 +1,4 @@
+// @help scanner-privacy-boundary
 import { ACCOUNT_COIN_READERS } from "@ckd/public-data-providers/account-coins.js";
 import { AccountStatesService } from "@ckd/public-data-providers/account-states-service.js";
 import {

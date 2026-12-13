@@ -83,6 +83,8 @@ function contactPayload(ownNode: Dip14PrivateNode, friendship: Dip14PrivateNode)
  * m/9'/coin_type'/15'/account'/(own identity ID)/(contact identity ID)/index, the two IDs as
  * DIP14 256-bit normal children. The chain's extended public key, in DIP15's 69-byte contact form,
  * is what the owner's wallet encrypts into the contact request.
+ * @help coin-dash-dashpay
+ * @help standard-dip15
  */
 export function deriveDashPay(options: DashPayOptions): DerivationResult {
   const network = getDashNetwork(options.network);

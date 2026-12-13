@@ -68,7 +68,6 @@ export class GordianEnvelopeFeature {
       initial: [],
       minimumRows: 0,
       layout: "inline",
-      help: "Each permit group creates a separate set of SSKR shares. First satisfy Shares required inside a group; then satisfy the Envelope group threshold with that many completed groups.",
     });
     this.#result = required<HTMLElement>("#envelope-create-result");
     this.#recipientResult = required<HTMLElement>("#envelope-recipient-result");

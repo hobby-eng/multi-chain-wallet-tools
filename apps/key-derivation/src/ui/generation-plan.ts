@@ -45,7 +45,6 @@ export type DrawSpeedState =
   | { readonly kind: "failed" };
 
 const MILLISECONDS_PER_SECOND = 1000;
-const HOUR_MILLISECONDS = 3_600_000;
 /**
  * The draws are tries of a geometric distribution: a search lasts longer than k times its average
  * with odds of about e^-k, so 1 search in 20 lasts more than ln 20 ≈ 3 times the average.
@@ -185,17 +184,15 @@ export function bitsOutlook(
   const taken = conditions.map((condition) => `${condition.bits} for ${condition.name}`);
   if (odds.randomness === "ample")
     return {
-      text: `The phrase keeps about ${kept} of its ${total} random bits (${englishList(taken)}): still far more than enough.`,
+      text: `About ${kept} of ${total} random bits kept (${englishList(taken)})`,
       alert: false,
     };
   return {
     text:
-      `Not recommended: the phrase keeps about ${kept} of its ${total} random bits ` +
+      `Not recommended: about ${kept} of ${total} random bits kept ` +
       `(${englishList([...taken, "the rest for your words"])}), fewer than ${odds.recommendedBits}.` +
       // The advice fits only a word asked for at a fixed position.
-      (odds.fixedPosition
-        ? " A word anywhere in the phrase keeps more than one at a fixed position."
-        : ""),
+      (odds.fixedPosition ? " A word anywhere keeps more." : ""),
     alert: true,
   };
 }
@@ -210,16 +207,12 @@ export function timeOutlook(
 ): string {
   const expected = expectedDraws(conditions);
   if (speed.kind !== "measured") {
-    const hours = expected >= HOURS_LIKELY_DRAWS ? " It can take hours." : "";
+    const hours = expected >= HOURS_LIKELY_DRAWS ? ", can take hours" : "";
     return speed.kind === "measuring"
-      ? `Measuring this computer's speed with ${threads(speed.threads)}…${hours}`
-      : `This computer's speed could not be measured; the draw shows it once it runs.${hours}`;
+      ? `measuring the speed with ${threads(speed.threads)}…${hours}`
+      : `speed not measured; the draw shows it${hours}`;
   }
   const average = (expected / speed.drawsPerSecond) * MILLISECONDS_PER_SECOND;
   const longer = average * ONE_IN_TWENTY_FACTOR;
-  return (
-    `On this computer with ${threads(speed.threads)}, a phrase takes about ${time(average)} on ` +
-    `average. The time varies, with no fixed end: 1 search in 20 takes more than ${time(longer)}.` +
-    (longer >= HOUR_MILLISECONDS ? " It can take hours; Stop works at any time." : "")
-  );
+  return `about ${time(average)} with ${threads(speed.threads)}, 1 in 20 over ${time(longer)}`;
 }

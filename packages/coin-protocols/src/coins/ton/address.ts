@@ -12,7 +12,10 @@ const BASECHAIN = 0;
 const ACCOUNT_ID_BYTES = 32;
 const FRIENDLY_BYTES = 2 + ACCOUNT_ID_BYTES + 2;
 
-/** The user-friendly form of the basechain account `accountId`: UQ…, or EQ… when `bounceable`. */
+/**
+ * The user-friendly form of the basechain account `accountId`: UQ…, or EQ… when `bounceable`.
+ * @help format-ton
+ */
 export function tonFriendlyAddress(accountId: Uint8Array, bounceable = false): string {
   if (accountId.length !== ACCOUNT_ID_BYTES) throw new Error("A TON account id has 32 bytes.");
   const bytes = new Uint8Array(FRIENDLY_BYTES);

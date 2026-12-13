@@ -23,6 +23,8 @@ const DEFAULT_LABELS: Bip32SummaryLabels = {
  * Builds the shared BIP32 root/account disclosure block before wiping only the
  * temporary key copies. Keeping this ordering in one function makes the
  * extended-key integrity self-test protect Bitcoin, Dash and Ethereum alike.
+ * @help concept-master-keys
+ * @help concept-fingerprint
  */
 export function bip32SummaryFields(
   root: HDKey,

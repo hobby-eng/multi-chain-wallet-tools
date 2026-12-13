@@ -29,7 +29,7 @@ function vaultPage(...args) {
 describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", () => {
   /** The public-key placeholder, the notes of the public-key panel and the batch note of a page. */
   function inputText(page) {
-    const panel = /<div\s+id="public-input"[\s\S]*?<p id="watch-only-detection"/u.exec(page)?.[0];
+    const panel = /<div\s+id="public-input"[\s\S]*?<p\s+id="watch-only-detection"/u.exec(page)?.[0];
     const flat = (text) =>
       text
         .replace(/<[^>]*>/gu, "")

@@ -19,6 +19,7 @@ const ERRORS = new ErrorCatalog("wallet.phrase", {
  * Names the reason when a phrase has no BIP39 seed. The library's own refusal is plain text, which
  * the page does not show (DerivationErrorText), so a Derive with an empty, incomplete or
  * checksum-invalid phrase said only "Derivation failed." (R68 L-2).
+ * @help concept-phrase-mistakes
  */
 export class Bip39PhraseRefusal {
   /** The page's texts of these refusals, by code (DerivationErrorText). */

@@ -2,6 +2,7 @@
 // tooling names it: its origin, which a build with Cardano and without Dash pins in its CSP
 // (tool-feature-options.mjs), the header that carries the person's key, and the page's field for
 // it. The verifiers require these in a build with Cardano and refuse them in one without.
+// @help scanner-cardano-key @help viewer-cardano-key
 import { CARDANO_FACTS } from "../packages/public-data-providers/src/cardano/cardano-facts.ts";
 
 export const CARDANO_PROVIDER = Object.freeze({

@@ -309,7 +309,10 @@ function feistel(message: Uint8Array, direction: keyof typeof ROUNDS): Uint8Arra
   return out;
 }
 
-/** F4Jumble(M) of ZIP-316 ("Jumbling"), a new array; refuses a message outside 38 to 4194368 bytes. */
+/**
+ * F4Jumble(M) of ZIP-316 ("Jumbling"), a new array; refuses a message outside 38 to 4194368 bytes.
+ * @help standard-zip316
+ */
 export function f4Jumble(message: Uint8Array): Uint8Array {
   return feistel(message, "forward");
 }
@@ -363,6 +366,7 @@ function assertOneTransparent(items: UnifiedItems): void {
  * a viewing key; and (zcash.unified.item) an item that is not valid for its kind, an Orchard item
  * being checked for its encoding's length only. The items are
  * read, not kept; the caller wipes those of a viewing key.
+ * @help format-zcash
  */
 export function encodeUnified(kind: UnifiedKind, items: UnifiedItems): string {
   const rules = KINDS[kind];

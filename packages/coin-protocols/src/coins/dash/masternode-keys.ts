@@ -42,6 +42,7 @@ function blsScalar(bytes: Uint8Array): bigint {
  * HMAC-SHA256("BLS HD seed", seed || 0x00 and 0x01). A child hashes the 32-byte secret (hardened,
  * without BIP32's leading zero) or the 48-byte public key (normal, in the legacy encoding that
  * PrivateChild uses by default, as dashj and the Platform wallet derive) followed by ser32(i).
+ * @help curve-bls12-381
  */
 export class DashBlsHdKey {
   readonly #secret: bigint;
@@ -98,7 +99,10 @@ export class DashBlsHdKey {
   }
 }
 
-/** DIP28's platformNodeID: the first 20 bytes of SHA-256 of the Ed25519 public key, not HASH160. */
+/**
+ * DIP28's platformNodeID: the first 20 bytes of SHA-256 of the Ed25519 public key, not HASH160.
+ * @help standard-dip28
+ */
 export function platformNodeId(publicKey: Uint8Array): Uint8Array {
   return sha256(publicKey).slice(0, 20);
 }

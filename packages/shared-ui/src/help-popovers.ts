@@ -2,7 +2,8 @@
 // and closes when the pointer leaves; a click pins it open until a second click, a click elsewhere
 // or Escape. An opened popover moves sideways as far as it must to stay inside the window.
 
-const HELP_CLASSES = [".recovery-help", ".linked-source-help", ".threshold-group-help"];
+/** The classes of a help mark's <details>; the build's help links (tooling/help-links.mjs) read them too. */
+export const HELP_CLASSES = [".recovery-help", ".linked-source-help", ".threshold-group-help"];
 const HELP_SELECTOR = HELP_CLASSES.join(", ");
 const OPEN_HELP_SELECTOR = HELP_CLASSES.map((selector) => `${selector}[open]`).join(", ");
 /** The room a popover keeps from the window's sides: the page's own side margin. */

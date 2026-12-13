@@ -222,7 +222,9 @@ function inspectPage({ allowlist, buttonFontSizes }) {
       report("uneven-row", button, `${Math.round(a.height)}px next to ${Math.round(b.height)}px`);
     }
   }
-  // Each shown help is opened as a click opens it, measured and closed again.
+  // Each shown help is opened as a click opens it, measured and closed again. Deliberate copy of
+  // HELP_CLASSES (packages/shared-ui/src/help-popovers.ts): this runs inside the page, which
+  // cannot import it; tooling/help-links.test.mjs keeps the two equal.
   for (const summary of document.querySelectorAll(
     ":is(.recovery-help, .linked-source-help, .threshold-group-help) > summary",
   )) {

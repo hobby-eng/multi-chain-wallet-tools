@@ -6,6 +6,7 @@
 // offers the fingerprint and a Dash address: the build removes the key fields and gives it its own
 // coins (mnemocode-wallet.ts). The evidence is checked by MnemoCode's rules before the search
 // starts.
+// @help deriver-mnemocode-wallet-location
 import {
   ADDRESS_SCAN,
   MAX_LIST_PASSPHRASE_BYTES,

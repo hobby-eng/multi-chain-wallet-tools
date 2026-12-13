@@ -28,7 +28,11 @@ export function assertPathRange(start: number, count: number, max = MAX_BIP32_IN
   if (count - 1 > max - start) throw new Error(`The requested path range exceeds index ${max}.`);
 }
 
-/** Crypto-free account layout shared by protocol previews and key derivation. */
+/**
+ * Crypto-free account layout shared by protocol previews and key derivation.
+ * @help concept-derivation-path
+ * @help standard-bip43
+ */
 export class DerivationPathProfile {
   readonly #account: (input: PathAccount) => string;
   readonly #hardenedBranch: boolean;

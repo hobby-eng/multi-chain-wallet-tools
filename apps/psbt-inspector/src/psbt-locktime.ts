@@ -10,7 +10,10 @@ type RequiredLocktime =
   | { readonly kind: "none" | "incompatible" }
   | { readonly kind: "height" | "time"; readonly value: number };
 
-/** BIP370 input requirements, shared by schema validation and the signing summary. */
+/**
+ * BIP370 input requirements, shared by schema validation and the signing summary.
+ * @help standard-bip370
+ */
 export class PsbtV2Locktime {
   readonly #required: RequiredLocktime;
 

@@ -37,6 +37,7 @@ export function admitAdr036Message(message: string): void {
 /**
  * The sign document of `message` (UTF-8) for `signer`: each object's keys are written in sorted
  * order, which is the order JSON.stringify keeps.
+ * @help standard-adr36
  */
 export function adr036Document(signer: string, message: string): Uint8Array {
   admitAdr036Message(message);

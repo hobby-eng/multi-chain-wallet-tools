@@ -70,6 +70,7 @@ function fundingGroup(
  * DIP9's identity feature 5'). An unconsumed asset lock is spent with its funding key, so these keys
  * recover credits that never reached Platform. Each row holds one funding index of every kind; the
  * account input is the identity index of the bound top-up key.
+ * @help coin-dash-identity-funding
  */
 export function deriveDashIdentityFunding(options: Bip32BatchOptions): DerivationResult {
   const network = getDashNetwork(options.network);

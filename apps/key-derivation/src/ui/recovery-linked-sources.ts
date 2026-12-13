@@ -293,20 +293,10 @@ function manualFieldElements(slot: RecoveryPhraseSlot): HTMLElement[] {
   return elements;
 }
 
-function linkedSourceHelp(): HTMLDetailsElement {
-  const help = document.createElement("details");
-  help.className = "linked-source-help";
-  const summary = document.createElement("summary");
-  summary.textContent = "?";
-  summary.setAttribute("aria-label", "How the linked phrase is protected");
-  const popover = document.createElement("div");
-  popover.className = "linked-source-help-popover";
-  const title = document.createElement("strong");
-  title.textContent = "Kept inside this offline workspace";
-  const text = document.createElement("p");
-  text.textContent =
-    "The recovery phrase and passphrase remain inside this offline page. Choose Show phrase to display the linked phrase. The card hides it when the source changes, the card is replaced or the window loses focus. This link does not copy these values to the OS clipboard or send them over the network.";
-  popover.append(title, text);
-  help.append(summary, popover);
-  return help;
+/** A copy of the page's "?" for a linked phrase card, whose text the page's template holds. */
+function linkedSourceHelp(): Node {
+  const template = required<HTMLTemplateElement>("#linked-source-help-template");
+  const help = template.content.firstElementChild;
+  if (help === null) throw new Error("The page has no help for a linked phrase.");
+  return help.cloneNode(true);
 }

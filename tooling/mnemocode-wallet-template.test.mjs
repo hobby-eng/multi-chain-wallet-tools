@@ -118,7 +118,9 @@ describe("shared MnemoCode wallet fields", () => {
     );
     expect(rendered).toContain('class="recovery-help option-help"');
     expect(rendered).toContain('class="recovery-help-popover"');
-    expect(rendered.replace(/\s+/gu, " ")).toContain("so the encoded fingerprint never matches.");
+    expect(rendered.replace(/\s+/gu, " ")).toContain(
+      "A fingerprint has 32 bits: a filter, not proof.",
+    );
     expect(rendered).toContain("A WIF can spend the funds.");
   });
 

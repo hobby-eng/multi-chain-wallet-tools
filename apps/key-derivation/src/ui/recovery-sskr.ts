@@ -47,7 +47,6 @@ function installSskr(context: RecoveryFeatureContext): void {
     initial: [{ threshold: 2, count: 3 }],
     minimumRows: 1,
     layout: "table",
-    help: "Each group creates a separate set of shares. First satisfy Shares required inside a group; then satisfy Groups required with that many completed groups. With Groups required set to 1, any one completed group can restore the secret. A group needs at least 2 of its shares, unless it has only one.",
   });
   installSecretToggle("#toggle-sskr-source", "#sskr-source", "Show", "Hide", "recovery phrase");
   installMnemonicSourceDiagnostic(context, "sskr", "#sskr-source", "#toggle-sskr-source");

@@ -147,6 +147,7 @@ function callCodex32<T>(action: string, operation: () => T): T {
   }
 }
 
+/** @help standard-bip93 */
 export function createCodex32Shares(
   masterSeed: Uint8Array,
   identifierInput: string,

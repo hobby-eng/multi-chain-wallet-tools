@@ -1,3 +1,4 @@
+// @help concept-curve-table
 import { orderCoins } from "./coin-order.js";
 import { MULTI_CHAIN_COIN_ADAPTERS } from "./multi-chain-registry-profile.js";
 import { createCoinRegistry } from "./registry-base.js";

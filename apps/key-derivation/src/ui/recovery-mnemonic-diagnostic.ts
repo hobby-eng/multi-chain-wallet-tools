@@ -13,7 +13,10 @@ type DiagnosticContext = Pick<
   "jobs" | "linkedValue" | "linkedSourceRevealed" | "mnemonicToSeed"
 >;
 
-/** Owns the diagnostic's native bindings, disclosure and readiness for one recovery source field. */
+/**
+ * Owns the diagnostic's native bindings, disclosure and readiness for one recovery source field.
+ * @help deriver-recovery-seed-diagnostic
+ */
 export class RecoveryMnemonicDiagnostic {
   readonly #context: DiagnosticContext;
   readonly #target: Exclude<RecoverySourceTarget, "matcher">;

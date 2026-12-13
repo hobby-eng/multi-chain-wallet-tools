@@ -13,7 +13,10 @@ export type Envelope191Name = "Ethereum" | "TRON" | "Hedera";
 /** EIP-191's version byte, which keeps a signed message from ever being an RLP transaction. */
 const VERSION = 0x19;
 
-/** The bytes signed for `message` under `name`: its length counts bytes, not characters. */
+/**
+ * The bytes signed for `message` under `name`: its length counts bytes, not characters.
+ * @help standard-eip191
+ */
 export function envelope191(name: Envelope191Name, message: Uint8Array): Uint8Array {
   const encoder = new TextEncoder();
   return concatBytes(

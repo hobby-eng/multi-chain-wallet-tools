@@ -1,7 +1,10 @@
 // A Solana address: the base58 of a 32-byte Ed25519 public key, without a checksum.
 import { base58 } from "@scure/base";
 
-/** The address of a 32-byte Ed25519 public key. */
+/**
+ * The address of a 32-byte Ed25519 public key.
+ * @help format-solana
+ */
 export function solanaAddress(publicKey: Uint8Array): string {
   return base58.encode(publicKey);
 }

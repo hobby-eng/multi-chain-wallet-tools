@@ -73,7 +73,10 @@ function base64(value: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Owns one signing key, wiping its bytes after success, failure or explicit disposal. */
+/**
+ * Owns one signing key, wiping its bytes after success, failure or explicit disposal.
+ * @help standard-bip322
+ */
 export class Bip322Signing {
   readonly #key: Uint8Array;
   #available = true;

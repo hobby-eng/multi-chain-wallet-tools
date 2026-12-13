@@ -12,6 +12,7 @@
 // (remove-transports.ts), with the other transports. What stays open (CORE-55): another realm's
 // WebRTC, such as that of a frame without `src` that code running here would open. Only this
 // document's own modules and the Orchard WASM's glue run here; no page code does.
+// @help viewer-privacy
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import {
   assertCanonicalViewingKey,

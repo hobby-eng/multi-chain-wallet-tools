@@ -27,12 +27,18 @@ export function assertBip39WordCount(value: unknown): asserts value is Bip39Word
   if (!isBip39WordCount(value)) throw new Error(`BIP39 word count must be ${COUNT_LIST}.`);
 }
 
-/** Checksum bits of a phrase of `words` words: one for every three words. */
+/**
+ * Checksum bits of a phrase of `words` words: one for every three words.
+ * @help concept-last-word
+ */
 export function bip39ChecksumBits(words: Bip39WordCount): number {
   return words / 3;
 }
 
-/** Bits of entropy of a phrase of `words` words. */
+/**
+ * Bits of entropy of a phrase of `words` words.
+ * @help concept-entropy-to-words
+ */
 export function bip39EntropyBits(words: Bip39WordCount): number {
   return words * BIP39_WORD_BITS - bip39ChecksumBits(words);
 }

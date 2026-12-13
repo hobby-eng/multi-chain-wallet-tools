@@ -12,6 +12,7 @@
 // the BigInt scalars and coordinates, and the hex strings and byte copies that Noble makes inside
 // its conversions (bytesToNumberLE, numberToBytesLE) and point decoding, cannot be wiped. It also
 // checks the Sapling items of ZIP-316's unified encodings (coins/zcash/unified.ts).
+// @help standard-zip32
 import type { EdwardsPoint } from "@noble/curves/abstract/edwards.js";
 import { jubjub, jubjub_findGroupHash, jubjub_groupHash } from "@noble/curves/misc.js";
 import { bytesToNumberLE, equalBytes, numberToBytesLE } from "@noble/curves/utils.js";
@@ -402,6 +403,7 @@ function assertDiversifierIndex(index: bigint): void {
 /**
  * A Sapling extended spending key of ZIP-32: the key components with the diversifier key dk, a
  * chain code, and its depth, parent tag and child number. Only hardened children are derived.
+ * @help curve-jubjub
  */
 export class SaplingExtendedSpendingKey implements Disposable {
   readonly #key: SaplingExpandedSpendingKey;

@@ -1,3 +1,4 @@
+// @help format-silent-payment
 import { rootFromSeed } from "@ckd/core/bip32.js";
 import { Bip32Key } from "@ckd/core/bip32-key.js";
 import { bytesToHex, concatBytes, secp256k1, wipe } from "@ckd/core/crypto.js";
@@ -62,7 +63,10 @@ function labeledSpendPublic(
   }
 }
 
-/** BIP352 receiving/change/labeled addresses from a borrowed seed; derived private keys are disposed. */
+/**
+ * BIP352 receiving/change/labeled addresses from a borrowed seed; derived private keys are disposed.
+ * @help standard-bip352
+ */
 export class SilentPaymentWallet {
   /**
    * Validates public parameters before key derivation, borrows the caller-owned seed and returns

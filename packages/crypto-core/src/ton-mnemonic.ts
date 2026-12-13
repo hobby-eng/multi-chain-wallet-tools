@@ -48,7 +48,10 @@ const ERRORS = new ErrorCatalog("ton.check", {
   "self-test": () => "TON's check in the draw differs from its known answers.",
 });
 
-/** The 64-byte TON entropy of normalized `words` (ton-phrase.ts tonWords); the caller wipes it. */
+/**
+ * The 64-byte TON entropy of normalized `words` (ton-phrase.ts tonWords); the caller wipes it.
+ * @help standard-ton-mnemonic
+ */
 export function tonEntropy(words: string): Uint8Array {
   const key = utf8ToBytes(words);
   try {

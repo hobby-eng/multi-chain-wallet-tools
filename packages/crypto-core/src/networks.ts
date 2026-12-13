@@ -35,7 +35,10 @@ export interface DashNetwork {
   versions: Bip32Versions;
 }
 
-/** The BIP32 serialization versions of extended keys: xprv/xpub on mainnet, tprv/tpub on testnet. */
+/**
+ * The BIP32 serialization versions of extended keys: xprv/xpub on mainnet, tprv/tpub on testnet.
+ * @help concept-extended-keys
+ */
 export const BIP32_MAINNET_VERSIONS = { private: 0x0488ade4, public: 0x0488b21e } as const;
 export const BIP32_TESTNET_VERSIONS = { private: 0x04358394, public: 0x043587cf } as const;
 
@@ -90,6 +93,7 @@ const DASH_NETWORKS = /* @__PURE__ */ ((): Record<NetworkName, DashNetwork> => (
   },
 }))();
 
+/** @help standard-slip44 */
 export function getBitcoinNetwork(name: NetworkName): BitcoinNetwork {
   const network = (BITCOIN_NETWORKS as Partial<Record<string, BitcoinNetwork>>)[name];
   if (network === undefined) throw new Error(`Unsupported Bitcoin network: ${String(name)}.`);

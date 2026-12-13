@@ -156,6 +156,7 @@ describe("the outlook under the generation options", () => {
   it("shows the bits and the time, hides what is null, and writes only changes", () => {
     const elements = {
       box: new Control(),
+      line: new Control(),
       bits: new Control(),
       time: new Control(),
     };
@@ -168,14 +169,14 @@ describe("the outlook under the generation options", () => {
     };
     outlook.show(lines);
     expect(elements.box.hidden).toBe(false);
-    expect(elements.bits.classes.has("warning")).toBe(true);
+    expect(elements.line.classes.has("warning")).toBe(true);
     expect(elements.time).toMatchObject({ hidden: false, textContent: "About 1 min." });
     // The same lines again, as a passphrase typed while an option is ticked asks: nothing written.
     const writes = elements.bits.writes + elements.time.writes;
     outlook.show(lines);
     expect(elements.bits.writes + elements.time.writes).toBe(writes);
     outlook.show({ bits: { text: "Ample.", alert: false }, time: null });
-    expect(elements.bits.classes.has("warning")).toBe(false);
+    expect(elements.line.classes.has("warning")).toBe(false);
     expect(elements.time.hidden).toBe(true);
     outlook.show(null);
     expect(elements.box.hidden).toBe(true);

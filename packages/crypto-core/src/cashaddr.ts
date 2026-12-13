@@ -32,6 +32,7 @@ function polymod(values: readonly number[]): bigint {
 /**
  * The CashAddr of a 160-bit `hash` (a HASH160) under the lowercase `prefix`, such as
  * "bitcoincash". The size bits of the version byte are 0, for 160 bits.
+ * @help format-cashaddr
  */
 export function encodeCashAddr(prefix: string, type: CashAddrType, hash: Uint8Array): string {
   const payload = bech32.toWords(Uint8Array.of(type, ...hash));
