@@ -11,7 +11,6 @@ export class Bip85ManualStartCase {
     await page.locator("#clear-all").click();
     await page.locator("#mnemonic").fill(PHRASE);
     await page.locator("#include-bip85").check();
-    await page.locator("#bip85-tab").click();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     await page.evaluate((delay) => {
       const nativeSet = window.setTimeout;

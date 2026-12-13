@@ -20,6 +20,7 @@ import { GenerationMatrixCase } from "./browser-cases/generation-matrix.mjs";
 // Synthetic, direct-file integration tests. Never point this at a live browser profile.
 import { CopyFeedbackCase } from "./browser-cases/copy-feedback.mjs";
 import { Bip85ManualStartCase } from "./browser-cases/bip85-manual-start.mjs";
+import { Bip85BlockCase } from "./browser-cases/bip85-block.mjs";
 import { SingleKeyCoinsCase } from "./browser-cases/single-key-coins.mjs";
 import { CardanoCase } from "./browser-cases/cardano.mjs";
 import { ZcashShieldedCase } from "./browser-cases/zcash-shielded.mjs";
@@ -308,6 +309,15 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         execute: async (context, run) => {
           const page = await open(context, profile, "key-derivation", run);
           run.checks.push(await CopyFeedbackCase.run(page));
+        },
+      });
+      cases.push({
+        name: "bip85-block",
+        execute: async (context, run) => {
+          const page = await open(context, profile, "key-derivation", run);
+          run.checks.push(
+            await Bip85BlockCase.run(page, profile.id === "multi-chain" ? "bitcoin" : "dash"),
+          );
         },
       });
       cases.push({

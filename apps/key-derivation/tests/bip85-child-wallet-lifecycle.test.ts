@@ -408,7 +408,6 @@ it("derives the hidden child wallet again after a child passphrase edit (R65 M-1
     getAdapterFamilyId,
     parentMnemonic: () => PHRASE,
     parentPassphrase: () => "",
-    isActive: () => true,
     mnemonicMayBeComplete: () => true,
     cryptoReady: () => true,
     secretsRevealed: () => false,

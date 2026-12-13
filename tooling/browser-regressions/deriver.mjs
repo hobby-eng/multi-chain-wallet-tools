@@ -20,11 +20,11 @@ async function childWallet(context, profile, run) {
   await page.locator("#mnemonic").fill(mnemonic);
   await page.locator("#passphrase").fill(parentPassphrase);
   await page.locator("#include-bip85").check();
-  await page.locator("#bip85-tab").click();
-  // No explicit Derive click: this is the feature-tab auto-derive regression.
+  // No explicit Derive click: opening the block derives the phrase already entered.
   await page.locator("#bip85-result").waitFor({ state: "visible" });
   assert.equal(await page.locator("#bip85-output").inputValue(), childMnemonic);
-  assert.equal(await page.locator("#results").isVisible(), false);
+  // The main results stay beside the open block.
+  await page.locator("#results").waitFor({ state: "visible" });
   await page.locator("#open-bip85-wallet").click();
   await page.locator("#bip85-wallet-count").fill("1");
   await page.locator("#bip85-child-passphrase").fill(childPassphrase);

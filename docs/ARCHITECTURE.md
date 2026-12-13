@@ -129,8 +129,11 @@ existing source-reference types remain compatibility exports of the library's si
 
 `Bip85` owns the application paths and derivation. `Bip85Parameters` admits the public request
 before the page allocates a seed; the worker uses the same admission and refuses unknown
-applications. `Bip85Feature` retains the child phrase as mutable UTF-8 bytes, revokes child
-references immediately when parameters change, and releases pending work on disposal. Worker
+applications. `Bip85Feature` owns the Child seeds block between the recovery phrase and the
+derivation settings: its switch opens the block beside the main derivation, and unticking it
+releases the child and the block's secrets as Clear does. It retains the child phrase as mutable
+UTF-8 bytes, revokes child references immediately when parameters change, and releases pending
+work on disposal. Worker
 failures preserve the library's stable code; the BIP85 page supplies the display text. The page
 builder reads the same word counts, HEX bounds and WIF versions as runtime admission. The
 four application vectors remain the startup checks, with no additional expensive derivation.

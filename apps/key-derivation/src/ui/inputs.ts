@@ -2,8 +2,11 @@ import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { DerivationInput, type SharedDerivationParameters } from "@ckd/coins/derivation-input.js";
 import { tokenNetworks, type CoinAdapter, type CoinFamily } from "@ckd/coins/registry-base.js";
 
-/** Supplemental Deriver workspace; null selects ordinary address derivation. */
-export type DerivationFeatureTab = "silent-payment" | "bip85" | "coinjoin" | null;
+/**
+ * Supplemental Deriver workspace; null selects ordinary address derivation. Child seeds are a block
+ * of their own beside the derivation, not a workspace (Bip85Feature).
+ */
+export type DerivationFeatureTab = "silent-payment" | "coinjoin" | null;
 
 export interface CoinMetadataRegistry {
   COIN_FAMILIES: readonly CoinFamily[];
@@ -115,7 +118,7 @@ export class DerivationControlsView {
     controls.protocolTabs.append(...featureTabs);
   }
 
-  /** An optional feature tab (Silent Payments, Child seeds, CoinJoin) is shown only while its checkbox is ticked. */
+  /** An optional feature tab (Silent Payments, CoinJoin) is shown only while its checkbox is ticked. */
   static syncFeatureTabVisibility(checkbox: HTMLInputElement, tab: HTMLButtonElement): void {
     tab.hidden = checkbox.disabled || !checkbox.checked;
   }

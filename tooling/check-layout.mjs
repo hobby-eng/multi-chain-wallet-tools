@@ -410,7 +410,6 @@ async function deriverStates(page, recorder, state) {
   await eachCoin(page, "#coin", recorder, state);
   if ((await page.locator("#include-bip85").count()) === 0) return;
   await page.locator("#include-bip85").check();
-  await page.locator("#bip85-tab").click();
   await page.locator("#derive-bip85").click();
   await page.waitForTimeout(1500);
   await recorder.record(page, `${state} BIP85`);

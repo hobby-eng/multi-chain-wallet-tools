@@ -102,7 +102,7 @@ const SILENT_PAYMENT_HELP = optionHelp(
 );
 
 const BIP85_HELP = optionHelp("feature-bip85", "What child seeds are", "Child seeds · BIP85", [
-  "Adds a tab that derives independent child secrets from this wallet: phrases, WIF keys, xprvs or hex. A child does not reveal its parent, but the parent phrase and passphrase recreate every child, so back up the parent.",
+  "Opens a section that derives independent child secrets from this phrase: phrases, WIF keys, xprvs or hex. The coin and derivation type below do not change them. A child does not reveal its parent, but the parent phrase and passphrase recreate every child, so back up the parent.",
 ]);
 
 /** Shared by every MHFE operation with a custom PIM; one text, no copies in the page. */
@@ -371,6 +371,9 @@ function silentPaymentMarkup(idPrefix) {
 }
 
 /**
+ * The Child seeds block between steps 01 and 02: a row with its switch, and the block the switch
+ * opens (bip85-feature.ts). Child seeds come from the phrase's master key, whatever the coin and the
+ * derivation type of step 02, so the block stands apart from them.
  * @help deriver-bip85-application
  * @help deriver-bip85-index
  * @help deriver-bip85-words
@@ -378,25 +381,18 @@ function silentPaymentMarkup(idPrefix) {
  * @help deriver-bip85-bytes
  */
 function bip85Markup(profile, derivationHelp) {
+  if (!profile.capabilities.bip85) return "";
   // The derived child wallet offers Silent Payments with the same markup under its own ID prefix.
   // Child seeds are deliberately not offered there: a child of a child would nest without end.
-  const childSilentPayment =
-    profile.capabilities.bitcoinSilentPayments && profile.capabilities.bip85
-      ? silentPaymentMarkup(CHILD_WALLET_ID_PREFIX)
-      : { tab: "", toggle: "", panel: "" };
-  const bip85Tab = !profile.capabilities.bip85
-    ? ""
-    : '<button type="button" id="bip85-tab" class="protocol-tab primary-mode-tab" data-feature-tab="bip85" role="radio" aria-checked="false" aria-controls="bip85-panel" tabindex="-1" hidden><span>Child seeds</span><small>BIP85</small></button>';
-  const bip85Toggle = !profile.capabilities.bip85
-    ? ""
-    : `<div class="field-heading-row"><label class="feature-tab-toggle" for="include-bip85">
-        <input id="include-bip85" type="checkbox" aria-controls="bip85-tab">
+  const childSilentPayment = profile.capabilities.bitcoinSilentPayments
+    ? silentPaymentMarkup(CHILD_WALLET_ID_PREFIX)
+    : { tab: "", toggle: "", panel: "" };
+  const bip85Toggle = `<div id="bip85-option" class="panel option-panel"><div class="field-heading-row"><label class="feature-tab-toggle" for="include-bip85">
+        <input id="include-bip85" type="checkbox" aria-controls="bip85-panel">
         <span>Show Child seeds · BIP85</span>
-      </label>${BIP85_HELP}</div>`;
-  const bip85Panel = !profile.capabilities.bip85
-    ? ""
-    : `<section class="supplemental-derivation span-three" id="bip85-panel" hidden data-doc="deriver-bip85-fields">
-        <div class="supplemental-heading"><span class="step">85</span><h3>Child seeds · BIP85</h3></div>
+      </label>${BIP85_HELP}</div></div>`;
+  const bip85Panel = `<section class="panel" id="bip85-panel" aria-labelledby="bip85-title" hidden data-doc="deriver-bip85-fields">
+        <div class="section-head"><div><span class="step">85</span><h2 id="bip85-title">Child seeds · BIP85</h2></div></div>
         <p class="feature-intro">First level: the original mnemonic and its BIP39 passphrase above form the parent seed; BIP85 derives the child mnemonic or secret from it. Changing either parent field or the BIP85 index changes this result.</p>
         <div class="form-grid">
           <div><label for="bip85-application">Application</label><select id="bip85-application" data-doc="deriver-bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
@@ -486,7 +482,7 @@ function bip85Markup(profile, derivationHelp) {
           </section>
         </div>
       </section>`;
-  return { bip85Tab, bip85Toggle, bip85Panel };
+  return `${bip85Toggle}\n        ${bip85Panel}`;
 }
 
 /**
@@ -664,7 +660,7 @@ export class ProfileTemplate {
     const silentPaymentToggle = silentPayment.toggle;
     const silentPaymentPanel = silentPayment.panel;
     const derivationHelp = derivationTypeHelp(coins);
-    const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, derivationHelp);
+    const bip85Block = bip85Markup(profile, derivationHelp);
     const secondaryMarkup = secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt);
     const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
     const replacements = {
@@ -695,9 +691,7 @@ export class ProfileTemplate {
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
       __PASSPORT_NOTES_SUMMARY__: PASSPORT_NOTES_SUMMARY,
-      __BIP85_TAB__: bip85Tab,
-      __BIP85_TOGGLE__: bip85Toggle,
-      __BIP85_PANEL__: bip85Panel,
+      __BIP85_BLOCK__: bip85Block,
       __PSBT_BUILDER_WRAPPER_OPTIONS__: secondaryMarkup.psbtBuilderWrapperOptions,
       __PSBT_WRAPPER_HELP__: secondaryMarkup.psbtWrapperHelp,
       __PSBT_RANGED_KEYS_HELP__: secondaryMarkup.psbtRangedKeysHelp,

@@ -149,7 +149,7 @@ it("keeps the published legacy address and releases the seed on normal completio
   setup.results.wipe();
 });
 
-it.each(["bip85", "silent-payment"] as const)(
+it.each(["silent-payment"] as const)(
   "derives no hidden main rows and neither asks nor takes a large request's consent behind the open %s panel (R67 M-1)",
   async (feature) => {
     const setup = fixture();

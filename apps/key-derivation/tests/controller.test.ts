@@ -238,7 +238,7 @@ describe("Key Derivation protocol tabs", () => {
   });
 
   /** The real controller with one workspace's option and tab on the page, its tab not yet open. */
-  async function workspaceHarness(feature: "bip85" | "silent-payment" | "coinjoin") {
+  async function workspaceHarness(feature: "silent-payment" | "coinjoin") {
     const option = Object.assign(new TestControl(), { closest: () => null });
     const tab = Object.assign(new TestControl(), { focus: vi.fn() });
     const panel = {
@@ -266,7 +266,6 @@ describe("Key Derivation protocol tabs", () => {
       {
         getDefaultCoinAdapter: () => adapter,
         getCoinAdapter: () => adapter,
-        ...(feature === "bip85" ? { installBip85Feature: () => panel } : {}),
         ...(feature === "silent-payment" ? { installSilentPaymentFeature: () => panel } : {}),
       },
       feature === "coinjoin"
@@ -289,7 +288,7 @@ describe("Key Derivation protocol tabs", () => {
     return { ...harness, tab, panel, derive };
   }
 
-  it.each(["bip85", "silent-payment"] as const)(
+  it.each(["silent-payment"] as const)(
     "derives a generated phrase in the open %s workspace, not in the hidden main results (R66 L-1)",
     async (feature) => {
       const { view, dependencies, tab, panel, derive } = await workspaceHarness(feature);
@@ -314,7 +313,6 @@ describe("Key Derivation protocol tabs", () => {
     // CoinJoin's 6 rows take 3 calls on each of its 2 branches, after the 1 call of the main
     // derivation that ticking it started and opening its tab stopped.
     ["coinjoin", [7, 0, 3, 2]],
-    ["bip85", [0, 1, 1, 0]],
     ["silent-payment", [0, 1, 1, 0]],
   ] as const)(
     "keeps the results when the open %s tab is chosen again (R66 L-2)",
@@ -339,7 +337,7 @@ describe("Key Derivation protocol tabs", () => {
   );
 
   // Enter in a field of the open panel submits the whole form through its hidden main Derive.
-  it.each(["bip85", "silent-payment"] as const)(
+  it.each(["silent-payment"] as const)(
     "starts the open %s workspace on the form's submission, not the hidden main derivation (R67 M-1)",
     async (feature) => {
       const { view, form, tab, panel, derive } = await workspaceHarness(feature);
@@ -356,7 +354,7 @@ describe("Key Derivation protocol tabs", () => {
     },
   );
 
-  it.each(["bip85", "silent-payment"] as const)(
+  it.each(["silent-payment"] as const)(
     "neither asks nor takes a large request's consent on submissions in the open %s workspace (R67 M-1)",
     async (feature) => {
       const { view, form, tab, panel, derive } = await workspaceHarness(feature);
@@ -727,17 +725,26 @@ describe("Key Derivation descendant revocation", () => {
     await settle();
     expect(bip85Feature.invalidate).not.toHaveBeenCalled();
 
+    // Each new parent also lets the open Child seeds block derive its child again.
     (view.mnemonic as unknown as TestControl).dispatchEvent(new Event("input"));
     expect(bip85Feature.invalidate).toHaveBeenCalledTimes(1);
+    expect(bip85Feature.scheduleRefresh).toHaveBeenCalledTimes(1);
     (view.passphrase as unknown as TestControl).dispatchEvent(new Event("input"));
     expect(bip85Feature.invalidate).toHaveBeenCalledTimes(2);
+    expect(bip85Feature.scheduleRefresh).toHaveBeenCalledTimes(2);
 
-    // Generate writes the parent without an input event.
+    // Generate writes the parent without an input event: the child goes before the new phrase is
+    // published, and the block derives again only after it.
     vi.mocked(dependencies.generateMnemonic).mockReturnValue(PHRASE);
     (view.generate12Button as unknown as TestControl).click();
     await settle();
     expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE, undefined);
     expect(bip85Feature.invalidate).toHaveBeenCalledTimes(3);
+    expect(bip85Feature.scheduleRefresh).toHaveBeenCalledTimes(3);
+    const published = vi.mocked(view.setGeneratedMnemonic).mock.invocationCallOrder[0] ?? 0;
+    expect(bip85Feature.invalidate.mock.invocationCallOrder[2]).toBeLessThan(published);
+    expect(bip85Feature.scheduleRefresh.mock.invocationCallOrder[2]).toBeGreaterThan(published);
+    expect(bip85Feature.derive).not.toHaveBeenCalled();
 
     expect(bip85Feature.reset).not.toHaveBeenCalled();
     (view.clearAllButton as unknown as TestControl).click();

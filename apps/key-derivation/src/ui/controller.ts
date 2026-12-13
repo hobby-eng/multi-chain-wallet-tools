@@ -1,12 +1,7 @@
 import { BIP39_WORD_COUNTS, type Bip39WordCount } from "@ckd/core/bip39-word-counts.js";
 import { isTabKey, tabIndexAfter } from "@ckd/ui/tabs.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
-import {
-  CoinFamilyCatalog,
-  isTokenFamily,
-  tokenNetworkVariant,
-  type PhraseSeedReaders,
-} from "@ckd/coins/registry-base.js";
+import { tokenNetworkVariant, type PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import {
   applySharedDerivationControls,
   readControls,
@@ -23,6 +18,7 @@ import type { RecoverySourceReference, RecoverySourceTarget } from "./recovery-s
 import { installMnemonicDiagnosticFeature } from "./mnemonic-diagnostic-feature.js";
 import { MainDerivation } from "./main-derivation.js";
 import { DerivationWorkspaceTabs } from "./derivation-workspace-tabs.js";
+import { childWalletRegistry } from "./child-wallet-registry.js";
 import { DerivationResultPanel } from "./derivation-result-panel.js";
 import { LargeRequestPolicy } from "./large-request-policy.js";
 import { installRecoverySourceController } from "./recovery-source-controller.js";
@@ -314,35 +310,15 @@ export class KeyDerivationController {
     return shown ?? standards.find(({ token }) => token === undefined);
   }
 
-  /**
-   * The variants a BIP85 child wallet offers: its wallet derives from BIP39's seed of the child
-   * phrase, so only the variants of BIP39's seed (not TON's phrase, nor Cardano's Icarus roots), and
-   * each family's default among them. A token's entries are not offered: the child wallet's
-   * coins give the same addresses.
-   */
-  #childRegistry() {
-    const coinFamilies = this.#dependencies.coinFamilies
-      .filter((family) => !isTokenFamily(family))
-      .map((family) => ({
-        ...family,
-        adapters: family.adapters.filter((adapter) => adapter.seedSource === undefined),
-      }));
-    return {
-      coinFamilies,
-      getDefaultCoinAdapter: (id: string) => new CoinFamilyCatalog(coinFamilies).defaultAdapter(id),
-    };
-  }
-
   #installChildWallet(): void {
     this.#bip85Feature =
       this.#dependencies.installBip85Feature?.({
         document: this.#view.document,
-        ...this.#childRegistry(),
+        ...childWalletRegistry(this.#dependencies.coinFamilies),
         getAdapterFamilyId: this.#dependencies.getAdapterFamilyId,
         getCoinAdapter: this.#dependencies.getCoinAdapter,
         parentMnemonic: () => this.#view.mnemonic.value,
         parentPassphrase: () => this.#view.passphrase.value,
-        isActive: () => this.#workspaceTabs.active === "bip85",
         mnemonicMayBeComplete: this.#mnemonicDiagnostic.mayBeComplete,
         cryptoReady: () => this.#cryptoReady,
         secretsRevealed: () => this.#resultPanel.revealed,
@@ -377,7 +353,6 @@ export class KeyDerivationController {
     this.#cancelAutomaticDerivation();
     const messages = {
       "silent-payment": "Derivation mode changed to the selected payment protocol.",
-      bip85: "Derivation mode changed to BIP85.",
       coinjoin: "Derivation mode changed to Dash Mobile CoinJoin.",
     };
     this.#derivation.stop(messages[feature]);
@@ -392,13 +367,13 @@ export class KeyDerivationController {
     if (this.#mnemonicDiagnostic.mayBeComplete()) this.#deriveOpenWorkspace();
   };
   /**
-   * Derives what the open workspace shows: its Silent Payments or BIP85 panel, else the main
-   * results. A typed phrase, a generated one and a workspace just opened all go through it (R66 L-1),
-   * and so does the form's submission, as a manual start (R67 M-1).
+   * Derives what the open workspace shows: its Silent Payments panel, else the main results. A typed
+   * phrase, a generated one and a workspace just opened all go through it (R66 L-1), and so does the
+   * form's submission, as a manual start (R67 M-1). The Child seeds block beside them derives its
+   * own child (Bip85Feature.scheduleRefresh).
    */
   readonly #deriveOpenWorkspace = (automatic = true): void => {
     if (this.#workspaceTabs.active === "silent-payment") this.#silentPaymentFeature?.derive();
-    else if (this.#workspaceTabs.active === "bip85") void this.#bip85Feature?.derive();
     else void this.#derivation.run(automatic);
   };
   readonly #releaseOwnedPart = (release: () => void): void => {
@@ -551,9 +526,10 @@ export class KeyDerivationController {
     )
       this.#resetForAdapter(standard, false);
     drawn.finish(drawn.keepsPassphrase ? "kept" : passphraseCleared ? "emptied" : "none");
-    // The open BIP85 or Silent Payments panel derives the new phrase, as for a typed one; the
-    // main results stay hidden behind it and are not derived (R66 L-1).
+    // The open Silent Payments panel derives the new phrase, as for a typed one; the main results
+    // stay hidden behind it and are not derived (R66 L-1). The open Child seeds block derives too.
     this.#deriveOpenWorkspace();
+    this.#releaseOwnedPart(() => this.#bip85Feature?.scheduleRefresh());
   };
   readonly #clearAll = (): void => {
     this.#releaseOwnedPart(() => this.#source.wipe());
@@ -605,8 +581,9 @@ export class KeyDerivationController {
     this.#view.form.addEventListener("submit", (event) => {
       event.preventDefault();
       this.#cancelAutomaticDerivation();
-      // Enter in a field of the open BIP85 or Silent Payments panel submits this form through the
-      // hidden main Derive button: it starts that panel, as the panel's own Derive does (R67 M-1).
+      // Enter in a field of the open Silent Payments panel submits this form through the hidden
+      // main Derive button: it starts that panel, as the panel's own Derive does (R67 M-1). The
+      // Child seeds block takes its own Enter (Bip85Feature).
       this.#deriveOpenWorkspace(false);
     });
     this.#installAdapterNavigation();
@@ -729,6 +706,8 @@ export class KeyDerivationController {
         this.#largeRequestPolicy.clear();
         this.#view.resetDeriveAction();
         this.#scheduleAutomaticDerivation();
+        // The open Child seeds block derives the child of the new parent after its own pause.
+        this.#releaseOwnedPart(() => this.#bip85Feature?.scheduleRefresh());
       });
     }
     // Added after the edit above: the TON phrase's note and tab (#readTonPhrase).

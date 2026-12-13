@@ -92,14 +92,13 @@ describe("Silent Payments in the original wallet", () => {
 });
 
 describe("The main status line", () => {
-  it("is cleared when the BIP85 or Silent Payments panel opens, not for CoinJoin or the main results (R68 L-3)", () => {
+  it("is cleared when the Silent Payments panel opens, not for CoinJoin or the main results (R68 L-3)", () => {
     const f = workspace("bitcoin-native-segwit");
     const skipped =
       "Automatic generation was skipped because this selection would derive 10,000 results. Click Derive manually, then confirm the large request.";
     for (const [feature, status] of [
       ["coinjoin", skipped],
       [null, skipped],
-      ["bip85", ""],
       ["silent-payment", ""],
     ] as const) {
       f.messages.status = skipped;

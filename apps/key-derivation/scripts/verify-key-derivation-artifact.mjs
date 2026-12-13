@@ -254,7 +254,7 @@ for (const requiredId of requiredIds) {
 if (profile.capabilities.bip85) {
   for (const requiredId of [
     "include-bip85",
-    "bip85-tab",
+    "bip85-panel",
     "bip85-words",
     "bip85-wallet-toggle-secrets",
     "bip85-wallet-export-format",

@@ -109,7 +109,6 @@ async function selfTestFailure(context, profile, run) {
   // A complete phrase starts no BIP85 derivation by itself either.
   await page.locator("#mnemonic").fill(mnemonic);
   await page.locator("#include-bip85").check();
-  await page.locator("#bip85-tab").click();
   await page.waitForTimeout(1000);
   assert.equal(await page.locator("#bip85-output").inputValue(), "");
   assert.equal(await page.locator("#bip85-result").isHidden(), true);

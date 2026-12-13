@@ -274,6 +274,11 @@ main {
   box-shadow: var(--shadow-8);
   margin-bottom: 18px;
 }
+/* A panel that holds one option, such as the Child seeds switch between steps 01 and 02: as wide
+   and as far in as the panels around it, with less height. */
+.panel.option-panel {
+  padding-block: 12px;
+}
 .section-head,
 .results-title {
   display: flex;
@@ -706,7 +711,7 @@ textarea.concealed {
   margin-top: 2px;
 }
 /* Tabs share one row while their longest words fit and wrap into further rows when they do not:
-   with the Child seeds tab, seven Dash tabs at 640px left "Purpose48" wider than its button. */
+   with its optional tabs shown, a coin with many types such as Dash is wider than a narrow screen. */
 .primary-mode-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -798,8 +803,8 @@ textarea.concealed {
 .feature-tab-active .standard-derivation-content {
   display: none !important;
 }
-/* The derived child wallet has its own feature tab (Silent Payments). It cannot reuse the class above:
-   the child workspace sits inside the original wallet's active Child seeds tab. */
+/* The derived child wallet's own feature tab (Silent Payments) hides the child's standard content
+   with a pair of classes of its own. */
 /* The child wallet has no legacy mobile switch; this holder exists only for the shared form setup,
    which shows it for Dash. Shown, the empty holder took the first cell of the form grid. */
 #bip85-wallet-legacy-field {

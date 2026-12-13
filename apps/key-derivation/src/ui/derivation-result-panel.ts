@@ -85,12 +85,10 @@ export class DerivationResultPanel {
     this.updateBulkActions();
   }
 
-  /** Keep the shared disclosure control beside the active result, with the child using its own. */
+  /** Keep the shared disclosure control beside the active result; the child wallet has its own. */
   placeDisclosureControl(): void {
     const { view, results } = this.#options;
     const feature = this.#options.feature();
-    view.toggleResultSecrets.hidden = feature === "bip85";
-    if (feature === "bip85") return;
     const slot =
       feature === "silent-payment"
         ? "#silent-payment-secret-control-slot"

@@ -23,7 +23,6 @@ interface DerivationWorkspaceTabsOptions {
 export class DerivationWorkspaceTabs {
   readonly #options: DerivationWorkspaceTabsOptions;
   readonly #silent;
-  readonly #bip85;
   readonly #coinJoin;
   readonly #derivationPanel;
   readonly #mainResults;
@@ -40,11 +39,6 @@ export class DerivationWorkspaceTabs {
       tab: query<HTMLButtonElement>("#silent-payment-tab"),
       panel: query<HTMLElement>("#silent-payment-panel"),
     };
-    this.#bip85 = {
-      checkbox: query<HTMLInputElement>("#include-bip85"),
-      tab: query<HTMLButtonElement>("#bip85-tab"),
-      panel: query<HTMLElement>("#bip85-panel"),
-    };
     this.#coinJoin = {
       checkbox: options.view.controls.includeCoinJoin,
       tab: query<HTMLButtonElement>("#coinjoin-tab"),
@@ -53,7 +47,6 @@ export class DerivationWorkspaceTabs {
     this.#mainResults = query<HTMLElement>("#results");
     for (const [feature, controls] of [
       ["silent-payment", this.#silent],
-      ["bip85", this.#bip85],
       ["coinjoin", this.#coinJoin],
     ] as const) {
       controls.checkbox?.addEventListener("change", () => this.#sync(feature, controls));
@@ -71,11 +64,11 @@ export class DerivationWorkspaceTabs {
   }
 
   /**
-   * Whether the BIP85 or Silent Payments panel is open: it hides the main results and their Derive
-   * button, which also confirms a large request, so nothing derives them then (R67 M-1).
+   * Whether the Silent Payments panel is open: it hides the main results and their Derive button,
+   * which also confirms a large request, so nothing derives them then (R67 M-1).
    */
   get supplemental(): boolean {
-    return this.#active === "silent-payment" || this.#active === "bip85";
+    return this.#active === "silent-payment";
   }
 
   /** Present a selected workspace after the host has revoked the preceding operation. */
@@ -83,7 +76,6 @@ export class DerivationWorkspaceTabs {
     this.#active = next;
     this.#derivationPanel?.classList.toggle("feature-tab-active", this.supplemental);
     if (this.#silent.panel !== null) this.#silent.panel.hidden = next !== "silent-payment";
-    if (this.#bip85.panel !== null) this.#bip85.panel.hidden = next !== "bip85";
     const { view } = this.#options;
     // The main status and error lines sit outside the main derivation's controls that the open
     // panel hides, and spoke of the main results, such as a large request to confirm with their
@@ -97,7 +89,7 @@ export class DerivationWorkspaceTabs {
 
   /** Focus a workspace's tab, as KeyDerivationView.focusProtocolButton does a protocol's (R66 L-2). */
   focus(feature: Exclude<DerivationFeatureTab, null>): void {
-    const tabs = { "silent-payment": this.#silent, bip85: this.#bip85, coinjoin: this.#coinJoin };
+    const tabs = { "silent-payment": this.#silent, coinjoin: this.#coinJoin };
     tabs[feature].tab?.focus();
   }
 
@@ -121,7 +113,7 @@ export class DerivationWorkspaceTabs {
     }
   }
 
-  /** Refresh adapter-dependent tabs without changing the person's checked BIP85 preference. */
+  /** Refresh the tabs that depend on the chosen variant: Silent Payments and CoinJoin. */
   sync(): void {
     this.#sync("silent-payment", this.#silent);
     this.#sync("coinjoin", this.#coinJoin);
@@ -130,9 +122,7 @@ export class DerivationWorkspaceTabs {
   /** Clear optional workspace choices together with the host's Clear all action. */
   reset(): void {
     if (this.#silent.checkbox !== null) this.#silent.checkbox.checked = false;
-    if (this.#bip85.checkbox !== null) this.#bip85.checkbox.checked = false;
     this.#sync("silent-payment", this.#silent);
-    this.#sync("bip85", this.#bip85);
     this.select(null);
   }
 

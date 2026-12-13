@@ -42,15 +42,20 @@ type ChildMessageSigning = NonNullable<Bip85ChildWalletOptions["messageSigning"]
 interface Bip85FeatureOptions extends Omit<Bip85ChildWalletOptions, "mnemonic" | "messageSigning"> {
   parentMnemonic(): string;
   parentPassphrase(): string;
-  isActive(): boolean;
   mnemonicMayBeComplete(): boolean;
   messageSigning?: ChildMessageSigning;
 }
 
-/** Owns one BIP85 panel and revokes child references on source edits or Clear. */
+/**
+ * Owns the Child seeds block: its switch opens it beside the main derivation, and closing it, Clear
+ * or a parent edit revoke every child reference.
+ */
 export class Bip85Feature {
   readonly #options: Bip85FeatureOptions;
   readonly #refresh: AutomaticDerivationScheduler;
+  /** The "Show Child seeds · BIP85" switch and the block it opens. */
+  readonly #switch: HTMLInputElement | null;
+  readonly #panel: HTMLElement | null;
   readonly #application: HTMLSelectElement | null;
   readonly #wordsField: HTMLElement | null;
   readonly #bytesField: HTMLElement | null;
@@ -77,6 +82,8 @@ export class Bip85Feature {
       options.document.defaultView ?? window,
       BIP85_REFRESH_DELAY_MS,
     );
+    this.#switch = this.#element<HTMLInputElement>("#include-bip85");
+    this.#panel = this.#element<HTMLElement>("#bip85-panel");
     this.#application = this.#element<HTMLSelectElement>("#bip85-application");
     this.#wordsField = this.#element<HTMLElement>("#bip85-words-field");
     this.#bytesField = this.#element<HTMLElement>("#bip85-bytes-field");
@@ -119,6 +126,25 @@ export class Bip85Feature {
     this.#mnemonicBytes = value === null ? null : new TextEncoder().encode(value);
   }
   #bind(): void {
+    // Ticking the switch opens the block, which derives a phrase already entered at once.
+    // Unticking it drops the child and every secret of the block, as Clear does.
+    this.#switch?.addEventListener("change", () => {
+      if (!this.open) {
+        this.reset();
+        return;
+      }
+      if (this.#panel !== null) this.#panel.hidden = false;
+      if (this.#options.mnemonicMayBeComplete()) void this.derive();
+    });
+    if (this.#panel !== null) this.#panel.hidden = !this.open;
+    // The block sits in the page's form. Enter in one of its fields would submit that form, which
+    // derives the main results; it starts this block's derivation instead, as Derive does (R67 M-1).
+    this.#panel?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      if (!(event.target instanceof HTMLInputElement)) return;
+      event.preventDefault();
+      void this.derive();
+    });
     this.#application?.addEventListener("change", () => {
       this.#syncControls();
       this.scheduleRefresh();
@@ -319,14 +345,23 @@ export class Bip85Feature {
     }
   };
 
-  /** Debounce edits and recheck feature activity and startup checks before doing work. */
+  /** Whether the person has opened the Child seeds block; public page state, no wallet material. */
+  get open(): boolean {
+    return this.#switch?.checked === true;
+  }
+
+  /**
+   * Drops the child and derives again after a pause: an edit of the block's fields, or a new parent
+   * phrase. Before the work starts it rechecks that the block is open, the phrase may be complete
+   * and the startup checks passed.
+   */
   scheduleRefresh = (): void => {
     if (this.#disposed) return;
     this.#discardChild("The BIP85 parameters changed.");
     this.#refresh.schedule(
       () =>
         this.#deriveButton !== null &&
-        this.#options.isActive() &&
+        this.open &&
         this.#options.mnemonicMayBeComplete() &&
         this.#options.cryptoReady(),
       () => {
@@ -375,7 +410,10 @@ export class Bip85Feature {
     this.#discardChild("The BIP85 parent changed.");
   };
 
-  /** Follows the self-tests' verdict: a failure drops every child and closes the button. */
+  /**
+   * Follows the self-tests' verdict: a failure drops every child and closes the button; a pass lets
+   * the open block derive a phrase entered while the checks ran.
+   */
   setEnabled = (enabled: boolean): void => {
     try {
       if (!enabled) this.#discardChild("The cryptographic self-test failed.");
@@ -383,9 +421,13 @@ export class Bip85Feature {
       if (!enabled) this.setSecretsVisible(false);
       if (this.#deriveButton !== null) this.#deriveButton.disabled = !enabled;
     }
+    if (enabled) this.scheduleRefresh();
   };
 
-  /** Revoke pending work and release the child and its page fields when the owner clears them. */
+  /**
+   * Revokes pending work, releases the child and its page fields, and closes the block: Clear, the
+   * unticked switch and leaving the page all end here.
+   */
   reset = (): void => {
     try {
       this.#discardChild("BIP85 derivation cleared by the user.");
@@ -397,6 +439,8 @@ export class Bip85Feature {
         if (passphrase !== null) passphrase.value = "";
         this.#passphraseControl?.setVisible(false);
         this.#setSecretVisibility(false);
+        if (this.#switch !== null) this.#switch.checked = false;
+        if (this.#panel !== null) this.#panel.hidden = true;
       }
     }
   };

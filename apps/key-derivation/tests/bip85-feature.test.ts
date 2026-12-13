@@ -35,15 +35,22 @@ const ELEMENT_IDS = [
   "bip85-error",
   "bip85-child-passphrase",
 ] as const;
-type ElementId = (typeof ELEMENT_IDS)[number];
+type ElementId = (typeof ELEMENT_IDS)[number] | "include-bip85" | "bip85-panel";
 
-/** A connected document with only the elements this feature needs. */
-function fakeDocument() {
+/**
+ * A connected document with only the elements this feature needs: the switch, and the block it
+ * opens holding the rest, as the page nests them. The block starts open unless `open` is false.
+ */
+function fakeDocument(open = true) {
   const page = new PassiveQrPage();
+  const toggle = page.add("include-bip85", "input");
+  toggle.type = "checkbox";
+  toggle.checked = open;
+  const panel = page.add("bip85-panel", "section");
   // The index, byte count and passphrase are native text inputs, as on the page (FieldEdits).
   const inputs = new Set<ElementId>(["bip85-index", "bip85-bytes", "bip85-child-passphrase"]);
   for (const id of ELEMENT_IDS)
-    page.add(id, inputs.has(id) ? "input" : id === "bip85-output" ? "textarea" : "button");
+    page.add(id, inputs.has(id) ? "input" : id === "bip85-output" ? "textarea" : "button", panel);
   return { document: page.asDocument(), page, byId: (id: ElementId) => page.require(id) };
 }
 
@@ -101,9 +108,13 @@ function expectedChild(index: number): string {
  * Installs the feature with the given workers, handed out one per request in order. `selfTest`
  * stands for the page's self-test verdict and can change during a test.
  */
-function featureHarness(workers: readonly DeferredWorker[], selfTest = { passed: true }) {
+function featureHarness(
+  workers: readonly DeferredWorker[],
+  selfTest = { passed: true },
+  { open = true, complete = true } = {},
+) {
   vi.stubGlobal("window", { setTimeout, clearTimeout });
-  const { document, byId, page } = fakeDocument();
+  const { document, byId, page } = fakeDocument(open);
   byId("bip85-application").value = "bip39";
   byId("bip85-index").value = "0";
   byId("bip85-words").value = String(CHILD_WORDS);
@@ -117,8 +128,7 @@ function featureHarness(workers: readonly DeferredWorker[], selfTest = { passed:
     document,
     parentMnemonic: () => PARENT_MNEMONIC,
     parentPassphrase: () => "",
-    isActive: () => true,
-    mnemonicMayBeComplete: () => true,
+    mnemonicMayBeComplete: () => complete,
     cryptoReady: () => selfTest.passed,
     secretsRevealed: () => false,
     setSecretsRevealed: () => undefined,
@@ -375,6 +385,102 @@ describe("BIP85 feature after a failed self-test (AUD-023-SEC001)", () => {
     harness.feature.setEnabled(false);
     expectNoChild(harness);
     expect(harness.byId("derive-bip85").disabled).toBe(true);
+  });
+});
+
+describe("The Child seeds block and its switch", () => {
+  /** Ticks or unticks the switch as the person does: the page reads it on its change event. */
+  function setSwitch({ byId }: Harness, checked: boolean): void {
+    byId("include-bip85").checked = checked;
+    byId("include-bip85").dispatchEvent(new Event("change"));
+  }
+
+  it("opens with its switch and derives a phrase already entered at once", async () => {
+    const worker = deferredWorker("cancelling");
+    const harness = featureHarness([worker], { passed: true }, { open: false });
+    expect(harness.byId("bip85-panel").hidden).toBe(true);
+    expect(harness.feature.open).toBe(false);
+    setSwitch(harness, true);
+    expect(harness.byId("bip85-panel").hidden).toBe(false);
+    expect(harness.feature.open).toBe(true);
+    worker.reply();
+    await vi.waitFor(() => expectChildShown(harness, expectedChild(0)));
+    expectWiped(harness.seeds[0]);
+  });
+
+  it("opens without a derivation while the phrase is incomplete", () => {
+    // No worker is provided: creating one would throw and fail the test.
+    const harness = featureHarness([], { passed: true }, { open: false, complete: false });
+    setSwitch(harness, true);
+    expect(harness.byId("bip85-panel").hidden).toBe(false);
+    expect(harness.seeds).toHaveLength(0);
+    expect(harness.byId("bip85-output").value).toBe("");
+    expect(harness.feature.sourceReference()).toBeNull();
+  });
+
+  it("drops the child, a running request and the child passphrase when it is unticked", async () => {
+    const completed = deferredWorker("cancelling");
+    const running = deferredWorker("deaf");
+    const harness = featureHarness([completed, running]);
+    const first = harness.feature.derive();
+    completed.reply();
+    await first;
+    const reference = harness.feature.sourceReference();
+    harness.byId("toggle-bip85-secret").click();
+    harness.byId("toggle-bip85-child-passphrase").click();
+    const pending = harness.feature.derive();
+
+    setSwitch(harness, false);
+    expect(harness.byId("bip85-panel").hidden).toBe(true);
+    expect(running.terminate).toHaveBeenCalledOnce();
+    expectNoChild(harness);
+    expect(reference?.read()).toBeNull();
+    expect(harness.byId("bip85-child-passphrase").value).toBe("");
+    expect(harness.byId("bip85-child-passphrase").type).toBe("password");
+    expect(harness.byId("bip85-output").classList.contains("concealed")).toBe(true);
+
+    // The reply of the request the switch stopped arrives late and is dropped.
+    running.reply();
+    await pending;
+    expectNoChild(harness);
+    expect(harness.seeds.every((seed) => seed.every((byte) => byte === 0))).toBe(true);
+  });
+
+  it("derives nothing by itself while closed, and after the self-tests pass while open", async () => {
+    vi.useFakeTimers();
+    const closed = featureHarness([], { passed: true }, { open: false });
+    closed.feature.scheduleRefresh();
+    closed.feature.setEnabled(true);
+    await vi.runAllTimersAsync();
+    expect(closed.seeds).toHaveLength(0);
+    closed.feature[Symbol.dispose]();
+
+    const worker = deferredWorker("cancelling");
+    const open = featureHarness([worker]);
+    open.feature.setEnabled(true);
+    await vi.runAllTimersAsync();
+    worker.reply();
+    await vi.runAllTimersAsync();
+    expectChildShown(open, expectedChild(0));
+    open.feature[Symbol.dispose]();
+  });
+
+  it("derives the child on Enter in one of its fields and keeps the page's form from submitting (R67 M-1)", async () => {
+    const worker = deferredWorker("cancelling");
+    const harness = featureHarness([worker]);
+    const press = (id: ElementId, key: string) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      harness.byId(id).dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    // Another key, and Enter on one of its buttons, keep their own behaviour.
+    expect(press("bip85-index", "Tab")).toBe(false);
+    expect(press("derive-bip85", "Enter")).toBe(false);
+    expect(harness.seeds).toHaveLength(0);
+    harness.byId("bip85-index").value = "1";
+    expect(press("bip85-index", "Enter")).toBe(true);
+    worker.reply();
+    await vi.waitFor(() => expectChildShown(harness, expectedChild(1)));
   });
 });
 

@@ -74,7 +74,6 @@ async function firstQrPayload(page) {
  */
 async function checkChildWallet(page) {
   await page.locator("#include-bip85").check();
-  await page.locator("#bip85-tab").click();
   await page.locator("#bip85-words").selectOption("12");
   await page.locator("#derive-bip85").click();
   await page.locator("#bip85-result").waitFor({ state: "visible" });
