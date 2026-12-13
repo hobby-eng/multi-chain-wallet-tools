@@ -105,8 +105,9 @@ describe("MHFE address references in missing-word and recovery questions", () =>
       const expected = { address: ADDRESS, coin: "bitcoin", path: PATH };
       expect(page.reference.reference()).toEqual(expected);
       expect(page.element(`#${prefix}-path`).hidden).toBe(false);
-      expect(page.element(`#${prefix}-path-label`).textContent).toBe("Only one derivation path");
-      expect(page.element(`#${prefix}-path-note`).hidden).toBe(false);
+      expect(page.element(`#${prefix}-path-label`).textContent).toBe(
+        "I know the exact derivation path",
+      );
       expect(page.element(`#${prefix}-path`).getAttribute("placeholder")).toBe("m/…");
       await page.describeScope();
       expect(page.describeAddress).toHaveBeenLastCalledWith({ ...expected, scanGap: 0 });

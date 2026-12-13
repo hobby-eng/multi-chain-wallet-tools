@@ -268,7 +268,7 @@ async function mhfeCustomPath(context, profile, run) {
     assert.equal(await page.locator(`#${prefix}-path`).count(), 1);
     assert.equal(
       await page.locator(`#${prefix}-path-label`).textContent(),
-      "Only one derivation path",
+      "I know the exact derivation path",
     );
     assert.equal(await page.locator(`#${prefix}-path`).getAttribute("placeholder"), "m/…");
   }

@@ -804,9 +804,9 @@ The length whose built-in check is tested, or detection; a matching length takes
 
 <a id="deriver-mhfe-address-reference"></a>
 
-###### Which coin, receiving address, and Only one derivation path
+###### Which coin, receiving address, and the exact derivation path
 
-Used by Check, Change password and the missing-word search. **Autodetect**, the first choice, reads the coin from the address's form and searches every coin that has it, such as each EVM coin for `0x…`; choosing a coin narrows the search, and **Only one derivation path** searches one path. The tab states the coins and range first. The Dash Community Edition offers Dash only. More: [supported wallet references](https://github.com/hobby-eng/mhfe/blob/main/docs/CLI.md#supported-wallet-references).
+Used by Check, Change password and the missing-word search. **Autodetect**, the first choice, reads the coin from the address's form and searches every coin that has it, such as each EVM coin for `0x…`; choosing a coin narrows the search. **I know the exact derivation path** searches only the path you type, such as `m/84'/0'/0'/0/5`, instead of the usual range of accounts 0 to 9 and the first 100 receiving and change addresses. The tab states the coins and range first. The Dash Community Edition offers Dash only. More: [supported wallet references](https://github.com/hobby-eng/mhfe/blob/main/docs/CLI.md#supported-wallet-references).
 
 Check and Change password list every coin of the [Wallet Matcher](#wallet-matcher), USDT and USDC included. MHFE compares an address it reads inside its WebAssembly, as `mhfe check` does, and the phrase never leaves it. Any other address, such as a Solana, Cardano or TON address, a shielded Zcash or Dash address or a 0x address chosen as BNB Smart Chain or USDT, is compared after the recovery: MHFE recovers the phrase as Decode does, and the derivation worker searches the address as the Matcher does, in MHFE's range of accounts 0 to 9 and the first 100 receiving and change addresses. The result names the path and the variant but never shows the phrase. The page wipes its copy of the phrase and the seeds when the search ends, on Cancel and on an error too, as far as a browser allows. Such an address takes no single path, and the mhfe command cannot name it: its "?" suggests the fingerprint, or `mhfe decrypt` and the Wallet Matcher. In Change password the search takes the place of the owner's comparison that MHFE offers there. Where MHFE offers none (`LENGTH_DIFFERS` with no length to compare), confirm by an address of a coin MHFE compares or by the fingerprint.
 
@@ -840,7 +840,7 @@ The old container (with `?` marks, repair words or the search, as in Decode), th
 
 ###### How should the recovered seed phrase be confirmed?
 
-By **a receiving address** (recommended), **the master key fingerprint**, or **Show me the phrase**, which compares it with a written record, not memory. The tab asks whether the wallet has a BIP39 passphrase only to complete the list of what to keep, and the passphrase is typed before an address or fingerprint. An address or fingerprint is compared with the wallet with that passphrase only; a match of the wallet without it would say nothing of funds under the passphrase. An address of a coin that MHFE does not compare is searched by this page, as [the coin choice](#which-coin-receiving-address-and-only-one-derivation-path) explains.
+By **a receiving address** (recommended), **the master key fingerprint**, or **Show me the phrase**, which compares it with a written record, not memory. The tab asks whether the wallet has a BIP39 passphrase only to complete the list of what to keep, and the passphrase is typed before an address or fingerprint. An address or fingerprint is compared with the wallet with that passphrase only; a match of the wallet without it would say nothing of funds under the passphrase. An address of a coin that MHFE does not compare is searched by this page, as [the coin choice](#which-coin-receiving-address-and-the-exact-derivation-path) explains.
 
 <a id="deriver-mhfe-rekey-new"></a>
 

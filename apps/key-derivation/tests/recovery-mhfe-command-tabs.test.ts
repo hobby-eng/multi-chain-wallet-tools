@@ -354,7 +354,7 @@ describe("the mhfe check command of Check", () => {
       tab.element("#mhfe-check-path").value = "";
     });
     expect(tab.element("#mhfe-check-command-status").textContent).toBe(
-      "Type the derivation path, or turn off Only one derivation path.",
+      "Type the derivation path, or untick “I know the exact derivation path”.",
     );
     edit(tab.element, "check", "#mhfe-check-coin", () => {
       tab.element("#mhfe-check-coin").value = "from-address";

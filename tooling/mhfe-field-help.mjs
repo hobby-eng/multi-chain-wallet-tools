@@ -73,11 +73,23 @@ const WALLET_PASSPHRASE_HELP = optionHelp(
   ],
 );
 
+/** Beside "I know the exact derivation path" of every address reference: when to tick it. */
+const PATH_HELP = optionHelp(
+  "deriver-mhfe-address-reference",
+  "When to give the path",
+  "I know the exact derivation path",
+  [
+    "Unticked, MHFE searches the usual range: accounts 0 to 9 and the first 100 receiving and change addresses of each standard address type of the coin.",
+    "Tick it only if you know the exact path of your address, such as m/84'/0'/0'/0/5: then only that path is searched, which is faster.",
+  ],
+);
+
 /** The shared help marks of the MHFE tabs, by their markers in the page. */
 export const MHFE_FIELD_HELP_MARKUP = Object.freeze({
   __MHFE_CONTAINER_LENGTH_HELP__: CONTAINER_LENGTH_HELP,
   __MHFE_REPAIR_WORDS_HELP__: REPAIR_WORDS_HELP,
   __MHFE_CHECK_WORD_HELP__: CHECK_WORD_HELP,
+  __MHFE_PATH_HELP__: PATH_HELP,
   __MHFE_WALLET_PASSPHRASE_HELP__: WALLET_PASSPHRASE_HELP,
   ...Object.fromEntries(
     ["decrypt", "check", "rekey", "wallets"].map((tab) => [

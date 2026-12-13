@@ -25,12 +25,12 @@ const DESCRIBE_DELAY_MS = 400;
 /** The coin choice that leaves the coin to MHFE, which reads it from the address. */
 const FROM_ADDRESS = "from-address";
 /** Shared by every address-reference control, including the search and recovery questions. */
-const ADDRESS_PATH_LABEL = "Only one derivation path";
+const ADDRESS_PATH_LABEL = "I know the exact derivation path";
 /** The refusal of a ticked path field without a path, before any work and in the mhfe command. */
 const PATH_ERRORS = new ErrorCatalog("wallet.mhfe-path", {
-  empty: () => `Type the derivation path, or turn off ${ADDRESS_PATH_LABEL}.`,
+  empty: () => `Type the derivation path, or untick “${ADDRESS_PATH_LABEL}”.`,
   matcher: () =>
-    `MHFE does not read this address, so it is searched in its usual range: turn off ${ADDRESS_PATH_LABEL}.`,
+    `MHFE does not read this address, so it is searched in its usual range: untick “${ADDRESS_PATH_LABEL}”.`,
 });
 
 /** "A or B", "A, B or C", as mhfe lists coins (style::or_list). */
@@ -205,7 +205,6 @@ export class AddressCoinChoice {
 export class AddressPathChoice {
   readonly #use: HTMLInputElement;
   readonly #input: HTMLInputElement;
-  readonly #note: HTMLElement;
   readonly #field: HTMLElement | undefined;
   #visible = true;
 
@@ -213,8 +212,6 @@ export class AddressPathChoice {
     this.#use = required<HTMLInputElement>(`#${prefix}-use-path`);
     this.#input = required<HTMLInputElement>(`#${prefix}-path`);
     required<HTMLElement>(`#${prefix}-path-label`).textContent = ADDRESS_PATH_LABEL;
-    this.#note = required<HTMLElement>(`#${prefix}-path-note`);
-    this.#note.textContent = "Search only this path instead of the usual address range.";
     this.#input.setAttribute("placeholder", "m/…");
     this.#field = field;
     this.#use.addEventListener("change", () => this.#showInput());
@@ -263,7 +260,6 @@ export class AddressPathChoice {
 
   #showInput(): void {
     this.#input.hidden = !this.chosen;
-    this.#note.hidden = !this.chosen;
   }
 }
 
