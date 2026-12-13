@@ -25,7 +25,7 @@ describe("the committed JavaScript license texts", () => {
   });
 
   it("list each bundled package with the license taken", () => {
-    const list = committed.split("\n\n")[3].split("\n");
+    const list = committed.split("\n\n")[2].split("\n");
     expect(list).toEqual([
       "@bitcoinerlab/miniscript 2.0.1: MIT",
       "@dashevo/evo-sdk 5.1.1: MIT",
@@ -50,7 +50,7 @@ describe("the committed JavaScript license texts", () => {
   it("hold the copyright of each package, the kept and quoted ones too", () => {
     for (const holder of [
       "Copyright (c) 2026 Jose-Luis Landabaso - https://bitcoinerlab.com",
-      "Copyright (c) 2017-2019 Dash Core Group, Inc.",
+      "Copyright (c) 2017-2021 Dash Core Group, Inc.",
       "Copyright (c) 2022 Paul Miller (https://paulmillr.com)",
       "Daniel Cousens",
       "Arjun Barrett",
@@ -63,14 +63,17 @@ describe("the committed JavaScript license texts", () => {
     );
   });
 
-  it("name the upstream texts not reproduced", () => {
-    const gaps = committed.split("\n\n")[2].split("\n");
-    expect(gaps[0]).toBe("Not reproduced here, for the maintainer to add:");
-    expect(gaps.slice(1).map((line) => line.slice(0, line.indexOf(":")))).toEqual([
-      "- @bitcoinerlab/miniscript 2.0.1",
-      "- @dashevo/evo-sdk 5.1.1",
-      "- @dashevo/wasm-sdk 5.1.1",
-    ]);
+  it("hold the texts that the packages lack, from GitHub at the commits named (R68 build-text M-1)", () => {
+    expect(committed).not.toContain("Not reproduced");
+    const platform =
+      "--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n";
+    for (const name of ["@dashevo/evo-sdk", "@dashevo/wasm-sdk"])
+      expect(committed).toContain(`${name} 5.1.1: MIT\n${"=".repeat(78)}\n\n${platform}`);
+    // bitcoinerlab/miniscript holds no license file: the MIT License of the SPDX list follows the
+    // package's own notice.
+    expect(committed).toContain(
+      "// Distributed under the MIT software license\n\n--- text/MIT.txt (github.com/spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48)\n\nMIT License\n\nCopyright (c) <year> <copyright holders>\n\nPermission is hereby granted",
+    );
   });
 
   it("are released beside the pages as JavaScript-LICENSES.txt", () => {

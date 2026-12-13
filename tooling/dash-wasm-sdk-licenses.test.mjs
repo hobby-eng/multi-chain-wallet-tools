@@ -1,7 +1,9 @@
 // notices/dash-wasm-sdk-LINKED_LICENSES.txt carries the licenses of the crates whose paths the Dash
 // WASM SDK's WebAssembly names and of the crates.io crates they depend on (R68 build-text M-2, its
-// remainder (d) in R69), and `pnpm check` (verify-project-facts.mjs) refuses it when it misses one,
-// lacks a crate's text (R69 build-text L-1) or was written from another WebAssembly. The writer and
+// remainder (d) in R69), with the optional ones their features turn on (R70 build-text L-1), and
+// `pnpm check` (verify-project-facts.mjs) refuses it when it misses one, lacks a crate's text (R69
+// build-text L-1), was changed after the writer ran (its residual in R70) or was written from
+// another WebAssembly. The writer and
 // the refusals run on synthetic roots: a synthetic WebAssembly packed as the SDK packs its own, and
 // synthetic crates and crates.io index files in a synthetic registry folder.
 import { createHash } from "node:crypto";
@@ -11,14 +13,13 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { featureClosure, matchesRequirement, readCargoManifest } from "./cargo-rules.mjs";
 import {
   assertDashWasmSdkLicenses,
   DASH_WASM_SDK_LICENSES,
   dashWasmSdkBytes,
   dashWasmSdkLicensesText,
   dashWasmSdkPaths,
-  matchesRequirement,
-  readCargoManifest,
   wasmTargetHolds,
 } from "./dash-wasm-sdk-licenses.mjs";
 import { RELEASE_LEGAL_DOCUMENTS } from "./release-legal-documents.mjs";
@@ -29,6 +30,16 @@ const RULE = "=".repeat(78);
 
 /** Panic paths as rustc writes them into a WebAssembly's data, between other data. */
 const wasmOf = (...paths) => Buffer.from(`\0${paths.join("\0")}\0`, "latin1");
+
+/** `text` with its contents line written again, as an edit that also rewrote that line would. */
+function resealed(text) {
+  const bare = text.replace(/^Contents SHA-256: [0-9a-f]{64}\n/mu, "");
+  const digest = createHash("sha256").update(bare).digest("hex");
+  return bare.replace(
+    /^(WebAssembly SHA-256: [0-9a-f]{64}\n)/mu,
+    `$1Contents SHA-256: ${digest}\n`,
+  );
+}
 
 describe("the crate paths of a WebAssembly", () => {
   it("are read as crates.io packages, platform packages, git crates and rustc commits", () => {
@@ -158,6 +169,40 @@ describe("the Cargo rules that the writer follows dependencies by", () => {
   });
 });
 
+describe("the features that turn on a crate's optional dependencies, as Cargo reads them", () => {
+  const features = {
+    default: ["std"],
+    std: ["alloc", "dep:baked", "helper/std"],
+    alloc: ["tracer?/alloc", "quiet?/alloc"],
+    data: ["dep:data-crate"],
+    tracing: ["tracer"],
+  };
+  const optional = new Set(["baked", "data-crate", "tracer", "quiet", "implicit", "helper"]);
+  const sorted = (items) => [...items].sort((a, b) => a.localeCompare(b));
+  const closure = (asked) => {
+    const { dependencies, asks } = featureClosure(features, asked, optional);
+    return {
+      dependencies: sorted(dependencies),
+      asks: Object.fromEntries([...asks].map(([name, set]) => [name, sorted(set)])),
+    };
+  };
+
+  it.each([
+    [[], { dependencies: [], asks: {} }],
+    // default → std → alloc: dep:baked, helper/std turns helper on; tracer?/alloc waits for tracer.
+    [["default"], { dependencies: ["baked", "helper"], asks: { helper: ["std"] } }],
+    [
+      ["default", "tracing"],
+      { dependencies: ["baked", "helper", "tracer"], asks: { helper: ["std"], tracer: ["alloc"] } },
+    ],
+    // An optional dependency's own name is a feature unless a dep: entry names it.
+    [["implicit", "data-crate"], { dependencies: ["implicit"], asks: {} }],
+    [["data", "unknown"], { dependencies: ["data-crate"], asks: {} }],
+  ])("features %j turn on %j", (asked, expected) => {
+    expect(closure(asked)).toEqual(expected);
+  });
+});
+
 describe("the committed Dash WASM SDK license texts", () => {
   const committed = readFileSync(resolve(repository, DASH_WASM_SDK_LICENSES), "utf8");
 
@@ -191,12 +236,55 @@ describe("the committed Dash WASM SDK license texts", () => {
     expect(paths.rustc).toEqual([RUSTC]);
   });
 
-  it("hold the texts taken from crates.io for the git crates published from the same commit", () => {
-    expect(committed).toContain(
-      "\ngrovedb-merk 7.0.0: MIT (git checkout grovedb-56f0eb1e3c96989f/5a39eaa/merk)\n",
+  it("hold the texts of the git crates, from crates.io or from GitHub at the commits named (R68 build-text M-2)", () => {
+    expect(committed).not.toContain("Not reproduced");
+    expect(committed).not.toContain("not reproduced");
+    for (const line of [
+      "grovedb-merk 7.0.0: MIT (git checkout grovedb-56f0eb1e3c96989f/5a39eaa/merk)",
+      "dashcore 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/dash)",
+      "dash-pkc 0.2.0-beta: MIT (git checkout base-sdk-bc5b311133250857/8982803/pkgs/pkc)",
+      "tenderdash-abci 2.0.0-dev.2: Apache-2.0 (git checkout rs-tenderdash-abci-095393027ed5b7c8/80b946e/abci)",
+    ])
+      expect(committed).toContain(`\n${line}\n`);
+    const kept = (heading, file) =>
+      expect(committed, heading).toContain(`\n${RULE}\n${heading}\n${RULE}\n\n--- ${file}\n\n`);
+    kept(
+      "blst 0.3.17: Apache-2.0",
+      "LICENSE (github.com/supranational/blst at 54e6e55674722fc2797ebb4bbb71b26d881eb4b8)",
+    );
+    kept(
+      "lhash 1.1.0: BSL-1.0",
+      "LICENSE (github.com/DoumanAsh/lhash at 403834764cadd9c47928c5e70219fec1e1b10857)",
+    );
+    for (const name of [
+      "grovedb",
+      "grovedb-bulk-append-tree",
+      "grovedb-element",
+      "grovedb-merk",
+      "grovedb-query",
+    ])
+      kept(
+        `${name} 7.0.0: MIT`,
+        "LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)",
+      );
+    kept(
+      "dash-types 0.2.0-beta: MIT",
+      "pkgs/types/LICENSE (github.com/dashpay/base-sdk at 89828032b6be3341cafda0ce433c010a23217b39)",
+    );
+    kept(
+      "jsonschema 0.18.0: MIT",
+      "LICENSE (github.com/dashpay/jsonschema-rs at aacc1ab5140daac30eb65d376852f01f5381979d)",
+    );
+    kept(
+      "serde-wasm-bindgen 0.5.0: MIT",
+      "LICENSE (github.com/dashpay/serde-wasm-bindgen at 0d3e1a8ff058b400bab3a8ececd2fb9581e8c287)",
+    );
+    kept(
+      "tenderdash-abci 2.0.0-dev.2: Apache-2.0",
+      "text/Apache-2.0.txt (github.com/spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48)",
     );
     expect(committed).toContain(
-      "\ngit checkout rust-dashcore-c6b13647c01f74b9/3905d94/dash: not reproduced\n",
+      "\n--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n",
     );
     expect(committed).toContain(
       "\nRust standard library: Rust 1.98.1 (rustc 48a229ceaefd4985c50990b14116b6d856af0985); its notices are Rust-1.98.1-library-NOTICE.html.\n",
@@ -217,7 +305,15 @@ describe("the committed Dash WASM SDK license texts", () => {
     expect(committed).toContain(
       `\n${RULE}\nprost 0.14.6: Apache-2.0\n${RULE}\n\n--- LICENSE\n\nApache License\n`,
     );
-    expect(committed.match(/, not read from the lock\)$/gmu)).toHaveLength(60);
+    // The five that the R70 review found missing, which features of listed crates turn on.
+    for (const line of [
+      'icu_normalizer_data 2.2.0: Unicode-3.0 (resolved from icu_normalizer 2.2.0\'s requirement "~2.2.0", not read from the lock)',
+      'icu_properties_data 2.2.0: Unicode-3.0 (resolved from icu_properties 2.2.0\'s requirement "~2.2.0", not read from the lock)',
+    ])
+      expect(committed).toContain(`\n${line}\n`);
+    for (const name of ["thread_local", "futures-io", "tinyvec_macros"])
+      expect(committed).toMatch(new RegExp(`^${name} [^:]+: MIT \\(resolved from `, "mu"));
+    expect(committed.match(/, not read from the lock\)$/gmu)).toHaveLength(65);
     expect(committed).not.toMatch(/^wasm-bindgen 0\.2\.(?!108:)/mu);
   });
 
@@ -237,14 +333,31 @@ describe("the committed Dash WASM SDK license texts", () => {
         committed.indexOf(`\n\n${RULE}\n`, committed.indexOf(aead) + aead.length),
       );
       expect(text).toMatch(/^Copyright \(c\) 2019 The RustCrypto Project Developers\n/u);
-      copy(committed.replace(`${aead}${text}`, aead));
-      expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
-        "notices/dash-wasm-sdk-LINKED_LICENSES.txt holds no license text of aead 0.5.2.",
+      // Each cut is refused by the contents line, and by the list's texts once that is rewritten.
+      for (const cut of [
+        committed.replace(`${aead}${text}`, aead),
+        // The header and the list alone, as the review's probe kept them.
+        committed.slice(0, committed.indexOf(`\n\n${RULE}\n`) + 1),
+      ]) {
+        copy(cut);
+        expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
+          "notices/dash-wasm-sdk-LINKED_LICENSES.txt is not what the writer wrote: run node tooling/dash-wasm-sdk-licenses.mjs --registry <folder>.",
+        );
+        copy(resealed(cut));
+        expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
+          "notices/dash-wasm-sdk-LINKED_LICENSES.txt holds no license text of aead 0.5.2.",
+        );
+      }
+      // A text that only GitHub holds is required as any other (R68 build-text M-2).
+      const blst = committed.indexOf(`\n${RULE}\nblst 0.3.17: Apache-2.0\n${RULE}\n`);
+      copy(
+        resealed(
+          committed.slice(0, blst) +
+            committed.slice(committed.indexOf(`\n\n${RULE}\n`, blst + 1) + 1),
+        ),
       );
-      // The header and the list alone, as the review's probe kept them.
-      copy(committed.slice(0, committed.indexOf(`\n\n${RULE}\n`) + 1));
       expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
-        "notices/dash-wasm-sdk-LINKED_LICENSES.txt holds no license text of aead 0.5.2.",
+        "notices/dash-wasm-sdk-LINKED_LICENSES.txt holds no license text of blst 0.3.17.",
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -364,7 +477,7 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     );
     expect(text).not.toContain("Synthetic Apache license text");
     expect(text).toContain(
-      `\n${rule}\ndashpay/platform 5.1.1 (packages/rs-dpp): MIT\n${rule}\n\n--- LICENSE of @dashevo/wasm-dpp 5.1.1, published from the same dashpay/platform release (registry.npmjs.org/@dashevo/wasm-dpp/-/wasm-dpp-5.1.1.tgz)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2019 Dash Core Group, Inc.\n`,
+      `\n${rule}\ndashpay/platform 5.1.1 (packages/rs-dpp): MIT\n${rule}\n\n--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n`,
     );
     expect(() => assertDashWasmSdkLicenses({ root })).not.toThrow();
   });
@@ -394,16 +507,18 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     // does not list it.
     writeFileSync(
       join(root, DASH_WASM_SDK_LICENSES),
-      written().replace("\nsynthetic-crate 1.2.3: MIT\n", "\n"),
+      resealed(written().replace("\nsynthetic-crate 1.2.3: MIT\n", "\n")),
     );
     expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
       "notices/dash-wasm-sdk-LINKED_LICENSES.txt does not list synthetic-crate 1.2.3.",
     );
     writeFileSync(
       join(root, DASH_WASM_SDK_LICENSES),
-      dashWasmSdkLicensesText({ root, registry: registry() }).replace(
-        "\ndashpay/platform packages/rs-dpp: MIT\n",
-        "\n",
+      resealed(
+        dashWasmSdkLicensesText({ root, registry: registry() }).replace(
+          "\ndashpay/platform packages/rs-dpp: MIT\n",
+          "\n",
+        ),
       ),
     );
     expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
@@ -417,7 +532,7 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     const section = `\n${RULE}\nsynthetic-crate 1.2.3: MIT\n${RULE}\n\n--- LICENSE-MIT\n\nSynthetic MIT license text\n`;
     expect(written()).toContain(section);
     const refused = (text, message) => {
-      writeFileSync(join(root, DASH_WASM_SDK_LICENSES), text);
+      writeFileSync(join(root, DASH_WASM_SDK_LICENSES), resealed(text));
       expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
         `notices/dash-wasm-sdk-LINKED_LICENSES.txt holds no license text of ${message}.`,
       );
@@ -433,7 +548,7 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
       "synthetic-crate 1.2.3",
     );
     refused(
-      full.replace(/(--- LICENSE of @dashevo\/wasm-dpp[^\n]*\n)[\s\S]*$/u, "$1\n"),
+      full.replace(/(--- LICENSE\.md \(github\.com\/dashpay\/platform[^\n]*\n)[\s\S]*$/u, "$1\n"),
       "dashpay/platform",
     );
   });
@@ -548,6 +663,114 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     expect(() => dashWasmSdkLicensesText({ root, registry: registry() })).toThrow(
       `Not in ${registry()}: dep-plain-1.4.0/, index/dep-sys.`,
     );
+  });
+
+  it("refuses a file changed after the writer ran (R70 build-text, the residual of R69 build-text L-1)", () => {
+    synthetic([CRATE, PLATFORM, STD], {
+      manifest: '[dependencies.dep-public]\nversion = "1"\n',
+    });
+    index("dep-public", [["1.0.0", "2026-01-01T00:00:00Z"]]);
+    crate("dep-public", "1.0.0", { files: { LICENSE: "Dep-public MIT text\n" } });
+    write();
+    const full = written();
+    expect(() => assertDashWasmSdkLicenses({ root })).not.toThrow();
+    const changed = (text) => {
+      writeFileSync(join(root, DASH_WASM_SDK_LICENSES), text);
+      expect(() => assertDashWasmSdkLicenses({ root })).toThrow(
+        "notices/dash-wasm-sdk-LINKED_LICENSES.txt is not what the writer wrote: run node tooling/dash-wasm-sdk-licenses.mjs --registry <folder>.",
+      );
+    };
+    // Every text replaced, the list and the sections kept, as the R70 probe wrote it.
+    changed(full.replace(/(\n--- [^\n]*\n\n)[^\n]+/gu, "$1x"));
+    // A resolved crate's list line and text removed together: no path names it.
+    changed(
+      full
+        .replace(/\ndep-public 1\.0\.0: MIT \(resolved [^\n]*\n/u, "\n")
+        .replace(
+          `\n${RULE}\ndep-public 1.0.0: MIT\n${RULE}\n\n--- LICENSE\n\nDep-public MIT text\n`,
+          "\n",
+        ),
+    );
+    changed(full.replace(/^Contents SHA-256: [^\n]*\n/mu, ""));
+  });
+
+  it("follows the optional dependencies that the features asked of a crate turn on (R70 build-text L-1)", () => {
+    synthetic([CRATE, PLATFORM, STD], {
+      manifest: [
+        "",
+        "[dependencies.dep-url]",
+        'version = "2"',
+        'features = ["compiled"]',
+        "default-features = false",
+        "",
+        "[dependencies.dep-quiet]",
+        'version = "1"',
+        "default-features = false",
+        "",
+      ].join("\n"),
+    });
+    const mit = (text) => ({ "LICENSE-MIT": `${text}\n` });
+    const at = "2026-01-01T00:00:00Z";
+    for (const name of ["dep-url", "dep-quiet", "dep-data", "dep-default", "dep-off", "dep-weak"])
+      index(name, [[name === "dep-url" ? "2.0.0" : "1.0.0", at]]);
+    // dep-url's "compiled" turns on dep-data, and asks dep-quiet for its "loud" feature, which
+    // turns on dep-default; its default would turn on dep-off, but dep-url is asked without it.
+    crate("dep-url", "2.0.0", {
+      manifest: [
+        "",
+        "[dependencies.dep-data]",
+        'version = "1"',
+        "optional = true",
+        "",
+        "[dependencies.dep-off]",
+        'version = "1"',
+        "optional = true",
+        "",
+        "[dependencies.dep-quiet]",
+        'version = "1"',
+        "default-features = false",
+        "",
+        "[features]",
+        'compiled = ["dep:dep-data", "dep-quiet/loud"]',
+        'default = ["dep-off"]',
+        "",
+      ].join("\n"),
+      files: mit("Dep-url MIT text"),
+    });
+    crate("dep-quiet", "1.0.0", {
+      manifest: [
+        "",
+        "[dependencies.dep-default]",
+        'version = "1"',
+        "optional = true",
+        "",
+        "[dependencies.dep-weak]",
+        'version = "1"',
+        "optional = true",
+        "",
+        "[features]",
+        'loud = ["dep-default", "dep-weak?/x"]',
+        "",
+      ].join("\n"),
+      files: mit("Dep-quiet MIT text"),
+    });
+    for (const name of ["dep-data", "dep-default", "dep-off", "dep-weak"])
+      crate(name, "1.0.0", { files: mit(`${name} MIT text`) });
+    write();
+    const listed = written()
+      .split("\n")
+      .filter((line) => line.startsWith("dep-") && line.includes("(resolved"))
+      .map((line) => line.slice(0, line.indexOf(" (")));
+    expect(listed).toEqual([
+      "dep-data 1.0.0: MIT",
+      "dep-default 1.0.0: MIT",
+      "dep-quiet 1.0.0: MIT",
+      "dep-url 2.0.0: MIT",
+    ]);
+    expect(written()).toContain(
+      '\ndep-default 1.0.0: MIT (resolved from dep-quiet 1.0.0\'s requirement "1", not read from the lock)\n',
+    );
+    expect(() => assertDashWasmSdkLicenses({ root })).not.toThrow();
   });
 
   it("refuses a file written from another WebAssembly", () => {

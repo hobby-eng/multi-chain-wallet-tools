@@ -154,7 +154,48 @@ const SUPPLIED = Object.freeze({
     folder: "hyperium-tonic-6cb6056",
     files: ["tonic/LICENSE"],
   },
+  // In the Dash WASM SDK's WebAssembly too. No version of the blst or lhash package carries a
+  // license file; their repositories hold it at the root, outside blst's package folder
+  // bindings/rust. The grovedb packages take the LICENSE.md at the root of their repository.
+  "blst 0.3.17": {
+    repository: "github.com/supranational/blst",
+    commit: "54e6e55674722fc2797ebb4bbb71b26d881eb4b8",
+    folder: "supranational-blst-54e6e55",
+    files: ["LICENSE"],
+  },
+  "lhash 1.1.0": {
+    repository: "github.com/DoumanAsh/lhash",
+    commit: "403834764cadd9c47928c5e70219fec1e1b10857",
+    folder: "doumanash-lhash-4038347",
+    files: ["LICENSE"],
+  },
+  ...Object.fromEntries(
+    ["grovedb-bulk-append-tree", "grovedb-element", "grovedb-merk", "grovedb-query"].map((name) => [
+      `${name} 7.0.0`,
+      {
+        repository: "github.com/dashpay/grovedb",
+        commit: "5a39eaafe677632273aaac930cfab1712758dd3f",
+        folder: "dashpay-grovedb-5a39eaa",
+        files: ["LICENSE.md"],
+      },
+    ]),
+  ),
 });
+
+/**
+ * The texts of `kept`'s files in tooling/linked-license-texts/, each named with the repository
+ * and commit it was taken from: SUPPLIED's form, which dash-wasm-sdk-licenses.mjs uses for the
+ * git crates that no package stands for.
+ */
+export function keptLicenseTexts(kept, root) {
+  return kept.files.map((file) => ({
+    file: `${file} (${kept.repository} at ${kept.commit})`,
+    text: readFileSync(
+      resolve(root, "tooling/linked-license-texts", kept.folder, `${file}.txt`),
+      "utf8",
+    ).trim(),
+  }));
+}
 /**
  * The Rust standard library's own notices, which the toolchain writes for binaries that link it:
  * every product here does. Kept byte for byte as the pinned toolchain has it, named by its version,
@@ -317,13 +358,7 @@ function suppliedTexts(crate, root) {
       "supplied-commit",
       `${crate.name} ${crate.version} was published from ${published ?? "an unnamed commit"}, not from the commit whose license files are kept.`,
     );
-  return supplied.files.map((file) => ({
-    file: `${file} (${supplied.repository} at ${supplied.commit})`,
-    text: readFileSync(
-      resolve(root, "tooling/linked-license-texts", supplied.folder, `${file}.txt`),
-      "utf8",
-    ).trim(),
-  }));
+  return keptLicenseTexts(supplied, root);
 }
 
 /**

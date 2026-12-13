@@ -2,43 +2,25 @@ Licenses of the crates linked into the Dash WASM SDK's WebAssembly (@dashevo/was
 
 Written by tooling/dash-wasm-sdk-licenses.mjs from the crates' own sources; do not edit it.
 WebAssembly SHA-256: 87a3973dd04f46fe3d1f4faa7374de956c9333d21b597f469ecf410703c52348
+Contents SHA-256: 51656b06a61aa5050c62fa7ce26c1a7cae946985f75a88d79e1fbddede9892ba
 The crates are those whose source paths the WebAssembly's panic messages name, and the
 dependencies that the Cargo.toml of each crates.io crate here names, followed to the end:
-the normal ones that are not optional, of every target, of wasm32-unknown-unknown and of a
-cfg that only the build's flags could set; a proc-macro crate runs in the build and is not
-linked. Where no path names the version of such a dependency, it is the newest that matches
+the normal ones of every target, of wasm32-unknown-unknown and of a cfg that only the
+build's flags could set, the optional ones where the features that the crates.io crates here
+ask of each other turn them on; a proc-macro crate runs in the build and is not linked.
+Where no path names the version of such a dependency, it is the newest that matches
 the requirement, of those that crates.io had published when @dashevo/wasm-sdk 5.1.1 was
 (2026-11-27T15:37:38.308Z), yanked since or not, whose own dependencies take the versions that
 the paths name; the list marks it as resolved, not read from the lock.
-Not followed here are the optional dependencies that features turn on, unless they panic,
-and the dependencies of the git checkouts and of the dashpay/platform packages. The
-Cargo.lock of dashpay/platform v5.1.1 (commit e7af551dec01c30683dfd231822d5c350628a95f)
-holds those and the exact versions of the resolved ones; it was not read here.
+Not followed here are the dependencies of the git checkouts and of the dashpay/platform
+packages, and the features they ask for. The Cargo.lock of dashpay/platform v5.1.1 (commit
+e7af551dec01c30683dfd231822d5c350628a95f) holds those and the exact versions of the resolved
+ones; it was read only for the crates and commits of the git checkouts.
+A license file that a package or git checkout lacks is taken from its repository at the
+commit named beside it, or from the SPDX License List where the repository holds none.
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
 Rust standard library: Rust 1.98.1 (rustc 48a229ceaefd4985c50990b14116b6d856af0985); its notices are Rust-1.98.1-library-NOTICE.html.
-
-Not reproduced here, for the maintainer to add:
-- blst 0.3.17: Apache-2.0; the package, the folder bindings/rust of github.com/supranational/blst at commit 54e6e55674722fc2797ebb4bbb71b26d881eb4b8, carries no license file (no version does).
-- grovedb-bulk-append-tree 7.0.0: MIT; the package, from github.com/dashpay/grovedb at commit 5a39eaafe677632273aaac930cfab1712758dd3f, carries no license file.
-- grovedb-element 7.0.0: MIT; the package, from github.com/dashpay/grovedb at commit 5a39eaafe677632273aaac930cfab1712758dd3f, carries no license file.
-- grovedb-merk 7.0.0: MIT; the package, from github.com/dashpay/grovedb at commit 5a39eaafe677632273aaac930cfab1712758dd3f, carries no license file.
-- grovedb-query 7.0.0: MIT; the package, from github.com/dashpay/grovedb at commit 5a39eaafe677632273aaac930cfab1712758dd3f, carries no license file.
-- lhash 1.1.0: BSL-1.0; the package, from github.com/DoumanAsh/lhash at commit 403834764cadd9c47928c5e70219fec1e1b10857, carries no license file (no version does).
-- git checkout base-sdk-bc5b311133250857/8982803/pkgs/pkc: its crate name and repository are not known here, only the checkout folder.
-- git checkout base-sdk-bc5b311133250857/8982803/pkgs/types: its crate name and repository are not known here, only the checkout folder.
-- git checkout grovedb-56f0eb1e3c96989f/5a39eaa/grovedb: the crate grovedb was not published on crates.io from this commit (its newest package is 3.1.0); the packages of its sibling crates from the same commit are MIT.
-- git checkout jsonschema-rs-952d106316a5a6f8/aacc1ab/jsonschema: no jsonschema package on crates.io was published from this commit (all 152 versions checked).
-- git checkout rs-tenderdash-abci-095393027ed5b7c8/80b946e/abci: not published on crates.io (no tenderdash-abci package there).
-- git checkout rust-bitcoin-6f6753463a966952/7ba35c7/base58: no base58ck package on crates.io records this commit; rust-bitcoin's packages are CC0-1.0.
-- git checkout rust-bitcoin-6f6753463a966952/7ba35c7/hashes: no bitcoin_hashes package on crates.io records this commit; rust-bitcoin's packages are CC0-1.0.
-- git checkout rust-dashcore-c6b13647c01f74b9/3905d94/crypto: rust-dashcore's crates are not published on crates.io.
-- git checkout rust-dashcore-c6b13647c01f74b9/3905d94/dash: rust-dashcore's crates are not published on crates.io.
-- git checkout rust-dashcore-c6b13647c01f74b9/3905d94/hashes: rust-dashcore's crates are not published on crates.io.
-- git checkout rust-dashcore-c6b13647c01f74b9/3905d94/key-wallet: rust-dashcore's crates are not published on crates.io.
-- git checkout rust-dashcore-c6b13647c01f74b9/3905d94/rpc-client: rust-dashcore's crates are not published on crates.io.
-- git checkout serde-wasm-bindgen-244abaadf2d18b53/0d3e1a8: no serde-wasm-bindgen package on crates.io was published from this commit (0.6.0 to 0.6.5 checked).
-- dashpay/platform 5.1.1: the root LICENSE.md of github.com/dashpay/platform at commit e7af551dec01c30683dfd231822d5c350628a95f (v5.1.1), which THIRD_PARTY_NOTICES.md names as the reference of its license and which could not be read here; the LICENSE of the sibling package @dashevo/wasm-dpp 5.1.1 stands for it.
 
 aead 0.5.2: MIT
 aes 0.8.4: MIT
@@ -48,12 +30,14 @@ anyhow 1.0.104: MIT
 arc-swap 1.9.1: MIT
 arrayref 0.3.9: BSD-2-Clause (resolved from blake3 1.8.5's requirement "0.3.5", not read from the lock)
 arrayvec 0.7.8: MIT (resolved from blake3 1.8.5's requirement "0.7.4", not read from the lock)
+base58ck 0.5.0: CC0-1.0 (git checkout rust-bitcoin-6f6753463a966952/7ba35c7/base58)
 base64 0.22.1: MIT
 bech32 0.11.1: MIT
 bip39 2.2.2: CC0-1.0
 bit-set 0.5.3: MIT
 bit-vec 0.6.3: MIT
 bitcoin_hashes 0.14.101: CC0-1.0
+bitcoin_hashes 1.2.0: CC0-1.0 (git checkout rust-bitcoin-6f6753463a966952/7ba35c7/hashes)
 blake3 1.8.5: CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception
 block-buffer 0.10.4: MIT
 blst 0.3.17: Apache-2.0
@@ -72,6 +56,12 @@ console_error_panic_hook 0.1.7: MIT
 constant_time_eq 0.4.3: CC0-1.0 OR MIT-0 OR Apache-2.0 (resolved from blake3 1.8.5's requirement "0.4.2", not read from the lock)
 crypto-common 0.1.7: MIT (resolved from aead 0.5.2's requirement "0.1.4", not read from the lock)
 curve25519-dalek 4.1.3: BSD-3-Clause
+dash-pkc 0.2.0-beta: MIT (git checkout base-sdk-bc5b311133250857/8982803/pkgs/pkc)
+dash-types 0.2.0-beta: MIT (git checkout base-sdk-bc5b311133250857/8982803/pkgs/types)
+dashcore 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/dash)
+dashcore-crypto 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/crypto)
+dashcore-rpc 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/rpc-client)
+dashcore_hashes 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/hashes)
 digest 0.10.7: MIT
 either 1.19.0: MIT (resolved from itertools 0.13.0's requirement "1.0", not read from the lock)
 equivalent 1.0.3: MIT (resolved from indexmap 2.14.0's requirement "1.0", not read from the lock)
@@ -81,10 +71,12 @@ form_urlencoded 1.2.3: MIT (resolved from url 2.5.8's requirement "1.2.2", not r
 fraction 0.15.4: MIT
 futures-channel 0.3.32: MIT
 futures-core 0.3.32: MIT
+futures-io 0.3.34: MIT (resolved from futures-util 0.3.32's requirement "0.3.32", not read from the lock)
 futures-sink 0.3.34: MIT (resolved from tokio-util 0.7.18's requirement "0.3.0", not read from the lock)
 futures-task 0.3.34: MIT (resolved from futures-util 0.3.32's requirement "0.3.32", not read from the lock)
 futures-util 0.3.32: MIT
 generic-array 0.14.7: MIT
+grovedb 7.0.0: MIT (git checkout grovedb-56f0eb1e3c96989f/5a39eaa/grovedb)
 grovedb-bincode 2.1.0: MIT
 grovedb-bulk-append-tree 7.0.0: MIT (git checkout grovedb-56f0eb1e3c96989f/5a39eaa/grovedb-bulk-append-tree)
 grovedb-element 7.0.0: MIT (git checkout grovedb-56f0eb1e3c96989f/5a39eaa/grovedb-element)
@@ -105,7 +97,9 @@ httparse 1.10.1: MIT
 icu_collections 2.2.0: Unicode-3.0
 icu_locale_core 2.4.0: Unicode-3.0 (resolved from icu_provider 2.4.0's requirement "2.4.0", not read from the lock)
 icu_normalizer 2.2.0: Unicode-3.0
+icu_normalizer_data 2.2.0: Unicode-3.0 (resolved from icu_normalizer 2.2.0's requirement "~2.2.0", not read from the lock)
 icu_properties 2.2.0: Unicode-3.0 (resolved from idna_adapter 1.2.2's requirement "2.2", not read from the lock)
+icu_properties_data 2.2.0: Unicode-3.0 (resolved from icu_properties 2.2.0's requirement "~2.2.0", not read from the lock)
 icu_provider 2.4.0: Unicode-3.0 (resolved from icu_normalizer 2.2.0's requirement "2.2.0", not read from the lock)
 idna 1.1.0: MIT
 idna_adapter 1.2.2: MIT (resolved from idna 1.1.0's requirement "1", not read from the lock)
@@ -117,6 +111,8 @@ itertools 0.13.0: MIT
 itoa 1.0.18: MIT
 js-sys 0.3.85: MIT
 jsonrpc 0.21.0: CC0-1.0
+jsonschema 0.18.0: MIT (git checkout jsonschema-rs-952d106316a5a6f8/aacc1ab/jsonschema)
+key-wallet 0.46.1: CC0-1.0 (git checkout rust-dashcore-c6b13647c01f74b9/3905d94/key-wallet)
 lazy_static 1.5.0: MIT
 lhash 1.1.0: BSL-1.0
 litemap 0.8.3: Unicode-3.0 (resolved from icu_locale_core 2.4.0's requirement "0.8.0", not read from the lock)
@@ -158,6 +154,7 @@ scopeguard 1.2.0: MIT (resolved from lock_api 0.4.14's requirement "1.1.0", not 
 secp256k1 0.33.1: CC0-1.0
 secp256k1-sys 0.14.1: CC0-1.0; MIT for libsecp256k1
 serde 1.0.228: MIT
+serde-wasm-bindgen 0.5.0: MIT (git checkout serde-wasm-bindgen-244abaadf2d18b53/0d3e1a8)
 serde_core 1.0.228: MIT
 serde_json 1.0.150: MIT
 serde_urlencoded 0.7.1: MIT (resolved from reqwest 0.12.28's requirement "0.7.1", not read from the lock)
@@ -169,9 +166,12 @@ stable_deref_trait 1.2.1: MIT (resolved from yoke 0.8.4's requirement "1.2.0", n
 subtle 2.6.1: BSD-3-Clause (resolved from curve25519-dalek 4.1.3's requirement "2.3.0", not read from the lock)
 subtle-encoding 0.5.1: MIT
 sync_wrapper 1.0.2: Apache-2.0 (resolved from reqwest 0.12.28's requirement "1.0", not read from the lock)
+tenderdash-abci 2.0.0-dev.2: Apache-2.0 (git checkout rs-tenderdash-abci-095393027ed5b7c8/80b946e/abci)
 thiserror 2.0.21: MIT (resolved from tonic-web-wasm-client 0.9.1's requirement "2", not read from the lock)
+thread_local 1.1.10: MIT (resolved from tracing-subscriber 0.3.23's requirement "1.1.4", not read from the lock)
 tinystr 0.8.5: Unicode-3.0 (resolved from icu_locale_core 2.4.0's requirement "0.8.5", not read from the lock)
 tinyvec 1.11.0: MIT
+tinyvec_macros 0.1.1: MIT (resolved from tinyvec 1.11.0's requirement "0.1", not read from the lock)
 tokio 1.52.3: MIT
 tokio-stream 0.1.19: MIT (resolved from tonic 0.14.6's requirement "0.1.16", not read from the lock)
 tokio-util 0.7.18: MIT
@@ -219,19 +219,6 @@ dashpay/platform packages/rs-sdk: MIT
 dashpay/platform packages/rs-sdk-trusted-context-provider: MIT
 dashpay/platform packages/wasm-dpp2: MIT
 dashpay/platform packages/wasm-sdk: MIT
-git checkout base-sdk-bc5b311133250857/8982803/pkgs/pkc: not reproduced
-git checkout base-sdk-bc5b311133250857/8982803/pkgs/types: not reproduced
-git checkout grovedb-56f0eb1e3c96989f/5a39eaa/grovedb: not reproduced
-git checkout jsonschema-rs-952d106316a5a6f8/aacc1ab/jsonschema: not reproduced
-git checkout rs-tenderdash-abci-095393027ed5b7c8/80b946e/abci: not reproduced
-git checkout rust-bitcoin-6f6753463a966952/7ba35c7/base58: not reproduced
-git checkout rust-bitcoin-6f6753463a966952/7ba35c7/hashes: not reproduced
-git checkout rust-dashcore-c6b13647c01f74b9/3905d94/crypto: not reproduced
-git checkout rust-dashcore-c6b13647c01f74b9/3905d94/dash: not reproduced
-git checkout rust-dashcore-c6b13647c01f74b9/3905d94/hashes: not reproduced
-git checkout rust-dashcore-c6b13647c01f74b9/3905d94/key-wallet: not reproduced
-git checkout rust-dashcore-c6b13647c01f74b9/3905d94/rpc-client: not reproduced
-git checkout serde-wasm-bindgen-244abaadf2d18b53/0d3e1a8: not reproduced
 
 ==============================================================================
 aead 0.5.2: MIT
@@ -1199,6 +1186,214 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+blst 0.3.17: Apache-2.0
+==============================================================================
+
+--- LICENSE (github.com/supranational/blst at 54e6e55674722fc2797ebb4bbb71b26d881eb4b8)
+
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 
 ==============================================================================
 bs58 0.5.1: MIT
@@ -2752,6 +2947,62 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
+dash-pkc 0.2.0-beta: MIT
+==============================================================================
+
+--- pkgs/pkc/LICENSE (github.com/dashpay/base-sdk at 89828032b6be3341cafda0ce433c010a23217b39)
+
+The MIT License (MIT)
+
+Copyright (c) 2026-present, The Dash Core developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==============================================================================
+dash-types 0.2.0-beta: MIT
+==============================================================================
+
+--- pkgs/types/LICENSE (github.com/dashpay/base-sdk at 89828032b6be3341cafda0ce433c010a23217b39)
+
+The MIT License (MIT)
+
+Copyright (c) 2026-present, The Dash Core developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==============================================================================
 digest 0.10.7: MIT
 ==============================================================================
 
@@ -3034,6 +3285,39 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
+futures-io 0.3.34: MIT
+==============================================================================
+
+--- LICENSE-MIT
+
+Copyright (c) 2016 Alex Crichton
+Copyright (c) 2017 The Tokio Authors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
 futures-sink 0.3.34: MIT
 ==============================================================================
 
@@ -3161,6 +3445,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
+grovedb 7.0.0: MIT
+==============================================================================
+
+--- LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)
+
+MIT License
+
+Copyright (c) 2021 Dash Core Group
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
 grovedb-bincode 2.1.0: MIT
 ==============================================================================
 
@@ -3169,6 +3481,90 @@ grovedb-bincode 2.1.0: MIT
 The MIT License (MIT)
 
 Copyright (c) 2014 Ty Overby
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+grovedb-bulk-append-tree 7.0.0: MIT
+==============================================================================
+
+--- LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)
+
+MIT License
+
+Copyright (c) 2021 Dash Core Group
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+grovedb-element 7.0.0: MIT
+==============================================================================
+
+--- LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)
+
+MIT License
+
+Copyright (c) 2021 Dash Core Group
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+grovedb-merk 7.0.0: MIT
+==============================================================================
+
+--- LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)
+
+MIT License
+
+Copyright (c) 2021 Dash Core Group
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -3198,6 +3594,34 @@ MIT License
 
 Copyright (c) 2024 nervosnetwork
 Copyright (c) 2026 Dash Core Group
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+grovedb-query 7.0.0: MIT
+==============================================================================
+
+--- LICENSE.md (github.com/dashpay/grovedb at 5a39eaafe677632273aaac930cfab1712758dd3f)
+
+MIT License
+
+Copyright (c) 2021 Dash Core Group
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -3648,7 +4072,113 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
 ==============================================================================
+icu_normalizer_data 2.2.0: Unicode-3.0
+==============================================================================
+
+--- LICENSE
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2020-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+—
+
+Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
+ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
+
+==============================================================================
 icu_properties 2.2.0: Unicode-3.0
+==============================================================================
+
+--- LICENSE
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2020-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+—
+
+Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
+ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
+
+==============================================================================
+icu_properties_data 2.2.0: Unicode-3.0
 ==============================================================================
 
 --- LICENSE
@@ -4021,6 +4551,34 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
+jsonschema 0.18.0: MIT
+==============================================================================
+
+--- LICENSE (github.com/dashpay/jsonschema-rs at aacc1ab5140daac30eb65d376852f01f5381979d)
+
+MIT License
+
+Copyright (c) 2020-2024 Dmitry Dygalo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
 lazy_static 1.5.0: MIT
 ==============================================================================
 
@@ -4050,6 +4608,36 @@ SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+lhash 1.1.0: BSL-1.0
+==============================================================================
+
+--- LICENSE (github.com/DoumanAsh/lhash at 403834764cadd9c47928c5e70219fec1e1b10857)
+
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
@@ -5638,6 +6226,34 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
+serde-wasm-bindgen 0.5.0: MIT
+==============================================================================
+
+--- LICENSE (github.com/dashpay/serde-wasm-bindgen at 0d3e1a8ff058b400bab3a8ececd2fb9581e8c287)
+
+MIT License
+
+Copyright (c) 2019 Cloudflare, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
 serde_core 1.0.228: MIT
 ==============================================================================
 
@@ -6133,10 +6749,122 @@ Apache License
    END OF TERMS AND CONDITIONS
 
 ==============================================================================
+tenderdash-abci 2.0.0-dev.2: Apache-2.0
+==============================================================================
+
+--- text/Apache-2.0.txt (github.com/spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48)
+
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
+
+     (a) You must give any other recipients of the Work or Derivative Works a copy of this License; and
+
+     (b) You must cause any modified files to carry prominent notices stating that You changed the files; and
+
+     (c) You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
+
+     (d) If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License.
+
+     You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+To apply the Apache License to your work, attach the following boilerplate notice, with the fields enclosed by brackets "[]" replaced with your own identifying information. (Don't include the brackets!)  The text should be enclosed in the appropriate comment syntax for the file format. We also recommend that a file or class name and description of purpose be included on the same "printed page" as the copyright notice for easier identification within third-party archives.
+
+Copyright [yyyy] [name of copyright owner]
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+==============================================================================
 thiserror 2.0.21: MIT
 ==============================================================================
 
 --- LICENSE-MIT
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+thread_local 1.1.10: MIT
+==============================================================================
+
+--- LICENSE-MIT
+
+Copyright (c) 2016 The Rust Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -6226,6 +6954,34 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+tinyvec_macros 0.1.1: MIT
+==============================================================================
+
+--- LICENSE-MIT.md
+
+MIT License
+
+Copyright (c) 2020 Soveu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==============================================================================
 tokio 1.52.3: MIT
@@ -7428,11 +8184,11 @@ DEALINGS IN THE SOFTWARE.
 dashpay/platform 5.1.1 (packages/dapi-grpc, packages/dash-platform-queries, packages/rs-core-proof, packages/rs-dapi-client, packages/rs-dpp, packages/rs-drive, packages/rs-drive-proof-verifier, packages/rs-platform-encryption, packages/rs-platform-value, packages/rs-sdk, packages/rs-sdk-trusted-context-provider, packages/wasm-dpp2, packages/wasm-sdk): MIT
 ==============================================================================
 
---- LICENSE of @dashevo/wasm-dpp 5.1.1, published from the same dashpay/platform release (registry.npmjs.org/@dashevo/wasm-dpp/-/wasm-dpp-5.1.1.tgz)
+--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)
 
 The MIT License (MIT)
 
-Copyright (c) 2017-2019 Dash Core Group, Inc.
+Copyright (c) 2017-2021 Dash Core Group, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
