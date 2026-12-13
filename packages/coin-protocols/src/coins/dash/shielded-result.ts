@@ -86,7 +86,7 @@ export function buildDashShieldedResult(
           "Account Orchard spending key (same for every address)",
           raw.spendingKey,
           true,
-          "This is account-wide spending authority, repeated beside each diversified address for Basic-mode recovery. It is not unique to this address and is not WIF.",
+          "This is account-wide spending authority, repeated beside each diversified address for recovery in Simple mode. It is not unique to this address and is not WIF.",
         ),
         field(
           "fullViewingKey",

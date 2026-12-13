@@ -442,7 +442,7 @@ function bip85Markup(profile, derivationHelp) {
                 <span id="bip85-wallet-result-title">Child wallet results</span>
                 <div class="result-controls">
                   <button class="danger-outline compact" id="bip85-wallet-toggle-secrets" type="button" aria-pressed="false">Show private keys</button>
-                  <div class="mode-toggle" role="group" aria-label="Child wallet result detail mode" data-result-mode-switch><button id="bip85-wallet-basic" class="active" type="button" aria-pressed="true" data-result-mode="basic">Basic</button><button id="bip85-wallet-advanced" type="button" aria-pressed="false" data-result-mode="advanced">Advanced</button></div>
+                  <div class="mode-toggle" role="group" aria-label="Child wallet result detail mode" data-result-mode-switch><button id="bip85-wallet-basic" class="active" type="button" aria-pressed="true" data-result-mode="basic">Simple</button><button id="bip85-wallet-advanced" type="button" aria-pressed="false" data-result-mode="advanced">Advanced</button></div>
                 </div>
               </div>
               <div id="bip85-wallet-branch-tabs" class="result-branch-tabs" hidden></div>

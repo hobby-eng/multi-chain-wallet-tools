@@ -65,7 +65,7 @@ export class ResultMode {
     group.setAttribute("aria-label", label);
     group.dataset.resultModeSwitch = "";
     for (const [mode, text] of [
-      ["basic", "Basic"],
+      ["basic", "Simple"],
       ["advanced", "Advanced"],
     ] as const) {
       const button = this.#document.createElement("button");
