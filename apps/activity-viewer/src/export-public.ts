@@ -65,7 +65,7 @@ export class PublicActivityReport {
         state.asset,
         // A stablecoin's network writes it with its own places (decimals of its result).
         result.decimals ?? state.decimals,
-        result.balanceAtomic.toString(),
+        result.balanceAtomic?.toString() ?? null,
         result.nonce?.toString() ?? null,
         result.blockHeight?.toString() ?? null,
         result.history.status,

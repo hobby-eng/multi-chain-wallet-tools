@@ -86,5 +86,6 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
 /** The NEP-141 balance reader of NEAR (api "near-nep141"). */
 export const NEAR_NEP141_TOKEN_BALANCES: TokenBalanceProvider = {
   form: NEAR_RPC_FORM,
+  keepsRecord: true,
   read: (addresses, read) => readTokenOneByOne(addresses, read, readBalance),
 };

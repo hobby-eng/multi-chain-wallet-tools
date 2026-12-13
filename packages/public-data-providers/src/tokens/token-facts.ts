@@ -65,6 +65,11 @@ export interface TokenNetworkFacts {
   readonly id: string;
   /** The currency code that goes with an issuer (Stellar's "USDC", the XRP Ledger's hex code). */
   readonly code?: string;
+  /**
+   * The program that owns a Solana mint and its token accounts: the classic SPL Token program or
+   * Token-2022; the mint's associated token accounts are derived under it.
+   */
+  readonly tokenProgram?: string;
   /** The token's decimal places; null where amounts are decimal floats (the XRP Ledger). */
   readonly decimals: number | null;
   /** The network's own coin, which pays the fees of a token transfer. */
@@ -94,7 +99,7 @@ export type TokenErrorCode =
   | "token.batch"
   | "token.address"
   | "token.response"
-  | "token.amount";
+  | "token.timeout";
 
 /** A refused token request or a provider answer that cannot be trusted; never read as zero. */
 export class TokenError extends Error {
@@ -133,11 +138,8 @@ export const TOKEN_ERRORS = Object.freeze({
     ),
   response: (what: string, problem: string) =>
     new TokenError("token.response", `${what} provider returned ${problem}.`),
-  amount: (what: string) =>
-    new TokenError(
-      "token.amount",
-      `${what} provider returned an amount finer than ${AtomicAmount.maximumDecimals} decimal places, which the tools do not round.`,
-    ),
+  timeout: (what: string, seconds: number) =>
+    new TokenError("token.timeout", `${what} history timed out after ${seconds} seconds.`),
 });
 
 /** The answer checks of `facts`'s providers, each failing with its coded error. */

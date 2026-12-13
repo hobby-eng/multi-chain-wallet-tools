@@ -1,6 +1,6 @@
 // The stablecoins' balance and history readers on public answers recorded on 2026-12-13 (Origin:
 // null, as a page opened from a file sends it) for public addresses: vitalik.eth, the token
-// contracts, mints, issuers and treasuries, and a well-known exchange wallet. Each recording in
+// contracts, mints, issuers and treasuries, a well-known exchange wallet and a vault contract. Each recording in
 // test/fixtures/tokens/ keeps the requests the readers sent and the answers, history lists cut to
 // their first three entries and their cursors dropped, so that a history reads as one page. A
 // malformed or refused answer is one of them changed, as each test says.
@@ -225,10 +225,22 @@ const KNOWN: Readonly<Record<string, Known>> = {
     decimals: 6,
     history: { status: "complete", count: 0, received: "0", sent: "0" },
   },
-  // Read to their end, these histories stay partial: their providers leave out some movements
-  // of the token (the row's incomplete note).
-  "usdc-xrp": { balance: "0", used: false, decimals: 6, history: { status: "partial" } },
-  "usdc-injective": { balance: "0", used: false, decimals: 6, history: { status: "partial" } },
+  // No trust line to the issuer, so no change of one in the address's transactions.
+  "usdc-xrp": {
+    balance: "0",
+    used: false,
+    decimals: 6,
+    history: { status: "complete", count: 0, received: "0", sent: "0" },
+  },
+  // A public vault contract that holds USDC, recorded on 2026-12-13 with the supply check of the
+  // bank denomination. Read to its end, its history stays partial: Blockscout may leave out
+  // bank-module sends (the row's incomplete note).
+  "usdc-injective": {
+    balance: "283936571389",
+    used: true,
+    decimals: 6,
+    history: { status: "partial" },
+  },
 };
 
 const read = async (name: string) => {

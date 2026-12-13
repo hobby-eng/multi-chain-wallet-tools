@@ -17,8 +17,11 @@ import { fetchJsonAnswer } from "../http.js";
 /** Horizon's HTTP status and problem type of an account the ledger does not hold. */
 const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_PROBLEM = "https://stellar.org/horizon-errors/not_found";
-/** Horizon's native balance: whole XLM, a point and exactly seven decimals. */
-const NATIVE_BALANCE = /^(?:0|[1-9][0-9]{0,18})\.[0-9]{7}$/u;
+/**
+ * Horizon's amounts, the native balance and an issued asset's alike: whole units, a point and
+ * exactly seven decimals; the stablecoins' trustline and payment readers read them too.
+ */
+export const HORIZON_AMOUNT = /^(?:0|[1-9][0-9]{0,18})\.[0-9]{7}$/u;
 
 /** The native balance among `balances`, in stroops (`decimals` places) as decimal text. */
 function nativeBalance(checks: AccountAnswerChecks, balances: unknown, decimals: number): string {
@@ -29,7 +32,7 @@ function nativeBalance(checks: AccountAnswerChecks, balances: unknown, decimals:
   const [entry] = native;
   if (entry === undefined || native.length !== 1 || typeof entry.balance !== "string")
     throw checks.fail("no native balance");
-  const stroops = NATIVE_BALANCE.test(entry.balance)
+  const stroops = HORIZON_AMOUNT.test(entry.balance)
     ? AtomicAmount.parseDecimal(entry.balance, decimals)
     : null;
   if (stroops === null) throw checks.fail("a malformed native balance");

@@ -26,8 +26,9 @@ export function lookupProof(
 
 /**
  * The current balance of `loaded` lookups: their sum, except that an account two lookups reached
- * (a Hedera account by its number and by its key, say) counts once, with its latest balance read.
- * How many distinct accounts more than one loaded lookup reached comes with it.
+ * (a Hedera account by its number and by its key, say) counts once, with its latest balance read,
+ * and a lookup whose balance is unknown is left out (unreadBalances names it). How many distinct
+ * accounts more than one loaded lookup reached comes with it.
  */
 export function loadedBalance(
   loaded: readonly Pick<AddressResult, "balanceAtomic" | "accounts">[],
@@ -40,7 +41,7 @@ export function loadedBalance(
   let balance = 0n;
   for (const result of loaded) {
     if (result.accounts === undefined) {
-      balance += result.balanceAtomic;
+      balance += result.balanceAtomic ?? 0n;
       continue;
     }
     for (const { id, balance: held } of result.accounts) {
@@ -50,6 +51,17 @@ export function loadedBalance(
   }
   for (const held of accounts.values()) balance += held;
   return { balance, repeated: repeats.size };
+}
+
+/** What the summary calls a lookup: a stablecoin's network, or the address. */
+const lookupName = ({ token, address }: Pick<AddressResult, "token" | "address">): string =>
+  token?.networkName ?? address;
+
+/** The lookups of `loaded` whose balance is unknown, by name: the summary leaves them out. */
+export function unreadBalances(
+  loaded: readonly Pick<AddressResult, "balanceAtomic" | "token" | "address">[],
+): string[] {
+  return loaded.filter(({ balanceAtomic }) => balanceAtomic === null).map(lookupName);
 }
 
 /** The sum of `read` over `loaded` histories, or null when one of them is unknown. */
@@ -85,8 +97,10 @@ export function summaryStats(
 ): HTMLElement[] {
   const { asset, decimals } = metadata;
   const transactions = knownTotal(counted, (history) => history.transactionCount);
+  // A sum that leaves out a lookup of unknown balance is no current balance; the help says which.
+  const label = unreadBalances(counted).length === 0 ? "Current balance" : "Partial balance";
   return [
-    stat(document, "Current balance", formatAtomic(balance, asset, decimals), "◎", true),
+    stat(document, label, formatAtomic(balance, asset, decimals), "◎", true),
     stat(
       document,
       "Total received",
@@ -138,7 +152,8 @@ export function atCommonScale<Adapter extends Pick<ExternalActivityAdapter, "dec
     return {
       ...result,
       decimals,
-      balanceAtomic: atPlaces(result.balanceAtomic, from, decimals),
+      balanceAtomic:
+        result.balanceAtomic === null ? null : atPlaces(result.balanceAtomic, from, decimals),
       ...(result.accounts === undefined
         ? {}
         : {
@@ -172,7 +187,13 @@ export function resultHelpText(
   repeated: number,
   included: number,
 ): string {
+  const unread = unreadBalances(loaded);
   return [
+    ...(unread.length === 0
+      ? []
+      : [
+          `The balance leaves out ${unread.join(", ")}, whose balance could not be read, so it is not a complete total.`,
+        ]),
     ...new Set(loaded.map(({ history }) => history.note)),
     ...(repeated === 0
       ? []
@@ -187,6 +208,19 @@ export function resultHelpText(
   ].join(" ");
 }
 
+/** Each status of a history that was not read whole, with what it means. */
+const NOT_WHOLE: readonly (readonly [RecoveryHistory["status"], string])[] = [
+  ["partial", "Partial, each note says why"],
+  ["unsupported", "Balance only, no history read"],
+  ["unavailable", "Provider failed"],
+];
+
+/** `lookups` by name where they are a stablecoin's networks, else counted. */
+function whichLookups(lookups: readonly AddressResult[]): string {
+  if (lookups.every(({ token }) => token !== undefined)) return lookups.map(lookupName).join(", ");
+  return `${groupedCount(lookups.length)} address${lookups.length === 1 ? "" : "es"}`;
+}
+
 /** How complete the histories of `loaded` lookups are. */
 export function completenessText(
   metadata: Pick<ExternalActivityAdapter, "completeHistoryText">,
@@ -196,5 +230,9 @@ export function completenessText(
     return metadata.completeHistoryText ?? "Complete provider history was read for every address.";
   if (loaded.every(({ history }) => history.status === "unsupported"))
     return "Address history is not read for this network; received and sent totals and dates are unknown, not zero.";
-  return "At least one provider history reached its bounded pagination limit; unavailable lifetime dates or sums are not inferred.";
+  const parts = NOT_WHOLE.flatMap(([status, what]) => {
+    const of = loaded.filter(({ history }) => history.status === status);
+    return of.length === 0 ? [] : [`${what}: ${whichLookups(of)}.`];
+  });
+  return `Not every history was read in full. ${parts.join(" ")} Lifetime totals and dates are unknown, not inferred.`;
 }

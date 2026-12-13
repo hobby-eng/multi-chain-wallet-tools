@@ -41,7 +41,11 @@ export interface ExternalActivityHostView {
 export interface AddressResult {
   coin: string;
   address: string;
-  balanceAtomic: bigint;
+  /**
+   * The current balance; null where its provider failed (a stablecoin's network read with others),
+   * which the history's note explains and no total counts.
+   */
+  balanceAtomic: bigint | null;
   /**
    * The decimal places of this result's amounts where they are not its coin's (a stablecoin's on
    * its network, such as Stellar's 7 or the places an XRP Ledger amount needs); absent otherwise.

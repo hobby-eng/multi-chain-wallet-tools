@@ -2,11 +2,21 @@
 // (test/fixtures/tokens/): one typed address read on every network of the token that takes it.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allTokensService } from "@ckd/public-data-providers/tokens/token-networks.js";
+import {
+  allTokensService,
+  TOKEN_BALANCE_PROVIDERS,
+  tokenNetwork,
+} from "@ckd/public-data-providers/tokens/token-networks.js";
+import { TokenService } from "@ckd/public-data-providers/tokens/token-service.js";
 import { requestBodyText, requestUrl } from "../../../test/support/fetch-request.js";
 import { createTokenActivityAdapter } from "../src/activity-token.js";
 import { publicActivityRows } from "../src/export-public.js";
-import { atCommonScale } from "../src/external-result-summary.js";
+import {
+  atCommonScale,
+  completenessText,
+  loadedBalance,
+  resultHelpText,
+} from "../src/external-result-summary.js";
 import type { AddressResult } from "../src/external-activity.js";
 
 afterEach(() => {
@@ -104,6 +114,56 @@ describe("a stablecoin's lookup", () => {
     }
   });
 
+  it("shows a network whose balance read failed as unavailable and reads the others", async () => {
+    recordedProviders(
+      ["usdt-ethereum", "usdt-avalanche"],
+      ["avalanche-c-chain-rpc.publicnode.com"],
+    );
+    const usdt = createTokenActivityAdapter(USDT, allTokensService());
+    const results = (await usdt.queryAll?.(VITALIK, "mainnet", new AbortController().signal)) ?? [];
+    expect(
+      results.map(({ coin, balanceAtomic, history }) => [coin, balanceAtomic, history.status]),
+    ).toEqual([
+      ["ethereum", 337290488n, "complete"],
+      ["avalanche", null, "unavailable"],
+    ]);
+    expect(results[1]?.history.note).toContain("balance provider failed");
+    // The summary adds the networks it read and names the one it leaves out.
+    expect(loadedBalance(results).balance).toBe(337290488n);
+    expect(resultHelpText(results, 0, 0)).toContain(
+      "The balance leaves out Avalanche C-Chain, whose balance could not be read",
+    );
+  });
+
+  it("says a zero balance on a network without token accounts is no balance, not no account", async () => {
+    // Tron keeps no token account: an address that spent all its USDT holds nothing there. The
+    // service reads no history of it (no history reader given).
+    const tron = tokenNetwork("usdt", "tron");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ result: { result: true }, constant_result: ["0".repeat(64)] }),
+          ),
+      ),
+    );
+    const usdt = createTokenActivityAdapter(
+      USDT,
+      new TokenService([tron], TOKEN_BALANCE_PROVIDERS),
+    );
+    const [result] =
+      (await usdt.queryAll?.(
+        "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH",
+        "mainnet",
+        new AbortController().signal,
+      )) ?? [];
+    expect(result?.details).toContainEqual([
+      "Token account",
+      "No balance now; this network keeps no token account",
+    ]);
+  });
+
   it("reads a network without a keyless history as balance only", async () => {
     recordedProviders(["usdc-solana"]);
     const usdc = createTokenActivityAdapter(USDC, allTokensService());
@@ -157,6 +217,17 @@ describe("a stablecoin's results together", () => {
     expect(metadata.decimals).toBe(7);
     expect(scaled.map(({ balanceAtomic }) => balanceAtomic)).toEqual([15_000_000n, 22_500_000n]);
     expect(scaled[0]?.history.totalReceivedAtomic).toBe("15000000");
+  });
+
+  it("name why their histories are not whole instead of blaming a page limit", () => {
+    const balanceOnly = {
+      ...result("arbitrum", 1n, 6),
+      token: { network: "arbitrum", networkName: "Arbitrum One", id: "a", feeCoin: "ETH" },
+    };
+    balanceOnly.history = { ...balanceOnly.history, status: "unsupported" };
+    const text = completenessText({}, [result("base", 1n, 6), balanceOnly]);
+    expect(text).not.toContain("pagination");
+    expect(text).toContain("Balance only, no history read: Arbitrum One.");
   });
 
   it("export each network's row with its own places, network and token identifier", () => {

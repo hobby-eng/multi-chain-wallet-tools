@@ -3,7 +3,8 @@
 // (/api/v1/transactions?account.id=…&order=asc, 100 a page), each page covering at most the mirror
 // node's time window, followed by the page's next timestamp until the mirror node has no more. A
 // transaction's token transfers of the token at the account are its signed changes of balance; a
-// failed transaction moved nothing.
+// failed transaction moved nothing. A deleted account's past is not read, so a history of a value
+// that names one is partial.
 import { hederaMirrorAccounts, type MirrorRead } from "../../account-coins/hedera-mirror.js";
 import type { RecoveryHistory } from "../../types.js";
 import { fetchTokenJson } from "../token-fetch.js";
@@ -107,15 +108,12 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
   const { checks, history, totals } = startHistory(read);
   const { signal } = read;
   const mirror: MirrorRead = { endpoint: history.endpoint, checks, signal };
-  const accounts = [
-    ...new Set(
-      (await hederaMirrorAccounts(address, mirror))
-        .filter(({ deleted }) => !deleted)
-        .map(({ id }) => id),
-    ),
-  ];
+  const named = await hederaMirrorAccounts(address, mirror);
+  const accounts = [...new Set(named.filter(({ deleted }) => !deleted).map(({ id }) => id))];
+  // A deleted account's past is not read, so a history that names one is not whole.
+  const deleted = [...new Set(named.filter((account) => account.deleted).map(({ id }) => id))];
   let budget = MAX_PAGES;
-  let complete = true;
+  let complete = deleted.length === 0;
   for (const id of accounts) {
     if (budget === 0) {
       complete = false;
@@ -134,7 +132,9 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
   return totals.result(
     history.operator,
     complete,
-    pageLimitNote(totals.count, MAX_PAGES),
+    deleted.length === 0
+      ? pageLimitNote(totals.count, MAX_PAGES)
+      : `The value also names deleted accounts (${deleted.join(", ")}); their history is not read.`,
     `Accounts read: ${accounts.length === 0 ? "none on the network" : accounts.join(", ")}.`,
   );
 }

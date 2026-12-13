@@ -62,5 +62,6 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
 /** The HTS balance reader of Hedera (api "hedera-hts"). */
 export const HEDERA_HTS_TOKEN_BALANCES: TokenBalanceProvider = {
   form: HEDERA_MIRROR_FORM,
+  keepsRecord: true,
   read: (addresses, read) => readTokenOneByOne(addresses, read, readBalance),
 };

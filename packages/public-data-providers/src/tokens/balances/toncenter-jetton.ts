@@ -3,9 +3,7 @@
 // answers the owner's jetton wallet (its contract that holds the jetton) or none. The wallet must
 // name the owner and the master. A 429 is asked again once (token-fetch.ts). The jetton wallet's existence marks the address used: it is deployed by the first
 // transfer to the owner.
-import { tonAccountId } from "@ckd/coins/ton/address.js";
-import { bytesToHex } from "@ckd/core/crypto.js";
-import { TONCENTER_FORM } from "../../account-forms/toncenter.js";
+import { TONCENTER_FORM, tonAccountHex } from "../../account-forms/toncenter.js";
 import { fetchTokenJson } from "../token-fetch.js";
 import {
   readTokenOneByOne,
@@ -13,13 +11,6 @@ import {
   type TokenBalanceRead,
   type TokenRead,
 } from "../token-service.js";
-
-/** The hex account id of a TON address in any form, or null. */
-function accountHex(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const id = tonAccountId(value);
-  return id === null ? null : bytesToHex(id);
-}
 
 /** The jetton balance of the owner `address`. */
 async function readBalance(address: string, read: TokenRead): Promise<TokenBalanceRead> {
@@ -39,8 +30,8 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
   if (found === undefined) return { balance: 0n, decimals, used: false, height: null };
   const wallet = checks.record(found, "malformed jetton wallet data");
   if (
-    accountHex(wallet.owner) !== accountHex(address) ||
-    accountHex(wallet.jetton) !== accountHex(facts.id)
+    tonAccountHex(wallet.owner) !== tonAccountHex(address) ||
+    tonAccountHex(wallet.jetton) !== tonAccountHex(facts.id)
   )
     throw checks.fail("the jetton wallet of another owner or jetton");
   return {
@@ -54,5 +45,6 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
 /** The jetton balance reader of TON (api "toncenter-jetton"). */
 export const TONCENTER_JETTON_TOKEN_BALANCES: TokenBalanceProvider = {
   form: TONCENTER_FORM,
+  keepsRecord: true,
   read: (addresses, read) => readTokenOneByOne(addresses, read, readBalance),
 };

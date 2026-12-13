@@ -1,20 +1,25 @@
 // The token service's admission of requests and answers, the token rows it reads, and the exact
 // amounts of the networks whose amounts are decimal text (Stellar, the XRP Ledger).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { associatedTokenAccount } from "@ckd/coins/solana/token-account.js";
+import {
+  associatedTokenAccount,
+  SPL_TOKEN_PROGRAM,
+  TOKEN_2022_PROGRAM,
+} from "@ckd/coins/solana/token-account.js";
 import { STABLECOINS } from "@ckd/coins/stablecoins/table.js";
 import { assertTokenBalancesView } from "../src/tokens/token-facts.js";
 import { parseExactDecimal, unitsAt } from "../src/tokens/exact-decimal.js";
 import {
   allTokensService,
   TOKEN_BALANCE_PROVIDERS,
-  TOKEN_HISTORY_PROVIDERS,
   TOKEN_NETWORKS,
   tokenNetwork,
 } from "../src/tokens/token-networks.js";
 import { TokenService } from "../src/tokens/token-service.js";
 import { accountCoin } from "../src/account-coins.js";
+import { HORIZON_AMOUNT } from "../src/account-coins/horizon.js";
 import { TONCENTER_PROVIDER } from "../src/account-coins/toncenter.js";
+import { tonAccountHex } from "../src/account-forms/toncenter.js";
 import { AccountStatesReader } from "../src/account-states-service.js";
 import { OriginPaces } from "../src/pacer.js";
 import { requestBodyText, requestUrl } from "../../../test/support/fetch-request.js";
@@ -187,46 +192,102 @@ describe("exact decimal amounts", () => {
   });
 });
 
-/** A rippled server answering ledger_entry and account_tx for one holder of USDC. */
-function xrplServer(holder: string, lineValue: string, delivered: string[]) {
-  const facts = tokenNetwork("usdc", "xrp");
+const XRPL_USDC = tokenNetwork("usdc", "xrp");
+const XRPL_ISSUER = XRPL_USDC.id;
+const XRPL_CODE = XRPL_USDC.code ?? "";
+/** The ACCOUNT_ZERO issuer that a trust line's Balance names. */
+const ACCOUNT_ZERO = "rrrrrrrrrrrrrrrrrrrrBZbvji";
+
+/** One side of a trust line: its account's limit in `currency`. */
+const limit = (account: string, currency = XRPL_CODE) => ({
+  currency,
+  issuer: account,
+  value: "0",
+});
+
+/** A trust line amount of `value`, as its low account holds it. */
+const lineBalance = (value: string, currency = XRPL_CODE) => ({
+  currency,
+  issuer: ACCOUNT_ZERO,
+  value,
+});
+
+/**
+ * A transaction's change of the trust line between `low` and `high`: its balance from the low
+ * side `before` (null where the line is created) and `after`.
+ */
+function lineChange(
+  low: string,
+  high: string,
+  before: string | null,
+  after: string,
+  currency = XRPL_CODE,
+) {
+  const fields = {
+    Balance: lineBalance(after, currency),
+    LowLimit: limit(low, currency),
+    HighLimit: limit(high, currency),
+  };
+  return before === null
+    ? { CreatedNode: { LedgerEntryType: "RippleState", NewFields: fields } }
+    : {
+        ModifiedNode: {
+          LedgerEntryType: "RippleState",
+          FinalFields: fields,
+          PreviousFields: { Balance: lineBalance(before, currency) },
+        },
+      };
+}
+
+/** One validated transaction of an account_tx page: its sender, receiver, delivery and nodes. */
+interface XrplTx {
+  readonly account: string;
+  readonly destination?: string;
+  readonly delivered?: unknown;
+  readonly nodes: readonly unknown[];
+}
+
+/**
+ * A rippled server answering ledger_entry with `holder`'s USDC line at `lineValue` (from the
+ * holder's side; null for none) and account_tx with `transactions`.
+ */
+function xrplServer(holder: string, lineValue: string | null, transactions: readonly XrplTx[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const { method } = JSON.parse(requestBodyText(init?.body ?? "")) as { method: string };
       const result =
         method === "ledger_entry"
-          ? {
-              status: "success",
-              validated: true,
-              ledger_index: 100,
-              node: {
-                LedgerEntryType: "RippleState",
-                Balance: {
-                  currency: facts.code,
-                  issuer: "rrrrrrrrrrrrrrrrrrrrBZbvji",
-                  value: lineValue,
+          ? lineValue === null
+            ? { status: "error", error: "entryNotFound", validated: true, ledger_index: 100 }
+            : {
+                status: "success",
+                validated: true,
+                ledger_index: 100,
+                node: {
+                  LedgerEntryType: "RippleState",
+                  Balance: lineBalance(lineValue),
+                  HighLimit: limit(XRPL_ISSUER),
+                  LowLimit: limit(holder),
                 },
-                HighLimit: { currency: facts.code, issuer: facts.id, value: "0" },
-                LowLimit: { currency: facts.code, issuer: holder, value: "1000000" },
-              },
-            }
+              }
           : {
               status: "success",
               account: holder,
               ledger_index_min: 32570,
-              transactions: delivered.map((value, index) => ({
+              transactions: transactions.map((tx, index) => ({
                 validated: true,
                 tx: {
                   TransactionType: "Payment",
-                  Account: facts.id,
-                  Destination: holder,
+                  Account: tx.account,
+                  Destination: tx.destination ?? tx.account,
                   date: 800_000_000 + index,
                   hash: String(index).padStart(64, "A"),
                 },
                 meta: {
                   TransactionResult: "tesSUCCESS",
-                  delivered_amount: { currency: facts.code, issuer: facts.id, value },
+                  AffectedNodes: tx.nodes,
+                  ...(tx.delivered === undefined ? {} : { delivered_amount: tx.delivered }),
                 },
               })),
             };
@@ -235,19 +296,27 @@ function xrplServer(holder: string, lineValue: string, delivered: string[]) {
   );
 }
 
+/** USDC delivered in `value`, as meta.delivered_amount writes it. */
+const deliveredUsdc = (value: string) => ({ currency: XRPL_CODE, issuer: XRPL_ISSUER, value });
+
 describe("XRP Ledger amounts", () => {
   const holder = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3";
-  it("reads a line's holding and delivered payments at the places they need", async () => {
-    xrplServer(holder, "1.234567890123", ["1.234567890123", "0.5"]);
-    // The row without its incomplete note, to see the sums the reader makes.
-    const { history: rowHistory, ...row } = tokenNetwork("usdc", "xrp");
-    if (rowHistory === undefined) throw new Error("No XRP Ledger history.");
-    const { incomplete, ...whole } = rowHistory;
-    const service = new TokenService(
-      [{ ...row, history: whole }],
-      TOKEN_BALANCE_PROVIDERS,
-      TOKEN_HISTORY_PROVIDERS,
-    );
+  it("reads a line's holding and its changes at the places they need", async () => {
+    xrplServer(holder, "1.234567890123", [
+      {
+        account: XRPL_ISSUER,
+        destination: holder,
+        delivered: deliveredUsdc("1.234567890123"),
+        nodes: [lineChange(holder, XRPL_ISSUER, null, "1.234567890123")],
+      },
+      {
+        account: XRPL_ISSUER,
+        destination: holder,
+        delivered: deliveredUsdc("0.5"),
+        nodes: [lineChange(holder, XRPL_ISSUER, "1.234567890123", "1.734567890123")],
+      },
+    ]);
+    const service = allTokensService();
     const view = await service.balances("usdc", "xrp", "mainnet", [holder]);
     expect(view.decimals).toBe(12);
     expect(view.entries).toEqual([{ address: holder, balance: "1234567890123", used: true }]);
@@ -255,22 +324,225 @@ describe("XRP Ledger amounts", () => {
       status: "complete",
       decimals: 12,
       totalReceivedAtomic: "1734567890123",
+      totalSentAtomic: "0",
       transactionCount: 2,
     });
-    // As the build reads it, the history leaves its sums out: offers and AMM trades are not read.
-    xrplServer(holder, "1.234567890123", ["0.5"]);
-    const built = await allTokensService().history("usdc", "xrp", "mainnet", holder);
-    expect(built).toMatchObject({ status: "partial", totalReceivedAtomic: null });
-    expect(built.note).toContain(incomplete);
-    // What was read is told in the note, never as lifetime totals.
-    expect(built.note).toContain("received 0.5 USDC, sent 0 USDC");
   });
 
-  it("refuses an amount finer than the places the tools write", async () => {
-    xrplServer(holder, "1e-31", []);
-    await expect(allTokensService().balances("usdc", "xrp", "mainnet", [holder])).rejects.toThrow(
-      /finer than 30 decimal places/u,
+  it("counts the holder's own trust line change, never the amount a payment delivered", async () => {
+    const merchant = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
+    const other = "rLNaPoKeeBjZe2qs6x52yVPZpZ8td4dc6w";
+    xrplServer(holder, "120", [
+      // The issuer pays the holder 100 USDC: the line is opened with them.
+      {
+        account: XRPL_ISSUER,
+        destination: holder,
+        delivered: deliveredUsdc("100"),
+        nodes: [lineChange(holder, XRPL_ISSUER, null, "100")],
+      },
+      // The holder pays a merchant 100 USDC with XRP: the holder's own USDC line does not move.
+      {
+        account: holder,
+        destination: merchant,
+        delivered: deliveredUsdc("100"),
+        nodes: [lineChange(merchant, XRPL_ISSUER, "0", "100")],
+      },
+      // XRP converted into 50 USDC by a payment to itself: received, never sent as well.
+      {
+        account: holder,
+        destination: holder,
+        delivered: deliveredUsdc("50"),
+        nodes: [lineChange(holder, XRPL_ISSUER, "100", "150")],
+      },
+      // 30 USDC spent to deliver another currency, and lines of another currency or issuer.
+      {
+        account: holder,
+        destination: merchant,
+        delivered: { currency: "EUR", issuer: other, value: "27" },
+        nodes: [
+          lineChange(holder, XRPL_ISSUER, "150", "120"),
+          lineChange(holder, XRPL_ISSUER, "0", "5", "EUR"),
+          lineChange(holder, other, "0", "7"),
+        ],
+      },
+    ]);
+    expect(await allTokensService().history("usdc", "xrp", "mainnet", holder)).toMatchObject({
+      status: "complete",
+      decimals: 6,
+      totalReceivedAtomic: "150000000",
+      totalSentAtomic: "30000000",
+      transactionCount: 3,
+    });
+  });
+
+  it("reads a holder on a line's high side with the balance's sign turned", async () => {
+    // A line's Balance is its low account's holding: the issuer low and the holder high hold -40.
+    const high = "rUpy3eEg8rqjqfUoLeBnZkscbKbFsKXC3v";
+    xrplServer(high, null, [
+      {
+        account: XRPL_ISSUER,
+        destination: high,
+        delivered: deliveredUsdc("40"),
+        nodes: [lineChange(XRPL_ISSUER, high, "-10", "-50")],
+      },
+      {
+        account: high,
+        destination: XRPL_ISSUER,
+        delivered: deliveredUsdc("15"),
+        nodes: [lineChange(XRPL_ISSUER, high, "-50", "-35")],
+      },
+    ]);
+    expect(await allTokensService().history("usdc", "xrp", "mainnet", high)).toMatchObject({
+      status: "complete",
+      totalReceivedAtomic: "40000000",
+      totalSentAtomic: "15000000",
+    });
+  });
+
+  it("rounds dust finer than the places the tools write toward zero instead of failing", async () => {
+    // 2.000000000000001 × 10^-20 needs 35 places; the tools write 30.
+    xrplServer(holder, "1.5e-40", [
+      {
+        account: XRPL_ISSUER,
+        destination: holder,
+        nodes: [lineChange(holder, XRPL_ISSUER, "0", "2.000000000000001e-20")],
+      },
+    ]);
+    const service = allTokensService();
+    const view = await service.balances("usdc", "xrp", "mainnet", [holder]);
+    // The line still marks the address used, while its dust rounds to nothing.
+    expect(view.entries).toEqual([{ address: holder, balance: "0", used: true }]);
+    const history = await service.history("usdc", "xrp", "mainnet", holder);
+    expect(history).toMatchObject({ decimals: 20, totalReceivedAtomic: "2" });
+    expect(history.note).toContain("rounded toward zero");
+  });
+});
+
+describe("Hedera token histories", () => {
+  /** A mirror node holding the account 0.0.12345, deleted or live, whose pages hold nothing. */
+  function mirrorNode(deleted: boolean, delayMs = 0) {
+    let page = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((resolve, reject) => {
+            const url = requestUrl(input);
+            const body = url.includes("/api/v1/accounts/")
+              ? {
+                  account: "0.0.12345",
+                  deleted,
+                  balance: { balance: 0 },
+                  evm_address: null,
+                  key: null,
+                  created_timestamp: "1600000000.000000000",
+                }
+              : {
+                  transactions: [],
+                  links: {
+                    next: `/api/v1/transactions?account.id=0.0.12345&order=asc&limit=100&timestamp=gt:16000${String((page += 1)).padStart(5, "0")}.000000000`,
+                  },
+                };
+            const timer = setTimeout(() => resolve(new Response(JSON.stringify(body))), delayMs);
+            init?.signal?.addEventListener("abort", () => {
+              clearTimeout(timer);
+              reject(init.signal?.reason);
+            });
+          }),
+      ),
     );
+  }
+
+  it("call a history partial when the value names only a deleted account", async () => {
+    mirrorNode(true);
+    const history = await allTokensService().history("usdc", "hedera", "mainnet", "0.0.12345");
+    expect(history.status).toBe("partial");
+    expect(history.totalReceivedAtomic).toBeNull();
+    expect(history.note).toContain("0.0.12345");
+  });
+
+  it("say that a history running past its time limit timed out, not that it was cancelled", async () => {
+    vi.useFakeTimers();
+    // Each answer takes 25 seconds: the fifth page is still on its way at 120 seconds.
+    mirrorNode(false, 25_000);
+    const pending = allTokensService().history("usdc", "hedera", "mainnet", "0.0.12345");
+    const refused = expect(pending).rejects.toThrow(/timed out after 120 seconds/u);
+    await vi.advanceTimersByTimeAsync(130_000);
+    await refused;
+  });
+});
+
+describe("Injective bank balances", () => {
+  it("refuse a denomination the chain has no supply of rather than read every balance as 0", async () => {
+    // The contract in lower case: the bank's denomination is case-sensitive, so the chain holds none.
+    const row = tokenNetwork("usdc", "injective");
+    const wrong = { ...row, id: row.id.toLowerCase() };
+    const service = new TokenService([wrong], TOKEN_BALANCE_PROVIDERS);
+    const denom = `erc20:${wrong.id}`;
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      requestUrl(input).includes("/supply/by_denom")
+        ? new Response(JSON.stringify({ amount: { denom, amount: "0" } }))
+        : new Response(JSON.stringify({ balance: { denom, amount: "0" } })),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const holder = service.lookup(wrong, VITALIK) ?? "";
+    await expect(service.balances("usdc", "injective", "mainnet", [holder])).rejects.toThrow(
+      /USDC on Injective provider returned a denomination the chain does not hold/u,
+    );
+  });
+});
+
+describe("Solana token accounts", () => {
+  const owner = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
+
+  /** A Solana endpoint that holds no token account; the accounts each read asked for. */
+  function emptySolana(): string[][] {
+    const asked: string[][] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const [call] = JSON.parse(requestBodyText(init?.body ?? "")) as {
+          params: [string[]];
+        }[];
+        asked.push(call?.params[0] ?? []);
+        return new Response(
+          JSON.stringify([
+            { jsonrpc: "2.0", id: "accounts", result: { context: { slot: 1 }, value: [null] } },
+          ]),
+        );
+      }),
+    );
+    return asked;
+  }
+
+  it("derive the account under the token program the row names, and refuse a row without one", async () => {
+    const row = tokenNetwork("usdc", "solana");
+    expect(row.tokenProgram).toBe(SPL_TOKEN_PROGRAM);
+    const asked = emptySolana();
+    const token2022 = { ...row, tokenProgram: TOKEN_2022_PROGRAM };
+    const service = new TokenService([token2022], TOKEN_BALANCE_PROVIDERS);
+    const view = await service.balances("usdc", "solana", "mainnet", [owner]);
+    expect(view.entries).toEqual([{ address: owner, balance: "0", used: false }]);
+    const account = associatedTokenAccount(owner, row.id, TOKEN_2022_PROGRAM);
+    expect(account).not.toBe(associatedTokenAccount(owner, row.id));
+    expect(asked).toEqual([[account]]);
+    const { tokenProgram: _program, ...unnamed } = row;
+    const refused = new TokenService([unnamed], TOKEN_BALANCE_PROVIDERS);
+    await expect(refused.balances("usdc", "solana", "mainnet", [owner])).rejects.toThrow(
+      /USDC on Solana names no token program/u,
+    );
+    expect(asked).toHaveLength(1);
+  });
+});
+
+describe("the shared address and amount forms", () => {
+  it("read a TON account and a Horizon amount in one module each", () => {
+    const raw = "0:335996ba9cce6625ebfdd7019ced50927c1a08b1846a289a55efc37c01d77df9";
+    expect(tonAccountHex("UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY")).toBe(raw.slice(2));
+    expect(tonAccountHex(raw)).toBe(raw.slice(2));
+    expect(tonAccountHex(7)).toBeNull();
+    expect(HORIZON_AMOUNT.test("12.5000000")).toBe(true);
+    expect(HORIZON_AMOUNT.test("12.500000")).toBe(false);
   });
 });
 

@@ -2,12 +2,23 @@
 // alphabet) or a raw one (0:…) of a mainnet basechain account, canonical as UQ… in the URL-safe
 // alphabet.
 import { tonAccountId, tonFriendlyAddress } from "@ckd/coins/ton/address.js";
+import { bytesToHex } from "@ckd/core/crypto.js";
 import type { AccountAddressForm } from "../account-form.js";
 
 /** The canonical form of a mainnet basechain address: user-friendly, non-bounceable (UQ…). */
 function canonicalTonAddress(value: string): string | null {
   const accountId = tonAccountId(value);
   return accountId === null ? null : tonFriendlyAddress(accountId);
+}
+
+/**
+ * The hex account id of a TON address in any form, or null: how the jetton readers compare the
+ * owners and masters that TON Center writes in either form.
+ */
+export function tonAccountHex(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = tonAccountId(value);
+  return id === null ? null : bytesToHex(id);
 }
 
 /** TON's address form. */

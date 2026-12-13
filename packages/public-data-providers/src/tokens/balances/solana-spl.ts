@@ -1,14 +1,16 @@
 // An SPL token's balances on Solana, from its JSON-RPC: for each owner, its associated token account
 // for the mint, derived locally (@ckd/coins/solana/token-account.ts), read by one getMultipleAccounts
-// at finalized commitment in jsonParsed encoding. The account must belong to the SPL Token program
-// and name the owner and the mint, with the table's decimals; an account that does not exist holds
+// at finalized commitment in jsonParsed encoding, under the mint's token program that the row names
+// (the classic SPL Token program or Token-2022). The account must belong to that program and name
+// the owner and the mint, with the table's decimals; an account that does not exist holds
 // nothing. The indexed method that lists every token account of an owner is refused by the public
 // endpoint, so tokens held in any other account of the owner are not read: wallets receive into
 // the associated account. The account's existence marks the address used, since a sender creates
 // it and only its owner closes it.
-import { associatedTokenAccount, SPL_TOKEN_PROGRAM } from "@ckd/coins/solana/token-account.js";
+import { associatedTokenAccount } from "@ckd/coins/solana/token-account.js";
 import type { TokenBalancesView } from "@ckd/network-boundary/data-types.js";
 import { SOLANA_RPC_FORM } from "../../account-forms/solana-rpc.js";
+import { tokenOnNetwork } from "../token-facts.js";
 import { jsonRpcBatch, jsonRpcCall } from "../../json-rpc.js";
 import {
   tokenBalancesView,
@@ -31,7 +33,7 @@ function accountBalance(
   const decimals = facts.decimals ?? 0;
   if (value === null) return { balance: 0n, decimals, used: false, height: slot };
   const account = checks.record(value, "malformed token account data");
-  if (account.owner !== SPL_TOKEN_PROGRAM) throw checks.fail("an account of another program");
+  if (account.owner !== facts.tokenProgram) throw checks.fail("an account of another program");
   const data = checks.record(account.data, "malformed token account data");
   const parsed = checks.record(data.parsed, "malformed token account data");
   if (parsed.type !== "account") throw checks.fail("an account that is not a token account");
@@ -54,10 +56,16 @@ async function readBalances(
   read: TokenRead,
 ): Promise<TokenBalancesView> {
   const { facts, checks, signal } = read;
+  const program = facts.tokenProgram;
+  // The token table names the program of every Solana mint; a row without one is a table error.
+  if (program === undefined)
+    throw new Error(`${tokenOnNetwork(facts)} names no token program in the token table.`);
   const accounts = addresses.map((owner) => {
-    const account = associatedTokenAccount(owner, facts.id);
-    // The service admitted canonical addresses only, and the table's mint is one.
-    if (account === null) throw checks.fail("an address it cannot read");
+    const account = associatedTokenAccount(owner, facts.id, program);
+    // The service admitted canonical addresses only, and the table's mint is one: only a program
+    // that is neither token program leaves no account.
+    if (account === null)
+      throw new Error(`${tokenOnNetwork(facts)} names a program that is not a token program.`);
     return account;
   });
   const results = await jsonRpcBatch(
@@ -88,5 +96,6 @@ async function readBalances(
 /** The SPL token balance reader of Solana (api "solana-spl"). */
 export const SOLANA_SPL_TOKEN_BALANCES: TokenBalanceProvider = {
   form: SOLANA_RPC_FORM,
+  keepsRecord: true,
   read: readBalances,
 };

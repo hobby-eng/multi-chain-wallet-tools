@@ -5,7 +5,7 @@
 // the account used whether or not it holds any.
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { HORIZON_FORM } from "../../account-forms/horizon.js";
-import { horizonAccount } from "../../account-coins/horizon.js";
+import { HORIZON_AMOUNT, horizonAccount } from "../../account-coins/horizon.js";
 import {
   readTokenOneByOne,
   type TokenBalanceProvider,
@@ -15,8 +15,6 @@ import {
 
 /** The asset types of an issued asset's trustline. */
 const ISSUED_TYPES = new Set(["credit_alphanum4", "credit_alphanum12"]);
-/** Horizon's amounts: whole units, a point and exactly seven decimals. */
-export const HORIZON_AMOUNT = /^(?:0|[1-9][0-9]{0,18})\.[0-9]{7}$/u;
 
 /** The trustline balance of `address`, or nothing where it has none. */
 async function readBalance(address: string, read: TokenRead): Promise<TokenBalanceRead> {
@@ -48,5 +46,6 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
 /** The trustline balance reader of Stellar (api "horizon-asset"). */
 export const HORIZON_ASSET_TOKEN_BALANCES: TokenBalanceProvider = {
   form: HORIZON_FORM,
+  keepsRecord: true,
   read: (addresses, read) => readTokenOneByOne(addresses, read, readBalance),
 };

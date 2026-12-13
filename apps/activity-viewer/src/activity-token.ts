@@ -68,6 +68,10 @@ function balanceOnly(facts: TokenNetworkFacts, decimals: number): RecoveryHistor
   };
 }
 
+/** What a failure says, for a note. */
+const causeText = (cause: unknown): string =>
+  cause instanceof Error ? cause.message : String(cause);
+
 /** The history of a network whose history provider failed: unavailable, never empty. */
 function failedHistory(
   facts: TokenNetworkFacts,
@@ -78,7 +82,66 @@ function failedHistory(
     ...balanceOnly(facts, decimals),
     status: "unavailable",
     source: facts.history?.operator ?? "",
-    note: `${tokenOnNetwork(facts)}: the history provider failed (${cause instanceof Error ? cause.message : String(cause)}); received and sent totals and dates are unknown.`,
+    note: `${tokenOnNetwork(facts)}: the history provider failed (${causeText(cause)}); received and sent totals and dates are unknown.`,
+  };
+}
+
+/** What a result names as the token on its network: its standard, identifier and code. */
+function tokenDetail(facts: TokenNetworkFacts): readonly [string, string] {
+  return [
+    "Token",
+    `${facts.standard} · ${facts.idLabel} ${facts.id}${facts.code === undefined ? "" : ` · code ${facts.code}`}`,
+  ];
+}
+
+/** What a result says of the token's fees, paid in the network's own coin. */
+function feeDetail(facts: TokenNetworkFacts): readonly [string, string] {
+  return [
+    "Network fees",
+    `Moving ${facts.symbol} on ${facts.name} pays fees in ${facts.feeCoin}, which this lookup does not read.`,
+  ];
+}
+
+/** What a result says of the address's record of the token, where its network keeps one. */
+function recordDetail(
+  facts: TokenNetworkFacts,
+  service: TokenService,
+  used: boolean,
+): readonly [string, string] {
+  if (used) return ["Token account", "Held, or opened for the token"];
+  return [
+    "Token account",
+    service.keepsRecord(facts)
+      ? "None on the network"
+      : "No balance now; this network keeps no token account",
+  ];
+}
+
+/**
+ * The result of `address` on the network `facts` whose balance read failed: balance and history
+ * unknown, never zero, so that no total counts the network.
+ */
+function failedNetwork(facts: TokenNetworkFacts, address: string, cause: unknown): AddressResult {
+  const decimals = facts.decimals ?? 0;
+  return {
+    coin: facts.network,
+    address,
+    balanceAtomic: null,
+    decimals,
+    nonce: null,
+    blockHeight: null,
+    token: {
+      network: facts.network,
+      networkName: facts.name,
+      id: facts.id,
+      feeCoin: facts.feeCoin,
+    },
+    details: [tokenDetail(facts), feeDetail(facts)],
+    history: {
+      ...balanceOnly(facts, decimals),
+      status: "unavailable",
+      note: `${tokenOnNetwork(facts)}: the balance provider failed (${causeText(cause)}); the balance, received and sent totals, and dates are unknown.`,
+    },
   };
 }
 
@@ -116,17 +179,7 @@ async function readNetwork(
       id: facts.id,
       feeCoin: facts.feeCoin,
     },
-    details: [
-      [
-        "Token",
-        `${facts.standard} · ${facts.idLabel} ${facts.id}${facts.code === undefined ? "" : ` · code ${facts.code}`}`,
-      ],
-      ["Token account", entry.used ? "Held, or opened for the token" : "None on the network"],
-      [
-        "Network fees",
-        `Moving ${facts.symbol} on ${facts.name} pays fees in ${facts.feeCoin}, which this lookup does not read.`,
-      ],
-    ],
+    details: [tokenDetail(facts), recordDetail(facts, service, entry.used), feeDetail(facts)],
     history: history === null ? balanceOnly(facts, decimals) : historyAt(history, decimals),
   };
 }
@@ -151,8 +204,8 @@ export function createTokenActivityAdapter(
     network: PublicDataNetwork,
     signal: AbortSignal,
   ): Promise<AddressResult[]> => {
-    // The networks are read at once; the first failure stops the others, so that none outlives
-    // the lookup it belonged to.
+    // The networks are read at once, each settled on its own: a network whose balance read failed
+    // is a result of unknown balance. A cancelled lookup stops them all, so that none outlives it.
     const networks = new AbortController();
     const stop = (): void => networks.abort(signal.reason);
     if (signal.aborted) stop();
@@ -160,9 +213,14 @@ export function createTokenActivityAdapter(
     try {
       const reads = rows.flatMap((facts) => {
         const address = service.lookup(facts, value);
-        return address === null
-          ? []
-          : [readNetwork(facts, address, service, network, networks.signal)];
+        if (address === null) return [];
+        const read = readNetwork(facts, address, service, network, networks.signal);
+        return [
+          read.catch((cause: unknown) => {
+            if (networks.signal.aborted) throw cause;
+            return failedNetwork(facts, address, cause);
+          }),
+        ];
       });
       if (reads.length === 0) throw new Error(`No ${token.label} network takes this address.`);
       return await Promise.all(reads);

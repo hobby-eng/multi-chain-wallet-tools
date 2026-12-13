@@ -86,8 +86,7 @@
     "balance": "xrpl-trustline",
     "history": {
       "api": "xrpl-trustline",
-      "pace": 5000,
-      "incomplete": "Offers, AMM deposits and withdrawals, checks, escrows and transfer fees also change a trust line and are not counted."
+      "pace": 5000
     }
   },
   "injective": {

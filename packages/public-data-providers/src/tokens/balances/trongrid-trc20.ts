@@ -50,5 +50,6 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
 /** The TRC-20 balance reader of Tron (api "trongrid-trc20"). */
 export const TRONGRID_TRC20_TOKEN_BALANCES: TokenBalanceProvider = {
   form: TRONGRID_FORM,
+  keepsRecord: false,
   read: (addresses, read) => readTokenOneByOne(addresses, read, readBalance),
 };

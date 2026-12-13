@@ -15,6 +15,7 @@ interface TableNetwork {
   readonly idLabel: string;
   readonly id: string;
   readonly code?: string;
+  readonly tokenProgram?: string;
   readonly decimals: number | null;
   readonly feeCoin: string;
 }
@@ -128,6 +129,7 @@ function rowOf(
     idLabel: network.idLabel,
     id: network.id,
     ...(network.code === undefined ? {} : { code: network.code }),
+    ...(network.tokenProgram === undefined ? {} : { tokenProgram: network.tokenProgram }),
     decimals: network.decimals,
     feeCoin: network.feeCoin,
     ...(network.chainId === undefined ? {} : { chainId: network.chainId }),

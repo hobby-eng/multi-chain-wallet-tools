@@ -62,5 +62,6 @@ async function readBalances(
 /** The ERC-20 balance reader of the EVM networks (api "evm-erc20"). */
 export const EVM_ERC20_TOKEN_BALANCES: TokenBalanceProvider = {
   form: EVM_TOKEN_FORM,
+  keepsRecord: false,
   read: readBalances,
 };

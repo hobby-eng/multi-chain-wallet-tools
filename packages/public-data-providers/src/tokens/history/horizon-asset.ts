@@ -8,7 +8,7 @@
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import type { RecoveryHistory } from "../../types.js";
 import { fetchJsonAnswer } from "../../http.js";
-import { HORIZON_AMOUNT } from "../balances/horizon-asset.js";
+import { HORIZON_AMOUNT } from "../../account-coins/horizon.js";
 import type { TokenHistoryProvider, TokenRead } from "../token-service.js";
 import { pageLimitNote, startHistory, TOKEN_HISTORY_MAX_PAGES } from "./transfer-totals.js";
 

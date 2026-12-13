@@ -38,6 +38,12 @@ export interface TokenRead extends PacedRead {
 export interface TokenBalanceProvider {
   readonly form: TokenAddressForm;
   /**
+   * Whether the network keeps a record of the token at an address (a token account, jetton
+   * wallet, trust line, association or storage registration) that marks it used at no balance;
+   * false where only a balance shows (an ERC-20 or TRC-20 contract, a bank denomination).
+   */
+  readonly keepsRecord: boolean;
+  /**
    * The balances of `addresses` (canonical, 1 to the row's batch) from the row's endpoint; a
    * malformed or failed answer fails through the read's checks.
    */
@@ -168,6 +174,13 @@ export class TokenService {
     return tokenLookupOf(this.form(facts), value);
   }
 
+  /** Whether `facts`'s network keeps a record of the token at an address (TokenBalanceProvider). */
+  keepsRecord(facts: TokenNetworkFacts): boolean {
+    const provider = this.#balances[facts.balance.api];
+    if (provider === undefined) throw TOKEN_ERRORS.network();
+    return provider.keepsRecord;
+  }
+
   /** Whether the service reads the transfer history of `facts`. */
   readsHistory(facts: TokenNetworkFacts): boolean {
     return facts.history !== undefined && this.#histories[facts.history.api] !== undefined;
@@ -203,7 +216,8 @@ export class TokenService {
 
   /**
    * The transfer history of `address` (canonical) of `token` on the network `coin`, within the
-   * history's own time limit; refused before any request where the service reads none.
+   * history's own time limit, past which it fails as timed out; refused before any request where
+   * the service reads none.
    */
   async history(
     token: string,
@@ -217,14 +231,26 @@ export class TokenService {
     const reader = history === undefined ? undefined : this.#histories[history.api];
     if (history === undefined || reader === undefined)
       throw new Error(`${tokenOnNetwork(facts)} has no history provider.`);
-    const limited = AbortSignal.any([
-      ...(signal ? [signal] : []),
-      AbortSignal.timeout(HISTORY_TOTAL_TIMEOUT_MS),
-    ]);
-    return withheld(
-      await reader.read(address, this.#read(facts, "history", limited)),
-      history.incomplete,
+    const deadline = new AbortController();
+    const timer = setTimeout(
+      () => deadline.abort(new DOMException("Token history timed out.", "TimeoutError")),
+      HISTORY_TOTAL_TIMEOUT_MS,
     );
+    const limited = AbortSignal.any([...(signal ? [signal] : []), deadline.signal]);
+    try {
+      return withheld(
+        await reader.read(address, this.#read(facts, "history", limited)),
+        history.incomplete,
+      );
+    } catch (cause) {
+      // The readers report any abort as a cancellation; one the caller did not ask for is the
+      // time limit's.
+      if (deadline.signal.aborted && signal?.aborted !== true)
+        throw TOKEN_ERRORS.timeout(tokenOnNetwork(facts), HISTORY_TOTAL_TIMEOUT_MS / 1000);
+      throw cause;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** The `kind` read of `facts`, in the turns of its endpoint origin's pace. */
