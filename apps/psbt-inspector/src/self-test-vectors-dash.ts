@@ -13,9 +13,10 @@ export const DASH_UNSIGNED_TRANSACTION =
 export const DASH_MINIMAL_PSBT = "70736274ff01003d" + DASH_UNSIGNED_TRANSACTION + "000000";
 // A DIP2 version 3 type 8 asset-lock transaction, built by hand to the layout of Dash Core
 // v24.0.6 (src/primitives/transaction.h, CMutableTransaction's SERIALIZE_METHODS) and checked
-// against it byte by byte; dashd did not produce it. The payload follows the lock time,
-// CompactSize-prefixed: one input, an OP_RETURN output locking 100,000 duffs, and a payload of
-// version 1 with one 100,000-duff P2PKH credit output (36 bytes).
+// against it byte by byte. dashd did not produce it, but Dash Core v23.1.8's decodepsbt and
+// decoderawtransaction read it with the same txid and assetLockTx payload. The payload follows
+// the lock time, CompactSize-prefixed: one input, an OP_RETURN output locking 100,000 duffs, and
+// a payload of version 1 with one 100,000-duff P2PKH credit output (36 bytes).
 export const DASH_ASSET_LOCK_PAYLOAD =
   "0101a086010000000000" + "1976a914" + "22".repeat(20) + "88ac";
 export const DASH_ASSET_LOCK_TRANSACTION =
