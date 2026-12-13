@@ -69,7 +69,7 @@ const FIXED_PROVIDER_ORIGINS = Object.freeze({
   ],
   // Each EVM network's JSON-RPC and history origins, from the EVM network table.
   ...Object.fromEntries(EVM_NETWORKS.map(({ id }) => [id, evmProviderOrigins(id)])),
-  // Blockfrost's Cardano mainnet origin (cardano-provider.mjs).
+  // Demeter's Cardano mainnet origin (cardano-provider.mjs).
   cardano: [CARDANO_PROVIDER.origin],
   // Each account coin's provider origin, from the account coin table.
   ...Object.fromEntries(ACCOUNT_COIN_IDS.map((id) => [id, accountProviderOrigins(id)])),

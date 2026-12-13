@@ -222,7 +222,8 @@ export interface CardanoAddressReading {
  * address in upper case, another network's, a Byron address or a key text.
  */
 export function readCardanoMainnetAddress(text: string): CardanoAddressReading | undefined {
-  // Only lower case is canonical: wallets and providers show it, and Blockfrost reads texts as given.
+  // Only lower case is canonical: wallets and providers show it, and the provider reads texts as
+  // given.
   if (text !== text.toLowerCase()) return undefined;
   const address = mainnetAddress(text);
   if (address === undefined || !isWellFormed(address)) return undefined;

@@ -128,9 +128,8 @@ function selectedAdaptersSource(root, options) {
     );
     adapters.push("BITCOIN_ACTIVITY_ADAPTER");
   }
-  // Cardano reads Blockfrost with the person's own project ID, through one reader for the page, so
-  // that its pace and its stops hold across lookups: a 402 stops only that project ID, a 418 every
-  // read.
+  // Cardano reads Demeter's Blockfrost-compatible API with the person's own Demeter key, through
+  // one reader for the page, so that its pace and the wait after a 429 hold across lookups.
   if (options.hasCoin("cardano")) {
     lines.push(
       `import { createCardanoActivityAdapter } from ${module("apps/activity-viewer/src/activity-cardano.ts")};`,
@@ -229,7 +228,7 @@ export function activityProviderSummary(options) {
   const histories = names(selectedEvmHistoryNetworks(options));
   return [
     ...(options.hasCoin("bitcoin") ? ["Bitcoin: Blockstream Esplora"] : []),
-    ...(options.hasCoin("cardano") ? ["Cardano: Blockfrost, with your own project ID"] : []),
+    ...(options.hasCoin("cardano") ? ["Cardano: Demeter, with your own Demeter key"] : []),
     ...[...operators].map(([operator, rows]) => `${names(rows).join(", ")}: ${operator} JSON-RPC`),
     ...(histories.length > 0 ? [`${histories.join(", ")} history: Blockscout`] : []),
     ...orderCoins(selectedAccountCoins(options), ({ label }) => label).map(

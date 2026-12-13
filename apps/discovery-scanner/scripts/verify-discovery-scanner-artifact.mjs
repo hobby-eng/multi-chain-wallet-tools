@@ -309,7 +309,7 @@ for (const marker of profile.id === "dash-community" ? cardanoMarkers.forbidden 
 for (const pattern of cardanoMarkers.leaks) {
   if (pattern.test(html))
     throw new Error(
-      `Discovery Scanner artifact holds a Blockfrost project ID or a key in a URL (${pattern}).`,
+      `Discovery Scanner artifact holds a Demeter key where the reader never puts one (${pattern}).`,
     );
 }
 for (const marker of [

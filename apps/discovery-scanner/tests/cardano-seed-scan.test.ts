@@ -13,6 +13,7 @@ import type {
   CardanoUtxoView,
 } from "@ckd/network-boundary/data-types.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
+import { CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
 import {
   CARDANO_PAYMENT_KEY_CEILING,
@@ -39,7 +40,7 @@ import type { RecoveryScanConfig, RecoveryScanContext } from "../src/types.js";
 import type { RecoveryInputSnapshot } from "../src/view.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
-const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const TEST_KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 
 /** A mainnet base address of a payment credential and a stake key hash (CIP-19 types 0 and 1). */
 function baseAddress(script: boolean, payment: string, stakeAddress: string): string {
@@ -213,7 +214,7 @@ describe("Cardano's seed scan", () => {
     expect(fields["At other keys' addresses under this stake key (not in the total)"]).toMatch(
       /^3 ADA;/u,
     );
-    expect(fields["Blockfrost's controlled amount (for comparison)"]).toBe("51.7 ADA");
+    expect(fields["Demeter's controlled amount (for comparison)"]).toBe("51.7 ADA");
     expect(fields["Native assets (this phrase's addresses) · unit and quantity"]).toBe(`${UNIT} 7`);
     const addresses = first!.fields.filter(({ label }) => label.startsWith("Address · "));
     expect(addresses.map(({ label }) => label)).toEqual([
@@ -266,11 +267,34 @@ describe("Cardano's seed scan", () => {
     }
   });
 
+  it("says every second that it waits for Demeter once a read has gone unanswered for 3 s", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["setInterval", "clearInterval", "performance"] });
+    try {
+      const { api } = served();
+      const answer = api.cardanoStakeAccounts.getMockImplementation()!;
+      // The first lookup waits 5 s in the Network Worker, as after a 429 or for Demeter's cache.
+      api.cardanoStakeAccounts.mockImplementationOnce(async (...args) => {
+        await vi.advanceTimersByTimeAsync(5_000);
+        return answer(...args);
+      });
+      const messages: string[] = [];
+      await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+        input(),
+        config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+        { ...context(api), onProgress: ({ message }) => messages.push(message) },
+      );
+      const waits = messages.filter((message) => message.startsWith("Waiting for Demeter"));
+      expect(waits).toEqual([3, 4, 5].map((seconds) => CARDANO_TEXTS.answerWait(seconds)));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("refuses to start without the person's provider key, before any request", async () => {
     const { api } = served();
     await expect(
       CARDANO_SEED_RECOVERY_ADAPTER.scan(input(), config(), context(api)),
-    ).rejects.toThrow(/Blockfrost project ID/u);
+    ).rejects.toThrow(/need your own free Demeter key/u);
     expect(api.cardanoStakeAccounts).not.toHaveBeenCalled();
   });
 

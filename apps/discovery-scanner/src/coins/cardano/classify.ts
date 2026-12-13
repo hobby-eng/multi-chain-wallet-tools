@@ -107,7 +107,7 @@ function add(into: CardanoHoldings, lovelace: bigint, assets: readonly CardanoAs
     into.assets.set(unit, (into.assets.get(unit) ?? 0n) + BigInt(quantity));
 }
 
-/** The addresses of `detail`: those Blockfrost lists and those of its outputs. */
+/** The addresses of `detail`: those the provider lists and those of its outputs. */
 function listedAddresses(detail: CardanoStakeAccountDetailView): string[] {
   return [...new Set([...detail.addresses, ...detail.utxos.map(({ address }) => address)])];
 }

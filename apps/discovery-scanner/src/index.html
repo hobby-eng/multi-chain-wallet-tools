@@ -461,7 +461,8 @@
             </div>
             <p id="generic-coin-scan-note" class="coinjoin-path-note path-preview" hidden></p>
             <div id="cardano-provider-key-block" class="provider-key-block" hidden>
-              <label for="cardano-provider-key">Your Blockfrost project ID (Cardano mainnet)</label>
+              <p id="cardano-provider-key-notice" class="field-note"></p>
+              <label for="cardano-provider-key">Your Demeter API key (Cardano mainnet)</label>
               <div class="provider-key-row">
                 <input
                   id="cardano-provider-key"
@@ -470,9 +471,8 @@
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck="false"
-                  maxlength="64"
-                  placeholder="mainnet…"
-                  aria-describedby="cardano-provider-key-note"
+                  maxlength="128"
+                  aria-describedby="cardano-provider-key-notice cardano-provider-key-note"
                   data-1p-ignore="true"
                   data-lpignore="true"
                   data-form-type="other"
@@ -488,14 +488,13 @@
                 </button>
               </div>
               <p id="cardano-provider-key-note" class="field-note">
-                Cardano is read from Blockfrost, which answers only requests that carry a project ID. Enter your own
-                Cardano mainnet project ID (Blockfrost gives one with a free account). This page sends it only to
-                cardano-mainnet.blockfrost.io, in the project_id header of its Cardano requests. It stays in this field
-                while the page is open and is never saved, exported or shown in results; Clear or reloading the page
-                removes it. Blockfrost then sees each stake address and address looked up, your IP address, and that the
-                lookups came from your Blockfrost account. A scan sends the stake addresses of every checked account of
-                this phrase and reads the addresses of the used ones, so Blockfrost can link them to each other and to
-                your account. Your use of the key is under your own agreement with Blockfrost.
+                This page sends the key only to cardano-mainnet.blockfrost-m1.dmtr.host, in the project_id header of its
+                Cardano requests. It stays in this field while the page is open and is never saved, exported or shown in
+                results; Clear or reloading the page removes it. Demeter then sees each stake address and address looked
+                up, your IP address, and that the lookups came from your Demeter account. A scan sends the stake
+                addresses of every checked account of this phrase and reads the addresses of the used ones, so Demeter
+                can link them to each other and to your account. Your use of the key is under your own agreement with
+                Demeter.
               </p>
             </div>
             <div id="custom-path-options" class="custom-path-options" hidden>

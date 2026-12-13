@@ -1,5 +1,5 @@
 // The answers of the Scanner's two Cardano operations checked again where they arrive, in the vault:
-// the Network Worker's reader checked Blockfrost's answers already, and what crossed the boundary
+// the Network Worker's reader checked the provider's answers already, and what crossed the boundary
 // must still be what the vault asked for, of the form the chain allows. A refusal is a coded
 // cardano.response named from a fixed description, never with a value it refused.
 import { MAX_UINT256 } from "@ckd/core/numeric-limits.js";

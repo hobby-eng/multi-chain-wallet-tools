@@ -1,7 +1,7 @@
-// The Blockfrost reader's lists, read page by page: their bound, their end, a repeated entry, and
-// the latest block that brackets a list whose entries can leave it or move in it while it is read.
-// Blockfrost pages by offset over the chain as it stands when each page is asked, which the moving
-// chain below plays.
+// The Cardano reader's lists, read page by page: their bound, their end, a repeated entry, and the
+// latest block that brackets a list whose entries can leave it or move in it while it is read, with
+// the wait for Demeter's cache between. The API pages by offset over the chain as it stands when
+// each page is asked, which the moving chain below plays.
 import { bech32 } from "@scure/base";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,7 +16,20 @@ import {
   serveBlockfrost,
 } from "../../../test/support/blockfrost-fixture.js";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** The result of `read`, on a fake clock run past every wait for Demeter's cache. */
+async function settled<T>(read: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ now: 0, toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+  const pending = read();
+  // Neither outcome may go unhandled while the clock runs.
+  pending.catch(() => undefined);
+  await vi.advanceTimersByTimeAsync(120_000);
+  return pending;
+}
 
 const LATEST_BLOCK = "/blocks/latest";
 const UTXOS = `/accounts/${STAKE.ledger}/utxos`;
@@ -55,7 +68,7 @@ function ledgerAddress(index: number): string {
   return bech32.encode("addr", bech32.toWords(bytes), false);
 }
 
-describe("Blockfrost's pages", () => {
+describe("the API's pages", () => {
   /** Serves the UTxO pages of `sizes` in order (an empty page after them) and reads the detail. */
   async function readPages(sizes: number[]) {
     let from = 0;
@@ -69,8 +82,11 @@ describe("Blockfrost's pages", () => {
         ? { body: pages[Number(query.get("page")) - 1] ?? [] }
         : fixtureAnswer(path, query),
     );
-    const detail = await reader().stakeAccountDetail(STAKE.ledger, key);
-    const pagesAsked = paths(sent).filter((path) => path.startsWith(UTXOS));
+    const detail = await settled(() => reader().stakeAccountDetail(STAKE.ledger, key));
+    // A list longer than one page is read again under its bracket after its first page.
+    const pagesAsked = paths(sent)
+      .filter((path) => path.startsWith(UTXOS))
+      .slice(sizes[0] === 100 ? 1 : 0);
     return { detail, pagesAsked };
   }
 
@@ -104,9 +120,11 @@ describe("Blockfrost's pages", () => {
         ? { body: query.get("page") === "1" ? addresses.slice(0, 100) : addresses.slice(99) }
         : fixtureAnswer(path, query),
     );
-    await expect(reader().stakeAccountDetail(STAKE.ledger, key)).rejects.toMatchObject({
+    await expect(
+      settled(() => reader().stakeAccountDetail(STAKE.ledger, key)),
+    ).rejects.toMatchObject({
       code: "cardano.response",
-      message: "Blockfrost returned the same entry twice in one list.",
+      message: "Demeter returned the same entry twice in one list.",
     });
   });
 
@@ -120,9 +138,11 @@ describe("Blockfrost's pages", () => {
         ? { body: query.get("page") === "1" ? utxoPage(0, first) : utxoPage(first - 1, second) }
         : fixtureAnswer(path, query),
     );
-    await expect(reader().stakeAccountDetail(STAKE.ledger, key)).rejects.toMatchObject({
+    await expect(
+      settled(() => reader().stakeAccountDetail(STAKE.ledger, key)),
+    ).rejects.toMatchObject({
       code: "cardano.response",
-      message: `Blockfrost returned ${what}.`,
+      message: `Demeter returned ${what}.`,
     });
   });
 });
@@ -130,7 +150,7 @@ describe("Blockfrost's pages", () => {
 /** A list whose entries can leave it while it is read, and the read that returns it. */
 interface MovingList {
   readonly path: string;
-  /** The list's entry `index` as Blockfrost serves it. */
+  /** The list's entry `index` as the API serves it. */
   readonly entry: (index: number) => Record<string, unknown>;
   /** What the read returns of a served entry: the text that tells entries apart. */
   readonly servedId: (entry: Record<string, unknown>) => unknown;
@@ -226,27 +246,37 @@ describe.each(MOVING_LISTS)(
 
     it("are read once, after one read of the latest block, when they fit one page", async () => {
       const { sent } = movingChain(list, 37, 0);
-      expect(await list.read()).toMatchObject({ complete: true });
+      expect(await settled(list.read)).toMatchObject({ complete: true });
       expect(order(sent)).toEqual(["block", "page 1"]);
     });
 
-    it("are read once between two reads of the latest block while the chain holds still", async () => {
+    it("are read again under a bracket, after the cache's age, when they fill a page", async () => {
       const { sent } = movingChain(list, 101, 0);
-      const { ids, complete } = await list.read();
+      const { ids, complete } = await settled(list.read);
       expect([ids.length, complete]).toEqual([101, true]);
-      expect(order(sent)).toEqual(["block", "page 1", "page 2", "block"]);
+      expect(order(sent)).toEqual(["block", "page 1", "block", "page 1", "page 2", "block"]);
+      // The bracket's pages come at least the cache's age after the block that opens it, and the
+      // block that closes it at least the cache's age after its last page, so that a cached
+      // answer of the latest block cannot hide a block that came during the pass.
+      const blocks = sent.filter(({ url }) => url.endsWith(LATEST_BLOCK));
+      const pages = sent.filter(({ url }) => url.includes(`${list.path}?`));
+      expect((pages[1]?.at ?? 0) - (blocks[1]?.at ?? 0)).toBeGreaterThanOrEqual(20_000);
+      expect((blocks[2]?.at ?? 0) - (pages.at(-1)?.at ?? 0)).toBeGreaterThanOrEqual(20_000);
     });
 
-    it("are read again when a block lands while they are read, and the second read is the list as it then stands", async () => {
-      const chain = movingChain(list, 101, 1);
-      // The first read missed the last entry, which the spent sixth one pulled onto page 1.
-      const { ids, complete } = await list.read();
+    it("are read once more when a block lands while the bracketed read runs, and that read is the list as it then stands", async () => {
+      // The first move comes with the first page, before the bracket; the second within it.
+      const chain = movingChain(list, 105, 2);
+      const { ids, complete } = await settled(list.read);
       expect(complete).toBe(true);
       expect(ids).toEqual(chain.entries().map(list.servedId));
       expect(order(chain.sent)).toEqual([
         "block",
         "page 1",
+        "block",
+        "page 1",
         "page 2",
+        "block",
         "block",
         "page 1",
         "page 2",
@@ -254,21 +284,24 @@ describe.each(MOVING_LISTS)(
       ]);
     });
 
-    it("are read again when another block replaces the latest one at its height while they are read", async () => {
-      const chain = movingChain(list, 101, 1, { fork: true });
-      const { ids, complete } = await list.read();
+    it("are read once more when another block replaces the latest one at its height while they are read", async () => {
+      const chain = movingChain(list, 105, 2, { fork: true });
+      const { ids, complete } = await settled(list.read);
       expect(complete).toBe(true);
       expect(ids).toEqual(chain.entries().map(list.servedId));
-      expect(order(chain.sent)).toHaveLength(7);
+      expect(order(chain.sent)).toHaveLength(10);
     });
 
     it("never come back complete while a block lands during every read of them", async () => {
-      const { sent } = movingChain(list, 101, Number.POSITIVE_INFINITY);
-      expect(await list.read()).toMatchObject({ complete: false });
+      const { sent } = movingChain(list, 105, Number.POSITIVE_INFINITY);
+      expect(await settled(list.read)).toMatchObject({ complete: false });
       expect(order(sent)).toEqual([
         "block",
         "page 1",
+        "block",
+        "page 1",
         "page 2",
+        "block",
         "block",
         "page 1",
         "page 2",
@@ -276,22 +309,14 @@ describe.each(MOVING_LISTS)(
       ]);
     });
 
-    it("are read again when an entry moves later while they are read, which brings it back on a later page", async () => {
+    it("are read once more when an entry moves later while they are read, which brings it back on a later page", async () => {
       // The sixth entry moves to the end, as an asset does when its first output is spent: page 2
-      // then holds it again, and the second read finds it once, in its new place.
-      const chain = movingChain(list, 101, 1, { later: true });
-      const { ids, complete } = await list.read();
+      // then holds it again, and the next bracketed read finds it once, in its new place.
+      const chain = movingChain(list, 101, 2, { later: true });
+      const { ids, complete } = await settled(list.read);
       expect(complete).toBe(true);
       expect(ids).toEqual(chain.entries().map(list.servedId));
-      expect(order(chain.sent)).toEqual([
-        "block",
-        "page 1",
-        "page 2",
-        "block",
-        "page 1",
-        "page 2",
-        "block",
-      ]);
+      expect(order(chain.sent)).toHaveLength(10);
     });
 
     it("fail on an entry that comes again while the chain holds still", async () => {
@@ -302,16 +327,18 @@ describe.each(MOVING_LISTS)(
           ? { body: query.get("page") === "1" ? entries.slice(0, 100) : entries.slice(99) }
           : fixtureAnswer(path, query),
       );
-      await expect(list.read()).rejects.toMatchObject({
+      await expect(settled(list.read)).rejects.toMatchObject({
         code: "cardano.response",
-        message: "Blockfrost returned the same entry twice in one list.",
+        message: "Demeter returned the same entry twice in one list.",
       });
     });
 
     it("come back incomplete at once when a read reaches the page bound, whatever the chain does", async () => {
       const { sent } = movingChain(list, 2_001, 1);
-      expect(await list.read()).toMatchObject({ complete: false });
+      expect(await settled(list.read)).toMatchObject({ complete: false });
       expect(order(sent)).toEqual([
+        "block",
+        "page 1",
         "block",
         ...Array.from({ length: 20 }, (_, index) => `page ${index + 1}`),
       ]);

@@ -1,4 +1,4 @@
-// The person's own provider keys of a scan's coins (Cardano's Blockfrost project ID), read once at
+// The person's own provider keys of a scan's coins (Cardano's Demeter API key), read once at
 // the start from the texts of their fields; the scan alone holds them, and nothing stores them.
 import type { RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
 import type { RecoveryCoinAdapter } from "./types.js";

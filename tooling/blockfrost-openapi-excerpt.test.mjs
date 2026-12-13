@@ -54,6 +54,7 @@ describe("the Blockfrost OpenAPI excerpt", () => {
     const excerpt = JSON.parse(readFileSync(resolve(ROOT, EXCERPT_FILE), "utf8"));
     expect(excerpt.source).toMatchObject({ ...BLOCKFROST_OPENAPI, license: { name: "MIT" } });
     expect(Object.keys(excerpt.paths)).toEqual([...EXCERPT_PATHS]);
+    expect(excerpt).not.toHaveProperty("servers");
   });
 
   it("resolves references, marks them with their names and leaves examples out", () => {

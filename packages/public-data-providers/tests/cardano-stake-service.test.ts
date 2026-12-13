@@ -82,10 +82,9 @@ describe("the payloads of the Cardano operations", () => {
       /canonical/u,
     ],
     ["an address", accounts({ stakeAddresses: [ADDRESS.ledgerReceive] }), /stake address/u],
-    ["a phrase as the key", accounts({ providerKey: PHRASE }), /mainnet followed by 32/u],
-    ["a preprod key", accounts({ providerKey: `preprod${"A".repeat(32)}` }), /mainnet only/u],
-    ["a key with a space", accounts({ providerKey: ` ${TEST_KEY}` }), /mainnet followed by 32/u],
-    ["a key that is no text", accounts({ providerKey: 5 }), /mainnet followed by 32/u],
+    ["a phrase as the key", accounts({ providerKey: PHRASE }), /16 to 128 letters/u],
+    ["a key with a space", accounts({ providerKey: ` ${TEST_KEY}` }), /16 to 128 letters/u],
+    ["a key that is no text", accounts({ providerKey: 5 }), /16 to 128 letters/u],
   ])("refuse %s without repeating a value", (_name, payload, message) => {
     const error = thrown(() => validateCardanoStakeAccountsPayload(payload));
     expect(error.message).toMatch(message);
@@ -96,7 +95,7 @@ describe("the payloads of the Cardano operations", () => {
 
   it("give the service a key that no text shows", () => {
     const provider = payloadProviderKey(TEST_KEY);
-    expect(String(provider)).toBe("[Blockfrost project ID]");
+    expect(String(provider)).toBe("[Demeter API key]");
     expect(JSON.stringify({ provider })).not.toContain(TEST_KEY);
     expect(provider.reveal()).toBe(TEST_KEY);
   });

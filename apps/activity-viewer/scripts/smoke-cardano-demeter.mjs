@@ -1,23 +1,28 @@
-// Live check of the Cardano reads against Blockfrost's mainnet API, run by a maintainer on a
-// network-connected machine, never in CI: `pnpm test:cardano:blockfrost-mainnet`. It asks on the
-// terminal for the maintainer's own Blockfrost Cardano mainnet project ID, which is not shown as it
-// is typed and stays in this process's memory alone; it reads no environment variable. It skips
-// with exit 0 when standard input is not a terminal (CI has none) or nothing is typed.
+// Live check of the Cardano reads against Demeter's Blockfrost-compatible mainnet API, run by a
+// maintainer on a network-connected machine, never in CI: `pnpm test:cardano:demeter-mainnet`. It
+// asks on the terminal for the maintainer's own Demeter API key of a Cardano mainnet port, which is
+// not shown as it is typed and stays in this process's memory alone; it reads no environment
+// variable. It skips with exit 0 when standard input is not a terminal (CI has none) or nothing is
+// typed.
 //
-// It reads through the BlockfrostReader, whose every request must carry the settings of every
-// provider request (PROVIDER_REQUEST_POLICY: no redirect, cookie, referrer or cache entry) and is
-// sent under them: the tip, two stake accounts of the public phrase "abandon … about" (one that
+// It reads through the BlockfrostReader, and itself for the busy address's pages; every request
+// must carry the settings of every provider request (PROVIDER_REQUEST_POLICY: no redirect, cookie,
+// referrer or cache entry) and is sent under them: the tip, two stake accounts of the public phrase "abandon … about" (one that
 // mainnet has seen and one it has not), the used account's addresses, UTxOs, totals and assets,
-// and the first address listed under it with its newest 50 transactions. It checks every answer against the vendored OpenAPI
-// excerpt, that every answer allows any origin (access-control-allow-origin: *, without which a
-// page cannot read it), that one account is unseen and the other seen, and that the reader accepts
-// what Blockfrost sends. It prints, without checking them, the age and cache-control headers of
-// the latest block's answer and of one list page, which show whether an edge cache answers. No
-// amount is asserted, since anyone can send to these addresses. The key is never printed, logged or
-// written, not even in part: the check reports only its length and whether it has the shape the
-// reader admits. It exits 0 when skipped or when every answer is as expected, 130 when the
-// question is cancelled with Ctrl+C, and 1 otherwise, including for a key of another shape, for
-// which it sends no request.
+// and the first address listed under it with its newest 50 transactions; then two pages of a busy
+// public address's transactions (Minswap's order contract), the second ending at the first page's
+// newest height (to=), as the reader asks for an address's later history pages. It checks every
+// answer against the vendored OpenAPI excerpt of the Blockfrost-compatible API, that every answer
+// allows any origin (access-control-allow-origin: *, without which a page cannot read it), that
+// one account is unseen and the other seen, that the reader accepts what Demeter sends, that no
+// answer of the latest block is older than CARDANO_FACTS.cacheAge (its Age header), on which the
+// reader's list bracket rests, and that `to` is honoured. It prints the latest block's and one list
+// page's age and cache-control, and, without checking it, whether answers expose Retry-After to a
+// page. No amount is asserted, since anyone can send to these addresses. The key is never printed,
+// logged or written, not even in part: the check reports only its length and whether the page's
+// screen of the key field (readProviderKey) admits it, with the code of a refusal. It exits 0 when
+// skipped or when every answer is as expected, 130 when the question is cancelled with Ctrl+C, and
+// 1 otherwise, including for a key the page refuses, for which it sends no request.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PROVIDER_REQUEST_POLICY } from "../../../packages/network-boundary/src/bounded-fetch.ts";
@@ -30,26 +35,29 @@ const EXCERPT = "packages/public-data-providers/tests/fixtures/blockfrost/openap
 const USED_STAKE = "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29";
 /** Icarus account 1 of the public phrase: never seen on 2026-11-14. */
 const UNSEEN_STAKE = "stake1uytze07evrznjvz5r3ny883pkcq3lmtf06l4gzlcdtkr0cqwlxrdw";
+/** Minswap's v1 order contract, a public script address with far more than 200 transactions. */
+const BUSY_ADDRESS =
+  "addr1zxn9efv2f6w82hagxqtn62ju4m293tqvw0uhmdl64ch8uw6j2c79gy9l76sdg0xwhd7r0c0kna0tycz4y5s6mlenh8pq6s3z70";
 /** The origin of a file:// page and of the Network Worker, which the answers must allow. */
 const PAGE_ORIGIN = "null";
 
 /** The question the check asks; the answer is not shown as it is typed. */
-const QUESTION = "Blockfrost Cardano mainnet project ID (not shown): ";
+const QUESTION = "Demeter API key of a Cardano mainnet port (not shown): ";
 
 let typed;
 try {
   typed = await askHidden(QUESTION, process.stdin, process.stdout);
 } catch (cause) {
   if (cause?.name !== "AbortError") throw cause;
-  console.log("Cardano Blockfrost smoke cancelled.");
+  console.log("Cardano Demeter smoke cancelled.");
   process.exit(130);
 }
 if (typed === null) {
-  console.log("Cardano Blockfrost smoke skipped: standard input is not a terminal.");
+  console.log("Cardano Demeter smoke skipped: standard input is not a terminal.");
   process.exit(0);
 }
 if (typed === "") {
-  console.log("Cardano Blockfrost smoke skipped: no project ID was typed.");
+  console.log("Cardano Demeter smoke skipped: no key was typed.");
   process.exit(0);
 }
 
@@ -94,6 +102,7 @@ globalThis.fetch = async (input, init = {}) => {
     status: response.status,
     allowOrigin: response.headers.get("access-control-allow-origin"),
     age: response.headers.get("age"),
+    exposed: response.headers.get("access-control-expose-headers"),
     cacheControl: response.headers.get("cache-control"),
     body,
     unset,
@@ -144,18 +153,27 @@ function checkAnswers() {
 }
 
 /**
- * Prints, without checking them, the age and cache-control headers of the first answer of the
- * latest block and of the first list page: whether an edge cache answers, which would let a read of
- * a list mix states that the reader's two reads of the latest block cannot tell apart.
+ * Prints the age and cache-control headers of the first answer of the latest block and of the first
+ * list page, which show Demeter's cache, and fails when an answer of the latest block is older than
+ * `cacheAge`, which the reader's list bracket assumes; prints, without checking it, whether the
+ * first answer exposes Retry-After to a page, without which the reader waits its default after a
+ * 429.
  */
-function printCaching() {
+function checkCaching(cacheAge) {
+  for (const { path, age } of answers)
+    if (path === "/blocks/latest" && Number(age ?? 0) > cacheAge)
+      failures.push(`GET /blocks/latest: Age ${age} over ${cacheAge} s`);
+  const exposed = answers[0]?.exposed ?? null;
+  console.log(
+    `- Retry-After exposed to pages: ${/(?:^|,)\s*(?:retry-after|\*)\s*(?:,|$)/iu.test(exposed ?? "") ? "yes" : "no"} (printed, not checked)`,
+  );
   const latestBlock = answers.find(({ path }) => path === "/blocks/latest");
   const listPage = answers.find(({ page }) => page !== null);
   for (const answer of [latestBlock, listPage]) {
     if (answer === undefined) continue;
     const page = answer.page === null ? "" : ` page ${answer.page}`;
     console.log(
-      `- GET ${answer.path}${page}: age ${answer.age ?? "absent"}, cache-control ${answer.cacheControl ?? "absent"} (printed, not checked)`,
+      `- GET ${answer.path}${page}: age ${answer.age ?? "absent"}, cache-control ${answer.cacheControl ?? "absent"}${answer.path === "/blocks/latest" ? ` (checked: at most ${cacheAge} s)` : ""}`,
     );
   }
 }
@@ -163,23 +181,60 @@ function printCaching() {
 const entry = {
   contents: [
     'export { BlockfrostReader } from "./packages/public-data-providers/src/cardano/blockfrost.ts";',
-    'export { ProviderKey } from "./packages/public-data-providers/src/cardano/provider-key.ts";',
+    'export { readProviderKey } from "./packages/public-data-providers/src/cardano/provider-key-input.ts";',
+    'export { CARDANO_FACTS } from "./packages/public-data-providers/src/cardano/cardano-facts.ts";',
   ].join("\n"),
 };
 
-await withNodeModule(entry, async ({ BlockfrostReader, ProviderKey }) => {
+/**
+ * Two pages of BUSY_ADDRESS's transactions, newest first, the second ending at the first page's
+ * newest height as the reader's later history pages do; checks that `to` is honoured: the second
+ * page holds 100 entries, none newer than that height, and the first page asked again with `to`
+ * one block lower holds nothing at that height.
+ */
+async function checkHistoryAnchor(endpoint, key) {
+  const list = `${endpoint}/addresses/${BUSY_ADDRESS}/transactions?count=100&order=desc`;
+  const page = async (query) => {
+    const response = await fetch(`${list}${query}`, {
+      ...PROVIDER_REQUEST_POLICY,
+      headers: { project_id: key.reveal() },
+    });
+    const body = response.ok ? await response.json() : [];
+    return Array.isArray(body) ? body.map(({ block_height: height }) => height) : [];
+  };
+  const first = await page("&page=1");
+  const top = first[0];
+  if (top === undefined) {
+    failures.push("busy address history: no first page");
+    console.log("- busy address history: not as expected: no first page");
+    return;
+  }
+  const second = await page(`&page=2&to=${top}`);
+  const lower = await page(`&page=1&to=${top - 1}`);
+  const honoured =
+    second.length === 100 && second.every((height) => height <= top) && !lower.includes(top);
+  if (!honoured) failures.push("busy address history: to= not honoured");
+  console.log(
+    `- busy address history: page 1 newest height ${top}; page 2 with to=${top}: ${second.length} entries, newest ${second[0] ?? "none"}; page 1 with to=${top - 1} holds height ${top}: ${lower.includes(top) ? "yes" : "no"}; to= honoured: ${honoured ? "yes" : "no"}`,
+  );
+}
+
+await withNodeModule(entry, async ({ BlockfrostReader, readProviderKey, CARDANO_FACTS }) => {
   console.log(`Probe time: ${new Date().toISOString()}`);
   let key;
+  let refusal = null;
   try {
-    key = new ProviderKey(typed);
-  } catch {
+    key = readProviderKey(typed);
+  } catch (cause) {
     key = undefined;
+    // Only the reader's coded refusals, which are built without the text.
+    refusal = typeof cause?.code === "string" ? cause.code : "error";
   }
   console.log(
-    `Key: ${typed.length} characters; the shape the reader admits (mainnet and 32 letters or digits): ${key === undefined ? "no" : "yes"}.`,
+    `Key: ${typed.length} characters; the page's screen of the key field admits it: ${key === undefined ? `no (${refusal})` : "yes"}.`,
   );
   if (key === undefined) {
-    console.log("No request was sent: the reader refuses a key of another shape.");
+    console.log("No request was sent: the page refuses this key.");
     process.exitCode = 1;
     return;
   }
@@ -241,12 +296,13 @@ await withNodeModule(entry, async ({ BlockfrostReader, ProviderKey }) => {
         );
       },
     );
+  await checkHistoryAnchor(CARDANO_FACTS.endpoint, key);
   checkAnswers();
-  printCaching();
+  checkCaching(CARDANO_FACTS.cacheAge);
   console.log(
     failures.length === 0
-      ? "Live Cardano Blockfrost smoke passed: every answer as expected."
-      : `Live Cardano Blockfrost smoke failed: ${failures.length} answer(s) not as expected.`,
+      ? "Live Cardano Demeter smoke passed: every answer as expected."
+      : `Live Cardano Demeter smoke failed: ${failures.length} answer(s) not as expected.`,
   );
   process.exitCode = failures.length === 0 ? 0 : 1;
 });

@@ -16,7 +16,10 @@ import {
   type Reply,
 } from "../../../test/support/blockfrost-fixture.js";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** The fixture UTxO page with its entry `at` changed by `change`. */
 function utxosWith(at: number, change: Record<string, unknown>): unknown[] {
@@ -370,6 +373,8 @@ const REFUSED_ANSWERS: readonly (readonly [
 
 describe("Blockfrost answers the reader refuses", () => {
   it.each(REFUSED_ANSWERS)("refuses %s", async (_name, changes, read) => {
+    // A list with an entry twice is read again after the wait for Demeter's cache.
+    vi.useFakeTimers({ now: 0, toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
     serve(changes);
     const run = {
       account: () => reader().stakeAccounts([STAKE.ledger], key),
@@ -379,10 +384,12 @@ describe("Blockfrost answers the reader refuses", () => {
       summary: () => reader().stakeAccountSummary(STAKE.ledger, key),
       tip: () => reader().tip(key),
     }[read];
-    const error: unknown = await run().then(
+    const settled = run().then(
       () => null,
       (cause: unknown) => cause,
     );
+    await vi.advanceTimersByTimeAsync(60_000);
+    const error: unknown = await settled;
     expect(error).toMatchObject({ name: "CardanoProviderError", code: "cardano.response" });
     // Named from a fixed description, with nothing of the answer: no address, id, hash, JSON or
     // markup.
@@ -399,7 +406,7 @@ describe("Blockfrost answers the reader refuses", () => {
       serve({ [path]: errorReply(404) });
       await expect(read()).rejects.toMatchObject({
         code: "cardano.http",
-        message: "Blockfrost answered HTTP 404, so this Cardano lookup failed.",
+        message: "Demeter answered HTTP 404, so this Cardano lookup failed.",
       });
     }
   });

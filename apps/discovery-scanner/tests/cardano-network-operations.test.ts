@@ -9,7 +9,7 @@ import {
 import { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
 
 const STAKE = "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29";
-const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const TEST_KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 
 const accounts = (payload: Record<string, unknown> = {}) => ({
   id: "cardano-1",
@@ -63,7 +63,7 @@ describe("the development network worker's Cardano operations", () => {
     const [network, stakeAddresses, key, passed] = cardanoStakeAccounts.mock.calls[0] ?? [];
     expect([network, stakeAddresses, passed]).toEqual(["mainnet", [STAKE], signal]);
     expect(key).toBeInstanceOf(ProviderKey);
-    expect(String(key as ProviderKey)).toBe("[Blockfrost project ID]");
+    expect(String(key as ProviderKey)).toBe("[Demeter API key]");
     expect(JSON.stringify({ key })).not.toContain(TEST_KEY);
     expect(key?.reveal()).toBe(TEST_KEY);
     await executeRecoveryNetworkRequest(service, validateRecoveryNetworkRequest(detail()), signal);

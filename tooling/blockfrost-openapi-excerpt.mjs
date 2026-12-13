@@ -1,7 +1,8 @@
 // Writes the excerpt of Blockfrost's OpenAPI document that the Cardano reader's fixtures are
 // checked against (packages/public-data-providers/tests/fixtures/blockfrost/openapi-excerpt.json):
 // the GET paths the connected tools read, their parameters and every answer's schema, references
-// resolved and examples left out, with the source's commit and SHA-256. The source is
+// resolved and examples left out, with the source's commit and SHA-256, and without the document's
+// servers, which are Blockfrost's own: the tools ask Demeter's compatible endpoint. The source is
 // blockfrost/openapi's openapi.json at the pinned commit (MIT, THIRD_PARTY_NOTICES.md); it is not
 // kept here, so the generator reads a copy given by its path and refuses one of other bytes.
 //
@@ -95,7 +96,6 @@ export function excerptOf(document, source, paths = EXCERPT_PATHS) {
       license: document.info.license,
       termsOfService: document.info.termsOfService,
     },
-    servers: document.servers,
     securitySchemes: document.components.securitySchemes,
     paths: excerpt,
   };

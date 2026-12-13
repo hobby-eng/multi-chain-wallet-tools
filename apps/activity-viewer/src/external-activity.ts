@@ -94,22 +94,28 @@ export interface PublicTransactionRecord {
   readonly assetsMoved: number;
 }
 
-/** What a lookup passes to a coin's read besides the value: the history entries to load. */
+/**
+ * What a lookup passes to a coin's read besides the value: the history entries to load, and what
+ * hears a wait of the coin's provider as the status the page shows.
+ */
 export interface QueryOptions {
   readonly historyLimit?: number;
+  readonly onWait?: (status: string) => void;
 }
 
 /** How a lookup of a coin reads one checked value. */
 type AddressQuery = Pick<ExternalActivityAdapter, "query">;
 
 /**
- * The person's own provider key that a coin's reads need (Cardano's Blockfrost project ID): the
- * page's field for it (ProviderKeyField), shown while the coin is selected, and the query that
- * reads with the key.
+ * The person's own provider key that a coin's reads need (Cardano's Demeter API key): the page's
+ * field for it (ProviderKeyField), shown while the coin is selected, with the notice of what the
+ * person needs, and the query that reads with the key.
  */
 export interface ProviderKeyNeed {
   /** The id of the field; its toggle is `${fieldId}-toggle` and its block `${fieldId}-block`. */
   readonly fieldId: string;
+  /** What a person needs before a lookup can start, shown in `${fieldId}-notice`. */
+  readonly notice: string;
   /**
    * The lookup's query with the key that `text` holds, read once at the start of a lookup; throws,
    * before any request, a refusal that does not repeat the text.
@@ -526,8 +532,14 @@ class ExternalLookup {
       this.#document.querySelector<HTMLInputElement>("#viewer-history-limit")?.value;
     const values = await this.#read(selected, network, mode);
     if (values === null || operation.controller.signal.aborted) return;
-    const options = this.#options(selected, limitText);
-    if (options === null) return;
+    const limit = this.#options(selected, limitText);
+    if (limit === null) return;
+    const options: QueryOptions = {
+      ...limit,
+      onWait: (status) => {
+        if (!operation.controller.signal.aborted) this.#elements.status.textContent = status;
+      },
+    };
     const reader = this.#reader(selected);
     if (reader === null) return;
     this.#host.setExternalRunning(true);
@@ -683,7 +695,12 @@ export function installExternalActivity(
     adapters.flatMap(({ providerKey }) =>
       providerKey === undefined
         ? []
-        : [[providerKey.fieldId, ProviderKeyField.install(document, providerKey.fieldId)] as const],
+        : [
+            [
+              providerKey.fieldId,
+              ProviderKeyField.install(document, providerKey.fieldId, providerKey.notice),
+            ] as const,
+          ],
     ),
   );
   const history = new HistoryLimitField(document);

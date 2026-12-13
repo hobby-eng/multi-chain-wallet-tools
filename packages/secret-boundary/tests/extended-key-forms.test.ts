@@ -82,6 +82,8 @@ describe("Bech32 secret-key prefixes", () => {
     "cc_hot_sk",
     "kes_sk",
     "vrf_sk",
+    "ed25519_sk",
+    "ed25519e_sk",
   ])("refuses a key text of the prefix %s, in every form the guard reads", (prefix) => {
     const text = `${prefix}${body}`;
     for (const form of [

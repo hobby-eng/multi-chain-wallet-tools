@@ -1,16 +1,19 @@
-// Cardano in the Viewer, read from Blockfrost with the person's own project ID: the provider's
-// answers are the public fixtures of the provider tests, served for its host alone, and every
-// request is recorded. The key is visibly fake. The Dash Community Edition shows none of it.
+// Cardano in the Viewer, read from Demeter's Blockfrost-compatible API with the person's own
+// Demeter key: the provider's answers are the public fixtures of the provider tests, served for its
+// host alone, and every request is recorded. The key is visibly fake. The Dash Community Edition
+// shows none of it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { CARDANO_TEXTS } from "../../packages/public-data-providers/src/cardano/cardano-facts.ts";
 import { BrowserHarness } from "../browser-regressions/host.mjs";
+import { CARDANO_PROVIDER } from "../cardano-provider.mjs";
 import { viewerField } from "./viewer-fields.mjs";
 
 const { root } = BrowserHarness;
 const FIXTURES = resolve(root, "packages/public-data-providers/tests/fixtures/blockfrost");
-const HOST = "cardano-mainnet.blockfrost.io";
-const KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const { host: HOST } = CARDANO_PROVIDER;
+const KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 const ADDRESS =
   "addr1qy2vzmtlgvjrhkq50rngh8d482zj3l20kyrc6kx4ffl3zfqayfawlf9hwv2fzuygt2km5v92kvf8e3s3mk7ynxw77cwqf7zhh2";
 const STAKE = "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29";
@@ -83,7 +86,7 @@ async function checkHistory(page, card, requests) {
     "200",
     "20",
   ]);
-  assert.match(await historyNote(page), /two Blockfrost requests/u);
+  assert.match(await historyNote(page), /two Demeter requests/u);
   assert.match(card, /All 3, newest first/u);
   const transactions = page.locator("#viewer-activity .viewer-address-card.direction-self");
   assert.match(await transactions.textContent(), /Script failed: only its collateral moved/u);
@@ -112,50 +115,95 @@ async function checkHistory(page, card, requests) {
   return limit;
 }
 
-export class CardanoConnectedCase {
-  /**
-   * Looks up an address and a stake address with the fake key, and checks where the key went, the
-   * refusals before any request, a 403, Clear, and that neither the page nor storage keeps the key.
-   */
-  static async run(page) {
-    const requests = [];
-    // Every request the page makes, to any host: the route below answers Blockfrost's alone.
-    const sent = [];
-    page.on("request", (request) => {
-      if (/^https?:/u.test(request.url())) sent.push(request.url());
-    });
-    let refuse = false;
-    await page.route(`https://${HOST}/**`, async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      requests.push({ url: request.url(), key: (await request.allHeaders()).project_id });
-      const cors = { "access-control-allow-origin": "*" };
-      if (refuse)
-        return route.fulfill({ status: 403, headers: cors, body: fixture("error-403.json") });
-      const path = url.pathname.replace(/^\/api\/v0/u, "");
-      if (path === TRANSACTIONS)
-        return route.fulfill({
-          status: 200,
-          headers: { ...cors, "content-type": "application/json" },
-          body: transactionsPage(url.searchParams),
-        });
-      const page = Number(url.searchParams.get("page") ?? "1");
-      const match = ANSWERS.find(([pattern]) => pattern.test(path));
-      if (match === undefined)
-        return route.fulfill({ status: 404, headers: cors, body: fixture("error-404.json") });
-      // Every list here fits one page; the next page is empty.
-      const body = page > 1 ? "[]" : fixture(match[1]);
+/**
+ * Routes `page`'s requests to Demeter's host to the fixtures, recording each with its key header,
+ * and every request of the page to any host. `answers` turns the next answers into Demeter's empty
+ * 401 (`refuse`) or one empty 429 with a readable one-second Retry-After (`limitOnce`).
+ */
+async function serveDemeter(page) {
+  const requests = [];
+  const sent = [];
+  const answers = { refuse: false, limitOnce: false };
+  page.on("request", (request) => {
+    if (/^https?:/u.test(request.url())) sent.push(request.url());
+  });
+  await page.route(`https://${HOST}/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    requests.push({ url: request.url(), key: (await request.allHeaders()).project_id });
+    const cors = { "access-control-allow-origin": "*" };
+    if (answers.refuse) return route.fulfill({ status: 401, headers: cors, body: "" });
+    if (answers.limitOnce) {
+      answers.limitOnce = false;
+      return route.fulfill({
+        status: 429,
+        headers: { ...cors, "retry-after": "1", "access-control-expose-headers": "Retry-After" },
+        body: "",
+      });
+    }
+    const path = url.pathname.replace(/^\/api\/v0/u, "");
+    if (path === TRANSACTIONS)
       return route.fulfill({
         status: 200,
         headers: { ...cors, "content-type": "application/json" },
-        body,
+        body: transactionsPage(url.searchParams),
       });
+    const page = Number(url.searchParams.get("page") ?? "1");
+    const match = ANSWERS.find(([pattern]) => pattern.test(path));
+    if (match === undefined)
+      return route.fulfill({ status: 404, headers: cors, body: fixture("error-404.json") });
+    // Every list here fits one page; the next page is empty.
+    const body = page > 1 ? "[]" : fixture(match[1]);
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "content-type": "application/json" },
+      body,
     });
+  });
+  return { requests, sent, answers };
+}
+
+/**
+ * A lookup of the stake address in the field when Demeter refuses the key, and when it limits one
+ * request: the refusal named with where to get a key, never read as an empty account, and the wait
+ * its Retry-After asks for shown before the retry's answer.
+ */
+async function checkRefusals(page, answers) {
+  answers.refuse = true;
+  await page.locator("#scan-button").click();
+  await page
+    .locator("#viewer-error")
+    .filter({ hasText: /HTTP 401.*demeter\.run/u })
+    .waitFor();
+  assert.equal(await page.locator("#viewer-results").isHidden(), true);
+  answers.refuse = false;
+  answers.limitOnce = true;
+  await page.locator("#scan-button").click();
+  await page
+    .locator("#viewer-status")
+    .filter({ hasText: CARDANO_TEXTS.rateLimitWait(1) })
+    .waitFor();
+  await page.locator("#viewer-results-description").filter({ hasText: STAKE }).waitFor();
+}
+
+export class CardanoConnectedCase {
+  /**
+   * Looks up an address and a stake address with the fake key, and checks where the key went, the
+   * notice shown with the key's field, the refusals before any request, a 401, a 429's visible
+   * wait, Clear, and that neither the page nor storage keeps the key.
+   */
+  static async run(page) {
+    const { requests, sent, answers } = await serveDemeter(page);
 
     await dashHistoryMode(page, "leave");
     await page.locator("#viewer-coin").selectOption("cardano");
     const block = page.locator("#cardano-provider-key-block");
     await block.waitFor({ state: "visible" });
+    // What the person needs is said before any lookup, with the field.
+    assert.equal(
+      await page.locator("#cardano-provider-key-notice").textContent(),
+      CARDANO_TEXTS.keyNotice,
+    );
     const field = page.locator("#cardano-provider-key");
     assert.equal(await field.getAttribute("class"), "concealed");
     await page.locator("#cardano-provider-key-toggle").click();
@@ -163,12 +211,12 @@ export class CardanoConnectedCase {
     await page.locator("#cardano-provider-key-toggle").click();
     assert.equal(await field.getAttribute("class"), "concealed");
 
-    // No key, a phrase in the key field, a test network's key: refused before any request.
+    // No key, a phrase in the key field, one word of a phrase: refused before any request.
     await (await viewerField(page)).fill(ADDRESS);
     for (const [typed, message] of [
-      ["", /mainnet followed by 32 letters and digits/u],
-      ["abandon abandon abandon abandon", /mainnet followed by 32 letters and digits/u],
-      [`preprod${"A".repeat(32)}`, /Cardano mainnet only/u],
+      ["", /16 to 128 letters, digits/u],
+      ["abandon abandon abandon abandon", /16 to 128 letters, digits/u],
+      ["abandon", /16 to 128 letters, digits/u],
     ]) {
       await field.fill(typed);
       // A stale message of the previous submit cannot stand for this one's.
@@ -205,13 +253,13 @@ export class CardanoConnectedCase {
     for (const { url, key } of requests) {
       assert.equal(new URL(url).host, HOST);
       assert.equal(key, KEY);
-      assert.ok(!url.includes(KEY), "A request URL held the project ID");
+      assert.ok(!url.includes(KEY), "A request URL held the key");
     }
     const download = page.waitForEvent("download");
     await page.locator("#viewer-export-json").click();
     const exported = readFileSync(await (await download).path(), "utf8");
     assert.match(exported, new RegExp(STAKE, "u"));
-    assert.ok(!exported.includes(KEY), "The export held the project ID");
+    assert.ok(!exported.includes(KEY), "The export held the key");
     assert.ok(!(await page.locator("body").textContent()).includes(KEY));
 
     // A batch of the address and its stake address counts the address once, in the stake address.
@@ -227,15 +275,7 @@ export class CardanoConnectedCase {
     await page.locator('[data-query-mode="single"]').click();
     await (await viewerField(page)).fill(STAKE);
 
-    // A refused key is named as such, never read as an empty account.
-    refuse = true;
-    await page.locator("#scan-button").click();
-    await page
-      .locator("#viewer-error")
-      .filter({ hasText: /HTTP 403/u })
-      .waitFor();
-    assert.equal(await page.locator("#viewer-results").isHidden(), true);
-    refuse = false;
+    await checkRefusals(page, answers);
 
     // Private material in the lookup field is refused and erased before any request.
     const before = requests.length;
@@ -253,7 +293,7 @@ export class CardanoConnectedCase {
     await block.waitFor({ state: "hidden" });
     // The history limit gives back the page's own bounds and note.
     assert.notEqual(await limit.getAttribute("max"), "200");
-    assert.doesNotMatch(await historyNote(page), /Blockfrost/u);
+    assert.doesNotMatch(await historyNote(page), /Demeter/u);
     assert.equal(await field.inputValue(), KEY);
     await page.locator("#clear-viewer").click();
     assert.equal(await field.inputValue(), "");
@@ -265,7 +305,7 @@ export class CardanoConnectedCase {
     assert.equal(await field.inputValue(), "");
     assert.ok(sent.every((url) => new URL(url).host === HOST));
     assert.ok(requests.every(({ url, key }) => key === KEY && !url.includes(KEY)));
-    return "Cardano Viewer lookups with a fake Blockfrost project ID: key only in the header to its host, the newest transactions up to the limit and their export, refusals before requests, 403, Clear and pagehide";
+    return "Cardano Viewer lookups with a fake Demeter key: the notice with its field, key only in the header to its host, the newest transactions up to the limit and their export, refusals before requests, 401, a 429's shown wait, Clear and pagehide";
   }
 
   /** The Dash Community Viewer names neither Cardano nor its provider's key field. */

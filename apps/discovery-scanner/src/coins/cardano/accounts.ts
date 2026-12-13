@@ -27,6 +27,13 @@ import { CARDANO_STAKE_KEY_LOOKAHEAD } from "./coin.js";
 const NETWORK = "mainnet";
 
 /**
+ * How long in milliseconds a read goes unanswered before the scan says it waits, and how often it
+ * says so again: a wait of the Network Worker's reader (a 429's, the cache's age) is not seen here.
+ */
+const WAIT_NOTICE_MS = 3_000;
+const WAIT_TICK_MS = 1_000;
+
+/**
  * The Cardano reads of a scan's network API: the vault's client asks them through its request
  * invoker; a development service or a test may serve them itself.
  */
@@ -58,6 +65,8 @@ export class CardanoStakeReads {
   /** The heights the detail reads were made at, for the section's proof. */
   readonly #heights = new HeightRange();
   readonly gap = new AddressGapTracker();
+  /** Hears how many seconds a read has gone unanswered, once it passes WAIT_NOTICE_MS. */
+  readonly #onWait: (seconds: number) => void;
   /** How many stake addresses were looked up. */
   looked = 0;
 
@@ -66,11 +75,27 @@ export class CardanoStakeReads {
     network: CardanoStakeNetworkApi,
     key: RevealedOnRequest,
     signal: AbortSignal,
+    onWait: (seconds: number) => void,
   ) {
     this.#gateway = gateway;
     this.#network = network;
     this.#key = key;
     this.#signal = signal;
+    this.#onWait = onWait;
+  }
+
+  /** `read`, with #onWait told every second once it has gone unanswered for WAIT_NOTICE_MS. */
+  async #timed<T>(read: () => Promise<T>): Promise<T> {
+    const started = performance.now();
+    const ticker = setInterval(() => {
+      const waited = performance.now() - started;
+      if (waited >= WAIT_NOTICE_MS) this.#onWait(Math.floor(waited / 1_000));
+    }, WAIT_TICK_MS);
+    try {
+      return await read();
+    } finally {
+      clearInterval(ticker);
+    }
   }
 
   /** The states of `stakeAddresses`, in their order; the guard checks the public part only. */
@@ -80,7 +105,9 @@ export class CardanoStakeReads {
       { network: NETWORK, stakeAddresses },
       "cardano.stake-accounts",
       () =>
-        this.#network.cardanoStakeAccounts(NETWORK, [...stakeAddresses], this.#key, this.#signal),
+        this.#timed(() =>
+          this.#network.cardanoStakeAccounts(NETWORK, [...stakeAddresses], this.#key, this.#signal),
+        ),
       this.#signal,
     );
   }
@@ -90,7 +117,10 @@ export class CardanoStakeReads {
     const detail = await this.#gateway.runPublic(
       { network: NETWORK, stakeAddress },
       "cardano.stake-account-detail",
-      () => this.#network.cardanoStakeAccountDetail(NETWORK, stakeAddress, this.#key, this.#signal),
+      () =>
+        this.#timed(() =>
+          this.#network.cardanoStakeAccountDetail(NETWORK, stakeAddress, this.#key, this.#signal),
+        ),
       this.#signal,
     );
     this.#heights.include(BigInt(detail.height));

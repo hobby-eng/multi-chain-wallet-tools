@@ -6,9 +6,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 // EIP-55's own example address.
 const ADDRESS = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
-// Ledger account 0's stake address of "abandon … about", and a visibly fake project ID.
+// Ledger account 0's stake address of "abandon … about", and a visibly fake Demeter key.
 const STAKE = "stake1uywjy7h05jmhx9y3wzy94td6xz4txynuccgam0zfn800v8qq33z29";
-const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const TEST_KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 // The first XRP address of the public "abandon … about" phrase.
 const XRP = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3";
 
@@ -70,7 +70,7 @@ describe("the vault's network boundary client", () => {
       port2.postMessage({ id: request.request.id, ok: true, value: view });
       await expect(states).resolves.toEqual(view);
       // Cardano's provider key is revealed into its payload alone, once per request.
-      const key = { reveal: vi.fn(() => TEST_KEY), toString: () => "[Blockfrost project ID]" };
+      const key = { reveal: vi.fn(() => TEST_KEY), toString: () => "[Demeter API key]" };
       sent = next();
       // Only builds with Cardano hold the module that asks for its operations.
       const cardano = new CardanoStakeClient(await recoveryNetworkInvoker());

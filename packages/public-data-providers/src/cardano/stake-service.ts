@@ -1,9 +1,9 @@
 // The Scanner's Network Worker side of its two Cardano operations: their payloads checked before
 // any request (exact keys, mainnet, canonical stake addresses, a batch of 1 to 10, a provider key
-// of the mainnet shape), and one Blockfrost reader that keeps one pace and Blockfrost's stops (a
-// project's after its 402, every project's after a 418) for every scan the worker serves. The key
-// reaches the reader as a ProviderKey and leaves only as the header of its requests; a refusal
-// names the field, never its value.
+// of the admitted shape), and one reader of Demeter's Blockfrost-compatible API that keeps one pace
+// and the wait after a 429 for every scan the worker serves. The key reaches the reader as a
+// ProviderKey and leaves only as the header of its requests; a refusal names the field, never its
+// value.
 import { RECOVERY_CARDANO_STAKE_BATCH } from "@ckd/network-boundary/data-types.js";
 import type {
   CardanoStakeAccountDetailView,
@@ -27,7 +27,7 @@ function assertStakeAddress(value: unknown): void {
     throw CARDANO_ERRORS.address("stake address (stake1…)");
 }
 
-/** The provider key of a payload, refused as ProviderKey refuses it unless it has the mainnet shape. */
+/** The provider key of a payload, refused as ProviderKey refuses a text of another shape. */
 function providerKeyOf(value: unknown): ProviderKey {
   if (typeof value !== "string") throw CARDANO_ERRORS.keyShape();
   return new ProviderKey(value);
@@ -59,7 +59,7 @@ export function validateCardanoStakeAccountDetailPayload(value: unknown): void {
 /** The provider key of a validated payload, as the worker's executor passes it to the service. */
 export const payloadProviderKey = (text: string): ProviderKey => providerKeyOf(text);
 
-/** The two Cardano reads of the Scanner's Network Worker, through one Blockfrost reader. */
+/** The two Cardano reads of the Scanner's Network Worker, through one reader. */
 export class CardanoStakeService {
   readonly #reader = new BlockfrostReader();
 

@@ -1,14 +1,14 @@
-// Cardano's public activity in the Viewer, read from Blockfrost with the person's own project ID:
-// for an address its ADA and native assets, its kind and stake address, and its lifetime totals;
-// for a stake address its controlled ADA, rewards, registration and delegations, the totals and
-// assets of every address naming its key, and those addresses. The project ID is read from the
-// page's field once, at the start of a lookup, into a ProviderKey, which the lookup drops when it
-// ends; no request is made before it has the mainnet shape.
+// Cardano's public activity in the Viewer, read from Demeter's Blockfrost-compatible API with the
+// person's own Demeter key: for an address its ADA and native assets, its kind and stake address,
+// and its lifetime totals; for a stake address its controlled ADA, rewards, registration and
+// delegations, the totals and assets of every address naming its key, and those addresses. The key
+// is read from the page's field once, at the start of a lookup, into a ProviderKey, which the
+// lookup drops when it ends; no request is made before it has the admitted shape.
 import { readCardanoMainnetAddress } from "@ckd/coins/cardano/address.js";
 import { groupedAmount, groupedCount } from "@ckd/export/amount-text.js";
 import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
-import { CARDANO_FACTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
+import { CARDANO_FACTS, CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import type {
   CardanoAddressHistory,
   CardanoAddressSummary,
@@ -16,26 +16,28 @@ import type {
   CardanoStakeAccountSummary,
   CardanoTotals,
 } from "@ckd/public-data-providers/cardano/chain-reader.js";
-import { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
+import type { ProviderKey } from "@ckd/public-data-providers/cardano/provider-key.js";
+import { readProviderKey } from "@ckd/public-data-providers/cardano/provider-key-input.js";
 import type { RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { CARDANO_LOOKUP_FORM } from "./cardano-lookup-form.js";
 import type {
   AddressResult,
   ExternalActivityAdapter,
   PublicTransactionRecord,
+  QueryOptions,
 } from "./external-activity.js";
 
 type CardanoReader = Pick<
   BlockfrostReader,
-  "tip" | "addressSummary" | "addressHistory" | "stakeAccountSummary"
+  "tip" | "addressSummary" | "addressHistory" | "stakeAccountSummary" | "onWait"
 >;
 
-/** The page's field of the project ID (packages/shared-ui/src/provider-key-field.ts). */
+/** The page's field of the Demeter key (packages/shared-ui/src/provider-key-field.ts). */
 export const CARDANO_PROVIDER_KEY_FIELD = "cardano-provider-key";
 
-const SOURCE = "Blockfrost · Cardano mainnet";
+const SOURCE = `${CARDANO_FACTS.provider} · Cardano mainnet`;
 const TOTALS_NOTE =
-  "Cardano: lifetime received and sent ADA and the transaction count are Blockfrost's totals. An address's newest transactions are read up to the history limit; a stake address has no transaction list.";
+  "Cardano: lifetime received and sent ADA and the transaction count are Demeter's totals. An address's newest transactions are read up to the history limit; a stake address has no transaction list.";
 const STAKE_NOTE =
   "A stake address's totals and assets cover every address that names its stake key. Without the recovery phrase this Viewer cannot tell which of them belong to the phrase's wallet: a script or another key's payment part can name the same stake key.";
 /** The length of a policy id in hex: a 28-byte script hash. */
@@ -237,14 +239,19 @@ async function lookUp(
   key: ProviderKey,
   value: string,
   signal: AbortSignal,
-  historyLimit: number,
+  { historyLimit = CARDANO_FACTS.historyDefault, onWait }: QueryOptions,
 ): Promise<AddressResult> {
-  const height = await reader.tip(key, signal);
-  if (readCardanoMainnetAddress(value)?.kind === "reward")
-    return stakeResult(await reader.stakeAccountSummary(value, key, signal), height);
-  const summary = await reader.addressSummary(value, key, signal);
-  const history = await reader.addressHistory(summary, historyLimit, key, signal);
-  return addressResult(summary, history, height);
+  const unlisten = onWait === undefined ? undefined : reader.onWait(onWait);
+  try {
+    const height = await reader.tip(key, signal);
+    if (readCardanoMainnetAddress(value)?.kind === "reward")
+      return stakeResult(await reader.stakeAccountSummary(value, key, signal), height);
+    const summary = await reader.addressSummary(value, key, signal);
+    const history = await reader.addressHistory(summary, historyLimit, key, signal);
+    return addressResult(summary, history, height);
+  } finally {
+    unlisten?.();
+  }
 }
 
 /** CIP-19's and the Deriver's public vectors of "abandon … about": a base address and its stake address. */
@@ -281,7 +288,7 @@ function cardanoSelfTest(): readonly string[] {
 }
 
 /**
- * Cardano's public activity, read by `reader` with the project ID of the page's field: an address
+ * Cardano's public activity, read by `reader` with the Demeter key of the page's field: an address
  * or a stake address per lookup, on mainnet only.
  */
 export function createCardanoActivityAdapter(reader: CardanoReader): ExternalActivityAdapter {
@@ -296,10 +303,10 @@ export function createCardanoActivityAdapter(reader: CardanoReader): ExternalAct
       minimum: 1,
       maximum: CARDANO_FACTS.historyMaximum,
       defaultLimit: CARDANO_FACTS.historyDefault,
-      note: "Cardano: each transaction shown costs two Blockfrost requests, so an address lookup costs about 5 + 2 × this limit, and a batch that many times its addresses, from your Blockfrost plan's daily requests. Lifetime totals are read for every address whatever the limit.",
+      note: "Cardano: each transaction shown costs two Demeter requests, so an address lookup costs about 5 + 2 × this limit, and a batch that many times its addresses, from your Demeter port's daily requests. Lifetime totals are read for every address whatever the limit.",
     },
     completeHistoryText:
-      "Blockfrost's lifetime totals were read for every address; each address card says how many of its newest transactions are shown.",
+      "Demeter's lifetime totals were read for every address; each address card says how many of its newest transactions are shown.",
     inputName: "address or stake address",
     privateMaterialHint: "Enter a Cardano address (addr1…) or stake address (stake1…) instead.",
     singlePlaceholder: "Paste a Cardano address (addr1…) or stake address (stake1…)",
@@ -308,23 +315,18 @@ export function createCardanoActivityAdapter(reader: CardanoReader): ExternalAct
     dedupeKey: (value) => value,
     providerKey: {
       fieldId: CARDANO_PROVIDER_KEY_FIELD,
+      notice: CARDANO_TEXTS.keyNotice,
       open(text) {
-        const key = new ProviderKey(text);
+        const key = readProviderKey(text);
         return {
           query: (value, _network, signal, options) =>
-            lookUp(
-              reader,
-              key,
-              value,
-              signal,
-              options?.historyLimit ?? CARDANO_FACTS.historyDefault,
-            ),
+            lookUp(reader, key, value, signal, options ?? {}),
         };
       },
     },
     query() {
-      // Every Cardano lookup reads with the project ID of the field (providerKey.open).
-      return Promise.reject(new Error("Cardano lookups need the Blockfrost project ID."));
+      // Every Cardano lookup reads with the key of the field (providerKey.open).
+      return Promise.reject(new Error(CARDANO_TEXTS.keyNotice));
     },
   };
 }

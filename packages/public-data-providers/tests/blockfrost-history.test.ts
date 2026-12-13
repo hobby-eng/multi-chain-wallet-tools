@@ -228,8 +228,28 @@ describe("the pages of an address's transaction list", () => {
     await expect(result).rejects.toThrow(/shorter than the address's count/u);
     expect(paths(sent)).toEqual([
       `${LIST}?count=100&page=1&order=desc`,
-      `${LIST}?count=100&page=2&order=desc`,
+      `${LIST}?count=100&page=2&order=desc&to=500`,
     ]);
+  });
+
+  it("ends the later pages at the first page's newest height, so that a newer transaction cannot shift an entry past both pages", async () => {
+    // Page 1 already holds a transaction at height 501 that the list had not when an older answer
+    // of page 2 was cached: unanchored, that page 2 starts one entry late and skips entry 401.
+    const fresh = fullPage(501);
+    const shifted = Array.from({ length: 49 }, (_, i) => entry(400 - i, 400 - i));
+    const anchored = [entry(401, 401), ...shifted];
+    const read = await summary();
+    const counted = { ...read, totals: { ...read.totals!, transactions: 150 } };
+    const { sent } = serveBlockfrost((path, query) => {
+      if (path !== LIST) return fixtureAnswer(path, query);
+      if (query.get("page") === "1") return { body: fresh };
+      return { body: query.get("to") === "501" ? anchored : shifted };
+    });
+    // The list reads through; the fake has no transaction content, so the read then fails there.
+    await expect(reader().addressHistory(counted, 150, key)).rejects.toThrow(/HTTP 404/u);
+    const list = paths(sent).filter((path) => path.startsWith(LIST));
+    expect(paths(sent)).toContain(`/txs/${fresh[0]?.tx_hash}`);
+    expect(list[1]).toBe(`${LIST}?count=100&page=2&order=desc&to=501`);
   });
 
   it("refuses a transaction repeated on the next page", async () => {

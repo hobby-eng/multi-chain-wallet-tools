@@ -2,9 +2,9 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { askHidden } from "./hidden-prompt.mjs";
 
-const QUESTION = "Blockfrost Cardano mainnet project ID (not shown): ";
-/** A visibly fake answer of the mainnet shape. */
-const FAKE_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const QUESTION = "Demeter API key of a Cardano mainnet port (not shown): ";
+/** A visibly fake answer of the admitted key shape. */
+const FAKE_KEY = "TESTONLY_TESTONLY_TESTONLY";
 
 /**
  * A fake terminal: an input stream that says it is a terminal and records its raw-mode changes,

@@ -57,11 +57,12 @@ const DER_PRIVATE_KEY_SMALLEST_BODY = 3 + 32;
  * hyphens and in either letter case: Zcash's Sapling extended spending key
  * (secret-extended-key-main1…, -test1…) and every prefix that ends in "_sk" or "_xsk", CIP-5's
  * convention for secret keys (root_xsk1…, acct_xsk1…, addr_xsk1…, stake_xsk1…, addr_sk1…,
- * policy_sk1…, drep_sk1…, cc_cold_sk1… and those to come). The prefix is enough, whatever follows:
+ * policy_sk1…, drep_sk1…, cc_cold_sk1… and those to come, cardano-cli's ed25519_sk1… and
+ * ed25519e_sk1… among them, whose first part holds digits). The prefix is enough, whatever follows:
  * a mistyped secret is still secret. No public input of the tools starts so: no address or name
  * holds "_" (CIP-5's public keys end in "_vk" or "_xvk", and addresses' prefixes in neither).
  */
-const SECRET_KEY_PREFIX = /^(?:secretextendedkey[a-z]*|(?:[a-z]+_)+x?sk)1/iu;
+const SECRET_KEY_PREFIX = /^(?:secretextendedkey[a-z]*|(?:[a-z][a-z0-9]*_)+x?sk)1/iu;
 /**
  * The bare prefixes of a secret key in Bech32: the extended signing key xsk1… and the legacy
  * extended secret key xprv1…. In lower case the prefix is enough. A base58 address can start with

@@ -1,8 +1,9 @@
 // Cardano's seed scan: for each wallet root of the phrase (CIP-3's Icarus and Ledger, and
-// Icarus-Trezor for 24 words), the stake accounts of its accounts through Blockfrost with the
-// person's own project ID, and for each stake key the chain has seen, the addresses and unspent
-// outputs under it, sorted in the vault by who holds them (classify.ts). One finding per seen stake
-// key; its total is the ADA at this phrase's own payment keys and its withdrawable rewards.
+// Icarus-Trezor for 24 words), the stake accounts of its accounts through Demeter with the
+// person's own Demeter API key, and for each stake key the chain has seen, the addresses and
+// unspent outputs under it, sorted in the vault by who holds them (classify.ts). One finding per
+// seen stake key; its total is the ADA at this phrase's own payment keys and its withdrawable
+// rewards.
 import { assertIndex } from "@ckd/core/bip32-limits.js";
 import { assertValidMnemonic } from "@ckd/core/bip39.js";
 import { cardanoIcarusRoot } from "@ckd/core/cardano-icarus.js";
@@ -10,7 +11,7 @@ import { CardanoSeedKeys } from "@ckd/coins/cardano/addresses.js";
 import { CARDANO_PROFILES, type CardanoMaster } from "@ckd/coins/cardano/profiles.js";
 import type { CardanoStakeAccountDetailView } from "@ckd/network-boundary/data-types.js";
 import type { RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
-import { CARDANO_FACTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
+import { CARDANO_FACTS, CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import { AddressFindings } from "../../address-book.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
@@ -54,7 +55,7 @@ function rootsOf(words: number): { master: CardanoMaster; label: string }[] {
 
 /** What the section says besides its gap: what the scan leaves out and how amounts are read. */
 const SECTION_WARNING =
-  "Only ADA at this phrase's own payment keys (roles 0 and 1) and withdrawable rewards count in the total. ADA at script addresses under a stake key (a DEX order or a marketplace listing, say) comes back through the application that holds it; ADA at other keys' addresses under a stake key may not be this phrase's. A registered stake key also holds a refundable deposit, which no amount includes. Native assets are counted, not valued. Enterprise addresses (addr1v…, no stake part), Byron addresses (Ae2…, DdzFF…) and pointer addresses that Blockfrost does not list under a stake key are not scanned.";
+  "Only ADA at this phrase's own payment keys (roles 0 and 1) and withdrawable rewards count in the total. ADA at script addresses under a stake key (a DEX order or a marketplace listing, say) comes back through the application that holds it; ADA at other keys' addresses under a stake key may not be this phrase's. A registered stake key also holds a refundable deposit, which no amount includes. Native assets are counted, not valued. Enterprise addresses (addr1v…, no stake part), Byron addresses (Ae2…, DdzFF…) and pointer addresses that Demeter does not list under a stake key are not scanned.";
 
 /** What the section says when an account's payment keys were searched only up to the ceiling. */
 const CEILING_WARNING = `Payment keys were searched up to index ${CARDANO_PAYMENT_KEY_CEILING.toLocaleString("en-US")} in each account; an address of this phrase's past it is shown as another key's.`;
@@ -88,8 +89,7 @@ async function readAccounts(
 /** The provider key of the scan, refused when the person gave none. */
 function providerKeyOf(config: RecoveryScanConfig): RevealedOnRequest {
   const key = config.providerKeys?.get(CARDANO_COIN.id);
-  if (key === undefined)
-    throw new Error("Enter your Blockfrost project ID (Cardano mainnet) to scan Cardano.");
+  if (key === undefined) throw new Error(CARDANO_TEXTS.keyNotice);
   return key;
 }
 
@@ -172,7 +172,7 @@ function stakeKeyFinding(
       { label: "Rewards withdrawable", value: format(withdrawable) },
       ...apart,
       {
-        label: "Blockfrost's controlled amount (for comparison)",
+        label: `${CARDANO_FACTS.provider}'s controlled amount (for comparison)`,
         value:
           controlled === read + withdrawable
             ? format(controlled)
@@ -191,7 +191,7 @@ function stakeKeyFinding(
         : [
             {
               label: "Lists read",
-              value: `Partial: Blockfrost's lists under this stake key were read up to ${(CARDANO_FACTS.pageSize * CARDANO_FACTS.maxPages).toLocaleString("en-US")} entries each`,
+              value: `Partial: ${CARDANO_FACTS.provider}'s lists under this stake key were read up to ${(CARDANO_FACTS.pageSize * CARDANO_FACTS.maxPages).toLocaleString("en-US")} entries each`,
             },
           ]),
       ...addressFields(account, holdings),
@@ -218,7 +218,20 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
   try {
     secrets.registerCredential(CARDANO_KEY_LABEL, key.reveal());
     const phrase = assertValidMnemonic(input.mnemonic);
-    const reads = new CardanoStakeReads(gateway, network, key, context.signal);
+    const reads: CardanoStakeReads = new CardanoStakeReads(
+      gateway,
+      network,
+      key,
+      context.signal,
+      (seconds) =>
+        context.onProgress({
+          inputId: input.id,
+          section: "core",
+          message: CARDANO_TEXTS.answerWait(seconds),
+          completed: reads.looked,
+          total: null,
+        }),
+    );
     const found = AddressFindings.reportedTo(context, input.id, "core");
     const walletScan = new WalletScan(input, CARDANO_COIN, config.network);
     const roots = rootsOf(phrase.split(" ").length);
@@ -324,7 +337,7 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
   }
 };
 
-/** Cardano's seed adapter; the person's Blockfrost project ID comes with the scan's settings. */
+/** Cardano's seed adapter; the person's Demeter API key comes with the scan's settings. */
 export const CARDANO_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = Object.freeze({
   ...CARDANO_COIN,
   // Each root's first account, before its gap. The settings carry no word counts and an encrypted

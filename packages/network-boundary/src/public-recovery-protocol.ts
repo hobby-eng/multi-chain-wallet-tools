@@ -22,8 +22,8 @@ export type PublicRecoveryRequestInput =
       operation: "cardano.stake-accounts";
       /**
        * Mainnet only; 1 to RECOVERY_CARDANO_STAKE_BATCH canonical stake addresses; `providerKey`
-       * is the person's Blockfrost project ID, which the Network Worker sends only as the header of
-       * these requests to Blockfrost.
+       * is the person's Demeter API key, which the Network Worker sends only as the header of these
+       * requests to Demeter.
        */
       payload: { network: NetworkName; stakeAddresses: string[]; providerKey: string };
     }
@@ -34,8 +34,8 @@ export type PublicRecoveryRequestInput =
     };
 
 /**
- * A provider key that a request needs (Blockfrost's project ID): an object whose text and JSON hide
- * it, revealed only where a request's payload or header is built.
+ * A provider key that a request needs (Cardano's Demeter API key): an object whose text and JSON
+ * hide it, revealed only where a request's payload or header is built.
  */
 export interface RevealedOnRequest {
   reveal(): string;

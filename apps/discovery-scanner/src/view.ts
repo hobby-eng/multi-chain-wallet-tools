@@ -1031,7 +1031,7 @@ export function createDiscoveryScannerView(
         const need = coin.providerKey;
         if (need !== undefined)
           providerKeyFields.set(coin.id, {
-            field: ProviderKeyField.install(document, need.fieldId),
+            field: ProviderKeyField.install(document, need.fieldId, need.notice),
             block: required<HTMLElement>(`#${need.fieldId}-block`),
           });
       }

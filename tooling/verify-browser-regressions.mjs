@@ -217,7 +217,7 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           );
         },
       });
-      // Cardano in the Viewer, with a fake Blockfrost project ID, in the Multi-Chain Edition;
+      // Cardano in the Viewer, with a fake Demeter key, in the Multi-Chain Edition;
       // Dash Community has none of it.
       cases.push({
         name: "cardano-connected",
@@ -230,7 +230,7 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           );
         },
       });
-      // Cardano in the Scanner, with a fake Blockfrost project ID, in the Multi-Chain Edition;
+      // Cardano in the Scanner, with a fake Demeter key, in the Multi-Chain Edition;
       // Dash Community has none of it.
       cases.push({
         name: "cardano-scanner",

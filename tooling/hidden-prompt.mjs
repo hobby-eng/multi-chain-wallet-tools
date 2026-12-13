@@ -1,5 +1,5 @@
 // Asks a question on a terminal and reads the answer without showing it: the terminal's echo is
-// off while the person types, so that a secret typed in, such as a provider's project ID, shows
+// off while the person types, so that a secret typed in, such as a provider's API key, shows
 // neither on the screen nor in a record of the terminal's output. The answer goes nowhere but to
 // the caller.
 

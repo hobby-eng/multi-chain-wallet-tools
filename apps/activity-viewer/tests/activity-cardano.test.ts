@@ -10,13 +10,14 @@ import { countedOnce, loadedBalance, summaryStats } from "../src/external-result
 import { useDefaultLocale } from "../../../test/support/default-locale.js";
 import { workbookRecords } from "./export-test-support.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
+import { CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import type {
   CardanoAddressHistory,
   CardanoAddressSummary,
   CardanoStakeAccountSummary,
 } from "@ckd/public-data-providers/cardano/chain-reader.js";
 
-const KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 // The provider fixtures' public address and stake address, and an enterprise address of CIP-19.
 const ADDRESS =
   "addr1qy2vzmtlgvjrhkq50rngh8d482zj3l20kyrc6kx4ffl3zfqayfawlf9hwv2fzuygt2km5v92kvf8e3s3mk7ynxw77cwqf7zhh2";
@@ -163,6 +164,7 @@ function reader(stake = STAKE_SUMMARY) {
     addressSummary: vi.fn<BlockfrostReader["addressSummary"]>(async () => ADDRESS_SUMMARY),
     addressHistory: vi.fn<BlockfrostReader["addressHistory"]>(async () => HISTORY),
     stakeAccountSummary: vi.fn<BlockfrostReader["stakeAccountSummary"]>(async () => stake),
+    onWait: vi.fn<BlockfrostReader["onWait"]>(() => () => undefined),
   };
 }
 
@@ -190,17 +192,19 @@ describe("Cardano activity adapter", () => {
     const provider = reader();
     const adapter = createCardanoActivityAdapter(provider);
     expect(adapter.providerKey?.fieldId).toBe("cardano-provider-key");
-    expect(() => adapter.providerKey?.open("")).toThrow(/mainnet followed by 32/u);
-    expect(() => adapter.providerKey?.open(`preview${"A".repeat(32)}`)).toThrow(/mainnet only/u);
-    expect(() => adapter.providerKey?.open(` ${KEY}`)).toThrow(/mainnet followed by 32/u);
-    await expect(adapter.query(ADDRESS, "mainnet", signal)).rejects.toThrow(/project ID/u);
+    expect(adapter.providerKey?.notice).toBe(CARDANO_TEXTS.keyNotice);
+    expect(() => adapter.providerKey?.open("")).toThrow(/16 to 128 letters/u);
+    expect(() => adapter.providerKey?.open(` ${KEY}`)).toThrow(/16 to 128 letters/u);
+    await expect(adapter.query(ADDRESS, "mainnet", signal)).rejects.toThrow(
+      /need your own free Demeter key/u,
+    );
     expect(provider.tip).not.toHaveBeenCalled();
 
     const lookup = adapter.providerKey!.open(KEY);
     const result = await lookup.query(ADDRESS, "mainnet", signal);
     const key = provider.addressSummary.mock.calls[0]?.[1];
     expect(key?.reveal()).toBe(KEY);
-    expect(String(key)).toBe("[Blockfrost project ID]");
+    expect(String(key)).toBe("[Demeter API key]");
     const rows = publicActivityRows({
       coin: "cardano",
       asset: "ADA",
@@ -212,6 +216,26 @@ describe("Cardano activity adapter", () => {
     expect(JSON.stringify(rows)).not.toContain(KEY);
     expect(rows[0]?.at(-2)).toBe("assets");
     expect(rows[1]?.at(-2)).toBe(1);
+  });
+
+  it("shows the reader's waits during a lookup through its onWait, and stops listening after it", async () => {
+    const provider = reader();
+    const unlisten = vi.fn();
+    let heard: ((status: string) => void) | undefined;
+    provider.onWait.mockImplementation((listener) => {
+      heard = listener;
+      return unlisten;
+    });
+    provider.tip.mockImplementation(async () => {
+      heard?.(CARDANO_TEXTS.rateLimitWait(3));
+      return "15243593";
+    });
+    const statuses: string[] = [];
+    await createCardanoActivityAdapter(provider)
+      .providerKey!.open(KEY)
+      .query(ADDRESS, "mainnet", signal, { onWait: (status) => statuses.push(status) });
+    expect(statuses).toEqual([CARDANO_TEXTS.rateLimitWait(3)]);
+    expect(unlisten).toHaveBeenCalledOnce();
   });
 
   it("gives an address's balance, totals, stake address and assets", async () => {
@@ -233,7 +257,7 @@ describe("Cardano activity adapter", () => {
     const provider = reader();
     const adapter = createCardanoActivityAdapter(provider);
     expect(adapter.historyLimit).toMatchObject({ minimum: 1, maximum: 200, defaultLimit: 20 });
-    expect(adapter.historyLimit?.note).toMatch(/two Blockfrost requests/u);
+    expect(adapter.historyLimit?.note).toMatch(/two Demeter requests/u);
     const lookup = adapter.providerKey!.open(KEY);
     await lookup.query(ADDRESS, "mainnet", signal);
     expect(provider.addressHistory.mock.calls[0]?.slice(0, 2)).toEqual([ADDRESS_SUMMARY, 20]);

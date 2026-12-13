@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { CARDANO_TEXTS } from "../../packages/public-data-providers/src/cardano/cardano-facts.ts";
 import { BrowserHarness } from "../browser-regressions/host.mjs";
+import { CARDANO_PROVIDER } from "../cardano-provider.mjs";
 
-// Cardano in the actual Scanner with a visibly fake Blockfrost project ID and synthetic Blockfrost
-// answers in the shape of the vendored fixtures. The phrase is cardano-serialization-lib's test
-// phrase, whose Icarus stake address and first base address are published (the Deriver's startup
-// vectors, packages/verification/src/derivation-self-test-cardano.ts).
+// Cardano in the actual Scanner with a visibly fake Demeter key and synthetic answers of Demeter's
+// Blockfrost-compatible API in the shape of the vendored fixtures. The phrase is
+// cardano-serialization-lib's test phrase, whose Icarus stake address and first base address are
+// published (the Deriver's startup vectors,
+// packages/verification/src/derivation-self-test-cardano.ts).
 const { root } = BrowserHarness;
 const FIXTURES = resolve(root, "packages/public-data-providers/tests/fixtures/blockfrost");
-const HOST = "cardano-mainnet.blockfrost.io";
-const KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+const { host: HOST } = CARDANO_PROVIDER;
+const KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 const PHRASE = "test walk nut penalty hip pave soap entry language right filter choice";
 const STAKE = "stake1uyevw2xnsc0pvn9t9r9c7qryfqfeerchgrlm3ea2nefr9hqxdekzz";
 const OWN =
@@ -20,7 +23,7 @@ const ASSET = "b0d07d45fe9514f80213f4020e5a61241458be626841cde717cb38a76e7574636
 const fixture = (name) => JSON.parse(readFileSync(resolve(FIXTURES, name), "utf8"));
 const cors = { "access-control-allow-origin": "*", "content-type": "application/json" };
 
-/** Blockfrost's answer to `path` with `query`: the phrase's first stake key seen, every other unseen. */
+/** Demeter's answer to `path` with `query`: the phrase's first stake key seen, all others unseen. */
 function answer(path, query) {
   const first = query.get("page") === null || query.get("page") === "1";
   if (path === "/blocks/latest") return { status: 200, body: fixture("blocks-latest.json") };
@@ -88,12 +91,17 @@ export class CardanoScannerCase {
       );
       await frame.locator('[data-source-mode="seed"]').click();
       await frame.locator("#recovery-coin").selectOption("cardano");
+      // What the person needs is said with the field, before any scan.
+      assert.equal(
+        await frame.locator("#cardano-provider-key-notice").textContent(),
+        CARDANO_TEXTS.keyNotice,
+      );
       // Without the key, the start is refused before any request.
       await frame.locator("#single-mnemonic").fill(PHRASE);
       await frame.locator("#start-recovery-scan").click();
       await frame
         .locator("#recovery-error")
-        .filter({ hasText: "Blockfrost mainnet project ID" })
+        .filter({ hasText: "Enter your Demeter API key" })
         .waitFor();
       assert.equal(requests.length, 0);
       const field = frame.locator("#cardano-provider-key");
@@ -126,7 +134,7 @@ export class CardanoScannerCase {
       // Clear empties the field.
       await frame.locator("#clear-recovery").click();
       assert.equal(await field.inputValue(), "");
-      return "Cardano in the Scanner: its key field shown with Cardano alone and refused when empty, Icarus and Ledger stake accounts read through their gaps, an own key's ADA and rewards counted, the key only in the project_id header and nowhere in the report, Clear empties it";
+      return "Cardano in the Scanner: its key field and notice shown with Cardano alone and refused when empty, Icarus and Ledger stake accounts read through their gaps, an own key's ADA and rewards counted, the key only in the project_id header and nowhere in the report, Clear empties it";
     } finally {
       await context.unroute(`https://${HOST}/**`, route);
     }

@@ -1,6 +1,6 @@
-// What the connected tools read of Cardano mainnet: the checked values that the reads of
-// Blockfrost's reader (blockfrost.ts) return, in no provider's own form. The reader is the one
-// provider and has no interface: a second provider brings that seam (CORE-13).
+// What the connected tools read of Cardano mainnet: the checked values that the reads of the reader
+// of the Blockfrost-compatible API (blockfrost.ts) return, in no provider's own form. The reader is
+// the one provider and has no interface: a second provider brings that seam (CORE-13).
 
 /** One native asset of an amount: its unit (policy id and asset name, hex) and its quantity. */
 export interface CardanoAsset {

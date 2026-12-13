@@ -11,24 +11,6 @@
     },
     "termsOfService": "https://blockfrost.io/terms"
   },
-  "servers": [
-    {
-      "url": "https://cardano-mainnet.blockfrost.io/api/v0",
-      "description": "Cardano Mainnet network"
-    },
-    {
-      "url": "https://cardano-preprod.blockfrost.io/api/v0",
-      "description": "Cardano Preprod network"
-    },
-    {
-      "url": "https://cardano-preview.blockfrost.io/api/v0",
-      "description": "Cardano Preview network"
-    },
-    {
-      "url": "https://localhost:3000",
-      "description": "local"
-    }
-  ],
   "securitySchemes": {
     "project_id": {
       "type": "apiKey",

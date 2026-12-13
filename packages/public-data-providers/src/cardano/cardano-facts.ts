@@ -1,7 +1,9 @@
 // What Cardano is to the connected tools' public reads: its unit, and the endpoint, pace and bounds
-// of its one provider, Blockfrost, which answers only requests that carry the person's own project
-// ID. Cardano is no row of the account coin table (account-coins.json): its reads need that key,
-// read stake accounts with their addresses and UTxOs, and page through lists.
+// of its one provider, Demeter's Blockfrost-compatible API, which answers only requests that carry
+// the person's own Demeter key. Cardano is no row of the account coin table (account-coins.json):
+// its reads need that key, read stake accounts with their addresses and UTxOs, and page through
+// lists. Demeter's facts below are those of https://demeter.run/docs/blockfrost and
+// https://demeter.run/free-tier, checked against the live API on 2026-12-13.
 
 /** The Cardano facts of the connected tools. */
 export const CARDANO_FACTS = Object.freeze({
@@ -11,17 +13,33 @@ export const CARDANO_FACTS = Object.freeze({
   /** The atomic unit that amounts count; 1 ADA is 1,000,000 lovelace. */
   atomicUnit: "lovelace",
   decimals: 6,
-  /** Blockfrost's Cardano mainnet endpoint (OpenAPI @1d4d5d8, "Available networks"). */
-  endpoint: "https://cardano-mainnet.blockfrost.io/api/v0",
+  /** The provider as a person reads its name. */
+  provider: "Demeter",
+  /** Demeter's Cardano mainnet endpoint of the Blockfrost-compatible API. */
+  endpoint: "https://cardano-mainnet.blockfrost-m1.dmtr.host/api/v0",
   /**
    * The least time in milliseconds from the end of one request to the start of the next, one at a
-   * time: Blockfrost limits a client to 10 requests a second (OpenAPI "Limits"), and this stays
-   * under it without ever drawing on its burst allowance.
+   * time: Demeter's Free tier allows a port 5 requests a second, and this stays under it.
    */
-  pace: 110,
-  /** The rest in milliseconds after an HTTP 429 before its one retry. */
-  rateLimitRest: 1_100,
-  /** Entries per page: Blockfrost's largest `count` (OpenAPI, 1 to 100). */
+  pace: 210,
+  /**
+   * The longest wait in seconds after an HTTP 429 before its one retry. Demeter's 429 carries
+   * Retry-After; a longer wait than this (a day's requests used up) is not waited out.
+   */
+  rateLimitWaitMaximum: 60,
+  /**
+   * The wait in seconds after a 429 whose Retry-After a page cannot read: Demeter's limits count
+   * over one-minute windows, and a browser hides the header unless the answer exposes it.
+   */
+  rateLimitWaitDefault: 60,
+  /**
+   * How old in seconds Demeter's answers about addresses and accounts may be: it caches them and
+   * shares them among its callers, so two pages of one list may show the chain at two moments.
+   * Assumed: an answer of /blocks/latest is no older either, which Demeter does not document; the
+   * live check (pnpm test:cardano:demeter-mainnet) fails when its Age header says otherwise.
+   */
+  cacheAge: 20,
+  /** Entries per page: the largest `count` of the Blockfrost-compatible API (1 to 100). */
   pageSize: 100,
   /** Pages read of one list at most (2,000 entries); a longer list is read as incomplete. */
   maxPages: 20,
@@ -50,11 +68,10 @@ export const MAX_OUTPUT_ASSET_QUANTITY = (1n << 64n) - 1n;
 /** The stable codes of a refused Cardano read and of a provider answer that cannot be trusted. */
 export type CardanoErrorCode =
   | "cardano.key-shape"
-  | "cardano.key-network"
+  | "cardano.key-private"
   | "cardano.key-refused"
-  | "cardano.daily-limit"
-  | "cardano.banned"
   | "cardano.rate-limited"
+  | "cardano.invalid-request"
   | "cardano.http"
   | "cardano.network"
   | "cardano.response"
@@ -79,52 +96,50 @@ export class CardanoProviderError extends Error {
 /** What a stake address or address check refused, as its message names it. */
 type CardanoAddressWhat = "stake address (stake1…)" | "address (addr1…)";
 
+/** Where a person gets the key, as the messages name it. */
+const KEY_SOURCE = "demeter.run";
+
 /** The one source of the Cardano reads' refusals and failures, each built from its code. */
 export const CARDANO_ERRORS = Object.freeze({
   keyShape: () =>
     new CardanoProviderError(
       "cardano.key-shape",
-      "Enter a Blockfrost mainnet project ID: mainnet followed by 32 letters and digits.",
+      `Enter your Demeter API key of a Cardano mainnet Blockfrost-compatible port, from ${KEY_SOURCE}: 16 to 128 letters, digits, "-" or "_".`,
     ),
-  keyNetwork: () =>
+  keyPrivate: () =>
     new CardanoProviderError(
-      "cardano.key-network",
-      "Cardano mainnet only: enter the project ID of a Blockfrost mainnet project, not of preprod or preview.",
+      "cardano.key-private",
+      "This is not a Demeter API key: it reads as a recovery phrase, a seed or a private key, so it was not sent. Enter your Demeter API key.",
     ),
-  // A 403 is decided by its status alone, since a stalled body must not hold a refusal: it is the
-  // API's refusal of the project ID, or the edge's block of the request, which sends HTML.
+  // A 401 is decided by its status alone: Demeter sends it with an empty body for a key that is
+  // missing, unknown or deleted, and for a key of another network's port.
   keyRefused: () =>
     new CardanoProviderError(
       "cardano.key-refused",
-      "Blockfrost refused the request (HTTP 403): the project ID is not valid or not for mainnet, or Blockfrost blocked the request.",
-    ),
-  dailyLimit: () =>
-    new CardanoProviderError(
-      "cardano.daily-limit",
-      "This Blockfrost project has used its requests for today; the count restarts at midnight UTC.",
-    ),
-  banned: () =>
-    new CardanoProviderError(
-      "cardano.banned",
-      "Blockfrost is refusing requests from this IP address for a while after too many requests.",
+      `Demeter refused the key (HTTP 401): it is missing, unknown or deleted, or not of a Cardano mainnet port. Get a free key at ${KEY_SOURCE}.`,
     ),
   rateLimited: () =>
     new CardanoProviderError(
       "cardano.rate-limited",
-      "Blockfrost is limiting requests from this IP address; try again in a minute.",
+      "Demeter is limiting this key's requests: the free tier's request limit was reached. Try again later.",
+    ),
+  invalidRequest: () =>
+    new CardanoProviderError(
+      "cardano.invalid-request",
+      "Demeter refused the request as invalid (HTTP 400). This is a defect of this tool: the lookup was stopped.",
     ),
   http: (status: number) =>
     new CardanoProviderError(
       "cardano.http",
-      `Blockfrost answered HTTP ${status}, so this Cardano lookup failed.`,
+      `Demeter answered HTTP ${status}, so this Cardano lookup failed.`,
     ),
   network: () =>
     new CardanoProviderError(
       "cardano.network",
-      "Blockfrost could not be reached: the request failed, was redirected or timed out.",
+      "Demeter could not be reached: the request failed, was redirected or timed out.",
     ),
   response: (what: string) =>
-    new CardanoProviderError("cardano.response", `Blockfrost returned ${what}.`),
+    new CardanoProviderError("cardano.response", `Demeter returned ${what}.`),
   address: (what: CardanoAddressWhat) =>
     new CardanoProviderError(
       "cardano.address",
@@ -135,4 +150,25 @@ export const CARDANO_ERRORS = Object.freeze({
       "cardano.batch",
       `Cardano stake lookups take 1 to ${CARDANO_FACTS.stakeBatch} stake addresses at a time.`,
     ),
+});
+
+/**
+ * The one source of what the pages say of Cardano's provider: the notice shown wherever Cardano is
+ * chosen or its key field is shown, and the status of a wait.
+ */
+export const CARDANO_TEXTS = Object.freeze({
+  /** What a person needs before a Cardano lookup or scan can start. */
+  keyNotice: `Cardano lookups need your own free Demeter key. Sign up at ${KEY_SOURCE}, create a Cardano mainnet port of the Blockfrost-compatible API on the Free tier, and enrol your Demeter project in the free-tier program within 30 days. The key stays in this page and goes only to Demeter.`,
+  /** The status of a read that waits `seconds` before it asks Demeter again. */
+  rateLimitWait: (seconds: number) =>
+    `Demeter is limiting this key's requests: waiting ${seconds} s before asking again.`,
+  /**
+   * The status of a read that has waited `seconds` for Demeter's answer, where the wait itself is
+   * not seen (the Scanner's Network Worker makes it): a 429's wait or the cache's age.
+   */
+  answerWait: (seconds: number) =>
+    `Waiting for Demeter's answer: ${seconds} s. A rate-limited request waits as Demeter asks, and a long list waits ${CARDANO_FACTS.cacheAge} s for its cache.`,
+  /** The status of a list read that waits `seconds` for Demeter's cached answers to expire. */
+  cacheWait: (seconds: number) =>
+    `Waiting ${seconds} s for Demeter's cached answers to expire before reading a long list.`,
 });

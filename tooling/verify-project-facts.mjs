@@ -17,6 +17,8 @@ import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
 import { RELEASE_PASSPORT_PARTS } from "./release-passports.mjs";
 import { assertJavaScriptLicenses } from "./javascript-licenses.mjs";
 import { assertDashWasmSdkLicenses } from "./dash-wasm-sdk-licenses.mjs";
+import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
+import { CARDANO_TEXTS } from "../packages/public-data-providers/src/cardano/cardano-facts.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Formatting a producer's licence would break its reviewed byte identity. Verify those bytes first.
@@ -113,6 +115,18 @@ for (const [path, text] of [
     requireText(text, row.label, `${path} account coin`);
     requireText(text, accountProviderHost(row), `${path} account coin endpoint`);
   }
+}
+// Cardano's provider notice, which the pages show from CARDANO_TEXTS, quoted word for word where a
+// reader learns what a Cardano lookup needs, with the provider's host.
+for (const path of [
+  "apps/activity-viewer/README.md",
+  "apps/discovery-scanner/README.md",
+  `docs/releases/${release.tag}.md`,
+  "SECURITY_AUDIT.md",
+]) {
+  const text = read(path);
+  requireText(text, CARDANO_TEXTS.keyNotice, `${path} Cardano provider notice`);
+  requireText(text, CARDANO_PROVIDER.host, `${path} Cardano provider host`);
 }
 for (const tool of PRODUCT_FACTS.tools) requireText(audit, tool, "Security audit tool list");
 requireText(

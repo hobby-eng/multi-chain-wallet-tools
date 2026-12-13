@@ -39,10 +39,24 @@ const HTTP_ERROR_STATUSES: readonly number[] = Object.freeze(
 /** An answer of fetchJsonOfAnyStatus: its HTTP status and what its body held. */
 export interface AnyStatusAnswer {
   readonly status: number;
+  /**
+   * The seconds its Retry-After header asks a client to wait, where the header holds a whole
+   * number of seconds (RFC 9110, delay-seconds); null where it is absent or holds a date or text.
+   */
+  readonly retryAfter: number | null;
   /** The body's JSON; undefined where the body was not read, not JSON or over the ceiling. */
   readonly body: unknown;
   /** Whether the body was refused for exceeding the provider ceiling. */
   readonly tooLarge: boolean;
+}
+
+/** A delay-seconds value of RFC 9110's Retry-After: one or more digits. */
+const DELAY_SECONDS = /^[0-9]{1,9}$/u;
+
+/** The seconds that the Retry-After header of `response` asks for, as AnyStatusAnswer says. */
+function retryAfterOf(response: Response): number | null {
+  const value = response.headers.get("retry-after")?.trim();
+  return value !== undefined && DELAY_SECONDS.test(value) ? Number(value) : null;
 }
 
 /**
@@ -65,13 +79,15 @@ export function fetchJsonOfAnyStatus(
     answerStatuses: HTTP_ERROR_STATUSES,
     read: async (response, requestSignal) => {
       const { status } = response;
+      const retryAfter = retryAfterOf(response);
       if (!response.ok && !bodyStatuses.includes(status)) {
         void response.body?.cancel().catch(() => {});
-        return { status, body: undefined, tooLarge: false };
+        return { status, retryAfter, body: undefined, tooLarge: false };
       }
       try {
         return {
           status,
+          retryAfter,
           body: await readProviderJson(response, requestSignal),
           tooLarge: false,
         };
@@ -80,7 +96,7 @@ export function fetchJsonOfAnyStatus(
         if (requestSignal.aborted) throw cause;
         const tooLarge =
           cause instanceof BoundedJsonError && cause.code === "bounded-json.too-large";
-        return { status, body: undefined, tooLarge };
+        return { status, retryAfter, body: undefined, tooLarge };
       }
     },
   });

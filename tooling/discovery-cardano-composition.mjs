@@ -1,5 +1,5 @@
 // Cardano in a composed Discovery Scanner (tooling/discovery-composition.mjs): its seed adapter and
-// startup check in the vault, its two operations in the Network Worker with one Blockfrost reader,
+// startup check in the vault, its two operations in the Network Worker with one Demeter reader,
 // the vault's field of the person's provider key, and the modules a build without Cardano refuses.
 import { resolve } from "node:path";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
@@ -27,8 +27,8 @@ const stakeService = (root) =>
   JSON.stringify(resolve(root, "packages/public-data-providers/src/cardano/stake-service.ts"));
 
 /**
- * The Network Worker's Cardano service: one Blockfrost reader for every scan the worker serves,
- * so one pace and its stops hold across scans: a 402 stops only that project ID, a 418 every read.
+ * The Network Worker's Cardano service: one Demeter reader for every scan the worker serves, so
+ * one pace and the wait after a 429 hold across scans.
  */
 export function cardanoNetworkService(root) {
   return {

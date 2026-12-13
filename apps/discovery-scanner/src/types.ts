@@ -170,15 +170,17 @@ export interface RecoveryStandardScan {
 }
 
 /**
- * A coin read with the person's own key to its provider (Cardano's Blockfrost project ID): the
- * vault's field for it, shown while the coin is chosen. Such a coin is never chosen implicitly,
- * since its scan cannot run without the key.
+ * A coin read with the person's own key to its provider (Cardano's Demeter API key): the vault's
+ * field for it, shown while the coin is chosen with the notice of what the person needs. Such a
+ * coin is never chosen implicitly, since its scan cannot run without the key.
  */
 export interface RecoveryProviderKeyNeed {
   /** The field's id; its toggle is `${fieldId}-toggle` and its block `${fieldId}-block`. */
   readonly fieldId: string;
   /** What the key is called where a check refuses an export that holds it. */
   readonly label: string;
+  /** What a person needs before a scan can start, shown in `${fieldId}-notice`. */
+  readonly notice: string;
   /** The key that `text` holds, checked before any request; a refusal never repeats the text. */
   open(text: string): RevealedOnRequest;
 }

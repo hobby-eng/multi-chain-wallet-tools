@@ -1,12 +1,11 @@
-// The Cardano reads of the connected tools from Blockfrost's mainnet API, with the person's own
-// project ID. Every request is a GET of the fixed endpoint, a fixed path whose segments are
-// canonical bech32 texts checked here, and a query of whole numbers only; the key travels in the
-// project_id header and nowhere else. Requests go one at a time at the provider's pace. An HTTP
-// 429 is asked again once after a rest; 402 (the project's requests for the day used up) and 418
-// (the address banned) never are: after a 402 the reader sends nothing more with that project ID,
-// and after a 418 nothing at all, since requests after them earn that ban. Every other status
-// fails with a message built from the status alone, and a 404 means "never seen" only for an
-// account or an address, and only as Blockfrost's documented 404 answer.
+// The Cardano reads of the connected tools from Demeter's Blockfrost-compatible mainnet API, with
+// the person's own Demeter key. Every request is a GET of the fixed endpoint, a fixed path whose
+// segments are canonical bech32 texts checked here, and a query of whole numbers only; the key
+// travels in the project_id header and nowhere else. Requests go one at a time at the Free tier's
+// pace. An HTTP 429 is asked again once after the wait its Retry-After asks for, when that wait is
+// short; a second 429 or a longer wait ends the read. A 401 refuses the key, a 400 is this tool's
+// defect, every other status fails with a message built from the status alone, and a 404 means
+// "never seen" only for an account or an address, and only as the API's documented 404 answer.
 import { networkCancelledError } from "@ckd/core/error-handling.js";
 import {
   readCardanoMainnetAddress,
@@ -31,7 +30,12 @@ import {
   type TransactionEntry,
 } from "./blockfrost-answers.js";
 import { addressTransaction, assertWholeHistory } from "./blockfrost-history.js";
-import { CARDANO_ERRORS, CARDANO_FACTS, type CardanoProviderError } from "./cardano-facts.js";
+import {
+  CARDANO_ERRORS,
+  CARDANO_FACTS,
+  CARDANO_TEXTS,
+  type CardanoProviderError,
+} from "./cardano-facts.js";
 import type {
   CardanoAddressHistory,
   CardanoAddressSummary,
@@ -43,14 +47,16 @@ import type {
 } from "./chain-reader.js";
 import type { ProviderKey } from "./provider-key.js";
 
-/** The HTTP statuses that the reads tell apart (OpenAPI "Errors"). */
+/** The HTTP statuses that the reads tell apart (Demeter's documented answers). */
 const STATUS = Object.freeze({
-  dailyLimit: 402,
-  forbidden: 403,
+  invalidRequest: 400,
+  unauthorized: 401,
   notFound: 404,
-  banned: 418,
   rateLimited: 429,
 });
+
+/** Hears the status of a wait of the reader, as text a page shows (CARDANO_TEXTS). */
+export type CardanoWaitListener = (status: string) => void;
 
 /** A list read page by page: its entries, and whether they are the whole list. */
 interface ListRead<T> {
@@ -108,7 +114,7 @@ const assetList = (account: string): PagedList<CardanoAsset> => ({
 
 /**
  * This module's part of every request: the key, in its header and nowhere else. boundedFetch puts
- * PROVIDER_REQUEST_POLICY over it, whose refusal of every redirect keeps the key at Blockfrost:
+ * PROVIDER_REQUEST_POLICY over it, whose refusal of every redirect keeps the key at Demeter:
  * Fetch keeps every header but Authorization across a redirect to another host. The policy also
  * sends no cookie or referrer and keeps no cache entry.
  */
@@ -116,7 +122,7 @@ function requestInit(key: ProviderKey): RequestInit {
   return { headers: { project_id: key.reveal() } };
 }
 
-/** The query of page `page` of a list, in pages of the largest size Blockfrost allows. */
+/** The query of page `page` of a list, in pages of the largest size the API allows. */
 const pageQuery = (page: number): string => `?count=${CARDANO_FACTS.pageSize}&page=${page}`;
 
 /** `value` as a canonical stake address (stake1…), or the refusal, before any request. */
@@ -156,12 +162,10 @@ async function send(
 /** The coded failure of the HTTP error status `status`, built from the status alone. */
 function statusError(status: number): CardanoProviderError {
   switch (status) {
-    case STATUS.dailyLimit:
-      return CARDANO_ERRORS.dailyLimit();
-    case STATUS.forbidden:
+    case STATUS.invalidRequest:
+      return CARDANO_ERRORS.invalidRequest();
+    case STATUS.unauthorized:
       return CARDANO_ERRORS.keyRefused();
-    case STATUS.banned:
-      return CARDANO_ERRORS.banned();
     case STATUS.rateLimited:
       return CARDANO_ERRORS.rateLimited();
     default:
@@ -178,7 +182,23 @@ function bodyOf({ status, body, tooLarge }: AnyStatusAnswer): unknown {
 }
 
 /**
- * The body of an answer about an account or an address, or null where Blockfrost's documented 404
+ * The seconds the 429 `answer` asks a client to wait: its Retry-After, or the default where a page
+ * cannot read the header.
+ */
+const askedWait = ({ retryAfter }: AnyStatusAnswer): number =>
+  retryAfter ?? CARDANO_FACTS.rateLimitWaitDefault;
+
+/**
+ * The seconds to wait after the 429 `answer` before its retry; null where Demeter asks for longer
+ * than the reader waits, which ends the read.
+ */
+function rateLimitWait(answer: AnyStatusAnswer): number | null {
+  const seconds = askedWait(answer);
+  return seconds <= CARDANO_FACTS.rateLimitWaitMaximum ? seconds : null;
+}
+
+/**
+ * The body of an answer about an account or an address, or null where the API's documented 404
  * says that the chain never saw it. A 404 of another form (a proxy's page, say) says nothing about
  * the chain and fails.
  */
@@ -195,29 +215,26 @@ function sameBlock(before: LatestBlock, after: LatestBlock): boolean {
 }
 
 /**
- * Cardano mainnet read from Blockfrost. Each read takes the person's provider key for its requests
- * only and keeps nothing of it. Every refusal and every failure is a coded CardanoProviderError,
- * never an empty answer, and a read whose signal aborts rejects as cancelled.
+ * Cardano mainnet read from Demeter's Blockfrost-compatible API. Each read takes the person's
+ * provider key for its requests only and keeps nothing of it. Every refusal and every failure is a
+ * coded CardanoProviderError, never an empty answer, and a read whose signal aborts rejects as
+ * cancelled.
  *
  * A reader keeps one pace for all of its reads, whichever caller sent them, so a page or a worker
- * keeps one reader. It keeps Blockfrost's stops the same way, until the page is loaded again: after
- * a 402 it sends nothing more with that project ID, whose later reads fail at once with the 402's
- * error, while another project ID is still asked, since Blockfrost counts each project's requests
- * on its own; after a 418, which bans the IP address, it sends nothing more at all. After a read
- * that ended rate-limited, or was cancelled during its rest after a 429, the next request waits out
- * that rest.
+ * keeps one reader. After a 429 every request of the reader waits out the wait Demeter asked for;
+ * the listeners of onWait hear each wait as it starts.
  */
 export class BlockfrostReader {
   readonly #pacer = new Pacer(CARDANO_FACTS.pace);
-  /** Whether Blockfrost answered 418, after which the reader sends nothing more. */
-  #banned = false;
-  /**
-   * The projects that answered 402, by their digest (ProviderKey.projectDigest), never by the ID:
-   * the reader sends nothing more with them (0.1.5 Scanner review L-3).
-   */
-  readonly #spentProjects = new Set<string>();
-  /** When the rest after the last 429 ends, on performance.now()'s clock. */
+  /** When the wait after the last 429 ends, on performance.now()'s clock. */
   #restEnd = Number.NEGATIVE_INFINITY;
+  readonly #listeners = new Set<CardanoWaitListener>();
+
+  /** Lets `listener` hear each wait of the reader until the returned function is called. */
+  onWait(listener: CardanoWaitListener): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
 
   /** The height of the latest block, as decimal text. */
   async tip(key: ProviderKey, signal?: AbortSignal): Promise<string> {
@@ -242,10 +259,12 @@ export class BlockfrostReader {
 
   /**
    * The addresses and unspent outputs under a stake address the chain has seen. The unspent outputs
-   * are read first, as #movingList says; the addresses after them, in one pass: Blockfrost orders
+   * are read first, as #movingList says; the addresses after them, in one pass: the API orders
    * them by the first output that named each, so the list grows only at its end and no address
    * moves onto a page already read. Every address that held one of the outputs is therefore in a
-   * complete address list, and an output at an address it lacks fails the read.
+   * complete address list read as new as the outputs. Demeter's cache can answer the addresses
+   * older than the outputs, so a list that lacks the address of an output is read once more after
+   * the cache's age; an output at an address that list lacks too fails the read.
    */
   async stakeAccountDetail(
     stakeAddress: string,
@@ -254,10 +273,15 @@ export class BlockfrostReader {
   ): Promise<CardanoStakeAccountDetail> {
     const account = canonicalStakeAddress(stakeAddress);
     const utxos = await this.#movingList(utxoList(account), key, signal);
-    const addresses = await this.#onePassList(addressList(account), key, signal);
-    if (addresses.complete) {
-      const listed = new Set(addresses.entries);
-      if (!utxos.entries.every(({ address }) => listed.has(address)))
+    const listsEvery = ({ entries, complete }: ListRead<string>): boolean => {
+      const listed = new Set(entries);
+      return !complete || utxos.entries.every(({ address }) => listed.has(address));
+    };
+    let addresses = await this.#onePassList(addressList(account), key, signal);
+    if (!listsEvery(addresses)) {
+      await this.#waitOutCache(signal);
+      addresses = await this.#onePassList(addressList(account), key, signal);
+      if (!listsEvery(addresses))
         throw CARDANO_ERRORS.response(
           "an unspent output at an address the stake key does not list",
         );
@@ -370,9 +394,13 @@ export class BlockfrostReader {
     const entries: TransactionEntry[] = [];
     const hashes = new Set<string>();
     for (let page = 1; entries.length < wanted; page += 1) {
+      // Pages after the first end at the height of the first page's newest entry: the list up to a
+      // block never changes, so a later page that Demeter's cache answers from another moment
+      // than the first, or a transaction that came meanwhile, cannot shift an entry past both.
+      const anchor = page === 1 ? "" : `&to=${entries[0]?.height ?? 0}`;
       const found = transactionPage(
         await this.#get(
-          `/addresses/${address}/transactions${pageQuery(page)}&order=desc`,
+          `/addresses/${address}/transactions${pageQuery(page)}&order=desc${anchor}`,
           key,
           signal,
         ),
@@ -434,7 +462,7 @@ export class BlockfrostReader {
     };
   }
 
-  /** The state of the canonical `stakeAddress`; Blockfrost's 404 says the chain never saw it. */
+  /** The state of the canonical `stakeAddress`; the API's 404 says the chain never saw it. */
   async #stakeAccount(
     stakeAddress: string,
     key: ProviderKey,
@@ -457,13 +485,14 @@ export class BlockfrostReader {
   }
 
   /**
-   * One pass over the pages of `list`, up to CARDANO_FACTS.maxPages: a page shorter than a full one
-   * is the list's end, and a list whose last page read is full may hold more and is incomplete.
+   * One pass over the pages of `list`, up to `maxPages`: a page shorter than a full one is the
+   * list's end, and a list whose last page read is full may hold more and is incomplete.
    *
-   * Blockfrost pages by offset over the list as it stands when each page is asked, so a list that
-   * changes between two pages shifts under the pass. An entry pushed onto a later page (one that
-   * moved later in the list, or an entry before it that a rollback brought back) comes again
-   * there: the pass stops at the first entry that comes twice and says so, and its caller decides.
+   * The API pages by offset over the list as it stands when each page is asked, and Demeter may
+   * answer each page from its cache, up to CARDANO_FACTS.cacheAge old, so a list that changes
+   * between the moments two pages show shifts under the pass. An entry pushed onto a later page
+   * (one that moved later in the list, or an entry before it that a rollback brought back) comes
+   * again there: the pass stops at the first entry that comes twice and says so, and its caller decides.
    * A list that only grows at its end fails on it (#onePassList); a list whose entries can move
    * asks the latest block (#movingList). An entry pulled onto a page already read, as when an entry
    * before it leaves the list, is skipped without a sign that the pass could see: #movingList
@@ -473,10 +502,11 @@ export class BlockfrostReader {
     { path, parse, identity }: PagedList<T>,
     key: ProviderKey,
     signal: AbortSignal | undefined,
+    maxPages: number = CARDANO_FACTS.maxPages,
   ): Promise<PagesRead<T>> {
     const entries: T[] = [];
     const identities = new Set<string>();
-    for (let page = 1; page <= CARDANO_FACTS.maxPages; page += 1) {
+    for (let page = 1; page <= maxPages; page += 1) {
       const found = parse(await this.#get(`${path}${pageQuery(page)}`, key, signal));
       for (const entry of found) {
         const id = identity(entry);
@@ -487,7 +517,7 @@ export class BlockfrostReader {
       if (found.length < CARDANO_FACTS.pageSize)
         return { entries, complete: true, pages: page, repeated: false };
     }
-    return { entries, complete: false, pages: CARDANO_FACTS.maxPages, repeated: false };
+    return { entries, complete: false, pages: maxPages, repeated: false };
   }
 
   /**
@@ -508,84 +538,96 @@ export class BlockfrostReader {
   /**
    * A list whose entries can leave it or move later in it while it is read: the unspent outputs
    * under a stake key, and the sums of the assets they hold, of which an asset leaves when its last
-   * output is spent and moves later when its first one is. A pass of more than one page is
-   * bracketed by the latest block, read before its first page and after its last.
-   * A pass of one page, unless an entry came twice in it, is one answer and needs no second block,
-   * and a pass that reached CARDANO_FACTS.maxPages is incomplete whatever the chain did.
+   * output is spent and moves later when its first one is. Its first page is read after the latest
+   * block: a list that ends on it, without an entry twice, is one answer and needs no bracket; its
+   * height is that block's, though Demeter's cache may answer the page up to
+   * CARDANO_FACTS.cacheAge older.
    *
-   * When a block came between the two reads, entries may have left the list, come into it or moved
-   * later in it under the pass, an entry that came twice among them, and the list is read once
-   * more; when a block came during that read too, its entries come back incomplete
-   * (CARDANO_FACTS.listReads). When the block is the same, the chain held still: an entry that
-   * came twice is the answer's own, and the read fails.
+   * A longer list is read under a bracket: the latest block is read, the reader waits out the
+   * cache's age, so that no page can show the chain before that block, the pass is made, the reader
+   * waits out the cache's age again, so that the closing read of the latest block shows the chain
+   * no earlier than the pass's end even when Demeter caches it, and that read is made. A pass that
+   * reached CARDANO_FACTS.maxPages is incomplete at once, whatever the chain did.
+   *
+   * When the block is the same, the chain held still from the moment the oldest page can show to
+   * the end of the pass: an entry that came twice is the
+   * answer's own, and the read fails. When a block came, the bracketed read is made once more; when
+   * a block came during that one too, its entries come back incomplete (CARDANO_FACTS.listReads).
    */
   async #movingList<T>(
     list: PagedList<T>,
     key: ProviderKey,
     signal: AbortSignal | undefined,
   ): Promise<MovingListRead<T>> {
-    let before = await this.#latestBlock(key, signal);
+    const { height } = await this.#latestBlock(key, signal);
+    const first = await this.#pass(list, key, signal, 1);
+    if (first.complete) return { entries: first.entries, complete: true, height };
     for (let read = 1; ; read += 1) {
+      const before = await this.#latestBlock(key, signal);
+      await this.#waitOutCache(signal);
       const { entries, complete, pages, repeated } = await this.#pass(list, key, signal);
-      const { height } = before;
-      if (!repeated && (pages === 1 || !complete)) return { entries, complete, height };
+      if (!repeated && !complete && pages === CARDANO_FACTS.maxPages)
+        return { entries, complete: false, height: before.height };
+      await this.#waitOutCache(signal);
       const after = await this.#latestBlock(key, signal);
       if (sameBlock(before, after)) {
         if (repeated) throw repeatedEntry();
-        return { entries, complete, height };
+        return { entries, complete, height: before.height };
       }
-      if (read === CARDANO_FACTS.listReads) return { entries, complete: false, height };
-      before = after;
+      if (read === CARDANO_FACTS.listReads)
+        return { entries, complete: false, height: before.height };
     }
   }
 
+  /** Waits CARDANO_FACTS.cacheAge, which the listeners hear, until no cached answer is older. */
+  async #waitOutCache(signal: AbortSignal | undefined): Promise<void> {
+    this.#announce(CARDANO_TEXTS.cacheWait(CARDANO_FACTS.cacheAge));
+    await waitFor(CARDANO_FACTS.cacheAge * 1_000, signal);
+  }
+
+  /** Tells every listener `status`. */
+  #announce(status: string): void {
+    for (const listener of this.#listeners) listener(status);
+  }
+
   /**
-   * One read of `path` in its turn under the pace, asked again once when Blockfrost rate-limited
-   * it; the retry keeps the turn, so no other request comes between them. Once the reader has
-   * stopped for the key's project or for every project, it fails at once and sends nothing.
+   * One read of `path` in its turn under the pace, asked again once when Demeter rate-limited it
+   * and asked for a wait the reader takes; the retry keeps the turn, so no other request comes
+   * between them. A second 429 ends the read as the free tier's limit reached, and so does a 429
+   * that asks for a longer wait.
    */
   async #exchange(
     path: string,
     key: ProviderKey,
     signal: AbortSignal | undefined,
   ): Promise<AnyStatusAnswer> {
-    const project = key.projectDigest();
-    this.#refuseWhenStopped(project);
     const url = `${CARDANO_FACTS.endpoint}${path}`;
     return this.#pacer.run(async () => {
       const init = requestInit(key);
-      const first = await this.#request(url, init, project, signal);
-      return first.status === STATUS.rateLimited
-        ? this.#request(url, init, project, signal)
-        : first;
+      const first = await this.#request(url, init, signal);
+      const wait = first.status === STATUS.rateLimited ? rateLimitWait(first) : null;
+      if (wait === null) return first;
+      this.#announce(CARDANO_TEXTS.rateLimitWait(wait));
+      return this.#request(url, init, signal);
     }, signal);
   }
 
   /**
-   * One request of the project whose digest is `project`, sent once the rest after the last 429 is
-   * over; a 402 stops the reader for that project, a 418 for every project, and a 429 starts a new
-   * rest.
+   * One request, sent once the wait after the last 429 is over; a 429 starts a new wait, of what
+   * it asks for and at most CARDANO_FACTS.rateLimitWaitMaximum, so that the reads after one that a
+   * longer wait ended do not each meet a 429 at once.
    */
   async #request(
     url: string,
     init: RequestInit,
-    project: string,
     signal: AbortSignal | undefined,
   ): Promise<AnyStatusAnswer> {
-    // A read that waited for its turn behind the one that stopped it sends nothing either.
-    this.#refuseWhenStopped(project);
     await waitFor(this.#restEnd - performance.now(), signal);
     const answer = await send(url, init, signal);
-    if (answer.status === STATUS.dailyLimit) this.#spentProjects.add(project);
-    if (answer.status === STATUS.banned) this.#banned = true;
-    if (answer.status === STATUS.rateLimited)
-      this.#restEnd = performance.now() + CARDANO_FACTS.rateLimitRest;
+    if (answer.status === STATUS.rateLimited) {
+      const wait = Math.min(askedWait(answer), CARDANO_FACTS.rateLimitWaitMaximum);
+      this.#restEnd = performance.now() + wait * 1_000;
+    }
     return answer;
-  }
-
-  /** Fails with the 418's error once the reader is banned, or the 402's once `project` is spent. */
-  #refuseWhenStopped(project: string): void {
-    if (this.#banned) throw statusError(STATUS.banned);
-    if (this.#spentProjects.has(project)) throw statusError(STATUS.dailyLimit);
   }
 }

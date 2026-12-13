@@ -15,7 +15,10 @@ import {
   serve,
 } from "../../../test/support/blockfrost-fixture.js";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("Blockfrost's stake account reads", () => {
   it("reads the latest block's height", async () => {
@@ -91,14 +94,39 @@ describe("Blockfrost's stake account reads", () => {
 });
 
 describe("Blockfrost's lists under a stake key", () => {
-  it("refuses an unspent output at an address that the stake key's complete list leaves out", async () => {
+  it("refuses an unspent output at an address that the stake key's complete list leaves out, read again after the cache's age", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
     const listed = (fixture("account-addresses.json") as { address: string }[]).filter(
       ({ address }) => address !== ADDRESS.pointer,
     );
-    serve({ [`/accounts/${STAKE.ledger}/addresses`]: { body: listed } });
-    await expect(reader().stakeAccountDetail(STAKE.ledger, key)).rejects.toThrow(
+    const { sent } = serve({ [`/accounts/${STAKE.ledger}/addresses`]: { body: listed } });
+    const refused = expect(reader().stakeAccountDetail(STAKE.ledger, key)).rejects.toThrow(
       /an unspent output at an address the stake key does not list/u,
     );
+    await vi.advanceTimersByTimeAsync(25_000);
+    await refused;
+    const addressReads = sent.filter(({ url }) => url.includes("/addresses?"));
+    expect(addressReads).toHaveLength(2);
+    expect((addressReads[1]?.at ?? 0) - (addressReads[0]?.at ?? 0)).toBeGreaterThanOrEqual(20_000);
+  });
+
+  it("takes an address list that names every output once Demeter's cache has caught up", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    const all = fixture("account-addresses.json") as { address: string }[];
+    // The first answer comes from a cache older than the outputs and lacks the pointer address.
+    let served = 0;
+    const reply = serve({
+      [`/accounts/${STAKE.ledger}/addresses`]: {
+        get body() {
+          served += 1;
+          return served === 1 ? all.filter(({ address }) => address !== ADDRESS.pointer) : all;
+        },
+      },
+    });
+    const detail = reader().stakeAccountDetail(STAKE.ledger, key);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect((await detail).addresses).toContain(ADDRESS.pointer);
+    expect(reply.sent.filter(({ url }) => url.includes("/addresses?"))).toHaveLength(2);
   });
 
   it("lists every address and UTxO under a stake key: its own, a script's, another key's, a pointer's", async () => {

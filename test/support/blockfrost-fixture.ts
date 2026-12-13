@@ -1,32 +1,28 @@
-// The Blockfrost fixtures (packages/public-data-providers/tests/fixtures/blockfrost/) and a fake
-// fetch that serves them, recording every request, for the Cardano reader's tests. Public data
-// only: addresses of "abandon … about" (Ledger and Icarus accounts 0 and 1, from the Deriver's rows
-// and Koios's public answers of 2026-11-14), CIP-19's published vectors and addresses built from
-// their public parts, the OpenAPI document's example values, and synthetic amounts.
+// The fixtures of the Blockfrost-compatible API (packages/public-data-providers/tests/fixtures/
+// blockfrost/) and a fake fetch that serves them as Demeter's endpoint, recording every request,
+// for the Cardano reader's tests. Public data only: addresses of "abandon … about" (Ledger and
+// Icarus accounts 0 and 1, from the Deriver's rows and Koios's public answers of 2026-11-14),
+// CIP-19's published vectors and addresses built from their public parts, the OpenAPI document's
+// example values, and synthetic amounts.
 import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { BlockfrostReader } from "../../packages/public-data-providers/src/cardano/blockfrost.js";
+import { CARDANO_FACTS } from "../../packages/public-data-providers/src/cardano/cardano-facts.js";
 import { ProviderKey } from "../../packages/public-data-providers/src/cardano/provider-key.js";
 import { requestUrl } from "./fetch-request.js";
 
 export { requestUrl };
 
-/** Blockfrost's mainnet endpoint, as a request's URL starts with it. */
-export const ENDPOINT = "https://cardano-mainnet.blockfrost.io/api/v0";
+/** Demeter's mainnet endpoint, as a request's URL starts with it. */
+export const ENDPOINT = CARDANO_FACTS.endpoint;
 
-/** A project ID of the mainnet shape that is visibly fake; no real key is ever used in a test. */
-export const TEST_KEY = "mainnetTESTONLYTESTONLYTESTONLYTESTONLY";
+/** A Demeter key of the admitted shape that is visibly fake; no real key is ever used in a test. */
+export const TEST_KEY = "TESTONLY_TESTONLY_TESTONLY_TESTONLY";
 
-/**
- * A second fake project ID, made from the first one's text. It exists only because the test of a
- * 402, which stops only its own project, needs two IDs to tell apart (R63 Scanner L-2).
- */
-export const SECOND_TEST_KEY = TEST_KEY.replace(/TESTONLY$/u, "SECONDID");
-
-/** The fake project ID as the reader takes it. */
+/** The fake key as the reader takes it. */
 export const key = new ProviderKey(TEST_KEY);
 
-/** A new reader, with a pace and stops of its own, as a page loaded again would make. */
+/** A new reader, with a pace and a wait of its own, as a page loaded again would make. */
 export const reader = (): BlockfrostReader => new BlockfrostReader();
 
 /** Stake addresses of "abandon … about": Ledger account 0, Icarus accounts 0 and 1. */
@@ -98,16 +94,27 @@ export interface Sent {
   readonly at: number;
 }
 
-/** A fake answer: a status (200 by default) and a body, JSON unless it is text already. */
+/**
+ * A fake answer: a status (200 by default), a body, JSON unless it is text already, and its
+ * headers.
+ */
 export interface Reply {
   readonly status?: number;
   readonly body: unknown;
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** An answer of `status` with the fixture body of that error (error-<status>.json). */
 export const errorReply = (status: number): Reply => ({
   status,
   body: fixture(`error-${status}.json`),
+});
+
+/** Demeter's answer of `status` with an empty body, as its 401 and 429 come, with `headers`. */
+export const emptyReply = (status: number, headers: Record<string, string> = {}): Reply => ({
+  status,
+  body: "",
+  headers,
 });
 
 /**
@@ -131,11 +138,15 @@ export function serveBlockfrost(answer: (path: string, query: URLSearchParams) =
       await new Promise((resolve) => setTimeout(resolve, 0));
       pending -= 1;
       const url = new URL(requestUrl(input));
-      const { status = 200, body } = answer(
-        url.pathname.replace(/^\/api\/v0/u, ""),
-        url.searchParams,
-      );
-      return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+      const {
+        status = 200,
+        body,
+        headers,
+      } = answer(url.pathname.replace(/^\/api\/v0/u, ""), url.searchParams);
+      return new Response(typeof body === "string" ? body : JSON.stringify(body), {
+        status,
+        headers: headers ?? {},
+      });
     }),
   );
   return { sent, mostPending: () => mostPending };

@@ -28,13 +28,8 @@ const FIXTURES: readonly (readonly [file: string, path: string, status: string])
   ["tx-reference.json", "/txs/{hash}", "200"],
   ["tx-reference-utxos.json", "/txs/{hash}/utxos", "200"],
   ["error-400.json", "/accounts/{stake_address}", "400"],
-  // The document lists 402 among its status codes but under no path; its answer has the shape of
-  // every other error's.
-  ["error-402.json", "/accounts/{stake_address}", "400"],
   ["error-403.json", "/accounts/{stake_address}", "403"],
   ["error-404.json", "/accounts/{stake_address}", "404"],
-  ["error-418.json", "/accounts/{stake_address}", "418"],
-  ["error-429.json", "/accounts/{stake_address}", "429"],
   ["error-500.json", "/accounts/{stake_address}", "500"],
 ];
 /** Fixtures that are not JSON answers: the excerpt itself and an HTML refusal of an edge server. */
@@ -52,9 +47,8 @@ describe("the Blockfrost fixtures", () => {
       },
       securitySchemes: { project_id: { type: "apiKey", in: "header", name: "project_id" } },
     });
-    // The excerpt's servers, as the document lists them.
-    const { servers } = fixture("openapi-excerpt.json") as { servers: { url: string }[] };
-    expect(servers.map(({ url }) => url)).toContain("https://cardano-mainnet.blockfrost.io/api/v0");
+    // The document's servers are Blockfrost's own; the reader asks Demeter's compatible endpoint.
+    expect(fixture("openapi-excerpt.json")).not.toHaveProperty("servers");
   });
 
   it("are each checked: every file of the folder is listed", () => {

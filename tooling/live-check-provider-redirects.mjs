@@ -15,8 +15,8 @@
 // allowlist admits has a check here, or the run is refused. It asks one path per origin, so it
 // finds a host or a scheme that moved, not a route that moved within its origin. The inputs are
 // public: the first addresses of the public test phrase "abandon … about" that the tests and smoke
-// checks use, or a status endpoint where the fixtures hold no address (Bitcoin testnet). Blockfrost
-// is left out: it answers only with a person's key.
+// checks use, or a status endpoint where the fixtures hold no address (Bitcoin testnet). Cardano's
+// Demeter endpoint is left out: it answers only with a person's key.
 //
 // Usage: node tooling/live-check-provider-redirects.mjs
 // Exit status: 0 when every endpoint answers the tools' request with 2xx and no redirect; 1 when
@@ -28,6 +28,7 @@ import { PROVIDER_REQUEST_POLICY } from "../packages/network-boundary/src/bounde
 import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
 import { ACCOUNT_COINS } from "./account-coins.mjs";
 import { BUILD_PROFILES } from "./build-profiles.mjs";
+import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { withNodeModule } from "./node-module.mjs";
 import { parseToolFeatureOptions, selectedProviderOrigins } from "./tool-feature-options.mjs";
@@ -116,14 +117,14 @@ export function bitcoinEndpoints() {
 
 /**
  * Every origin that a canonical Activity Viewer or Discovery Scanner of either edition asks, but
- * Blockfrost's: it answers only with a person's project key.
+ * Cardano's Demeter endpoint: it answers only with a person's key.
  */
 export function admittedOrigins() {
   const origins = new Set();
   for (const profile of Object.values(BUILD_PROFILES))
     for (const tool of ["activity-viewer", "discovery-scanner"])
       for (const origin of selectedProviderOrigins(parseToolFeatureOptions(tool, profile, [])))
-        if (!/(?:^|\.)blockfrost\.io$/u.test(new URL(origin).hostname)) origins.add(origin);
+        if (origin !== CARDANO_PROVIDER.origin) origins.add(origin);
   return origins;
 }
 
