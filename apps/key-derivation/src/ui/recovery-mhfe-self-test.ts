@@ -121,9 +121,7 @@ export class MhfeSelfTestTab {
     const { version } = await run.step(() => client.parameters());
     const outcome = await run.step(() =>
       client.selfTest({
-        onProgress: (report) => {
-          this.#status.textContent = progress.line(report);
-        },
+        onProgress: (report) => progress.show(this.#status, report),
       }),
     );
     this.#status.textContent = `Self-test complete in ${progress.elapsed()}.`;

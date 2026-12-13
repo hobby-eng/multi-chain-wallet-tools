@@ -1,4 +1,4 @@
-import { describe as group, expect, it } from "vitest";
+import { describe as group, expect, it, vi } from "vitest";
 import type { MhfeCandidate, MhfeSealed } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfePasswordReview } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
@@ -122,9 +122,13 @@ group("MHFE panel texts", () => {
       "Encrypting · round 1 of 12 · 0 s elapsed",
     );
     now = 66_000;
-    // Eleven rounds took 66 s, so the 13 still to come take about 78 s.
+    // Eleven rounds took 66 s, so the last round of the encryption takes about 6 s more; the
+    // check's 12 rounds are not counted until the check starts.
     expect(encrypt.line({ stage: "encrypt", round: 12, rounds: 24 })).toBe(
-      "Encrypting · round 12 of 12 · 1 min 6 s elapsed · about 1 min 18 s left",
+      "Encrypting · round 12 of 12 · 1 min 6 s elapsed · about 6 s left",
+    );
+    expect(encrypt.line({ stage: "check", round: 13, rounds: 24 })).toBe(
+      "Checking the container · round 1 of 12 · 1 min 6 s elapsed · about 1 min 6 s left",
     );
     expect(encrypt.line({ stage: "check", round: 13, rounds: 24 })).toMatch(
       /^Checking the container · round 1 of 12 · /u,
@@ -144,6 +148,28 @@ group("MHFE panel texts", () => {
         rounds: 12,
       }),
     ).toBe("Comparing with your wallet · 1 min 6 s elapsed");
+  });
+
+  it("keeps the elapsed time of a shown line running between rounds, until something else writes", () => {
+    vi.useFakeTimers();
+    try {
+      let now = 0;
+      const progress = new StageProgress(ENCRYPT_STAGES, STAGE_ROUNDS, new JobClock(() => now));
+      const status = { textContent: "", isConnected: true } as unknown as HTMLElement;
+      progress.show(status, { stage: "encrypt", round: 1, rounds: 24 }, " Note.");
+      expect(status.textContent).toBe("Encrypting · round 1 of 12 · 0 s elapsed Note.");
+      now = 3_000;
+      vi.advanceTimersByTime(1_000);
+      expect(status.textContent).toBe("Encrypting · round 1 of 12 · 3 s elapsed Note.");
+      // The completion line is not overwritten, and the redrawing stops.
+      status.textContent = "Encryption complete in 3 s.";
+      now = 9_000;
+      vi.advanceTimersByTime(3_000);
+      expect(status.textContent).toBe("Encryption complete in 3 s.");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says what to keep from the package's list", () => {

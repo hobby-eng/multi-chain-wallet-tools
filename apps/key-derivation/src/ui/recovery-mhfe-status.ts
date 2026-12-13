@@ -49,6 +49,9 @@ export class StageProgress {
   readonly #stages: StageLabels;
   readonly #stageRounds: number;
   readonly #clock: JobClock;
+  /** The last line shown by show(), redrawn each second so that its elapsed time runs. */
+  #shown: { status: HTMLElement; report: MhfeProgress; suffix: string; text: string } | undefined;
+  #ticker: ReturnType<typeof setInterval> | undefined;
 
   constructor(stages: StageLabels, stageRounds: number, clock: JobClock = new JobClock()) {
     this.#stages = stages;
@@ -59,12 +62,19 @@ export class StageProgress {
   line(progress: MhfeProgress): string {
     const label = this.#stages[progress.stage] ?? "Working";
     if (progress.stage === "compare") return `${label} · ${this.elapsed()} elapsed`;
-    const round = ((progress.round - 1) % this.#stageRounds) + 1;
-    return this.#clock.line(
+    // The time left is the current stage's, such as the encryption without the check that follows
+    // it: each later stage gives its own estimate when it starts. Every round of every stage costs
+    // the same, so the time per round comes from all the rounds finished so far.
+    const finished = progress.round - 1;
+    const finishedInStage = finished % this.#stageRounds;
+    const left =
+      finished > 0
+        ? (this.#clock.elapsed() / finished) * (this.#stageRounds - finishedInStage)
+        : undefined;
+    return this.#clock.lineLeft(
       label,
-      `round ${round} of ${this.#stageRounds}`,
-      progress.round - 1,
-      progress.rounds,
+      `round ${finishedInStage + 1} of ${this.#stageRounds}`,
+      left,
     );
   }
 
@@ -72,7 +82,39 @@ export class StageProgress {
   elapsed(): string {
     return formatDuration(this.#clock.elapsed());
   }
+
+  /**
+   * Writes the line of `report` (and `suffix`) into `status`, then redraws it every second so the
+   * elapsed time keeps running between reports, which come once a round, tens of seconds apart in
+   * slow mode. The redrawing stops by itself once anything else writes `status`, such as the
+   * completion or an error, or once `status` leaves the page.
+   */
+  show(status: HTMLElement, report: MhfeProgress, suffix = ""): void {
+    const text = this.line(report) + suffix;
+    status.textContent = text;
+    this.#shown = { status, report, suffix, text };
+    this.#ticker ??= setInterval(() => this.#tick(), TICK_MS);
+  }
+
+  #tick(): void {
+    const shown = this.#shown;
+    if (
+      shown === undefined ||
+      !shown.status.isConnected ||
+      shown.status.textContent !== shown.text
+    ) {
+      clearInterval(this.#ticker);
+      this.#ticker = undefined;
+      this.#shown = undefined;
+      return;
+    }
+    shown.text = this.line(shown.report) + shown.suffix;
+    shown.status.textContent = shown.text;
+  }
 }
+
+/** How often a running operation's status line is redrawn. */
+const TICK_MS = 1000;
 
 /** "1 to 2 minutes": one readable unit, as mhfe's time_range (src/bin/mhfe/settings.rs). */
 export function timeRange(lowSeconds: number, highSeconds: number): string {
@@ -445,7 +487,7 @@ export function reviewOutcome(review: MhfePasswordReview, repair: MhfePasswordRe
 /** Accepted progress wipes the typed secrets once and only updates a current run's status. */
 export function progressCallback(
   run: MhfeRun,
-  progress: { line(report: MhfeProgress): string },
+  progress: StageProgress,
   status: HTMLElement,
   ...fields: HTMLInputElement[]
 ): (report: MhfeProgress) => void {
@@ -453,6 +495,6 @@ export function progressCallback(
   return (report) =>
     run.publish(() => {
       clear();
-      status.textContent = progress.line(report);
+      progress.show(status, report);
     });
 }

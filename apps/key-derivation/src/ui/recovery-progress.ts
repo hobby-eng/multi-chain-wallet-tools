@@ -36,7 +36,11 @@ export class JobClock {
 
   /** The status line for a job at `position` (such as "round 3 of 12") after `finished` of `total` steps. */
   line(stage: string, position: string, finished: number, total: number): string {
-    const left = this.left(finished, total);
+    return this.lineLeft(stage, position, this.left(finished, total));
+  }
+
+  /** The status line with a time `left` worked out by the caller, or none while unknown. */
+  lineLeft(stage: string, position: string, left: number | undefined): string {
     const leftText = left === undefined ? "" : ` · about ${formatDuration(left)} left`;
     return `${stage} · ${position} · ${formatDuration(this.elapsed())} elapsed${leftText}`;
   }

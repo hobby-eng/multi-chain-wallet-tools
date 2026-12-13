@@ -164,7 +164,7 @@ export class MhfeEncodeTab {
           onProgress: (report) =>
             run.publish(() => {
               clearPasswords();
-              this.#status.textContent = progress.line(report) + lengthNote;
+              progress.show(this.#status, report, lengthNote);
             }),
           onUnverified: (result) => run.publish(() => this.#result.unverified(result)),
         }),
