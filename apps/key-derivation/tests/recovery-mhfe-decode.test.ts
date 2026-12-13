@@ -7,7 +7,7 @@ vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeDecodeTab } from "../src/ui/recovery-mhfe-decode.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
-import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import { installPage, settle, texts, withPackageValues } from "./fake-mhfe-page.js";
 
 // Decode with one password or several: every PIM is settled before any recovery, so a ticked PIM
 // field without a usable PIM is named at once instead of being read as PIM 0, or refused by the
@@ -27,7 +27,11 @@ const FACTS = {
   containerFingerprint: "00000000",
 };
 
-function setup() {
+/**
+ * `recovery`, when given, is what the first decrypt gives back; without it the recovery stays
+ * running.
+ */
+function setup(recovery?: unknown) {
   const element = installPage();
   const gate = new RecoveryJobGate();
   gate.setReady(true);
@@ -52,7 +56,7 @@ function setup() {
     // The first recovery stays running: the test looks at what started.
     decrypt: (request: Record<string, unknown>) => {
       decrypted.push(request);
-      return new Promise(() => undefined);
+      return recovery === undefined ? new Promise(() => undefined) : Promise.resolve(recovery);
     },
   })) as never;
   // A synthetic review that needs no answer.
@@ -190,5 +194,36 @@ describe("MHFE Decode takes a container phrase from the Repair tab", () => {
     expect(page.element("#mhfe-container").value).toBe("synthetic repaired container");
     expect(page.element("#mhfe-decrypt-missing").hidden).toBe(true);
     expect(page.decrypted).toEqual([]);
+  });
+});
+
+describe("MHFE Decode's verdict on a 24-word reading", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("calls a reading that passes the 16-bit check recovered, never not verified", async () => {
+    const page = setup({
+      kind: "phrase",
+      candidates: [
+        {
+          words: 24,
+          verified: false,
+          status: "readAs24",
+          phrase: `${"abandon ".repeat(23)}art`,
+          suiteId: "MHFE-BIP39-256-EXPERIMENTAL-3",
+          fingerprintWithoutPassphrase: "00000000",
+          walletCheck: true,
+          statedWords: null,
+          otherLengths: [],
+        },
+      ],
+    });
+    await page.press();
+    expect(page.status().textContent).toMatch(/^Recovery complete/u);
+    const text = texts(page.element("#mhfe-decrypt-result") as never).join(" ");
+    expect(text).not.toContain("Not verified");
+    expect(text).toContain("Recovered · 24 words · it passes the 16-bit check");
+    expect(text).toContain("a wrong password passes it only about 1 time in 65,536");
   });
 });

@@ -31,7 +31,7 @@ import {
   describe,
   failsWalletCheck,
   otherLengthsPass,
-  passesWalletCheck,
+  verifiedByWalletCheck,
   statedLengthDiffers,
   readBackDiffers,
   walletCheckOdds,
@@ -305,7 +305,16 @@ export class MhfeDecodeTab {
         heading.textContent = `${candidate.words}-word candidate`;
         this.#result.append(heading);
       }
-      const { text, verified, hint } = candidateSummary(candidate);
+      // A reading that passes the wallet check is not left as "Not verified": the pass is the
+      // verdict, and a wrong password or setting would only rarely give it.
+      const { text, verified, hint } =
+        candidate.walletCheck === true
+          ? {
+              text: verifiedByWalletCheck(candidate.words, checkBits, checked.withPassphrase),
+              verified: true,
+              hint: undefined,
+            }
+          : candidateSummary(candidate);
       const summary = document.createElement("div");
       summary.className = verified ? "success-callout" : "warning-callout";
       summary.textContent = text;
@@ -317,12 +326,9 @@ export class MhfeDecodeTab {
         );
       if (candidate.otherLengths.length > 0)
         this.#result.append(paragraph(otherLengthsPass(candidate.otherLengths), "field-note"));
-      // Every 24-word reading is tested, with the passphrase given or without one.
-      if (candidate.walletCheck === true)
-        this.#result.append(
-          paragraph(passesWalletCheck(checkBits, checked.withPassphrase), "success-callout"),
-        );
-      else if (candidate.walletCheck === false)
+      // Every 24-word reading is tested, with the passphrase given or without one; a pass is
+      // the verdict above.
+      if (candidate.walletCheck === false)
         this.#result.append(
           paragraph(failsWalletCheck(checkBits, checked.withPassphrase), "field-note"),
         );

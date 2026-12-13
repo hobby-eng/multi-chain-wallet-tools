@@ -771,7 +771,7 @@ Every 24-word reading is tested against the [MHFE wallet check](#generate-with-t
 
 ###### Decode result
 
-Each phrase appears concealed, with its status (verified or not verified), its fingerprint computed without a BIP39 passphrase and, for a 24-word reading, the 16-bit check, which a button retests with another passphrase. **Done: remove the phrase from the screen** clears them; then close the page.
+Each phrase appears concealed, with its status (verified or not verified), its fingerprint computed without a BIP39 passphrase and, for a 24-word reading, the 16-bit check, which a button retests with another passphrase. A 24-word reading that passes the 16-bit check is shown as recovered, not as not verified: a wrong password passes it only about 1 time in 65,536. The check does not show which wallet it is, so compare the fingerprint or a receiving address. **Done: remove the phrase from the screen** clears them; then close the page.
 
 <a id="deriver-mhfe-check"></a>
 

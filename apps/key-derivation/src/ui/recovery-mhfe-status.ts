@@ -185,11 +185,17 @@ function checkedWith(withPassphrase: boolean): string {
   return withPassphrase ? "with this BIP39 passphrase" : "without a BIP39 passphrase";
 }
 
-/** The line about a 24-word phrase that passes its wallet check, with or without a passphrase. */
-export function passesWalletCheck(bits: number, withPassphrase = false): string {
+/**
+ * The verdict of a reading of `words` words that passes its wallet check, with or without a
+ * passphrase, in place of "Not verified": a wrong password passes it only about once in 2^bits,
+ * which is what makes a right password very likely.
+ */
+export function verifiedByWalletCheck(words: number, bits: number, withPassphrase = false): string {
   return (
-    `It passes the ${bits}-bit check ${checkedWith(withPassphrase)}: a right password is very ` +
-    "likely, but this does not show which wallet it is."
+    `Recovered · ${words} words · it passes the ${bits}-bit check ${checkedWith(withPassphrase)}: a ` +
+    `wrong password passes it only about 1 time in ${walletCheckOdds(bits)}, so the password and ` +
+    "settings are very likely right. The check does not show which wallet it is: compare its " +
+    "fingerprint or a receiving address."
   );
 }
 
