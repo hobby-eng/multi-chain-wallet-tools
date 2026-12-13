@@ -22,18 +22,21 @@ export class DerivationBranches {
    * address-branch pair preserve `selectedBranch`; branch numbers are derivation-path indexes.
    */
   constructor(
-    adapter: Pick<CoinAdapter, "addressBranches" | "coinJoin">,
+    adapter: Pick<CoinAdapter, "addressBranches" | "coinJoin" | "token">,
     selectedBranch: number,
     includeChange: boolean,
     includeCoinJoin = false,
   ) {
+    // A token's entry derives, searches and signs with its host coin's variant.
+    const host = adapter.token?.hostAdapterId;
+    const delegated = host === undefined ? {} : { workerAdapterId: host };
     const plans: ResultBranchPlan[] =
       includeChange && adapter.addressBranches !== undefined
         ? [
-            { kind: "receive", branch: adapter.addressBranches.receive },
-            { kind: "change", branch: adapter.addressBranches.change },
+            { kind: "receive", branch: adapter.addressBranches.receive, ...delegated },
+            { kind: "change", branch: adapter.addressBranches.change, ...delegated },
           ]
-        : [{ kind: "receive", branch: selectedBranch }];
+        : [{ kind: "receive", branch: selectedBranch, ...delegated }];
     if (includeCoinJoin && adapter.coinJoin !== undefined) {
       const { branches, workerAdapterId } = adapter.coinJoin;
       plans.push(

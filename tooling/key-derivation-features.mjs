@@ -6,6 +6,7 @@ import { elementById, removeElementById } from "./html-elements.mjs";
 import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { applyDeriverPassportCells } from "./deriver-passport-cells.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
+import { STABLECOIN_IDS } from "./stablecoins.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { commaOptionValues, requestedArtifact } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
@@ -278,6 +279,10 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (!features.hasCoin("ton")) rendered = removeBalancedElement(rendered, "ton-generation");
   else if (!features.has("mhfe"))
     rendered = removeBalancedElement(rendered, "ton-wallet-check-warning");
+  // The stablecoins' Network picker and its fee note come with USDT or USDC.
+  if (!STABLECOIN_IDS.some((coin) => features.hasCoin(coin)))
+    for (const id of ["token-network-field", "token-fee-row"])
+      rendered = removeBalancedElement(rendered, id);
   // The child wallet's note on its one Cardano tab, and the Matcher's on Cardano's roles, come with
   // Cardano.
   if (!features.hasCoin("cardano"))

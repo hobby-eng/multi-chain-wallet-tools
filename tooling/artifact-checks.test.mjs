@@ -4,6 +4,7 @@ import {
   assertDashFetchAllowlist,
   assertReviewedWorkers,
   assertScannerDashPage,
+  assertTopBarTitle,
   assertTransportsRemoved,
   assertViewerDashPage,
 } from "./artifact-checks.mjs";
@@ -168,6 +169,23 @@ describe("the transport removal of a page or frame that holds secrets", () => {
     );
     expect(() => assertTransportsRemoved("start()", "Standalone artifact", 1)).toThrow(
       /list of transports 0 times, not 1/u,
+    );
+  });
+});
+
+describe("the top bar title gate", () => {
+  const profile = { brandName: "Multi-Chain Wallet Tools" };
+  const tool = { name: "Key derivation" };
+  const bar = '<h1 class="topbar-title">Multi-Chain Wallet Tools<span>/ Key derivation</span></h1>';
+
+  it("reads a minified comparison with a variable named h1 as code, not as a heading", () => {
+    const page = `${bar}<script>if(A<h1)throw new RangeError("x")</script>`;
+    expect(() => assertTopBarTitle(page, profile, tool, "Page")).not.toThrow();
+  });
+
+  it("refuses a second heading", () => {
+    expect(() => assertTopBarTitle(`${bar}<h1>Other</h1>`, profile, tool, "Page")).toThrow(
+      /one heading/u,
     );
   });
 });

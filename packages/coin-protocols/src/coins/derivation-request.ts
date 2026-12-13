@@ -24,7 +24,7 @@ export class DerivationRequest {
 
   /** Capture public settings only; the caller admits numeric/path limits before construction. */
   constructor(
-    adapter: Pick<CoinAdapter, "id" | "batchSize" | "addressBranches" | "coinJoin">,
+    adapter: Pick<CoinAdapter, "id" | "batchSize" | "addressBranches" | "coinJoin" | "token">,
     input: DerivationParameters,
     feature: string | null,
   ) {

@@ -18,6 +18,11 @@ import {
 } from "./single-key-coins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import {
+  isStablecoin,
+  selectedStablecoinHostAddresses,
+  selectedStablecoinRows,
+} from "./stablecoins.mjs";
+import {
   MESSAGE_SIGNING_COINS,
   MESSAGE_SIGNING_FEATURE_MARKERS,
   messageSigningCoinMarkers,
@@ -37,8 +42,15 @@ const adapterModules = {
   ),
 };
 
+/** The coins of `coins` with keys of their own: every coin but the stablecoins. */
+const keyCoins = (coins) => coins.filter((coin) => !isStablecoin(coin));
+
+/** The module of the stablecoins' Coin menu entries, and their startup self-test's. */
+const STABLECOIN_ENTRIES = "packages/coin-protocols/src/coins/stablecoins/entries.ts";
+const STABLECOIN_SELF_TEST = "apps/key-derivation/src/workers/stablecoin-self-test.ts";
+
 function selectedRegistrySource(root, features) {
-  const { coins } = features;
+  const coins = keyCoins(features.coins);
   const imports = coins.map(
     (coin) =>
       `import { ${adapterModules[coin][0]} } from ${JSON.stringify(resolve(root, adapterModules[coin][1]))};`,
@@ -59,11 +71,22 @@ import { createCoinRegistry } from ${registry};
 export function compareCoinNames() { return 0; }
 export const { ${names} } = createCoinRegistry([${spreads}]);`;
   const order = JSON.stringify(resolve(root, "packages/coin-protocols/src/coins/coin-order.ts"));
+  // The stablecoins' entries stand on the variants of the build's own coins.
+  const tokens = selectedStablecoinRows(features.hasCoin);
+  const entries = JSON.stringify(resolve(root, STABLECOIN_ENTRIES));
+  const [prelude, adapters] =
+    tokens.length === 0
+      ? ["", `[${spreads}]`]
+      : [
+          `import { stablecoinAdapters } from ${entries};\nconst COINS = [${spreads}];`,
+          `[...COINS, ...stablecoinAdapters(${JSON.stringify(tokens)}, COINS)]`,
+        ];
   return `${imports.join("\n")}
 import { createCoinRegistry } from ${registry};
 import { orderCoins } from ${order};
+${prelude}
 export { compareCoinNames } from ${order};
-export const { ${names} } = createCoinRegistry([${spreads}], (labels) => orderCoins(labels, (label) => label));`;
+export const { ${names} } = createCoinRegistry(${adapters}, (labels) => orderCoins(labels, (label) => label));`;
 }
 
 function selectedRuntimeSource(root, coins) {
@@ -116,7 +139,8 @@ export function getRuntimeCoinAdapter(id) {
 }`;
 }
 
-function selectedSelfTestSource(root, coins) {
+function selectedSelfTestSource(root, selected) {
+  const coins = keyCoins(selected);
   if (coins.length === DERIVER_COINS.length) {
     return `export { runDerivationSelfTest } from ${JSON.stringify(resolve(root, "packages/verification/src/derivation-self-test.ts"))};`;
   }
@@ -151,8 +175,9 @@ function selectedMatcherSource(root, features) {
   if (!features.has("wallet-matcher")) {
     return `export function detectSelectedMatcherTargets() { throw new Error('Wallet Matcher is not included in this build.'); }`;
   }
-  const { coins } = features;
-  // Each coin brings its recognizer and its address profiles (packages/wallet-recovery).
+  // Each coin brings its recognizer and its address profiles (packages/wallet-recovery); a
+  // stablecoin's addresses are its host coins'.
+  const coins = keyCoins(features.coins);
   const imports = coins.map(
     (coin) =>
       `import { ${MATCHER_COINS[coin][0]} } from ${JSON.stringify(resolve(root, MATCHER_COINS[coin][1]))};`,
@@ -190,8 +215,8 @@ export async function runRecoveryBackupSelfTest() {
 }`;
 }
 
-/** The Deriver's coins: a build with all of them offers every coin of MnemoCode's. */
-const DERIVER_COINS = TOOL_MANIFESTS["key-derivation"].coins;
+/** The Deriver's coins with keys of their own: a build with all of them offers MnemoCode's all. */
+const DERIVER_COINS = keyCoins(TOOL_MANIFESTS["key-derivation"].coins);
 
 /**
  * The coins of MnemoCode whose addresses a build with only some of the Deriver's coins compares:
@@ -361,6 +386,18 @@ export function selectedWorkerEntry(root, profile, features) {
       `import { ${LOCAL_SEARCH_SELF_TEST.symbol} } from ${JSON.stringify(resolve(root, LOCAL_SEARCH_SELF_TEST.module))};`,
     );
     startup.unshift(LOCAL_SEARCH_SELF_TEST.symbol);
+  }
+  // The stablecoin entries' known answers, with the first addresses of the build's host coins only.
+  const hostAddresses = selectedStablecoinHostAddresses(features.hasCoin);
+  if (Object.keys(hostAddresses).length > 0) {
+    imports.push(
+      `import * as coinRegistry from 'ckd:selected-coin-registry';`,
+      `import { stablecoinSelfTest } from ${JSON.stringify(resolve(root, STABLECOIN_SELF_TEST))};`,
+    );
+    prelude.push(
+      `const runStablecoinSelfTest = stablecoinSelfTest(coinRegistry.COIN_ADAPTERS, ${JSON.stringify(hostAddresses)});`,
+    );
+    startup.push("runStablecoinSelfTest");
   }
   properties.push(
     `startupSelfTests: [${startup.join(", ")}]`,
@@ -608,6 +645,12 @@ const MNEMOCODE_SHARES_MARKERS = [
 
 /** Sources that a pair of features needs: absent unless both are built. */
 const sharedSourceMarkers = [
+  {
+    // The stablecoins' entries, table and self-test come with USDT or USDC.
+    label: "Stablecoin entries (usdt or usdc)",
+    needed: (features) => selectedStablecoinRows(features.hasCoin).length > 0,
+    markers: ["/coins/stablecoins/", "/stablecoin-self-test"],
+  },
   {
     label: "BIP44-coin derivation (a BIP44 coin)",
     needed: (features) => hasSingleKeyKind(features.hasCoin, "bip44"),

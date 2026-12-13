@@ -8,6 +8,7 @@ export function scannedFromSeedOnly(coin) {
   return isAccountCoin(coin) || coin === "cardano";
 }
 import { messageSigningCoinsOf } from "./message-signing-coins.mjs";
+import { STABLECOIN_IDS, stablecoinHosts } from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
 class InvalidBuildSelection extends Error {}
@@ -144,6 +145,12 @@ export class ToolBuildPolicy {
       throw new InvalidBuildSelection(message);
     };
     if (this.#toolId === "key-derivation") {
+      // A stablecoin's entries stand on its networks' coins: it needs one of them.
+      for (const token of STABLECOIN_IDS.filter((coin) => coins.includes(coin))) {
+        const hosts = stablecoinHosts(token);
+        if (!hosts.some((host) => coins.includes(host)))
+          refuse(`The "${token}" coin needs a coin of one of its networks: ${hosts.join(", ")}.`);
+      }
       if (!selected.has("derive"))
         refuse(
           'The base "derive" feature is required by the Key Derivation Tool and cannot be excluded.',

@@ -15,6 +15,9 @@ import {
 import { DASH_COMMUNITY_COIN_ADAPTERS } from "../src/coins/dash-community-registry-profile.js";
 import { MULTI_CHAIN_COIN_ADAPTERS } from "../src/coins/multi-chain-registry-profile.js";
 
+/** The coins' own variants; the stablecoins' entries, which follow them, are stablecoins.test.ts's. */
+const COIN_VARIANTS = COIN_ADAPTERS.filter(({ token }) => token === undefined);
+
 /** The Multi-Chain Edition's adapters, in the order the registry composes them. */
 const MULTI_CHAIN_ADAPTER_IDS = [
   "bitcoin-legacy",
@@ -63,7 +66,7 @@ const MULTI_CHAIN_ADAPTER_IDS = [
 describe("coin adapter extension contract", () => {
   it("composes static adapter profiles without cross-edition leakage", () => {
     expect(MULTI_CHAIN_COIN_ADAPTERS.map(({ id }) => id)).toEqual(
-      COIN_ADAPTERS.map(({ id }) => id),
+      COIN_VARIANTS.map(({ id }) => id),
     );
     expect(DASH_COMMUNITY_COIN_ADAPTERS.map(({ id }) => id)).toEqual(
       DASH_COIN_ADAPTERS.map(({ id }) => id),
@@ -79,8 +82,8 @@ describe("coin adapter extension contract", () => {
   it("registers unique, complete adapters without UI-specific branching", () => {
     const ids = COIN_ADAPTERS.map((adapter) => adapter.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(MULTI_CHAIN_ADAPTER_IDS);
-    for (const adapter of COIN_ADAPTERS) {
+    expect(COIN_VARIANTS.map(({ id }) => id)).toEqual(MULTI_CHAIN_ADAPTER_IDS);
+    for (const adapter of COIN_VARIANTS) {
       expect(adapter.label.length).toBeGreaterThan(0);
       expect(adapter.variantLabel.length).toBeGreaterThan(0);
       expect(adapter.group.length).toBeGreaterThan(0);
@@ -142,6 +145,8 @@ describe("coin adapter extension contract", () => {
       { id: "stellar", label: "Stellar" },
       { id: "ton", label: "TON" },
       { id: "tron", label: "Tron" },
+      { id: "usdc", label: "USDC" },
+      { id: "usdt-tether", label: "USDT (Tether)" },
       { id: "xrp", label: "XRP" },
       { id: "zcash", label: "Zcash" },
     ]);

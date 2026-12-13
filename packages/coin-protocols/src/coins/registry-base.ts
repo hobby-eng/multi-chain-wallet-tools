@@ -1,4 +1,4 @@
-import type { NetworkName } from "@ckd/core/types.js";
+import type { DerivationResult, NetworkName } from "@ckd/core/types.js";
 
 export interface CoinDerivationInput {
   seed: Uint8Array;
@@ -89,6 +89,27 @@ export type PhraseSeedReader = (phrase: string, passphrase: string) => Uint8Arra
 /** The readers of the phrase seed sources a build holds, each composed only with its coin. */
 export type PhraseSeedReaders = Readonly<Partial<Record<PhraseSeedSource, PhraseSeedReader>>>;
 
+/**
+ * A token's entry in the Coin menu on one network, such as USDT on Tron: a variant of the network's
+ * own coin (its host) under the token's name. Its keys and addresses are the host's; the worker
+ * derives, searches and signs with the host's variant (DerivationBranches), and the page labels the
+ * results with the token.
+ */
+export interface TokenEntry {
+  /** The network's id; the token's entries on one network share it. */
+  readonly network: string;
+  /** The network's name, as the entry's Network picker offers it. */
+  readonly networkName: string;
+  /** The id of the host coin's variant that derives the entry's keys. */
+  readonly hostAdapterId: string;
+  /** Whether that variant is its coin's default: the entry the Network picker opens first. */
+  readonly hostDefault: boolean;
+  /** The note beside the Network picker: the network's own coin that pays a transfer's fee. */
+  readonly feeNote: string;
+  /** Labels a result of the host's variant with the token, in place; its keys stay as they are. */
+  label(result: DerivationResult): void;
+}
+
 /** Extension contract: the UI renders and exports only this protocol-neutral API. */
 export interface CoinAdapter {
   /** Labels for fixed leading path segments, sourced from pathPreview. */
@@ -138,6 +159,8 @@ export interface CoinAdapter {
   /** Optional protocol-specific equality (for example EVM hexadecimal address case). */
   addressesEqual?(derived: string, expected: string): boolean;
   pathPreview(input: Omit<CoinDerivationInput, "seed">): string;
+  /** Set on a token's entry: the network and host variant it stands for. */
+  token?: TokenEntry;
 }
 
 export interface CoinFamily {
@@ -225,7 +248,8 @@ export function resolveCoinProtocol(
   return undefined;
 }
 
-function familyId(label: string): string {
+/** The id of the coin family named `label` in the Coin menu, such as "bitcoin-cash". */
+export function familyId(label: string): string {
   return label
     .toLowerCase()
     .replace(/[^a-z0-9]+/gu, "-")
@@ -277,6 +301,39 @@ export class CoinFamilyCatalog {
     if (adapter === undefined) throw new CoinRegistryError("coin.registry.empty-family");
     return adapter;
   }
+}
+
+/** Whether `family` holds a token's entries (TokenEntry) rather than a coin's own variants. */
+export function isTokenFamily(family: CoinFamily): boolean {
+  return family.adapters.some(({ token }) => token !== undefined);
+}
+
+/** The networks of a token family's entries, each once, in the family's order. */
+export function tokenNetworks(family: CoinFamily): { network: string; name: string }[] {
+  const networks = new Map<string, string>();
+  for (const { token } of family.adapters)
+    if (token !== undefined && !networks.has(token.network))
+      networks.set(token.network, token.networkName);
+  return [...networks].map(([network, name]) => ({ network, name }));
+}
+
+/**
+ * The entry of a token family on `network` that a change of network opens: the one on the host
+ * variant `current` stands for (a Solana Ledger entry stays on Ledger), else the one on its host
+ * coin's default variant, else the network's first.
+ */
+export function tokenNetworkVariant(
+  family: CoinFamily,
+  network: string,
+  current: CoinAdapter,
+): CoinAdapter {
+  const entries = family.adapters.filter(({ token }) => token?.network === network);
+  const entry =
+    entries.find(({ token }) => token?.hostAdapterId === current.token?.hostAdapterId) ??
+    entries.find(({ token }) => token?.hostDefault === true) ??
+    entries[0];
+  if (entry === undefined) throw new CoinRegistryError("coin.registry.protocol");
+  return entry;
 }
 
 /**

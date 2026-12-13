@@ -1,7 +1,12 @@
 import { BIP39_WORD_COUNTS, type Bip39WordCount } from "@ckd/core/bip39-word-counts.js";
 import { isTabKey, tabIndexAfter } from "@ckd/ui/tabs.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
-import { CoinFamilyCatalog, type PhraseSeedReaders } from "@ckd/coins/registry-base.js";
+import {
+  CoinFamilyCatalog,
+  isTokenFamily,
+  tokenNetworkVariant,
+  type PhraseSeedReaders,
+} from "@ckd/coins/registry-base.js";
 import {
   applySharedDerivationControls,
   readControls,
@@ -300,23 +305,28 @@ export class KeyDerivationController {
     }
   };
 
-  /** The variant derived from a TON phrase, in a build with TON. */
+  /** The variant derived from a TON phrase: the shown family's (a token's on TON), else TON's. */
   #tonStandardAdapter(): CoinAdapter | undefined {
-    return this.#dependencies.coinFamilies
-      .flatMap((family) => family.adapters)
-      .find((adapter) => adapter.seedSource === "ton-phrase");
+    const standards = this.#dependencies.coinFamilies.flatMap(({ adapters }) =>
+      adapters.filter(({ seedSource }) => seedSource === "ton-phrase"),
+    );
+    const shown = standards.find(({ group }) => group === this.#adapter.group);
+    return shown ?? standards.find(({ token }) => token === undefined);
   }
 
   /**
    * The variants a BIP85 child wallet offers: its wallet derives from BIP39's seed of the child
    * phrase, so only the variants of BIP39's seed (not TON's phrase, nor Cardano's Icarus roots), and
-   * each family's default among them.
+   * each family's default among them. A token's entries are not offered: the child wallet's
+   * coins give the same addresses.
    */
   #childRegistry() {
-    const coinFamilies = this.#dependencies.coinFamilies.map((family) => ({
-      ...family,
-      adapters: family.adapters.filter((adapter) => adapter.seedSource === undefined),
-    }));
+    const coinFamilies = this.#dependencies.coinFamilies
+      .filter((family) => !isTokenFamily(family))
+      .map((family) => ({
+        ...family,
+        adapters: family.adapters.filter((adapter) => adapter.seedSource === undefined),
+      }));
     return {
       coinFamilies,
       getDefaultCoinAdapter: (id: string) => new CoinFamilyCatalog(coinFamilies).defaultAdapter(id),
@@ -613,6 +623,14 @@ export class KeyDerivationController {
           ? this.#dependencies.getDefaultCoinAdapter(this.#view.controls.coin.value)
           : this.#dependencies.getCoinAdapter(remembered),
       );
+    });
+    // A token's Network picker opens the token's entry on the chosen network.
+    this.#view.controls.tokenNetwork?.select.addEventListener("change", (event) => {
+      const family = this.#dependencies.coinFamilies.find(
+        ({ id }) => id === this.#view.controls.coin.value,
+      );
+      if (family !== undefined && event.target instanceof HTMLSelectElement)
+        this.#resetForAdapter(tokenNetworkVariant(family, event.target.value, this.#adapter));
     });
     this.#view.controls.includeLegacyMobile.addEventListener("change", () => {
       if (

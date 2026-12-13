@@ -106,6 +106,8 @@ Each section starts with a fixed anchor, so a link to it keeps working when its 
   - [Stellar](#coin-stellar)
   - [TON](#coin-ton)
   - [Tron](#coin-tron)
+  - [USDC](#coin-usdc)
+  - [USDT (Tether)](#coin-usdt)
   - [XRP](#coin-xrp)
   - [Zcash](#coin-zcash)
 - [Standards: BIPs and their relatives](#standard-overview)
@@ -218,6 +220,7 @@ Each section starts with a fixed anchor, so a link to it keeps working when its 
   - [Hedera keys and account alias](#format-hedera)
   - [TON address](#format-ton)
   - [Receive and change addresses](#concept-receive-and-change)
+  - [Tokens and coins](#concept-tokens-vs-coins)
 
 <a id="deriver-overview"></a>
 
@@ -453,13 +456,34 @@ The button in the Protocol & derivation heading reveals or hides the private and
 
 #### Coin
 
-The Coin menu sets the coin whose keys and addresses the page derives. The Multi-Chain Edition lists every coin its build includes, Bitcoin, Dash, Ethereum and the single-key coins among them; the EVM networks share Ethereum's entry, since the same 0x address serves all of them. The Dash Community Edition offers Dash only. A new coin triggers a fresh derivation with the derivation type last chosen for that coin in this session, or its default; each coin's types are described under [Coins and networks](#coin-bitcoin) and in the table of [Derivation type](#deriver-derivation-type).
+The Coin menu sets the coin whose keys and addresses the page derives. The Multi-Chain Edition lists every coin its build includes, Bitcoin, Dash, Ethereum and the single-key coins among them; the EVM networks share Ethereum's entry, since the same 0x address serves all of them. USDT (Tether) and USDC are entries of their own: they add a [Network](#deriver-token-network) picker and show the addresses of the chosen network's coin. The Dash Community Edition offers Dash only. A new coin triggers a fresh derivation with the derivation type last chosen for that coin in this session, or its default; each coin's types are described under [Coins and networks](#coin-bitcoin) and in the table of [Derivation type](#deriver-derivation-type).
 
 <a id="deriver-network"></a>
 
 #### Network
 
 Mainnet or Testnet. Only Bitcoin and Dash offer the choice; for every other coin the field is disabled and the page derives mainnet. Testnet uses coin type 1' in the path, and testnet address prefixes and WIF version 0xEF instead of 0x80 (Bitcoin) or 0xCC (Dash). Testnet coins have no value; never send mainnet funds to a testnet address.
+
+<a id="deriver-token-network"></a>
+
+#### Network of a stablecoin
+
+The Network picker appears in place of Mainnet and Testnet when the Coin menu shows USDT (Tether) or USDC. It lists the networks where the token's issuer mints it and whose coin the build derives. The derivation type tabs below it then become that network coin's tabs, and the rows are that coin's addresses: on Base or Arbitrum One your Ethereum address, on Tron your T… account, on Solana your Phantom or Ledger address. Changing the network keeps the same wallet type where the new network has it, for example Ethereum's single tab from Base to Polygon. See [USDT (Tether)](#coin-usdt), [USDC](#coin-usdc) and [Tokens and coins](#concept-tokens-vs-coins).
+
+<a id="deriver-stablecoin-fees"></a>
+
+#### Fees of a token transfer
+
+A token transfer is a transaction of its network, and the network takes the fee in its own coin, never in the token: ETH on Ethereum, Arbitrum One, OP Mainnet and Base, POL on Polygon, AVAX on Avalanche C-Chain, TRX on Tron, SOL on Solana, TON on TON, NEAR on NEAR, HBAR on Hedera, XLM on Stellar, XRP on the XRP Ledger and INJ on Injective. The note under the Network picker names the coin of the chosen network. An address that holds only USDT or USDC cannot send them until it also holds a little of that coin. Stellar and the XRP Ledger also lock a reserve in their own coin for each trustline or trust line, and NEAR a storage deposit for each token an account registers with.
+
+Some wallets offer gasless sending: a service pays the network fee and takes its cost from the tokens.
+
+- **Tron:** GasFree, the gasless TRC-20 service that TronLink and other wallets use. The holder signs an authorization (TIP-712), and a GasFree provider pays the energy and charges an activation fee and a fee per transfer in the token ([GasFree](https://gasfree.io), [specification](https://gasfree.io/docs/GasFree_specification.html), [Tether's WDK module](https://docs.wallet.tether.io/sdk/wallet-modules/wallet-tron-gasfree)). The fee amounts change; check the figure the wallet shows before you confirm.
+- **TON:** gasless transfers of W5 wallets, which Tonkeeper offers. The holder signs one message that carries the transfer and a small payment in the token to a relayer, which sends it and pays the TON fee ([TON documentation](https://docs.ton.org/standard/wallets/gasless), [wallet v5](https://docs.ton.org/standard/wallets/v5), [Tonkeeper](https://tonkeeper.com/en/article/how-tonkeeper-brings-gasless)). It needs the W5 contract, whose address the Deriver shows among the TON rows.
+- **EVM networks:** [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) lets an ordinary address (an EOA) take smart-account code, so that its transfers can go out as [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337) user operations whose fee a paymaster pays. [Circle Paymaster](https://developers.circle.com/paymaster) takes the fee in USDC, with a surcharge on the gas, on Arbitrum, Avalanche, Base, Ethereum, OP Mainnet, Polygon and Unichain, and supports EIP-7702 accounts ([Circle](https://www.circle.com/paymaster)). Pimlico's bundler and paymasters accept EIP-7702 authorizations, and its [ERC-20 paymaster](https://docs.pimlico.io/references/paymaster/erc20-paymaster) takes the fee in a token ([Pimlico on EIP-7702](https://docs.pimlico.io/guides/eip7702)).
+- **Other networks:** a relayer or another account can pay the fee: on Solana any account can be a transaction's fee payer ([Solana fees](https://solana.com/docs/core/fees)), Stellar has [fee-bump transactions](https://developers.stellar.org/docs/learn/encyclopedia/transactions-specialized/fee-bump-transactions), NEAR has [meta-transactions](https://docs.near.org/protocol/transactions/meta-tx) (NEP-366), and a Hedera transaction names its own [payer account](https://docs.hedera.com/hedera/networks/mainnet/fees).
+
+The Deriver neither signs nor sends transactions. These services belong to the wallet you send from; this tool only shows the addresses that receive the tokens.
 
 <a id="deriver-derivation-type"></a>
 
@@ -515,7 +539,7 @@ The table lists every tab of the Multi-Chain Edition, in the order of the Coin m
 | [Zcash](#coin-zcash)                       | Transparent · BIP44 (default)                                      | `m/44'/133'/a'/c/i`                                      | P2PKH, `t1…`                                           | [BIP44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki)                                                                           |
 | [Zcash](#coin-zcash)                       | Shielded Orchard and Sapling · ZIP-32                              | `m/32'/133'/a'`, diversifier `j`                         | unified `u1…`, Sapling `zs1…`                          | [ZIP-32](https://zips.z.cash/zip-0032), [ZIP-316](https://zips.z.cash/zip-0316)                                                                   |
 
-On Bitcoin and Dash the testnet replaces the coin type by `1'`. In the paths, `c` is the receive/change branch that "Also generate change addresses" adds, `b` the "Address branch" choice of the account-based coins, and `role` Cardano's role (0 receive, 1 change, 2 stake key). The Ed25519 coins (Hedera's Ed25519 keys, NEAR, Solana, Stellar and TON's BIP39 tabs) use SLIP-10, where every level is hardened. A matching coin type does not guarantee that another wallet uses the same account layout, so compare a first address before you move funds.
+USDT (Tether) and USDC have no rows: once their [Network](#deriver-token-network) is chosen, they show the tabs of that network's coin from this table. On Bitcoin and Dash the testnet replaces the coin type by `1'`. In the paths, `c` is the receive/change branch that "Also generate change addresses" adds, `b` the "Address branch" choice of the account-based coins, and `role` Cardano's role (0 receive, 1 change, 2 stake key). The Ed25519 coins (Hedera's Ed25519 keys, NEAR, Solana, Stellar and TON's BIP39 tabs) use SLIP-10, where every level is hardened. A matching coin type does not guarantee that another wallet uses the same account layout, so compare a first address before you move funds.
 
 <a id="deriver-legacy-mobile"></a>
 
@@ -5194,7 +5218,7 @@ Every coin and network the tools know has a section here, in the order of the co
 
 The four tools treat coins differently:
 
-- The **Deriver** (Key Derivation tool) derives keys and addresses from a recovery phrase without any network access. It offers Bitcoin, Dash, Ethereum, Litecoin, Dogecoin, Bitcoin Cash, Zcash, XRP, Tron, Ethereum Classic, Cosmos, Injective, Solana, Stellar, NEAR, Hedera, TON and Cardano. A coin with several ways of deriving keys has one tab per way; see [Derivation type](#deriver-derivation-type).
+- The **Deriver** (Key Derivation tool) derives keys and addresses from a recovery phrase without any network access. It offers Bitcoin, Dash, Ethereum, Litecoin, Dogecoin, Bitcoin Cash, Zcash, XRP, Tron, Ethereum Classic, Cosmos, Injective, Solana, Stellar, NEAR, Hedera, TON and Cardano, and the stablecoins [USDT](#coin-usdt) and [USDC](#coin-usdc) on the networks of those coins where their issuers mint them. A coin with several ways of deriving keys has one tab per way; see [Derivation type](#deriver-derivation-type).
 - The **Discovery Scanner** and the **Activity Viewer** are the connected tools. They read public data from the providers named in each coin's section: Bitcoin, Cardano, Dash, Ethereum and the other EVM networks (BNB Chain, Polygon, Arbitrum One, OP Mainnet, Base, Avalanche C-Chain, Gnosis, Ethereum Classic), and Solana, XRP, Stellar, NEAR, Tron, Cosmos, Injective, Hedera and TON.
 - The **PSBT & Multisig Inspector** reads Bitcoin and Dash transactions, scripts and descriptors offline.
 
@@ -5589,6 +5613,54 @@ A TON address is not a hash of the key alone: it is the hash of the wallet contr
 **Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [secp256k1](#curve-secp256k1), path `m/44'/195'/account'/branch/index` with Tron's [SLIP-44](#standard-slip44) coin type 195 and an Address branch field (0 is the common path). **Address:** the last 20 bytes of Keccak-256 of the public key, as Ethereum takes them, after the byte 0x41, in [Base58Check](#format-base58check), so addresses begin with `T`. Message signing follows TronLink and the Ledger Tron app. The single tab, BIP44, gives the T… accounts of Tron wallets.
 
 **Provider:** TronGrid at `api.trongrid.io`, `GET /v1/accounts/{T…}` for each address, one request at a time (20 per batch). An account exists once it was activated. The balance counts sun (10^6 per TRX); frozen (staked) TRX, tokens and history are not read. The Scanner checks the BIP44 address index and Ledger Live's account index `m/44'/195'/i'/0/0` through 20-address post-use gaps. TronGrid sees the addresses and your IP address; no API key is needed.
+
+<a id="coin-usdc"></a>
+
+### USDC
+
+**Tools:** Deriver, Multi-Chain Edition. **Issuer:** Circle, which lists the networks and contracts it issues USDC on at [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). **Networks in the Deriver:** Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, the XRP Ledger and Injective. **Keys and addresses:** those of each network's own coin; USDC has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
+
+Choose USDC in the Coin menu, then the network in the [Network](#deriver-token-network) picker. The derivation type tabs and the rows are then the network coin's, and each result names the token, its network and its identifier, together with the [fee](#deriver-stablecoin-fees) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin. The payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
+
+| Network           | Standard                          | Identifier                                                                                              | Decimals                   | Address that receives it           | Fee coin |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------- | -------- |
+| Ethereum          | ERC-20, chain ID 1                | contract `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`                                                   | 6                          | [Ethereum](#coin-ethereum) 0x      | ETH      |
+| Arbitrum One      | ERC-20, chain ID 42161            | contract `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`                                                   | 6                          | Ethereum 0x                        | ETH      |
+| OP Mainnet        | ERC-20, chain ID 10               | contract `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`                                                   | 6                          | Ethereum 0x                        | ETH      |
+| Base              | ERC-20, chain ID 8453             | contract `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`                                                   | 6                          | Ethereum 0x                        | ETH      |
+| Polygon           | ERC-20, chain ID 137              | contract `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359`                                                   | 6                          | Ethereum 0x                        | POL      |
+| Avalanche C-Chain | ERC-20, chain ID 43114            | contract `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`                                                   | 6                          | Ethereum 0x                        | AVAX     |
+| Solana            | SPL token                         | mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`                                                     | 6                          | [Solana](#coin-solana)             | SOL      |
+| Stellar           | Stellar asset                     | code `USDC`, issuer `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`                          | 7, as every Stellar amount | [Stellar](#coin-stellar) G…        | XLM      |
+| NEAR              | NEP-141                           | contract account `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1`                     | 6                          | [NEAR](#coin-near)                 | NEAR     |
+| Hedera            | Hedera Token Service              | token ID `0.0.456858`                                                                                   | 6                          | [Hedera](#coin-hedera)             | HBAR     |
+| XRP Ledger        | issued currency                   | currency `5553444300000000000000000000000000000000` (USDC), issuer `rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE` | none: decimal amounts      | [XRP](#coin-xrp) r…                | XRP      |
+| Injective         | MultiVM ERC-20, EVM chain ID 1776 | contract `0xa00C59fF5a080D2b954d0c75e46E22a0c371235a`, bank denom `erc20:0xa00C…235a`                   | 6                          | [Injective](#coin-injective) inj1… | INJ      |
+
+On Ethereum and the other EVM networks the address is the same 0x address; on Injective it is the inj1… account, whose 20 bytes are the 0x address that Advanced mode shows. Some networks need a step before an address can hold USDC: on Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on Stellar the account needs a trustline to the issuer, and on the XRP Ledger a trust line, each of which raises the account's reserve; on Hedera the account must be associated with the token or have a free automatic association slot; on NEAR the account must be registered with the token contract.
+
+**Left out:** Circle stopped minting USDC on Tron in February 2024 and ended its Circle Mint support in February 2025 ([Circle](https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain)); the old Tron contract `TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8` is therefore not offered. Circle has no USDC on BNB Chain, Gnosis, Ethereum Classic, TON or Cardano. The USDC on Cosmos Hub is Noble's, carried over IBC. Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui or Starknet, are not offered.
+
+<a id="coin-usdt"></a>
+
+### USDT (Tether)
+
+**Tools:** Deriver, Multi-Chain Edition. **Issuer:** Tether, which lists the networks and contracts it issues USDT on at [tether.to](https://tether.to/en/supported-protocols). **Networks in the Deriver:** Ethereum, Avalanche C-Chain, Tron, Solana, NEAR and TON. **Keys and addresses:** those of each network's own coin; USDT has none of its own (see [Tokens and coins](#concept-tokens-vs-coins)).
+
+Choose USDT (Tether) in the Coin menu, then the network in the [Network](#deriver-token-network) picker. The derivation type tabs and the rows are then the network coin's: Phantom and Ledger on Solana, the Telegram wallet, Trust Wallet and Ledger on TON. Each result names the token, its network and its identifier, together with the [fee](#deriver-stablecoin-fees) and anything the network needs before the address can hold the token. Message signing, the address search, exports and copies work as for that coin. The payment QR code shows the plain address, because a coin's payment URI would ask for the coin.
+
+| Network           | Standard               | Identifier                                                       | Decimals | Address that receives it      | Fee coin |
+| ----------------- | ---------------------- | ---------------------------------------------------------------- | -------- | ----------------------------- | -------- |
+| Ethereum          | ERC-20, chain ID 1     | contract `0xdAC17F958D2ee523a2206206994597C13D831ec7`            | 6        | [Ethereum](#coin-ethereum) 0x | ETH      |
+| Avalanche C-Chain | ERC-20, chain ID 43114 | contract `0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7`            | 6        | Ethereum 0x                   | AVAX     |
+| Tron              | TRC-20                 | contract `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`                    | 6        | [Tron](#coin-tron) T…         | TRX      |
+| Solana            | SPL token              | mint `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`              | 6        | [Solana](#coin-solana)        | SOL      |
+| NEAR              | NEP-141                | contract account `usdt.tether-token.near`                        | 6        | [NEAR](#coin-near)            | NEAR     |
+| TON               | Jetton (TEP-74)        | jetton master `EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs` | 6        | [TON](#coin-ton) UQ…          | TON      |
+
+Tether's symbol is `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere; the identifier, not the symbol, tells the real token from a copy. On Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on NEAR the account must be registered with the token contract; on TON the first transfer creates the jetton wallet of the address.
+
+**Left out:** USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token, minted against USDT locked on Ethereum, and Binance-Peg USDT on BNB Chain is Binance's; Tether lists neither, so the Deriver does not offer them. Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand. Networks Tether lists whose coin the Deriver does not derive, such as Kava, Celo, Kaia, Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered.
 
 <a id="coin-xrp"></a>
 
@@ -6767,6 +6839,8 @@ The table lists every coin of the tools and the key types of Dash Platform, Dash
 | [Base](#coin-base)                         | secp256k1               | ECDSA                             | as Ethereum                                                                                            | 0x, EIP-55                                                                                                               |
 | [Avalanche C-Chain](#coin-avalanche)       | secp256k1               | ECDSA                             | as Ethereum                                                                                            | 0x, EIP-55                                                                                                               |
 | [Gnosis](#coin-gnosis)                     | secp256k1               | ECDSA                             | as Ethereum                                                                                            | 0x, EIP-55                                                                                                               |
+| [USDT (Tether)](#coin-usdt)                | as each network's coin  | as each network's coin            | the key tree of Ethereum, Tron, Solana, NEAR or TON                                                    | the address of the network's coin                                                                                        |
+| [USDC](#coin-usdc)                         | as each network's coin  | as each network's coin            | the key tree of Ethereum, Solana, Stellar, NEAR, Hedera, XRP or Injective                              | the address of the network's coin                                                                                        |
 
 The Signatures column names the scheme each chain verifies. The tools sign only messages, with the schemes the [message signing](#feature-message-signing) panel lists; they sign no transactions, and they make no RedPallas, RedJubjub or BLS signatures.
 
@@ -7333,3 +7407,13 @@ The Dash Mobile CoinJoin · DIP9 rows have their own pair of branches, shown as 
 **Cardano.** Cardano keeps outputs too (an extended UTXO model), but its paths follow [CIP-1852](https://cips.cardano.org/cip/CIP-1852), `m/1852'/1815'/account'/role/index`, where the role replaces the branch: 0 for receive (external) keys, 1 for change (internal) keys and 2 for the stake key. Instead of a change checkbox, the Deriver offers a Role (CIP-1852) choice and shows one role at a time. A Cardano base address combines a payment key of role 0 or 1 with the account's stake key, role 2, index 0, so receive and change addresses of one account share the stake part. In Advanced mode each row also shows its enterprise address, which has no stake key, and the account's stake address, which collects rewards; rows of role 2 show that stake address itself.
 
 **Zcash shielded.** The Shielded Orchard and Sapling tab derives receiving addresses by diversifier index under the account `m/32'/133'/a'` ([ZIP-32](https://zips.z.cash/zip-0032)); one account has many such addresses, all spent by the same key. It has no change tab.
+
+<a id="concept-tokens-vs-coins"></a>
+
+### Tokens and coins
+
+A coin is the native asset of its network, such as ETH, TRX or SOL: the network's own rules keep its balances, and it pays the network's fees. A token is a balance that a program or a ledger feature keeps on a network: an ERC-20 contract on Ethereum and the other EVM networks, a TRC-20 contract on Tron, an SPL mint on Solana, a jetton master on TON, a NEP-141 contract on NEAR, a Hedera Token Service token, or an asset that an issuer account issues on Stellar and the XRP Ledger.
+
+A token has no keys and no addresses of its own. The holder's address on the network holds it, and the keys of the network's coin move it. That is why the Deriver's USDT and USDC entries show the addresses of each network's coin, and why one recovery phrase holds USDT on Tron and USDT on Ethereum at two different addresses. Moving a token costs a [fee in that coin](#deriver-stablecoin-fees).
+
+The same token on two networks is two separate assets. A transfer on one network never arrives on another, even where the address is the same, as it is on every EVM network; send on the network the receiver expects. Bridged copies, such as USDT0 or Binance-Peg USDT, are further tokens backed by originals locked elsewhere; the Deriver offers only the networks where the issuer mints the token itself. Recognise a token by its contract, mint, token ID or issuer, never by its symbol, which anyone can copy.

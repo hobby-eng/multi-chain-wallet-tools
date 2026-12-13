@@ -106,8 +106,12 @@ describe("the worker admits every format that the page offers, for the row that 
   });
 
   it("offers signing on an address of every coin but XRP, which has no common standard", () => {
+    // A stablecoin's entry signs as its network's coin: its results are that coin's (TokenEntry).
     const unsigned = COIN_FAMILIES.filter(
-      (family) => !family.adapters.some((adapter) => offered(adapter.id).size > 0),
+      (family) =>
+        !family.adapters.some(
+          (adapter) => offered(adapter.token?.hostAdapterId ?? adapter.id).size > 0,
+        ),
     ).map((family) => family.id);
     expect(unsigned).toEqual(["xrp"]);
   });

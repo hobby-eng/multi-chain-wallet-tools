@@ -4,6 +4,7 @@ import {
   type MatcherSearchOutcome,
 } from "@ckd/recovery/matcher-plan.js";
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
+import { isTokenFamily } from "@ckd/coins/registry-base.js";
 import { installNumberedInput, updateLineNumbers } from "@ckd/ui/dom.js";
 import { MnemonicEntries } from "@ckd/core/mnemonic-entries.js";
 import { textLines } from "@ckd/core/text-lines.js";
@@ -67,18 +68,18 @@ export class WalletMatcher {
       "Hide lists",
     );
     const coin = required<HTMLSelectElement>("#matcher-coin");
-    for (const family of this.#context.registry.COIN_FAMILIES) {
+    // A token's addresses are its networks' coins': the Matcher offers the coins only.
+    const families = this.#context.registry.COIN_FAMILIES.filter(
+      (family) => !isTokenFamily(family),
+    );
+    for (const family of families) {
       const option = coin.ownerDocument.createElement("option");
       option.value = family.id;
       option.textContent = family.label;
       coin.append(option);
     }
     const mainCoin = document.querySelector<HTMLSelectElement>("#coin")?.value;
-    if (
-      mainCoin !== undefined &&
-      this.#context.registry.COIN_FAMILIES.some(({ id }) => id === mainCoin)
-    )
-      coin.value = mainCoin;
+    if (mainCoin !== undefined && families.some(({ id }) => id === mainCoin)) coin.value = mainCoin;
     const forceAll = required<HTMLInputElement>("#matcher-force-all");
     const change = required<HTMLInputElement>("#matcher-search-change");
     let preference = change.checked;
@@ -86,7 +87,7 @@ export class WalletMatcher {
       preference = change.checked;
     });
     const synchronize = (): void => {
-      coin.disabled = forceAll.checked || this.#context.registry.COIN_FAMILIES.length < 2;
+      coin.disabled = forceAll.checked || families.length < 2;
       change.checked = forceAll.checked || preference;
       change.disabled = forceAll.checked;
     };

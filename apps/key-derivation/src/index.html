@@ -426,6 +426,25 @@
               <label for="network">Network</label>
               <select id="network" data-doc="deriver-network"></select>
             </div>
+            <div id="token-network-field" class="standard-derivation-content" hidden>
+              <label for="token-network">Network</label>
+              <select id="token-network" autocomplete="off" data-doc="deriver-token-network"></select>
+            </div>
+            <div id="token-fee-row" class="note-with-help span-three standard-derivation-content" hidden>
+              <p id="token-fee-note" class="field-note warning"></p>
+              <details class="recovery-help option-help" data-help="deriver-stablecoin-fees">
+                <summary class="help-mark" aria-label="How token transfers pay their fees">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Fees of a token transfer</h3>
+                  <p>
+                    A token transfer is a transaction of its network, and the network takes its fee in its own coin, not
+                    in the token. An address that holds only USDT or USDC cannot send them until it also holds a little
+                    of that coin. Gasless sending, which some wallets offer, lets a service pay the fee and take it from
+                    the tokens. This tool only shows addresses; it sends nothing.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div class="protocol-tabs-field span-three">
               <div class="field-heading-row">
                 <label id="protocol-tabs-label">Derivation type</label>

@@ -1,5 +1,6 @@
 import { EVM_NETWORK_IDS } from "./evm-networks.mjs";
 import { SINGLE_KEY_COIN_IDS } from "./single-key-coins.mjs";
+import { STABLECOIN_IDS } from "./stablecoins.mjs";
 import { BUILD_PROFILES, profileToolIds } from "./build-profiles.mjs";
 import { KEY_DERIVATION_COINS, KEY_DERIVATION_FEATURES } from "./key-derivation-features.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
@@ -14,9 +15,13 @@ function nonemptySubsets(values) {
 
 /**
  * The coins that share one implementation each: the single-key coins (the account coins of the
- * connected tools among them) and the EVM networks.
+ * connected tools among them), the EVM networks and the Deriver's stablecoins.
  */
-const TABLE_COIN_IDS = Object.freeze([...SINGLE_KEY_COIN_IDS, ...EVM_NETWORK_IDS]);
+const TABLE_COIN_IDS = Object.freeze([
+  ...SINGLE_KEY_COIN_IDS,
+  ...EVM_NETWORK_IDS,
+  ...STABLECOIN_IDS,
+]);
 
 /**
  * The coin sets of a tool: every subset of the coins with protocols of their own, each table coin

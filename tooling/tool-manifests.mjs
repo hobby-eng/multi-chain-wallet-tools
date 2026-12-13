@@ -1,6 +1,7 @@
 import { ACCOUNT_COIN_IDS } from "./account-coins.mjs";
 import { EVM_NETWORK_IDS } from "./evm-networks.mjs";
 import { SINGLE_KEY_COIN_IDS } from "./single-key-coins.mjs";
+import { STABLECOIN_IDS } from "./stablecoins.mjs";
 
 const manifest = (coins, features) =>
   Object.freeze({ coins: Object.freeze(coins), features: Object.freeze(features) });
@@ -12,8 +13,9 @@ const manifest = (coins, features) =>
  * implementation files rather than user-selectable capabilities.
  */
 export const TOOL_MANIFESTS = Object.freeze({
+  // The stablecoins (tooling/stablecoins.mjs) come last: their entries stand on the other coins.
   "key-derivation": manifest(
-    ["bitcoin", "dash", "ethereum", ...SINGLE_KEY_COIN_IDS],
+    ["bitcoin", "dash", "ethereum", ...SINGLE_KEY_COIN_IDS, ...STABLECOIN_IDS],
     [
       "derive",
       "bip85",

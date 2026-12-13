@@ -284,7 +284,8 @@ export function assertNoUnsafeInline(csp, label) {
  */
 export function assertTopBarTitle(html, profile, tool, label, suffix = "") {
   const titles = [...html.matchAll(/<h1 class="topbar-title">([\s\S]*?)<\/h1>/gu)];
-  if (titles.length !== 1 || occurrences(html, "<h1") !== 1)
+  // An h1 tag is "<h1" before a space or ">": minified code may compare with a variable named h1.
+  if (titles.length !== 1 || html.match(/<h1[\s>]/gu)?.length !== 1)
     throw new Error(`${label} must have one heading, its top bar title.`);
   const text = titles[0][1]
     .replaceAll(/<[^>]*>/gu, "")

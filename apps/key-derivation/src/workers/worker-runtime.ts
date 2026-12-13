@@ -27,9 +27,12 @@ export type FeatureFunctions = Pick<
   "signDerivedMessage" | "verifyDerivedMessage" | "encryptDerivedP2pkhKey"
 >;
 
+/** The build's derivations, through which a check of entries on other coins runs (stablecoins). */
+export type DerivationFunctions = Pick<WorkerDependencies, "getRuntimeCoinAdapter">;
+
 /** A known-answer check of an optional feature of the build. */
 type FeatureSelfTest = (
-  features: FeatureFunctions,
+  features: FeatureFunctions & DerivationFunctions,
 ) => Promise<CryptoSelfTestReport> | CryptoSelfTestReport;
 
 interface WorkerDependencies {

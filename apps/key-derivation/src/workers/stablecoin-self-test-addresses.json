@@ -1,0 +1,23 @@
+{
+  "ethereum": { "adapterId": "ethereum", "address": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94" },
+  "tron": { "adapterId": "tron", "address": "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH" },
+  "solana": { "adapterId": "solana", "address": "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk" },
+  "near": {
+    "adapterId": "near",
+    "address": "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412"
+  },
+  "ton": {
+    "adapterId": "ton-trust",
+    "address": "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY"
+  },
+  "hedera": {
+    "adapterId": "hedera",
+    "address": "0.0.302a300506032b657003210010fcec8c5db29aeab62272a08be39b1ec75eba50624351fba9948ff5d3d78ecf"
+  },
+  "stellar": {
+    "adapterId": "stellar",
+    "address": "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX"
+  },
+  "xrp": { "adapterId": "xrp", "address": "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3" },
+  "injective": { "adapterId": "injective", "address": "inj1npvwllfr9dqr8erajqqr6s0vxnk2ak55re90dz" }
+}

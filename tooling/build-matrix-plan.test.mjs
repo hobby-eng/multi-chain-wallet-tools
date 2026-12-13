@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isAccountCoin } from "./account-coins.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { createBuildMatrixPlan, createBuildMatrixSmokePlan } from "./build-matrix-plan.mjs";
+import { isStablecoin } from "./stablecoins.mjs";
 
 const EVM_COINS = new Set(EVM_NETWORKS.map(({ id }) => id));
 
@@ -102,7 +103,11 @@ describe("bounded standalone build smoke matrix", () => {
           (job) => job.profileId === profileId && job.toolId === toolId,
         );
         for (const coin of new Set(exhaustiveJobs.flatMap(({ coins }) => coins))) {
-          expect(jobs.some((job) => job.coins.length === 1 && job.coins[0] === coin)).toBe(true);
+          // A stablecoin stands on its networks' coins, so it is never built alone.
+          const covers = isStablecoin(coin)
+            ? (job) => job.coins.includes(coin)
+            : (job) => job.coins.length === 1 && job.coins[0] === coin;
+          expect(jobs.some(covers)).toBe(true);
         }
         for (const feature of new Set(exhaustiveJobs.flatMap(({ features }) => features))) {
           expect(jobs.some((job) => job.features.includes(feature))).toBe(true);

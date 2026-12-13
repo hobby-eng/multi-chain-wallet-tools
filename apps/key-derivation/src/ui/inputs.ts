@@ -1,6 +1,6 @@
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { DerivationInput, type SharedDerivationParameters } from "@ckd/coins/derivation-input.js";
-import type { CoinAdapter, CoinFamily } from "@ckd/coins/registry-base.js";
+import { tokenNetworks, type CoinAdapter, type CoinFamily } from "@ckd/coins/registry-base.js";
 
 /** Supplemental Deriver workspace; null selects ordinary address derivation. */
 export type DerivationFeatureTab = "silent-payment" | "bip85" | "coinjoin" | null;
@@ -38,6 +38,16 @@ export interface DerivationControls {
   preview: HTMLElement;
   /** Holds a protocol's text inputs; a host without it does not offer such protocols. */
   textControls?: HTMLElement;
+  /** A token entry's Network picker and fee note, in a build with tokens (TokenEntry). */
+  tokenNetwork?: TokenNetworkControls;
+}
+
+/** The Network picker of a token's entries, which stands in the place of the mainnet choice. */
+export interface TokenNetworkControls {
+  field: HTMLElement;
+  select: HTMLSelectElement;
+  feeRow: HTMLElement;
+  feeNote: HTMLElement;
 }
 
 import type { DerivationParameters as DerivationControlValues } from "@ckd/coins/derivation-request.js";
@@ -86,7 +96,9 @@ export class DerivationControlsView {
     for (const variant of family.adapters.filter(
       (candidate) =>
         (!candidate.hiddenByDefault || showHidden || candidate.id === adapter.id) &&
-        (candidate.textControls === undefined || controls.textControls !== undefined),
+        (candidate.textControls === undefined || controls.textControls !== undefined) &&
+        // A token's tabs are those of the chosen network's coin.
+        candidate.token?.network === adapter.token?.network,
     )) {
       const button = document.createElement("button");
       const selected = variant.id === adapter.id;
@@ -175,6 +187,7 @@ export class DerivationControlsView {
     controls.network.value = values.network;
     controls.network.disabled = !adapter.networkControl;
     controls.networkField.classList.toggle("control-disabled", !adapter.networkControl);
+    DerivationControlsView.#renderTokenNetwork(adapter, family, controls);
     controls.accountField.hidden = adapter.accountControl === false;
     controls.account.disabled = adapter.accountControl === false;
     controls.accountLabel.textContent = adapter.controlLabels?.account ?? "Account";
@@ -224,6 +237,33 @@ export class DerivationControlsView {
     controls.includeCoinJoin.checked = adapter.coinJoin !== undefined && values.includeCoinJoin;
     DerivationControlsView.#renderTextControls(adapter, controls, values.text);
     DerivationControlsView.updatePathPreview(adapter, controls);
+  }
+
+  /**
+   * A token entry's networks in the Network picker, which then takes the place of the mainnet
+   * choice (every token network is a mainnet), and the fee note of the chosen network.
+   */
+  static #renderTokenNetwork(
+    adapter: CoinAdapter,
+    family: CoinFamily,
+    controls: DerivationControls,
+  ): void {
+    const token = adapter.token;
+    controls.networkField.hidden = token !== undefined;
+    const picker = controls.tokenNetwork;
+    if (picker === undefined) return;
+    picker.field.hidden = token === undefined;
+    picker.feeRow.hidden = token === undefined;
+    picker.select.replaceChildren();
+    picker.feeNote.textContent = token?.feeNote ?? "";
+    if (token === undefined) return;
+    for (const { network, name } of tokenNetworks(family)) {
+      const option = document.createElement("option");
+      option.value = network;
+      option.textContent = name;
+      picker.select.append(option);
+    }
+    picker.select.value = token.network;
   }
 
   /** One labelled text input per text control of the protocol, with its remembered value. */

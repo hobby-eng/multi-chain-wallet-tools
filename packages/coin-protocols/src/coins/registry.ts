@@ -2,6 +2,8 @@
 import { orderCoins } from "./coin-order.js";
 import { MULTI_CHAIN_COIN_ADAPTERS } from "./multi-chain-registry-profile.js";
 import { createCoinRegistry } from "./registry-base.js";
+import { stablecoinAdapters } from "./stablecoins/entries.js";
+import { STABLECOINS } from "./stablecoins/table.js";
 
 export type {
   AddressBranches,
@@ -22,6 +24,7 @@ export type {
 export { compareCoinNames } from "./coin-order.js";
 
 // The Coin menu's order (coin-order.ts): the families by name, each family's variants as registered.
+// The stablecoins' entries stand on the variants of their networks' coins.
 export const {
   COIN_ADAPTERS,
   COIN_FAMILIES,
@@ -29,4 +32,7 @@ export const {
   getCoinAdapter,
   getCoinFamily,
   getDefaultCoinAdapter,
-} = createCoinRegistry(MULTI_CHAIN_COIN_ADAPTERS, (labels) => orderCoins(labels, (label) => label));
+} = createCoinRegistry(
+  [...MULTI_CHAIN_COIN_ADAPTERS, ...stablecoinAdapters(STABLECOINS, MULTI_CHAIN_COIN_ADAPTERS)],
+  (labels) => orderCoins(labels, (label) => label),
+);

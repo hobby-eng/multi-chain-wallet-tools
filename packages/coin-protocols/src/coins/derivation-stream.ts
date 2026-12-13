@@ -1,7 +1,7 @@
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { clearDerivationResult, DerivationSecrets } from "@ckd/core/secrets.js";
 import type { DerivationResult } from "@ckd/core/types.js";
-import type { CoinAdapter, CoinDerivationInput } from "./registry-base.js";
+import type { CoinAdapter, CoinDerivationInput, TokenEntry } from "./registry-base.js";
 import type { DerivationParameters } from "./derivation-request.js";
 import type { ResultBranch, ResultBranchPlan } from "./derivation-branches.js";
 
@@ -48,7 +48,7 @@ export class DerivationStreamError extends Error {
 
 interface StreamSettings {
   readonly worker: DerivationBatchWorker;
-  readonly adapter: Pick<CoinAdapter, "id" | "batchSize">;
+  readonly adapter: Pick<CoinAdapter, "id" | "batchSize" | "token">;
   readonly input: DerivationParameters;
   readonly branches: readonly ResultBranchPlan[];
 }
@@ -58,6 +58,8 @@ export class DerivationStream {
   readonly #worker: DerivationBatchWorker;
   readonly #adapterId: string;
   readonly #batchSize: number;
+  /** A token entry's labels, which each batch of its host variant takes. */
+  readonly #token: TokenEntry | undefined;
   readonly #input: Readonly<DerivationParameters>;
   readonly #branches: readonly ResultBranchPlan[];
   #running = false;
@@ -80,6 +82,7 @@ export class DerivationStream {
     this.#worker = worker;
     this.#adapterId = adapter.id;
     this.#batchSize = batchSize;
+    this.#token = adapter.token;
     this.#input = Object.freeze({
       network,
       account,
@@ -150,6 +153,7 @@ export class DerivationStream {
           clearDerivationResult(batch);
           throw new DerivationStreamError("derivation.stream.batch");
         }
+        this.#token?.label(batch);
         if (destination === undefined) {
           DerivationSecrets.take(batch);
           destination = batch;

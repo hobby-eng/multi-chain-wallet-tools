@@ -1,6 +1,7 @@
 // The "?" of the Deriver's derivation tabs, with one line per coin of the build.
 import { orderCoins } from "../packages/coin-protocols/src/coins/coin-order.ts";
 import { optionHelp } from "./help-markup.mjs";
+import { STABLECOIN_IDS, stablecoinLabel } from "./stablecoins.mjs";
 
 /**
  * One line per coin on its derivation tabs, by the coin's name in the Coin menu: the facts a person
@@ -64,6 +65,16 @@ const DERIVATION_TYPE_LINES = {
     name: "TON",
     text: "Telegram wallet reads a TON phrase; Trust Wallet and Ledger derive TON keys from a BIP39 phrase.",
   },
+  // The stablecoins have their networks' coins' tabs.
+  ...Object.fromEntries(
+    STABLECOIN_IDS.map((token) => [
+      token,
+      {
+        name: stablecoinLabel(token),
+        text: "Pick the Network first; the tabs are then that network's own coin's, whose address receives the token.",
+      },
+    ]),
+  ),
   dash: {
     name: "Dash",
     text: "Core BIP44 for Dash Core and the Dash mobile wallets; the other tabs give multisig cosigner keys and Platform, identity, DashPay, masternode and shielded keys.",

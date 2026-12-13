@@ -1,0 +1,207 @@
+{
+  "usdt": {
+    "label": "USDT (Tether)",
+    "symbol": "USDT",
+    "issuer": "Tether",
+    "networks": [
+      {
+        "network": "ethereum",
+        "name": "Ethereum",
+        "host": "ethereum",
+        "chainId": 1,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        "decimals": 6,
+        "feeCoin": "ETH"
+      },
+      {
+        "network": "avalanche",
+        "name": "Avalanche C-Chain",
+        "host": "ethereum",
+        "chainId": 43114,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7",
+        "decimals": 6,
+        "feeCoin": "AVAX"
+      },
+      {
+        "network": "tron",
+        "name": "Tron",
+        "host": "tron",
+        "standard": "TRC-20",
+        "idLabel": "contract",
+        "id": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "decimals": 6,
+        "feeCoin": "TRX"
+      },
+      {
+        "network": "solana",
+        "name": "Solana",
+        "host": "solana",
+        "standard": "SPL",
+        "idLabel": "mint",
+        "id": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "decimals": 6,
+        "feeCoin": "SOL"
+      },
+      {
+        "network": "near",
+        "name": "NEAR",
+        "host": "near",
+        "standard": "NEP-141",
+        "idLabel": "contract account",
+        "id": "usdt.tether-token.near",
+        "decimals": 6,
+        "feeCoin": "NEAR"
+      },
+      {
+        "network": "ton",
+        "name": "TON",
+        "host": "ton",
+        "standard": "Jetton",
+        "idLabel": "jetton master",
+        "id": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+        "decimals": 6,
+        "feeCoin": "TON"
+      }
+    ]
+  },
+  "usdc": {
+    "label": "USDC",
+    "symbol": "USDC",
+    "issuer": "Circle",
+    "networks": [
+      {
+        "network": "ethereum",
+        "name": "Ethereum",
+        "host": "ethereum",
+        "chainId": 1,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "decimals": 6,
+        "feeCoin": "ETH"
+      },
+      {
+        "network": "arbitrum",
+        "name": "Arbitrum One",
+        "host": "ethereum",
+        "chainId": 42161,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+        "decimals": 6,
+        "feeCoin": "ETH"
+      },
+      {
+        "network": "optimism",
+        "name": "OP Mainnet",
+        "host": "ethereum",
+        "chainId": 10,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+        "decimals": 6,
+        "feeCoin": "ETH"
+      },
+      {
+        "network": "base",
+        "name": "Base",
+        "host": "ethereum",
+        "chainId": 8453,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "decimals": 6,
+        "feeCoin": "ETH"
+      },
+      {
+        "network": "polygon",
+        "name": "Polygon",
+        "host": "ethereum",
+        "chainId": 137,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        "decimals": 6,
+        "feeCoin": "POL"
+      },
+      {
+        "network": "avalanche",
+        "name": "Avalanche C-Chain",
+        "host": "ethereum",
+        "chainId": 43114,
+        "standard": "ERC-20",
+        "idLabel": "contract",
+        "id": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+        "decimals": 6,
+        "feeCoin": "AVAX"
+      },
+      {
+        "network": "solana",
+        "name": "Solana",
+        "host": "solana",
+        "standard": "SPL",
+        "idLabel": "mint",
+        "id": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "decimals": 6,
+        "feeCoin": "SOL"
+      },
+      {
+        "network": "stellar",
+        "name": "Stellar",
+        "host": "stellar",
+        "standard": "Stellar asset",
+        "idLabel": "issuer",
+        "id": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+        "code": "USDC",
+        "decimals": 7,
+        "feeCoin": "XLM"
+      },
+      {
+        "network": "near",
+        "name": "NEAR",
+        "host": "near",
+        "standard": "NEP-141",
+        "idLabel": "contract account",
+        "id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+        "decimals": 6,
+        "feeCoin": "NEAR"
+      },
+      {
+        "network": "hedera",
+        "name": "Hedera",
+        "host": "hedera",
+        "standard": "HTS",
+        "idLabel": "token ID",
+        "id": "0.0.456858",
+        "decimals": 6,
+        "feeCoin": "HBAR"
+      },
+      {
+        "network": "xrp",
+        "name": "XRP Ledger",
+        "host": "xrp",
+        "standard": "issued currency",
+        "idLabel": "issuer",
+        "id": "rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE",
+        "code": "5553444300000000000000000000000000000000",
+        "decimals": null,
+        "feeCoin": "XRP"
+      },
+      {
+        "network": "injective",
+        "name": "Injective",
+        "host": "injective",
+        "chainId": 1776,
+        "standard": "MultiVM ERC-20",
+        "idLabel": "contract",
+        "id": "0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
+        "decimals": 6,
+        "feeCoin": "INJ"
+      }
+    ]
+  }
+}
