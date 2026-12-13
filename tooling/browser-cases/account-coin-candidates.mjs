@@ -33,6 +33,12 @@ const NEAR_SECRET_KEY =
   "ed25519:F1kPR175szkGxEL52A9H6Z5ocS2BtaipprK2Hiob9DjGzHTkScrBb1yt44baXPZ3LxyHcsTPdBjHmn6zx147txH";
 // TronGrid's hex form of the first Tron address (0x41 and its 20-byte hash).
 const FIRST_TRON_HEX = "41c8599111f29c1e1e061265b4af93ea1f274ad78a";
+// The JSON a NEP-141 contract's view functions answer for an account without the token: no balance
+// and no storage registration (NEP-145).
+const NEAR_TOKEN_VIEWS = { ft_balance_of: '"0"', storage_balance_of: "null" };
+// TON Center's paths of an address's own state and of its jetton wallets.
+const TON_WALLET_INFORMATION = "/api/v3/walletInformation";
+const TON_JETTON_WALLETS = "/api/v3/jetton/wallets";
 const HTTP = /^https?:\/\//u;
 const json = (body, status = 200) => ({
   status,
@@ -40,12 +46,21 @@ const json = (body, status = 200) => ({
   headers: { "access-control-allow-origin": "*" },
 });
 
-/** A Cosmos SDK gateway's answers: the first address an account of `wrap`, others NotFound. */
+/**
+ * A Cosmos SDK gateway's answers: the first address an account of `wrap`, others NotFound. Every
+ * address holds `amount` of `denom` and none of any other denomination (a stablecoin's), as the
+ * gateway answers for an account it does not hold; every denomination has a supply.
+ */
 function cosmosGateway(first, denom, amount, wrap) {
   return (request) => {
-    const { pathname } = new URL(request.url());
+    const url = new URL(request.url());
+    const { pathname } = url;
+    const asked = url.searchParams.get("denom");
+    if (pathname.endsWith("/supply/by_denom"))
+      return json({ amount: { denom: asked, amount: "1000000000000" } });
     const address = pathname.split("/").at(pathname.includes("/by_denom") ? -2 : -1);
-    if (pathname.includes("/bank/")) return json({ balance: { denom, amount } });
+    if (pathname.includes("/bank/"))
+      return json({ balance: { denom: asked, amount: asked === denom ? amount : "0" } });
     return address === first
       ? json({ account: wrap({ address, pub_key: null, account_number: "1", sequence: "7" }) })
       : json({ code: 5, message: `account ${address} not found`, details: [] }, 404);
@@ -80,7 +95,21 @@ const PROVIDERS = {
       })),
     ),
   "xrplcluster.com": (request) => {
-    const { account } = request.postDataJSON().params[0];
+    const {
+      method,
+      params: [params],
+    } = request.postDataJSON();
+    // No account has a USDC trust line: the validated ledger holds no such entry.
+    if (method === "ledger_entry")
+      return json({
+        result: {
+          error: "entryNotFound",
+          ledger_index: 108238353,
+          validated: true,
+          status: "error",
+        },
+      });
+    const { account } = params;
     return json({
       result:
         account === FIRST.xrp
@@ -111,6 +140,16 @@ const PROVIDERS = {
   },
   "free.rpc.fastnear.com": (request) => {
     const { id, params } = request.postDataJSON();
+    // A stablecoin contract's view functions: no account holds the token or registered its storage.
+    if (params.request_type === "call_function") {
+      const view = NEAR_TOKEN_VIEWS[params.method_name];
+      assert.ok(view, `Unexpected NEAR view function: ${params.method_name}`);
+      return json({
+        jsonrpc: "2.0",
+        id,
+        result: { result: [...Buffer.from(view)], logs: [], block_height: 9 },
+      });
+    }
     return json(
       params.account_id === FIRST.near
         ? { jsonrpc: "2.0", id, result: { amount: "3000000000000000000000000", block_height: 9 } }
@@ -141,8 +180,10 @@ const PROVIDERS = {
     }),
   ),
   // The first key controls two accounts; an account read by its number is the first of them.
+  // Neither is associated with USDC.
   "mainnet.mirrornode.hedera.com": (request) => {
     const url = new URL(request.url());
+    if (url.pathname.endsWith("/tokens")) return json({ tokens: [], links: { next: null } });
     const key = url.searchParams.get("account.publickey");
     if (key !== null)
       return json({
@@ -156,26 +197,28 @@ const PROVIDERS = {
       ? json(hederaAccount(HEDERA_ACCOUNTS[0], 300000000))
       : json({ _status: { messages: [{ message: "Not found" }] } }, 404);
   },
-  // Every Scanner address is one TON Center reports uninitialized without a transaction; the Viewer's is
-  // an active wallet.
-  "toncenter.com": (_request, viewer) =>
+  // Every Scanner address is one TON Center reports uninitialized without a transaction and
+  // without a USDT jetton wallet; the Viewer's is an active wallet.
+  "toncenter.com": (request, viewer) =>
     json(
-      viewer
-        ? {
-            balance: "2000000000",
-            wallet_type: "wallet v4 r2",
-            seqno: 84,
-            wallet_id: 698983191,
-            last_transaction_lt: "115332559000043",
-            last_transaction_hash: "afS1MxJRuiCMs/VD9oJEXvJ5lYk5eDA2255j/DO0lqE=",
-            status: "active",
-          }
-        : {
-            balance: "0",
-            last_transaction_lt: "0",
-            last_transaction_hash: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-            status: "uninitialized",
-          },
+      new URL(request.url()).pathname === TON_JETTON_WALLETS
+        ? { jetton_wallets: [], address_book: {}, metadata: {} }
+        : viewer
+          ? {
+              balance: "2000000000",
+              wallet_type: "wallet v4 r2",
+              seqno: 84,
+              wallet_id: 698983191,
+              last_transaction_lt: "115332559000043",
+              last_transaction_hash: "afS1MxJRuiCMs/VD9oJEXvJ5lYk5eDA2255j/DO0lqE=",
+              status: "active",
+            }
+          : {
+              balance: "0",
+              last_transaction_lt: "0",
+              last_transaction_hash: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+              status: "uninitialized",
+            },
     ),
   // The Scanner's Tron answer names another account: the scan must refuse it.
   "api.trongrid.io": (request, viewer) =>
@@ -309,15 +352,22 @@ export class AccountCoinCandidatesCase {
         requests.some(({ url }) => url.includes(`account.publickey=${HEDERA_KEY}&`)),
         "Hedera's key is looked up by its raw public key",
       );
-      // TON: both layouts' first addresses unused, read one at a time at TON Center's pace.
+      // TON: both layouts' first addresses unused, each with its USDT jetton wallets, read one at
+      // a time at TON Center's pace.
       const ton = report.results.find(({ coinId }) => coinId === "ton").sections[0];
       assert.equal(ton.findings.length, 0);
       assert.equal(ton.state, "complete");
-      const tonTimes = requests
-        .filter(({ url }) => new URL(url).hostname === "toncenter.com")
-        .map(({ at }) => at);
-      assert.equal(tonTimes.length, 2);
-      assert.ok(tonTimes[1] - tonTimes[0] >= 1000, "TON Center's requests are paced");
+      const tonReads = requests.filter(({ url }) => new URL(url).hostname === "toncenter.com");
+      assert.deepEqual(tonReads.map(({ url }) => new URL(url).pathname).toSorted(byCodeUnits), [
+        TON_JETTON_WALLETS,
+        TON_JETTON_WALLETS,
+        TON_WALLET_INFORMATION,
+        TON_WALLET_INFORMATION,
+      ]);
+      assert.ok(
+        tonReads.every(({ at }, index) => index === 0 || at - tonReads[index - 1].at >= 1000),
+        "TON Center's requests are paced",
+      );
       return "Solana, XRP, Stellar, NEAR, Tron, Cosmos, Injective, Hedera and TON candidates: own endpoints and units, Mainnet and seed scans only, Hedera's accounts named, TON paced, another account's answer refused";
     } finally {
       await context.unroute(HTTP, route);

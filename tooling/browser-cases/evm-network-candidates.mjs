@@ -27,6 +27,8 @@ const VIEWED = new Map([
 const ETC_HISTORY = "etc.blockscout.com";
 const ONE_UNIT = "0xde0b6b3a7640000"; // 10^18 wei
 const ONE_UNIT_DECIMAL = "1000000000000000000";
+// An ERC-20 balanceOf answer of an address without the token: one zero 32-byte ABI word.
+const NO_TOKEN = `0x${"0".repeat(64)}`;
 const SENDER = `0x${"22".repeat(20)}`;
 
 /** A Blockscout API v2 page: one confirmed transfer of one unit from SENDER to `address`. */
@@ -49,21 +51,31 @@ function historyReply(url, address) {
   return { items, next_page_params: null };
 }
 
-/** A JSON-RPC batch answer: the endpoint's chain id, block 0x10, and `funded` holding one unit. */
+/** One JSON-RPC result: the endpoint's chain id, block 0x10, `funded` holding one unit. */
+function rpcResult(method, params, chainId, funded) {
+  switch (method) {
+    case "eth_chainId":
+      return chainId;
+    case "eth_blockNumber":
+      return "0x10";
+    case "eth_getBalance":
+      return funded(params[0]) ? ONE_UNIT : "0x0";
+    case "eth_getTransactionCount":
+      return funded(params[0]) ? "0x2" : "0x0";
+    // A stablecoin's balanceOf: no address holds USDT or USDC.
+    case "eth_call":
+      return NO_TOKEN;
+    default:
+      return "0x0";
+  }
+}
+
+/** A JSON-RPC batch answer of rpcResult's results. */
 function rpcReply(calls, chainId, funded) {
   return calls.map(({ id, method, params }) => ({
     jsonrpc: "2.0",
     id,
-    result:
-      method === "eth_chainId"
-        ? chainId
-        : method === "eth_blockNumber"
-          ? "0x10"
-          : method === "eth_getBalance" && funded(params[0])
-            ? ONE_UNIT
-            : method === "eth_getTransactionCount" && funded(params[0])
-              ? "0x2"
-              : "0x0",
+    result: rpcResult(method, params, chainId, funded),
   }));
 }
 
@@ -103,7 +115,8 @@ function evmRoute(requests, chains, funded) {
 export class EvmNetworkCandidatesCase {
   /**
    * A candidate scan of Ethereum, Base, BNB Chain and Ethereum Classic: own endpoints and units, a
-   * refused chain id, and Ethereum Classic's coin type 61 account with its history.
+   * refused chain id, and Ethereum Classic's coin type 61 account with its history. The
+   * stablecoins' balances are read from each network's own endpoint too, and none are held.
    */
   static async scanner(context, page, requests) {
     const frame = page.frames().find((candidate) => candidate.parentFrame() === page.mainFrame());
