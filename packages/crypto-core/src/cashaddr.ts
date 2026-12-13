@@ -1,7 +1,8 @@
 // CashAddr, the address format of Bitcoin Cash (specification 1.0 of 2017-10-13,
 // https://github.com/bitcoincashorg/bitcoincash.org/blob/master/spec/cashaddr.md): a prefix, a
 // colon and the base32 payload of a version byte and a hash, closed by a 40-bit BCH checksum over
-// GF(2^5) that also covers the prefix.
+// GF(2^5) that also covers the prefix. The CashTokens CHIP (live since 2023-05-15) adds the
+// token-aware types 2 (z…) and 3 (r…) over the same hashes.
 import { bech32 } from "@scure/base";
 
 const CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
@@ -15,6 +16,11 @@ export const CASHADDR_P2KH = 0;
 export const CASHADDR_P2SH = 8;
 /** One of the two CashAddr types. */
 export type CashAddrType = typeof CASHADDR_P2KH | typeof CASHADDR_P2SH;
+/** The type bits of CashTokens' token-aware P2KH (type 2) and P2SH (type 3) addresses. */
+const TOKEN_AWARE: ReadonlyMap<number, CashAddrType> = new Map([
+  [0x10, CASHADDR_P2KH],
+  [0x18, CASHADDR_P2SH],
+]);
 
 /** The specification's PolyMod over 5-bit values. */
 function polymod(values: readonly number[]): bigint {
@@ -46,12 +52,18 @@ export function encodeCashAddr(prefix: string, type: CashAddrType, hash: Uint8Ar
 
 /**
  * The type and hash of a 160-bit CashAddr under `prefix`, written with or without the prefix, in
- * one case; null when it is not one, its checksum fails or its version byte is another.
+ * one case; null when it is not one, its checksum fails or its version byte is another. A
+ * token-aware address (CashTokens types 2 and 3) decodes to the P2KH or P2SH type of its hash, with
+ * `tokenAware` set.
  */
 export function decodeCashAddr(
   text: string,
   prefix: string,
-): { readonly type: number; readonly hash: Uint8Array } | null {
+): {
+  readonly type: CashAddrType;
+  readonly hash: Uint8Array;
+  readonly tokenAware: boolean;
+} | null {
   if (text !== text.toLowerCase() && text !== text.toUpperCase()) return null;
   const lower = text.toLowerCase();
   const body = lower.startsWith(`${prefix}:`) ? lower.slice(prefix.length + 1) : lower;
@@ -66,7 +78,10 @@ export function decodeCashAddr(
   } catch {
     return null;
   }
-  const [type = -1, ...hash] = bytes;
-  if (bytes.length !== 21 || (type !== CASHADDR_P2KH && type !== CASHADDR_P2SH)) return null;
-  return { type, hash: Uint8Array.from(hash) };
+  const [version = -1, ...hash] = bytes;
+  if (bytes.length !== 21) return null;
+  if (version === CASHADDR_P2KH || version === CASHADDR_P2SH)
+    return { type: version, hash: Uint8Array.from(hash), tokenAware: false };
+  const type = TOKEN_AWARE.get(version);
+  return type === undefined ? null : { type, hash: Uint8Array.from(hash), tokenAware: true };
 }

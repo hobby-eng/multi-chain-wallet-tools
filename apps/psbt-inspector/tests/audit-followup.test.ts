@@ -120,9 +120,23 @@ describe("follow-up: descriptor recognition and legacy contexts", () => {
   ]) {
     it(`rejects ${d.slice(0, 30)}`, () => expect(() => decodeDescriptor(d)).toThrow());
   }
-  it("still recognizes valid combo and silent payment keys", () => {
+  it("still recognizes valid combo keys", () => {
     expect(() => decodeDescriptor(`combo(${g})`)).not.toThrow();
-    expect(() => decodeDescriptor(`sp(${a},musig(${a},${b}))`)).not.toThrow();
+  });
+  // BIP392 (Draft): the scan key of sp() is always private; spscan and spspend hold private keys.
+  it.each([
+    [`sp(${a},musig(${a},${b}))`, /scan key must be private/u],
+    [`sp(${a},${b})`, /scan key must be private/u],
+    ["sp(spscan1qexample)", /always carry a private scan key/u],
+    ["sp([deadbeef/352h/0h/0h]tspspend1qexample)", /always carry a private scan key/u],
+    [
+      "sp(L4rK1yDtCWekvXuE6oXD9jCYfFNV2cWRpVuPLBcCU2z8TrisoyY1,0260b2003c386519fc9eadf2b5cf124dd8eea4c4e68d5e154050a9346ea98ce600)",
+      /always carry a private scan key/u,
+    ],
+    [`sp(${a})`, /Invalid BIP392 sp\(\) key expression/u],
+    [`sp(${a},${b},${g})`, /takes one spscan or spspend key/u],
+  ])("refuses the BIP392 form %s", (descriptor, message) => {
+    expect(() => decodeDescriptor(descriptor)).toThrow(message);
   });
 });
 

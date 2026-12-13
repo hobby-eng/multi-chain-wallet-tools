@@ -32,7 +32,7 @@ export function inputUtxo(
     return witness === undefined
       ? null
       : { ...witness, binding: "witness-only", previousTransaction: null };
-  const transaction = readTransaction(previous.value, chain, true, "wire");
+  const transaction = readTransaction(previous.value, chain, true);
   const id =
     txInput?.txid ??
     (pair(map, 0x0e) === undefined ? undefined : reverseHex(defined(pair(map, 0x0e)).value));

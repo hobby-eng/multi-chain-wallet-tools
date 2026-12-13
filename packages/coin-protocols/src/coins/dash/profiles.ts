@@ -71,6 +71,8 @@ export const DASH_COINJOIN_PATHS = /* @__PURE__ */ new DerivationPathProfile(
 export const DASH_LEGACY_MOBILE_PATHS = /* @__PURE__ */ new DerivationPathProfile(
   ({ account }) => `m/${account}'`,
 );
+// Purpose48 with script type 0' (legacy P2SH): a convention outside BIP48, which defines only 1'
+// (P2SH-P2WSH) and 2' (P2WSH); Dash has neither.
 export const DASH_MULTISIG_PATHS = /* @__PURE__ */ new DerivationPathProfile(
   ({ network, account }) => `m/48'/${getDashNetwork(network).coinType}'/${account}'/0'`,
 );

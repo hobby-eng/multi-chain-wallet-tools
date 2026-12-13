@@ -14,6 +14,8 @@ import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { readTransaction } from "./transaction.js";
 import { analyzeInputSigning } from "./signing-commitments.js";
 import {
+  DASH_ASSET_LOCK_PAYLOAD,
+  DASH_ASSET_LOCK_PSBT,
   DASH_MINIMAL_PSBT,
   DASH_SPECIAL_PAYLOAD,
   DASH_SPECIAL_WIRE,
@@ -56,6 +58,11 @@ export const dashPsbtDecoder: InspectorCheck = {
     expectSame("Dash wire output", special.outputs[0]?.value, 1n);
     expectRefused("Dash wire truncation refusal", () =>
       readTransaction(wire.subarray(0, -1), "dash"),
+    );
+    expectSame(
+      "Dash PSBT asset-lock payload",
+      bytesToHex(defined(parsePsbt(DASH_ASSET_LOCK_PSBT, "dash").transaction?.extraPayload)),
+      DASH_ASSET_LOCK_PAYLOAD,
     );
     const baseline = parsePsbt(DASH_MINIMAL_PSBT, "dash");
     expectSame(

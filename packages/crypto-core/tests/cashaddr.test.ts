@@ -32,6 +32,25 @@ describe("CashAddr", () => {
     expect(decodeCashAddr(P2SH, "bchtest")?.type).toBe(CASHADDR_P2SH);
   });
 
+  // CashTokens CHIP test-vectors/cashaddr.json at a751bb1131c0374459f3ccb7eee03be946515510.
+  it("decodes the CashTokens token-aware types 2 and 3 to the hash of P2KH and P2SH", () => {
+    const tokenP2kh = decodeCashAddr(
+      "bitcoincash:zr6m7j9njldwwzlg9v7v53unlr4jkmx6eycnjehshe",
+      "bitcoincash",
+    );
+    expect(tokenP2kh).toEqual({ type: CASHADDR_P2KH, hash: HASH, tokenAware: true });
+    const tokenP2sh = decodeCashAddr(
+      "bitcoincash:rpawqn2h74a4t50phuza84kdp3794pq3cct3k50p0y",
+      "bitcoincash",
+    );
+    expect(tokenP2sh).toEqual({
+      type: CASHADDR_P2SH,
+      hash: hexToBytes("7AE04D57F57B55D1E1BF05D3D6CD0C7C5A8411C6"),
+      tokenAware: true,
+    });
+    expect(decodeCashAddr(P2KH, "bitcoincash")?.tokenAware).toBe(false);
+  });
+
   it("refuses mixed case, another prefix, a changed character and a wrong length", () => {
     expect(
       decodeCashAddr("Bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2", "bitcoincash"),

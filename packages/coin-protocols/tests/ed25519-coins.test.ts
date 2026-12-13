@@ -106,6 +106,18 @@ describe("Ed25519 coins", () => {
     );
   });
 
+  it("give the oracle's NEAR Ledger accounts of the public phrase, the app's default at index 1", () => {
+    expect(
+      rowsOf(nearDerivation, "near-ledger", ABOUT, 0, 2).map(({ address, path }) => [
+        path,
+        address,
+      ]),
+    ).toEqual([
+      ["m/44'/397'/0'/0'/0'", "4e7de0a21d8a20f970c86b6edf407906d7ba9e205979c3268270eef80a286e2d"],
+      ["m/44'/397'/0'/0'/1'", "c571e33e2e36c2c728d617ea77a88e2320c8697eac8b463adfc0128b96825cbf"],
+    ]);
+  });
+
   it("give the Hiero SDK's standard Hedera Ed25519 and ECDSA keys", () => {
     const phrase =
       "inmate flip alley wear offer often piece magnet surge toddler submit right radio absent pear floor belt raven price stove replace reduce plate home";

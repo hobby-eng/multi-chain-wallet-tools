@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { findDerivedAddress } from "../src/address-search.js";
-import { searchAcrossAddresses } from "../src/multi-address-search.js";
 import { searchAcrossSeedsAndAddresses } from "../src/multi-seed-search.js";
-import { LocalSearchAdmission, MAX_LOCAL_SEARCH_COUNT } from "../src/local-search-admission.js";
+import {
+  LocalSearchAdmission,
+  MAX_LOCAL_SEARCH_CONCURRENCY,
+  MAX_LOCAL_SEARCH_COUNT,
+} from "../src/local-search-admission.js";
+import { LocalSearchQueue } from "../src/local-search-queue.js";
 import type { AddressSearchTarget } from "../src/address-targets.js";
 import type { RuntimeCoinAdapter } from "@ckd/coins/runtime-types.js";
 
@@ -39,7 +43,9 @@ describe("local search admission and result completeness", () => {
           return null;
         },
       };
-      await expect(searchAcrossAddresses(options)).rejects.toThrow(/concurrency/u);
+      await expect(
+        LocalSearchQueue.run({ total: 1, concurrency, execute: options.search }),
+      ).rejects.toThrow(/concurrency/u);
       const seed = new Uint8Array([7]);
       await expect(
         searchAcrossSeedsAndAddresses({
@@ -58,16 +64,17 @@ describe("local search admission and result completeness", () => {
       const targets = [target("one"), target("two"), target("three")];
       const options = { targets, start: 0, count: 1, concurrency };
       let calls = 0;
-      const addresses = await searchAcrossAddresses({
-        ...options,
-        search: async () => {
+      const addresses = await LocalSearchQueue.run({
+        total: targets.length,
+        concurrency,
+        execute: async (index) => {
           calls += 1;
-          return null;
+          return targets[index]!;
         },
       });
       expect(calls).toBe(targets.length);
       expect(addresses.filter(() => true)).toHaveLength(targets.length);
-      expect(addresses.map((result) => result.target.input)).toEqual(["one", "two", "three"]);
+      expect(addresses.map((result) => result.input)).toEqual(["one", "two", "three"]);
       calls = 0;
       const seeds = [
         { id: "a", label: "A", seed: new Uint8Array([1]) },
@@ -131,12 +138,10 @@ describe("local search admission and result completeness", () => {
     const controller = new AbortController();
     const progress: number[] = [];
     await expect(
-      searchAcrossAddresses({
-        targets: [target("last")],
-        start: 0,
-        count: 1,
+      LocalSearchQueue.run({
+        total: 1,
         signal: controller.signal,
-        search: async () => {
+        execute: async () => {
           controller.abort();
           return null;
         },
@@ -144,6 +149,23 @@ describe("local search admission and result completeness", () => {
       }),
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(progress).toEqual([]);
+  });
+
+  it("caps callers at the reviewed local-search concurrency ceiling", async () => {
+    let active = 0;
+    let maximum = 0;
+    await LocalSearchQueue.run({
+      total: 20,
+      concurrency: Number.MAX_SAFE_INTEGER,
+      execute: async () => {
+        active += 1;
+        maximum = Math.max(maximum, active);
+        await Promise.resolve();
+        active -= 1;
+        return null;
+      },
+    });
+    expect(maximum).toBe(MAX_LOCAL_SEARCH_CONCURRENCY);
   });
 
   it("drains active seed jobs before cancellation cleanup and admits no later job", async () => {
@@ -204,13 +226,7 @@ describe("local search admission and result completeness", () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      searchAcrossAddresses({
-        targets: [],
-        start: 0,
-        count: 1,
-        signal: controller.signal,
-        search: async () => null,
-      }),
+      LocalSearchQueue.run({ total: 0, signal: controller.signal, execute: async () => null }),
     ).rejects.toMatchObject({ name: "AbortError" });
   });
 });
@@ -244,9 +260,6 @@ describe("shared local search range admission", () => {
       calls += 1;
       return null;
     };
-    await expect(
-      searchAcrossAddresses({ targets: [target("one")], start, count, search }),
-    ).rejects.toThrow(/Search|range/u);
     const seed = new Uint8Array([7]);
     await expect(
       searchAcrossSeedsAndAddresses({

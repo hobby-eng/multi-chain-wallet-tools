@@ -236,7 +236,7 @@ describe("account coins of the Discovery Scanner", () => {
 
   it("says in the scan note what TON's and Hedera's layouts cannot reach", () => {
     const note = (id: string) => adapter(id).standardScan?.note ?? "";
-    expect(note("ton")).toContain("The Telegram wallet (W5) is not scanned");
+    expect(note("ton")).toContain("A TON phrase's key is not scanned");
     expect(note("ton")).toContain("Only each key's v4R2 wallet is read");
     expect(note("ton")).toContain("Trust Wallet · m/44'/607'/i'; Ledger · m/44'/607'/0'/0'/i'/0'");
     expect(note("hedera")).toContain("with the numbers of the accounts it finds");

@@ -137,7 +137,7 @@ Each section starts with a fixed anchor, so a link to it keeps working when its 
   - [BIP350 · Bech32m](#standard-bip350)
   - [BIP352 · Silent Payments](#standard-bip352)
   - [BIP370 · PSBT version 2](#standard-bip370)
-  - [BIP380–BIP390 · Output script descriptors](#standard-bip380)
+  - [BIP380–BIP394 · Output script descriptors](#standard-bip380)
   - [SLIP-10 · Key derivation on other curves](#standard-slip10)
   - [SLIP-39 · Shamir's secret sharing for mnemonic codes](#standard-slip39)
   - [SLIP-44 · Registered coin types](#standard-slip44)
@@ -327,7 +327,7 @@ A first byte of zero has odds of 1 in 2^8: about one random phrase in 256 passes
 
 **No BIP39 passphrase.** The key comes from the words alone, not from BIP39's seed, so a BIP39 passphrase is not part of it. The TON · Telegram wallet tab refuses a passphrase rather than ignore it; empty the passphrase field to see that wallet's address.
 
-**What you get.** For every coin the drawn phrase is an ordinary BIP39 phrase. Under TON · Telegram wallet it gives the Telegram wallet's one key, with an address for each wallet contract: W5, which the Telegram wallet uses, then v4R2 and v3R2. Trust Wallet (`m/44'/607'/i'`) and Ledger (`m/44'/607'/0'/0'/i'/0'`) derive TON keys from the BIP39 seed of any phrase, by SLIP-10 with every level hardened, so their addresses differ from the Telegram wallet's and do depend on the BIP39 passphrase. See [TON](#coin-ton).
+**What you get.** For every coin the drawn phrase is an ordinary BIP39 phrase. Under TON · Telegram wallet it gives the Telegram wallet's one key, with an address for each wallet contract: W5, which current TON wallet apps use, then v4R2 and v3R2. Telegram's own wallet uses its own contract, WalletTg, which the Deriver does not derive, so its address is none of these three. Trust Wallet (`m/44'/607'/i'`) and Ledger (`m/44'/607'/0'/0'/i'/0'`) derive TON keys from the BIP39 seed of any phrase, by SLIP-10 with every level hardened, so their addresses differ from the Telegram wallet's and do depend on the BIP39 passphrase. See [TON](#coin-ton).
 
 **Combinations.** The option draws 24 words only. It combines with a chosen word, and with the MHFE wallet check, where TON's cheaper check is tried first and a phrase takes about 2^24 = 16,777,216 draws on average; that combination is [not recommended](#deriver-ton-wallet-check). An ordinary draw with this option empties the passphrase field; after a draw the page opens TON · Telegram wallet if TON is the coin shown.
 
@@ -503,6 +503,7 @@ The table lists every tab of the Multi-Chain Edition, in the order of the Coin m
 | [Litecoin](#coin-litecoin)                 | Nested SegWit · BIP49                                              | `m/49'/2'/a'/c/i`                                        | P2SH-P2WPKH, `M…`                                      | [BIP49](https://github.com/bitcoin/bips/blob/master/bip-0049.mediawiki)                                                                           |
 | [Litecoin](#coin-litecoin)                 | Native SegWit · BIP84                                              | `m/84'/2'/a'/c/i`                                        | P2WPKH, `ltc1q…`                                       | [BIP84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)                                                                           |
 | [NEAR](#coin-near)                         | `m/44'/397'/i'`                                                    | `m/44'/397'/i'`                                          | implicit account (64 hex digits)                       | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
+| [NEAR](#coin-near)                         | Ledger                                                             | `m/44'/397'/0'/0'/i'`                                    | implicit account (64 hex digits)                       | [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md)                                                                              |
 | [Solana](#coin-solana)                     | Phantom, Solflare (default)                                        | `m/44'/501'/i'/0'`                                       | Base58 public key                                      | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
 | [Solana](#coin-solana)                     | Ledger                                                             | `m/44'/501'/i'`                                          | Base58 public key                                      | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
 | [Stellar](#coin-stellar)                   | SEP-0005                                                           | `m/44'/148'/i'`                                          | `G…` account ID, `S…` secret seed                      | [SEP-0005](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0005.md)                                                         |
@@ -3138,7 +3139,7 @@ Shows why encryption stopped: the self-test has not passed, the result type has 
 | Dogecoin, Bitcoin Cash, Zcash t1                | compact P2PKH of each coin                                                   |
 | Ethereum (every EVM network), Ethereum Classic  | `personal_sign` (EIP-191)                                                    |
 | Tron                                            | `signMessageV2` (TIP-191)                                                    |
-| Solana                                          | raw-bytes `signMessage`; off-chain message version 0                         |
+| Solana                                          | raw-bytes `signMessage`; off-chain message, solana-sdk/CLI v0                |
 | Stellar                                         | SEP-53 signed message                                                        |
 | NEAR                                            | NEP-413 `signMessage`                                                        |
 | TON                                             | TON Connect `signData`, text or binary                                       |
@@ -3146,7 +3147,7 @@ Shows why encryption stopped: the self-test has not passed, the result type has 
 | Hedera                                          | `hedera_signMessage` (HIP-820), Ed25519 or ECDSA                             |
 | Cardano                                         | CIP-30 `signData` (CIP-8 COSE_Sign1)                                         |
 
-BIP-322 signatures are built with btcutil's BIP-322 code, signed in the worker and verified against the address before they are shown; full signatures start with `ful`, simple ones with `smp`. A message is at most 64 KiB of UTF-8 text and is signed exactly as typed. Standards: [BIP322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki), [BIP137](https://github.com/bitcoin/bips/blob/master/bip-0137.mediawiki), [EIP-191](https://eips.ethereum.org/EIPS/eip-191), [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md), [NEP-413](https://github.com/near/NEPs/blob/master/neps/nep-0413.md), [CIP-30](https://cips.cardano.org/cip/CIP-0030), [CIP-8](https://cips.cardano.org/cip/CIP-0008), [HIP-820](https://hips.hedera.com/hip/hip-820).
+BIP-322 signatures are built with btcutil's BIP-322 code, signed in the worker and verified against the address before they are shown; full signatures start with `ful`, simple ones with `smp`. Solana's off-chain message is the version 0 that solana-sdk and the Solana CLI's `sign-offchain-message` write; the version 0 of Anza's off-chain message specification adds an application domain and the signers, and the specification recommends its version 1, so a wallet that follows the specification will not verify this signature. A message is at most 64 KiB of UTF-8 text and is signed exactly as typed. Standards: [BIP322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki), [BIP137](https://github.com/bitcoin/bips/blob/master/bip-0137.mediawiki), [EIP-191](https://eips.ethereum.org/EIPS/eip-191), [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md), [NEP-413](https://github.com/near/NEPs/blob/master/neps/nep-0413.md), [CIP-30](https://cips.cardano.org/cip/CIP-0030), [CIP-8](https://cips.cardano.org/cip/CIP-0008), [HIP-820](https://hips.hedera.com/hip/hip-820).
 
 **Risks.** A signature binds the exact message; sign only text you have read in full, since a message can be worded to look like something else. A compact Bitcoin signature is also valid for the Bitcoin Cash address of the same key. The Dash Community Edition offers the Dash compact format only.
 
@@ -4316,6 +4317,11 @@ chain-verified)** is inputs minus outputs, shown only when every input carries i
 (duffs/vB for Dash). Signatures make the transaction larger, so this is not the final fee rate. All
 amounts come from the PSBT itself and are not checked against the blockchain.
 
+When the outputs add up to more than the supplied inputs, the fee reads "Negative" with the
+shortfall, and the global row "Supplied inputs cover the outputs" of the verification matrix
+reads **Failed**. BIP174 does not make this a decoding error, so the page still shows the whole
+PSBT; such a transaction cannot be valid until its inputs or outputs change.
+
 <a id="inspector-psbt-verification-matrix"></a>
 
 #### Verification matrix
@@ -4324,7 +4330,7 @@ There is one table for the global map and one for each input. Each row names a r
 status: **Internally verified** (the page checked it against data inside this PSBT), **Not
 verified**, **Failed** or **N/A**. The rows cover the UTXO binding, PSBT framing and field schema,
 redeem and witness script commitments, hash preimages, MuSig2 participant aggregation, Taproot
-control blocks and PSBT v2 locktime requirements. Signature fields are checked for structure only,
+control blocks, PSBT v2 locktime requirements and whether the supplied inputs cover the outputs. Signature fields are checked for structure only,
 so "Not verified" is expected on those rows.
 
 <a id="inspector-psbt-signing-commitments"></a>
@@ -4338,6 +4344,14 @@ commits to: this input, the other inputs and their sequences, the outputs, the i
 Replace-by-fee signalling, the locktime and the relative locktime are listed too. An unusual sighash
 is flagged with "⚠ Unusual or inconsistent signing policy", because it lets others change parts of
 the transaction after you sign.
+
+Legacy `SIGHASH_SINGLE` differs from its SegWit and Taproot forms: it commits the output with the
+same index as the input, and the earlier outputs only as blank placeholders, so their number is
+fixed but their amounts and scripts are not. A witness output of another version, such as Pay to
+Anchor (P2A, version 1 with a two-byte program) or a version 2 program, reads "Witness vN · no
+signature hash defined": BIP141 leaves those versions without spending rules, and BIP341 defines
+only native version 1 outputs with a 32-byte program, so a version 1 program inside P2SH reads the
+same way.
 
 <a id="inspector-psbt-transaction"></a>
 
@@ -4388,8 +4402,15 @@ descriptor, it also shows the compiled script and the address of the chosen bran
 
 For Bitcoin, the panel covers common wallet descriptors, Taproot and MuSig2 (`musig(…)`,
 [BIP390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)), and Miniscript hashlock
-and timelock trees, with BitcoinerLab Miniscript safety analysis. Arbitrary descriptor address
-expansion and private-key descriptors are not supported.
+and timelock trees, with BitcoinerLab Miniscript safety analysis. `rawtr()` is named after
+[BIP394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki). Arbitrary descriptor
+address expansion and private-key descriptors are not supported.
+
+Silent Payments descriptors `sp()` follow
+[BIP392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki), still a Draft, and every
+valid one holds a private scan key: `sp(spscan…)`, `sp(spspend…)`, or `sp(scan, spend)` with a WIF
+or `xprv` scan key. The panel accepts public keys only, so it refuses each of these and says why.
+`sp()` with two public keys is not a valid BIP392 descriptor and gets its own refusal.
 
 For Dash, it covers legacy `pk()`, `pkh()`, `sh()`, `multi()`, `sortedmulti()`, `addr()`, `raw()`
 and supported legacy Miniscript, hashlock and timelock fragments. SegWit, Taproot, Schnorr, MuSig2
@@ -4731,8 +4752,9 @@ Every cosigner must use the same keys, order, wrapper and derivation family, or 
 differ. Verify the same receive and change addresses with every cosigner before funding. Public keys
 do not contain or recover private keys.
 
-For Dash, the page follows Dash Electrum's Purpose48 P2SH paths `m/48'/5'/account'/0'` (mainnet) or
-`m/48'/1'/account'/0'` (testnet), or Dash Core signer `pkh(…/0/*)` descriptors from
+For Dash, the page follows the Purpose48 P2SH paths `m/48'/5'/account'/0'` (mainnet) or
+`m/48'/1'/account'/0'` (testnet), a convention outside BIP48, which defines only the script types 1'
+and 2', or Dash Core signer `pkh(…/0/*)` descriptors from
 `listdescriptors`, which the page combines into `sh(sortedmulti(…))`. The Dash Community Edition
 builds P2SH only.
 
@@ -4797,7 +4819,10 @@ For Bitcoin, [BIP322](#standard-bip322) signatures in the legacy, simple, full a
 formats are checked by the pinned btcutil verifier and its Bitcoin Script engine; a signature
 prefixed `smp`, `ful` or `pof` names its format, and unprefixed simple signatures from before BIP322
 was final are still accepted. Older 65-byte compact signatures ([BIP137](#standard-bip137)) are
-checked for P2PKH addresses.
+checked for P2PKH addresses. BIP322 allows the compact format for P2PKH only, so for a P2SH, SegWit
+or Taproot address a compact signature, Electrum's or Trezor's alike, is refused with "Compact
+signature format not accepted for this address type" instead of a VALID or INVALID result; such an
+address needs a BIP322 signature.
 
 For Dash, the page checks Dash Core compact P2PKH signatures with the Dash signed-message domain
 `DarkCoin Signed Message:\n`.
@@ -5487,9 +5512,15 @@ Path template `m/44'/3030'/account'/branch/index`, BIP32 on [secp256k1](#curve-s
 
 ### NEAR
 
-**Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [Ed25519](#curve-ed25519) by [SLIP-10](#standard-slip10), path `m/44'/397'/i'` with every level hardened; i = 0 is the path of the `near-seed-phrase` library. **Address:** the key's implicit account, the 64 lowercase hex digits of its public key. A named account such as `name.near` is a separate account that may hold this key; only the network knows that, so the tools do not find named accounts. Message signing follows NEP-413.
+**Tools:** Deriver, Discovery Scanner (seed scan) and Activity Viewer, Multi-Chain Edition, under "Other networks". **Network:** mainnet. **Curve and keys:** [Ed25519](#curve-ed25519) by [SLIP-10](#standard-slip10), every level hardened, on two tabs: `m/44'/397'/i'`, where i = 0 is the path of the `near-seed-phrase` library, and Ledger, `m/44'/397'/0'/0'/i'`. **Address:** the key's implicit account, the 64 lowercase hex digits of its public key. A named account such as `name.near` is a separate account that may hold this key; only the network knows that, so the tools do not find named accounts. Message signing follows NEP-413.
 
-**Provider:** FastNEAR's free JSON-RPC `free.rpc.fastnear.com`: `view_account` of each implicit account at final finality, one request at a time (20 per batch). The balance is the liquid amount in yoctoNEAR (10^24 per NEAR); staked or locked NEAR is not read. The Viewer takes the public key (`ed25519:…`) or the 64-hex account. The Scanner checks `m/44'/397'/i'` through a 20-address post-use gap. The provider sees the accounts and your IP address; no API key is needed.
+**Provider:** FastNEAR's free JSON-RPC `free.rpc.fastnear.com`: `view_account` of each implicit account at final finality, one request at a time (20 per batch). The balance is the liquid amount in yoctoNEAR (10^24 per NEAR); staked or locked NEAR is not read. The Viewer takes the public key (`ed25519:…`) or the 64-hex account. The Scanner checks both layouts through 20-address post-use gaps. The provider sees the accounts and your IP address; no API key is needed.
+
+<a id="coin-near-ledger"></a>
+
+#### NEAR Ledger
+
+Path template `m/44'/397'/0'/0'/i'`, five hardened levels by [SLIP-10](#standard-slip10). The NEAR Ledger app and the wallets that use it derive their keys here; its default key is i = 1 (`44'/397'/0'/0'/1'` in near-ledger-js), so the row at index 1 is the account a Ledger shows first, and a wallet that lets you change the path changes the last level. [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md) (Final) names `m/44'/397'/0'` and `m/44'/397'/0'/0'/1'` as the two default paths a recovering wallet must check, so for an unknown phrase compare both tabs.
 
 <a id="coin-solana"></a>
 
@@ -5531,7 +5562,7 @@ Path template `m/44'/501'/i'`, three hardened levels by [SLIP-10](#standard-slip
 
 #### Telegram wallet · TON phrase
 
-This tab reads a TON phrase, which is not a BIP39 phrase: the words' entropy is HMAC-SHA512 keyed by the words, a phrase counts as TON's when PBKDF2-SHA512 with the salt "TON seed version" and 390 rounds gives a first byte of zero, and the key is the first 32 bytes of PBKDF2-SHA512 with the salt "TON default seed" and 100,000 rounds ([ton-crypto](https://github.com/ton-org/ton-crypto)). There is no path and one key per phrase; a BIP39 passphrase plays no part. The Telegram wallet and TON's own wallets keep this key; the Telegram wallet shows the W5 address, older wallets v4R2. See [TON phrase](#deriver-ton-phrase). The Scanner cannot reach this key, since it starts from a BIP39 seed.
+This tab reads a TON phrase, which is not a BIP39 phrase: the words' entropy is HMAC-SHA512 keyed by the words, a phrase counts as TON's when PBKDF2-SHA512 with the salt "TON seed version" and 390 rounds gives a first byte of zero, and the key is the first 32 bytes of PBKDF2-SHA512 with the salt "TON default seed" and 100,000 rounds ([ton-crypto](https://github.com/ton-org/ton-crypto)). There is no path and one key per phrase; a BIP39 passphrase plays no part. TON's own wallets keep this key and show its W5 address, older ones v4R2. Telegram's own wallet uses its own contract, WalletTg ([TON documentation](https://docs.ton.org/standard/wallets/history)), which this tab does not derive, so its address differs from all three. See [TON phrase](#deriver-ton-phrase). The Scanner cannot reach this key, since it starts from a BIP39 seed.
 
 <a id="coin-ton-trust-wallet"></a>
 
@@ -5777,7 +5808,7 @@ to 20 keys) and 1' (`sh(wsh(sortedmulti(…)))`). Two further script types are w
 outside the BIP48 text: 0' for Trezor's legacy P2SH and 3' for Taproot, a proposed extension
 ([bitcoin/bips#1473](https://github.com/bitcoin/bips/pull/1473)). For [Dash](#coin-dash), which has
 only P2SH, the "Purpose48" option uses `m/48'/5'/account'/0'` (`m/48'/1'/…` on testnet), the
-convention of Dash Electrum; the Inspector's multisig wallet explains the same option.
+legacy P2SH script type 0' outside the BIP48 text, so confirm that every signer supports it. The Inspector's multisig wallet explains the same option.
 
 <a id="standard-bip49"></a>
 
@@ -6100,7 +6131,7 @@ reported. Dash Core PSBTs are limited to version 0, so the Dash Community Editio
 
 <a id="standard-bip380"></a>
 
-### BIP380–BIP390 · Output script descriptors
+### BIP380–BIP394 · Output script descriptors
 
 [BIP380](https://github.com/bitcoin/bips/blob/master/bip-0380.mediawiki) (Deployed) defines output
 script descriptors, a text that names exactly which scripts a wallet watches, with key origins
@@ -6114,8 +6145,10 @@ Its relatives define the expressions:
 [386](https://github.com/bitcoin/bips/blob/master/bip-0386.mediawiki) `tr`;
 [387](https://github.com/bitcoin/bips/blob/master/bip-0387.mediawiki) `multi_a`, `sortedmulti_a`;
 [389](https://github.com/bitcoin/bips/blob/master/bip-0389.mediawiki) multipath keys such as
-`<0;1>`, all Deployed; and [390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)
-`musig()`, still a Draft.
+`<0;1>`, all Deployed; [390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)
+`musig()`, still a Draft; [392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki)
+`sp()` for Silent Payments, a Draft; and [394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki)
+`rawtr()`, Deployed.
 
 A descriptor restores a watch-only wallet without guessing its address type. The Deriver shows
 checksummed account descriptors (`pkh`, `sh(wpkh)`, `wpkh`, `tr` for Bitcoin; `pkh` for Dash) and
@@ -6323,7 +6356,9 @@ This is the format that Eternl, Lace, Yoroi and other browser wallets produce. T
 [message signing](#feature-message-signing) signs Cardano rows in it: a base or enterprise address
 with its payment key, a reward address with its stake key, the message as UTF-8 text, not hashed.
 Verification accepts a key only when its hash is the address's own, and reads a pasted structure
-strictly. Multi-chain edition only.
+strictly. It refuses a signature whose header marks the payload "hashed": CIP-30's `signData` signs
+the message itself, and that flag sits in the part of the structure the signature does not cover.
+Multi-chain edition only.
 
 <a id="standard-cip11"></a>
 
@@ -6379,8 +6414,11 @@ masternode registrations, coinbase data and Dash's other special transactions us
 A Dash transaction cannot be read correctly without it. The Inspector's
 [PSBT decoder](#feature-psbt-decoder) reads DIP2's version and type in a Dash Core PSBT and in the
 previous transactions it carries, and takes the extra payload as its own field instead of treating
-it as trailing data. Its self-test frames a coinbase payload of
-[DIP4](https://github.com/dashpay/dips/blob/master/dip-0004.md). In both editions.
+it as trailing data. It reads the payload as Dash Core v24.0.6 writes it, with a length prefix, and
+only when the version is 3 or more and the type is not 0. The PSBT's unsigned transaction uses the
+same framing, so a payload without its length or with a byte after it is refused. Its self-test
+frames a coinbase payload of [DIP4](https://github.com/dashpay/dips/blob/master/dip-0004.md) and
+reads an asset-lock PSBT. In both editions.
 
 <a id="standard-dip9"></a>
 
@@ -6718,7 +6756,7 @@ The table lists every coin of the tools and the key types of Dash Platform, Dash
 | [Injective](#coin-injective)               | secp256k1               | ECDSA (eth_secp256k1)             | BIP32: m/44'/60'/a'/0/i                                                                                | [inj1…](#format-cosmos)                                                                                                  |
 | [Solana](#coin-solana)                     | Ed25519                 | EdDSA                             | SLIP-10: m/44'/501'/i'/0' or m/44'/501'/i'                                                             | [base58 public key](#format-solana)                                                                                      |
 | [Stellar](#coin-stellar)                   | Ed25519                 | EdDSA                             | SLIP-10, SEP-5: m/44'/148'/i'                                                                          | [StrKey G…](#format-stellar)                                                                                             |
-| [NEAR](#coin-near)                         | Ed25519                 | EdDSA                             | SLIP-10: m/44'/397'/i'                                                                                 | [64 hex implicit account](#format-near)                                                                                  |
+| [NEAR](#coin-near)                         | Ed25519                 | EdDSA                             | SLIP-10: m/44'/397'/i'; Ledger m/44'/397'/0'/0'/i'                                                     | [64 hex implicit account](#format-near)                                                                                  |
 | [Hedera](#coin-hedera)                     | Ed25519 or secp256k1    | EdDSA or ECDSA                    | SLIP-10 m/44'/3030'/0'/0'/i'; BIP32 m/44'/3030'/a'/0/i                                                 | [alias 0.0.(DER key)](#format-hedera); 0x for ECDSA                                                                      |
 | [TON](#coin-ton)                           | Ed25519                 | EdDSA                             | TON phrase (PBKDF2), or SLIP-10 m/44'/607'/i' and m/44'/607'/0'/0'/i'/0'                               | [UQ…, EQ…](#format-ton)                                                                                                  |
 | [Cardano](#coin-cardano)                   | Ed25519 (BIP32-Ed25519) | EdDSA                             | CIP-3 root, CIP-1852 m/1852'/1815'/a'/role/i                                                           | [addr1…, stake1…](#format-cardano)                                                                                       |
@@ -7092,6 +7130,8 @@ An address for the wrong network or coin still has a valid checksum, so check th
 ### CashAddr
 
 CashAddr is Bitcoin Cash's address format ([specification](https://github.com/bitcoincashorg/bitcoincash.org/blob/master/spec/cashaddr.md)): the prefix `bitcoincash`, a colon, then 42 characters in Bech32's alphabet carrying a version byte and the 20-byte HASH160, closed by an 8-character (40-bit) BCH checksum that also covers the prefix (`packages/crypto-core/src/cashaddr.ts`). The version byte's type bits are 0 for P2KH, so the address body starts with q, and 8 for P2SH, starting with p. With the prefix the address has 54 characters; wallets often show it without the prefix, and the tools read both.
+
+The [CashTokens](https://github.com/cashtokens/cashtokens) upgrade (live since May 2023) adds token-aware forms of the same two types: type bits 16 for a key hash, starting with z, and 24 for a script hash, starting with r. A wallet shows them to say it can receive tokens; the hash, and so the key, is the same as in the q… or p… form. The Deriver shows the q… form, and the [Wallet Matcher](#feature-wallet-matcher) reads a z… address as the q… address of the same hash.
 
 The Deriver shows the CashAddr form first and, in Advanced mode, the legacy Base58Check form of the same key hash (1…), which Bitcoin Cash wallets still accept. The legacy form is identical to a Bitcoin address. **⚠ Sending Bitcoin to a Bitcoin Cash legacy address, or the reverse, sends it on the wrong chain;** CashAddr exists to prevent that mix-up. Wallets that predate CashAddr (2018) may not accept it.
 

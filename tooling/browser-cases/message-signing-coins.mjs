@@ -56,11 +56,12 @@ const VARIANTS = [
     "solana",
     "solana-ledger",
     /^[1-9A-HJ-NP-Za-km-z]{32,44}$/u,
-    "Solana off-chain message (version 0)",
+    "Solana off-chain message (solana-sdk/CLI v0)",
     { format: "solana-offchain-v0" },
   ],
   ["stellar", "stellar", /^G/u, "Stellar SEP-53 signed message"],
   ["near", "near", /^[0-9a-f]{64}$/u, "NEAR NEP-413 signMessage", { inputs: NEAR_INPUTS }],
+  ["near", "near-ledger", /^[0-9a-f]{64}$/u, "NEAR NEP-413 signMessage", { inputs: NEAR_INPUTS }],
   [
     "ton",
     "ton-trust",

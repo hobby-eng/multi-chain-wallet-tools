@@ -28,6 +28,7 @@ const FIRST_ADDRESSES = [
   ["solana", "solana-ledger", "GjJyeC1r2RgkuoCWMyPYkCWSGSGLcz266EaAkLA27AhL"],
   ["stellar", "stellar", "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX"],
   ["near", "near", "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412"],
+  ["near", "near-ledger", "4e7de0a21d8a20f970c86b6edf407906d7ba9e205979c3268270eef80a286e2d"],
   [
     "hedera",
     "hedera",

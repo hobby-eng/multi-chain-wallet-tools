@@ -49,6 +49,7 @@ const MULTI_CHAIN_ADAPTER_IDS = [
   "solana-ledger",
   "stellar",
   "near",
+  "near-ledger",
   "hedera",
   "hedera-ecdsa",
   "ton",

@@ -67,6 +67,7 @@ export function installPsbtDecoderFeature(): void {
 
   function unsignedFeeRateEstimate(parsed: ParsedPsbt): string {
     if (parsed.fee === null) return "Unavailable · one or more input values are missing";
+    if (parsed.fee < 0n) return "Unavailable · the fee is negative";
     if (parsed.transaction === null)
       return "Unavailable · PSBT v2 does not carry one complete unsigned transaction";
     const rate = Number(parsed.fee) / parsed.transaction.raw.length;
@@ -431,7 +432,9 @@ export function installPsbtDecoderFeature(): void {
           "Fee from supplied UTXOs (not chain-verified)",
           parsed.fee === null
             ? "Unavailable · one or more input values are missing"
-            : amount(parsed.fee, parsed.chain),
+            : parsed.fee < 0n
+              ? `Negative · the outputs exceed the supplied inputs by ${amount(-parsed.fee, parsed.chain)}`
+              : amount(parsed.fee, parsed.chain),
         ],
         ["Fee / current unsigned size", unsignedFeeRateEstimate(parsed)],
       ]),

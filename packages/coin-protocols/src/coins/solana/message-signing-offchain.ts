@@ -1,8 +1,11 @@
-// Solana's off-chain message, version 0, as solana-sdk's offchain-message crate serializes it and
-// the Solana CLI's sign-offchain-message signs it (lib.rs L40-L238 at 617887a6, read 2026-11-11):
-// the signing domain "\xffsolana offchain", the version 0, a format that the message's content
-// chooses, the message's length as u16 little-endian, and the message. The whole is signed, not
-// its hash. The newer version 1 (Anza's proposal) is a different layout and is not written here.
+// Solana's off-chain message as solana-sdk's offchain-message crate serializes its version 0 and
+// the Solana CLI's sign-offchain-message signs it (offchain-message/src/lib.rs L61-L90 at
+// 2f08c20031): the signing domain "\xffsolana offchain", the version 0, a format that the message's
+// content chooses, the message's length as u16 little-endian, and the message. The whole is
+// signed, not its hash. This is "solana-sdk/CLI v0": the version 0 of Anza's off-chain message
+// specification (docs.anza.xyz/proposals/off-chain-message-signing) also carries a 32-byte
+// application domain and the signers, and the specification recommends its version 1. Neither of
+// those layouts is written here.
 import { concatBytes } from "@ckd/core/crypto.js";
 
 /** The prefix no transaction can start with. */

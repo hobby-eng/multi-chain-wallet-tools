@@ -399,7 +399,31 @@ describe("CIP-30 signData verification: keys and headers", () => {
 });
 
 describe("CIP-30 signData verification: payloads and refusals", () => {
-  it("accepts a payload hashed with BLAKE2b-224 and a detached one, which it never writes", async () => {
+  it("accepts a detached payload, which it never writes", async () => {
+    const message = new TextEncoder().encode(MESSAGE);
+    const key = rowKey(0);
+    const signer = Bip32Ed25519Signer.fromExtendedKey(key);
+    try {
+      const header = protectedHeader(
+        readCoseSign1(hexToBytes(sign1Of(OWN.base.signature))).address,
+      );
+      const signature = signer.sign(sigStructure(header, message));
+      const text = bytesToHex(encodeCbor([header, new CborMap([]), null, signature]));
+      expect(await base(text)).toBe(true);
+      expect(
+        await CARDANO_MESSAGE_SIGNING.verify(
+          request(OWN.base.address, `${MESSAGE}!`, OWN.base.publicKey),
+          text,
+        ),
+      ).toBe(false);
+    } finally {
+      signer.wipe();
+      key.fill(0);
+    }
+  });
+
+  // CIP-30's signData signs the message itself; "hashed" sits in the unsigned header.
+  it("refuses a payload marked hashed, even when its BLAKE2b-224 signature is valid", async () => {
     const message = new TextEncoder().encode(MESSAGE);
     const key = rowKey(0);
     const signer = Bip32Ed25519Signer.fromExtendedKey(key);
@@ -408,21 +432,11 @@ describe("CIP-30 signData verification: payloads and refusals", () => {
         readCoseSign1(hexToBytes(sign1Of(OWN.base.signature))).address,
       );
       const hashed = blake2b(message, { dkLen: 28 });
-      const variants = [
-        [new CborMap([["hashed", true]]), hashed, hashed],
-        [new CborMap([]), null, message],
-      ] as const;
-      for (const [unprotected, payload, signed] of variants) {
-        const signature = signer.sign(sigStructure(header, signed));
-        const text = bytesToHex(encodeCbor([header, unprotected, payload, signature]));
-        expect(await base(text)).toBe(true);
-        expect(
-          await CARDANO_MESSAGE_SIGNING.verify(
-            request(OWN.base.address, `${MESSAGE}!`, OWN.base.publicKey),
-            text,
-          ),
-        ).toBe(false);
-      }
+      const signature = signer.sign(sigStructure(header, hashed));
+      const text = bytesToHex(
+        encodeCbor([header, new CborMap([["hashed", true]]), hashed, signature]),
+      );
+      expect(await refusalCode(() => base(text))).toBe("INVALID_SIGNATURE");
     } finally {
       signer.wipe();
       key.fill(0);

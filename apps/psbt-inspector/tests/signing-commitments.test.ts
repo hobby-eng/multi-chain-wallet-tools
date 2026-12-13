@@ -32,6 +32,12 @@ describe("human-readable signing commitments", () => {
     });
   });
 
+  it("states that legacy SIGHASH_SINGLE commits earlier outputs only as blank placeholders", () => {
+    expect(analyzeSighash(0x03, "legacy").outputs).toBe(
+      "The output with the same index is committed; earlier outputs only as blank placeholders (their number, not their amounts or scripts); later outputs are not committed",
+    );
+  });
+
   it("maps Taproot SIGHASH_DEFAULT to all-output commitments and rejects DEFAULT|ANYONECANPAY", () => {
     expect(analyzeSighash(0x00, "taproot")).toMatchObject({
       label: "SIGHASH_DEFAULT",
@@ -233,6 +239,30 @@ describe("signature protocol from the supplied UTXO and validated script commitm
       unusual: true,
       currentInputAmount: PROTOCOL_DEPENDENT,
     });
+  });
+
+  it.each([
+    ["P2A (version 1, two-byte program)", Buffer.from("51024e73", "hex"), 1],
+    ["a version 2 32-byte program", Buffer.concat([Buffer.from([0x52, 0x20]), X_ONLY_G]), 2],
+    [
+      "a version 16 40-byte program",
+      Buffer.concat([Buffer.from([0x60, 0x28]), Buffer.alloc(40, 7)]),
+      16,
+    ],
+  ])("names %s as a witness version without a signature hash", (_label, script, version) => {
+    const analysis = analyzeInputSigning(v2([witnessUtxo(script), sighashType(SIGHASH_ALL)]), 0);
+    expect(analysis.protocol).toBe(`Witness v${version} · no signature hash defined`);
+    expect(analysis.sighash).toMatchObject({
+      known: false,
+      outputs: "Not defined · this witness version has no signature hash",
+      currentInputAmount: "Not defined · this witness version has no signature hash",
+    });
+  });
+
+  it("does not treat a P2SH-wrapped 32-byte version 1 program as Taproot", () => {
+    const wrapped = v2([witnessUtxo(p2sh(P2TR)), redeemScript(P2TR), sighashType(SIGHASH_ALL)]);
+    expect(scriptCommitmentStatus(wrapped)).toBe("verified");
+    expect(analyzeInputSigning(wrapped, 0).protocol).toBe("Witness v1 · no signature hash defined");
   });
 
   it("rejects witness and non-witness UTXOs that disagree", () => {

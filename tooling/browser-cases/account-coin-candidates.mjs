@@ -231,7 +231,7 @@ export class AccountCoinCandidatesCase {
       await frame.locator("#recovery-coin").selectOption("ton");
       assert.match(
         await frame.locator("#generic-coin-scan-note").textContent(),
-        /The Telegram wallet \(W5\) is not scanned/u,
+        /A TON phrase's key is not scanned/u,
       );
       await frame.locator("#automatic-candidates").check();
       const group = frame.locator('input[data-candidate-group="Other networks"]');

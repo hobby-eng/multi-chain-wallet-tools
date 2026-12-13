@@ -113,7 +113,7 @@ export function deriveTonStandard(options: Bip32BatchOptions): DerivationResult 
         { index: 0, path: TON_STANDARD_PATH, title: "Key of the TON phrase", basic, advanced },
       ],
       notices: [
-        "The Telegram wallet shows the W5 address; older TON wallets show v4R2. A BIP39 passphrase is not part of a TON phrase's key.",
+        "Telegram's own wallet uses its own contract (WalletTg), which this page does not derive, so its address is none of these. Current TON wallet apps show W5, older ones v4R2. A BIP39 passphrase is not part of a TON phrase's key.",
         WALLETS_DIFFER,
       ],
     };
@@ -142,5 +142,5 @@ function tonV4R2Address(publicKey: Uint8Array): string {
 export const TON_ADDRESSES = ed25519CoinAddresses(
   TON_BIP39_PROFILES,
   tonV4R2Address,
-  "Only each key's v4R2 wallet is read: the W5 and v3R2 wallets of the same key, which the Deriver also shows, are not looked up. The Telegram wallet (W5) is not scanned: its key comes from a TON phrase, which is not a BIP39 phrase; the Deriver derives a TON phrase's key and the Activity Viewer reads its address.",
+  "Only each key's v4R2 wallet is read: the W5 and v3R2 wallets of the same key, which the Deriver also shows, are not looked up. A TON phrase's key is not scanned, since a TON phrase is not a BIP39 phrase; the Deriver derives it and the Activity Viewer reads its address. Telegram's own wallet, whose WalletTg contract this tool does not derive, is not reached either.",
 );

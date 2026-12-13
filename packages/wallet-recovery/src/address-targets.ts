@@ -1,5 +1,4 @@
 import type { MatcherCoin } from "./matcher-targets.js";
-import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import type { NetworkName } from "@ckd/core/types.js";
 import { normalizeBitcoinAddress } from "@ckd/public-data-providers/address-normalization.js";
 
@@ -64,17 +63,6 @@ export function detectBitcoinAddressTarget(
       return { input, normalized, adapterId: "bitcoin-taproot", network };
   }
   return invalid();
-}
-
-export function detectBitcoinAddressTargets(
-  input: string,
-  network: NetworkName,
-): AddressSearchTarget[] {
-  const values = nonEmptyLines(input);
-  if (values.length === 0) return invalid();
-  const targets = values.map((value) => detectBitcoinAddressTarget(value, network));
-  const seen = new Set<string>();
-  return targets.filter((target) => !seen.has(target.normalized) && seen.add(target.normalized));
 }
 
 /** Bitcoin's part of the Wallet Matcher: an address of any of the four standard script types. */

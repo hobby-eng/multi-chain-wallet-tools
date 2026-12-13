@@ -58,13 +58,46 @@ const REFUSALS = {
   policy: "Unsupported top-level Miniscript or malformed descriptor expression.",
   arity: "Invalid output descriptor arity.",
   combo: "combo() requires one public key expression.",
-  silentArity: "Silent Payments descriptors require scan and spend keys.",
-  silentKey: "Invalid Silent Payments key expression.",
+  silentArity: "BIP392 sp() takes one spscan or spspend key, or a scan key and a spend key.",
+  silentKey: "Invalid BIP392 sp() key expression.",
+  silentPublicScan:
+    "Invalid BIP392 sp() descriptor: its scan key must be private, so two public keys are not accepted.",
+  silentPrivate:
+    "BIP392 sp() descriptors always carry a private scan key (spscan, spspend, WIF or xprv). This inspector accepts public keys only.",
   relative: "Invalid timelock: older() requires a positive value below the BIP68 disable flag.",
   absolute: "Invalid timelock: after() is outside the supported nLockTime range.",
   hash32: "Hashlock requires exactly 32 digest bytes encoded as hexadecimal.",
   hash20: "Hashlock requires exactly 20 digest bytes encoded as hexadecimal.",
 } as const;
+
+// BIP392 (Draft) key expressions: spscan holds the private scan key, spspend both private keys.
+const SILENT_PAYMENT_KEY = /^(?:\[[^\]]*\])?t?sp(?:scan|spend)1/iu;
+const PRIVATE_DESCRIPTOR_KEY = /^(?:\[[^\]]*\])?(?:[xt]prv|[59KLc][1-9A-HJ-NP-Za-km-z]{50,51}$)/u;
+
+/**
+ * Every BIP392 sp() descriptor holds a private scan key: sp(spscan…), sp(spspend…), or sp(KEY,KEY)
+ * whose first key is private. The inspector reads public keys only, so it names the form and
+ * refuses it; two public keys are not a valid sp() descriptor at all (BIP392, invalid examples).
+ */
+function refuseSilentPayments(
+  args: readonly (string | ExpressionNode)[],
+  network: PsbtNetwork,
+): never {
+  const keys = args.map((key) => (typeof key === "string" ? key.trim() : null));
+  if (keys.some((key) => key !== null && SILENT_PAYMENT_KEY.test(key)))
+    throw new DescriptorError("silentPrivate");
+  if (args.length === 0 || args.length > 2) throw new DescriptorError("silentArity");
+  const [scan] = keys;
+  if (args.length === 1 || scan === null || scan === undefined)
+    throw new DescriptorError("silentKey");
+  if (PRIVATE_DESCRIPTOR_KEY.test(scan)) throw new DescriptorError("silentPrivate");
+  try {
+    validateDescriptorPublicKey(scan, network);
+  } catch {
+    throw new DescriptorError("silentKey");
+  }
+  throw new DescriptorError("silentPublicScan");
+}
 
 /** Stable descriptor refusals without supplied text, key expressions or lock operands. */
 export class DescriptorError extends Error {
@@ -210,16 +243,7 @@ export class DescriptorDecoder {
       throw new DescriptorError("arity");
     if (type === "combo" && typeof parsedDescriptor.args[0] !== "string")
       throw new DescriptorError("combo");
-    if (type === "sp") {
-      if (parsedDescriptor.args.length !== 2) throw new DescriptorError("silentArity");
-      for (const key of parsedDescriptor.args) {
-        if (typeof key === "string")
-          validateDescriptorPublicKey(key, options.network, {
-            wildcardIndex: options.wildcardIndex,
-          });
-        else if (key.name !== "musig") throw new DescriptorError("silentKey");
-      }
-    }
+    if (type === "sp") refuseSilentPayments(parsedDescriptor.args, options.network);
     validateNodeKeys(parsedDescriptor, options.network, type === "tr", options.wildcardIndex);
     validateDescriptorMiniscript(payload, type);
     return parsedDescriptor;
@@ -454,9 +478,7 @@ export class DescriptorDecoder {
         ? "Taproot descriptor with key-path spending"
         : type === "rawtr"
           ? "Raw Taproot output descriptor"
-          : type === "sp"
-            ? "Silent Payments descriptor"
-            : `${type} output descriptor`,
+          : `${type} output descriptor`,
     ];
     if (counts.scriptPaths > 0)
       summaryParts.push(
@@ -573,10 +595,8 @@ export class DescriptorDecoder {
         type === "tr"
           ? "BIP-386 Taproot output descriptor + Tapscript Miniscript"
           : type === "rawtr"
-            ? "Bitcoin Core raw Taproot descriptor (referenced by BIP-390)"
-            : type === "sp"
-              ? "BIP-352 Silent Payments descriptor"
-              : `${type} output descriptor`,
+            ? "BIP-394 raw Taproot output descriptor"
+            : `${type} output descriptor`,
       summary: this.#summary(counts),
       checksum: supplied === null ? `not supplied (calculated ${expected})` : `valid · ${supplied}`,
       ranged: payload.includes("*"),

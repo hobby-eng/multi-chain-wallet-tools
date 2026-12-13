@@ -158,6 +158,26 @@ describe("PSBT cross-field relationship regressions", () => {
     );
   });
 
+  it("decodes outputs that exceed the supplied inputs and fails the fee check", () => {
+    // The unsigned transaction pays 900 sat; the witness UTXO supplies 800 sat.
+    const p2wpkh = Buffer.concat([Buffer.from([0, 20]), Buffer.alloc(20, 0x11)]);
+    const utxo = Buffer.concat([Buffer.from("2003000000000000", "hex"), compact(22), p2wpkh]);
+    const parsed = parsePsbt(v0([field(1, utxo)]), "bitcoin");
+    expect(parsed.fee).toBe(-100n);
+    expect(parsed.globalVerification).toContainEqual({
+      relationship: "Supplied inputs cover the outputs",
+      status: "failed",
+      detail:
+        "The outputs exceed the supplied input values by 100 sat, so this transaction cannot be valid as it stands.",
+    });
+    const covered = parsePsbt(
+      v0([field(1, Buffer.concat([Buffer.from("8403000000000000", "hex"), compact(22), p2wpkh]))]),
+      "bitcoin",
+    );
+    expect(covered.fee).toBe(0n);
+    expect(covered.globalVerification[0]?.status).toBe("verified");
+  });
+
   it("marks official structurally valid but mismatched BIP174 scripts as failed relationships", () => {
     for (const name of [
       "redeemScript with non-witness UTXO does not match the scriptPubKey",

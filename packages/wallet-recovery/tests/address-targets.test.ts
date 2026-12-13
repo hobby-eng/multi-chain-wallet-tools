@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectBitcoinAddressTarget, detectBitcoinAddressTargets } from "../src/address-targets.js";
+import { detectBitcoinAddressTarget } from "../src/address-targets.js";
 
 describe("Bitcoin recovery target detection", () => {
   it("selects the adapter family from the address encoding", () => {
@@ -18,14 +18,6 @@ describe("Bitcoin recovery target detection", () => {
         "mainnet",
       ).adapterId,
     ).toBe("bitcoin-taproot");
-  });
-
-  it("deduplicates batch targets while preserving input order", () => {
-    const targets = detectBitcoinAddressTargets(
-      "1BoatSLRHtKNngkdXEeobR76b53LETtpyT\n1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
-      "mainnet",
-    );
-    expect(targets).toHaveLength(1);
   });
 
   it("rejects checksum-invalid and wrong-network addresses before derivation", () => {

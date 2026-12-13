@@ -5,7 +5,6 @@
 // header's bytes as they came. Every structure is read strictly (message-signing-cbor.ts): a key or
 // a header entry that CIP-8 does not define is refused, never skipped.
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { blake2b } from "@noble/hashes/blake2.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { CborMap, decodeCbor, encodeCbor, type CborValue } from "./message-signing-cbor.js";
 
@@ -24,8 +23,6 @@ const COSE_SIGN1_TAG = 18;
 const SIGNATURE_CONTEXT = "Signature1";
 const SIGNATURE_BYTES = 64;
 const PUBLIC_KEY_BYTES = 32;
-/** CIP-8's hashed payload: BLAKE2b-224 of the message. */
-const HASHED_PAYLOAD_BYTES = 28;
 /** RFC 8032's strict verification: canonical encodings only, as libsodium verifies. */
 const STRICT = Object.freeze({ zip215: false });
 
@@ -116,8 +113,6 @@ export interface CoseSign1 {
   readonly address: Uint8Array;
   /** The payload, or null when it is detached (the message itself is then signed). */
   readonly payload: Uint8Array | null;
-  /** Whether the payload is the message's BLAKE2b-224 rather than the message (CIP-8 "hashed"). */
-  readonly hashed: boolean;
   readonly signature: Uint8Array;
   /** The protected header's key id (4), which CIP-30's wallets set to the address, if any. */
   readonly keyId: Uint8Array | undefined;
@@ -136,7 +131,7 @@ function keyIdOf(value: CborValue | undefined): Uint8Array | undefined {
 
 /**
  * The COSE_Sign1 of `bytes`, tagged 18 or not: its protected header {1: -8, "address": bytes}
- * with at most a key id (4), its unprotected header empty or {"hashed": bool}, a payload or null,
+ * with at most a key id (4), its unprotected header empty or {"hashed": false}, a payload or null,
  * and a 64-byte signature. Refuses every other structure (cardano.cose.structure) or encoding
  * (cardano.cbor).
  */
@@ -152,14 +147,14 @@ export function readCoseSign1(bytes: Uint8Array): CoseSign1 {
   );
   if (header.get(LABEL.algorithm) !== EDDSA) refuse();
   const unprotected = mapOf(unprotectedValue, [], [HASHED]);
-  // CIP-8's "hashed" is a boolean when present; null or any other value is refused, not read as false.
+  // CIP-30 signs the message itself, never its hash (signData, pinned above), and the unprotected
+  // header is not signed, so "hashed" may only be false: true, null or any other value is refused.
   const hashed = unprotected.get(HASHED);
-  if (hashed !== undefined && typeof hashed !== "boolean") refuse();
+  if (hashed !== undefined && hashed !== false) refuse();
   return {
     protectedBytes,
     address: bytesOf(header.get(ADDRESS)),
     payload: payload === null ? null : bytesOf(payload),
-    hashed: hashed === true,
     signature: bytesOf(signature, SIGNATURE_BYTES),
     keyId: keyIdOf(header.get(LABEL.keyId)),
   };
@@ -194,19 +189,18 @@ export function sameBytes(first: Uint8Array, second: Uint8Array): boolean {
 
 /**
  * Whether `sign1` signs `message` by `publicKey` under RFC 8032's strict rule: its payload is the
- * message (or its BLAKE2b-224 when hashed), or detached, and its signature covers the Sig_structure
- * of the protected header as received and that payload.
+ * message, or detached, and its signature covers the Sig_structure of the protected header as
+ * received and the message.
  */
 export function verifyCoseSign1(
   sign1: CoseSign1,
   message: Uint8Array,
   publicKey: Uint8Array,
 ): boolean {
-  const signed = sign1.hashed ? blake2b(message, { dkLen: HASHED_PAYLOAD_BYTES }) : message;
-  if (sign1.payload !== null && !sameBytes(sign1.payload, signed)) return false;
+  if (sign1.payload !== null && !sameBytes(sign1.payload, message)) return false;
   return ed25519.verify(
     sign1.signature,
-    sigStructure(sign1.protectedBytes, signed),
+    sigStructure(sign1.protectedBytes, message),
     publicKey,
     STRICT,
   );

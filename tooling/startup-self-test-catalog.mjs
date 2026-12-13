@@ -161,7 +161,10 @@ const STELLAR = Object.freeze([
 const NEAR = Object.freeze([
   "near mainnet path metadata",
   "near path boundary refusal",
+  "near-ledger mainnet path metadata",
+  "near-ledger path boundary refusal",
   "NEAR m/44'/397'/i'",
+  "NEAR Ledger · m/44'/397'/0'/0'/i'",
 ]);
 const HEDERA = Object.freeze([
   "hedera mainnet path metadata",

@@ -169,7 +169,7 @@ it.each([
   ["near", "near-nep413", "address", NEAR_INPUTS],
   ["ton-trust", "ton-sign-data-text", "address", TON_INPUTS],
   ["ton-ledger", "ton-sign-data-text", "addressv3R2", TON_INPUTS],
-  // The Telegram wallet's row, whose key comes from a TON phrase's entropy, at its W5 address.
+  // The Telegram wallet tab's row, whose key comes from a TON phrase's entropy, at its W5 address.
   ["ton", "ton-sign-data-text", "address", TON_INPUTS],
   ["hedera", "hedera-hip820-ed25519", "address", undefined],
   // The secp256k1 rows whose signatures carry no recovery id: verification reads the row's key.

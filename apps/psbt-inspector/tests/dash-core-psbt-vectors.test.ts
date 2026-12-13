@@ -1,29 +1,31 @@
 import { describe, expect, it } from "vitest";
-import vectors from "./upstream/dash-core-rpc-psbt.json";
 import { parsePsbt } from "../src/psbt.js";
 import { pairName } from "../src/psbt-presentation.js";
 import { bytesToHex } from "@ckd/core/crypto.js";
+import { readRpcPsbtCorpus } from "./rpc-psbt-corpus.js";
 
 const DASH_V0_UNKNOWN_KEY =
   "cHNidP8BAD8CAAAAAf//////////////////////////////////////////AAAAAAD/////AQAAAAAAAAAAA2oBAAAAAAAACg8BAgMEBQYHCAkPAQIDBAUGBwgJCgsMDQ4PAAA=";
 
-// Exact upstream fixture:
-// https://github.com/dashpay/dash/blob/728f5055836c6d29806412fc7223ac8fe05af991/test/functional/data/rpc_psbt.json
-// SHA-256: 026112af3403edc0b02746352abbdd8d3ab727febdb1f88ae7d5746e023256aa
-describe("Dash Core rpc_psbt.json conformance", () => {
-  it.each(vectors.valid.map((value, index) => [index, value] as const))(
-    "accepts official valid vector %i",
-    (_index, value) => {
-      expect(() => parsePsbt(value, "dash")).not.toThrow();
-    },
-  );
+// Exact upstream fixture of Dash Core v24.0.6:
+// https://github.com/dashpay/dash/blob/9d6000ea41949e24b3b2808d0b1a784a0e6caf4f/test/functional/data/rpc_psbt.json
+const FIXTURE_SHA256 = "a504553b20efbee0689ee70321747465056e0bfaabbe225687070919dcb0eaec";
+const corpus = readRpcPsbtCorpus(new URL("./upstream/dash-core-rpc-psbt.json", import.meta.url));
+const vectors = corpus.fixture;
 
-  it.each(vectors.invalid.map((value, index) => [index, value] as const))(
-    "rejects official invalid vector %i",
-    (_index, value) => {
-      expect(() => parsePsbt(value, "dash")).toThrow();
-    },
-  );
+describe("Dash Core rpc_psbt.json conformance", () => {
+  it("reads the pinned fixture byte for byte", () => {
+    expect(corpus.sha256).toBe(FIXTURE_SHA256);
+    expect([corpus.accepted.length, corpus.refused.length]).toEqual([36, 29]);
+  });
+
+  it.each(corpus.accepted)("decodes official %s", (_label, value) => {
+    expect(() => parsePsbt(value, "dash")).not.toThrow();
+  });
+
+  it.each(corpus.refused)("refuses official %s", (_label, value) => {
+    expect(() => parsePsbt(value, "dash")).toThrow();
+  });
 
   it("preserves registered singleton prefixes with extra key data as unknown records", () => {
     const witnessPrefix = parsePsbt(vectors.valid[2]!, "dash");

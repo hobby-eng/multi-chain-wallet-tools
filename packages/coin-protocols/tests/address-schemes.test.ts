@@ -76,7 +76,7 @@ function scanned(scheme: CoinAddressScheme, id: string, account: number, index: 
 const ED25519: readonly [string, CoinAddressScheme, Derivation, readonly string[]][] = [
   ["Solana", SOLANA_ADDRESSES, solanaDerivation, ["solana", "solana-ledger"]],
   ["Stellar", STELLAR_ADDRESSES, stellarDerivation, ["stellar"]],
-  ["NEAR", NEAR_ADDRESSES, nearDerivation, ["near"]],
+  ["NEAR", NEAR_ADDRESSES, nearDerivation, ["near", "near-ledger"]],
   ["TON", TON_ADDRESSES, tonDerivation, ["ton-trust", "ton-ledger"]],
   ["Hedera's Ed25519 keys", HEDERA_ADDRESSES, hederaDerivation, ["hedera"]],
 ];
@@ -100,7 +100,10 @@ describe("the account coins' public address layouts", () => {
     ]);
     expect(TRON_ADDRESSES.layouts.map(({ id }) => id)).toEqual(["tron", "tron-accounts"]);
     expect(STELLAR_ADDRESSES.layouts.map(({ id }) => id)).toEqual(["stellar"]);
-    expect(NEAR_ADDRESSES.layouts.map(({ id }) => id)).toEqual(["near"]);
+    expect(NEAR_ADDRESSES.layouts.map(({ id, label }) => [id, label])).toEqual([
+      ["near", "m/44'/397'/i'"],
+      ["near-ledger", "Ledger · m/44'/397'/0'/0'/i'"],
+    ]);
     expect(COSMOS_ADDRESSES.layouts.map(({ id, label }) => [id, label])).toEqual([
       ["cosmos", "BIP44 · m/44'/118'/a'/0/i"],
       ["cosmos-accounts", "Ledger Live accounts · m/44'/118'/i'/0/0"],
@@ -122,7 +125,8 @@ describe("the account coins' public address layouts", () => {
   });
 
   it("say what their layouts cannot reach where a coin's wallets hold more", () => {
-    expect(TON_ADDRESSES.notCovered).toMatch(/Telegram wallet \(W5\) is not scanned/u);
+    expect(TON_ADDRESSES.notCovered).toMatch(/A TON phrase's key is not scanned/u);
+    expect(TON_ADDRESSES.notCovered).toMatch(/WalletTg contract this tool does not derive/u);
     expect(HEDERA_ADDRESSES.notCovered).toMatch(/key list or a threshold key/u);
     for (const scheme of [SOLANA_ADDRESSES, XRP_ADDRESSES, COSMOS_ADDRESSES, INJECTIVE_ADDRESSES])
       expect(scheme.notCovered).toBeUndefined();
@@ -141,6 +145,10 @@ describe("the account coins' public address layouts", () => {
     );
     expect(scanned(NEAR_ADDRESSES, "near", 0, 0).address).toBe(
       "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412",
+    );
+    // The NEAR Ledger app's default key, m/44'/397'/0'/0'/1' (test/oracles/ed25519_oracle.py).
+    expect(scanned(NEAR_ADDRESSES, "near-ledger", 0, 1).address).toBe(
+      "c571e33e2e36c2c728d617ea77a88e2320c8697eac8b463adfc0128b96825cbf",
     );
     expect(scanned(XRP_ADDRESSES, "xrp", 0, 0).address).toBe("rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3");
     expect(scanned(TRON_ADDRESSES, "tron", 0, 0).address).toBe(

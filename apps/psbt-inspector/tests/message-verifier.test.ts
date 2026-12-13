@@ -61,6 +61,28 @@ describe("signed message verifier", () => {
       (await verifySignedMessage(address, message, signature, "bitcoin", "mainnet")).valid,
     ).toBe(false);
   });
+  it("names the compact format as not accepted for P2SH and SegWit addresses", async () => {
+    const privateKey = new Uint8Array(32);
+    privateKey[31] = 1;
+    const keyHash = hash160(secp256k1.getPublicKey(privateKey, true));
+    const p2pkh = encodeBase58Check(concat(Uint8Array.of(0x00), keyHash));
+    const message = "Public compact signature on another address type";
+    const { signature } = signCompactP2pkhMessage(privateKey, p2pkh, message, "bitcoin", "mainnet");
+    const bytes = Buffer.from(signature, "base64");
+    // BIP137's typed P2WPKH header: 39 plus the recovery id of Core's compressed header 31.
+    const typed = Buffer.from(bytes);
+    typed[0] = 39 + (bytes[0]! - 31);
+    const p2sh = encodeBase58Check(concat(Uint8Array.of(0x05), keyHash));
+    for (const address of ["bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", p2sh])
+      for (const candidate of [signature, typed.toString("base64")])
+        await expect(
+          verifySignedMessage(address, message, candidate, "bitcoin", "mainnet"),
+        ).rejects.toThrow(/^Compact signature format not accepted for this address type/u);
+    expect((await verifySignedMessage(p2pkh, message, signature, "bitcoin", "mainnet")).valid).toBe(
+      true,
+    );
+  });
+
   it("verifies official BIP-322 simple and full vectors", async () => {
     const simple = await verifySignedMessage(
       "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",

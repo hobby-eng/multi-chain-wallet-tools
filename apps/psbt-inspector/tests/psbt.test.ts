@@ -184,6 +184,13 @@ describe("PSBT inspector core", () => {
     });
   });
 
+  it("names rawtr() after BIP-394", () => {
+    expect(
+      decodeDescriptor("rawtr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd)")
+        .classification,
+    ).toBe("BIP-394 raw Taproot output descriptor");
+  });
+
   it.each([
     "raw(deadbeef)#",
     "raw(deadbeef)#89f8spxmx",
@@ -563,7 +570,7 @@ describe("PSBT inspector core", () => {
     expect(descriptor.spendingPaths[1]).toContain("MuSig2 aggregate key from 2 participants");
   });
 
-  it("inspects a BIP-390 musig() key inside a Silent Payments descriptor without inventing an address", () => {
+  it("reads a musig() spend key inside sp() without an address and refuses sp() with a public scan key", () => {
     const analysis = analyzeMusigDescriptor(
       `sp(${BIP390_XPUBS[0]},musig(${BIP390_XPUBS.join(",")}))`,
       "mainnet",
@@ -571,9 +578,9 @@ describe("PSBT inspector core", () => {
     );
     expect(analysis?.keys).toHaveLength(1);
     expect(analysis?.outputScript).toBeNull();
-    expect(
-      decodeDescriptor(`sp(${BIP390_XPUBS[0]},musig(${BIP390_XPUBS.join(",")}))`).classification,
-    ).toBe("BIP-352 Silent Payments descriptor");
+    expect(() =>
+      decodeDescriptor(`sp(${BIP390_XPUBS[0]},musig(${BIP390_XPUBS.join(",")}))`),
+    ).toThrow(/BIP392 sp\(\) descriptor: its scan key must be private/u);
   });
 
   it("names and explains BIP-373 MuSig2 PSBT fields", () => {

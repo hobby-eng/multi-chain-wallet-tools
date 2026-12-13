@@ -22,6 +22,28 @@ export type {
 export { validateMusigPsbtFields } from "./psbt-validation.js";
 export { describeScript, pairName, pairSummary, transactionId } from "./psbt-presentation.js";
 
+// BIP174 does not make a negative fee a parse error, so the PSBT is decoded and the check fails.
+function feeCheck(fee: bigint | null, chain: PsbtChain): PsbtVerificationCheck {
+  const relationship = "Supplied inputs cover the outputs";
+  if (fee === null)
+    return {
+      relationship,
+      status: "not-verified",
+      detail: "One or more input values are missing.",
+    };
+  return fee < 0n
+    ? {
+        relationship,
+        status: "failed",
+        detail: `The outputs exceed the supplied input values by ${-fee} ${chain === "dash" ? "duffs" : "sat"}, so this transaction cannot be valid as it stands.`,
+      }
+    : {
+        relationship,
+        status: "verified",
+        detail: "The supplied input values cover the outputs.",
+      };
+}
+
 /** @help standard-bip174 */
 export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
   const reader = new Reader(decodeText(text));
@@ -43,7 +65,7 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
     if (unsignedPair === undefined)
       throw new Error("PSBT v0 is missing its global unsigned transaction.");
     try {
-      transaction = readTransaction(unsignedPair.value, chain, false, "psbt-global");
+      transaction = readTransaction(unsignedPair.value, chain, false);
     } catch (legacyError) {
       if (chain === "bitcoin") {
         const witnessSerializationError = new Error(
@@ -123,10 +145,10 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
     ? inputValues.reduce((total, value) => total + value, 0n) -
       outputValues.reduce((total, value) => total + value, 0n)
     : null;
-  if (fee !== null && fee < 0n) throw new Error("PSBT outputs exceed the supplied input values.");
   const modifiable = pair(new PsbtFieldRegistry(chain).interpreted(global, "global"), 0x06)
     ?.value[0];
   const globalVerification: PsbtVerificationCheck[] = [
+    feeCheck(fee, chain),
     modifiable === undefined
       ? {
           relationship: "PSBT transaction-modifiable flags",

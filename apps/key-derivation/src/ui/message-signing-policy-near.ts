@@ -5,9 +5,11 @@ import { TableMessageSigningPolicy } from "./message-signing-policy.js";
 const ACCOUNT_NOTE =
   "The response names this key's implicit account. A named account (name.near) that holds the key is checked only on the network, as near-api-js's verifyMessage does, which also requires a full-access key.";
 
-/** NEAR's offer: NEP-413's signMessage for its implicit account, with the payload's fields. */
+const NEAR_OFFER = Object.freeze({ fields: ["address"], formats: ["near-nep413"] as const });
+
+/** NEAR's offer on both paths: NEP-413's signMessage for the implicit account, with its fields. */
 export const NEAR_MESSAGE_SIGNING_POLICY = new TableMessageSigningPolicy(
-  Object.freeze({ near: { fields: ["address"], formats: ["near-nep413"] } }),
+  Object.freeze({ near: NEAR_OFFER, "near-ledger": NEAR_OFFER }),
   new Map([
     [
       "near-nep413",

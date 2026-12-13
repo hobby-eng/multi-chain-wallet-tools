@@ -92,10 +92,11 @@ export function decodeCompactSignature(value: string): Uint8Array {
 }
 
 /**
- * Whether `value` has the shape of a compact signature: Base64 of 65 bytes with one of Bitcoin
- * Core's headers (compact-message-headers.ts). It says nothing about validity; a verifier checks it.
+ * Whether `value` has the shape of a compact signature: Base64 of 65 bytes with a header of
+ * `headers`, Bitcoin Core's by default (compact-message-headers.ts). It says nothing about validity;
+ * a verifier checks it.
  */
-export function isCompactSignature(value: string): boolean {
+export function isCompactSignature(value: string, headers: CompactHeaders = "core"): boolean {
   let signature: Uint8Array;
   try {
     signature = decodeCompactSignature(value);
@@ -105,7 +106,7 @@ export function isCompactSignature(value: string): boolean {
   }
   return (
     signature.length === SIGNATURE_BYTES &&
-    readCompactHeader(signature[0] ?? 0, "core") !== undefined
+    readCompactHeader(signature[0] ?? 0, headers) !== undefined
   );
 }
 

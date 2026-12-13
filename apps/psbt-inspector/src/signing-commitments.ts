@@ -6,17 +6,27 @@ import { PsbtV2Locktime, type TransactionLocktime } from "./psbt-locktime.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { defined } from "@ckd/core/defined.js";
 
-type SighashProtocol = "legacy" | "segwit-v0" | "taproot";
+// "unencumbered-witness": a witness version with no signature hash defined (BIP141 leaves versions
+// 1 to 16 unencumbered; BIP341 defines only version 1 with a 32-byte program).
+type SighashProtocol = "legacy" | "segwit-v0" | "taproot" | "unencumbered-witness";
 
 const TAPROOT_OUTPUT = /^5120[0-9a-f]{64}$/u;
 const WITNESS_V0_PROGRAM = /^00(?:14[0-9a-f]{40}|20[0-9a-f]{64})$/u;
 const P2SH_OUTPUT = /^a914[0-9a-f]{40}87$/u;
 
-const PROTOCOL_LABELS: Readonly<Record<SighashProtocol, string>> = {
-  legacy: "Legacy Script",
-  "segwit-v0": "SegWit v0 / BIP143",
-  taproot: "Taproot / BIP341",
-};
+const PROTOCOL_LABELS: Readonly<Record<Exclude<SighashProtocol, "unencumbered-witness">, string>> =
+  {
+    legacy: "Legacy Script",
+    "segwit-v0": "SegWit v0 / BIP143",
+    taproot: "Taproot / BIP341",
+  };
+const NO_SIGHASH_DEFINED = "Not defined · this witness version has no signature hash";
+// Legacy SIGHASH_SINGLE truncates the outputs after the signed input's index and blanks the
+// earlier ones (amount -1, empty script), so their number is committed but not their content.
+const LEGACY_SINGLE_OUTPUTS =
+  "The output with the same index is committed; earlier outputs only as blank placeholders (their number, not their amounts or scripts); later outputs are not committed";
+const OP_1 = 0x51;
+const OP_16 = 0x60;
 const NO_UTXO_PROTOCOL =
   "Unknown · no UTXO was supplied, so the spending protocol is not established";
 const UNBOUND_P2SH_PROTOCOL =
@@ -71,8 +81,31 @@ function u32(bytes: Uint8Array): number {
   );
 }
 
-function established(protocol: SighashProtocol): SpendingContext {
+function established(protocol: Exclude<SighashProtocol, "unencumbered-witness">): SpendingContext {
   return { candidates: [protocol], label: PROTOCOL_LABELS[protocol] };
+}
+
+/** BIP141 witness program: a version opcode (OP_0, OP_1 to OP_16) and one 2- to 40-byte push. */
+function witnessVersion(script: Uint8Array): number | null {
+  const [opcode, length] = script;
+  if (opcode === undefined || length === undefined) return null;
+  if (length < 2 || length > 40 || script.length !== length + 2) return null;
+  if (opcode === 0) return 0;
+  return opcode >= OP_1 && opcode <= OP_16 ? opcode - OP_1 + 1 : null;
+}
+
+/**
+ * A witness program of version 1 to 16 that is not native Taproot, P2A included, has no signature
+ * hash. Callers test native Taproot first; inside P2SH even a 32-byte version 1 program is not
+ * Taproot (BIP341 defines native outputs only).
+ */
+function unencumberedWitness(script: Uint8Array): SpendingContext | null {
+  const version = witnessVersion(script);
+  if (version === null || version === 0) return null;
+  return {
+    candidates: ["unencumbered-witness"],
+    label: `Witness v${version} · no signature hash defined`,
+  };
 }
 
 // Only the supplied UTXO, and a redeemScript whose HASH160 that UTXO commits to, can establish the
@@ -86,11 +119,14 @@ function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
   const script = bytesToHex(utxo.script);
   if (TAPROOT_OUTPUT.test(script)) return established("taproot");
   if (WITNESS_V0_PROGRAM.test(script)) return established("segwit-v0");
+  const unencumbered = unencumberedWitness(utxo.script);
+  if (unencumbered !== null) return unencumbered;
   if (!P2SH_OUTPUT.test(script)) return established("legacy");
   const redeem = field(parsed.inputs[index] ?? [], 0x04n)?.value;
   if (redeem === undefined || !redeemScriptMatches(utxo, redeem))
     return { candidates: ["legacy", "segwit-v0"], label: UNBOUND_P2SH_PROTOCOL };
-  return established(WITNESS_V0_PROGRAM.test(bytesToHex(redeem)) ? "segwit-v0" : "legacy");
+  if (WITNESS_V0_PROGRAM.test(bytesToHex(redeem))) return established("segwit-v0");
+  return unencumberedWitness(redeem) ?? established("legacy");
 }
 
 export function analyzeSighash(
@@ -98,6 +134,17 @@ export function analyzeSighash(
   protocol: SighashProtocol,
   correspondingOutput = true,
 ): SighashCommitments {
+  if (protocol === "unencumbered-witness")
+    return {
+      label: "No signature hash defined for this witness version",
+      known: false,
+      unusual: false,
+      currentInput: NO_SIGHASH_DEFINED,
+      otherInputs: NO_SIGHASH_DEFINED,
+      otherInputSequences: NO_SIGHASH_DEFINED,
+      outputs: NO_SIGHASH_DEFINED,
+      currentInputAmount: NO_SIGHASH_DEFINED,
+    };
   if (value === null)
     return {
       label: "Not specified · signer decides according to wallet policy",
@@ -180,7 +227,9 @@ export function analyzeSighash(
         ? "No outputs are committed"
         : missingSingleOutput
           ? "No corresponding output is committed"
-          : "Only the output with the same index is committed";
+          : protocol === "legacy"
+            ? LEGACY_SINGLE_OUTPUTS
+            : "Only the output with the same index is committed";
   return {
     label: `${baseName}${anyoneCanPay ? " | ANYONECANPAY" : ""}`,
     known: true,

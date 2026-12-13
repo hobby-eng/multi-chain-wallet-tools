@@ -20,7 +20,7 @@ const KNOWN: readonly (readonly [string, readonly string[]])[] = [
   ["inj1npvwllfr9dqr8erajqqr6s0vxnk2ak55re90dz", ["injective"]],
   ["HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk", ["solana", "solana-ledger"]],
   ["GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX", ["stellar"]],
-  ["5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412", ["near"]],
+  ["5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412", ["near", "near-ledger"]],
   [
     "0.0.302a300506032b657003210010fcec8c5db29aeab62272a08be39b1ec75eba50624351fba9948ff5d3d78ecf",
     ["hedera"],
@@ -37,6 +37,15 @@ describe("single-key coins in the Wallet Matcher", () => {
   it("read each coin's address with its own adapters", () => {
     for (const [address, adapters] of KNOWN)
       expect([address, targetOf(address)?.adapterIds]).toEqual([address, adapters]);
+  });
+
+  it("read a CashTokens token-aware z… address as the q… CashAddr of the same hash", () => {
+    // The same HASH160 as bitcoincash:qqyx49…, under the CashTokens type 2 version byte 0x10.
+    const target = targetOf("bitcoincash:zqyx49mu0kkn9ftfj6hje6g2wfer34yfnqnpwfwhlf");
+    expect(target).toMatchObject({
+      normalized: "bitcoincash:qqyx49mu0kkn9ftfj6hje6g2wfer34yfnq5tahq3q6",
+      adapterIds: ["bitcoin-cash", "bitcoin-cash-coin-type-0"],
+    });
   });
 
   it("compare CashAddr and bech32 forms in lower case, with the CashAddr prefix", () => {

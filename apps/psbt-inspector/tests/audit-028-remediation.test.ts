@@ -8,6 +8,9 @@ import { readTransaction, parsedTransactionId } from "../src/transaction.js";
 import { CONSENSUS_LIMITS } from "../src/consensus-limits.js";
 import { BITCOIN_ADDRESS_VECTORS } from "../src/self-test-vectors-bitcoin.js";
 import {
+  DASH_ASSET_LOCK_PAYLOAD,
+  DASH_ASSET_LOCK_PSBT,
+  DASH_ASSET_LOCK_TRANSACTION,
   DASH_SPECIAL_PAYLOAD,
   DASH_SPECIAL_TRANSACTION_BODY,
   DASH_SPECIAL_WIRE,
@@ -22,6 +25,10 @@ const PREVIOUS_HASH_OFFSET = 5; // Four-byte version followed by a one-byte inpu
 const specialBody = Buffer.from(DASH_SPECIAL_TRANSACTION_BODY, "hex");
 const specialPayload = Buffer.from(DASH_SPECIAL_PAYLOAD, "hex");
 const specialWire = Buffer.from(DASH_SPECIAL_WIRE, "hex");
+const assetLockPayload = Buffer.from(DASH_ASSET_LOCK_PAYLOAD, "hex");
+const assetLockTransaction = Buffer.from(DASH_ASSET_LOCK_TRANSACTION, "hex");
+// The transaction without its one-byte payload length and the payload.
+const assetLockBody = assetLockTransaction.subarray(0, -(assetLockPayload.length + 1));
 
 function smallLength(value: number): Buffer {
   if (!Number.isSafeInteger(value) || value < 0 || value >= COMPACT_SIZE_SINGLE_BYTE_LIMIT)
@@ -115,17 +122,34 @@ describe("AUD-028-FUN003 Dash special transaction framing", () => {
     },
   );
 
-  it("preserves the deliberately unprefixed Dash PSBT-global payload representation", () => {
+  it("reads a Dash Core-serialised asset-lock PSBT with its CompactSize-prefixed payload", () => {
+    const parsed = parsePsbt(DASH_ASSET_LOCK_PSBT, "dash");
+    expect(parsed.transaction).toMatchObject({ version: 3, dashType: 8 });
+    expect(bytesToHex(parsed.transaction!.extraPayload!)).toBe(DASH_ASSET_LOCK_PAYLOAD);
+    expect(bytesToHex(parsed.transaction!.raw)).toBe(DASH_ASSET_LOCK_TRANSACTION);
+    expect(parsed.transaction!.outputs[0]?.value).toBe(100_000n);
+  });
+
+  // Dash Core v24.0.6 serialises the PSBT global transaction with the wire framing
+  // (psbt.h SerializeToVector, primitives/transaction.h READWRITE(vExtraPayload)).
+  it.each([
+    ["an unprefixed payload", Buffer.concat([assetLockBody, assetLockPayload])],
+    ["a trailing byte", Buffer.concat([assetLockTransaction, Buffer.from([0])])],
+    ["a truncated payload", assetLockTransaction.subarray(0, -1)],
+  ])("refuses a Dash PSBT global transaction with %s", (_label, global) => {
+    expect(global.length).toBeLessThan(COMPACT_SIZE_SINGLE_BYTE_LIMIT);
+    expect(() => parsePsbt(v0([], [], [], global), "dash")).toThrow();
+    expect(() => readTransaction(global, "dash")).toThrow();
+  });
+
+  it("reads no payload below version 3, as Dash Core does", () => {
     const unsigned = Buffer.from(DASH_UNSIGNED_TRANSACTION, "hex");
-    // DIP2 version 3 / type 5; the global unsigned input must keep its scriptSig empty.
-    unsigned.set([3, 0, 5, 0], 0);
-    const globalTransaction = Buffer.concat([unsigned, specialPayload]);
-    const parsed = parsePsbt(v0([], [], [], globalTransaction), "dash");
-    expect(bytesToHex(parsed.transaction!.extraPayload!)).toBe(DASH_SPECIAL_PAYLOAD);
-    expect(bytesToHex(parsed.transaction!.raw)).toBe(globalTransaction.toString("hex"));
-    expect(() => readTransaction(globalTransaction, "dash")).toThrow();
-    const direct = readTransaction(globalTransaction, "dash", false, "psbt-global");
-    expect(bytesToHex(direct.extraPayload!)).toBe(DASH_SPECIAL_PAYLOAD);
+    // Version 2 with type 1: Dash Core reads a payload only from version 3 on.
+    unsigned.set([2, 0, 1, 0], 0);
+    const parsed = parsePsbt(v0([], [], [], unsigned), "dash");
+    expect(parsed.transaction).toMatchObject({ version: 2, dashType: 1, extraPayload: null });
+    expect(readTransaction(unsigned, "dash").extraPayload).toBeNull();
+    expect(() => readTransaction(Buffer.concat([unsigned, Buffer.from([0])]), "dash")).toThrow();
   });
 
   it("refuses ordinary trailing bytes and an unbound previous txid", () => {

@@ -232,8 +232,11 @@ function verifyDashCommunityArtifacts(projectRoot = root) {
       `edition:"${profile.editionName}"`,
       `releaseRepository:"${profile.releaseRepository}"`,
       `<title>${tool.documentTitle}</title>`,
-      ".primary{background:#008de4",
-      /--bg:\s*#0b0f3b/u,
+      // The primary button takes the Dash theme's button token, whose default is Dash blue.
+      ".primary{background:var(--dash-surface-button-3)",
+      /--dash-surface-button-3:\s*#008de4/u,
+      // The Dash default theme's page background.
+      /--bg:\s*#102f63/u,
       "var(--dash-deep-blue)",
     ]) {
       if (typeof marker === "string" ? !html.includes(marker) : !marker.test(html)) {

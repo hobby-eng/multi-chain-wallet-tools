@@ -16,5 +16,10 @@ export const runNearDerivationSelfTest = singleKeyCoinSelfTest({
       path: "m/44'/397'/0'",
       address: "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412",
     },
+    {
+      adapterId: "near-ledger",
+      path: "m/44'/397'/0'/0'/0'",
+      address: "4e7de0a21d8a20f970c86b6edf407906d7ba9e205979c3268270eef80a286e2d",
+    },
   ],
 });

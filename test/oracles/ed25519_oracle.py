@@ -135,6 +135,18 @@ def main():
         ed25519_public(slip10(seed, [44, 397, 0])).hex(),
         "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412",
     )
+    # The NEAR Ledger app's path: its first row, then its default key (near-ledger-js DEFAULT_PATH,
+    # NEP-649).
+    check(
+        "near-ledger m/44'/397'/0'/0'/0'",
+        ed25519_public(slip10(seed, [44, 397, 0, 0, 0])).hex(),
+        "4e7de0a21d8a20f970c86b6edf407906d7ba9e205979c3268270eef80a286e2d",
+    )
+    check(
+        "near-ledger m/44'/397'/0'/0'/1'",
+        ed25519_public(slip10(seed, [44, 397, 0, 0, 1])).hex(),
+        "c571e33e2e36c2c728d617ea77a88e2320c8697eac8b463adfc0128b96825cbf",
+    )
     check(
         "hedera m/44'/3030'/0'/0'/0'",
         ed25519_public(slip10(seed, [44, 3030, 0, 0, 0])).hex(),

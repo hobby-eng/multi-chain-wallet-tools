@@ -2,7 +2,9 @@ import { bytesToHex, concatBytes, sha256 } from "@ckd/core/crypto.js";
 import { Reader, reverseHex } from "./psbt-binary.js";
 
 type TransactionChain = "bitcoin" | "dash";
-type TransactionFraming = "wire" | "psbt-global";
+
+/** Dash Core's CTransaction::SPECIAL_VERSION: the first version with a DIP2 extra payload. */
+const DASH_SPECIAL_VERSION = 3;
 
 export interface TransactionInput {
   readonly txid: string;
@@ -32,7 +34,6 @@ export function readTransaction(
   bytes: Uint8Array,
   chain: TransactionChain,
   allowWitness = true,
-  framing: TransactionFraming = "wire",
 ): ParsedTransaction {
   const reader = new Reader(bytes);
   let version: number;
@@ -86,13 +87,11 @@ export function readTransaction(
   }
   const lockTime = reader.u32();
   let extraPayload: Uint8Array | null = null;
-  // Dash's global PSBT representation deliberately omits the wire CompactSize
-  // prefix. Previous transactions must consume one canonical length and payload.
-  if (chain === "dash" && dashType !== 0)
-    extraPayload =
-      framing === "psbt-global"
-        ? reader.read(reader.remaining)
-        : reader.varBytes("Dash special payload length");
+  // Dash Core reads vExtraPayload, CompactSize-prefixed, only when the signed 16-bit version is at
+  // least 3 and the type is not 0 (v24.0.6 primitives/transaction.h). The PSBT global transaction
+  // is serialised the same way, so every caller uses this one framing.
+  if (chain === "dash" && dashType !== 0 && signed16(version) >= DASH_SPECIAL_VERSION)
+    extraPayload = reader.varBytes("Dash special payload length");
   if (reader.remaining !== 0)
     throw new Error("Unsigned transaction contains unsupported or trailing data.");
   return {
@@ -105,6 +104,10 @@ export function readTransaction(
     lockTime,
     extraPayload,
   };
+}
+
+function signed16(value: number): number {
+  return (value << 16) >> 16;
 }
 
 export function readTxOut(value: Uint8Array): TransactionOutput {

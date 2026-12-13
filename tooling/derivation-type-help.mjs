@@ -48,7 +48,10 @@ const DERIVATION_TYPE_LINES = {
     text: "Phantom and Solflare derive account i at m/44'/501'/i'/0', Ledger at m/44'/501'/i'.",
   },
   stellar: { name: "Stellar", text: "SEP-0005 accounts at m/44'/148'/i'." },
-  near: { name: "NEAR", text: "Keys at m/44'/397'/i'; the address is the key's implicit account." },
+  near: {
+    name: "NEAR",
+    text: "Keys at m/44'/397'/i', and the NEAR Ledger app's at m/44'/397'/0'/0'/i'; the address is the key's implicit account.",
+  },
   hedera: {
     name: "Hedera",
     text: "The Hedera SDK's Ed25519 and ECDSA keys; the network numbers the account (0.0.N) when it is created.",

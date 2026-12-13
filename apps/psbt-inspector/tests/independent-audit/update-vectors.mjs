@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 
-const bips = "bfc142f2b580a314c846dbce3c15c659c2b1d32d";
+const bips = "c1adae92e056679a24d0849d46a9909e5f3cbf93";
 const core = "f3fec67c3eeb27d5be1bc9d57ca737b74fcd762d";
 const sources = {};
 async function get(repo, revision, path) {
@@ -73,7 +73,7 @@ assert.deepEqual(
     ]),
   ),
   {
-    "0174": [24, 20],
+    "0174": [27, 20],
     "0370": [24, 24],
     "0371": [6, 11],
     "0373": [14, 10],

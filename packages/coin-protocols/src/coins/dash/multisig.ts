@@ -103,7 +103,7 @@ function deriveDashMultisigMode(
       rows,
       notices: [
         mode === "purpose48"
-          ? "Purpose48 is a wallet-specific P2SH convention. Use the same path for every cosigner and do not mix it with Dash Core pkh signer or legacy m/45'/0 keys."
+          ? "Purpose48 with script type 0' is a P2SH convention outside BIP48, which defines only the script types 1' and 2'. Confirm that every signer supports it, use the same path for every cosigner, and do not mix it with Dash Core pkh signer or legacy m/45'/0 keys."
           : options.account === 0
             ? "This is the public account key from the ordinary Dash Core pkh signer branch, presented for the official descriptor multisig workflow. It is not a shared multisig address."
             : "This is a custom BIP44 account. The default Dash Core signer workflow uses account 0; confirm that your signer has this exact account and origin before funding. It is not a shared multisig address.",
