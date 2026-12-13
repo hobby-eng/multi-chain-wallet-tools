@@ -21,6 +21,12 @@ const REPRESENTATION_ENDS = {
 };
 
 /** Each mark by its name in the marker; `tab` is the prefix of the tab's ids. */
+/** The tab a mark whose note the page fills must name, or a refusal: its note's id needs it. */
+function tabbed(tab, mark) {
+  if (tab === undefined) throw new Error(`The MnemoCode help mark ${mark} needs a tab.`);
+  return tab;
+}
+
 const MARKS = {
   mode: () =>
     optionHelp(
@@ -51,7 +57,7 @@ const MARKS = {
       "Repair words",
       // The page fills it with MnemoCode's words: what repair words do, or why a mode or form
       // takes none (RepairWordsChoice).
-      [{ id: `mnemocode-${tab}-repair-note`, text: "" }],
+      [{ id: `mnemocode-${tabbed(tab, "repair-words")}-repair-note`, text: "" }],
       "mnemocode:repair-words",
     ),
   "last-word": (tab) =>
@@ -60,7 +66,7 @@ const MARKS = {
       "What the last word is",
       "The word to remember",
       // MnemoCode's words of the question, which the page fills (LastWordField).
-      [{ id: `mnemocode-${tab}-last-word-note`, text: "" }],
+      [{ id: `mnemocode-${tabbed(tab, "last-word")}-last-word-note`, text: "" }],
       "mnemocode:transformation-modes",
     ),
   "word-count": () =>
@@ -78,7 +84,7 @@ const MARKS = {
       "Which files are read",
       "Backups from files or a folder",
       // The files a pick reads and MnemoCode's bounds, which the page fills (BackupFilePick).
-      [{ id: `mnemocode-${tab}-files-note`, text: "" }],
+      [{ id: `mnemocode-${tabbed(tab, "files")}-files-note`, text: "" }],
       "mnemocode:3-decode",
     ),
   "list-passphrase": () =>
