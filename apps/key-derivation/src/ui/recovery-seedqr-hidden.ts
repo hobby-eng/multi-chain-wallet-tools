@@ -4,7 +4,6 @@
 // scanners show, and Decode's image import reads such a record before the visible text.
 import { HiddenSeedQr, readHiddenSeedQr } from "@ckd/recovery-backup/hidden-seedqr.js";
 import { HIDDEN_SEEDQR_CHECK } from "@ckd/recovery-backup/hidden-seedqr-self-test.js";
-import { HIDDEN_QR_NOTE_WITHOUT_DATES } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import type { HiddenQrReader } from "@ckd/ui/qr-image-import.js";
 import type { InputRevision } from "./recovery-input-revision.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
@@ -23,7 +22,6 @@ export class HiddenSeedQrEncode {
 
   /** Installs the choice and the decoy's fields; `inputs` counts their edits as the tab's. */
   constructor(inputs: InputRevision) {
-    required<HTMLElement>("#seedqr-hidden-note").textContent = HIDDEN_QR_NOTE_WITHOUT_DATES;
     const form = required<HTMLElement>("#seedqr-qr-form");
     inputs.watch(form);
     inputs.watch(this.#decoy);

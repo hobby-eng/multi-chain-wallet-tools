@@ -82,14 +82,14 @@ export class SeedQrHiddenCase {
     await page.locator("#seedqr-decoy").waitFor();
     assert.equal(await page.locator("#seedqr-format").inputValue(), "standard");
     assert.equal(await page.locator('#seedqr-format option[value="compact"]').isDisabled(), true);
-    const note = await page.locator("#seedqr-hidden-note").innerText();
-    assert.match(note, /^A hidden QR is camouflage, not encryption: /u);
-    // MnemoCode's note without its masking dates, which a SeedQR has none of.
-    assert.match(note, /Never put private information in the visible text\./u);
-    assert.doesNotMatch(note, /dates/u);
+    assert.equal(
+      await page.locator("#seedqr-hidden-note").innerText(),
+      "Camouflage, not encryption: anyone who knows the format reads the hidden phrase.",
+    );
+    // The rest is behind the note's "?", with its More link.
     assert.match(
-      await page.locator("#seedqr-decoy").innerText(),
-      /SeedSigner and other wallets cannot read the SeedQR: they show the decoy or reject the code\./u,
+      (await page.locator("#seedqr-decoy .recovery-help-popover").textContent()) ?? "",
+      /SeedSigner and other wallets show the decoy or\s+reject the code\./u,
     );
     assert.deepEqual(await page.locator("#seedqr-decoy-kind option").allTextContents(), KINDS);
     assert.match(

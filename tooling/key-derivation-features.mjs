@@ -166,7 +166,7 @@ function notesOfBuild(features) {
     notes.push([/; to protect the passphrase\s+too, use Seed Envelope with an SSKR\s+permit/u, ""]);
   if (features.has("seedqr") && features.has("mnemocode") && !features.has("mhfe"))
     notes.push([
-      /: for example, encode the container\s+phrase of an MHFE backup here instead of the seed phrase\./u,
+      /: for\s+example,\s+encode\s+the\s+container\s+phrase\s+of\s+an\s+MHFE\s+backup\s+here\s+instead\s+of\s+the\s+seed\s+phrase\./u,
       ".",
     ]);
   if (!features.has("mnemocode") || (split && cards)) return notes;

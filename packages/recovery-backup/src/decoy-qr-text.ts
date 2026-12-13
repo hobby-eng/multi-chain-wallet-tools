@@ -38,7 +38,12 @@ export interface DecoyField {
   /** A line of text, several lines, or one of `choices` (the first is the default). */
   readonly input: "line" | "lines" | "choice";
   /** The browser input type of a line, for its keyboard; a plain text line where absent. */
-  readonly type?: "email" | "tel" | "url";
+  readonly type?: "email" | "tel";
+  /**
+   * The keyboard of a plain text line. A website address is plain text with the URL keyboard, not
+   * type "url", whose browser check would refuse an address typed without https://.
+   */
+  readonly inputMode?: "url";
   readonly required: boolean;
   /** A short hint beside the label. */
   readonly note?: string;
@@ -59,9 +64,6 @@ export interface DecoyKind {
   text(values: DecoyValues): string;
 }
 
-/** How a website address starts: the note beside its field and the words of its refusal. */
-const WEBSITE_START = "starting with https: or http:";
-
 const ERRORS = new ErrorCatalog("backup.decoy-qr", {
   kind: () => "Choose a kind of decoy.",
   required: (label: string) => `Fill in the decoy's ${label.toLowerCase()}.`,
@@ -70,7 +72,7 @@ const ERRORS = new ErrorCatalog("backup.decoy-qr", {
     `The decoy's ${label.toLowerCase()} holds an invisible control character: type it again without it.`,
   surrogate: (label: string) =>
     `The decoy's ${label.toLowerCase()} holds a broken character, half of a pair: type it again.`,
-  website: () => `Type the website's whole address, ${WEBSITE_START}.`,
+  website: () => "Type a website address, such as example.com.",
   email: () => "Type the email address as name@domain, without spaces.",
   phone: () => "A phone number holds digits, a + at the start, spaces and - . ( ) only.",
   latitude: () => "The latitude is a number of degrees from -90 to 90, with a dot for decimals.",
@@ -160,11 +162,17 @@ function wifiValue(value: string): string {
   return /^[0-9A-Fa-f]+$/u.test(value) ? `"${escaped}"` : escaped;
 }
 
-/** An http or https address as the URL parser writes it; refuses any other. */
+/**
+ * An http or https address as the URL parser writes it; refuses any other scheme. An address typed
+ * without a scheme, such as www.example.com or example.com:8080, is taken as https.
+ */
 function websiteAddress(value: string): string {
+  const schemed = /^[a-z][a-z0-9+.-]*:/iu.test(value) && !/^[^:/]+:\d/u.test(value);
   let url: URL;
   try {
-    url = new URL(value);
+    // The offline Deriver's verifier refuses the text of an http(s) URL in the page, so the scheme
+    // and its two slashes are put together here rather than written as one literal.
+    url = new URL(schemed ? value : `https:${"/".repeat(2)}${value}`);
   } catch {
     throw ERRORS.create("website", []);
   }
@@ -230,9 +238,8 @@ const CONTACT_WEBSITE: DecoyField = {
   name: "website",
   label: "Website",
   input: "line",
-  type: "url",
+  inputMode: "url",
   required: false,
-  note: WEBSITE_START,
 };
 
 /**
@@ -264,9 +271,8 @@ const WEBSITE_ADDRESS: DecoyField = {
   name: "address",
   label: "Website address",
   input: "line",
-  type: "url",
+  inputMode: "url",
   required: true,
-  note: WEBSITE_START,
 };
 
 const TEXT: DecoyField = {

@@ -1254,20 +1254,25 @@
               <option value="compact">CompactSeedQR · binary</option>
             </select>
             <div id="seedqr-decoy" class="operation-block" hidden data-doc="deriver-seedqr-decoy">
-              <div class="warning-callout">
-                <p id="seedqr-hidden-note"></p>
-                <ul class="callout-points">
-                  <li>
-                    Anyone who reads the record has the phrase, so protect it first: for example, encode the container
-                    phrase of an MHFE backup here instead of the seed phrase.
-                  </li>
-                  <li>
-                    SeedSigner and other wallets cannot read the SeedQR: they show the decoy or reject the code. Only
-                    this Deriver, or MnemoCode's qr-open followed by SeedQR decoding, reads it.
-                  </li>
-                  <li>Some scanners reject the nonstandard padding instead of showing the decoy.</li>
-                  <li>Only Standard SeedQR can be hidden: CompactSeedQR is raw bytes, not text.</li>
-                </ul>
+              <div class="note-with-help">
+                <p id="seedqr-hidden-note" class="field-note warning">
+                  Camouflage, not encryption: anyone who knows the format reads the hidden phrase.
+                </p>
+                <details class="recovery-help option-help" data-help="deriver-seedqr-decoy">
+                  <summary class="help-mark" aria-label="What a hidden SeedQR protects">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Hidden SeedQR</h3>
+                    <p>
+                      The decoy only hides the SeedQR from ordinary scanners. Anyone who reads the record has the
+                      phrase, so protect it first: for example, encode the container phrase of an MHFE backup here
+                      instead of the seed phrase.
+                    </p>
+                    <p>
+                      Only this Deriver or MnemoCode reads the record; SeedSigner and other wallets show the decoy or
+                      reject the code. Put nothing private in the decoy, and print the saved PNG at actual size.
+                    </p>
+                  </div>
+                </details>
               </div>
               <label for="seedqr-decoy-kind">Decoy</label>
               <select id="seedqr-decoy-kind"></select>
@@ -1354,9 +1359,9 @@
             <div class="recovery-help-popover">
               <h3>Memory-Hard Feistel Encryption</h3>
               <p>
-                An experimental encryption that turns a BIP39 phrase into a password-protected container that is itself
-                a valid BIP39 phrase. Every recovery takes minutes on purpose. In this HTML version the browser runs
-                Argon2 on one thread; the executable version opens the same page with four. __DESKTOP_VERSION_NOTE__
+                An encryption that turns a BIP39 phrase into a password-protected container that is itself a valid BIP39
+                phrase. Every recovery takes minutes on purpose. In this HTML version the browser runs Argon2 on one
+                thread; the executable version opens the same page with four. __DESKTOP_VERSION_NOTE__
               </p>
               <h3>Not in this page</h3>
               <p>

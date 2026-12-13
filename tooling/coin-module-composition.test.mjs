@@ -201,7 +201,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
 
   // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
   const sskrHelp = /Splits BIP39 entropy into Shamir shares[\s\S]*?<\/p>/u;
-  const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/li>/u;
+  const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/p>/u;
   const encodeDates = /<p class="field-note">\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
   const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
   const maskedWords = /off by default; applies to [^<]*/u;

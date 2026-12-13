@@ -618,9 +618,9 @@ When the panel first opens, it stays inert and shows "Checking MHFE before its f
 
 <a id="deriver-mhfe-mode-notice"></a>
 
-##### Experimental and speed notice
+##### Recovery and speed notice
 
-Warns that MHFE is experimental and not independently reviewed, and that a recovery needs the password, plus the PIM and memory level if they were changed. It names the mode, as the [build passport](#release-passport-deriver) does: "Slow mode" in a page opened as a file, which cannot be cross-origin isolated, so the four Argon2 lanes run one after another, about 4 to 7 minutes per recovery. The executable version, `Wallet_Key_Derivation_Tool_Desktop-<platform>` (`Dash_Community_Key_Derivation_Tool_Desktop-<platform>` in the Dash Community Edition), serves the page with the headers four threads need, as `mhfe serve` does: "Fast mode", about 1 to 2 minutes. An encryption takes about twice as long.
+Says that a recovery needs the password, plus the PIM and memory level if they were changed. It names the mode, as the [build passport](#release-passport-deriver) does: "Slow mode" in a page opened as a file, which cannot be cross-origin isolated, so the four Argon2 lanes run one after another, about 4 to 7 minutes per recovery. The executable version, `Wallet_Key_Derivation_Tool_Desktop-<platform>` (`Dash_Community_Key_Derivation_Tool_Desktop-<platform>` in the Dash Community Edition), serves the page with the headers four threads need, as `mhfe serve` does: "Fast mode", about 1 to 2 minutes. An encryption takes about twice as long.
 
 <a id="deriver-mhfe-encode"></a>
 
@@ -1316,7 +1316,7 @@ The English BIP39 phrase to encode, 12, 15, 18, 21 or 24 words, or a [linked phr
 
 ##### Decoy (SeedQR)
 
-The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi network, email, phone number or location, each with its fields. Decoy and record must fit one QR code (at most 2,324 bytes at version 40-M). Anyone who knows the public format can read the record, so put nothing private in the decoy, and print the saved PNG at actual size: a QR rebuilt from the visible text loses the record.
+The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi network, email, phone number or location, each with its fields. Decoy and record must fit one QR code (at most 2,324 bytes at version 40-M). A hidden SeedQR is camouflage, not encryption: a raw-codeword tool can detect its padding, and anyone who knows the public format reads the record and so has the phrase. Protect the phrase first, for example by hiding the container phrase of an MHFE backup instead of the seed phrase. Only this Deriver, or MnemoCode's qr-open followed by SeedQR decoding, reads the record; SeedSigner and other wallets show the decoy or reject the code, and some scanners reject the nonstandard padding. Only Standard SeedQR can be hidden, because CompactSeedQR is raw bytes rather than text. Put nothing private in the decoy, and print the saved PNG at actual size: a QR rebuilt from the visible text loses the record.
 
 <a id="deriver-seedqr-create"></a>
 

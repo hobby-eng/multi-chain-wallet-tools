@@ -98,13 +98,6 @@ export class HiddenQr implements Disposable {
   }
 }
 
-/** The note beside a hidden QR in MnemoCode's words, naming what to keep out of its visible text. */
-function hiddenQrNote(keptOut: string): string {
-  return `A hidden QR is camouflage, not encryption: a raw-codeword tool can detect its padding and anyone who knows the public format reads the record. Never put ${keptOut} in the visible text. Print the original QR at actual size: a QR made again from its visible text loses the hidden record.`;
-}
-
 /** What the page says beside a hidden QR, in the words of MnemoCode's guide. */
-export const HIDDEN_QR_NOTE = hiddenQrNote("masking dates or other private information");
-
-/** The same note beside a hidden QR whose record has no masking dates, such as a hidden SeedQR. */
-export const HIDDEN_QR_NOTE_WITHOUT_DATES = hiddenQrNote("private information");
+export const HIDDEN_QR_NOTE =
+  "A hidden QR is camouflage, not encryption: a raw-codeword tool can detect its padding and anyone who knows the public format reads the record. Never put masking dates or other private information in the visible text. Print the original QR at actual size: a QR made again from its visible text loses the hidden record.";

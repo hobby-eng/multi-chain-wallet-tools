@@ -20,6 +20,7 @@ import {
   installMnemonicSourceDiagnostic,
   installSecretToggle,
   leadParagraph,
+  paragraph,
   required,
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
@@ -31,12 +32,10 @@ import {
  */
 declare const __DESKTOP_VERSION_NOTE__: string;
 
-/** The one warning of the MHFE panel: what MHFE is, what recovery needs, and how fast this page runs. */
+/** The one warning of the MHFE panel: what recovery needs, and how fast this page runs. */
 function renderSpeedNotice(engine: MhfeEngine): void {
-  const experimental = leadParagraph(
-    "Experimental:",
-    "not independently reviewed. Recovery needs the password, and the PIM or memory level if you " +
-      "changed them.",
+  const needs = paragraph(
+    "Recovery needs the password, and the PIM or memory level if you changed them.",
   );
   const recovery = `a recovery takes about ${timeRange(...engine.recoverySeconds)}`;
   const speed = engine.fastMode
@@ -50,7 +49,7 @@ function renderSpeedNotice(engine: MhfeEngine): void {
           `another, so ${recovery}. Fast mode needs the executable version of this tool. ` +
           __DESKTOP_VERSION_NOTE__,
       );
-  required<HTMLElement>("#mhfe-mode").replaceChildren(experimental, speed);
+  required<HTMLElement>("#mhfe-mode").replaceChildren(needs, speed);
   required<HTMLElement>("#mhfe-runtime").textContent = engine.fastMode
     ? `Active · ${FAST_MODE_THREADS} threads`
     : "Inactive · 1 thread · use the executable version";

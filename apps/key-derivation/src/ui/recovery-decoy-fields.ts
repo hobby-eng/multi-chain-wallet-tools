@@ -33,6 +33,7 @@ function decoyControl(field: DecoyField, id: string): DecoyControl {
   } else {
     control = document.createElement("input");
     control.type = field.type ?? "text";
+    if (field.inputMode !== undefined) control.inputMode = field.inputMode;
   }
   control.id = id;
   control.autocomplete = "off";

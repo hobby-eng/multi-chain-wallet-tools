@@ -84,7 +84,7 @@ describe("contact card (vCard 3.0)", () => {
     expect(refusal(() => text("contact", { name: "Ana", email: "ana at ruiz.example" }))).toBe(
       "backup.decoy-qr.email",
     );
-    expect(refusal(() => text("contact", { name: "Ana", website: "ruiz.example" }))).toBe(
+    expect(refusal(() => text("contact", { name: "Ana", website: "ftp://ruiz.example" }))).toBe(
       "backup.decoy-qr.website",
     );
   });
@@ -105,8 +105,17 @@ describe("website", () => {
     );
   });
 
-  it("refuses an address without its scheme or with another scheme", () => {
-    for (const address of ["shop.example", "ftp://shop.example/", "javascript:void(0)"])
+  it("takes an address typed without a scheme as https", () => {
+    expect(text("website", { address: "www.za.ru" })).toBe("https://www.za.ru/");
+    expect(text("website", { address: "shop.example/a?b=1" })).toBe("https://shop.example/a?b=1");
+    expect(text("website", { address: "shop.example:8080" })).toBe("https://shop.example:8080/");
+    expect(text("contact", { name: "Ana", website: "ruiz.example" })).toContain(
+      "URL:https://ruiz.example/",
+    );
+  });
+
+  it("refuses another scheme", () => {
+    for (const address of ["ftp://shop.example/", "javascript:void(0)", "mailto:a@shop.example"])
       expect(refusal(() => text("website", { address }))).toBe("backup.decoy-qr.website");
     expect(refusal(() => text("website", { address: "" }))).toBe("backup.decoy-qr.required");
   });

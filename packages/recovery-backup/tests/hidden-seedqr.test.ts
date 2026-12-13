@@ -5,12 +5,7 @@ import { decoyKind } from "../src/decoy-qr-text.js";
 import { HiddenSeedQr, readHiddenSeedQr } from "../src/hidden-seedqr.js";
 import { HIDDEN_SEEDQR_CHECK } from "../src/hidden-seedqr-self-test.js";
 import { mnemocodeState, type MnemoCodeBinding } from "../src/mnemocode-engine.js";
-import {
-  HIDDEN_QR_NOTE,
-  HIDDEN_QR_NOTE_WITHOUT_DATES,
-  hiddenQrPng,
-  readHiddenQrRecord,
-} from "../src/mnemocode-hidden-qr.js";
+import { HIDDEN_QR_NOTE, hiddenQrPng, readHiddenQrRecord } from "../src/mnemocode-hidden-qr.js";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { decodeStandardSeedQr } from "../src/seedqr.js";
 
@@ -181,12 +176,8 @@ describe("refusals that the hidden reader passes on while MnemoCode is up", () =
 });
 
 describe("the note beside a hidden QR", () => {
-  it("gives the SeedQR tab MnemoCode's note, without the masking dates it has none of", () => {
+  it("names what MnemoCode's guide keeps out of a hidden QR's visible text", () => {
     expect(HIDDEN_QR_NOTE).toContain("Never put masking dates or other private information in");
-    expect(HIDDEN_QR_NOTE_WITHOUT_DATES).toBe(
-      HIDDEN_QR_NOTE.replace("masking dates or other private information", "private information"),
-    );
-    expect(HIDDEN_QR_NOTE_WITHOUT_DATES).not.toMatch(/dates/u);
   });
 });
 
