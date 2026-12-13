@@ -210,7 +210,12 @@ export class MatcherResults implements Disposable {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
         this.#context.downloadText(this.#values.tsv(), "wallet-matcher-PRIVATE-results.tsv", TSV);
     });
-    this.#toolbar.append(this.#copy, this.#save);
+    // The Simple/Advanced switch stays the row's last control, at its right end.
+    const modeSwitch = [...this.#toolbar.children].find(
+      (child) => (child as HTMLElement).dataset.resultModeSwitch !== undefined,
+    );
+    if (modeSwitch === undefined) this.#toolbar.append(this.#copy, this.#save);
+    else modeSwitch.before(this.#copy, this.#save);
   }
 
   #conceal(): void {

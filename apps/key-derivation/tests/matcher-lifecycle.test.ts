@@ -347,6 +347,10 @@ it("exports current revealed values and can reveal the byte-owned values again a
   await settlePromises();
   const copy = view.action("Copy private matches");
   const save = view.action("Save private matches");
+  // The private actions come before the Simple/Advanced switch, which stays last in its row.
+  const last = [...(copy.parentElement?.children ?? [])].at(-1) as HTMLElement | undefined;
+  expect(last?.dataset.resultModeSwitch).toBe("");
+  expect((save.nextElementSibling as HTMLElement | null)?.dataset.resultModeSwitch).toBe("");
   copy.click();
   save.click();
   expect(view.context.writeClipboard).toHaveBeenCalledWith(expect.stringContaining(PRIVATE));

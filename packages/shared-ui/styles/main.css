@@ -2035,6 +2035,10 @@ footer p {
   .result-controls {
     justify-content: flex-start;
   }
+  /* The Simple/Advanced switch stays at the right end of its row, also once the row wraps. */
+  .result-controls > .mode-toggle {
+    margin-left: auto;
+  }
   .bulk-format-control {
     /* In a column the 310px basis would become a height and leave an empty band below the select. */
     flex: none;
