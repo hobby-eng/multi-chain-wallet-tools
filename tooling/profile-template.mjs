@@ -436,7 +436,7 @@ function bip85Markup(profile, derivationHelp) {
   const bip85Toggle = `<section id="bip85-option" class="panel bip85-group" aria-labelledby="bip85-title"><div class="bip85-group-head"><label class="fold-toggle" for="include-bip85">
         <span class="fold-control"><input id="include-bip85" type="checkbox" aria-controls="bip85-panel"><span class="fold-mark" aria-hidden="true"></span></span>
         <span id="bip85-title" class="fold-title">Child seeds · BIP85</span>
-      </label>${BIP85_HELP}<span class="fold-subtitle">New, separate wallets made from this phrase</span></div>`;
+      </label>${BIP85_HELP}<span class="fold-subtitle">New, separate wallets derived from the parent phrase above</span></div>`;
   const bip85Panel = `<div id="bip85-panel" class="bip85-group-body" hidden data-doc="deriver-bip85-fields">
         <p class="warning-callout">Child secrets are new, separate wallets derived from the parent seed phrase above as per BIP85. Addresses derived in this section do NOT belong to the parent seed phrase and are not those of step 03.</p>
         <div class="form-grid">

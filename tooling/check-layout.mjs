@@ -20,6 +20,8 @@
 //   button-font-size   a text button whose font size is not the one size buttons use
 //   buttons-touching   two neighbouring buttons in one row with no gap between them
 //   controls-overlap   two controls drawn on top of each other
+//   caption-touching   a label or heading less than 4px above the field it names, so that the
+//                      text sits on the field's border
 //   uneven-row         buttons of one kind side by side in one row with different heights
 //   native-file-input  a file input that the browser draws itself, with a "Choose File" look of
 //                      its own in every browser, instead of a FileChoice button (shown or not)
@@ -205,6 +207,31 @@ function inspectPage({ allowlist, buttonFontSizes }) {
       if (across > 1 && down > 1)
         report("controls-overlap", controls[i], `over ${describe(controls[j])}`);
     }
+  }
+  // A field's caption keeps air above it: the nearest label or heading straight above a field, within
+  // 24px and not holding it, ends at least 4px above the field's border.
+  const captions = [
+    ...document.querySelectorAll("label, legend, .field-heading-row, .chosen-words-head, h3, h4"),
+  ].filter(visible);
+  const fields = controls.filter((el) =>
+    el.matches("input:not([type=checkbox], [type=radio], [type=file]), select, textarea"),
+  );
+  for (const field of fields) {
+    const box = field.getBoundingClientRect();
+    let nearest;
+    for (const caption of captions) {
+      if (caption.contains(field) || field.contains(caption)) continue;
+      const rect = caption.getBoundingClientRect();
+      const across = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+      if (across <= 0 || rect.bottom > box.top + 1 || box.top - rect.bottom > 24) continue;
+      if (nearest === undefined || rect.bottom > nearest.rect.bottom) nearest = { caption, rect };
+    }
+    if (nearest !== undefined && box.top - nearest.rect.bottom < 4)
+      report(
+        "caption-touching",
+        nearest.caption,
+        `${Math.round(box.top - nearest.rect.bottom)}px above ${describe(field)}`,
+      );
   }
   // Every file chooser is a FileChoice (packages/shared-ui/src/file-choice.ts): a button-styled
   // label that holds the input unseen. Checked shown or not, so that a closed panel is covered too.
@@ -491,6 +518,8 @@ const SELF_TEST_PAGE = `<!doctype html><html><head><style>
   <div class="row" style="align-items: flex-start"><button class="pair" id="short">Short</button><button class="pair" style="height: 60px">Tall</button></div>
   <details class="recovery-help" id="help-off" style="position: relative; width: 40px"><summary>?</summary><div style="position: absolute; right: 0; width: 200px">help</div></details>
   <details class="recovery-help" style="position: relative; width: 40px"><summary>?</summary><div style="position: absolute; left: 0; width: 200px">help</div></details>
+  <label for="tight-field" id="tight-label" style="display: block; margin: 0">Tight</label><input id="tight-field" style="display: block; margin: 0">
+  <label for="fine-field" style="display: block; margin: 0 0 8px">Fine</label><input id="fine-field" style="display: block">
   <div aria-hidden="true" style="position: absolute; left: 1300px; top: 0; width: 300px">decoration</div>
 </body></html>`;
 
@@ -506,6 +535,7 @@ const SELF_TEST_EXPECTED = [
   ["uneven-row", "#short"],
   ["native-file-input", "#raw-file"],
   ["help-off-screen", "#help-off"],
+  ["caption-touching", "#tight-label"],
 ];
 
 async function selfTest() {

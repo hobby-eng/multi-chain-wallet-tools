@@ -1612,7 +1612,7 @@ The figures assume the word is known or guessed, as a meaningful word can be; if
 
 #### Chosen word, word never to use and random bits left
 
-The position menu offers Anywhere, First word, Word 2 to Word 23 and Last word, refusing a position past a phrase's length. The word field takes one BIP39 word with suggestions by first letters, Clear empties the row, and "A word never to use" takes one word. The fields are hidden like the phrase, with a warning once a word is chosen. A bar and five cells give the random bits left per length, such as "≈ 120.5 / 128 bits", or a dash and the reason; with the MHFE wallet check or the Telegram option ticked, the outlook line replaces them.
+The position menu offers Anywhere, Word 1 to Word 23 and Last word, refusing a position past a phrase's length. The word field takes one BIP39 word with suggestions by first letters, Clear empties the row, and "A word never to use" takes one word. The fields are hidden like the phrase, with a warning once a word is chosen. A bar and five cells give the random bits left per length, such as "≈ 120.5 / 128 bits", or a dash and the reason; with the MHFE wallet check or the Telegram option ticked, the outlook line replaces them.
 
 <a id="deriver-generation-outlook"></a>
 

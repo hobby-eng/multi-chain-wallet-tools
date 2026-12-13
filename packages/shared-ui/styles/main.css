@@ -565,6 +565,15 @@ textarea.concealed {
   font-weight: 600;
   font-size: 13px;
 }
+/* The fields ChosenWordFields writes: a caption 6px above its field, the next caption 12px below. */
+.chosen-words-fields {
+  display: grid;
+  gap: 6px;
+}
+.chosen-words-fields > label,
+.chosen-words-fields > .field-note {
+  margin-top: 6px;
+}
 .chosen-words-row {
   display: grid;
   /* One width for Clear and Remove, so that both word fields end at the same place. */
@@ -914,7 +923,10 @@ textarea.concealed {
   padding: 6px 10px;
   font-size: 10px;
 }
+/* The heading row's label has no margin of its own, so the grid keeps 8px above the field. */
 .child-wallet-passphrase {
+  display: grid;
+  gap: 8px;
   margin: 14px 0 16px;
 }
 .nested-wallet-workspace {

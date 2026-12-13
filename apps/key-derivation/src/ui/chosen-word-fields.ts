@@ -99,7 +99,7 @@ export class ChosenWordFields {
       const id = `${prefix}-word-${number}`;
       const position = element("select", { id: `${id}-position` });
       position.setAttribute("aria-label", `Where chosen word ${number} goes`);
-      position.append(new Option("Anywhere", "anywhere"), new Option("First word", "1"));
+      position.append(new Option("Anywhere", "anywhere"), new Option("Word 1", "1"));
       for (let place = 2; place <= LONGEST_NUMBERED_POSITION; place += 1)
         position.append(new Option(`Word ${place}`, String(place)));
       position.append(new Option("Last word", "last"));
