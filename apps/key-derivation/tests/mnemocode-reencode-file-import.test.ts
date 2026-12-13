@@ -10,10 +10,6 @@ afterEach(() => {
 it("offers the CLI final-word file input beside the concealed Re-encode field", async () => {
   const { page, context } = new RecoveryFeatureFixture();
   vi.stubGlobal("MutationObserver", Reflect.get(page.window, "MutationObserver"));
-  for (const name of ["mode", "format"]) {
-    const help = page.require(`mnemocode-reencode-${name}-help`);
-    page.add(`mnemocode-reencode-${name}-popover`, "div", help).className = "mnemocode-help-body";
-  }
   // The last word is asked for the Original Seedshift alone.
   page.require("mnemocode-reencode-mode").value = "seedshift-legacy";
   new MnemoCodeReEncodeTab(context);

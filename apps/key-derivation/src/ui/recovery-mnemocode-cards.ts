@@ -1,7 +1,8 @@
 // MnemoCode's card export on Encode: the cards of the phrase above or of the shares of a split,
 // and sample cards, drawn by MnemoCode as one job at a time; the file is saved once and wiped, and
-// the QR images the choice asks for are offered apart. The settings are read from
+// the QR images the choice asks for are shown and offered apart. The settings are read from
 // recovery-mnemocode-card-settings.ts once a press.
+import { QR_IMAGE_CLASS, QrImageView } from "@ckd/ui/qr-image-view.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import {
   MnemoCodeCardExporter,
@@ -16,7 +17,11 @@ import {
 import { mnemoCodeDatesFor, type MnemoCodeMode } from "@ckd/recovery-backup/mnemocode.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
-import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
+import {
+  installSecretToggle,
+  required,
+  type RecoveryFeatureContext,
+} from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import {
@@ -63,6 +68,8 @@ class CardExport {
   readonly #output: CardOutput;
   readonly #exporter = new MnemoCodeCardExporter();
   readonly #status = required<HTMLElement>("#mnemocode-cards-status");
+  /** The QR images with their Show control, which conceals them anew for each export. */
+  readonly #qrSection = required<HTMLElement>("#mnemocode-cards-qr");
   readonly #qrImages = required<HTMLElement>("#mnemocode-cards-qr-images");
   // Sample cards: public test data only, so they are drawn without the phrase above.
   readonly #sampleWords = required<HTMLSelectElement>("#mnemocode-card-sample-words");
@@ -70,7 +77,7 @@ class CardExport {
   readonly #button = required<HTMLButtonElement>("#export-mnemocode-cards");
   readonly #inputs: InputRevision;
   /** The QR images offered to save, each wiped once saved or forgotten. */
-  #offeredQr: readonly PrintedQr[] = [];
+  #offeredQr: readonly OfferedQr[] = [];
   #activeCurrent: (() => boolean) | undefined;
 
   constructor(
@@ -128,10 +135,10 @@ class CardExport {
   }
 
   #forgetQrImages(): void {
-    wipeQrImages(this.#offeredQr);
+    for (const offered of this.#offeredQr) offered.wipe();
     this.#offeredQr = [];
     this.#qrImages.replaceChildren();
-    this.#qrImages.hidden = true;
+    this.#qrSection.hidden = true;
   }
 
   #refreshButtons(): void {
@@ -177,9 +184,11 @@ class CardExport {
       ? `Saved ${file.fileName}: sample cards with a random sample phrase.`
       : mnemoCodeCardSavedNote(file);
     if (sample) return false;
-    this.#offeredQr = file.qrCodes ?? [];
-    this.#qrImages.replaceChildren(...this.#offeredQr.map((code) => qrImageButton(code, current)));
-    this.#qrImages.hidden = this.#qrImages.childElementCount === 0;
+    this.#offeredQr = (file.qrCodes ?? []).map((code) => new OfferedQr(code, current));
+    this.#qrImages.replaceChildren(...this.#offeredQr.map((offered) => offered.element));
+    this.#qrSection.hidden = this.#offeredQr.length === 0;
+    // New images start concealed, and Show QR codes says so.
+    this.#qrSection.dispatchEvent(new CustomEvent("secret-content-reset"));
     return true;
   }
 
@@ -228,30 +237,49 @@ class CardExport {
 }
 
 /**
- * A button that saves MnemoCode's PNG image of a QR code the choice asks for as a file, as its
- * command line saves qr-code.png beside the cards. Once saved, the image is wiped and the button
- * says so.
+ * MnemoCode's PNG of a QR code the choice asks for, shown concealed until Show QR codes, with a
+ * button under it that saves it as a file, as the command line saves qr-code.png beside the cards.
+ * Once saved, the PNG and its image are wiped and the button says so.
  */
-function qrImageButton(code: PrintedQr, current: () => boolean): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "secondary compact";
-  button.textContent =
-    code.reference === "cards"
+class OfferedQr {
+  readonly element = document.createElement("div");
+  readonly #code: PrintedQr;
+  readonly #image: QrImageView;
+
+  constructor(code: PrintedQr, current: () => boolean) {
+    this.#code = code;
+    const cards = code.reference === "cards";
+    this.#image = QrImageView.ofPng(document, code.png, {
+      label: cards ? "QR code of the cards" : `QR code of share ${code.reference}`,
+      concealed: true,
+    });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary compact";
+    button.textContent = cards
       ? "Save the QR code image (PNG)"
       : `Save the QR code image of share ${code.reference} (PNG)`;
-  button.addEventListener("click", () => {
-    if (!current()) return;
-    const name = qrImageName(code.reference);
-    try {
-      MnemoCodeDownload.bytes(code.png, "image/png", name);
-    } finally {
-      code.png.fill(0);
-    }
-    button.disabled = true;
-    button.textContent = `Saved ${name}`;
-  });
-  return button;
+    button.addEventListener("click", () => {
+      if (!current()) return;
+      const name = qrImageName(code.reference);
+      try {
+        MnemoCodeDownload.bytes(code.png, "image/png", name);
+      } finally {
+        // The saved bytes are wiped; the image stays on screen until the cards are retired.
+        this.#code.png.fill(0);
+      }
+      button.disabled = true;
+      button.textContent = `Saved ${name}`;
+    });
+    this.element.className = "qr-image-item";
+    this.element.append(this.#image.element, button);
+  }
+
+  /** Wipes the PNG, as far as the runtime allows, and its image; the button stays. */
+  wipe(): void {
+    this.#image.wipe();
+    this.#code.png.fill(0);
+  }
 }
 
 /** Browser feature adapter; the library remains the authority for the logical card-text limit. */
@@ -263,6 +291,12 @@ export class MnemoCodeCardsFeature implements RecoveryFeature {
     // The cards' known answers, the heir sheet's and the share cards' among them.
     mnemoCodeSelfTest.addCards();
     const section = required<HTMLDetailsElement>("#mnemocode-cards-section");
+    installSecretToggle(
+      "#toggle-mnemocode-cards-qr",
+      `#mnemocode-cards-qr-images .${QR_IMAGE_CLASS}`,
+      "Show QR codes",
+      "Hide QR codes",
+    );
     const source = new CardSource(section);
     new CardExport(context, section, source, new CardOutput(source));
   }

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import decodeQr from "qr/decode.js";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
+import {
+  assertSamePixels,
+  canvasSize,
+  pngPixels,
+  qrImagePixels,
+  qrImageState,
+} from "../browser-regressions/qr-pixels.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and synthetic
 // visible texts only. Encode as MnemoCode 0.3.0 asks: the Seedshift dates last, and the record kept
@@ -48,7 +56,7 @@ export class MnemoCodeEncodeExtrasCase {
     await page.locator("#mnemocode-encode-repair").selectOption("3");
     await page.locator("#encode-mnemocode").click();
     await page.locator("#mnemocode-encode-result article").first().waitFor();
-    await section.locator("summary").click();
+    await section.locator(":scope > summary").click();
     // Refused: an empty visible text.
     await page.locator("#mnemocode-hidden-decoy-kind").selectOption("text");
     await page.locator("#mnemocode-hidden-make").click();
@@ -65,7 +73,11 @@ export class MnemoCodeEncodeExtrasCase {
       name: "Save the QR code with the record hidden as PNG",
     });
     assert.equal(await save.isDisabled(), true, "saved only once the record is shown");
+    // MnemoCode's PNG itself, blurred until Show record.
+    const image = card.locator(".qr-image");
+    assert.equal(await qrImageState(image), "concealed");
     await page.locator("#toggle-mnemocode-hidden-result").click();
+    assert.equal(await qrImageState(image), "shown");
     const record = (await card.locator(".share-secret").textContent()) ?? "";
     assert.match(record, /^MNC2:seedshift:english:12\+3:/u);
     const [download] = await Promise.all([page.waitForEvent("download"), save.click()]);
@@ -73,6 +85,10 @@ export class MnemoCodeEncodeExtrasCase {
     const png = readFileSync(await download.path());
     const mnemocode = await mnemoCodeInNode();
     assert.equal(mnemocode.readHiddenQrPng(png), record);
+    const shown = await qrImagePixels(image);
+    assertSamePixels(shown, pngPixels(png), "The hidden record's QR shown");
+    assert.equal(decodeQr(shown), "Meeting at noon");
+    const canvas = await image.locator("canvas").elementHandle();
     // Decode's QR import reads the hidden record, and the phrase comes back.
     await tab(page, "decode");
     await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
@@ -90,13 +106,14 @@ export class MnemoCodeEncodeExtrasCase {
     const phrase = page.locator("#mnemocode-decode-result textarea").first();
     await phrase.waitFor();
     assert.equal(await phrase.inputValue(), mnemonic);
-    // A new result takes the QR away.
+    // A new result takes the QR and its pixels away.
     await tab(page, "create");
     await page.locator("#mnemocode-encode-format").selectOption("indexes");
     assert.equal(await result.locator("article").count(), 0);
+    assert.deepEqual(await canvasSize(canvas), [0, 0]);
     assert.equal(run.requests.length, 0);
     run.checks.push(
-      'MnemoCode hidden record: an MNC2 record kept behind the visible text "Meeting at noon", saved only once shown, read back by MnemoCode and by Decode\'s QR import; an empty text refused; the QR goes with its result.',
+      'MnemoCode hidden record: an MNC2 record kept behind the visible text "Meeting at noon", its PNG shown pixel for pixel and concealed with the record, saved only once shown, read back by MnemoCode and by Decode\'s QR import; an empty text refused; the QR goes with its result.',
     );
   }
 }

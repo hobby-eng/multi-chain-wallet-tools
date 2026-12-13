@@ -49,12 +49,12 @@ function page(jobs = new RecoveryJobGate()) {
     "mnemocode-encode-repair-label",
     "mnemocode-encode-repair-note",
     "mnemocode-show-masked-words-field",
-    "mnemocode-mode-help",
-    "mnemocode-format-help",
+    "mnemocode-encode-repair-field",
+    "mnemocode-codes-output",
+    "mnemocode-stitch-settings",
+    "mnemocode-stitch-output",
   ])
     page.add(id, "div", root);
-  for (const id of ["mnemocode-mode-help", "mnemocode-format-help"])
-    page.add(`${id}-popover`, "div", page.require(id)).className = "mnemocode-help-body";
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
   page.add("encode-mnemocode", "button", root);
   page.add("toggle-mnemocode-created", "button", root);

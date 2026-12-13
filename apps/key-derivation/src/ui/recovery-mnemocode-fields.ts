@@ -1,6 +1,6 @@
-// Controls that the MnemoCode tabs share: the mode and representation selects with their "How it
-// works" popovers, the Seedshift dates, the Original Seedshift's last word, and the words of the
-// seed phrase.
+// Controls that the MnemoCode tabs share: the mode and representation selects, the Seedshift
+// dates, the Original Seedshift's last word, and the words of the seed phrase. Their "?" marks are
+// the build's (tooling/mnemocode-help-template.mjs).
 import {
   mnemoCodeDatesFor,
   mnemoCodeTakesDates,
@@ -13,10 +13,9 @@ import {
   type MnemoCodePhraseWords,
 } from "@ckd/recovery-backup/mnemocode.js";
 import {
-  MNEMOCODE_MODE_HELP,
-  MNEMOCODE_FORMAT_HELP,
-  renderMnemoCodeHelp,
-  type MnemoCodeHelp,
+  MNEMOCODE_AUTO_FORMAT_TITLE,
+  MNEMOCODE_FORMAT_TITLES,
+  MNEMOCODE_MODE_TITLES,
 } from "./recovery-mnemocode-help.js";
 import { PHRASE_FILE_IMPORT, required } from "./recovery-workspace-shared.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
@@ -46,7 +45,7 @@ export function selectedFormat(select: HTMLSelectElement): MnemoCodeFormat {
   return value;
 }
 
-/** Every tab reads the library's choices and the same help titles, rather than copying lists. */
+/** Every tab reads the library's choices and the same titles, rather than copying lists. */
 export function installModeAndFormatChoices(prefix: string, auto = false, datesOnly = false): void {
   const option = (value: string, label: string): HTMLOptionElement => {
     const item = document.createElement("option");
@@ -56,12 +55,12 @@ export function installModeAndFormatChoices(prefix: string, auto = false, datesO
   };
   required<HTMLSelectElement>(`#mnemocode-${prefix}-mode`).replaceChildren(
     ...MASKING_MODES.filter((mode) => !datesOnly || mnemoCodeTakesDates(mode)).map((mode) =>
-      option(mode, MNEMOCODE_MODE_HELP[mode].title),
+      option(mode, MNEMOCODE_MODE_TITLES[mode]),
     ),
   );
   required<HTMLSelectElement>(`#mnemocode-${prefix}-format`).replaceChildren(
-    ...(auto ? [option("auto", "Auto-detect")] : []),
-    ...ENCODED_FORMATS.map((format) => option(format, MNEMOCODE_FORMAT_HELP[format].title)),
+    ...(auto ? [option("auto", MNEMOCODE_AUTO_FORMAT_TITLE)] : []),
+    ...ENCODED_FORMATS.map((format) => option(format, MNEMOCODE_FORMAT_TITLES[format])),
   );
 }
 
@@ -148,29 +147,6 @@ export class LastWordField {
     const word = this.#input.value.trim();
     return Masking.of(mode).namesLastWord && word !== "" ? word : undefined;
   }
-}
-
-/**
- * Keeps a "How it works" popover in step with the selected option: its body, before the "More"
- * link that the build adds to every popover, or no popover for an option that needs none.
- */
-export function installOptionHelp(
-  control: HTMLSelectElement | HTMLInputElement,
-  helpSelector: string,
-  helpFor: (value: string, checked: boolean) => MnemoCodeHelp | undefined,
-): void {
-  const mark = required<HTMLDetailsElement>(helpSelector);
-  const popover = required<HTMLElement>(`${helpSelector} .mnemocode-help-body`);
-  const update = (): void => {
-    const checked = control instanceof HTMLInputElement && control.checked;
-    const help = helpFor(control.value, checked);
-    // A choice whose title says it all, such as English words, has no "How it works".
-    mark.hidden = help?.introduction === undefined;
-    if (mark.hidden) mark.open = false;
-    else if (help !== undefined) renderMnemoCodeHelp(popover, help);
-  };
-  control.addEventListener("change", update);
-  update();
 }
 
 /** Adds the lengths a seed phrase may have (MnemoCode's list) after a choice's first option. */

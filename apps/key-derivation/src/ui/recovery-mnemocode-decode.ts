@@ -17,14 +17,8 @@ import {
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
 import type { MnemoCodeMode, MnemoCodeFormat } from "@ckd/recovery-backup/mnemocode.js";
 import {
-  MNEMOCODE_AUTO_FORMAT_HELP,
-  MNEMOCODE_DECODE_MODE_HELP,
-  MNEMOCODE_FORMAT_HELP,
-} from "./recovery-mnemocode-help.js";
-import {
   DatesField,
   LastWordField,
-  installOptionHelp,
   installModeAndFormatChoices,
   installPhraseWordCounts,
 } from "./recovery-mnemocode-fields.js";
@@ -110,16 +104,6 @@ export class MnemoCodeDecodeTab {
     // A phrase decoded before the workspace lost readiness goes with it, as Encode's record does
     // (R66 L-1).
     clearWithReadiness(context.jobs, () => this.#inputs.revise());
-    installOptionHelp(
-      this.#input.mode,
-      "#mnemocode-decode-mode-help",
-      (value) => MNEMOCODE_DECODE_MODE_HELP[value as MnemoCodeMode],
-    );
-    installOptionHelp(this.#input.format, "#mnemocode-decode-format-help", (value) =>
-      value === "auto"
-        ? MNEMOCODE_AUTO_FORMAT_HELP
-        : MNEMOCODE_FORMAT_HELP[value as MnemoCodeFormat],
-    );
     this.#installImports();
     new BackupFilePick(context, "decode", "both", (chosen) => this.#fill(chosen));
     attachMnemoCodeWordHints(field, "codes");

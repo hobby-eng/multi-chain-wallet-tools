@@ -6,13 +6,10 @@ import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.j
 // The Encode tab of the MnemoCode panel: a BIP39 phrase into a record in one of five
 // representations, directly or shifted by dates (MnemoCode Seedshift or the Original Seedshift,
 // whose last word Encode names for the person to remember), with 3 or 6 repair words after the
-// codes where the mode and form take them, and then an MNC2 record that names them.
-import {
-  encodeMnemoCode,
-  type MnemoCodeEncodeResult,
-  type MnemoCodeFormat,
-  type MnemoCodeMode,
-} from "@ckd/recovery-backup/mnemocode.js";
+// codes where the mode and form take them, and then an MNC2 record that names them. The sixth
+// representation, Embroidery, hides the phrase in a cross-stitch pattern instead: its settings and
+// result (recovery-mnemocode-stitch.ts) take the place of the repair words and of the codes'.
+import { encodeMnemoCode, type MnemoCodeEncodeResult } from "@ckd/recovery-backup/mnemocode.js";
 import { EncodedBackupCheck } from "@ckd/recovery-backup/mnemocode-backup-check.js";
 import {
   ALWAYS_MASKED_NOTE,
@@ -23,13 +20,16 @@ import {
   Masking,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
-import { RepairWordsChoice, repairWordsWritten } from "./recovery-mnemocode-repair-words.js";
+import {
+  LEGEND_REPAIR_WORDS,
+  RepairWordsChoice,
+  repairWordsWritten,
+} from "./recovery-mnemocode-repair-words.js";
 import { MnemoCodeHiddenRecord } from "./recovery-mnemocode-hidden-record.js";
 import { clearWithSource } from "./recovery-mnemocode-section-run.js";
-import { MNEMOCODE_FORMAT_HELP, MNEMOCODE_MODE_HELP } from "./recovery-mnemocode-help.js";
+import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
 import {
   DatesField,
-  installOptionHelp,
   installModeAndFormatChoices,
   selectedFormat,
   selectedMode,
@@ -60,6 +60,12 @@ export class MnemoCodeEncodeTab {
   readonly #backupCheck = new BackupCheckSection("mnemocode-encode", "codes");
   readonly #maskNote = required<HTMLElement>("#mnemocode-encode-mask-note");
   readonly #repair = new RepairWordsChoice("encode", "add");
+  readonly #repairField = required<HTMLElement>("#mnemocode-encode-repair-field");
+  /** What the codes give: the record, its check, its hidden QR, the split and the cards. */
+  readonly #codesOutput = required<HTMLElement>("#mnemocode-codes-output");
+  /** What Embroidery asks and gives in their place. */
+  readonly #stitchSettings = required<HTMLElement>("#mnemocode-stitch-settings");
+  readonly #stitchOutput = required<HTMLElement>("#mnemocode-stitch-output");
   readonly #hidden = new MnemoCodeHiddenRecord();
   /** Counts the results shown: a hidden QR belongs to the one it was offered for. */
   #shown = 0;
@@ -68,22 +74,16 @@ export class MnemoCodeEncodeTab {
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
     installModeAndFormatChoices("encode");
+    const embroidery = document.createElement("option");
+    embroidery.value = MNEMOCODE_EMBROIDERY.value;
+    embroidery.textContent = MNEMOCODE_EMBROIDERY.title;
+    this.#format.append(embroidery);
     installFieldImports(
       required<HTMLTextAreaElement>("#mnemocode-source"),
       (message) => {
         this.#result.textContent = message;
       },
       { file: PHRASE_FILE_IMPORT, qr: {} },
-    );
-    installOptionHelp(
-      this.#mode,
-      "#mnemocode-mode-help",
-      (value) => MNEMOCODE_MODE_HELP[value as MnemoCodeMode],
-    );
-    installOptionHelp(
-      this.#format,
-      "#mnemocode-format-help",
-      (value) => MNEMOCODE_FORMAT_HELP[value as MnemoCodeFormat],
     );
     this.#mode.addEventListener("change", () => this.#dates.showFor(selectedMode(this.#mode)));
     this.#dates.showFor(selectedMode(this.#mode));
@@ -120,7 +120,14 @@ export class MnemoCodeEncodeTab {
       option.disabled = direct && isEncodedFormat(option.value) && alwaysMasked(option.value);
     if (options.find((option) => option.value === this.#format.value)?.disabled === true)
       this.#format.value = options.find((option) => !option.disabled)?.value ?? "";
-    this.#repair.fitTo(selectedMode(this.#mode), selectedFormat(this.#format));
+    const embroidery = this.#format.value === MNEMOCODE_EMBROIDERY.value;
+    // A pattern takes no repair words, and its result takes the place of the codes'.
+    if (embroidery) this.#repair.fitTo(selectedMode(this.#mode), "auto", LEGEND_REPAIR_WORDS);
+    else this.#repair.fitTo(selectedMode(this.#mode), selectedFormat(this.#format));
+    this.#repairField.hidden = embroidery;
+    this.#codesOutput.hidden = embroidery;
+    this.#stitchSettings.hidden = !embroidery;
+    this.#stitchOutput.hidden = !embroidery;
     this.#maskNote.hidden = !direct;
     this.#maskNote.className = "field-note";
     this.#maskNote.textContent = `Direct: ${UNMASKED_NOTE}. ${ALWAYS_MASKED_NOTE.replace("this form shows", "English words and word numbers show")}`;

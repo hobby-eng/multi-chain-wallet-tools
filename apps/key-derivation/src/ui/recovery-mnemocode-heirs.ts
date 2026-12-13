@@ -1,8 +1,9 @@
 // "Instructions for heirs" in MnemoCode's Encode tab: MnemoCode's sheet that tells heirs how to
 // restore the backup, through this page. The words and the layout are MnemoCode's and the route
 // through the page is recovery-mnemocode-heir-route.ts'; this module gives the facts of the backup
-// chosen above: one encoded copy, or Shamir shares as "Split into Shamir shares" makes them. The
-// sheet holds no secret. Encoded facts come from the choices; share-card code counts come from
+// chosen above: one encoded copy, or Shamir shares as "Split into Shamir shares" makes them, or,
+// where the representation is Embroidery, the pattern or its share patterns. The sheet holds no
+// secret. Encoded facts come from the choices; share-card code counts come from
 // the retained split, before its decoys. Built with the card export, which draws PDFs.
 import { BUILD_INFO } from "@ckd/build-info";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
@@ -26,6 +27,7 @@ import { chosenPhraseWords, installPhraseWordCounts } from "./recovery-mnemocode
 import { chosenRepairWords } from "./recovery-mnemocode-repair-words.js";
 import { chosenShareForm, chosenShareSet } from "./recovery-mnemocode-share-choice.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
+import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
 import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
@@ -48,6 +50,10 @@ class MnemoCodeHeirsSection {
   readonly #words = required<HTMLSelectElement>("#mnemocode-heirs-words");
   readonly #status = required<HTMLElement>("#mnemocode-heirs-status");
   readonly #saveButton = required<HTMLButtonElement>("#mnemocode-heirs-save");
+  /** The question between one copy and shares, which Embroidery's own split answers. */
+  readonly #backupField = required<HTMLElement>("#mnemocode-heirs-backup-field");
+  /** Embroidery's split, absent from a build without SSKR. */
+  readonly #stitchSplit = document.querySelector<HTMLInputElement>("#mnemocode-stitch-split");
   readonly #inputs: InputRevision;
   #drawing = false;
 
@@ -64,8 +70,14 @@ class MnemoCodeHeirsSection {
       this.#dates,
       this.#repair,
       required("#mnemocode-source"),
+      required("#mnemocode-stitch-settings"),
     ])
       this.#inputs.watch(field);
+    const showQuestion = (): void => {
+      this.#backupField.hidden = this.#embroidery;
+    };
+    this.#format.addEventListener("change", showQuestion);
+    showQuestion();
     const split = document.querySelector("#mnemocode-split-section");
     if (split !== null) this.#inputs.watch(split);
     latestShares.onChange(() => this.#inputs.revise());
@@ -96,17 +108,23 @@ class MnemoCodeHeirsSection {
             .trim()
             .split(/[\s,;]+/u)
             .filter(Boolean).length;
-    const kind = document.querySelector<HTMLInputElement>(
-      'input[name="mnemocode-heirs-backup"]:checked',
-    )?.value;
-    if (kind === "pattern") return { backup: { kind, words: this.#phraseWords() }, mode, dates };
-    if (kind === "pattern-shares") {
+    if (this.#embroidery) {
+      if (this.#stitchSplit?.checked !== true)
+        return { backup: { kind: "pattern", words: this.#phraseWords() }, mode, dates };
       const set = ShareSetChoice.typed(
         required<HTMLInputElement>("#mnemocode-stitch-threshold").value,
         required<HTMLInputElement>("#mnemocode-stitch-count").value,
       );
-      return { backup: { kind, threshold: set.threshold, count: set.count }, mode, dates };
+      const backup = {
+        kind: "pattern-shares",
+        threshold: set.threshold,
+        count: set.count,
+      } as const;
+      return { backup, mode, dates };
     }
+    const kind = document.querySelector<HTMLInputElement>(
+      'input[name="mnemocode-heirs-backup"]:checked',
+    )?.value;
     if (kind !== "shares") {
       const format = this.#format.value as EncodedFormat;
       const repair = chosenRepairWords(this.#repair, mode, format);
@@ -150,6 +168,11 @@ class MnemoCodeHeirsSection {
       mode,
       dates,
     };
+  }
+
+  /** Whether the representation is Embroidery, whose pattern the sheet then describes. */
+  get #embroidery(): boolean {
+    return this.#format.value === MNEMOCODE_EMBROIDERY.value;
   }
 
   /**

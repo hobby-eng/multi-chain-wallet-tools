@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 // Independent expected choices of the current MnemoCode release, not recomputed by the UI builder.
 const CATALOGS = {
   "mnemocode-encode-mode": ["direct", "seedshift", "seedshift-legacy"],
-  "mnemocode-encode-format": ["english", "indexes", "unicode", "colors-unicode", "colors"],
+  // The five forms of codes, then Embroidery, as MnemoCode's menu lists them.
+  "mnemocode-encode-format": [
+    "english",
+    "indexes",
+    "unicode",
+    "colors-unicode",
+    "colors",
+    "embroidery",
+  ],
   "mnemocode-split-form": ["ur", "words", "indexes", "unicode", "colors", "colors-unicode"],
   "mnemocode-card-page-size": ["a6", "a5", "a4", "business"],
   "mnemocode-card-orientation": ["landscape", "portrait", ""],

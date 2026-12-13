@@ -18,6 +18,19 @@ export const STITCH_PICTURE_BYTES = 40 * 1024 * 1024;
 /** What MnemoCode says of a larger file, said by the page before it reads one. */
 export const STITCH_PICTURE_TOO_LARGE = "The picture file is larger than 40 MiB.";
 
+/**
+ * The names of a pattern's files, as MnemoCode's menu and `stitch` name them: nothing in them says
+ * what the patterns hold, as nothing on a pattern does.
+ */
+export const STITCH_FILES = Object.freeze({
+  pattern: "cross-stitch-pattern.pdf",
+  legend: "cross-stitch-legend.txt",
+  legendQr: "cross-stitch-legend.png",
+  legends: "cross-stitch-legends.txt",
+  sharePattern: (share: number): string => `share-${share}-pattern.pdf`,
+  shareQr: (share: number): string => `share-${share}-qr.png`,
+});
+
 /** A fabric as MnemoCode's menu offers it, the usual one first. */
 export interface StitchFabric {
   /** As `stitch --fabric` takes it: "14" or "linen-28". */
@@ -226,6 +239,16 @@ export function makeStitchShares(
     height: patterns.height,
     ...(originalLastWord === undefined ? {} : { originalLastWord }),
   };
+}
+
+/**
+ * The QR code image of the legend line `legend`, as `stitch --qr` and `--qr-dir` save it: MnemoCode
+ * reads the PNG back before it returns it, and Decode's QR import reads the line from it. The caller
+ * wipes the bytes once they are saved.
+ */
+export function legendQrPng(legend: string): Uint8Array {
+  MnemoCodeInputAdmission.assertSize(legend, "MnemoCode input");
+  return mnemocode().qrPng(legend);
 }
 
 /**

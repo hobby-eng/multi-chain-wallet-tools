@@ -150,7 +150,6 @@ export class MnemoCodeSplitSection {
     this.#written = undefined;
     latestShares.forget("split");
     required<HTMLElement>("#mnemocode-split-other").hidden = chosenSetValue() !== OTHER_SET;
-    required<HTMLElement>("#mnemocode-split-copy-warning").hidden = !this.#copy.checked;
     RenderedSecrets.replace(this.#result);
     // Only this section's Show button: the records of Encode keep theirs.
     required<HTMLElement>("#mnemocode-split-section").dispatchEvent(

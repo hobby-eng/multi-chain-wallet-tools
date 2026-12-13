@@ -1,13 +1,16 @@
-// The cross-stitch pattern of the Encode tab, as MnemoCode's `stitch` makes it (MnemoCode
-// docs/SEEDSTITCH.md): the phrase above, masked with the Seedshift and the dates above, or with
-// Direct the phrase itself, hidden in the legend of a pattern made from a picture, on the
-// fabric and at the size chosen as MnemoCode's menu offers them: the sheets from A6 to A2 that hold
-// the picture, or a width in centimetres or in stitches. MnemoCode's worker makes the pattern,
-// about a second's work. A picture that cannot be used, or cannot hold the phrase, is answered as
-// at MnemoCode's terminal: another picture or another size, with the phrase and dates kept.
+// Encode's Embroidery, as MnemoCode's `stitch` makes it (MnemoCode docs/SEEDSTITCH.md): the phrase
+// above, masked with the Seedshift and the dates of Encode, or with Direct the phrase itself,
+// hidden in the legend of a pattern made from a picture, on the fabric and at the size chosen as
+// MnemoCode's menu offers them: the sheets from A6 to A2 that hold the picture, or a width in
+// centimetres or in stitches. Its settings come before the dates and its result takes the place of
+// the codes', as MnemoCode asks its questions (MnemoCodeEncodeTab shows one or the other).
+// MnemoCode's worker makes the pattern, about a second's work. A picture that cannot be used, or
+// cannot hold the phrase, is answered as at MnemoCode's terminal: another picture or another size,
+// with the phrase and dates kept.
 import {
   asksForAnotherPicture,
   STITCH_FABRICS,
+  STITCH_FILES,
   STITCH_PICTURE_BYTES,
   STITCH_PICTURE_TOO_LARGE,
   StitchSizeOffer,
@@ -15,18 +18,23 @@ import {
   type StitchedPattern,
   type StitchedShares,
   type StitchProgress,
+  type StitchShareSet,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
+import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
 import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
 import {
   concealedSaveButton,
+  legendQrButton,
   seenApart,
   showStitchShares,
   stitchSharesLine,
 } from "./recovery-mnemocode-stitch-shares.js";
-import { mnemoCodeDatesFor } from "@ckd/recovery-backup/mnemocode.js";
+import { encodeMnemoCode, mnemoCodeDatesFor } from "@ckd/recovery-backup/mnemocode.js";
+import type { MaskingMode } from "@ckd/recovery-backup/mnemocode-facts.js";
 import type { MnemoCodeSearchRequest } from "../workers/mnemocode-search-worker.js";
 import { FileChoice } from "@ckd/ui/file-choice.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
+import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import {
@@ -46,17 +54,12 @@ import {
 
 declare const __MNEMOCODE_SEARCH_WORKER_SOURCE__: string;
 
-/** MnemoCode's word for a pattern without Seedshift. */
-const DIRECT_NOTE =
-  "Direct is weak: the phrase is only disguised, and anyone with MnemoCode reads it from the legend.";
 const ANOTHER_PICTURE =
   "Choose another picture or another size; the phrase and the dates stay as typed.";
 /** The two choices after the sheets: a width typed in centimetres, or in stitches. */
 const CENTIMETRES = "centimetres";
 const STITCHES = "stitches";
-/** File names that say nothing of what the pattern holds, as nothing on the pattern does. */
-const PDF_NAME = "cross-stitch-pattern.pdf";
-const LEGEND_NAME = "cross-stitch-legend.txt";
+const CHOOSE_PICTURE = "Choose a picture to see the sizes it allows.";
 
 export class MnemoCodeStitchSection {
   readonly #context: RecoveryFeatureContext;
@@ -67,15 +70,20 @@ export class MnemoCodeStitchSection {
   readonly #size = required<HTMLSelectElement>("#mnemocode-stitch-size");
   readonly #sizeLabel = required<HTMLElement>("#mnemocode-stitch-size-label");
   readonly #sizeNote = required<HTMLElement>("#mnemocode-stitch-size-note");
+  /** MnemoCode's word on detail, in the size's "?" once a picture's sizes are read. */
+  readonly #sizeDetail = required<HTMLElement>("#mnemocode-stitch-size-detail");
   readonly #widthRow = required<HTMLElement>("#mnemocode-stitch-width-row");
   readonly #widthLabel = required<HTMLElement>("#mnemocode-stitch-width-label");
   readonly #width = required<HTMLInputElement>("#mnemocode-stitch-width");
-  readonly #modeNote = required<HTMLElement>("#mnemocode-stitch-mode-note");
+  readonly #masked = required<HTMLInputElement>("#mnemocode-show-masked-words");
   readonly #status = required<HTMLElement>("#mnemocode-stitch-status");
   readonly #result = required<HTMLElement>("#mnemocode-stitch-result");
   readonly #toggle = required<HTMLButtonElement>("#toggle-mnemocode-stitch-result");
-  /** Split into Shamir shares: one pattern for each share, as `stitch --threshold --shares`. */
-  readonly #split = required<HTMLInputElement>("#mnemocode-stitch-split");
+  /**
+   * Split into Shamir shares: one pattern for each share, as `stitch --threshold --shares`. A build
+   * without SSKR has no restore of shares, and so no split.
+   */
+  readonly #split = document.querySelector<HTMLInputElement>("#mnemocode-stitch-split");
   readonly #threshold = required<HTMLInputElement>("#mnemocode-stitch-threshold");
   readonly #count = required<HTMLInputElement>("#mnemocode-stitch-count");
   readonly #job = new MnemoCodeWorkerJob<
@@ -106,13 +114,13 @@ export class MnemoCodeStitchSection {
       );
     // The picture is used later, by Make pattern, so the chooser names the file chosen.
     new FileChoice(this.#picture, "Choose a picture: PNG, JPEG or WebP", { showName: true });
-    this.#mode.addEventListener("change", () => this.#showMode());
-    this.#showMode();
     // A pattern shown for other inputs would be mistaken for the current one.
     const fields = [
       required<HTMLTextAreaElement>("#mnemocode-source"),
+      required<HTMLSelectElement>("#mnemocode-encode-format"),
       this.#dates,
       this.#mode,
+      this.#masked,
       this.#picture,
       this.#fabric,
       this.#split,
@@ -122,12 +130,12 @@ export class MnemoCodeStitchSection {
       this.#width,
     ];
     for (const field of fields)
-      for (const type of ["input", "change"]) field.addEventListener(type, () => this.#clear());
+      for (const type of ["input", "change"]) field?.addEventListener(type, () => this.#clear());
     for (const field of [this.#picture, this.#fabric])
       field.addEventListener("change", () => void this.#readSizes());
     this.#size.addEventListener("change", () => this.#showWidth());
-    this.#split.addEventListener("change", () => {
-      required<HTMLElement>("#mnemocode-stitch-split-fields").hidden = !this.#split.checked;
+    this.#split?.addEventListener("change", () => {
+      required<HTMLElement>("#mnemocode-stitch-split-fields").hidden = !this.#split?.checked;
     });
     // The pattern and its PDFs also go when the workspace loses readiness (R66 L-1).
     clearWithSource(context.jobs, () => this.#clear());
@@ -136,10 +144,11 @@ export class MnemoCodeStitchSection {
     );
   }
 
-  /** Direct is said to be weak, as MnemoCode's menu says it. */
-  #showMode(): void {
-    this.#modeNote.hidden = selectedMode(this.#mode) !== "direct";
-    this.#modeNote.textContent = DIRECT_NOTE;
+  /** The share set chosen, or none for one pattern; the heirs' sheet describes the same. */
+  get shareSet(): StitchShareSet | undefined {
+    return this.#split?.checked === true
+      ? ShareSetChoice.typed(this.#threshold.value, this.#count.value)
+      : undefined;
   }
 
   /** Reads the sizes of the picture on the fabric chosen, and offers them. */
@@ -150,11 +159,12 @@ export class MnemoCodeStitchSection {
     this.#size.replaceChildren();
     this.#size.disabled = true;
     this.#widthRow.hidden = true;
+    this.#sizeDetail.hidden = true;
     const file = this.#picture.files?.item(0) ?? null;
     const fabric = STITCH_FABRICS.find((choice) => choice.option === this.#fabric.value);
     this.#sizeLabel.textContent = `How large, on ${fabric?.name ?? "the fabric"}?`;
     if (file === null) {
-      this.#sizeNote.textContent = "Choose a picture to see the sizes it allows.";
+      this.#say(CHOOSE_PICTURE);
       return;
     }
     try {
@@ -177,15 +187,21 @@ export class MnemoCodeStitchSection {
         sizes.first ?? (sizes.centimetreRange === undefined ? STITCHES : CENTIMETRES),
       );
       this.#size.disabled = false;
-      this.#sizeNote.textContent = sizes.detailNote;
+      this.#sizeDetail.textContent = sizes.detailNote;
+      this.#sizeDetail.hidden = false;
+      this.#say("");
       this.#showWidth();
     } catch (cause) {
       if (revision !== this.#sizesRevision) return;
       const message = cause instanceof Error ? cause.message : "The picture could not be read.";
-      this.#sizeNote.textContent = asksForAnotherPicture(cause)
-        ? `${message} ${ANOTHER_PICTURE}`
-        : message;
+      this.#say(asksForAnotherPicture(cause) ? `${message} ${ANOTHER_PICTURE}` : message);
     }
+  }
+
+  /** The line under the size: what to do first, or why the picture's sizes could not be read. */
+  #say(message: string): void {
+    this.#sizeNote.textContent = message;
+    this.#sizeNote.hidden = message === "";
   }
 
   #showWidth(): void {
@@ -251,13 +267,13 @@ export class MnemoCodeStitchSection {
     if (file.size > STITCH_PICTURE_BYTES)
       throw new Error(`${STITCH_PICTURE_TOO_LARGE} ${ANOTHER_PICTURE}`);
     const stitchesAcross = this.#stitchesAcross();
-    // The phrase and the dates are read before the first asynchronous turn.
+    // The phrase, the dates and every choice are read before the first asynchronous turn.
     const phrase = this.#context.readMnemonic("mnemocode", "#mnemocode-source");
-    const dates = mode === "direct" ? "" : (mnemoCodeDatesFor(mode, this.#dates.value) ?? "");
+    const typedDates = mnemoCodeDatesFor(mode, this.#dates.value);
+    const dates = typedDates ?? "";
     const fabric = this.#fabric.value;
-    const set = this.#split.checked
-      ? ShareSetChoice.typed(this.#threshold.value, this.#count.value)
-      : undefined;
+    const set = this.shareSet;
+    const maskedWords = this.#masked.checked;
     this.#status.textContent = "Reading the picture…";
     const picture = new Uint8Array(await file.arrayBuffer());
     if (!current()) return;
@@ -280,13 +296,24 @@ export class MnemoCodeStitchSection {
     if ("pdfs" in outcome && set !== undefined) {
       this.#pdfs = outcome.pdfs;
       this.#status.textContent = `Share patterns made in ${done.elapsed}.`;
-      showStitchShares(this.#result, this.#context, outcome, set);
-      return;
-    }
-    if ("pdf" in outcome) this.#show(outcome, done.elapsed);
+      showStitchShares(this.#result, this.#context, outcome, set, this.#status);
+    } else if ("pdf" in outcome) this.#show(outcome, done.elapsed, mode);
+    // The phrase after Seedshift, as `stitch --show-masked-words` shows it beside the legend.
+    if (maskedWords && typedDates !== undefined) this.#showMaskedWords(phrase, mode, typedDates);
   }
 
-  #show(pattern: StitchedPattern, elapsed: string): void {
+  /** The masked phrase in English words, which MnemoCode's encode of the phrase gives. */
+  #showMaskedWords(phrase: string, mode: MaskingMode, dates: string): void {
+    const { shiftedEnglish } = encodeMnemoCode(phrase, mode, "unicode", dates);
+    MnemoCodeDisclosureFields.render(
+      this.#result,
+      MnemoCodeDisclosure.masked(shiftedEnglish, mode, true),
+      this.#context.writeClipboard,
+      () => this.#context.jobs.ready,
+    );
+  }
+
+  #show(pattern: StitchedPattern, elapsed: string, mode: MaskingMode): void {
     this.#pdf = pattern.pdf;
     this.#status.textContent = `Pattern made in ${elapsed}.`;
     this.#result.append(
@@ -308,11 +335,17 @@ export class MnemoCodeStitchSection {
     actions.append(
       save("Save pattern (PDF)", () => {
         if (this.#pdf !== undefined)
-          MnemoCodeDownload.bytes(this.#pdf, "application/pdf", PDF_NAME);
+          MnemoCodeDownload.bytes(this.#pdf, "application/pdf", STITCH_FILES.pattern);
       }),
       save("Save legend", () =>
-        MnemoCodeDownload.text(this.#context, `${pattern.legend}\n`, LEGEND_NAME, "text/plain"),
+        MnemoCodeDownload.text(
+          this.#context,
+          `${pattern.legend}\n`,
+          STITCH_FILES.legend,
+          "text/plain",
+        ),
       ),
+      legendQrButton("Save QR code (PNG)", pattern.legend, STITCH_FILES.legendQr, this.#status),
     );
     // The Original Seedshift's last word, which Decode asks for with the legend.
     appendRememberedWord(
@@ -323,8 +356,8 @@ export class MnemoCodeStitchSection {
     );
     this.#result.append(
       paragraph(
-        "Decode reads the legend back from the PDF, or as typed from the key: each row's symbol number, a colon and its stitches, from the top of the legend. " +
-          (selectedMode(this.#mode) === "direct"
+        "Decode reads the legend back from the PDF, the QR code or as typed from the key: each row's symbol number, a colon and its stitches, from the top of the legend. " +
+          (mode === "direct"
             ? "Anyone who knows the format can read a legend made with Direct."
             : "Anyone who knows the format can read a legend, so only the dates keep the phrase: keep them apart from the pattern."),
         "field-note",

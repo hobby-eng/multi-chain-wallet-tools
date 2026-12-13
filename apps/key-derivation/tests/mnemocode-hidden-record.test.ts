@@ -7,7 +7,7 @@ import { HiddenQr, readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hid
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { encodeMnemoCode } from "@ckd/recovery-backup/mnemocode.js";
 import { MnemoCodeHiddenRecord } from "../src/ui/recovery-mnemocode-hidden-record.js";
-import { edit, type RecoveryTestElement } from "./fake-recovery-page.js";
+import { edit, settlePromises, type RecoveryTestElement } from "./fake-recovery-page.js";
 import { RecoverySecretToggle } from "../src/ui/recovery-secret-toggle.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -55,8 +55,12 @@ it("keeps a record as the hidden record of a QR whose visible text MnemoCode rea
   expect(() => new HiddenQr("", record)).toThrow();
 });
 
-it("offers the QR of the record shown, saves its PNG once shown, and wipes it when the result goes", () => {
+it("offers the QR of the record shown, saves its PNG once shown, and wipes it when the result goes", async () => {
   const { page, hidden, root, result } = section();
+  // The browser's decoder of the PNG shown; its pixels are MnemoCode's (seedqr-hidden case).
+  vi.stubGlobal("createImageBitmap", () =>
+    Promise.resolve({ width: 290, height: 290, close: () => undefined }),
+  );
   expect(root.hidden).toBe(true);
   const record = encodeMnemoCode(PHRASE, "direct", "unicode", undefined).record;
   hidden.offer(record, () => true);
@@ -70,13 +74,22 @@ it("offers the QR of the record shown, saves its PNG once shown, and wipes it wh
   expect(card.querySelector(".share-secret")?.textContent).toBe(record);
   const save = card.querySelector("button.secret-copy-action") as RecoveryTestElement;
   expect(save.disabled).toBe(true);
+  // The PNG itself, blurred until Show record, with Save PNG under it.
+  await settlePromises();
+  const image = card.querySelector(".qr-image")!;
+  const [canvas] = page.canvases;
+  expect(image.classList.contains("concealed")).toBe(true);
+  expect(canvas!.width).toBe(290);
+  expect(card.children.indexOf(image)).toBeLessThan(card.children.indexOf(save.parentElement!));
   page.require("toggle-mnemocode-hidden-result").click();
+  expect(image.classList.contains("concealed")).toBe(false);
   save.click();
   expect(page.downloads).toEqual(["text-qr.png"]);
   const png = pngs.mock.results[0]?.value as Uint8Array;
   expect(readHiddenQrRecord(png)).toBe(record);
   hidden.offer(undefined, () => false);
   expect(png.every((byte) => byte === 0)).toBe(true);
+  expect([canvas!.width, canvas!.height]).toEqual([0, 0]);
   expect(result.children).toHaveLength(0);
   expect(root.hidden).toBe(true);
 });

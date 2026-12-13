@@ -1,10 +1,13 @@
 // The patterns of a phrase split into Shamir shares, as MnemoCode's `stitch --threshold --shares`
 // makes them: each share's legend, concealed like every legend, a Save button for each share's PDF
-// and one for every legend line in one text file, and the Original Seedshift's word to remember.
-import type {
-  StitchedShares,
-  StitchProgress,
-  StitchShareSet,
+// and its legend's QR code, one for every legend line in one text file, and the Original
+// Seedshift's word to remember.
+import {
+  legendQrPng,
+  STITCH_FILES,
+  type StitchedShares,
+  type StitchProgress,
+  type StitchShareSet,
 } from "@ckd/recovery-backup/mnemocode-stitch.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
@@ -13,10 +16,6 @@ import {
   renderSensitiveShares,
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
-
-/** File names that say nothing of what the patterns hold, as MnemoCode's command line names them. */
-const LEGENDS_NAME = "cross-stitch-legends.txt";
-const shareName = (share: number): string => `share-${share}-pattern.pdf`;
 
 /** The status line while share patterns are made: the PDFs written, of all, and the time. */
 export function stitchSharesLine({ made, total }: StitchProgress, elapsed: string): string {
@@ -44,12 +43,36 @@ export function concealedSaveButton(label: string, download: () => void): HTMLBu
   return button;
 }
 
+/**
+ * A Save button for the QR code image of `legend`, saved as `fileName`: MnemoCode draws it when it
+ * is pressed, and its bytes are wiped once saved. `status` says why it could not be drawn.
+ */
+export function legendQrButton(
+  label: string,
+  legend: string,
+  fileName: string,
+  status: HTMLElement,
+): HTMLButtonElement {
+  return concealedSaveButton(label, () => {
+    let png: Uint8Array | undefined;
+    try {
+      png = legendQrPng(legend);
+      MnemoCodeDownload.bytes(png, "image/png", fileName);
+    } catch (cause) {
+      status.textContent = cause instanceof Error ? cause.message : "The QR code was not drawn.";
+    } finally {
+      png?.fill(0);
+    }
+  });
+}
+
 /** Shows `patterns` under `result`, whose PDFs stay in `patterns` until the caller wipes them. */
 export function showStitchShares(
   result: HTMLElement,
   context: RecoveryFeatureContext,
   patterns: StitchedShares,
   set: StitchShareSet,
+  status: HTMLElement,
 ): void {
   result.append(
     paragraph(
@@ -73,16 +96,22 @@ export function showStitchShares(
   );
   const save = concealedSaveButton;
   actions.append(
-    ...patterns.pdfs.map((pdf, at) =>
+    ...patterns.pdfs.flatMap((pdf, at) => [
       save(`Save share ${at + 1} pattern (PDF)`, () =>
-        MnemoCodeDownload.bytes(pdf, "application/pdf", shareName(at + 1)),
+        MnemoCodeDownload.bytes(pdf, "application/pdf", STITCH_FILES.sharePattern(at + 1)),
       ),
-    ),
+      legendQrButton(
+        `Save share ${at + 1} QR code (PNG)`,
+        patterns.legends[at] ?? "",
+        STITCH_FILES.shareQr(at + 1),
+        status,
+      ),
+    ]),
     save("Save legends", () =>
       MnemoCodeDownload.text(
         context,
         `${patterns.legends.join("\n")}\n`,
-        LEGENDS_NAME,
+        STITCH_FILES.legends,
         "text/plain",
       ),
     ),
@@ -95,7 +124,7 @@ export function showStitchShares(
   );
   result.append(
     paragraph(
-      "Restore reads any of the share patterns' legends, from their PDFs through “From files or a folder” or as typed from each key, one per line.",
+      "Restore reads any of the share patterns' legends, from their PDFs through “From files or a folder”, from their QR codes, or as typed from each key, one per line.",
       "field-note",
     ),
   );

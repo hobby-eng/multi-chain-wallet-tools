@@ -111,7 +111,8 @@ describe("shared MnemoCode wallet fields", () => {
     expect(attribute(addresses, "max")).toBeUndefined();
     expect(attribute(addresses, "value")).toBeUndefined();
     expect(attribute(addresses, "aria-describedby")).toBe(`${prefix}-wallet-addresses-note`);
-    expect(rendered).toContain(`<p id="${prefix}-wallet-addresses-note" class="field-note"></p>`);
+    // The note is a paragraph of the field's "?", which the page fills.
+    expect(rendered).toContain(`<p id="${prefix}-wallet-addresses-note"></p>`);
     expect(rendered).not.toMatch(/\b(?:20|1000|1,000|256)\b/u);
     expect(renderedIds.has(`${prefix}-wallet-passphrase-limit`)).toBe(
       PASSPHRASE_LIMIT_PREFIXES.has(prefix),
@@ -119,7 +120,7 @@ describe("shared MnemoCode wallet fields", () => {
     expect(rendered).toContain('class="recovery-help option-help"');
     expect(rendered).toContain('class="recovery-help-popover"');
     expect(rendered.replace(/\s+/gu, " ")).toContain(
-      "A fingerprint has 32 bits: a filter, not proof.",
+      "A fingerprint has 32 bits, a filter rather than proof,",
     );
     expect(rendered).toContain("A WIF can spend the funds.");
   });
@@ -245,7 +246,7 @@ describe("shared MnemoCode wallet fields", () => {
       expect(page.split(marker("mnemocode-reencode"))).toHaveLength(2);
       expect(page).not.toContain('id="mnemocode-reencode-wallet-fingerprint-choice"');
     }
-    const sharedMessage = "Only the wallet tells which candidate is yours.";
+    const sharedMessage = "Only the wallet tells which candidate is yours;";
     expect(page).not.toContain(sharedMessage);
     expect(partial.split(sharedMessage)).toHaveLength(2);
     expect(partial.split('id="__MNEMOCODE_PREFIX__-wallet-fingerprint-choice"')).toHaveLength(2);

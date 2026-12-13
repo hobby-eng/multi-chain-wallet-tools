@@ -49,7 +49,7 @@ async function makeFiles(page, waitText) {
   const qr = await saved(page, () =>
     page.locator("#mnemocode-cards-qr-images button").first().click(),
   );
-  await page.locator("#mnemocode-stitch-section summary").click();
+  await page.locator("#mnemocode-encode-format").selectOption("embroidery");
   await page.locator("#mnemocode-stitch-picture").setInputFiles({
     name: "smooth.png",
     mimeType: "image/png",
@@ -93,7 +93,7 @@ async function makeFiles(page, waitText) {
 async function pick(page, prefix, files, waitText) {
   const section = page.locator(`#mnemocode-${prefix}-files`);
   if (!(await section.evaluate((details) => details.open)))
-    await section.locator("summary").click();
+    await section.locator(":scope > summary").click();
   await page.locator(`#mnemocode-${prefix}-files-pick`).setInputFiles(picked(files));
   await waitText(page, `#mnemocode-${prefix}-files-status`, /found\./u);
   return page.locator(`#mnemocode-${prefix}-files-list article`);
@@ -116,7 +116,7 @@ export class MnemoCodeBackupFilesCase {
     // being read, as the command line reads only PDF, PNG and JPEG names; the oversized one named.
     await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
     assert.match(
-      await page.locator("#mnemocode-decode-files-note").textContent(),
+      (await page.locator("#mnemocode-decode-files-note").textContent()) ?? "",
       /At most 1,024 of them are read, up to 6 folders down, each file at most 64 MiB\.$/u,
     );
     const entries = await pick(

@@ -1,7 +1,8 @@
 // The optional limits of a MnemoCode search, as its command line takes them: the combinations tried
 // without asking first, and for a date search how many candidates are shown and how often progress
 // is reported; for shares, the share and date combinations tried without asking. Blank leaves
-// MnemoCode's own: a search asks first when it would take longer than twelve hours.
+// MnemoCode's own: a search asks first when it would take longer than twelve hours. The "?" of
+// the fields' heading, which the build writes, explains them (tooling/mnemocode-help-template.mjs).
 import {
   MnemoCodeSearchSettings,
   type MnemoCodeDateSearchSettings,
@@ -11,13 +12,13 @@ import { FieldEdits } from "./field-edits.js";
 import { required } from "./recovery-workspace-shared.js";
 
 type SettingsKind = "dates" | "missing-codes" | "shares";
-const CONSENT_HINT =
-  "Leave blank for MnemoCode's assessed-time question. A smaller allowance asks for confirmation; the search still covers every combination.";
 
 /** The limit fields of one search, made in the container its prefix names. */
 export class MnemoCodeSearchSettingsFields {
   readonly #kind: SettingsKind;
   readonly #container: HTMLElement;
+  /** The fields with their heading and its "?", shown while a search can use them. */
+  readonly #block: HTMLElement;
   readonly #consent: HTMLInputElement;
   readonly #shown: HTMLInputElement | undefined;
   readonly #progress: HTMLInputElement | undefined;
@@ -27,7 +28,8 @@ export class MnemoCodeSearchSettingsFields {
     this.#kind = kind;
     this.#container = required<HTMLElement>(`#${prefix}-search-settings`);
     this.#container.replaceChildren();
-    const count = (suffix: string, label: string, hint: string, value = ""): HTMLInputElement => {
+    this.#block = this.#container.closest<HTMLElement>("[data-search-limits]") ?? this.#container;
+    const count = (suffix: string, label: string, value = ""): HTMLInputElement => {
       const row = document.createElement("label");
       const title = document.createElement("span");
       title.textContent = label;
@@ -37,10 +39,7 @@ export class MnemoCodeSearchSettingsFields {
       input.step = "1";
       input.min = "1";
       input.value = value;
-      const note = document.createElement("span");
-      note.className = "field-note";
-      note.textContent = hint;
-      row.append(title, input, note);
+      row.append(title, input);
       this.#container.append(row);
       return input;
     };
@@ -49,20 +48,14 @@ export class MnemoCodeSearchSettingsFields {
       kind === "shares"
         ? "Date combinations allowed without asking"
         : "Combinations allowed without asking",
-      CONSENT_HINT,
     );
     if (kind === "shares")
-      this.#tries = count("max-tries", "Share combinations allowed without asking", CONSENT_HINT);
+      this.#tries = count("max-tries", "Share combinations allowed without asking");
     if (kind === "dates") {
-      this.#progress = count(
-        "progress-every",
-        "Combinations between progress updates",
-        "Leave blank for an update every few thousand. This changes progress reporting only.",
-      );
+      this.#progress = count("progress-every", "Combinations between progress updates");
       this.#shown = count(
         "max-results",
         "Candidates shown",
-        "Only display retention changes. Wallet comparison and a requested candidate file still cover the full search.",
         String(MnemoCodeSearchSettings.defaultMaxShown),
       );
     }
@@ -78,6 +71,7 @@ export class MnemoCodeSearchSettingsFields {
   }
 
   set available(available: boolean) {
+    this.#block.hidden = !available;
     for (const field of [this.#consent, this.#shown, this.#progress, this.#tries]) {
       if (field === undefined) continue;
       field.disabled = !available;

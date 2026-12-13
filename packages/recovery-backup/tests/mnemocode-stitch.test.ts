@@ -8,6 +8,7 @@ import {
   asksForAnotherPicture,
   isStitchLegendRefusal,
   legendCorrectionWarning,
+  legendQrPng,
   makeStitchPattern,
   readStitchLegendLine,
   readStitchPdfLegend,
@@ -170,6 +171,16 @@ describe("a cross-stitch pattern made by MnemoCode", () => {
     });
     expect(decoded.mnemonic).toBe(PHRASE);
   }, 60_000);
+
+  it("draws the legend line as a QR code image that gives the line back", () => {
+    const png = legendQrPng(LEGEND);
+    expect([...png.subarray(1, 4)].map((byte) => String.fromCodePoint(byte)).join("")).toBe("PNG");
+    expect(binding.readQrPng(png)).toBe(LEGEND);
+    // The line read from the image is a legend line, read as a typed one is.
+    expect(readStitchLegendLine(binding.readQrPng(png))?.codes).toBe(
+      readStitchLegendLine(LEGEND)?.codes,
+    );
+  });
 
   it("names the most bytes of a pattern's PDF that MnemoCode reads", () => {
     expect(stitchPdfMaxBytes()).toBe(64 * 1024 * 1024);

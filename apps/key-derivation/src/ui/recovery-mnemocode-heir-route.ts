@@ -5,7 +5,7 @@ import type { BUILD_INFO } from "@ckd/build-info";
 import type { HeirRoute } from "@ckd/recovery-backup/mnemocode-heirs.js";
 import { LAST_WORD_TEXTS, Masking } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { REPAIR_WORD_TEXTS, repairWordsLabel } from "@ckd/recovery-backup/mnemocode-repair.js";
-import { MNEMOCODE_MODE_HELP } from "./recovery-mnemocode-help.js";
+import { MNEMOCODE_MODE_TITLES } from "./recovery-mnemocode-help.js";
 
 /** The facts of the build that the route names. */
 export type HeirRouteBuild = Pick<typeof BUILD_INFO, "version" | "edition" | "releaseRepository">;
@@ -15,7 +15,7 @@ export type HeirRouteBuild = Pick<typeof BUILD_INFO, "version" | "edition" | "re
  * the sheet's font does not hold.
  */
 function decodeModeLabel(mode: Parameters<HeirRoute["decode"]>[0]): string {
-  return `"${MNEMOCODE_MODE_HELP[mode].title.replaceAll(" · ", ", ")}"`;
+  return `"${MNEMOCODE_MODE_TITLES[mode].replaceAll(" · ", ", ")}"`;
 }
 
 /** The Decode tab's question for the words of the phrase, as its label reads (index.html). */
@@ -36,7 +36,7 @@ function typed(mode: Parameters<HeirRoute["decode"]>[0], backup: string): string
 
 /** The Restore tab's answer to whether and which Seedshift was used, as its choices read. */
 function restoreModeAnswer(mode: Parameters<HeirRoute["restore"]>[0]): string {
-  return mode === "direct" ? "No" : MNEMOCODE_MODE_HELP[mode].title;
+  return mode === "direct" ? "No" : MNEMOCODE_MODE_TITLES[mode];
 }
 
 /**

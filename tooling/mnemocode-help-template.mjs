@@ -1,0 +1,131 @@
+// The "?" marks that several tabs of the MnemoCode panel share, written once: the template names
+// each by a comment `<!-- MNEMOCODE_HELP: <mark> [<tab>] -->`, which the build replaces with the
+// mark (help-markup.mjs). `<tab>` is the prefix of the tab's ids, such as "decode" for
+// `#mnemocode-decode-repair-note`, a paragraph of the popover that the page fills. A mark that
+// explains part of MnemoCode leads its "More" link to MnemoCode's README (help-links.mjs).
+import { optionHelp } from "./help-markup.mjs";
+
+const MARKER_PATTERN = /<!--\s*MNEMOCODE_HELP\s*:\s*([a-z-]+)(?:\s+([a-z-]+))?\s*-->/gu;
+
+/** The forms every tab offers, as one sentence. */
+const FORMS =
+  "English words, word numbers 1 to 2048, four-digit Unicode codes, colors as Unicode text, or #RRGGBB colors.";
+
+/** What each tab's Representation adds to the forms. */
+const REPRESENTATION_ENDS = {
+  encode:
+    "English words and word numbers need Seedshift, since without it they are the phrase itself. Embroidery hides the phrase in the legend of a cross-stitch pattern made from your picture.",
+  reencode: "A record names its own representation; this choice is for raw codes.",
+  decode:
+    "Auto-detect takes a record's own representation, and raw codes only where exactly one representation reads them all.",
+};
+
+/** Each mark by its name in the marker; `tab` is the prefix of the tab's ids. */
+const MARKS = {
+  mode: () =>
+    optionHelp(
+      "deriver-mnemocode-mode",
+      "What the transformation modes do",
+      "Transformation mode",
+      [
+        "Direct writes the phrase itself in another form, which anyone who knows the form reads back. MnemoCode Seedshift and the Original Seedshift shift every word by dates you choose: the result is a valid BIP39 phrase of another wallet until the same dates decode it.",
+        "Wrong dates give no error, only another valid phrase, so keep the dates exactly.",
+      ],
+      "mnemocode:transformation-modes",
+    ),
+  representation: (tab) => {
+    const end = REPRESENTATION_ENDS[tab];
+    if (end === undefined) throw new Error(`No Representation help for the tab ${tab}.`);
+    return optionHelp(
+      "deriver-mnemocode-representation",
+      "What the representations are",
+      "Representation",
+      [`How the codes are written: ${FORMS} ${end}`],
+      "mnemocode:backup-formats",
+    );
+  },
+  "repair-words": (tab) =>
+    optionHelp(
+      "deriver-mnemocode-repair-select",
+      "What repair words are",
+      "Repair words",
+      // The page fills it with MnemoCode's words: what repair words do, or why a mode or form
+      // takes none (RepairWordsChoice).
+      [{ id: `mnemocode-${tab}-repair-note`, text: "" }],
+      "mnemocode:repair-words",
+    ),
+  "last-word": (tab) =>
+    optionHelp(
+      "deriver-mnemocode-last-word",
+      "What the last word is",
+      "The word to remember",
+      // MnemoCode's words of the question, which the page fills (LastWordField).
+      [{ id: `mnemocode-${tab}-last-word-note`, text: "" }],
+      "mnemocode:transformation-modes",
+    ),
+  "word-count": () =>
+    optionHelp(
+      "deriver-mnemocode-word-count",
+      "Why the word count is asked",
+      "Words of the seed phrase",
+      [
+        "Printed cards end with decoy codes that belong to nothing: the word count leaves them out. A record, and the codes of a QR code or of a file other than cards, are read whole.",
+      ],
+    ),
+  files: (tab) =>
+    optionHelp(
+      "deriver-mnemocode-files",
+      "Which files are read",
+      "Backups from files or a folder",
+      // The files a pick reads and MnemoCode's bounds, which the page fills (BackupFilePick).
+      [{ id: `mnemocode-${tab}-files-note`, text: "" }],
+      "mnemocode:3-decode",
+    ),
+  "list-passphrase": () =>
+    optionHelp(
+      "deriver-mnemocode-candidate-list",
+      "How the passphrase protects the list",
+      "List passphrase",
+      [
+        "The list is encrypted with scrypt at work factor 2^18: about 256 MiB of memory and a few seconds in this page. The Discovery Scanner asks for the same passphrase to open it.",
+      ],
+      "mnemocode:candidate-lists-for-discovery",
+    ),
+  "search-limits": () =>
+    optionHelp(
+      "deriver-mnemocode-search-settings",
+      "What the search limits do",
+      "Search limits",
+      SEARCH_LIMITS,
+    ),
+  "plain-list": () =>
+    optionHelp(
+      "deriver-mnemocode-candidate-list",
+      "What an unencrypted list holds",
+      "A list without encryption",
+      [
+        "It holds real seed phrases and, when the recovery is right, your wallet's own, with the BIP39 passphrase if one was given. Save it only on this offline computer and delete it after use.",
+      ],
+      "mnemocode:candidate-lists-for-discovery",
+    ),
+};
+
+/** What the search limits' fields do, which their "?" says for every search. */
+const SEARCH_LIMITS = [
+  "Leave a field blank for MnemoCode's own question, which a search asks first where it would take longer than twelve hours on this computer. A smaller allowance of combinations asks for confirmation; the search still covers every combination.",
+  "For a date search, progress is reported every few thousand combinations unless you set another count, and Candidates shown changes only what is displayed: the wallet comparison and a candidate file still cover the whole search.",
+];
+
+/** The build's expansion of the MnemoCode panel's shared "?" marks. */
+export class MnemoCodeHelpTemplate {
+  /** The mark `name` of the tab `tab`; refuses a name it does not know. */
+  render(name, tab) {
+    if (!Object.hasOwn(MARKS, name)) throw new Error(`No MnemoCode help mark ${name}.`);
+    return MARKS[name](tab);
+  }
+
+  /** Replaces every `<!-- MNEMOCODE_HELP: … -->` of `template` with its mark. */
+  expand(template) {
+    return template.replace(MARKER_PATTERN, (_marker, name, tab) => this.render(name, tab));
+  }
+}

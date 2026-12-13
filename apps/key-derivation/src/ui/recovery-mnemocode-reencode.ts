@@ -34,7 +34,6 @@ import {
   LastWordField,
   chosenPhraseWords,
   installModeAndFormatChoices,
-  installOptionHelp,
   installPhraseWordCounts,
   selectedMode,
   WholeRead,
@@ -45,11 +44,6 @@ import {
   recordRepairWords,
   RepairWordsChoice,
 } from "./recovery-mnemocode-repair-words.js";
-import {
-  MNEMOCODE_AUTO_FORMAT_HELP,
-  MNEMOCODE_DECODE_MODE_HELP,
-  MNEMOCODE_FORMAT_HELP,
-} from "./recovery-mnemocode-help.js";
 import { appendRecoveredFingerprint } from "./recovery-mnemocode-results.js";
 import { reEncodeShares } from "./recovery-mnemocode-reencode-shares-selection.js";
 import type { ReEncodeShares } from "./recovery-mnemocode-reencode-shares.js";
@@ -172,16 +166,6 @@ export class MnemoCodeReEncodeTab {
         this.#words.focus();
       }
     });
-    installOptionHelp(
-      this.#mode,
-      `#${PREFIX}-mode-help`,
-      (value) => MNEMOCODE_DECODE_MODE_HELP[value as ReEncodingInput["mode"]],
-    );
-    installOptionHelp(this.#format, `#${PREFIX}-format-help`, (value) =>
-      value === "auto"
-        ? MNEMOCODE_AUTO_FORMAT_HELP
-        : MNEMOCODE_FORMAT_HELP[value as MnemoCodeFormat],
-    );
     for (const control of [this.#input, this.#mode, this.#format]) {
       for (const event of ["input", "change"])
         control.addEventListener(event, () => this.#showDates());

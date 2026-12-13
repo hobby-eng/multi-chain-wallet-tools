@@ -133,7 +133,7 @@ export class MnemoCodeRepairWordsCase {
         await page.locator('#mnemocode-encode-repair option[value="3"]').isDisabled(),
         true,
       );
-      assert.match(await page.locator("#mnemocode-encode-repair-note").innerText(), why);
+      assert.match((await page.locator("#mnemocode-encode-repair-note").textContent()) ?? "", why);
     }
     assert.equal(run.requests.length, 0);
     run.checks.push(
@@ -148,7 +148,7 @@ export class MnemoCodeRepairWordsCase {
     // The written-copy check reads the codes through their repair words and names each place.
     const check = page.locator("#mnemocode-encode-check-section");
     assert.match(
-      await check.locator("#mnemocode-encode-check-repair-note").innerText(),
+      (await check.locator("#mnemocode-encode-check-repair-note").textContent()) ?? "",
       /^Type the codes with their 6 repair words/u,
     );
     await page.locator("#mnemocode-encode-check-backup").fill(damaged(made.codes, { wrong: 13 }));
