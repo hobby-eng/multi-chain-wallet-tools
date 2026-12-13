@@ -1491,9 +1491,6 @@
           >
             <div class="field-heading-row">
               <label for="mhfe-source">BIP39 phrase to encrypt</label>
-              <button id="toggle-mhfe-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-encode"
@@ -1508,6 +1505,9 @@
                   </p>
                 </div>
               </details>
+              <button id="toggle-mhfe-source" class="danger-outline compact" type="button" aria-pressed="false">
+                Show
+              </button>
             </div>
             <textarea
               id="mhfe-source"
@@ -1660,9 +1660,6 @@
           >
             <div class="field-heading-row">
               <label for="mhfe-container">Encrypted MHFE container</label>
-              <button id="toggle-mhfe-container" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-decode"
@@ -1677,6 +1674,9 @@
                   </p>
                 </div>
               </details>
+              <button id="toggle-mhfe-container" class="danger-outline compact" type="button" aria-pressed="false">
+                Show
+              </button>
             </div>
             <textarea
               id="mhfe-container"
@@ -1926,14 +1926,6 @@
           >
             <div class="field-heading-row">
               <label for="mhfe-check-container">Encrypted MHFE container</label>
-              <button
-                id="toggle-mhfe-check-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show
-              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-check"
@@ -1949,6 +1941,14 @@
                   </p>
                 </div>
               </details>
+              <button
+                id="toggle-mhfe-check-container"
+                class="danger-outline compact"
+                type="button"
+                aria-pressed="false"
+              >
+                Show
+              </button>
             </div>
             <textarea
               id="mhfe-check-container"
@@ -2205,14 +2205,6 @@
             </p>
             <div class="field-heading-row">
               <label for="mhfe-rekey-container">Old MHFE container</label>
-              <button
-                id="toggle-mhfe-rekey-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show
-              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-rekey"
@@ -2227,6 +2219,14 @@
                   </p>
                 </div>
               </details>
+              <button
+                id="toggle-mhfe-rekey-container"
+                class="danger-outline compact"
+                type="button"
+                aria-pressed="false"
+              >
+                Show
+              </button>
             </div>
             <textarea
               id="mhfe-rekey-container"
@@ -2536,14 +2536,6 @@
             </div>
             <div class="field-heading-row">
               <label for="mhfe-wallets-container">MHFE container, 24 words</label>
-              <button
-                id="toggle-mhfe-wallets-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show
-              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-wallets"
@@ -2558,6 +2550,14 @@
                   </p>
                 </div>
               </details>
+              <button
+                id="toggle-mhfe-wallets-container"
+                class="danger-outline compact"
+                type="button"
+                aria-pressed="false"
+              >
+                Show
+              </button>
             </div>
             <textarea
               id="mhfe-wallets-container"
@@ -3035,6 +3035,17 @@
                   </p>
                 </div>
               </details>
+            </div>
+            <div class="actions">
+              <button
+                class="primary"
+                id="mhfe-selftest"
+                type="button"
+                data-heavy-job
+                data-doc="deriver-mhfe-selftest-run"
+              >
+                Run MHFE self-test
+              </button>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-selftest"
@@ -3055,17 +3066,6 @@
                   </p>
                 </div>
               </details>
-            </div>
-            <div class="actions">
-              <button
-                class="primary"
-                id="mhfe-selftest"
-                type="button"
-                data-heavy-job
-                data-doc="deriver-mhfe-selftest-run"
-              >
-                Run MHFE self-test
-              </button>
               <button class="secondary" id="mhfe-selftest-stop" type="button" hidden>Cancel</button>
             </div>
             <p id="mhfe-selftest-status" class="status" role="status" aria-live="polite"></p>

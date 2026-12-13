@@ -3135,15 +3135,11 @@ footer p {
   align-self: center;
 }
 
-/* A tab's own "?" says what the tab does: it ends the tab's first row at the right edge, after the
-   row's Show button if it has one. */
-.field-heading-row > .tab-help {
+/* A tab's own "?" says what the tab does: it sits right after the title of the tab's first row,
+   and the row's Show button keeps the right end. */
+.field-heading-row > .tab-help,
+.actions > .tab-help {
   align-self: center;
-  margin-left: auto;
-}
-
-.field-heading-row > button ~ .tab-help {
-  margin-left: 0;
 }
 
 .field-heading-row label {
