@@ -13,7 +13,7 @@ import type {
 import { MhfeContainerPreview } from "./recovery-mhfe-container-preview.js";
 import { assertRunsHere, MemoryLevelField, MhfeCommandView } from "./recovery-mhfe-command.js";
 import { DecryptCommandSource } from "./recovery-mhfe-command-sources.js";
-import { fingerprintLine, renderPhrase } from "./recovery-mhfe-cards.js";
+import { fingerprintLine, helpMark, renderPhrase } from "./recovery-mhfe-cards.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { DecryptPasswords } from "./recovery-mhfe-decrypt-passwords.js";
@@ -387,7 +387,14 @@ export class MhfeDecodeTab {
           run.disabled = false;
         });
     });
-    block.append(label, input, run, answer);
+    // The label with its "?", then the field and its button on one line.
+    const heading = document.createElement("div");
+    heading.className = "field-heading-row";
+    heading.append(label, helpMark("#mhfe-wallet-check-retest-help-template"));
+    const row = document.createElement("div");
+    row.className = "mhfe-wallet-check-row";
+    row.append(input, run);
+    block.append(heading, row, answer);
     return block;
   }
 
