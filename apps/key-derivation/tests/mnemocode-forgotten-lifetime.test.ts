@@ -72,8 +72,10 @@ beforeAll(async () => {
   await loadMnemoCode();
 });
 
-afterEach(() => {
+afterEach(async () => {
   fixture.answers.length = 0;
+  // Typing schedules the search size 150 ms later; let it run while the page still exists.
+  await new Promise((resolve) => setTimeout(resolve, 200));
   vi.unstubAllGlobals();
 });
 
