@@ -310,8 +310,9 @@ describe("Key Derivation protocol tabs", () => {
   );
 
   it.each([
-    // CoinJoin's 6 rows take 3 calls on each of its 2 branches, after the 1 call of the main
-    // derivation that ticking it started and opening its tab stopped.
+    // CoinJoin's 6 rows take 3 calls on each of its 2 branches, after the call or calls of the
+    // main derivation that ticking it started and opening its tab stopped: at least 7 in all, and
+    // more when that main derivation got further before it stopped.
     ["coinjoin", [7, 0, 3, 2]],
     ["silent-payment", [0, 1, 1, 0]],
   ] as const)(
@@ -326,12 +327,19 @@ describe("Key Derivation protocol tabs", () => {
         vi.mocked(view.resetDeriveAction).mock.calls.length,
       ];
       tab.click();
-      await vi.waitFor(() => expect(counts()).toEqual(shown));
+      await vi.waitFor(() => {
+        const [main, ...rest] = counts();
+        expect(rest).toEqual(shown.slice(1));
+        expect(main).toBeGreaterThanOrEqual(shown[0]);
+      });
       await settle();
+      await settle();
+      // Choosing the open tab again derives, clears and resets nothing.
+      const opened = counts();
       tab.click();
       await settle();
       await settle();
-      expect(counts()).toEqual(shown);
+      expect(counts()).toEqual(opened);
       expect(tab.focus).toHaveBeenCalledOnce();
     },
   );
