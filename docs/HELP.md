@@ -22,6 +22,7 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
     - [SLIP-39 shares](#slip-39-shares)
     - [SSKR shares](#sskr-shares)
   - [Colour theme switch](#colour-theme-switch)
+  - [Desktop version](#desktop-version)
   - [Generate & Derive](#generate--derive)
   - [Message signing and verification](#message-signing-and-verification)
   - [Multisig wallet from recovery phrases](#multisig-wallet-from-recovery-phrases)
@@ -1499,6 +1500,28 @@ Combines the shares in MnemoCode's WebAssembly into the [restored phrase](#resto
 ### Colour theme switch
 
 Three buttons in the top bar, Default, Dark and Light, set the page's colours. Every page opens with the Default theme, whatever the system prefers, and keeps it until a button is pressed. The choice lasts until the page is closed, and nothing is stored. The other tools have the same switch.
+
+### Desktop version
+
+`Wallet_Key_Derivation_Tool_Desktop-<platform>` (`Dash_Community_Key_Derivation_Tool_Desktop-<platform>` in the Dash Community Edition) is the whole Deriver in a small program. It checks the SHA-256 of the page it carries, serves that page to this computer only, at an address such as `http://127.0.0.1:43827/`, and opens it in your browser. Served this way, the page may run MHFE's four Argon2 lanes at once: the passport's [MHFE fast mode](#derivation-runtime-and-mhfe-fast-mode) reads "Active", and a recovery takes about 1 to 2 minutes instead of 4 to 7.
+
+On Linux, from the folder that holds it:
+
+```bash
+./Wallet_Key_Derivation_Tool_Desktop-linux-x86_64
+```
+
+Keep its window open while you use the page. Ctrl+C or closing the window stops it; close the browser tab as well. With `--no-browser` it opens no browser and prints the address for you to open.
+
+When your browser is already open, Chrome or Chromium hands the address to the open window, and the process it started for that ends at once. On its way out that process may print lines such as:
+
+```text
+Opening in existing browser session.
+ERROR:content/zygote/zygote_linux.cc:662] write: Broken pipe (32)
+ERROR:content/zygote/zygote_main_linux.cc:197] Failed sending zygote boot message: Broken pipe (32)
+```
+
+They come from the browser, not from the tool, and are harmless: its helper process lost its parent, which had already passed the page to your open window. The page opens in a new tab as usual. `--no-browser` avoids them.
 
 <a id="feature-derive"></a>
 
