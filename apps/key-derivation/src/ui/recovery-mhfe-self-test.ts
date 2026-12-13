@@ -18,7 +18,7 @@ import {
 } from "./recovery-mhfe-status.js";
 import { MhfeTask, type MhfeTaskEngine } from "./recovery-mhfe-task.js";
 import { paragraph, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
-import type { SelfTestRow } from "@ckd/ui/full-self-test-report.js";
+import { selfTestTable, type SelfTestRow } from "@ckd/ui/full-self-test-report.js";
 import { fullSelfTestParts } from "./full-self-test.js";
 
 /** The package operations read by the self-test, without unrelated encryption authority. */
@@ -101,7 +101,7 @@ export class MhfeSelfTestTab {
           : `MHFE ${name}: ${progress.label} done.`;
       }),
     );
-    this.#result.append(this.#table(reportRows(reports)));
+    this.#result.append(selfTestTable(reportRows(reports)));
     if (this.#failureMessage !== undefined) return;
     const failed = failedParts(reports);
     if (failed.length > 0) {
@@ -169,16 +169,5 @@ export class MhfeSelfTestTab {
     if (this.#failureMessage === undefined) return;
     this.#status.classList.add("warning");
     this.#status.textContent = this.#failureMessage;
-  }
-
-  #table(rows: readonly SelfTestRow[]): HTMLTableElement {
-    const table = document.createElement("table");
-    table.className = "self-test-table";
-    for (const row of rows) {
-      const line = table.insertRow();
-      line.insertCell().textContent = `${row.mark ?? "✓"} ${row.name}`;
-      line.insertCell().textContent = row.detail ?? "";
-    }
-    return table;
   }
 }

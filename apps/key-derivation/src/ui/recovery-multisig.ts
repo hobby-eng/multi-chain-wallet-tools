@@ -259,8 +259,9 @@ class MultisigWallet {
     const field = fields.find((candidate) => candidate.key === key);
     if (field === undefined || (field.secret && !this.#revealed)) return;
     event.stopPropagation();
-    void CopyFeedback.after(button, this.#context.writeClipboard(field.value)).then(
-      () => (this.#status.textContent = `Copied: ${field.label}.`),
+    // The button and the page's copy announcer confirm a copy; the status line, itself a live
+    // region, speaks only when the copy fails, so that a copy is not announced twice.
+    void CopyFeedback.after(button, this.#context.writeClipboard(field.value)).catch(
       () => (this.#status.textContent = "Copying failed."),
     );
   }

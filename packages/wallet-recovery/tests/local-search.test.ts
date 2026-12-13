@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { findDerivedAddress } from "../src/address-search.js";
-import { searchAcrossSeedsAndAddresses } from "../src/multi-seed-search.js";
 import {
   LocalSearchAdmission,
   MAX_LOCAL_SEARCH_CONCURRENCY,
@@ -30,31 +29,17 @@ const INVALID_CONCURRENCY = [NaN, Infinity, -Infinity, 0, -1, 1.5, Number.MAX_SA
 
 describe("local search admission and result completeness", () => {
   it.each(INVALID_CONCURRENCY)(
-    "rejects concurrency %s before either entry point invokes a job",
+    "rejects concurrency %s before invoking a job",
     async (concurrency) => {
       let calls = 0;
-      const options = {
-        targets: [target("one")],
-        start: 0,
-        count: 1,
-        concurrency,
-        search: async () => {
-          calls += 1;
-          return null;
-        },
+      const execute = async () => {
+        calls += 1;
+        return null;
       };
-      await expect(
-        LocalSearchQueue.run({ total: 1, concurrency, execute: options.search }),
-      ).rejects.toThrow(/concurrency/u);
-      const seed = new Uint8Array([7]);
-      await expect(
-        searchAcrossSeedsAndAddresses({
-          ...options,
-          seeds: [{ id: "synthetic", label: "Synthetic", seed }],
-        }),
-      ).rejects.toThrow(/concurrency/u);
+      await expect(LocalSearchQueue.run({ total: 1, concurrency, execute })).rejects.toThrow(
+        /concurrency/u,
+      );
       expect(calls).toBe(0);
-      expect([...seed]).toEqual([0]);
     },
   );
 
@@ -62,7 +47,6 @@ describe("local search admission and result completeness", () => {
     "executes every job without sparse slots at concurrency %s",
     async (concurrency) => {
       const targets = [target("one"), target("two"), target("three")];
-      const options = { targets, start: 0, count: 1, concurrency };
       let calls = 0;
       const addresses = await LocalSearchQueue.run({
         total: targets.length,
@@ -75,46 +59,20 @@ describe("local search admission and result completeness", () => {
       expect(calls).toBe(targets.length);
       expect(addresses.filter(() => true)).toHaveLength(targets.length);
       expect(addresses.map((result) => result.input)).toEqual(["one", "two", "three"]);
-      calls = 0;
-      const seeds = [
-        { id: "a", label: "A", seed: new Uint8Array([1]) },
-        { id: "b", label: "B", seed: new Uint8Array([2]) },
-      ];
-      const matrix = await searchAcrossSeedsAndAddresses({
-        ...options,
-        seeds,
-        search: async () => {
-          calls += 1;
-          return null;
-        },
-      });
-      expect(calls).toBe(6);
-      expect(matrix.filter(() => true)).toHaveLength(6);
-      expect(matrix.map((result) => `${result.seedId}:${result.target.input}`)).toEqual([
-        "a:one",
-        "a:two",
-        "a:three",
-        "b:one",
-        "b:two",
-        "b:three",
-      ]);
     },
   );
 
-  it("reports completion order while returning input order and isolated failures", async () => {
+  it("reports completion order while returning input order", async () => {
     const first = deferred();
     const later = deferred();
     const progress: Array<[number, number]> = [];
-    const run = searchAcrossSeedsAndAddresses({
-      seeds: [{ id: "synthetic", label: "Synthetic", seed: new Uint8Array([1]) }],
-      targets: [target("first"), target("second"), target("failed")],
-      start: 0,
-      count: 1,
+    const targets = [target("first"), target("second"), target("third")];
+    const run = LocalSearchQueue.run({
+      total: targets.length,
       concurrency: 2,
-      search: async (_seed, _id, address) => {
-        if (address.input === "first") await first.promise;
-        if (address.input === "failed") throw new Error("isolated failure");
-        return null;
+      execute: async (index) => {
+        if (index === 0) await first.promise;
+        return targets[index]!;
       },
       onProgress: (completed, _total, _result, index) => {
         progress.push([completed, index]);
@@ -129,8 +87,7 @@ describe("local search admission and result completeness", () => {
       [2, 2],
       [3, 0],
     ]);
-    expect(results.map((result) => result.target.input)).toEqual(["first", "second", "failed"]);
-    expect(results[2]?.error).toBe("isolated failure");
+    expect(results.map((result) => result.input)).toEqual(["first", "second", "third"]);
     expect(results.filter(() => true)).toHaveLength(3);
   });
 
@@ -168,7 +125,7 @@ describe("local search admission and result completeness", () => {
     expect(maximum).toBe(MAX_LOCAL_SEARCH_CONCURRENCY);
   });
 
-  it("drains active seed jobs before cancellation cleanup and admits no later job", async () => {
+  it("drains active jobs before a caller's cleanup runs and admits no later job", async () => {
     const controller = new AbortController();
     const first = deferred();
     const second = deferred();
@@ -178,26 +135,31 @@ describe("local search admission and result completeness", () => {
     const progress: number[] = [];
     let secondRead = 0;
     let settled = false;
-    const run = searchAcrossSeedsAndAddresses({
-      seeds: [{ id: "synthetic", label: "Synthetic", seed }],
-      targets: [target("first"), target("second"), target("unstarted")],
-      start: 0,
-      count: 1,
-      concurrency: 2,
-      signal: controller.signal,
-      search: async (bytes, _id, address) => {
-        started.push(address.input);
-        if (address.input === "first") {
-          await first.promise;
-          firstReturned.resolve();
-        } else {
-          await second.promise;
-          secondRead = bytes[0]!;
-        }
-        return null;
-      },
-      onProgress: (completed) => progress.push(completed),
-    });
+    const targets = [target("first"), target("second"), target("unstarted")];
+    // A caller that wipes its seed once the queue settles, as a seed search does in `finally`.
+    const run = (async () => {
+      try {
+        return await LocalSearchQueue.run({
+          total: targets.length,
+          concurrency: 2,
+          signal: controller.signal,
+          execute: async (index) => {
+            started.push(targets[index]!.input);
+            if (index === 0) {
+              await first.promise;
+              firstReturned.resolve();
+            } else {
+              await second.promise;
+              secondRead = seed[0]!;
+            }
+            return null;
+          },
+          onProgress: (completed) => progress.push(completed),
+        });
+      } finally {
+        seed.fill(0);
+      }
+    })();
     const observed = run.then(
       () => {
         settled = true;
@@ -254,22 +216,13 @@ describe("shared local search range admission", () => {
     [0, 1.5],
     [0, MAX_LOCAL_SEARCH_COUNT + 1],
     [MAX_BIP32_INDEX, 2],
-  ])("rejects invalid range %s/%s before deriving or searching", async (start, count) => {
+  ])("rejects invalid range %s/%s before deriving", async (start, count) => {
     let calls = 0;
     const search = async () => {
       calls += 1;
       return null;
     };
     const seed = new Uint8Array([7]);
-    await expect(
-      searchAcrossSeedsAndAddresses({
-        seeds: [{ id: "synthetic", label: "Synthetic", seed }],
-        targets: [target("one")],
-        start,
-        count,
-        search,
-      }),
-    ).rejects.toThrow(/Search|range/u);
     const adapter = { derive: search } as unknown as RuntimeCoinAdapter;
     await expect(
       findDerivedAddress(
@@ -281,6 +234,5 @@ describe("shared local search range admission", () => {
       ),
     ).rejects.toThrow(/Search|range/u);
     expect(calls).toBe(0);
-    expect([...seed]).toEqual([0]);
   });
 });

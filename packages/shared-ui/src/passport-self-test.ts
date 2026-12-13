@@ -8,6 +8,7 @@ export const SELF_TEST_TEXT = Object.freeze({
   /** Leads the full self-test's line of the Self-test cell. */
   fullLabel: "Full: ",
   notRun: "not run",
+  running: "running…",
   failed: "failed",
   /** Leads the names of the checks that failed. */
   failedPrefix: "Failed: ",
@@ -89,7 +90,17 @@ export class PassportSelfTest {
 
   /** "Full: not run", before the person starts the full self-test. */
   notRun(): void {
-    this.#line.textContent = `${this.#label}${SELF_TEST_TEXT.notRun}`;
+    this.#neutral(SELF_TEST_TEXT.notRun);
+  }
+
+  /** "Full: running…", while a run goes, so that the last run's result does not stay. */
+  running(): void {
+    this.#neutral(SELF_TEST_TEXT.running);
+  }
+
+  /** Shows `text` after the label, neither a pass nor a failure. */
+  #neutral(text: string): void {
+    this.#line.textContent = `${this.#label}${text}`;
     this.#line.classList.remove("passed");
     this.#line.classList.remove("failed");
     this.#line.hidden = false;

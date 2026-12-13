@@ -4,8 +4,8 @@ import { DerivationCancelledError, type DerivationWorkerClient } from "../worker
 /** The check of the randomness source that new phrases and passwords are drawn from. */
 export const RANDOMNESS_CHECK = "Web Crypto randomness health";
 
-/** The check's name when it fails, which the passport's Self-test cell shows. */
-const RANDOMNESS_FAILURE = "Cryptographic self-test failed: randomness health check.";
+/** The check's failure, which names it as a pass does, in the passport and in docs/SELF_TESTS.md. */
+const RANDOMNESS_FAILURE = `Cryptographic self-test failed: ${RANDOMNESS_CHECK}.`;
 
 interface StartupSelfTestDependencies {
   readonly runBip39SelfTest: typeof import("@ckd/bip39-self-test").runBip39SelfTest;

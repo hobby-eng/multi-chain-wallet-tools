@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { selfTestTable } from "@ckd/ui/full-self-test-report.js";
 import { FullSelfTestSection } from "../src/ui/full-self-test.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 
@@ -21,8 +22,9 @@ class FakeElement extends EventTarget {
     remove: (name: string): void => void this.classes.delete(name),
   };
   readonly children: unknown[] = [];
-  replaceChildren(): void {
+  replaceChildren(...nodes: unknown[]): void {
     this.children.length = 0;
+    this.children.push(...nodes);
   }
   append(...nodes: unknown[]): void {
     this.children.push(...nodes);
@@ -32,24 +34,34 @@ class FakeElement extends EventTarget {
   }
 }
 
-function fakeTable() {
-  const rows: { cells: { textContent: string }[] }[] = [];
+/** A table section: its rows, each with its cells' text. */
+function fakeSection() {
+  const rows: { className: string; cells: { textContent: string }[] }[] = [];
   return {
-    className: "",
     rows,
     insertRow() {
       const row = {
+        className: "",
         cells: [] as { textContent: string }[],
         insertCell() {
           const cell = { textContent: "" };
           row.cells.push(cell);
           return cell;
         },
+        append(cell: { textContent: string }) {
+          row.cells.push(cell);
+        },
       };
       rows.push(row);
       return row;
     },
   };
+}
+
+function fakeTable() {
+  const head = fakeSection();
+  const body = fakeSection();
+  return { className: "", head, body, createTHead: () => head, createTBody: () => body };
 }
 
 function install(
@@ -67,7 +79,8 @@ function install(
   vi.stubGlobal("document", {
     querySelector: (selector: string) =>
       elements[selector.slice(1) as keyof typeof elements] ?? null,
-    createElement: (name: string) => (name === "table" ? fakeTable() : { className: "" }),
+    createElement: (name: string) =>
+      name === "table" ? fakeTable() : { className: "", scope: "", textContent: "" },
   });
   vi.stubGlobal("performance", { now: () => 0 });
   const section = new FullSelfTestSection(startupChecks, jobs);
@@ -78,6 +91,7 @@ function install(
     summary: elements["full-self-test-summary"],
     results: elements["full-self-test-results"],
     resultsTitle: elements["full-self-test-results-title"],
+    result: elements["full-self-test-result"],
   };
 }
 
@@ -104,8 +118,57 @@ describe("the full self-test section", () => {
     // The results open on the failed check's row.
     expect(results.hidden).toBe(false);
     expect(results.attributes.has("open")).toBe(true);
-    expect(resultsTitle.textContent).toBe("Full self-test results (1)");
+    // The title counts the checks that passed apart from the one that failed.
+    expect(resultsTitle.textContent).toBe("Full self-test results (0 passed, 1 failed)");
     expect(failures).toHaveLength(1);
+  });
+
+  it("heads the results table with its columns and clears the last result on a new run", async () => {
+    let finish!: () => void;
+    let runs = 0;
+    const startupChecks = vi.fn(() => {
+      runs += 1;
+      return runs === 1
+        ? Promise.resolve({ checks: ["BIP39"], durationMs: 1 })
+        : new Promise<{ checks: string[]; durationMs: number }>((resolve) => {
+            finish = () => resolve({ checks: ["BIP39"], durationMs: 1 });
+          });
+    });
+    const { section, button, summary, result } = install(startupChecks);
+    section.enabled = true;
+    button.click();
+    await settle();
+    const table = result.children[0] as ReturnType<typeof fakeTable>;
+    // The startup checks carry no time of their own, so the table has no Time column.
+    expect(table.head.rows.map((row) => row.cells.map((cell) => cell.textContent))).toEqual([
+      ["Check", "Detail"],
+    ]);
+    expect(table.body.rows[0]?.cells[0]?.textContent).toBe("✓ BIP39");
+    expect(summary.textContent).toBe("Full: 1 passed · 0 ms");
+    button.click();
+    await settle();
+    expect(summary.textContent).toBe("Full: running…");
+    expect(summary.classes.has("passed")).toBe(false);
+    finish();
+    await settle();
+    expect(summary.textContent).toBe("Full: 1 passed · 0 ms");
+  });
+
+  it("gives a self-test table a Time column where a row has a time", () => {
+    install(() => Promise.resolve({ checks: [], durationMs: 0 }));
+    const table = selfTestTable([
+      { name: "MnemoCode: cards", detail: "3 cases", milliseconds: 12.4 },
+      { name: "Page check" },
+    ]) as unknown as ReturnType<typeof fakeTable>;
+    expect(table.head.rows[0]?.cells.map((cell) => cell.textContent)).toEqual([
+      "Check",
+      "Detail",
+      "Time",
+    ]);
+    expect(table.body.rows.map((row) => row.cells.map((cell) => cell.textContent))).toEqual([
+      ["✓ MnemoCode: cards", "3 cases", "12 ms"],
+      ["✓ Page check", "", ""],
+    ]);
   });
 
   it("does not report a pass as a failure, and a double click runs it once", async () => {

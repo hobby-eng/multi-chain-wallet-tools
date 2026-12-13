@@ -98,7 +98,8 @@ async function selfTestFailure(context, profile, run) {
   for (const selector of ["#crypto-self-test-details", "#self-test-summary"])
     assert.equal(
       await page.locator(selector).textContent(),
-      "Failed: randomness health check",
+      // RANDOMNESS_CHECK of apps/key-derivation/src/ui/startup-self-test.ts.
+      "Failed: Web Crypto randomness health",
       selector,
     );
   const closed = ["#derive-button", "#derive-bip85", "#full-self-test"];

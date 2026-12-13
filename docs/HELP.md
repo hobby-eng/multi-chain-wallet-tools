@@ -527,7 +527,7 @@ The table lists every tab of the Multi-Chain Edition, in the order of the Coin m
 | [Litecoin](#coin-litecoin)                 | Nested SegWit · BIP49                                              | `m/49'/2'/a'/c/i`                                        | P2SH-P2WPKH, `M…`                                      | [BIP49](https://github.com/bitcoin/bips/blob/master/bip-0049.mediawiki)                                                                           |
 | [Litecoin](#coin-litecoin)                 | Native SegWit · BIP84                                              | `m/84'/2'/a'/c/i`                                        | P2WPKH, `ltc1q…`                                       | [BIP84](https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki)                                                                           |
 | [NEAR](#coin-near)                         | `m/44'/397'/i'`                                                    | `m/44'/397'/i'`                                          | implicit account (64 hex digits)                       | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
-| [NEAR](#coin-near)                         | Ledger                                                             | `m/44'/397'/0'/0'/i'`                                    | implicit account (64 hex digits)                       | [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md)                                                                              |
+| [NEAR](#coin-near)                         | Ledger                                                             | `m/44'/397'/0'/0'/i'`                                    | implicit account (64 hex digits)                       | [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md), on ML-DSA keys, names this path                                             |
 | [Solana](#coin-solana)                     | Phantom, Solflare (default)                                        | `m/44'/501'/i'/0'`                                       | Base58 public key                                      | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
 | [Solana](#coin-solana)                     | Ledger                                                             | `m/44'/501'/i'`                                          | Base58 public key                                      | [SLIP-10](https://github.com/satoshilabs/slips/blob/master/slip-0010.md)                                                                          |
 | [Stellar](#coin-stellar)                   | SEP-0005                                                           | `m/44'/148'/i'`                                          | `G…` account ID, `S…` secret seed                      | [SEP-0005](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0005.md)                                                         |
@@ -1155,7 +1155,7 @@ Builds the wallet from the current fields in the derivation worker. Cosigner phr
 
 #### Multisig status line
 
-Shows "Building the multisig wallet…" while it works, then the wallet's title and the number of addresses, such as "Bitcoin P2WSH multisig · 2 of 3: 20 addresses.", or the reason for a refusal, such as a repeated cosigner or too many keys for P2SH. Copy actions report "Copied: …" here as well.
+Shows "Building the multisig wallet…" while it works, then the wallet's title and the number of addresses, such as "Bitcoin P2WSH multisig · 2 of 3: 20 addresses.", or the reason for a refusal, such as a repeated cosigner or too many keys for P2SH. A copy that fails says so here; a copy that works is confirmed on its button.
 
 <a id="deriver-multisig-advanced"></a>
 
@@ -3335,7 +3335,7 @@ A SHA-256 over the source tree the page was built from (the build configuration,
 
 #### Self-test
 
-The startup self-test's result, the number of checks and their time, such as "191 passed · 1.7 s", then the full self-test's: "Full: not run" until you run it. The startup self-test covers the randomness check, BIP39 vectors, the backup methods and the derivation worker's vectors. A failure shows the name of the check that failed instead, in red. Every check of each tool and edition, with what it compares, is listed in [SELF_TESTS.md](SELF_TESTS.md).
+The startup self-test's result, the number of checks and their time, such as "191 passed · 1.7 s", then the full self-test's: "Full: not run" until you run it and "Full: running…" while it runs. The startup self-test covers the randomness check, BIP39 vectors, the backup methods and the derivation worker's vectors. A failure shows the name of the check that failed instead, in red. Every check of each tool and edition is listed in [SELF_TESTS.md](SELF_TESTS.md).
 
 <a id="deriver-passport-self-test-failure"></a>
 
@@ -3353,7 +3353,7 @@ Repeats the startup checks with the slower vectors of the features in this build
 
 #### Full self-test results
 
-The folded line "Full self-test results (n)", which appears after the full self-test has run. It holds a table of every check with its mark, its details and its time; the check that failed is the last row, in red, and the table opens by itself on a failure.
+The folded line "Full self-test results (n)", which appears after the full self-test has run; after a failure it reads "(n passed, 1 failed)". It holds a table of every check with its mark, its details and its time; the check that failed is the last row, in red, and the table opens by itself on a failure.
 
 <a id="deriver-passport-notes"></a>
 
@@ -3862,9 +3862,8 @@ index range is reported when its full gap could not be checked.
 #### Large scan confirmation
 
 When the estimate passes 1,000 provider lookups, the page shows how many it needs and asks you to
-tick **I understand and want to start anyway**. Public services limit requests per IP address; this
-many can slow, block or ban your address, and the scan may end with incomplete results. The time
-estimate assumes about one second per lookup.
+tick **I understand, start anyway**. At this volume, public services may slow or block your IP
+address, and results may be incomplete. The time estimate assumes about one second per lookup.
 
 <a id="scanner-start"></a>
 
@@ -4210,26 +4209,31 @@ Balances come from each network's own provider, the same one the Viewer uses for
 PublicNode for the EVM networks and Solana, TronGrid, TON Center, FastNEAR, the Hedera mirror node,
 Horizon, the XRP Ledger cluster and Injective's REST gateway. Transfer history comes from:
 
-| Network                     | History provider                                                | Limits                                                                                                                                                           |
-| --------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ethereum, Avalanche C-Chain | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100 transfers                                                                                                     |
-| OP Mainnet                  | Blockscout of the OP Mainnet explorer (`explorer.optimism.io`)  | 20 pages of 50 transfers                                                                                                                                         |
-| Base, Polygon               | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50 transfers; Polygon's token filter can be slow                                                                                                     |
-| Injective                   | Blockscout (`blockscout.injective.network`)                     | Always partial: it lists the token's ERC-20 transfers, and whether it also lists sends through Injective's bank module is not established                        |
-| Tron                        | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                                            |
-| TON                         | TON Center                                                      | 20 pages of 100, about one request a second; mints and burns are not transfers and are not read                                                                  |
-| NEAR                        | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request every 10 seconds                                                                                                                     |
-| Hedera                      | Hedera mirror node                                              | Each account from its creation; the mirror node answers about 60 days a page, 40 pages in all                                                                    |
-| Stellar                     | Horizon                                                         | Always partial: SDF's Horizon keeps one year, and claimable balances, liquidity pool operations and trades are not payments                                      |
-| XRP Ledger                  | XRP Ledger cluster (full history)                               | Always partial: payments count by their delivered amount, while offers, AMM deposits and withdrawals, checks, escrows and transfer fees also change a trust line |
-| Arbitrum One, Solana        | none                                                            | Balance only: no provider without a key serves their token history                                                                                               |
+| Network                     | History provider                                                | Limits                                                                                                                                                                                    |
+| --------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ethereum, Avalanche C-Chain | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100 transfers                                                                                                                              |
+| OP Mainnet                  | Blockscout of the OP Mainnet explorer (`explorer.optimism.io`)  | 20 pages of 50 transfers                                                                                                                                                                  |
+| Base, Polygon               | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50 transfers; Polygon's token filter can be slow                                                                                                                              |
+| Injective                   | Blockscout (`blockscout.injective.network`)                     | Always partial: it lists the token's ERC-20 transfers, and whether it also lists sends through Injective's bank module is not established                                                 |
+| Tron                        | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                                                                     |
+| TON                         | TON Center                                                      | 20 pages of 100, about one request a second; mints and burns are not transfers and are not read                                                                                           |
+| NEAR                        | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request every 10 seconds                                                                                                                                              |
+| Hedera                      | Hedera mirror node                                              | Each account from its creation; the mirror node answers about 60 days a page, 40 pages in all; partial when the value names a deleted account                                             |
+| Stellar                     | Horizon                                                         | Always partial: SDF's Horizon keeps one year, and claimable balances, liquidity pool operations and trades are not payments                                                               |
+| XRP Ledger                  | XRP Ledger cluster (full history)                               | 10 pages of 200, one request every 5 seconds; each transaction counts by how much it changed the address's trust line, so offers, AMM trades, checks, escrows and transfer fees count too |
+| Arbitrum One, Solana        | none                                                            | Balance only: no provider without a key serves their token history                                                                                                                        |
 
 A history read to its end shows received and sent totals, the transaction count and dates. One that
 reaches its page limit, that its provider keeps only in part, or whose provider leaves out some
-movements of the token (Injective, Stellar, the XRP Ledger) is marked partial and shows no totals or
-dates rather than wrong ones; its note says why, and for those three networks also what the
-read found. If a history provider fails, the balance is still shown and
-the history is marked unavailable. On Solana only the associated token account of the address is
+movements of the token (Injective, Stellar) is marked partial and shows no totals or dates rather
+than wrong ones; its note says why, and for those two networks also what the read found. The
+Injective history covers ERC-20 transfers only. If a history provider fails, the balance is still
+shown and the history is marked unavailable. If a balance provider fails, that network's result
+shows its balance as unavailable, the other networks are still read, and the summary shows a
+partial balance that names the network it leaves out. A history that runs past two minutes is
+stopped and marked unavailable as timed out. XRP Ledger amounts finer than 10^-30 are rounded toward
+zero, and the note says so. On the EVM networks, Tron and Injective no token account exists, so a
+zero balance there reads as no balance now, whatever the address did before. On Solana only the associated token account of the address is
 read, which is where wallets receive the token; tokens held in any other token account are missed.
 
 Moving the token pays the network's fee in its own coin (ETH, AVAX, TRX, SOL and so on), and each
@@ -5021,9 +5025,9 @@ names the check that failed, and the Self-test cell's "Full:" line shows the res
 
 #### Full self-test results (Inspector)
 
-The folded line "Full self-test results (n)", which appears after the full self-test has run. It
-holds a table of every check with its time; the check that failed is the last row, in red, and the
-table opens by itself on a failure.
+The folded line "Full self-test results (n)", which appears after the full self-test has run; after
+a failure it reads "(n passed, 1 failed)". It holds a table of every check with its time; the check
+that failed is the last row, in red, and the table opens by itself on a failure.
 
 <a id="inspector-passport-scope"></a>
 
@@ -5466,7 +5470,7 @@ Path templates under DIP9's feature 3': `m/9'/coin_type'/3'/2'/index` owner key 
 
 #### Shielded · Orchard / ZIP-32
 
-Account path `m/32'/coin_type'/account'` by [ZIP-32](#standard-zip32) ([ZIP 32](https://zips.z.cash/zip-0032)), computed by the pinned official Dash Orchard implementation (`dashpay/orchard`) compiled to WebAssembly. Each row is an external diversifier index, from 0 up to 2^32 − 1: a new receive address of the same account with the same keys. The address is the raw 43-byte Orchard address (11-byte diversifier and 32-byte transmission key on the [Pallas](#curve-pallas-vesta) curve) after type byte 0x10, in Bech32m with HRP `dash` or `tdash` (`dash1z…`); it is not a Zcash unified address. The summary holds the spending key and the full, incoming and outgoing viewing keys, all hidden until revealed. Use it for funds in Dash's shielded pool.
+Account path `m/32'/coin_type'/account'` by [ZIP-32](#standard-zip32) ([ZIP 32](https://zips.z.cash/zip-0032)), computed by the pinned official Dash Orchard implementation (`dashpay/orchard`) compiled to WebAssembly. Each row is an external diversifier index, from 0 up to the tool's limit of 2^32 − 1 (Orchard itself allows any index below 2^88): a new receive address of the same account with the same keys. The address is the raw 43-byte Orchard address (11-byte diversifier and 32-byte transmission key on the [Pallas](#curve-pallas-vesta) curve) after type byte 0x10, in Bech32m with HRP `dash` or `tdash` (`dash1z…`); it is not a Zcash unified address. The summary holds the spending key and the full, incoming and outgoing viewing keys, all hidden until revealed. Use it for funds in Dash's shielded pool.
 
 <a id="coin-dogecoin"></a>
 
@@ -5622,7 +5626,7 @@ Path template `m/44'/3030'/account'/branch/index`, BIP32 on [secp256k1](#curve-s
 
 #### NEAR Ledger
 
-Path template `m/44'/397'/0'/0'/i'`, five hardened levels by [SLIP-10](#standard-slip10). The NEAR Ledger app and the wallets that use it derive their keys here; its default key is i = 1 (`44'/397'/0'/0'/1'` in near-ledger-js), so the row at index 1 is the account a Ledger shows first, and a wallet that lets you change the path changes the last level. [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md) (Final) names `m/44'/397'/0'` and `m/44'/397'/0'/0'/1'` as the two default paths a recovering wallet must check, so for an unknown phrase compare both tabs.
+Path template `m/44'/397'/0'/0'/i'`, five hardened levels by [SLIP-10](#standard-slip10). The NEAR Ledger app and the wallets that use it derive their keys here; its default key is i = 1 (`44'/397'/0'/0'/1'` in near-ledger-js), so the row at index 1 is the account a Ledger shows first, and a wallet that lets you change the path changes the last level. [NEP-649](https://github.com/near/NEPs/blob/master/neps/nep-0649.md) (Final), mainly about deriving ML-DSA keys, also names `m/44'/397'/0'` and `m/44'/397'/0'/0'/1'` as the two default paths a recovering wallet must check, so for an unknown phrase compare both tabs.
 
 <a id="coin-solana"></a>
 
@@ -5715,9 +5719,9 @@ Choose USDC in the Coin menu, then the network in the [Network](#deriver-token-n
 | XRP Ledger        | issued currency                   | currency `5553444300000000000000000000000000000000` (USDC), issuer `rGm7WCVp9gb4jZHWTEtGUr4dd74z2XuWhE` | none: decimal amounts      | [XRP](#coin-xrp) r…                | XRP      |
 | Injective         | MultiVM ERC-20, EVM chain ID 1776 | contract `0xa00C59fF5a080D2b954d0c75e46E22a0c371235a`, bank denom `erc20:0xa00C…235a`                   | 6                          | [Injective](#coin-injective) inj1… | INJ      |
 
-On Ethereum and the other EVM networks the address is the same 0x address; on Injective it is the inj1… account, whose 20 bytes are the 0x address that Advanced mode shows. Some networks need a step before an address can hold USDC: on Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on Stellar the account needs a trustline to the issuer, and on the XRP Ledger a trust line, each of which raises the account's reserve; on Hedera the account must be associated with the token or have a free automatic association slot; on NEAR the account must be registered with the token contract.
+On Ethereum and the other EVM networks the address is the same 0x address; on Injective it is the inj1… account. USDC there is an EVM contract, so the result also shows the account's 0x form, the same 20 bytes, in Basic mode: a sender on Injective's EVM side, such as MetaMask or an exchange that withdraws on Injective EVM, needs that 0x address. Some networks need a step before an address can hold USDC: on Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on Stellar the account needs a trustline to the issuer, and on the XRP Ledger a trust line, each of which raises the account's reserve; on Hedera the account must be associated with the token or have a free automatic association slot; on NEAR the account must be registered with the token contract.
 
-**Left out:** Circle stopped minting USDC on Tron in February 2024 and ended its Circle Mint support in February 2025 ([Circle](https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain)); the old Tron contract `TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8` is therefore not offered. Circle has no USDC on BNB Chain, Gnosis, Ethereum Classic, TON or Cardano. The USDC on Cosmos Hub is Noble's, carried over IBC. Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui or Starknet, are not offered.
+**Left out:** Circle stopped minting USDC on Tron in February 2024 and ended its Circle Mint support in February 2025 ([Circle](https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-on-the-tron-blockchain)); the old Tron contract `TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8` is therefore not offered. Circle has no USDC on BNB Chain, Gnosis, Ethereum Classic, TON or Cardano. The USDC on Cosmos Hub is Noble's, carried over IBC. Linea, ZKsync Era, Celo and other EVM networks that Circle lists are not among the EVM networks the tools support yet, so they are not offered; an Ethereum 0x address is still valid on them. Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui or Starknet, are not offered either.
 
 <a id="coin-usdt"></a>
 
@@ -5738,7 +5742,7 @@ Choose USDT (Tether) in the Coin menu, then the network in the [Network](#derive
 
 Tether's symbol is `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere; the identifier, not the symbol, tells the real token from a copy. On Solana the token sits in an associated token account of the address, which a sending wallet usually creates; on NEAR the account must be registered with the token contract; on TON the first transfer creates the jetton wallet of the address.
 
-**Left out:** USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token, minted against USDT locked on Ethereum, and Binance-Peg USDT on BNB Chain is Binance's; Tether lists neither, so the Deriver does not offer them. Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand. Networks Tether lists whose coin the Deriver does not derive, such as Kava, Celo, Kaia, Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered.
+**Left out:** USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token, minted against USDT locked on Ethereum, and Binance-Peg USDT on BNB Chain is Binance's; Tether lists neither, so the Deriver does not offer them. Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand. Kava, Celo and Kaia are EVM networks that Tether lists, but they are not among the EVM networks the tools support yet, so they are not offered; an Ethereum 0x address is still valid on them. Networks Tether lists whose coin the Deriver does not derive, such as Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered either.
 
 <a id="coin-xrp"></a>
 
@@ -5764,7 +5768,7 @@ Path template `m/44'/133'/account'/branch/index` ([BIP44](#standard-bip44)), bra
 
 #### Shielded Orchard and Sapling · ZIP-32
 
-Account paths `m_Orchard/32'/133'/account'` and `m_Sapling/32'/133'/account'` ([ZIP 32](https://zips.z.cash/zip-0032)); each row is a diversifier index j below 2^31. Every j has an Orchard receiver; about half also have a Sapling receiver. A row shows the unified address ([ZIP 316](https://zips.z.cash/zip-0316), Revision 0, `u1…`) of the Orchard receiver alone; where j has a Sapling receiver, the unified address of Orchard and Sapling and the `zs1…` Sapling address; and in Advanced mode the unified address that adds the transparent receiver `m/44'/133'/account'/0/j`. Zodl and Zkool show the Orchard and Sapling form, zcashd and Zallet the form with the transparent receiver, and Zingo the Orchard-only form. No Orchard spending key is shown; the phrase restores it. ZIP-32 asks for at least 256 bits of entropy, as a 24-word phrase has.
+Account paths `m_Orchard/32'/133'/account'` and `m_Sapling/32'/133'/account'` ([ZIP 32](https://zips.z.cash/zip-0032)); each row is a diversifier index j below 2^31, the tool's limit, so that each row can pair with a transparent receiver at the same index (Orchard itself allows any index below 2^88). Every j has an Orchard receiver; about half also have a Sapling receiver. A row shows the unified address ([ZIP 316](https://zips.z.cash/zip-0316), Revision 0, `u1…`) of the Orchard receiver alone; where j has a Sapling receiver, the unified address of Orchard and Sapling and the `zs1…` Sapling address; and in Advanced mode the unified address that adds the transparent receiver `m/44'/133'/account'/0/j`. Zodl and Zkool show the Orchard and Sapling form, zcashd and Zallet the form with the transparent receiver, and Zingo the Orchard-only form. No Orchard spending key is shown; the phrase restores it. ZIP-32 asks for at least 256 bits of entropy, as a 24-word phrase has.
 
 <a id="standard-overview"></a>
 
@@ -6439,7 +6443,8 @@ derived. See [Jubjub](#curve-jubjub) and [Pallas and Vesta](#curve-pallas-vesta)
 
 [ZIP-173](https://github.com/zcash/zips/blob/main/zips/zip-0173.rst) (Final) adopts
 [Bech32](#standard-bip173) for Zcash's Sapling addresses and keys, with the prefix "zs" for mainnet
-payment addresses, and drops BIP173's 90-character limit, which a Sapling address would exceed.
+payment addresses, and drops BIP173's 90-character limit, which Sapling's extended viewing and
+spending keys would exceed (a `zs1` address has 78 characters).
 
 A Sapling address on its own is still accepted by many Zcash wallets and exchanges that do not
 read unified addresses. The Deriver's Zcash Shielded rows show the zs1… address of each index that
@@ -6732,7 +6737,7 @@ the message. Multi-chain edition only.
 
 [ADR-036](https://github.com/cosmos/cosmos-sdk/blob/main/docs/architecture/adr-036-arbitrary-signature.md)
 (Draft) signs a message inside a transaction-shaped document that no chain will accept: an empty
-chain ID, account number and sequence 0 as Keplr writes them, no fee, and one `sign/MsgSignData` message holding the signer's
+chain ID, account number and sequence 0 as Keplr writes them, a zero fee (gas 0, no amount), and one `sign/MsgSignData` message holding the signer's
 address and the data.
 
 Keplr's `signArbitrary` writes it, and the Deriver follows Keplr byte for byte: the message in
@@ -6818,7 +6823,7 @@ A private key is a 32-byte number from 1 to n − 1. A public key is a point, wr
 
 #### ECDSA and deterministic nonces
 
-Every ECDSA signature needs a fresh secret number, the nonce k. If one nonce signs two different messages, or if nonces are even slightly predictable, anyone can compute the private key from the public signatures, and wallets have lost funds this way. [RFC 6979](https://www.rfc-editor.org/rfc/rfc6979) takes the random generator out of the picture: it derives the nonce from the private key and the message hash with HMAC-DRBG. The same key and message then always give the same signature, and different messages get unrelated nonces. The Noble signer the tools call uses RFC 6979 without extra entropy by default, and the recoverable signatures of Ethereum, Tron and Hedera are made that way (`packages/crypto-core/src/message-signing-recoverable.ts`). Where the wallet format requires it (Cosmos's ADR-036, Tron), the tools also sign with low S: (r, s) and (r, n − s) are both valid, and some verifiers accept only the lower one.
+Every ECDSA signature needs a fresh secret number, the nonce k. If one nonce signs two different messages, or if nonces are even slightly predictable, anyone can compute the private key from the public signatures, and wallets have lost funds this way. [RFC 6979](https://www.rfc-editor.org/rfc/rfc6979) takes the random generator out of the picture: it derives the nonce from the private key and the message hash with HMAC-DRBG. The same key and message then always give the same signature, and different messages get unrelated nonces. The Noble signer the tools call uses RFC 6979 without extra entropy by default, and the recoverable signatures of Ethereum and Tron are made that way (`packages/crypto-core/src/message-signing-recoverable.ts`). Cosmos, Injective and Hedera sign the same way but write a 64-byte low-S r ‖ s signature with no recovery id (`packages/coin-protocols/src/coins/message-signing-secp256k1.ts`). Where the wallet format requires it (Cosmos's ADR-036, Tron), the tools also sign with low S: (r, s) and (r, n − s) are both valid, and some verifiers accept only the lower one.
 
 An ECDSA signature is two 32-byte numbers r and s: 64 bytes raw, up to 72 bytes in DER, or 65 bytes in the compact form of Bitcoin message signing and Ethereum's `personal_sign`, whose extra byte lets the verifier recover the public key.
 
@@ -6850,7 +6855,7 @@ Cardano works with the extended key directly: a 64-byte kL ‖ kR (the already-h
 
 Pallas and Vesta are two curves with the same equation y² = x³ + 5, published by the Zcash developers in the [zcash/pasta](https://github.com/zcash/pasta) repository and specified in the [Zcash protocol specification](https://zips.z.cash/protocol/protocol.pdf) (section "Pallas and Vesta"). Pallas is defined over a prime p just above 2^254 and has prime order q; Vesta is defined over q and has order p. This "cycle" lets the Halo 2 proof system check arithmetic of one curve inside proofs built on the other, which makes recursive proofs practical without a trusted setup. Both have prime order, so there is no cofactor to handle.
 
-Zcash's Orchard pool (since Network Upgrade 5) and Dash's shielded pool on Platform keep their keys and addresses on Pallas. Spend authorisation uses RedPallas, a Schnorr-style re-randomisable signature (RedDSA over Pallas); the Halo 2 proofs that go with an Orchard transaction use Vesta. An Orchard spending key is 32 bytes; its full viewing key is ak ‖ nk ‖ rivk, 96 bytes; a raw address is an 11-byte diversifier d and a 32-byte Pallas point pk_d, 43 bytes. Every diversifier index j (up to 2^88) gives a valid Orchard address.
+Zcash's Orchard pool (since Network Upgrade 5) and Dash's shielded pool on Platform keep their keys and addresses on Pallas. Spend authorisation uses RedPallas, a Schnorr-style re-randomisable signature (RedDSA over Pallas); the Halo 2 proofs that go with an Orchard transaction use Vesta. An Orchard spending key is 32 bytes; its full viewing key is ak ‖ nk ‖ rivk, 96 bytes; a raw address is an 11-byte diversifier d and a 32-byte Pallas point pk_d, 43 bytes. Every diversifier index j below 2^88 (it fills the 11 bytes) gives a valid Orchard address. The tools use fewer: Zcash's tab stops below 2^31 so that each row can pair with a transparent receiver, and Dash's Shielded Orchard tab stops at 2^32 − 1.
 
 Keys follow [ZIP-32](#standard-zip32)'s Orchard tree, hardened at every level: m_Orchard/32'/133'/account' for Zcash and m/32'/5'/account' for Dash mainnet (coin type 1 on testnet). The tools never compute on Pallas in JavaScript. Zcash keys come from the upstream `orchard` 0.16.0 crate built without its proving circuit (`packages/zcash-orchard-wasm/rust/src/lib.rs`), Dash keys from Dash's pinned `orchard` fork `dashified-0.14.1` (`packages/dash-shielded-wasm/rust/src/lib.rs`). They derive keys and addresses; they build no proofs and sign nothing. With group orders just above 2^254, Pollard's rho needs about 2^127 steps; the pasta README lists which SafeCurves criteria the curves meet.
 
@@ -7281,9 +7286,9 @@ An address for the wrong network or coin still has a valid checksum, so check th
 
 ### CashAddr
 
-CashAddr is Bitcoin Cash's address format ([specification](https://github.com/bitcoincashorg/bitcoincash.org/blob/master/spec/cashaddr.md)): the prefix `bitcoincash`, a colon, then 42 characters in Bech32's alphabet carrying a version byte and the 20-byte HASH160, closed by an 8-character (40-bit) BCH checksum that also covers the prefix (`packages/crypto-core/src/cashaddr.ts`). The version byte's type bits are 0 for P2KH, so the address body starts with q, and 8 for P2SH, starting with p. With the prefix the address has 54 characters; wallets often show it without the prefix, and the tools read both.
+CashAddr is Bitcoin Cash's address format ([specification](https://github.com/bitcoincashorg/bitcoincash.org/blob/master/spec/cashaddr.md)): the prefix `bitcoincash`, a colon, then 42 characters in Bech32's alphabet carrying a version byte and the 20-byte HASH160, closed by an 8-character (40-bit) BCH checksum that also covers the prefix (`packages/crypto-core/src/cashaddr.ts`). The version byte is 0x00 for P2KH (type 0), so the address body starts with q, and 0x08 for P2SH (type 1), starting with p; the type sits in bits 3 to 6 of the byte. With the prefix the address has 54 characters; wallets often show it without the prefix, and the tools read both.
 
-The [CashTokens](https://github.com/cashtokens/cashtokens) upgrade (live since May 2023) adds token-aware forms of the same two types: type bits 16 for a key hash, starting with z, and 24 for a script hash, starting with r. A wallet shows them to say it can receive tokens; the hash, and so the key, is the same as in the q… or p… form. The Deriver shows the q… form, and the [Wallet Matcher](#feature-wallet-matcher) reads a z… address as the q… address of the same hash.
+The [CashTokens](https://github.com/cashtokens/cashtokens) upgrade (live since May 2023) adds token-aware forms of the same two types: version byte 0x10 (type 2) for a key hash, starting with z, and 0x18 (type 3) for a script hash, starting with r. A wallet shows them to say it can receive tokens; the hash, and so the key, is the same as in the q… or p… form. The Deriver shows the q… form, and the [Wallet Matcher](#feature-wallet-matcher) reads a z… address as the q… address of the same hash.
 
 The Deriver shows the CashAddr form first and, in Advanced mode, the legacy Base58Check form of the same key hash (1…), which Bitcoin Cash wallets still accept. The legacy form is identical to a Bitcoin address. **⚠ Sending Bitcoin to a Bitcoin Cash legacy address, or the reverse, sends it on the wrong chain;** CashAddr exists to prevent that mix-up. Wallets that predate CashAddr (2018) may not accept it.
 

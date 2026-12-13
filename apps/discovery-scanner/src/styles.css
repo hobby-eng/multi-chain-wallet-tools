@@ -431,19 +431,6 @@
   color: var(--fg-accent-8);
   font-weight: 600;
 }
-.scan-always-on-note {
-  margin: 0 0 17px;
-  padding: 10px 13px;
-  border: 1px solid var(--rule-51);
-  border-radius: 10px;
-  background: var(--surface-panel-4);
-  color: var(--fg-muted-3);
-  font-size: 11px;
-  line-height: 1.4;
-}
-.scan-always-on-note strong {
-  color: var(--fg-5);
-}
 .coinjoin-path-note {
   margin: 0 0 17px;
   padding: 0 2px;
@@ -1182,7 +1169,7 @@ footer p {
   gap: 12px;
   padding: 12px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 .custom-path-parts output {

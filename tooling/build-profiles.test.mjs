@@ -148,7 +148,6 @@ describe("build profiles", () => {
       "packages/secret-boundary/src/future-network-bridge.ts",
       "packages/network-boundary/src/future-generic-request.ts",
       "packages/secret-vault/src/future-wallet-runtime.ts",
-      "packages/wallet-recovery/src/multi-seed-search.ts",
       "packages/wallet-recovery/src/future-coin.ts",
     ]) {
       expect(() => assertDashOnlyGraph([input], "fixture")).toThrow("outside the Dash allowlist");

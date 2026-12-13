@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HELP_DOCUMENT_PATH, helpAnchors } from "./help-document.mjs";
+import { HELP_DOCUMENT_PATH, helpSections } from "./help-document.mjs";
 import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { HELP_CLASSES } from "../packages/shared-ui/src/help-popovers.ts";
 
@@ -136,6 +136,12 @@ export function helpDocumentUrl(version) {
 }
 
 let helpDocument;
+let helpHeadings;
+
+/** The sections of docs/HELP.md of `root`. */
+function helpSectionsOf(root) {
+  return helpSections(readFileSync(resolve(root, HELP_DOCUMENT_PATH), "utf8"));
+}
 
 /** docs/HELP.md of this checkout, linked at the tag of the version in package.json. */
 export function helpDocumentOf(root = ROOT) {
@@ -145,10 +151,32 @@ export function helpDocumentOf(root = ROOT) {
     url: helpDocumentUrl(version),
     marker: "__HELP__",
     name: HELP_DOCUMENT_PATH,
-    sections: helpAnchors(readFileSync(resolve(root, HELP_DOCUMENT_PATH), "utf8")),
+    sections: helpSectionsOf(root).map(({ anchor }) => anchor),
   });
   if (root === ROOT) helpDocument = document;
   return document;
+}
+
+/** The heading of the section `anchor` of this checkout's docs/HELP.md, escaped for markup. */
+function helpHeading(anchor, context) {
+  helpHeadings ??= new Map(
+    helpSectionsOf(ROOT).map(({ anchor: name, heading }) => [name, heading ?? ""]),
+  );
+  const heading = helpHeadings.get(anchor);
+  if (heading === undefined)
+    throw new Error(
+      `${context}: no section #${anchor} of ${HELP_DOCUMENT_PATH} is listed for a link.`,
+    );
+  return heading.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+/**
+ * The "More" link of a help mark. Every page has many, so each one's accessible name carries its
+ * section's heading and says that it opens in a new tab; the hidden part is read, not shown.
+ */
+function helpMoreLink(anchor, context) {
+  const hidden = ` about “${helpHeading(anchor, context)}” (opens in a new tab)`;
+  return `<p class="help-more"><a href="__HELP__#${anchor}" ${OPENED_APART}>More<span class="visually-hidden">${hidden}</span></a></p>`;
 }
 
 /**
@@ -169,7 +197,7 @@ export function addHelpMoreLinks(template, context) {
       if (body.includes("<details"))
         throw new Error(`${context}: the popover of the help mark #${anchor} does not end it.`);
       added += 1;
-      return `${start}<p class="help-more"><a href="__HELP__#${anchor}" ${OPENED_APART}>More</a></p>${end}`;
+      return `${start}${helpMoreLink(anchor, context)}${end}`;
     },
   );
   if (added !== marks.length)

@@ -11,6 +11,7 @@ import {
   inlineStyleOf,
   scriptCsp,
   STYLE_CSP_MARKER,
+  themeCss,
   toolCss,
   withScriptHash,
   withStyleHash,
@@ -79,6 +80,12 @@ let shellTemplate = applyProfileTemplate(
 );
 vaultTemplate = applyDiscoveryFeatureTemplate(vaultTemplate, options);
 shellTemplate = applySelectedNetworkCsp(shellTemplate, options);
+// The shell shows only around and behind its vault frame; it takes the same theme tokens, so that
+// a light system preference does not see a dark frame while the vault loads.
+if (!shellTemplate.includes("/*__THEME_CSS__*/"))
+  throw new Error("Recovery shell template is missing its theme marker.");
+const shellThemeCss = await themeCss(root, profile);
+shellTemplate = shellTemplate.replace("/*__THEME_CSS__*/", () => shellThemeCss);
 if (!options.has("seed-discovery"))
   shellTemplate = shellTemplate.replaceAll("Secret Vault", "Public Input Boundary");
 const css = await toolCss(root, profile, ["apps/discovery-scanner/src/styles.css"]);

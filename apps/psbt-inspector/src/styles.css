@@ -266,7 +266,6 @@
   .warning,
   .offline-badge,
   .psbt-mode-tabs,
-  .wallet-mode-tabs,
   [data-copy] {
     display: none !important;
   }
@@ -438,16 +437,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
-}
-.wallet-mode-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin: 0 0 18px;
-  padding: 5px;
-  border: 1px solid var(--rule-4);
-  border-radius: 12px;
-  background: var(--surface-well);
 }
 .branch-fieldset {
   display: flex;

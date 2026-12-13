@@ -29,6 +29,32 @@ function themeFiles(profile, theme) {
   );
 }
 
+// The stylesheets of the tools' components, and the Scanner's shell page with its one style
+// element, which take their colours from the theme tokens.
+const COMPONENT_SHEETS = [
+  `${STYLES}main.css`,
+  `${STYLES}tool-shell.css`,
+  `${STYLES}dash-community.css`,
+  "apps/psbt-inspector/src/styles.css",
+  "apps/activity-viewer/src/styles.css",
+  "apps/activity-viewer/src/styles-dash-community.css",
+  "apps/discovery-scanner/src/styles.css",
+  "apps/discovery-scanner/src/shell.html",
+];
+// Custom properties that page code sets on an element at run time, with the file that sets them.
+const RUNTIME_PROPERTIES = new Set([
+  "--mnemocode-color", // apps/key-derivation/src/ui/recovery-mnemocode-results.ts
+]);
+
+/**
+ * The `var(--x)` references without a fallback whose property `defined` lacks. A browser drops a
+ * declaration whose `var()` resolves to nothing, so such a rule silently has no effect.
+ */
+function undefinedReferences(text, defined) {
+  const names = [...text.matchAll(/var\(\s*(--[\w-]+)\s*\)/gu)].map((match) => match[1] ?? "");
+  return [...new Set(names.filter((name) => !defined.has(name)))];
+}
+
 const EDITIONS = Object.values(BUILD_PROFILES).map((profile) => ({
   id: profile.id,
   themes: ["default", "dark", "light"].map((theme) => themeFiles(profile, theme)),
@@ -66,17 +92,8 @@ describe("the colour themes", () => {
   });
 
   it("leave no colour in the component stylesheets but print colours and alpha masks", () => {
-    const sheets = [
-      `${STYLES}main.css`,
-      `${STYLES}tool-shell.css`,
-      `${STYLES}dash-community.css`,
-      "apps/psbt-inspector/src/styles.css",
-      "apps/activity-viewer/src/styles.css",
-      "apps/activity-viewer/src/styles-dash-community.css",
-      "apps/discovery-scanner/src/styles.css",
-    ];
     const colour = /#[0-9a-f]{3,8}\b|rgba?\(|:\s*(?:white|black)\b|\b(?:white|black)\s*(?:!|;)/iu;
-    for (const sheet of sheets) {
+    for (const sheet of COMPONENT_SHEETS) {
       // Print styles keep black on white in every theme; a mask's colours are its alpha.
       const text = read(sheet)
         .replaceAll(/@media print \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gu, "")
@@ -86,6 +103,28 @@ describe("the colour themes", () => {
         .filter((line) => colour.test(line) && !/^\s*(?:-webkit-)?mask(?:-image)?:/u.test(line));
       expect(offending, sheet).toEqual([]);
     }
+  });
+
+  it("use no custom property that no theme, stylesheet or page script defines", () => {
+    const themeSheets = [
+      ...new Set([
+        ...THEME_STYLESHEETS,
+        ...Object.values(BUILD_PROFILES).flatMap((profile) => profile.themeTokenStylesheets),
+      ]),
+    ];
+    const defined = new Set([
+      ...union([...themeSheets, ...COMPONENT_SHEETS]),
+      ...RUNTIME_PROPERTIES,
+    ]);
+    for (const sheet of COMPONENT_SHEETS)
+      expect(undefinedReferences(read(sheet), defined), sheet).toEqual([]);
+    // Positive control: an unknown token is reported, one with a fallback or a known one is not.
+    expect(
+      undefinedReferences(
+        ".a { border: 1px solid var(--border); color: var(--ink, red); background: var(--line); }",
+        defined,
+      ),
+    ).toEqual(["--border"]);
   });
 
   it("follow the system's light preference until a theme is chosen", () => {

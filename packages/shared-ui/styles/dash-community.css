@@ -209,8 +209,7 @@ button:focus-visible {
 .protocol-tabs,
 .result-branch-tabs,
 .mode-toggle,
-.psbt-mode-tabs,
-.wallet-mode-tabs {
+.psbt-mode-tabs {
   border-color: var(--dash-rule-2);
   background: var(--dash-surface-button-4);
 }
@@ -218,7 +217,6 @@ button:focus-visible {
 .result-branch-tab.active,
 .mode-toggle button.active,
 .psbt-mode-tab.active,
-.wallet-mode-tab.active,
 .recovery-mode-tab.active,
 .recovery-result-tab.active,
 .component-result-tab.active {

@@ -10,9 +10,9 @@
     />
     <title>__DOCUMENT_TITLE__</title>
     <style>
+      /*__THEME_CSS__*/
       :root {
-        color-scheme: dark;
-        background: #080b10;
+        background: var(--bg);
       }
       * {
         box-sizing: border-box;
@@ -21,7 +21,7 @@
       body {
         width: 100%;
         margin: 0;
-        background: #080b10;
+        background: var(--bg);
       }
       body {
         overflow-x: hidden;
@@ -31,7 +31,7 @@
         width: 100%;
         height: 100vh;
         border: 0;
-        background: #080b10;
+        background: var(--bg);
       }
       #recovery-shell-error {
         position: fixed;
@@ -40,10 +40,10 @@
         display: grid;
         place-items: center;
         padding: 24px;
-        border: 1px solid #67383d;
+        border: 1px solid var(--rule-bad-2);
         border-radius: 14px;
-        background: #241518;
-        color: #ffc7ca;
+        background: var(--surface-bad);
+        color: var(--fg-bad-strong-3);
         font:
           600 15px/1.6 system-ui,
           sans-serif;

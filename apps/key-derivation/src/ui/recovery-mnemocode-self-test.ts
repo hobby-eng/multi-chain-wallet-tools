@@ -2,6 +2,7 @@
 // MnemoCode works": every check of the library and of this build's parts, on the person's button
 // press only. The other parts of the panel add their checks to the one run below when installed.
 import { MnemoCodeSelfTestRun } from "@ckd/recovery-backup/mnemocode-self-test.js";
+import { selfTestTable } from "@ckd/ui/full-self-test-report.js";
 import { fullSelfTestParts } from "./full-self-test.js";
 import { paragraph, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
@@ -50,15 +51,8 @@ export class MnemoCodeSelfTestTab {
       this.#context.selfTestFailed?.(cause);
       throw cause;
     }
-    const table = document.createElement("table");
-    table.className = "self-test-table";
-    for (const row of report.rows) {
-      const line = table.insertRow();
-      for (const text of [`✓ ${row.name}`, row.detail, `${Math.round(row.milliseconds)} ms`])
-        line.insertCell().textContent = text;
-    }
     this.#result.append(
-      table,
+      selfTestTable(report.rows),
       paragraph(
         `${report.rows.length} parts checked with every case in ${Math.round(report.milliseconds)} ms.`,
         "field-note",

@@ -122,7 +122,13 @@ describe("the More link the build adds", () => {
 
   it("ends the popover with a link to the section its data-help names", () => {
     expect(addHelpMoreLinks(mark(' data-help="deriver-account"'), "t")).toBe(
-      `<details class="recovery-help option-help" data-help="deriver-account"><summary>?</summary><div class="recovery-help-popover"><p>Short.</p><p class="help-more"><a href="__HELP__#deriver-account" ${OPENED_APART}>More</a></p></div></details>`,
+      `<details class="recovery-help option-help" data-help="deriver-account"><summary>?</summary><div class="recovery-help-popover"><p>Short.</p><p class="help-more"><a href="__HELP__#deriver-account" ${OPENED_APART}>More<span class="visually-hidden"> about “Account” (opens in a new tab)</span></a></p></div></details>`,
+    );
+  });
+
+  it("names each link by its section's heading, escaped, so that no two read alike", () => {
+    expect(addHelpMoreLinks(mark(' data-help="deriver-linked-phrase"'), "t")).toContain(
+      '>More<span class="visually-hidden"> about “Linked phrase from Generate &amp; Derive” (opens in a new tab)</span></a>',
     );
   });
 

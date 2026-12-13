@@ -1,6 +1,6 @@
 // The Randomness & seed cell of the Deriver's release passport: where new phrases come from and how
 // a phrase becomes a seed. Every value is read from the code that does it, so the cell cannot
-// drift from it; a failed randomness health check shows in the Self-test cell instead.
+// drift from it; a failed randomness check shows in the Self-test cell instead.
 import { BIP39_SEED_ITERATIONS, BIP39_WORD_BITS } from "@ckd/core/bip39-parameters.js";
 import { NFKD_UNICODE_VERSION } from "@ckd/core/unicode-nfkd.js";
 

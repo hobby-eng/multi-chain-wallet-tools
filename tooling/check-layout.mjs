@@ -444,7 +444,8 @@ async function checkPage(browser, path, width, recorder) {
 
 async function run(paths, widths, allowlist) {
   const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch();
+  // CHROMIUM_EXECUTABLE_PATH names a Chromium other than Playwright's own, as for the browser suites.
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
   const recorder = new Recorder({ allowlist, buttonFontSizes: allowlist.buttonFontSizes });
   try {
     for (const path of paths)

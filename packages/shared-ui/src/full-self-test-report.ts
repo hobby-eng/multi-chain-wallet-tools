@@ -1,7 +1,8 @@
 // What a tool's full self-test shows in its release passport: a status line under its button with
 // the summary or the failed check, the "Full:" line of the Self-test cell, and the table of every
 // check in its own closed "Full self-test results (n)" details, which open by themselves on a
-// failure. The Deriver and the PSBT Inspector both use it.
+// failure. The Deriver and the PSBT Inspector both use it, and selfTestTable draws the tables of the
+// Deriver's other self-tests (MHFE, MnemoCode) the same way.
 import {
   PassportSelfTest,
   SELF_TEST_TEXT,
@@ -45,7 +46,7 @@ export class FullSelfTestReport {
     this.#summary.notRun();
   }
 
-  /** Clears the last run and says that a new one runs. */
+  /** Clears the last run, its "Full:" line too, and says that a new one runs. */
   start(): void {
     const { status, result, results } = this.#elements;
     result.replaceChildren();
@@ -53,6 +54,7 @@ export class FullSelfTestReport {
     results.removeAttribute("open");
     status.classList.remove("warning");
     status.textContent = "Running the full self-test…";
+    this.#summary.running();
   }
 
   /** Says why the run waits, such as another long job. */
@@ -67,7 +69,7 @@ export class FullSelfTestReport {
     const checks = `${rows.length.toLocaleString("en-US")} check${rows.length === 1 ? "" : "s"}`;
     status.textContent = `Every check passed: ${checks} in ${durationText(milliseconds)}`;
     this.#summary.passed(rows.length, milliseconds);
-    this.#showRows(rows, notes);
+    this.#showRows(rows, notes, rows.length.toLocaleString("en-US"));
     announceSelfTestPassed(
       status.ownerDocument,
       "full",
@@ -81,28 +83,48 @@ export class FullSelfTestReport {
     status.classList.add("warning");
     status.textContent = `${SELF_TEST_TEXT.failedPrefix}${check}`;
     this.#summary.failed();
-    this.#showRows([...rows, { name: check, mark: FAILED_MARK }], []);
+    const count = `${rows.length.toLocaleString("en-US")} passed, 1 failed`;
+    this.#showRows([...rows, { name: check, mark: FAILED_MARK }], [], count);
     results.setAttribute("open", "");
   }
 
-  #showRows(rows: readonly SelfTestRow[], notes: readonly string[]): void {
+  /** `count` says in the details' summary line how many checks passed and failed. */
+  #showRows(rows: readonly SelfTestRow[], notes: readonly string[], count: string): void {
     const { result, results, resultsTitle } = this.#elements;
-    resultsTitle.textContent = `Full self-test results (${rows.length.toLocaleString("en-US")})`;
-    result.replaceChildren(table(rows), ...notes.map(note));
+    resultsTitle.textContent = `Full self-test results (${count})`;
+    result.replaceChildren(selfTestTable(rows), ...notes.map(note));
     results.hidden = false;
   }
 }
 
-function table(rows: readonly SelfTestRow[]): HTMLTableElement {
+/** The column headings of a self-test table; "Time" only where a row has a time. */
+const COLUMNS = Object.freeze({ check: "Check", detail: "Detail", time: "Time" });
+
+/**
+ * A self-test's table: a heading row, then one row per check with its mark and name, its detail,
+ * and its time where any row has one. A failed row takes the theme's bad colour.
+ */
+export function selfTestTable(rows: readonly SelfTestRow[]): HTMLTableElement {
   const element = document.createElement("table");
   element.className = "self-test-table";
+  const timed = rows.some((row) => row.milliseconds !== undefined);
+  const headings = [COLUMNS.check, COLUMNS.detail, ...(timed ? [COLUMNS.time] : [])];
+  const heading = element.createTHead().insertRow();
+  for (const text of headings) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = text;
+    heading.append(cell);
+  }
+  const body = element.createTBody();
   for (const row of rows) {
-    const line = element.insertRow();
+    const line = body.insertRow();
     if (row.mark === FAILED_MARK) line.className = "failed";
     line.insertCell().textContent = `${row.mark ?? "✓"} ${row.name}`;
     line.insertCell().textContent = row.detail ?? "";
-    line.insertCell().textContent =
-      row.milliseconds === undefined ? "" : `${Math.round(row.milliseconds)} ms`;
+    if (timed)
+      line.insertCell().textContent =
+        row.milliseconds === undefined ? "" : `${Math.round(row.milliseconds)} ms`;
   }
   return element;
 }

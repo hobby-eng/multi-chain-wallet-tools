@@ -70,3 +70,24 @@ it("confirms only a write that succeeded and passes a refusal on unchanged", asy
   expect(button.textContent).toBe("Copy");
   expect(button.classList.contains("copied")).toBe(false);
 });
+
+it("changes the live region's text on a repeated copy, so that it is said again", () => {
+  vi.useFakeTimers();
+  try {
+    const page = new CompleteIdPage();
+    page.add("copy-twice", "button").textContent = "Copy";
+    const document = page.asDocument();
+    const button = document.querySelector<HTMLButtonElement>("#copy-twice")!;
+    const feedback = CopyFeedback.of(document);
+    const spoken: string[] = [];
+    for (let copy = 0; copy < 3; copy += 1) {
+      feedback.flash(button);
+      spoken.push(document.querySelector("[data-copy-announcer]")?.textContent ?? "");
+    }
+    expect(spoken).toEqual(["Copied", "Copied\u00a0", "Copied"]);
+    vi.runAllTimers();
+    expect(document.querySelector("[data-copy-announcer]")?.textContent).toBe("");
+  } finally {
+    vi.useRealTimers();
+  }
+});

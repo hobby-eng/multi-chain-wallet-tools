@@ -19,11 +19,25 @@ class SelfTestRow extends RecoveryTestElement {
   }
 }
 
-class SelfTestTable extends RecoveryTestElement {
+class SelfTestSection extends RecoveryTestElement {
   insertRow(): SelfTestRow {
     const row = new SelfTestRow("tr", this.ownerDocument);
     this.append(row);
     return row;
+  }
+}
+
+class SelfTestTable extends RecoveryTestElement {
+  createTHead(): SelfTestSection {
+    return this.#section("thead");
+  }
+  createTBody(): SelfTestSection {
+    return this.#section("tbody");
+  }
+  #section(tag: string): SelfTestSection {
+    const section = new SelfTestSection(tag, this.ownerDocument);
+    this.append(section);
+    return section;
   }
 }
 

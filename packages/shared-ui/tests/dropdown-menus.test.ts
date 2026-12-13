@@ -94,6 +94,14 @@ describe("DropdownMenus", () => {
     expect(summaries[0].focused).toBe(false);
   });
 
+  it("leaves an Escape that another handler took", () => {
+    const { menus, summaries, fire } = page();
+    menus[0].open = true;
+    fire("keydown", { key: "Escape", defaultPrevented: true });
+    expect(menus[0].open).toBe(true);
+    expect(summaries[0].focused).toBe(false);
+  });
+
   it("ignores other keys", () => {
     const { menus, fire } = page();
     menus[0].open = true;

@@ -9,6 +9,8 @@ const COPY_FEEDBACK_MS = 1000;
 const COPIED_TEXT = "Copied ✓";
 /** What an icon button's title says, and a screen reader hears, while a copy is confirmed. */
 const COPIED = "Copied";
+/** Ends a live message that repeats the one before, so that it is announced again. */
+const REPEAT_MARK = "\u00a0";
 
 interface CopyFeedbackClock {
   setTimeout(callback: () => void, delayMs: number): number;
@@ -50,7 +52,10 @@ class CopyLiveRegion implements CopyAnnouncer {
       this.#document.body.append(element);
       this.#element = element;
     }
-    this.#element.textContent = message;
+    // A polite region that already says `message` would stay silent, so a repeated message
+    // alternates with a trailing no-break space, which a screen reader hears as new text.
+    this.#element.textContent =
+      this.#element.textContent === message ? `${message}${REPEAT_MARK}` : message;
   }
 
   clear(): void {

@@ -50,6 +50,27 @@ export function themeStylesheetText(text) {
   return `${text}\n@media (prefers-color-scheme: light) {\n${text.replaceAll(LIGHT_THEME, SYSTEM_LIGHT)}}\n`;
 }
 
+/** The theme stylesheets of `profile` as a page takes them: the shared ones, then its palette's. */
+function themeTexts(root, profile) {
+  return [...THEME_STYLESHEETS, ...profile.themeTokenStylesheets].map((path) =>
+    themeStylesheetText(readFileSync(resolve(root, path), "utf8")),
+  );
+}
+
+/**
+ * The theme tokens alone, minified, for a document that has no tool styles but must follow the
+ * chosen colours, such as the Scanner's outer shell around its vault frame.
+ */
+export async function themeCss(root, profile) {
+  return (
+    await transform(themeTexts(root, profile).join("\n"), {
+      loader: "css",
+      minify: true,
+      legalComments: "inline",
+    })
+  ).code;
+}
+
 /**
  * The page's styles, minified: the themes (the shared ones, then the profile's palette), the
  * shared styles, the tool's own (`ownStylesheets`, from the repository root), the tool shell and
@@ -58,9 +79,7 @@ export function themeStylesheetText(text) {
 export async function toolCss(root, profile, ownStylesheets = []) {
   const read = (path) => readFileSync(resolve(root, path), "utf8");
   const parts = [
-    ...[...THEME_STYLESHEETS, ...profile.themeTokenStylesheets].map((path) =>
-      themeStylesheetText(read(path)),
-    ),
+    ...themeTexts(root, profile),
     read("packages/shared-ui/styles/main.css"),
     ...ownStylesheets.map(read),
     read("packages/shared-ui/styles/tool-shell.css"),

@@ -1,6 +1,6 @@
 // The menus of the tools built on <details>, such as "Use in Recover & Back Up". An open menu closes
-// when the pointer goes down outside it, when the keyboard focus moves outside it, or on Escape,
-// which also returns the focus to the menu's own summary.
+// when the pointer goes down outside it, when the keyboard focus moves outside it, or on an Escape
+// that no other handler took, which also returns the focus to the menu's own summary.
 
 const MENU_SELECTOR = ".recovery-source-menu";
 const OPEN_MENU_SELECTOR = `${MENU_SELECTOR}[open]`;
@@ -12,7 +12,8 @@ export class DropdownMenus {
     );
     document.addEventListener("focusin", (event) => DropdownMenus.#closeOutside(document, event));
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
+      // A handler that already took this Escape, such as an open dialog's, keeps it.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       for (const menu of DropdownMenus.#openMenus(document)) {
         menu.open = false;
         menu.querySelector<HTMLElement>("summary")?.focus();

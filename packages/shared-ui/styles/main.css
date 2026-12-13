@@ -1014,11 +1014,6 @@ button:disabled,
   padding: 8px 10px;
   font-size: 11px;
 }
-.link-button {
-  color: var(--accent2);
-  background: transparent;
-  padding: 5px;
-}
 .danger-outline,
 .secret-action {
   color: var(--fg-bad-strong-8);
@@ -1913,6 +1908,7 @@ footer p {
 .build-passport .self-test-table {
   font-size: 11px;
 }
+.build-passport .self-test-table th,
 .build-passport .self-test-table td {
   padding: 3px 10px 3px 0;
 }
@@ -2627,15 +2623,24 @@ footer p {
   margin-top: -1rem;
 }
 
-/* A self-test report, MnemoCode's or the full self-test's: one row per check. */
+/* A self-test report, MnemoCode's or the full self-test's: a heading row, then one row per check. */
 .self-test-table {
   width: 100%;
   border-collapse: collapse;
 }
+.self-test-table th,
 .self-test-table td {
   padding: 6px 10px 6px 0;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+}
+.self-test-table th {
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+.self-test-table th:last-child {
+  text-align: right;
 }
 .self-test-table td:last-child {
   color: var(--muted);
@@ -2649,34 +2654,6 @@ footer p {
 }
 .mnemocode-repairs p + p {
   margin-top: 8px;
-}
-.mnemocode-repair-table {
-  border-collapse: collapse;
-  margin-top: 6px;
-  color: var(--text);
-}
-.mnemocode-repair-table th,
-.mnemocode-repair-table td {
-  padding: 6px 18px 6px 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: top;
-}
-.mnemocode-repair-table th {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: normal;
-}
-.mnemocode-repair-elements {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
-.mnemocode-repair-position {
-  color: var(--muted);
-}
-.mnemocode-repair-guess {
-  color: var(--accent2);
 }
 
 /* MnemoCode's measured repair times in the help beside the share fields. */
@@ -3086,16 +3063,6 @@ footer p {
 
 .matcher-secret-toggle {
   justify-self: start;
-}
-
-/* Secret-source links keep the value in its original controller and expose only
-   an expiring in-memory capability to Recover & Back Up. */
-.recovery-source-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.75rem 0;
 }
 
 .recovery-source-menu {
