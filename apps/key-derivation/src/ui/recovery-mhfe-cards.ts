@@ -485,6 +485,6 @@ export function renderPhrase(
 }
 
 /** A copy of the "?" in `template`, which the build gives its More link. */
-export function helpMark(template: string): Node {
+function helpMark(template: string): Node {
   return required<HTMLTemplateElement>(template).content.cloneNode(true);
 }

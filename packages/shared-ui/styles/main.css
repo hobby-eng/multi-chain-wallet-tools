@@ -3098,20 +3098,9 @@ footer p {
   cursor: pointer;
 }
 
-.mhfe-wallet-check,
 .mhfe-owner-check {
   display: grid;
   gap: 0.6rem;
-}
-/* The passphrase to test and its button, side by side. */
-.mhfe-wallet-check-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.mhfe-wallet-check-row > input {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 @media (max-width: 700px) {

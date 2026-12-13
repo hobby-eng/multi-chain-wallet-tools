@@ -5,15 +5,11 @@ import { RenderedSecrets } from "./secrets.js";
 // the 16-bit check. Each password is then recovered in turn, and its phrases show under it at once
 // while the next one runs. Each recovered phrase comes with its status, its fingerprint and, for
 // 24 words, the outcome of the 16-bit check; the page never calls a check by itself.
-import type {
-  MhfeCandidate,
-  MhfeContainerFacts,
-  MhfeRecovery,
-} from "@ckd/recovery-mhfe-wasm/core/client.js";
+import type { MhfeContainerFacts, MhfeRecovery } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import { MhfeContainerPreview } from "./recovery-mhfe-container-preview.js";
 import { assertRunsHere, MemoryLevelField, MhfeCommandView } from "./recovery-mhfe-command.js";
 import { DecryptCommandSource } from "./recovery-mhfe-command-sources.js";
-import { fingerprintLine, helpMark, renderPhrase } from "./recovery-mhfe-cards.js";
+import { fingerprintLine, renderPhrase } from "./recovery-mhfe-cards.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { DecryptPasswords } from "./recovery-mhfe-decrypt-passwords.js";
@@ -28,13 +24,11 @@ import {
   RECOVER_STAGES,
   candidateSummary,
   progressCallback,
-  describe,
   failsWalletCheck,
   otherLengthsPass,
   verifiedByWalletCheck,
   statedLengthDiffers,
   readBackDiffers,
-  walletCheckOdds,
 } from "./recovery-mhfe-status.js";
 import { MhfeTask, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
 import {
@@ -273,10 +267,7 @@ export class MhfeDecodeTab {
       const elapsed = `Recovered in ${progress.elapsed()}.`;
       if (several) progressLine.textContent = elapsed;
       else this.#status.textContent = `Recovery complete in ${progress.elapsed()}.${outcome}`;
-      this.#showRecovery(recovery, facts.offersWalletCheck, walletCheckBits, {
-        password: index,
-        withPassphrase: passphrase !== "",
-      });
+      this.#showRecovery(recovery, walletCheckBits, passphrase !== "");
       ambiguous ||= recovery.kind === "ambiguous";
     }
     this.#result.append(this.#doneButton());
@@ -290,16 +281,11 @@ export class MhfeDecodeTab {
   }
 
   /**
-   * The readings of one password; `checked` numbers it among the passwords and says whether its
-   * 24-word readings were checked with a passphrase.
+   * The readings of one password; `withPassphrase` says whether its 24-word readings were checked
+   * with a passphrase.
    */
-  #showRecovery(
-    recovery: MhfeRecovery,
-    offersWalletCheck: boolean,
-    checkBits: number,
-    checked: { readonly password: number; readonly withPassphrase: boolean },
-  ): void {
-    recovery.candidates.forEach((candidate, index) => {
+  #showRecovery(recovery: MhfeRecovery, checkBits: number, withPassphrase: boolean): void {
+    recovery.candidates.forEach((candidate) => {
       if (recovery.kind === "ambiguous") {
         const heading = document.createElement("h3");
         heading.textContent = `${candidate.words}-word candidate`;
@@ -310,7 +296,7 @@ export class MhfeDecodeTab {
       const { text, verified, hint } =
         candidate.walletCheck === true
           ? {
-              text: verifiedByWalletCheck(candidate.words, checkBits, checked.withPassphrase),
+              text: verifiedByWalletCheck(candidate.words, checkBits, withPassphrase),
               verified: true,
               hint: undefined,
             }
@@ -329,9 +315,7 @@ export class MhfeDecodeTab {
       // Every 24-word reading is tested, with the passphrase given or without one; a pass is
       // the verdict above.
       if (candidate.walletCheck === false)
-        this.#result.append(
-          paragraph(failsWalletCheck(checkBits, checked.withPassphrase), "field-note"),
-        );
+        this.#result.append(paragraph(failsWalletCheck(checkBits, withPassphrase), "field-note"));
       renderPhrase(
         this.#result,
         candidate.phrase,
@@ -339,63 +323,7 @@ export class MhfeDecodeTab {
         "withoutPassphrase",
         this.#context,
       );
-      if (offersWalletCheck && candidate.words === 24)
-        this.#result.append(
-          this.#walletCheck(candidate, `${checked.password}-${index}`, checkBits),
-        );
     });
-  }
-
-  /** The phrase and passphrase check of a recovered 24-word phrase, a quick call on request. */
-  #walletCheck(candidate: MhfeCandidate, key: string, checkBits: number): HTMLElement {
-    const block = document.createElement("div");
-    block.className = "mhfe-wallet-check";
-    const id = `mhfe-decrypt-wallet-check-passphrase-${key}`;
-    const label = document.createElement("label");
-    label.htmlFor = id;
-    label.textContent = "Test the check with another BIP39 passphrase of the original seed phrase";
-    const input = document.createElement("input");
-    input.id = id;
-    input.type = "password";
-    input.autocomplete = "off";
-    const run = document.createElement("button");
-    run.type = "button";
-    run.className = "secondary compact";
-    run.textContent = "Test the check";
-    const answer = paragraph("", "field-note");
-    answer.setAttribute("role", "status");
-    run.addEventListener("click", () => {
-      run.disabled = true;
-      void this.#engine
-        .wallet()
-        .then((wallet) => wallet.walletCheck({ phrase: candidate.phrase, passphrase: input.value }))
-        .then(
-          (passes) => {
-            answer.textContent = passes
-              ? `Passes the ${checkBits}-bit check with this passphrase: a wrong password or ` +
-                `passphrase still passes about once in ${walletCheckOdds(checkBits)}. It does not prove the ` +
-                "wallet; compare an address."
-              : `Does not pass the ${checkBits}-bit check with this passphrase. This matters only if ` +
-                "the wallet was made with the check: then the password, a setting or the passphrase is wrong.";
-          },
-          (cause: unknown) => {
-            answer.textContent = describe(cause, "The check failed.");
-          },
-        )
-        .finally(() => {
-          input.value = "";
-          run.disabled = false;
-        });
-    });
-    // The label with its "?", then the field and its button on one line.
-    const heading = document.createElement("div");
-    heading.className = "field-heading-row";
-    heading.append(label, helpMark("#mhfe-wallet-check-retest-help-template"));
-    const row = document.createElement("div");
-    row.className = "mhfe-wallet-check-row";
-    row.append(input, run);
-    block.append(heading, row, answer);
-    return block;
   }
 
   /** Removes the recovered phrases from the screen, as the command-line tool does at the end. */

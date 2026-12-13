@@ -6270,24 +6270,6 @@
           </div>
         </details>
       </template>
-      <!-- The "?" of the test of a recovered 24-word phrase's 16-bit check (recovery-mhfe-decode.ts). -->
-      <template id="mhfe-wallet-check-retest-help-template">
-        <details class="recovery-help option-help" data-help="deriver-mhfe-decrypt-check-passphrase">
-          <summary class="help-mark" aria-label="What testing the check does">?</summary>
-          <div class="recovery-help-popover">
-            <h3>Test the check</h3>
-            <p>
-              Tests the recovered phrase's 16-bit check again with another BIP39 passphrase of the original seed phrase,
-              its "25th word", not the MHFE password. Leave the field empty to test without one. Nothing is decrypted
-              again, so it takes a moment.
-            </p>
-            <p>
-              A pass means the phrase and this passphrase agree, so the password is very likely right. A failure matters
-              only for a phrase made with the MHFE wallet check.
-            </p>
-          </div>
-        </details>
-      </template>
       <!-- The "?" of every card of a phrase linked from Generate & Derive (recovery-linked-sources.ts). -->
       <template id="linked-source-help-template">
         <details class="linked-source-help" data-help="deriver-linked-phrase">
