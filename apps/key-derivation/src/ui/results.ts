@@ -504,8 +504,12 @@ export class ResultRendering {
       summaryRoot.append(card);
     }
 
-    for (const notice of result.notices) {
-      noticesRoot.append(ResultRendering.#element("div", "result-help", notice));
+    // The notices of one result share one band, a paragraph each, instead of a stack of bands.
+    if (result.notices.length > 0) {
+      const band = ResultRendering.#element("div", "result-help");
+      for (const notice of result.notices)
+        band.append(ResultRendering.#element("p", undefined, notice));
+      noticesRoot.append(band);
     }
 
     const renderedRows =

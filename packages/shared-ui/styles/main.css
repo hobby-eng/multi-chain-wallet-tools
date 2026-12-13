@@ -1345,6 +1345,30 @@ button:disabled,
   line-height: 1.55;
   margin: 14px 0;
 }
+.result-help > p {
+  margin: 0;
+}
+.result-help > p + p {
+  margin-top: 8px;
+}
+/* Notes that stand next to each other read as one band: no gap, and no border or corners between. */
+.result-help + .result-help {
+  margin-top: -14px;
+  padding-top: 0;
+}
+.warning-callout:has(+ .warning-callout) {
+  margin-bottom: 0;
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.warning-callout + .warning-callout {
+  margin-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 0;
+}
 .address-card {
   margin: 12px 0;
 }

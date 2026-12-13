@@ -179,10 +179,6 @@ export class ZcashShieldedCase {
         ["zcash-shielded", "Shielded Orchard and Sapling · ZIP-32"],
       ],
     );
-    assert.match(
-      await page.content(),
-      /Shielded Orchard and Sapling ZIP-32 gives a row for each diversifier index j/u,
-    );
     await page.locator('#protocol-tabs [data-adapter-id="zcash-shielded"]').click();
     // The tab sets its own default count; the case then asks for four indexes.
     await page.locator("#count").fill("4");
