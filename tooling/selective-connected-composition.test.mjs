@@ -275,10 +275,10 @@ describe("public-address Activity templates", () => {
       <span id="viewer-crypto-self-test-status">Cryptographic self-test running…</span
       >
       <div><code id="viewer-build-fingerprint">fingerprint</code></div>
-      <p id="viewer-crypto-self-test-details" class="field-note">Queries remain disabled.</p>
+      <p id="viewer-crypto-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
       <p class="field-note passport-dependencies">Noble. <span id="viewer-passport-dash-orchard-dependency">Dash Orchard dependencies.</span></p>
       <p class="field-note"><strong>Upstream attribution:</strong> Dash Platform and Dash Orchard.</p>
-      <footer><div class="footer-main"><p>Dash providers</p><p>Safe</p></div></footer>`;
+      <footer><div class="footer-main"><p>Safe</p></div></footer>`;
     const rendered = applyActivityCoinTemplate(template, options(["bitcoin"]));
     expect(rendered).not.toMatch(/\b(?:Dash|Orchard)\b/u);
     expect(rendered).not.toContain("data-viewer-mode");

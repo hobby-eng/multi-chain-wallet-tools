@@ -27,7 +27,7 @@ const waitText = (page, selector, pattern) =>
   );
 
 const fullSelfTestPasses = async (page, selector) => {
-  await waitText(page, selector, /^(Every check passed|✗ Failed)/u);
+  await waitText(page, selector, /^(Every check passed|Failed: )/u);
   assert.match(await page.locator(selector).innerText(), /^Every check passed/u);
 };
 

@@ -780,11 +780,9 @@
           ><code id="recovery-build-fingerprint">—</code>
         </div>
       </div>
+      <p id="recovery-crypto-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
-        <p id="recovery-crypto-self-test-details" class="field-note">
-          Scanning remains disabled until deterministic derivation and secret-egress checks pass.
-        </p>
         <p class="field-note passport-dependencies">
           <strong>Embedded dependency versions and licenses:</strong>
           <span id="recovery-passport-evo-sdk-dependency"
@@ -826,7 +824,6 @@
 
     <footer>
       <div class="footer-main">
-        <p>__DISCOVERY_FOOTER_PROTOCOLS__</p>
         <p>
           No persistence, analytics, cookies, external scripts, or secret-bearing network requests. Mnemonic, seed and
           Orchard FVK remain inside a CSP network-denied Secret Vault; Evo SDK runs in a separate Worker.

@@ -231,6 +231,7 @@ for (const requiredId of [
   "recovery-build-footer",
   "recovery-crypto-self-test-status",
   "recovery-crypto-self-test-details",
+  "recovery-self-test-summary",
   "recovery-build-version",
   "recovery-build-date",
   "recovery-runtime",

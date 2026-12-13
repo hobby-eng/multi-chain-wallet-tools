@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { PassportSelfTest } from "../src/passport-self-test.js";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  durationText,
+  failedCheck,
+} from "../src/passport-self-test.js";
 
 /** The few features of a cell's line that the passport uses. */
 function line() {
@@ -34,7 +39,7 @@ describe("the Self-test cell of a release passport", () => {
   it("marks a failure in the bad colour and clears the mark on a later pass", () => {
     const element = line();
     const full = passport(element, "Full: ");
-    full.failed();
+    full.failed(["BIP38"]);
     expect(element.textContent).toBe("Full: failed");
     expect(element.classes.has("failed")).toBe(true);
     full.passed(3, 2500);
@@ -42,15 +47,45 @@ describe("the Self-test cell of a release passport", () => {
     expect(element.classes.has("failed")).toBe(false);
   });
 
-  it("opens the folded notes that hold the cause of a failure", () => {
-    const details = {
-      open: false,
-      setAttribute: (name: string) => (details.open = name === "open"),
-    };
-    PassportSelfTest.reveal({ closest: () => details } as unknown as Element);
-    expect(details.open).toBe(true);
-    expect(() =>
-      PassportSelfTest.reveal({ closest: () => null } as unknown as Element),
-    ).not.toThrow();
+  it("names the checks of a failed startup line, and says only failed on a labelled one", () => {
+    const element = line();
+    passport(element).failed(["Solana Ledger · m/44'/501'/i'", "BIP39"]);
+    expect(element.textContent).toBe("Failed: Solana Ledger · m/44'/501'/i'; BIP39");
+    passport(element, "Full: ").notRun();
+    expect(element.textContent).toBe("Full: not run");
+    expect(element.classes.size).toBe(0);
+  });
+
+  it("collects every failed check on the failure line, each once", () => {
+    const element = line();
+    const failures = new SelfTestFailureLine(element as unknown as HTMLElement);
+    expect(
+      failures.add(new Error("Cryptographic self-test failed: Solana Ledger · m/44'/501'/i'.")),
+    ).toBe("Solana Ledger · m/44'/501'/i'");
+    failures.add(new Error("Recovery self-test failed: SSKR."));
+    failures.add(new Error("Recovery self-test failed: SSKR."));
+    expect(element.textContent).toBe("Failed: Solana Ledger · m/44'/501'/i'; SSKR");
+    expect(element.hidden).toBe(false);
+    expect(element.classes.has("failed")).toBe(true);
+  });
+});
+
+describe("the name of a failed check", () => {
+  it.each([
+    ["Cryptographic self-test failed: randomness health check.", "randomness health check"],
+    ["Self-test failed: BIP-322 simple signature.", "BIP-322 simple signature"],
+    [
+      "The derivation worker is no longer available.",
+      "The derivation worker is no longer available",
+    ],
+    ["A self-test returned an unsuccessful report.", "A self-test returned an unsuccessful report"],
+  ])("of %s is %s", (message, check) => {
+    expect(failedCheck(new Error(message))).toBe(check);
+    expect(failedCheck(message)).toBe(check);
+  });
+
+  it("formats a duration under a second in ms and from a second on in s", () => {
+    expect(durationText(450.4)).toBe("450 ms");
+    expect(durationText(9049)).toBe("9.0 s");
   });
 });

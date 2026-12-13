@@ -100,6 +100,13 @@ export const RELEASE_PASSPORT_PARTS = Object.freeze({
   ]),
 });
 
+/** Whether the bundle of `selection` holds the library of `toolId`'s passport part `id`. */
+export function passportPartBundled(toolId, id, selection) {
+  const part = RELEASE_PASSPORT_PARTS[toolId].find(([partId]) => partId === id);
+  if (part === undefined) throw new Error(`The ${toolId} release passport has no part ${id}.`);
+  return part[1](selection);
+}
+
 /**
  * Removes the passport parts of `toolId` whose library the bundle of `selection` does not hold. A
  * part that the template does not have, as in another tool's page, is left alone.

@@ -32,7 +32,7 @@ function bip85WifOptions(profile) {
     )
     .join("");
 }
-import { EVO_SDK_VERSION, ToolProtocolFooter, selectedCoins } from "./tool-protocol-footer.mjs";
+import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { keepPsbtBlocks, psbtFeatureText } from "./psbt-inspector-page-text.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 
@@ -51,11 +51,6 @@ export const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
  * phrase, so it offers Cardano's Ledger tab only.
  */
 const CHILD_WALLET_CARDANO_NOTE = `<p id="${CHILD_WALLET_ID_PREFIX}cardano-note" class="field-note span-three nested-standard-content" data-coin-family-note="cardano" hidden>Cardano has only its Ledger tab here: this workspace derives from the child phrase's BIP39 seed. Yoroi, Lace, Daedalus (Shelley wallets) and Trezor read a child phrase with Icarus; their addresses appear under Icarus when the child phrase is entered as the recovery phrase above.</p>`;
-
-/** The texts of `parts`, each about the coin or coin group `name`, in the coin lists' order. */
-function inCoinListOrder(parts) {
-  return orderCoins(parts, ({ name }) => name).map(({ text }) => text);
-}
 
 /**
  * The coins of the Multi-Chain Activity Viewer's coin menu, each EVM network and account coin in its
@@ -467,7 +462,18 @@ const PSBT_CUSTOM_MINISCRIPT_FIELDS = {
     /[ \t]*<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->[\s\S]*?<!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->\n?/u,
 };
 
-function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
+/** The coins a build includes: the selected ones, else all of its edition. */
+function selectedCoins(profile, selection) {
+  return new Set(
+    selection?.coins ??
+      // Every coin any tool has; each tool's copy names only its own.
+      (profile.id === "dash-community"
+        ? ["dash"]
+        : Object.values(TOOL_MANIFESTS).flatMap(({ coins }) => coins)),
+  );
+}
+
+function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
   const psbtBuilderWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
     : '<option value="p2wsh">Native P2WSH</option><option value="p2sh">Legacy P2SH</option><option value="p2tr">Taproot P2TR · Tapscript policy</option><option value="p2tr-musig2">Taproot P2TR · MuSig2 key path</option>';
@@ -506,18 +512,6 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     profile.id === "dash-community"
       ? "Dash Core, Platform, Identity and Orchard reads · Orchard processing local · Blob Worker check pending"
       : "Selected-coin public reads · local sensitive-key processing where required · Blob Worker check pending";
-  const activityFooterProtocols =
-    profile.id === "dash-community"
-      ? `Dash Evo SDK ${EVO_SDK_VERSION} · proof-verified DAPI queries · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer`
-      : inCoinListOrder([
-          { name: "Bitcoin", text: "Bitcoin public history" },
-          {
-            name: "Dash",
-            text: `Dash Evo SDK ${EVO_SDK_VERSION} · Dash Orchard dashified-0.14.1 · DashScan Core API · Dash Platform Explorer`,
-          },
-          { name: EVM_NETWORK_GROUP, text: "Ethereum and EVM network account activity" },
-          { name: ACCOUNT_COIN_GROUP, text: "account balances of other networks" },
-        ]).join(" · ");
   const psbtCustomMiniscriptOption = !bitcoinPsbt
     ? ""
     : '<option value="custom-miniscript">Custom Bitcoin Miniscript · P2WSH or Tapscript</option>';
@@ -528,7 +522,6 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
   const psbtMessageVerifyScope = !bitcoinPsbt
     ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain."
     : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier and Bitcoin Script engine. Unprefixed pre-finalization simple signatures remain accepted for compatibility.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain." : ""}`;
-  const psbtFooterProtocols = footer.render("psbt-inspector");
   // The chains the Inspector inspects, after its name in the top bar; the Dash Community Edition's
   // brand names its one chain already.
   const psbtChains = [bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean);
@@ -543,12 +536,10 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     psbtScriptRoleHelp,
     psbtWalletWrapperOptions,
     activityRuntimeDescription,
-    activityFooterProtocols,
     psbtCustomMiniscriptOption,
     psbtVerifyAddressPlaceholder,
     psbtVerifySignaturePlaceholder,
     psbtMessageVerifyScope,
-    psbtFooterProtocols,
     psbtChainScope,
   };
 }
@@ -576,15 +567,14 @@ export const DASH_MARK_CREDIT =
 const DASH_MARK_ATTRIBUTION = `<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Source: dash.org/brand-guidelines.</p>`;
 
 /**
- * The line under each tool's passport grid that opens its folded licences and self-test details.
+ * The line under each tool's passport grid that opens its folded licences.
  * @help deriver-passport-notes
  */
-const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences and test details";
+const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences";
 
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
-    const footer = new ToolProtocolFooter(profile, selection);
     const coins = selectedCoins(profile, selection);
     // The Inspector's Bitcoin-only controls and text need Bitcoin in the edition and in the build:
     // a Multi-Chain `--coins dash` build has the edition's capability but not the coin (R64 M-1).
@@ -636,7 +626,7 @@ export class ProfileTemplate {
     const silentPaymentToggle = silentPayment.toggle;
     const silentPaymentPanel = silentPayment.panel;
     const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, DERIVATION_TYPE_HELP);
-    const secondaryMarkup = secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt);
+    const secondaryMarkup = secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt);
     const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
     const replacements = {
       __DOCUMENT_TITLE__: tool.documentTitle,
@@ -644,8 +634,6 @@ export class ProfileTemplate {
       __BUILD_PROFILE__: profile.id,
       __BRAND_NAME__: profile.brandName,
       __TOOL_NAME__: tool.name,
-      __KEY_DERIVATION_FOOTER_PROTOCOLS__: footer.render("key-derivation"),
-      __DISCOVERY_FOOTER_PROTOCOLS__: footer.render("discovery-scanner"),
       __DASH_HEADER_BRAND__: dashBrandMark,
       __PROFILE_BRAND_MARK__: profileBrandMark,
       __RECOVERY_COIN_FIELD__: recoveryCoinField,
@@ -653,7 +641,6 @@ export class ProfileTemplate {
       __RECOVERY_PUBLIC_KEY_SCOPE__: recoveryPublicKeyScope,
       __ACTIVITY_COIN_CONTROL__: activityCoinControl,
       __ACTIVITY_RUNTIME_DESCRIPTION__: secondaryMarkup.activityRuntimeDescription,
-      __ACTIVITY_FOOTER_PROTOCOLS__: secondaryMarkup.activityFooterProtocols,
       __PSBT_CHAIN_OPTIONS__: psbtChainOptions,
       __PSBT_NETWORK_OPTIONS__: psbtNetworkOptions,
       __SILENT_PAYMENT_TAB__: silentPaymentTab,
@@ -682,7 +669,6 @@ export class ProfileTemplate {
       __PSBT_VERIFY_ADDRESS_PLACEHOLDER__: secondaryMarkup.psbtVerifyAddressPlaceholder,
       __PSBT_VERIFY_SIGNATURE_PLACEHOLDER__: secondaryMarkup.psbtVerifySignaturePlaceholder,
       __PSBT_MESSAGE_VERIFY_SCOPE__: secondaryMarkup.psbtMessageVerifyScope,
-      __PSBT_FOOTER_PROTOCOLS__: secondaryMarkup.psbtFooterProtocols,
       __PSBT_CHAIN_SCOPE__: secondaryMarkup.psbtChainScope,
     };
     let rendered = bitcoinPsbt

@@ -1,4 +1,4 @@
-import type { SelfTestRow } from "./full-self-test.js";
+import type { SelfTestRow } from "@ckd/ui/full-self-test-report.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { installTabs, renderRecoveredSecret } from "./recovery-workspace-shared.js";

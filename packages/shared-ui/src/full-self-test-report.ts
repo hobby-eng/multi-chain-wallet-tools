@@ -1,0 +1,115 @@
+// What a tool's full self-test shows in its release passport: a status line under its button with
+// the summary or the failed check, the "Full:" line of the Self-test cell, and the table of every
+// check in its own closed "Full self-test results (n)" details, which open by themselves on a
+// failure. The Deriver and the PSBT Inspector both use it.
+import {
+  PassportSelfTest,
+  SELF_TEST_TEXT,
+  announceSelfTestPassed,
+  durationText,
+} from "./passport-self-test.js";
+
+/** One row of the result: what was checked, and how long it took where that is known. */
+export interface SelfTestRow {
+  readonly name: string;
+  readonly detail?: string;
+  readonly milliseconds?: number;
+  /** "✓" for a pass unless given: "!" a pass with a limit, "–" not available here or not run. */
+  readonly mark?: string;
+}
+
+/** The mark of the row of the check that failed. */
+const FAILED_MARK = "✗";
+
+/** The page elements of a full self-test, found by their ids. */
+export interface FullSelfTestElements {
+  /** The status line under the button. */
+  readonly status: HTMLElement;
+  /** The full self-test's line of the Self-test cell. */
+  readonly summary: HTMLElement;
+  /** The closed details that hold the table, hidden until a first run. */
+  readonly results: HTMLDetailsElement;
+  /** The details' summary line, which counts the checks. */
+  readonly resultsTitle: HTMLElement;
+  /** Where the table and any notes go. */
+  readonly result: HTMLElement;
+}
+
+export class FullSelfTestReport {
+  readonly #elements: FullSelfTestElements;
+  readonly #summary: PassportSelfTest;
+
+  constructor(elements: FullSelfTestElements) {
+    this.#elements = elements;
+    this.#summary = new PassportSelfTest(elements.summary, SELF_TEST_TEXT.fullLabel);
+    this.#summary.notRun();
+  }
+
+  /** Clears the last run and says that a new one runs. */
+  start(): void {
+    const { status, result, results } = this.#elements;
+    result.replaceChildren();
+    results.hidden = true;
+    results.removeAttribute("open");
+    status.classList.remove("warning");
+    status.textContent = "Running the full self-test…";
+  }
+
+  /** Says why the run waits, such as another long job. */
+  wait(reason: string): void {
+    this.#elements.status.classList.add("warning");
+    this.#elements.status.textContent = reason;
+  }
+
+  /** Every row passed in `milliseconds`; `notes` follow the table. */
+  passed(rows: readonly SelfTestRow[], milliseconds: number, notes: readonly string[] = []): void {
+    const { status } = this.#elements;
+    const checks = `${rows.length.toLocaleString("en-US")} check${rows.length === 1 ? "" : "s"}`;
+    status.textContent = `Every check passed: ${checks} in ${durationText(milliseconds)}`;
+    this.#summary.passed(rows.length, milliseconds);
+    this.#showRows(rows, notes);
+    announceSelfTestPassed(
+      status.ownerDocument,
+      "full",
+      rows.map(({ name }) => name),
+    );
+  }
+
+  /** The run stopped at `check` after `rows` passed; the details open on the rows and the failure. */
+  failed(rows: readonly SelfTestRow[], check: string): void {
+    const { status, results } = this.#elements;
+    status.classList.add("warning");
+    status.textContent = `${SELF_TEST_TEXT.failedPrefix}${check}`;
+    this.#summary.failed();
+    this.#showRows([...rows, { name: check, mark: FAILED_MARK }], []);
+    results.setAttribute("open", "");
+  }
+
+  #showRows(rows: readonly SelfTestRow[], notes: readonly string[]): void {
+    const { result, results, resultsTitle } = this.#elements;
+    resultsTitle.textContent = `Full self-test results (${rows.length.toLocaleString("en-US")})`;
+    result.replaceChildren(table(rows), ...notes.map(note));
+    results.hidden = false;
+  }
+}
+
+function table(rows: readonly SelfTestRow[]): HTMLTableElement {
+  const element = document.createElement("table");
+  element.className = "self-test-table";
+  for (const row of rows) {
+    const line = element.insertRow();
+    if (row.mark === FAILED_MARK) line.className = "failed";
+    line.insertCell().textContent = `${row.mark ?? "✓"} ${row.name}`;
+    line.insertCell().textContent = row.detail ?? "";
+    line.insertCell().textContent =
+      row.milliseconds === undefined ? "" : `${Math.round(row.milliseconds)} ms`;
+  }
+  return element;
+}
+
+function note(text: string): HTMLParagraphElement {
+  const element = document.createElement("p");
+  element.className = "field-note";
+  element.textContent = text;
+  return element;
+}

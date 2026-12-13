@@ -18,7 +18,8 @@ import {
 } from "./recovery-mhfe-status.js";
 import { MhfeTask, type MhfeTaskEngine } from "./recovery-mhfe-task.js";
 import { paragraph, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
-import { fullSelfTestParts, type SelfTestRow } from "./full-self-test.js";
+import type { SelfTestRow } from "@ckd/ui/full-self-test-report.js";
+import { fullSelfTestParts } from "./full-self-test.js";
 
 /** The package operations read by the self-test, without unrelated encryption authority. */
 interface SelfTestClient {

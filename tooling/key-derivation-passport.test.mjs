@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyProfileTemplate, getToolBuild, parseBuildProfile } from "./build-profiles.mjs";
 import { passportLines } from "./composition-test-helpers.mjs";
+import { applyDeriverPassportCells } from "./deriver-passport-cells.mjs";
 import {
   applyKeyDerivationFeatureTemplate,
   parseKeyDerivationFeatures,
@@ -232,5 +233,25 @@ describe("the Deriver's passport cells name the key trees and libraries of the b
     expect(cell(page, "Key trees")).toEqual(trees);
     expect(cell(page, "Crypto libraries")).toEqual(libraries);
     expect(page).not.toMatch(/__DERIVER_[A-Z_]+__/u);
+  });
+
+  it("refuses a held library that the dependency paragraph names without its version", () => {
+    const selection = { has: () => false, hasCoin: (coin) => coin === "bitcoin" };
+    const page = (paragraph) =>
+      `<p class="field-note passport-dependencies">${paragraph}</p>__DERIVER_KEY_TREES__ __DERIVER_CRYPTO_LIBRARIES__`;
+    const held = "Noble Curves/Hashes 2.5.0, Scure BIP32/BIP39 2.5.0 — MIT.";
+    expect(() => applyDeriverPassportCells(page(held), selection)).not.toThrow();
+    expect(() =>
+      applyDeriverPassportCells(
+        page("Noble Curves 2.5.0, Noble Hashes 2.5.0, Scure BIP32/BIP39 2.5.0."),
+        selection,
+      ),
+    ).toThrow(/Noble Curves\/Hashes/u);
+    expect(() =>
+      applyDeriverPassportCells(
+        page(`${held} <span id="passport-noble-ciphers-dependency">Noble Ciphers — MIT.</span>`),
+        selection,
+      ),
+    ).toThrow(/Noble Ciphers/u);
   });
 });

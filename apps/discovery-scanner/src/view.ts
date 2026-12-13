@@ -8,7 +8,11 @@ import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-er
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { installSynchronizedNumberedInputs, requireQueryElement } from "@ckd/ui/dom.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
-import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  announceSelfTestPassed,
+} from "@ckd/ui/passport-self-test.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { RecoveryExportFormat } from "./export.js";
 import type {
@@ -327,7 +331,9 @@ export function createDiscoveryScannerView(
   const exportJsonButton = required<HTMLButtonElement>("#export-recovery-json");
   const selfTestBadge = required<HTMLElement>("#recovery-self-test");
   const passportSelfTest = required<HTMLElement>("#recovery-crypto-self-test-status");
-  const passportSelfTestDetails = required<HTMLElement>("#recovery-crypto-self-test-details");
+  const passportSelfTestFailure = new SelfTestFailureLine(
+    required<HTMLElement>("#recovery-crypto-self-test-details"),
+  );
   const passportSelfTestSummary = new PassportSelfTest(
     required<HTMLElement>("#recovery-self-test-summary"),
   );
@@ -1068,22 +1074,20 @@ export function createDiscoveryScannerView(
         : "Boundary self-test passed";
       selfTestBadge.textContent = `${checks.length} self-tests passed · ${durationMs} ms`;
       passportSelfTestSummary.passed(checks.length, durationMs);
-      passportSelfTestDetails.textContent = `${checks.length} startup checks passed in ${durationMs.toLocaleString()} ms: ${checks.join(" · ")}. Scanning is enabled.`;
+      announceSelfTestPassed(document, "startup", checks);
       recoveryRuntime.textContent = features.boundaryDescription;
     },
-    showSelfTestFailed(message: string): void {
+    showSelfTestFailed(cause: unknown): void {
       selfTestBadge.className = "self-test-badge failed";
       selfTestBadge.textContent = "Self-test failed · scanning disabled";
       passportSelfTest.className = "self-test-badge failed";
       passportSelfTest.textContent = features.seedDiscovery
         ? "Cryptographic self-test failed"
         : "Boundary self-test failed";
-      passportSelfTestDetails.textContent = message;
-      passportSelfTestSummary.failed();
-      PassportSelfTest.reveal(passportSelfTestDetails);
+      passportSelfTestSummary.failed([passportSelfTestFailure.add(cause)]);
       recoveryRuntime.textContent = "Blocked · self-test failure";
       candidateList?.close();
-      showError(message);
+      showError(cause instanceof Error ? cause.message : String(cause));
     },
     setBuildInfo(): void {
       required<HTMLElement>("#recovery-build-version").textContent = buildInfo.version;

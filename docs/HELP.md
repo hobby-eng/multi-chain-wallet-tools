@@ -41,7 +41,6 @@ Each section starts with a fixed anchor, so a link to it keeps working when its 
   - [BIP38 encryption of private keys](#feature-bip38-encrypt)
   - [Message signing and verification](#feature-message-signing)
   - [Release passport](#deriver-release-passport)
-  - [Footer](#deriver-footer-protocols)
   - [Colour theme switch](#deriver-theme-switch)
 - [Discovery Scanner](#scanner-overview)
   - [What stays local and what is sent](#scanner-privacy-boundary)
@@ -3201,7 +3200,7 @@ Closes the dialog. The message, signature and verification fields are cleared wh
 
 ### Release passport
 
-The "Release passport" at the end of the page says which build of the tool is running and whether its self-tests passed. Compare its version, edition, profile and fingerprint with the release you meant to download. Its folded notes list the embedded libraries with their versions and licences, the attributions and the name of the release's checksum file. The Dash Community Edition shows the same passport for its build, with Dash's coins and features and the credit of the Dash mark.
+The "Release passport" at the end of the page says which build of the tool is running and whether its self-tests passed. Compare its version, edition, profile and fingerprint with the release you meant to download. A failed check is named in red under the grid. The full self-test's results and the licences each fold into a line of their own. The Dash Community Edition shows the same passport for its build, with Dash's coins and features and the credit of the Dash mark.
 
 <a id="deriver-passport-self-test-status"></a>
 
@@ -3239,17 +3238,11 @@ Whether MHFE runs its Argon2 lanes in parallel: "Active · n threads" in the exe
 
 The coins and features this build contains, or "profile default" for a standard release. A custom build lists exactly its selection, so a feature that is missing from the page is explained here.
 
-<a id="deriver-passport-self-test"></a>
-
-#### Self-test
-
-The summary of the startup self-test (number of checks and time) and the state of the full self-test, "Full: not run" until it is run. The startup self-test covers the randomness check, BIP39 vectors, the backup methods and the derivation worker's vectors.
-
 <a id="deriver-passport-randomness"></a>
 
-#### Randomness
+#### Randomness & seed
 
-The source of new phrases and passwords, Web Crypto `getRandomValues`, and its startup health check: two 32-byte draws must differ, neither may be one byte repeated, and neither may contain 8 zero bytes in a row. The check catches a missing, constant or partly filled source; it cannot prove that a source is unpredictable.
+Where new phrases come from and how a phrase becomes a wallet seed: the randomness source (Web Crypto `getRandomValues`), the seed derivation (PBKDF2-HMAC-SHA512 with 2048 rounds), the Unicode normalization of the phrase and passphrase (the page's own NFKD tables, of the Unicode version shown) and the BIP39 English wordlist of 2048 words. The page reads each value from the code that uses it. At startup a health check draws twice from the source: the draws must differ, neither may be one byte repeated, and neither may contain 8 zero bytes in a row. It catches a missing, constant or partly filled source; it cannot prove that a source is unpredictable. If it fails, the Self-test cell says "Failed: randomness health check".
 
 <a id="deriver-passport-key-trees"></a>
 
@@ -3269,23 +3262,35 @@ The main cryptographic libraries of the build with their versions, such as noble
 
 A SHA-256 over the source tree the page was built from (the build configuration, `apps`, `packages`, `test` and `tooling`), the same for both editions of one source. It is not the checksum of the HTML file; that checksum is listed in the release's `SHA256SUMS`.
 
+<a id="deriver-passport-self-test"></a>
+
+#### Self-test
+
+The startup self-test's result, the number of checks and their time, such as "191 passed · 1.7 s", then the full self-test's: "Full: not run" until you run it. The startup self-test covers the randomness check, BIP39 vectors, the backup methods and the derivation worker's vectors. A failure shows the name of the check that failed instead, in red. Every check of each tool and edition, with what it compares, is listed in [SELF_TESTS.md](SELF_TESTS.md).
+
+<a id="deriver-passport-self-test-failure"></a>
+
+#### Failed checks
+
+A red line under the passport's grid that appears only when a self-test fails: "Failed:" and the name of each check that failed, such as "Failed: Solana Ledger · m/44'/501'/i'". A failure of the full self-test or of a backup method's own self-test is added here too. The page closes its controls; do not use this copy of the tool.
+
 <a id="deriver-passport-full-self-test"></a>
 
 #### Run the full self-test
 
-Repeats the startup checks with the slower vectors of the features in this build, then the self-tests of its backup methods, using public test data only. Its status line says "Every check passed: n checks in t ms." or names the failure; a table of checks appears in the passport notes. It waits while another long operation runs.
+Repeats the startup checks with the slower vectors of the features in this build, then the self-tests of its backup methods, using public test data only. The line under the button gives the summary, such as "Every check passed: 290 checks in 9.0 s", or names the check that failed. It waits while another long operation runs.
+
+<a id="deriver-passport-full-results"></a>
+
+#### Full self-test results
+
+The folded line "Full self-test results (n)", which appears after the full self-test has run. It holds a table of every check with its mark, its details and its time; the check that failed is the last row, in red, and the table opens by itself on a failure.
 
 <a id="deriver-passport-notes"></a>
 
 #### Passport notes
 
-The folded line "MIT licence · third-party licences and test details". It holds the self-test details, the embedded dependency versions and licences, the upstream attributions, the project licence and the name of the release's checksum file, with a note that the checksum detects transfer corruption only and that build-provenance attestations link release bytes to tagged source.
-
-<a id="deriver-footer-protocols"></a>
-
-### Footer
-
-The footer lists the standards and coins this build derives, such as "BIP39 · BIP32 · Bitcoin · … · Zcash transparent"; the Dash Community Edition lists "BIP39 · BIP32 · Dash Core · Platform · Identity · Orchard". The list follows the build's coins, so a custom build names only what it contains.
+The folded line "MIT licence · third-party licences". It holds the embedded dependency versions and licences, the upstream attributions, the project licence and the name of the release's checksum file, with a note that the checksum detects transfer corruption only and that build-provenance attestations link release bytes to tagged source.
 
 <a id="deriver-theme-switch"></a>
 
@@ -3868,8 +3873,10 @@ build says "original wallet backup" instead of the phrase.
 The panel at the end of the page identifies the build: version, release date, edition, build
 profile, the isolation check of the Secret Vault and Network Worker, the self-test summary and the
 source/build fingerprint (SHA-256 of the sources, not of the HTML file). Scanning stays disabled
-until the derivation and secret-egress self-tests pass. The folded notes list the embedded libraries
-and licences. The checksum of the HTML file itself is in the release's single checksum file.
+until the derivation and secret-egress self-tests pass; a check that fails is named in red under
+the grid. [SELF_TESTS.md](SELF_TESTS.md) lists every check. The folded licences list the embedded
+libraries and their licences. The checksum of the HTML file itself is in the release's single
+checksum file.
 
 <a id="viewer-overview"></a>
 
@@ -4182,9 +4189,11 @@ from the Platform Explorer and DashScan indexes.
 
 The panel at the end identifies the build: version, release date, edition, build profile, the
 runtime check of the Blob Worker, the self-test summary and the source/build fingerprint (SHA-256
-of the sources, not of the HTML file). Queries stay disabled until the cryptographic runtime and
-the Blob Worker pass their known-answer checks. The folded notes list the embedded libraries and
-licences.
+of the sources, not of the HTML file). In the Multi-Chain Edition the Self-test cell has a second
+line for the address checks of the coins besides Dash. Queries stay disabled until the
+cryptographic runtime and the Blob Worker pass their known-answer checks; a check that fails is
+named in red under the grid. [SELF_TESTS.md](SELF_TESTS.md) lists every check. The folded licences
+list the embedded libraries and their licences.
 
 <a id="inspector-overview"></a>
 
@@ -4826,9 +4835,33 @@ importing.
 The panel at the end identifies the build: version, release date, runtime (offline main thread),
 edition, build profile, the startup self-test summary and the source/build fingerprint (SHA-256 of
 the sources). Every workflow stays blocked until this build's features pass their known-answer
-tests. **Run the full self-test** repeats the checks with the slower vectors, such as BIP322 and
-BIP38, using public test data only. The folded notes describe the scope and list the embedded
-libraries.
+tests; a check that fails is named in red under the grid. [SELF_TESTS.md](SELF_TESTS.md) lists
+every check. The folded lines below the grid hold the full self-test's results, what this build
+reads and the embedded libraries with their licences.
+
+<a id="inspector-passport-full-self-test"></a>
+
+#### Run the full self-test (Inspector)
+
+Repeats the startup checks with the slower vectors, such as BIP-322 and BIP38, using public test
+data only. The line under the button gives the summary, "Every check passed: n checks in t s", or
+names the check that failed, and the Self-test cell's "Full:" line shows the result.
+
+<a id="inspector-passport-full-results"></a>
+
+#### Full self-test results (Inspector)
+
+The folded line "Full self-test results (n)", which appears after the full self-test has run. It
+holds a table of every check with its time; the check that failed is the last row, in red, and the
+table opens by itself on a failure.
+
+<a id="inspector-passport-scope"></a>
+
+#### What this build reads
+
+A folded line with the scope of this build's Inspector: which PSBT versions, scripts, policies,
+descriptors and MuSig2 fields it decodes and checks, and what it leaves out, such as signing and
+broadcasting. A custom build lists only the features it contains.
 
 <a id="method-overview"></a>
 

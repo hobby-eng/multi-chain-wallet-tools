@@ -1,6 +1,10 @@
 import { DashHistoryBudget } from "@ckd/dash-network/history-budget.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
-import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  announceSelfTestPassed,
+} from "@ckd/ui/passport-self-test.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
@@ -81,6 +85,7 @@ function viewerElements(document: Document) {
     selfTestStatus: required<HTMLElement>("viewer-crypto-self-test-status"),
     selfTestDetails: required<HTMLElement>("viewer-crypto-self-test-details"),
     selfTestSummary: required<HTMLElement>("viewer-self-test-summary"),
+    addressSelfTestSummary: required<HTMLElement>("viewer-address-self-test-summary"),
     runtimeStatus: required<HTMLElement>("viewer-runtime"),
     modeButtons: all("[data-viewer-mode]"),
     queryModeButtons: all("[data-query-mode]"),
@@ -275,33 +280,56 @@ function createMessagesView(document: Document, elements: ViewerElements) {
   };
 }
 
-/** The startup self-test's result, as the page shows it. */
-function createSelfTestView(elements: ViewerElements) {
-  const { selfTestStatus, selfTestDetails, runtimeStatus } = elements;
+/** The startup check that runs code in a Blob Worker, as the CSP of the page allows it. */
+const BLOB_WORKER_CHECK = "Blob Worker execution";
+
+/** The label of the address checks' line in the Self-test cell. */
+const ADDRESS_CHECKS_LABEL = "Address checks: ";
+
+/**
+ * The startup self-test's result, as the page shows it: the core checks and, in a build with coins
+ * besides Dash, the address checks, each on its own line of the Self-test cell, so that a pass of
+ * one never hides a failure of the other. Both name a failed check on the same line under the grid.
+ */
+function createSelfTestView(document: Document, elements: ViewerElements) {
+  const { selfTestStatus, runtimeStatus } = elements;
   const summary = new PassportSelfTest(elements.selfTestSummary);
+  const addressSummary = new PassportSelfTest(
+    elements.addressSelfTestSummary,
+    ADDRESS_CHECKS_LABEL,
+  );
+  const failure = new SelfTestFailureLine(elements.selfTestDetails);
+  const blocked = (): void => {
+    selfTestStatus.classList.remove("checking", "passed");
+    selfTestStatus.classList.add("failed");
+    selfTestStatus.textContent = "Cryptographic self-test failed";
+    runtimeStatus.textContent = "Blocked · self-test failure";
+  };
   return {
-    /** `durationMs` is the time of every startup check, the Blob Worker's `blobWorkerDurationMs` included. */
-    showSelfTestPassed(
-      checks: readonly string[],
-      blobWorkerDurationMs: number,
-      durationMs: number,
-    ): void {
+    /** `durationMs` is the time of every startup check, the Blob Worker's included. */
+    showSelfTestPassed(checks: readonly string[], durationMs: number): void {
       summary.passed(checks.length + 1, durationMs);
+      announceSelfTestPassed(document, "startup", [...checks, BLOB_WORKER_CHECK]);
+      // A failure of the address checks keeps the badge and the runtime blocked.
+      if (failure.checks.length > 0) return;
       selfTestStatus.classList.remove("checking", "failed");
       selfTestStatus.classList.add("passed");
       selfTestStatus.textContent = "Cryptographic self-test passed";
-      selfTestDetails.textContent = `${checks.length + 1} runtime checks passed: ${checks.join(" · ")} · Blob Worker execution (${blobWorkerDurationMs.toLocaleString()} ms). Queries are enabled.`;
       runtimeStatus.textContent =
         "Core, Platform, Identity & Orchard network reads · Orchard key processing local · Blob Worker verified";
     },
-    showSelfTestFailed(message: string): void {
-      selfTestStatus.classList.remove("checking", "passed");
-      selfTestStatus.classList.add("failed");
-      selfTestStatus.textContent = "Cryptographic self-test failed";
-      selfTestDetails.textContent = message;
-      summary.failed();
-      PassportSelfTest.reveal(selfTestDetails);
-      runtimeStatus.textContent = "Blocked · self-test failure";
+    showSelfTestFailed(cause: unknown): void {
+      summary.failed([failure.add(cause)]);
+      blocked();
+    },
+    showAddressChecksPassed(checks: readonly string[]): void {
+      addressSummary.passed(checks.length);
+      announceSelfTestPassed(document, "startup", checks);
+    },
+    showAddressChecksFailed(cause: unknown): void {
+      failure.add(cause);
+      addressSummary.failed();
+      blocked();
     },
   };
 }
@@ -621,7 +649,7 @@ export function createActivityViewerView(
     ...createMessagesView(document, elements),
     ...diagnostics.methods,
     ...createModeView(document, elements, fields, diagnostics),
-    ...createSelfTestView(elements),
+    ...createSelfTestView(document, elements),
   };
 }
 

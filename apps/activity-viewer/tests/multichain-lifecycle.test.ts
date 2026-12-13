@@ -115,6 +115,7 @@ function fixture(batchMode = false, boundary?: OrchardBoundaryFields) {
     querySelectorAll: (selector: string) => [element(selector)],
     body: element("body"),
     createElement: () => new Control(),
+    dispatchEvent: () => true,
   } as unknown as Document;
   element("viewer-coin").value = "bitcoin";
   element("viewer-network").value = "mainnet";

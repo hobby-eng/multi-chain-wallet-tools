@@ -1,11 +1,10 @@
 // Every coin list that the build composes shows Bitcoin first, then the other coins alphabetically:
 // the Viewer's coin menu, the Inspector's chain menu, the Deriver's
-// derivation-type help and the protocol lines of the footers.
+// derivation-type help.
 import { describe, expect, it } from "vitest";
 import { BUILD_PROFILES, applyProfileTemplate, getToolBuild } from "./build-profiles.mjs";
 import { createDiscoveryCompositionPlugin } from "./discovery-composition.mjs";
 import { createKeyDerivationCompositionPlugin } from "./key-derivation-composition.mjs";
-import { ToolProtocolFooter } from "./tool-protocol-footer.mjs";
 
 const MULTI_CHAIN = BUILD_PROFILES["multi-chain"];
 
@@ -102,38 +101,5 @@ describe("coin lists", () => {
       /createRecoveryCoinRegistry\(orderCoins\(\[/u,
     );
     expect(scanner(["dash"])).not.toContain("coin-order");
-  });
-
-  it("orders the Viewer's footer as its coin menu: Bitcoin, Dash, EVM networks, Other networks", () => {
-    const footer = render("__ACTIVITY_FOOTER_PROTOCOLS__", "activity-viewer");
-    const at = (text) => footer.indexOf(text);
-    expect(at("Bitcoin public history")).toBe(0);
-    expect(at("Dash Evo SDK")).toBeLessThan(at("Ethereum and EVM network"));
-    expect(at("Ethereum and EVM network")).toBeLessThan(at("account balances of other networks"));
-  });
-
-  it("orders the coins of every protocol footer, with fewer coins too", () => {
-    const parts = (text) => text.split(" · ");
-    const deriver = parts(new ToolProtocolFooter(MULTI_CHAIN).render("key-derivation"));
-    // Each part of the Deriver's line begins with its coin's name.
-    const coinParts = deriver.filter(
-      (part) => !["BIP39", "BIP32", "Platform", "Identity", "Orchard"].includes(part),
-    );
-    expect(coinParts).toEqual(listOrder(coinParts));
-    const scanner = new ToolProtocolFooter(MULTI_CHAIN).render("discovery-scanner");
-    expect(scanner.indexOf("Bitcoin BIP44")).toBe(0);
-    expect(scanner.indexOf("Dash Core")).toBeLessThan(scanner.indexOf("EVM EOA"));
-    expect(scanner.indexOf("EVM EOA")).toBeLessThan(scanner.indexOf("Account balance"));
-    for (const [, list] of scanner.matchAll(/discovery: ([^·]+)/gu)) {
-      const names = list.trim().split(", ");
-      expect(names).toEqual(listOrder(names));
-    }
-    expect(
-      new ToolProtocolFooter(MULTI_CHAIN, { coins: ["ton", "cosmos", "dash"] }).render(
-        "key-derivation",
-      ),
-    ).toBe("BIP39 · BIP32 · Cosmos · Dash Core · Platform · Identity · Orchard · TON");
-    const inspector = new ToolProtocolFooter(MULTI_CHAIN).render("psbt-inspector");
-    expect(inspector.indexOf("BIP-174")).toBeLessThan(inspector.indexOf("Dash Core PSBT"));
   });
 });

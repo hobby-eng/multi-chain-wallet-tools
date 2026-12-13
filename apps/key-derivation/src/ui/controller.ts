@@ -459,7 +459,8 @@ export class KeyDerivationController {
     this.#silentPaymentFeature?.setEnabled(enabled);
     this.#dependencies.setRecoveryControlsEnabled(enabled);
   };
-  readonly #failCryptoSelfTest = (cause: unknown): void => {
+  /** `startup` is false for a failure of the full self-test or of a backup method's self-test. */
+  readonly #failCryptoSelfTest = (cause: unknown, startup = false): void => {
     this.#cryptoReady = false;
     this.#cancelAutomaticDerivation();
     this.#derivation.stop("The cryptographic self-test failed.");
@@ -467,7 +468,7 @@ export class KeyDerivationController {
     this.#derivation.advance();
     this.#resultPanel.clear();
     if (this.#messageSigning?.isOpen() === true) this.#messageSigning.close();
-    this.#view.showCryptoSelfTestFailed(cause);
+    this.#view.showCryptoSelfTestFailed(cause, startup);
     this.#setCryptoControlsEnabled(false);
     this.#view.showError("Cryptographic self-test failed. This build will not derive wallet keys.");
   };
@@ -488,7 +489,7 @@ export class KeyDerivationController {
       this.#readTonPhrase();
       this.#scheduleAutomaticDerivation();
     } catch (cause) {
-      this.#failCryptoSelfTest(cause);
+      this.#failCryptoSelfTest(cause, true);
     }
   };
   readonly #invalidateParentFeatures = (): void => {

@@ -8,9 +8,7 @@ import {
   sdkDebugFunctionTexts,
 } from "./artifact-checks.mjs";
 import { assertCanonicalManifestWriter, CANONICAL_WORKSPACE } from "./verify-wasm-integrity.mjs";
-import { ToolProtocolFooter } from "./tool-protocol-footer.mjs";
 import { MhfeIntegrationModules } from "./mhfe-integration.mjs";
-import { BUILD_PROFILES } from "./build-profiles.mjs";
 import { englishList } from "../packages/crypto-core/src/listing.ts";
 import config from "../vitest.config.ts";
 import tsconfig from "../tsconfig.json" with { type: "json" };
@@ -61,19 +59,6 @@ describe("AUD-026 build admission and shared owners", () => {
     );
     expect(() => assertCanonicalManifestWriter({}, CANONICAL_WORKSPACE)).toThrow(/Refusing/u);
     expect(() => assertCanonicalManifestWriter(canonical, CANONICAL_WORKSPACE)).not.toThrow();
-  });
-  it("renders only selected coin protocols in each footer", () => {
-    for (const coin of ["bitcoin", "ethereum", "dash"])
-      for (const tool of ["key-derivation", "discovery-scanner"]) {
-        const text = new ToolProtocolFooter(BUILD_PROFILES["multi-chain"], {
-          coins: [coin],
-        }).render(tool);
-        for (const other of ["bitcoin", "ethereum", "dash"].filter((name) => name !== coin))
-          expect(text.toLowerCase()).not.toContain(other);
-      }
-    expect(
-      new ToolProtocolFooter(BUILD_PROFILES["dash-community"]).render("psbt-inspector"),
-    ).not.toContain("Taproot");
   });
   it("inventories every MHFE page importer, including checked generation", () => {
     const included = new Set(MhfeIntegrationModules.files(root));

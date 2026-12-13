@@ -5,7 +5,16 @@ import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 /** The few element features the full self-test section uses. */
 class FakeElement extends EventTarget {
   disabled = false;
+  hidden = true;
   textContent = "";
+  readonly attributes = new Set<string>();
+  readonly ownerDocument = new EventTarget();
+  setAttribute(name: string): void {
+    this.attributes.add(name);
+  }
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
   readonly classes = new Set<string>();
   readonly classList = {
     add: (name: string): void => void this.classes.add(name),
@@ -52,6 +61,8 @@ function install(
     "full-self-test-status": new FakeElement(),
     "full-self-test-result": new FakeElement(),
     "full-self-test-summary": new FakeElement(),
+    "full-self-test-results": new FakeElement(),
+    "full-self-test-results-title": new FakeElement(),
   };
   vi.stubGlobal("document", {
     querySelector: (selector: string) =>
@@ -65,6 +76,8 @@ function install(
     button: elements["full-self-test"],
     status: elements["full-self-test-status"],
     summary: elements["full-self-test-summary"],
+    results: elements["full-self-test-results"],
+    resultsTitle: elements["full-self-test-results-title"],
   };
 }
 
@@ -77,17 +90,21 @@ describe("the full self-test section", () => {
   });
 
   it("reports a failure to the page, which closes its controls (AUD-023-SEC001)", async () => {
-    const { section, button, status, summary } = install(() =>
-      Promise.reject(new Error("BIP85 WIF differs.")),
+    const { section, button, status, summary, results, resultsTitle } = install(() =>
+      Promise.reject(new Error("Cryptographic self-test failed: BIP85 WIF.")),
     );
     const failures: unknown[] = [];
     section.onFailure((cause) => failures.push(cause));
     section.enabled = true;
     button.click();
     await settle();
-    expect(status.textContent).toMatch(/^✗ Failed: BIP85 WIF differs\./u);
+    expect(status.textContent).toBe("Failed: BIP85 WIF");
     expect(summary.textContent).toBe("Full: failed");
     expect(summary.classes.has("failed")).toBe(true);
+    // The results open on the failed check's row.
+    expect(results.hidden).toBe(false);
+    expect(results.attributes.has("open")).toBe(true);
+    expect(resultsTitle.textContent).toBe("Full self-test results (1)");
     expect(failures).toHaveLength(1);
   });
 
@@ -101,7 +118,7 @@ describe("the full self-test section", () => {
     button.click();
     await settle();
     expect(startupChecks).toHaveBeenCalledOnce();
-    expect(status.textContent).toMatch(/^Every check passed: 1 checks/u);
+    expect(status.textContent).toBe("Every check passed: 1 check in 0 ms");
     expect(summary.textContent).toBe("Full: 1 passed · 0 ms");
     expect(failures).toHaveLength(0);
     expect(button.disabled).toBe(false);

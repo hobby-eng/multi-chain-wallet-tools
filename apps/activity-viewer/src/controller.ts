@@ -414,7 +414,7 @@ class ActivityViewerController {
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     const started = performance.now();
     try {
-      const blobWorkerDurationMs = await this.#dependencies.runBlobWorkerSelfTest();
+      await this.#dependencies.runBlobWorkerSelfTest();
       // Secret material is refused before any lookup can be sent.
       const guard = this.#dependencies.runPublicInputGuardSelfTest();
       const activityChecks = ActivityStateSelfTest.run();
@@ -424,13 +424,12 @@ class ActivityViewerController {
       this.#selfTestPassed = report.passed;
       view.showSelfTestPassed(
         [...guard, ...activityChecks, ...report.checks],
-        blobWorkerDurationMs,
         Math.round(performance.now() - started),
       );
       this.#setRunning(false);
     } catch (cause) {
       this.#selfTestPassed = false;
-      view.showSelfTestFailed(cause instanceof Error ? cause.message : String(cause));
+      view.showSelfTestFailed(cause);
       this.#setRunning(false);
       view.showError(
         "Cryptographic startup self-test failed. This build will not query or scan wallet activity.",

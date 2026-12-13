@@ -35,7 +35,7 @@ const orchardWasmPath = resolve(
 const ORCHARD_SCAN_EXPORT = "scan_shielded_batch_json";
 // The pinned versions that the page names: write-excel-file and fflate in its Release passport,
 // whose source tooling/verify-project-facts.mjs checks against the same pins, and the Evo SDK as
-// its footer names it.
+// its passport's dependency list names it.
 const { dependencies } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
 assertSingleDocument(html, "viewer");
@@ -141,6 +141,8 @@ for (const requiredId of [
   "viewer-build-footer",
   "viewer-crypto-self-test-status",
   "viewer-crypto-self-test-details",
+  "viewer-self-test-summary",
+  "viewer-address-self-test-summary",
   "viewer-build-version",
   "viewer-build-date",
   "viewer-build-edition",
@@ -185,7 +187,7 @@ for (const marker of [
   "Outgoing Viewing Key",
   "Auto-detected by length",
   "dash-shielded-viewing-bundle",
-  `Evo SDK ${dependencies["@dashevo/evo-sdk"]}`,
+  `Evo SDK/WASM SDK ${dependencies["@dashevo/evo-sdk"]}`,
   "dashified-0.14.1",
   "DashScan Core API",
   "Dash Platform Explorer",

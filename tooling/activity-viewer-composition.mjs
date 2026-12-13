@@ -349,16 +349,8 @@ export function applyActivityCoinTemplate(template, options) {
         "A validated view returned by the selected public provider.",
       )
       .replace(
-        /<p id="viewer-crypto-self-test-details" class="field-note">[\s\S]*?<\/p>/u,
-        '<p id="viewer-crypto-self-test-details" class="field-note">Inputs are validated locally and private-material formats are rejected before a provider request.</p>',
-      )
-      .replace(
         /<p class="field-note">\s*<strong>Upstream attribution:<\/strong>[\s\S]*?<\/p>/u,
         `<p class="field-note"><strong>Public data providers:</strong> ${providerSummary}. Exact endpoints, versions, and licenses are recorded in the source distribution.</p>`,
-      )
-      .replace(
-        /<footer>[\s\S]*?<div class="footer-main">\s*<p>[\s\S]*?<\/p>/u,
-        `<footer><div class="footer-main"><p>${providerSummary}</p>`,
       );
     rendered = replaceBalancedElement(
       rendered,

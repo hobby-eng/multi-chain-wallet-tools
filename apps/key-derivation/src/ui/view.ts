@@ -5,11 +5,12 @@ import { ENGLISH_BIP39_WORDS } from "@ckd/core/bip39-word-reader.js";
 import { AccountExportController } from "./account-export-controller.js";
 import { PasswordControl } from "./password-control.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
-import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
-import { RANDOMNESS_CHECK, RandomnessHealthError } from "./startup-self-test.js";
-
-/** The passport's Randomness cell once the randomness health check has passed. */
-const RANDOMNESS_PASSED = "health check passed";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  announceSelfTestPassed,
+} from "@ckd/ui/passport-self-test.js";
+import { showRandomnessAndSeed } from "./randomness-seed-cell.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationResult, DisplayMode } from "@ckd/core/types.js";
 import { ExportChoice, ExportChoiceError, inspectSelectedRows } from "@ckd/export/formatter.js";
@@ -88,10 +89,9 @@ export class KeyDerivationView {
   readonly searchAddressButton;
   readonly #addressSearchPanel;
   readonly selfTestStatus;
-  readonly selfTestDetails;
+  readonly #selfTestFailure;
   readonly #workerRuntime;
   readonly #selfTestSummary;
-  readonly #randomnessHealth;
   readonly generate12Button;
   readonly generate15Button;
   readonly generate18Button;
@@ -224,10 +224,11 @@ export class KeyDerivationView {
     this.searchAddressButton = this.addressSearch?.button ?? null;
     this.#addressSearchPanel = this.addressSearch?.panel ?? null;
     this.selfTestStatus = this.required<HTMLElement>("#crypto-self-test-status");
-    this.selfTestDetails = this.required<HTMLElement>("#crypto-self-test-details");
+    this.#selfTestFailure = new SelfTestFailureLine(
+      this.required<HTMLElement>("#crypto-self-test-details"),
+    );
     this.#workerRuntime = this.required<HTMLElement>("#worker-runtime");
     this.#selfTestSummary = new PassportSelfTest(this.required<HTMLElement>("#self-test-summary"));
-    this.#randomnessHealth = new PassportSelfTest(this.required<HTMLElement>("#randomness-health"));
     this.generate12Button = this.required<HTMLButtonElement>("#generate-12");
     this.generate15Button = this.required<HTMLButtonElement>("#generate-15");
     this.generate18Button = this.required<HTMLButtonElement>("#generate-18");
@@ -572,6 +573,7 @@ export class KeyDerivationView {
       info.features?.join(", ") ?? "profile default";
     this.required<HTMLElement>("#build-fingerprint").textContent = info.fingerprint;
     this.required<HTMLElement>("#artifact-checksum-file").textContent = info.checksumFile;
+    showRandomnessAndSeed(this.required<HTMLElement>("#randomness-seed"));
   };
   readonly setCryptoControlsEnabled = (enabled: boolean): void => {
     this.#cryptoControlsEnabled = enabled;
@@ -585,22 +587,21 @@ export class KeyDerivationView {
     this.selfTestStatus.classList.remove("checking", "failed");
     this.selfTestStatus.classList.add("passed");
     this.selfTestStatus.textContent = "Cryptographic self-test passed";
-    this.selfTestDetails.textContent = `${checks.length} deterministic vectors passed in ${durationMs.toLocaleString()} ms: ${checks.join(" · ")}. Derivation is enabled.`;
     this.#selfTestSummary.passed(checks.length, durationMs);
-    if (checks.includes(RANDOMNESS_CHECK)) this.#randomnessHealth.show(RANDOMNESS_PASSED, false);
+    announceSelfTestPassed(this.document, "startup", checks);
     this.#workerRuntime.textContent = "Dedicated Web Worker · active";
   };
-  readonly showCryptoSelfTestFailed = (cause: unknown): void => {
+  /**
+   * A failed self-test: the line under the passport's grid names the check. Only a failure of the
+   * startup checks marks their line of the Self-test cell; the full self-test marks its own, and a
+   * backup method's self-test leaves both as they are.
+   */
+  readonly showCryptoSelfTestFailed = (cause: unknown, startup: boolean): void => {
     this.selfTestStatus.classList.remove("checking", "passed");
     this.selfTestStatus.classList.add("failed");
     this.selfTestStatus.textContent = "Cryptographic self-test failed";
-    this.selfTestDetails.textContent = cause instanceof Error ? cause.message : String(cause);
-    this.#selfTestSummary.failed();
-    // The randomness check runs first (startup-self-test.ts): any other failure means it passed.
-    if (cause instanceof RandomnessHealthError)
-      this.#randomnessHealth.show("health check failed", true);
-    else this.#randomnessHealth.show(RANDOMNESS_PASSED, false);
-    PassportSelfTest.reveal(this.selfTestDetails);
+    const check = this.#selfTestFailure.add(cause);
+    if (startup) this.#selfTestSummary.failed([check]);
     this.#workerRuntime.textContent = "Blocked · self-test failure";
   };
   readonly protocolAdapterIdFrom = (target: EventTarget | null): string | undefined => {

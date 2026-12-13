@@ -6,21 +6,28 @@ import { pathToFileURL } from "node:url";
 import { BrowserHarness } from "./host.mjs";
 const { open, fullSelfTestPasses, artifact, root, storageSnapshot } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
+import { passedChecks, recordSelfTestEvents } from "../self-test-events.mjs";
 import UNLISTED_TRANSPORTS from "../../packages/network-boundary/src/unlisted-transports.json" with { type: "json" };
 const { mnemonic } = BrowserFixtures;
 
 async function selfTests(context, profile, run) {
+  // The pages list no check; each passed stage names its checks in an event (self-test-events.mjs).
+  await recordSelfTestEvents(context);
   const deriver = await open(context, profile, "key-derivation", run);
   await deriver.locator("#full-self-test").click();
   await fullSelfTestPasses(deriver, "#full-self-test-status");
-  // The checks stand in the passport's folded notes, which a browser does not render while closed:
-  // their text is read, not their rendering.
-  const fullResult = await deriver.locator("#full-self-test-result").textContent();
+  const fullResult = (await passedChecks(deriver, "full")).join("\n");
   assert.match(fullResult, /BIP38/u);
   // TON's phrase key, 100,000 PBKDF2 rounds, is checked in the full self-test only.
   if (profile.id === "multi-chain") assert.match(fullResult, /TON phrase key/u);
   else assert.doesNotMatch(fullResult, /TON/u);
-  const startupChecks = await deriver.locator("#crypto-self-test-details").textContent();
+  // The table of the full self-test's results stays folded, with a row for each check.
+  assert.equal(await deriver.locator("#full-self-test-results").getAttribute("open"), null);
+  assert.equal(
+    await deriver.locator("#full-self-test-result tr").count(),
+    (await passedChecks(deriver, "full")).length,
+  );
+  const startupChecks = (await passedChecks(deriver, "startup")).join("\n");
   assert.match(startupChecks, /BIP85/u);
   // Each signing coin has a startup known answer; Dash Community has Dash's only.
   for (const name of [
@@ -50,31 +57,23 @@ async function selfTests(context, profile, run) {
   assert.match(fullResult, /MnemoCode: Hidden SeedQR/u);
 
   const inspector = await open(context, profile, "psbt-inspector", run);
-  assert.match(
-    await inspector.locator("#psbt-self-test-details").textContent(),
-    /known-answer checks passed/u,
-  );
+  assert.notEqual((await passedChecks(inspector, "startup")).length, 0);
   await inspector.locator("#psbt-full-self-test").click();
   await fullSelfTestPasses(inspector, "#psbt-full-self-test-status");
 
   const scanner = await open(context, profile, "discovery-scanner", run);
-  const scannerChecks = await scanner
-    .frameLocator("#recovery-secret-vault")
-    .locator("#recovery-crypto-self-test-details")
-    .textContent();
+  const scannerChecks = (await passedChecks(scanner, "startup")).join("\n");
   assert.match(scannerChecks, /Candidate list import/u);
   // Watch-only discovery screens its inputs with the guard, so its known answers run too.
   assert.match(scannerChecks, /Public-input guard refuses/u);
 
   const viewer = await open(context, profile, "activity-viewer", run);
-  assert.match(
-    await viewer.locator("#viewer-crypto-self-test-details").textContent(),
-    /Public-input guard/u,
-  );
+  const viewerChecks = (await passedChecks(viewer, "startup")).join("\n");
+  assert.match(viewerChecks, /Public-input guard/u);
   if (profile.id === "multi-chain")
     assert.match(
-      await viewer.locator("#viewer-external-self-test").textContent(),
-      /^Address checks passed: Public-input guard refuses/u,
+      await viewer.locator("#viewer-address-self-test-summary").textContent(),
+      /^Address checks: \d+ passed$/u,
     );
   run.checks.push(
     "Self-tests: Deriver and Inspector full self-tests; Scanner candidate lists and Viewer public-input guard and address checks at start",
@@ -94,6 +93,14 @@ async function selfTestFailure(context, profile, run) {
     .digest("hex");
   await page.goto(pathToFileURL(path).href);
   await page.locator("#crypto-self-test-status.failed").waitFor();
+  // The failed check is named in red under the grid and in the Self-test cell, nothing else.
+  assert.equal(await page.locator("#crypto-self-test-details").isVisible(), true);
+  for (const selector of ["#crypto-self-test-details", "#self-test-summary"])
+    assert.equal(
+      await page.locator(selector).textContent(),
+      "Failed: randomness health check",
+      selector,
+    );
   const closed = ["#derive-button", "#derive-bip85", "#full-self-test"];
   if (profile.id === "multi-chain") closed.push("#derive-silent-payment");
   for (const selector of closed)

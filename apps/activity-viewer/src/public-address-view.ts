@@ -1,6 +1,11 @@
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ExternalActivityHostView } from "./external-activity.js";
 import { DomQueryFields } from "./query-fields.js";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  announceSelfTestPassed,
+} from "@ckd/ui/passport-self-test.js";
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -26,6 +31,15 @@ export function createPublicAddressActivityView(
   const singlePanel = required<HTMLElement>(document, "#viewer-single-input-panel");
   const batchPanel = required<HTMLElement>(document, "#viewer-batch-input-panel");
   const queryButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-query-mode]")];
+  // Without Dash the address checks are the build's whole startup self-test: they take the
+  // Self-test cell's first line, and the badge says whether they passed.
+  const badge = required<HTMLElement>(document, "#viewer-crypto-self-test-status");
+  const summary = new PassportSelfTest(
+    required<HTMLElement>(document, "#viewer-self-test-summary"),
+  );
+  const failure = new SelfTestFailureLine(
+    required<HTMLElement>(document, "#viewer-crypto-self-test-details"),
+  );
   let running = false;
   required<HTMLElement>(document, "#viewer-history-field").hidden = true;
   scan.disabled = false;
@@ -56,6 +70,15 @@ export function createPublicAddressActivityView(
   return {
     fields,
     canStartQuery: () => !running,
+    showAddressChecksPassed(checks: readonly string[]): void {
+      summary.passed(checks.length);
+      announceSelfTestPassed(document, "startup", checks);
+    },
+    showAddressChecksFailed(cause: unknown): void {
+      summary.failed([failure.add(cause)]);
+      badge.className = "self-test-badge failed";
+      badge.textContent = "Address checks failed";
+    },
     isQueryRunning: () => running,
     setExternalRunning(value: boolean): void {
       running = value;

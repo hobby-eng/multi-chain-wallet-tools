@@ -388,18 +388,18 @@
         <div><span>Edition</span><code id="viewer-build-edition">__EDITION_NAME__</code></div>
         <div><span>Build profile</span><code id="viewer-build-profile">__BUILD_PROFILE__</code></div>
         <div><span>Viewer runtime</span><code id="viewer-runtime">__ACTIVITY_RUNTIME_DESCRIPTION__</code></div>
-        <div aria-live="polite"><span>Self-test</span><code id="viewer-self-test-summary">Running…</code></div>
+        <div aria-live="polite">
+          <span>Self-test</span><code id="viewer-self-test-summary">Running…</code
+          ><code id="viewer-address-self-test-summary" hidden></code>
+        </div>
         <div class="build-fingerprint">
           <span>Source/build fingerprint · SHA-256 (not the HTML checksum)</span
           ><code id="viewer-build-fingerprint">—</code>
         </div>
       </div>
+      <p id="viewer-crypto-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
-        <p id="viewer-crypto-self-test-details" class="field-note">
-          Queries remain disabled until the embedded cryptographic runtime and Blob Worker pass deterministic checks.
-        </p>
-        <p id="viewer-external-self-test" class="field-note" hidden></p>
         <p class="field-note passport-dependencies">
           <strong>Embedded dependency versions and licenses:</strong>
           <span id="viewer-passport-evo-sdk-dependency"
@@ -436,7 +436,6 @@
 
     <footer>
       <div class="footer-main">
-        <p>__ACTIVITY_FOOTER_PROTOCOLS__</p>
         <p>
           No spending capability is accepted or required; private-key-like public lookup input is blocked locally.
           <span id="viewer-build-footer">Build —</span>

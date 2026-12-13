@@ -37,7 +37,9 @@ describe("Activity Viewer controller at startup", () => {
     const controller = createController(view, dependencies);
     controller.start();
     await started(view);
-    expect(view.showSelfTestFailed).toHaveBeenCalledWith("Synthetic activity state failure.");
+    expect(view.showSelfTestFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Synthetic activity state failure." }),
+    );
     controls.form.submit();
     await settle();
     expect(dependencies.queryCoreAddress).not.toHaveBeenCalled();

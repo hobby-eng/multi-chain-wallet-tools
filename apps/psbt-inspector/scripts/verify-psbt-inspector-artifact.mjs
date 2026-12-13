@@ -61,6 +61,9 @@ const normalizedHtml = html.replace(/\s+/gu, " ");
 const containsMarker = (marker) =>
   html.includes(marker) || normalizedHtml.includes(marker.replace(/\s+/gu, " "));
 for (const marker of [
+  // The Release passport's Self-test cell and the full self-test's results.
+  'id="psbt-self-test-summary"',
+  'id="psbt-full-self-test-results"',
   "PSBT & Multisig Inspector",
   profile.brandName,
   "Inspect PSBT",
@@ -190,6 +193,14 @@ if (
   )
 ) {
   throw new Error("Dash Community Inspector artifact does not recolour the Dash mark.");
+}
+// Every theme's fill differs from the mark's own blue, which the page's SVG names.
+if (profile.id === "dash-community") {
+  const fills = [...html.matchAll(/--dash-brand-fill:\s*([^;}]+)/gu)].map(([, value]) =>
+    value.trim().toLowerCase(),
+  );
+  if (fills.length === 0 || fills.some((value) => value === "#008de4"))
+    throw new Error("Dash Community Inspector artifact keeps the Dash mark's own blue.");
 }
 if (html.includes("__INLINE_SCRIPT_CSP__") || html.includes("/*__INLINE_")) {
   throw new Error("PSBT & Multisig Inspector artifact still contains an unexpanded build marker.");

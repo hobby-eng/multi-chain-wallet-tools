@@ -30,6 +30,10 @@ export interface ExternalActivityHostView {
   canStartQuery(): boolean;
   isQueryRunning(): boolean;
   setExternalRunning(value: boolean): void;
+  /** Shows that the address checks passed, in the passport's Self-test cell. */
+  showAddressChecksPassed(checks: readonly string[]): void;
+  /** Shows the address check that failed, under the passport's grid and in its Self-test cell. */
+  showAddressChecksFailed(cause: unknown): void;
 }
 
 export interface AddressResult {
@@ -189,7 +193,7 @@ function inputName(adapter: Pick<ExternalActivityAdapter, "inputName">): string 
  */
 function adapterSelfTests(
   adapters: readonly ExternalActivityAdapter[],
-): { readonly checks: readonly string[] } | { readonly failure: string } {
+): { readonly checks: readonly string[] } | { readonly failure: string; readonly cause: unknown } {
   try {
     // Coins that share their address checks (the EVM networks) name them once.
     return {
@@ -202,7 +206,10 @@ function adapterSelfTests(
     };
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);
-    return { failure: `${reason} Lookups stay closed: do not use this copy of the tool.` };
+    return {
+      failure: `${reason} Lookups stay closed: do not use this copy of the tool.`,
+      cause,
+    };
   }
 }
 
@@ -251,17 +258,6 @@ function externalElements(document: Document) {
 }
 
 type ExternalElements = ReturnType<typeof externalElements>;
-
-/** Shows the address checks' startup result, where the page has a line for it. */
-function showSelfTest(document: Document, selfTest: ReturnType<typeof adapterSelfTests>): void {
-  const line = document.querySelector<HTMLElement>("#viewer-external-self-test");
-  if (line === null) return;
-  line.textContent =
-    "failure" in selfTest
-      ? selfTest.failure
-      : `Address checks passed: ${selfTest.checks.join(" · ")}.`;
-  line.hidden = false;
-}
 
 /**
  * The fields read as the public input of `selected`, or, without one, as Dash's: the network menu,
@@ -689,7 +685,8 @@ export function installExternalActivity(
   const adapterById = new Map(adapters.map((adapter) => [adapter.id, adapter]));
   const elements = externalElements(document);
   const selfTest = adapterSelfTests(adapters);
-  showSelfTest(document, selfTest);
+  if ("failure" in selfTest) view.showAddressChecksFailed(selfTest.cause);
+  else view.showAddressChecksPassed(selfTest.checks);
   const exports = new ExternalExport(document, view, elements);
   const keyFields = new Map(
     adapters.flatMap(({ providerKey }) =>

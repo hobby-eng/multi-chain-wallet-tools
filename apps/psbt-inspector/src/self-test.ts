@@ -2,7 +2,13 @@
 // at every start, before any workflow opens; the person's full self-test adds the slower ones
 // (scrypt, the BIP-322 library). A failure at start keeps every workflow closed.
 import type { InspectorCheck } from "./self-test-checks.js";
-import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
+import {
+  PassportSelfTest,
+  SelfTestFailureLine,
+  announceSelfTestPassed,
+  failedCheck,
+} from "@ckd/ui/passport-self-test.js";
+import { FullSelfTestReport, type SelfTestRow } from "@ckd/ui/full-self-test-report.js";
 import { required } from "./ui-common.js";
 
 /** The checks of the features built in: quick ones at start, slower ones in the full self-test. */
@@ -20,16 +26,17 @@ async function runChecks(checks: readonly InspectorCheck[]): Promise<number> {
 export class InspectorSelfTest {
   readonly #checks: SelectedSelfTests;
   readonly #badge = required<HTMLElement>("psbt-self-test-status");
-  readonly #details = required<HTMLElement>("psbt-self-test-details");
+  readonly #failure = new SelfTestFailureLine(required<HTMLElement>("psbt-self-test-details"));
   readonly #button = required<HTMLButtonElement>("psbt-full-self-test");
-  readonly #status = required<HTMLElement>("psbt-full-self-test-status");
-  readonly #result = required<HTMLElement>("psbt-full-self-test-result");
-  /** The startup checks' and the full self-test's lines in the passport's Self-test cell. */
+  /** The startup checks' line in the passport's Self-test cell. */
   readonly #summary = new PassportSelfTest(required<HTMLElement>("psbt-self-test-summary"));
-  readonly #fullSummary = new PassportSelfTest(
-    required<HTMLElement>("psbt-full-self-test-summary"),
-    "Full: ",
-  );
+  readonly #report = new FullSelfTestReport({
+    status: required<HTMLElement>("psbt-full-self-test-status"),
+    summary: required<HTMLElement>("psbt-full-self-test-summary"),
+    results: required<HTMLDetailsElement>("psbt-full-self-test-results"),
+    resultsTitle: required<HTMLElement>("psbt-full-self-test-results-title"),
+    result: required<HTMLElement>("psbt-full-self-test-result"),
+  });
 
   constructor(checks: SelectedSelfTests) {
     this.#checks = checks;
@@ -42,46 +49,38 @@ export class InspectorSelfTest {
       const milliseconds = await runChecks(this.#checks.startup);
       this.#badge.className = "self-test-badge passed";
       this.#badge.textContent = "Self-test passed";
-      this.#details.textContent = `${this.#checks.startup.length} known-answer checks passed in ${milliseconds.toLocaleString("en-US")} ms: ${this.#checks.startup.map((check) => check.name).join(" · ")}.`;
       this.#summary.passed(this.#checks.startup.length, milliseconds);
+      announceSelfTestPassed(
+        document,
+        "startup",
+        this.#checks.startup.map((check) => check.name),
+      );
       this.#button.disabled = false;
       return true;
     } catch (cause) {
       this.#badge.className = "self-test-badge failed";
       this.#badge.textContent = "Self-test failed";
-      this.#details.textContent = `${cause instanceof Error ? cause.message : String(cause)} Every workflow stays closed: do not use this copy of the tool.`;
-      this.#summary.failed();
-      PassportSelfTest.reveal(this.#details);
+      this.#summary.failed([this.#failure.add(cause)]);
       return false;
     }
   }
 
   async #runFull(): Promise<void> {
     this.#button.disabled = true;
-    this.#result.replaceChildren();
-    this.#status.classList.remove("warning");
-    this.#status.textContent = "Running the full self-test…";
-    const checks = [...this.#checks.startup, ...this.#checks.full];
-    const table = document.createElement("table");
-    table.className = "self-test-table";
+    this.#report.start();
+    const rows: SelfTestRow[] = [];
     const runStarted = performance.now();
     try {
-      for (const check of checks) {
+      for (const check of [...this.#checks.startup, ...this.#checks.full]) {
         const started = performance.now();
         await check.run();
-        const row = table.insertRow();
-        row.insertCell().textContent = `✓ ${check.name}`;
-        row.insertCell().textContent = `${Math.round(performance.now() - started)} ms`;
+        rows.push({ name: check.name, milliseconds: performance.now() - started });
       }
-      this.#status.textContent = `Every check passed: ${checks.length} checks.`;
-      this.#fullSummary.passed(checks.length, performance.now() - runStarted);
+      this.#report.passed(rows, performance.now() - runStarted);
     } catch (cause) {
-      this.#status.classList.add("warning");
-      this.#status.textContent = `✗ Failed: ${cause instanceof Error ? cause.message : String(cause)} Do not use this copy of the tool.`;
-      this.#fullSummary.failed();
+      // The rows that passed stay above the failed one, so that it is clear where it stopped.
+      this.#report.failed(rows, failedCheck(cause));
     } finally {
-      // The rows that passed stay visible, so that it is clear where a failure stopped.
-      this.#result.append(table);
       this.#button.disabled = false;
     }
   }

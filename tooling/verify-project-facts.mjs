@@ -219,6 +219,8 @@ const FROZEN_LINKS = new Map([
       "../../packages/coin-protocols/src/coins/bitcoin/legacy.ts",
       // The SSKR module's build script, gone with the module when MnemoCode took SSKR over.
       "../../tooling/build-recovery-sskr-wasm.mjs",
+      // The footers' protocol lists, gone when the footers stopped listing protocols.
+      "../../tooling/tool-protocol-footer.mjs",
     ]),
   ],
   [

@@ -1121,32 +1121,43 @@
         <div><span>Build profile</span><code>__BUILD_PROFILE__</code></div>
         <div aria-live="polite">
           <span>Self-test</span><code id="psbt-self-test-summary">Running…</code
-          ><code id="psbt-full-self-test-summary">Full: not run</code>
+          ><code id="psbt-full-self-test-summary"></code>
         </div>
         <div class="build-fingerprint">
           <span>Source/build fingerprint · SHA-256</span><code id="psbt-build-fingerprint">—</code>
         </div>
       </div>
+      <p id="psbt-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
       <div class="actions">
-        <button id="psbt-full-self-test" class="secondary compact" type="button" disabled>
+        <button
+          id="psbt-full-self-test"
+          class="secondary compact"
+          type="button"
+          disabled
+          data-doc="inspector-passport-full-self-test"
+        >
           Run the full self-test
         </button>
       </div>
       <p id="psbt-full-self-test-status" class="field-note" role="status" aria-live="polite"></p>
+      <details
+        id="psbt-full-self-test-results"
+        class="passport-notes"
+        data-doc="inspector-passport-full-results"
+        hidden
+      >
+        <summary id="psbt-full-self-test-results-title">Full self-test results</summary>
+        <div id="psbt-full-self-test-result"></div>
+      </details>
+      <!--__PSBT_SCOPE_START__-->
+      <details class="passport-notes" data-doc="inspector-passport-scope">
+        <summary>What this build reads</summary>
+        <p class="field-note"><strong>Scope:</strong> __PSBT_PROTOCOL_SCOPE__</p>
+        __PSBT_POLICY_SCOPE__ __PSBT_NUNCHUK_SCOPE__ __PSBT_DESCRIPTOR_SCOPE__ __PSBT_MUSIG_SCOPE__
+      </details>
+      <!--__PSBT_SCOPE_END__-->
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
-        <p id="psbt-self-test-details" class="field-note">
-          Every workflow stays closed until the known answers of this build's features pass.
-        </p>
-        <p class="field-note">
-          The full self-test repeats the startup checks with the slower vectors of this build's features. It uses public
-          test data only.
-        </p>
-        <div id="psbt-full-self-test-result"></div>
-        <!--__PSBT_SCOPE_START__-->
-        <p class="field-note"><strong>Scope:</strong> __PSBT_PROTOCOL_SCOPE__</p>
-        <!--__PSBT_SCOPE_END__-->
-        __PSBT_POLICY_SCOPE__ __PSBT_NUNCHUK_SCOPE__ __PSBT_DESCRIPTOR_SCOPE__ __PSBT_MUSIG_SCOPE__
         <p class="field-note passport-dependencies">
           <strong>Embedded dependencies:</strong> Noble Hashes 2.5.0 and Scure Base 2.5.1 — MIT.
           <span id="psbt-passport-noble-curves-dependency">Noble Curves 2.5.0 — MIT.</span>
@@ -1175,7 +1186,6 @@
     </section>
     <footer>
       <div class="footer-main">
-        <p>__PSBT_FOOTER_PROTOCOLS__</p>
         <p>No persistence, network requests, signing, or broadcast. <span id="psbt-build-footer">Build —</span></p>
       </div>
     </footer>

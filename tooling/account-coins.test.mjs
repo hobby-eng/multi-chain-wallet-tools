@@ -24,7 +24,6 @@ import {
 } from "./discovery-composition.mjs";
 import { singleKeyAddressesModule } from "./single-key-coins.mjs";
 import { applySelectedNetworkCsp, parseToolFeatureOptions } from "./tool-feature-options.mjs";
-import { ToolProtocolFooter } from "./tool-protocol-footer.mjs";
 import { findDashArtifactViolations } from "./verify-dash-community-artifacts.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -256,13 +255,6 @@ describe("account coin tooling", () => {
         "packages/public-data-providers/src/account-states-service.ts",
       ]),
     ).toThrow(/excluded account coins/u);
-  });
-
-  it("names the selected account coins in the Scanner's protocol footer", () => {
-    const footer = new ToolProtocolFooter(MULTI_CHAIN, { coins: ["bitcoin", "solana", "near"] });
-    expect(footer.render("discovery-scanner")).toBe(
-      "Bitcoin BIP44/BIP49/BIP84/BIP86 public discovery · Account balance discovery: NEAR, Solana",
-    );
   });
 
   it("forbids every account coin's endpoint and group in Dash Community artifacts", () => {

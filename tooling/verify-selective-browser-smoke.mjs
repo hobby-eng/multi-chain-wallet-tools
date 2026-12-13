@@ -5,6 +5,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadPlaywright } from "./playwright-loader.mjs";
+import { passedChecks, recordSelfTestEvents } from "./self-test-events.mjs";
+
+/** The startup checks that `page`'s frames reported as passed, one per line. */
+const startupChecks = async (page) => (await passedChecks(page, "startup")).join("\n");
 
 const temporary = mkdtempSync(join(tmpdir(), "ckd-selective-browser-"));
 const variants = [
@@ -42,17 +46,14 @@ const variants = [
     selfTest: "#recovery-crypto-self-test-status.passed",
     fingerprint: "#recovery-build-fingerprint",
     frame: "#recovery-secret-vault",
-    inspect: async (scope) => {
+    inspect: async (scope, page) => {
       assert.deepEqual(
         await scope
           .locator('#recovery-coin optgroup[label="EVM networks"] option')
           .allTextContents(),
         ["Base", "Gnosis"],
       );
-      assert.match(
-        await scope.locator("#recovery-crypto-self-test-details").textContent(),
-        /Ethereum/u,
-      );
+      assert.match(await startupChecks(page), /Ethereum/u);
     },
   },
   {
@@ -64,14 +65,14 @@ const variants = [
     selfTest: "#recovery-crypto-self-test-status.passed",
     fingerprint: "#recovery-build-fingerprint",
     frame: "#recovery-secret-vault",
-    inspect: async (scope) => {
+    inspect: async (scope, page) => {
       assert.deepEqual(
         await scope
           .locator('#recovery-coin optgroup[label="EVM networks"] option')
           .allTextContents(),
         ["Ethereum Classic"],
       );
-      const details = await scope.locator("#recovery-crypto-self-test-details").textContent();
+      const details = await startupChecks(page);
       assert.match(details, /Ethereum Classic/u);
       assert.match(details, /Ethereum\b(?! Classic)/u);
     },
@@ -98,14 +99,14 @@ const variants = [
     selfTest: "#recovery-crypto-self-test-status.passed",
     fingerprint: "#recovery-build-fingerprint",
     frame: "#recovery-secret-vault",
-    inspect: async (scope) => {
+    inspect: async (scope, page) => {
       assert.deepEqual(
         await scope
           .locator('#recovery-coin optgroup[label="Other networks"] option')
           .allTextContents(),
         ["Solana", "Tron"],
       );
-      const details = await scope.locator("#recovery-crypto-self-test-details").textContent();
+      const details = await startupChecks(page);
       assert.match(details, /Solana/u);
       assert.match(details, /Tron/u);
     },
@@ -119,14 +120,14 @@ const variants = [
     selfTest: "#recovery-crypto-self-test-status.passed",
     fingerprint: "#recovery-build-fingerprint",
     frame: "#recovery-secret-vault",
-    inspect: async (scope) => {
+    inspect: async (scope, page) => {
       assert.deepEqual(
         await scope
           .locator('#recovery-coin optgroup[label="Other networks"] option')
           .allTextContents(),
         ["Hedera", "TON"],
       );
-      const details = await scope.locator("#recovery-crypto-self-test-details").textContent();
+      const details = await startupChecks(page);
       assert.match(details, /Hedera/u);
       assert.match(details, /TON/u);
     },
@@ -140,10 +141,7 @@ const variants = [
     fingerprint: "#viewer-build-fingerprint",
     inspect: async (page) => {
       assert.deepEqual(await page.locator("#viewer-coin option").allTextContents(), ["Injective"]);
-      assert.match(
-        await page.locator("#viewer-external-self-test").textContent(),
-        /Injective bech32 and EVM address forms/u,
-      );
+      assert.match(await startupChecks(page), /Injective bech32 and EVM address forms/u);
     },
   },
   {
@@ -206,6 +204,7 @@ try {
     try {
       for (const variant of variants) {
         const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+        await recordSelfTestEvents(context);
         const page = await context.newPage();
         const errors = [];
         page.on("pageerror", (error) => errors.push(String(error)));

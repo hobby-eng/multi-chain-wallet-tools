@@ -710,7 +710,7 @@ export function createDiscoveryScannerController(
       setRunning(false);
     } catch (cause) {
       selfTestPassed = false;
-      view.showSelfTestFailed(cause instanceof Error ? cause.message : String(cause));
+      view.showSelfTestFailed(cause);
       setRunning(false);
     }
   }

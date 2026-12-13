@@ -24,6 +24,8 @@ import {
 import { assertDesktopVersionNote } from "../../../tooling/key-derivation-launchers.mjs";
 import { MHFE_README, scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { compileFunction } from "node:vm";
+import { SelfTestVerifier } from "./self-test-check.mjs";
+import { StartupSelfTestCatalog } from "../../../tooling/startup-self-test-catalog.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -233,6 +235,10 @@ const requiredIds = [
   "build-fingerprint",
   "crypto-self-test-status",
   "crypto-self-test-details",
+  "self-test-summary",
+  "full-self-test",
+  "full-self-test-summary",
+  "full-self-test-results",
   "artifact-checksum-file",
 ];
 if (
@@ -324,44 +330,13 @@ for (const marker of [profile.editionName, profile.id, tool.documentTitle]) {
     throw new Error(`Standalone artifact is missing profile marker: ${marker}`);
 }
 assertTopBarTitle(html, profile, tool, "Standalone artifact");
-if (
-  profile.id === "dash-community" &&
-  !html.includes("Dash master/account extended-key integrity")
-) {
-  throw new Error("Dash Community artifact is missing its Dash-only extended-key startup vector.");
-}
-// The single-key coins' startup vectors come with the full Multi-Chain build (CORE-31). Their check
-// names are built at run time, so the markers are the vectors' literal first addresses.
-if (profile.id === "multi-chain")
-  for (const marker of [
-    "LUWPbpM43E2p7ZSh8cyTBEkvpHmr3cB8Ez",
-    "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC",
-    "bitcoincash:qqyx49mu0kkn9ftfj6hje6g2wfer34yfnq5tahq3q6",
-    "t1XVXWCvpMgBvUaed4XDqWtgQgJSu1Ghz7F",
-    // Zcash's shielded tab: the first Sapling address of the phrase (an own value of
-    // zcash_sapling_oracle.py), and unified_address.json row 51, the startup check through Orchard.
-    "zs188wzupg00tqs3y5reyjc758c6vhl8qm2kg4k43mcp533ytrdkwpy8xjdk3zqtek0ng0cv7f0nta",
-    "u1xjkw3lwwf9crx8cz050gdwfejufzhcusc37ged99w8fyj7tyx3e7hgmauyuv538dak2sepq6wjv4tyyjnhcef02dr682y5dsuzuftsx83lrvfc6dxd0kk260m4p3c9ka96vf3z9u6axvsj47mfd6kszy39e5gma28yg88yp92kxjt8ah0x329j4gxjdfyn0n2wp3urwrxxz6z0ynx82",
-    "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3",
-    "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH",
-    "0xFA22515E43658ce56A7682B801e9B5456f511420",
-    "cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4",
-    "inj1npvwllfr9dqr8erajqqr6s0vxnk2ak55re90dz",
-    "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
-    "GB3JDWCQJCWMJ3IILWIGDTQJJC5567PGVEVXSCVPEQOTDN64VJBDQBYX",
-    "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412",
-    "0xC283f34aDafdB758a557304C5F5e4c1E0A554713",
-    "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY",
-    "UQAhEnZmOZ4XCJ1BKsvvt4D1DobiFgIf8nbZdTiT0l-8mOpj",
-    "UQDSLOFVamNZzdy4LulclcCBEFkRReZ7WscBCLAw3Pg53h3h",
-    // Cardano's: cardano-serialization-lib's mainnet base and stake addresses.
-    "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwqfjkjv7",
-    "stake1uyevw2xnsc0pvn9t9r9c7qryfqfeerchgrlm3ea2nefr9hqxdekzz",
-  ])
-    if (!html.includes(marker))
-      throw new Error(
-        `Multi-Chain artifact is missing a single-key coin startup vector: ${marker}`,
-      );
+// The page lists no check (docs/SELF_TESTS.md does); the edition's startup self-test runs here
+// against its independent inventory, as pnpm test:self-test runs it.
+await new SelfTestVerifier(
+  profile.id === "dash-community"
+    ? StartupSelfTestCatalog.dashCommunity
+    : StartupSelfTestCatalog.multiChain,
+).verify();
 for (const marker of [
   "Wallet Matcher / Derivation Discovery",
   "SeedSigner SeedQR",
