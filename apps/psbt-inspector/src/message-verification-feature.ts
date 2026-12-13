@@ -47,8 +47,10 @@ export function installMessageVerificationFeature(): void {
         format.textContent = verification.format;
         magic.textContent = verification.messageMagic;
         recoveredAddress.textContent = verification.recoveredAddress ?? address.value.trim();
+        // A BIP-322 proof is checked by running its scripts, so no key is recovered from it,
+        // although a P2WPKH or P2WSH witness holds its keys.
         recoveredKey.textContent =
-          verification.recoveredPublicKey ?? "Not exposed by this BIP-322 proof";
+          verification.recoveredPublicKey ?? "Not recovered from a BIP-322 proof";
         timeConstraints.textContent = verification.timeConstraints;
         results.hidden = false;
       })

@@ -8,7 +8,8 @@
 // (https://developers.circle.com/stablecoins/usdc-contract-addresses). Each identifier and its
 // decimals were read from the chain itself. Left out on purpose:
 // - networks a token reaches only through a bridge, such as USDT0 on Arbitrum, OP Mainnet and
-//   Polygon, and Binance-Peg USDT on BNB Chain: their issuers do not list them;
+//   Polygon, and Binance-Peg USDT and USDC on BNB Chain, which Binance mints against tokens it holds
+//   (Tether lists BNB Smart Chain for its gold token XAU₮ only): their issuers do not list them;
 // - networks the issuer has stopped: USDC on Tron (Circle ended its minting in February 2024);
 // - EVM networks missing from the connected tools' EVM network table, such as Kava, Celo and Kaia
 //   for USDT, or Linea and ZKsync Era for USDC: not offered yet, although an Ethereum 0x address is

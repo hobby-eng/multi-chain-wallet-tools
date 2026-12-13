@@ -184,7 +184,7 @@ FullViewingKey::to_ovk(Scope::External)
 FullViewingKey::address_at(index, Scope::External)
 ```
 
-It serializes official raw bytes across a narrow JSON boundary. TypeScript validates exact sizes: SpendingKey 32, FullViewingKey 96, IncomingViewingKey 64, OutgoingViewingKey 32, and raw payment address 43 bytes. It then displays `0x10 || raw_address` using network-specific Dash Bech32m. The raw address is the 11-byte diversifier plus 32-byte diversified transmission key. No Zcash Unified Address or F4Jumble wrapper is applied because Dash v4.1.1 specifies the direct Dash encoding.
+It serializes official raw bytes across a narrow JSON boundary. TypeScript validates exact sizes: SpendingKey 32, FullViewingKey 96, IncomingViewingKey 64, OutgoingViewingKey 32, and raw payment address 43 bytes. It then displays `0x10 || raw_address` using network-specific Dash Bech32m. The raw address is the 11-byte diversifier plus 32-byte diversified transmission key. No Zcash Unified Address or F4Jumble wrapper is applied: Dash Platform's own `OrchardAddress` (`packages/rs-dpp/src/address_funds/orchard_address.rs`, `ORCHARD_TYPE = 0x10`, unchanged from v4.1.1 to v5.1.1) encodes the raw address directly.
 
 The TypeScript boundary deliberately does not reimplement Orchard, ZIP32, Pallas/Vesta, Halo2, RedPallas, note encryption, or address generation; those operations remain in the pinned official Rust implementation. Generated wasm-bindgen glue is reduced to the synchronous local initializer before bundling; any remaining fetch/import-meta/async-loader marker fails the build.
 
