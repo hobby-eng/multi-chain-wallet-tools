@@ -33,7 +33,6 @@ import {
   otherLengthsPass,
   passesWalletCheck,
   statedLengthDiffers,
-  WALLET_CHECK_EXPLANATION,
   readBackDiffers,
   walletCheckOdds,
 } from "./recovery-mhfe-status.js";
@@ -108,7 +107,7 @@ export class MhfeDecodeTab {
     this.#context = context;
     this.#result.dataset.resultInteraction = "";
     this.#engine = engine;
-    this.#container = new ContainerField("mhfe-container", this.#status);
+    this.#container = new ContainerField("mhfe-container");
     this.#length = new PhraseLengthChoice(
       engine,
       required<HTMLSelectElement>("#mhfe-decrypt-source-words"),
@@ -116,8 +115,6 @@ export class MhfeDecodeTab {
     );
     this.#password = new ContainerPassword(engine, "decrypt", "MHFE password");
     this.#passwords = new DecryptPasswords(engine, this.#password);
-    required<HTMLElement>("#mhfe-decrypt-check-passphrase-note").textContent =
-      `${WALLET_CHECK_EXPLANATION} Leave it empty for none.`;
     this.#sourceWords.addEventListener("change", () => this.#adaptToLength());
     this.#commandSource = new DecryptCommandSource(
       "decrypt",

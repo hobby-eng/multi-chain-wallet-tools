@@ -34,6 +34,13 @@ export const REKEY_STAGES: StageLabels = {
   check: "Checking the new container",
 };
 export const OPEN_STAGES: StageLabels = { recover: "Opening" };
+
+/**
+ * The status line's report of a comparison that this page makes after a recovery's rounds, the
+ * Wallet Matcher's search: a "compare" report, whose round the line does not show
+ * (StageProgress.line).
+ */
+export const COMPARE_REPORT: MhfeProgress = { stage: "compare", round: 1, rounds: 12 };
 export const SELF_TEST_STAGES: StageLabels = {
   encrypt: "Encrypting the suite 3 vector",
   recover: "Recovering the suite 4 vector",
@@ -186,17 +193,6 @@ export function failsWalletCheck(bits: number, withPassphrase = false): string {
     "a phrase made with this check."
   );
 }
-
-/**
- * Why the page asks for the passphrase of a 24-word reading, in mhfe's own words (SOURCE_CHECK_WHY
- * in src/bin/mhfe/check.rs).
- */
-export const WALLET_CHECK_EXPLANATION =
-  "A 24-word phrase can be drawn to carry a 16-bit check tied to its BIP39 passphrase. The " +
-  "container does not show whether this one does, so MHFE tests every 24-word reading with the " +
-  "passphrase you give here, or with none. A pass makes a right password very likely. A failure " +
-  "means something only if the wallet was made with the check. The passphrase is used for this " +
-  "test alone and is not kept.";
 
 /** What the page says of a reading whose built-in check found another length than the one given. */
 export function statedLengthDiffers(found: number, stated: number): string {

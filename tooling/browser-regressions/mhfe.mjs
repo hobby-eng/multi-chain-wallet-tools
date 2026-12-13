@@ -15,11 +15,24 @@ const { mnemonic } = BrowserFixtures;
 
 async function mhfeMadePassword(context, profile, run) {
   const { page, before } = await openBackupPanel(context, profile, run, "mhfe-panel");
-  for (const [prefix, legend] of [
-    ["encrypt", "The container password: type your own, or let MHFE make one?"],
-    ["rekey-new", "The new container password: yours, or made?"],
-  ])
-    assert.equal(await page.locator(`#mhfe-${prefix}-password-kind legend`).textContent(), legend);
+  // Each tab chooses the kind in a list labelled beside its "?", one's own first and selected.
+  for (const [prefix, label] of [
+    ["encrypt", "Password"],
+    ["rekey-new", "New password"],
+  ]) {
+    assert.equal(
+      await page.locator(`label[for="mhfe-${prefix}-password-kind"]`).textContent(),
+      label,
+    );
+    const kinds = page.locator(`#mhfe-${prefix}-password-kind`);
+    assert.equal(await kinds.inputValue(), "own");
+    assert.deepEqual(await kinds.locator("option").allTextContents(), [
+      "Type my own · typed twice",
+      "Five dice words · 64.6 bits",
+      "Five words and a check word",
+      "Random characters · 93.3 bits",
+    ]);
+  }
   // Change password warns every user about the wallets of other passwords and asks nothing, in
   // mhfe's wording, without advice to destroy the old container (mhfe 0.6.0).
   await page.locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-rekey-panel"]').click();
@@ -27,44 +40,75 @@ async function mhfeMadePassword(context, profile, run) {
     "! Wallets that other passwords open on the old container do not move to the new one: keep the old container, its passwords and its settings until you have moved their funds.";
   assert.equal(await page.locator("#mhfe-rekey-warning").innerText(), keepOld);
   // A PIM changes nothing in it: "its settings" covers the PIM.
-  await page.locator("#mhfe-rekey-use-pim").check();
+  await page.locator("#mhfe-rekey-pim-choice").selectOption("other");
   await page.locator("#mhfe-rekey-pim").fill("2");
   assert.equal(await page.locator("#mhfe-rekey-warning").innerText(), keepOld);
-  await page.locator("#mhfe-rekey-use-pim").uncheck();
+  await page.locator("#mhfe-rekey-pim-choice").selectOption("0");
   await page.locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-create-panel"]').click();
   await page.locator("#mhfe-source").fill(mnemonic);
-  await page.locator("#mhfe-encrypt-password-kind-words").check();
-  await page.waitForFunction(
-    () => (document.querySelector("#mhfe-encrypt-made-text")?.textContent ?? "") !== "",
-  );
-  const made = await page.locator("#mhfe-encrypt-made-text").textContent();
-  assert.equal(made.split(" ").length, 5);
+  await page.locator("#mhfe-encrypt-password-kind").selectOption("words");
+  // A made kind has a read-only field with Generate beside it, and the second field takes the
+  // password typed back from the person's written copy.
+  const field = page.locator("#mhfe-encrypt-password");
+  assert.equal(await field.evaluate((input) => input.readOnly), true);
   assert.equal(
-    await page.locator("#mhfe-encrypt-made-strength").textContent(),
-    "5 words from the EFF list, about 64.6 bits.",
+    await page.locator('label[for="mhfe-encrypt-password-confirm"]').textContent(),
+    "Type the generated password back",
   );
-  assert.equal(await page.locator("#mhfe-encrypt-own-password").isVisible(), false);
-  await page.locator("#mhfe-encrypt-made-written").click();
-  assert.equal(await page.locator("#mhfe-encrypt-made-text").textContent(), "");
-  await page.locator("#mhfe-encrypt-made-copy").fill(`${made}x`);
+  await page.locator("#mhfe-encrypt").click();
+  await waitText(page, "#mhfe-encrypt-status", /^Press Generate to make the password first\.$/u);
+  await page.locator("#mhfe-encrypt-generate").click();
+  await page.waitForFunction(
+    () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "") !== "",
+  );
+  const made = await field.inputValue();
+  assert.equal(made.split(" ").length, 5);
+  // Concealed until Show; what was made, and that it is not stored, are in the field's "?".
+  assert.equal(await field.getAttribute("type"), "password");
+  assert.equal(
+    await page.locator("#mhfe-encrypt-made-summary").textContent(),
+    "Generated: 5 words from the EFF list, about 64.6 bits.",
+  );
+  // The popover stays closed, so the paragraph's own hidden flag says whether it is offered.
+  assert.equal(
+    await page.locator("#mhfe-encrypt-made-once").evaluate((note) => note.hidden),
+    false,
+  );
+  await page.locator("#toggle-mhfe-encrypt-password").click();
+  assert.equal(await field.getAttribute("type"), "text");
+  // Generate again replaces it. The field is emptied first, so wait for the new password itself.
+  await page.locator("#mhfe-encrypt-generate").click();
+  await page.waitForFunction((before) => {
+    const value = document.querySelector("#mhfe-encrypt-password")?.value ?? "";
+    return value !== "" && value !== before;
+  }, made);
+  const again = await field.inputValue();
+  const copy = page.locator("#mhfe-encrypt-password-confirm");
   await page.locator("#mhfe-encrypt").click();
   await waitText(
     page,
     "#mhfe-encrypt-status",
-    /^That is not the password shown: correct your copy/u,
+    /^Type the generated password back from your written copy\.$/u,
   );
-  assert.equal(await page.locator("#mhfe-encrypt-made-text").textContent(), made);
-  await page.locator("#mhfe-encrypt-made-written").click();
-  await page.locator("#mhfe-encrypt-made-copy").fill(made);
+  await copy.fill(`${again}x`);
+  await page.locator("#mhfe-encrypt").click();
+  await waitText(
+    page,
+    "#mhfe-encrypt-status",
+    /^That is not the password generated: correct your copy/u,
+  );
+  assert.equal(await copy.inputValue(), "");
+  await copy.fill(again);
   await page.locator("#mhfe-encrypt").click();
   await waitText(page, "#mhfe-encrypt-status", /Encrypting · round 1 of 12/u);
-  assert.equal(await page.locator("#mhfe-encrypt-made-copy").inputValue(), "");
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await copy.inputValue(), "");
   await page.locator("#mhfe-encrypt-stop").click();
   await waitText(page, "#mhfe-encrypt-status", /worker and its memory were discarded/u);
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE made password: offered in Encode and Change password; five dice words shown once, a wrong copy refused and shown again, an exact copy used; storage/no HTTP",
+    "MHFE made password: offered in Encode and Change password; nothing made before Generate, five dice words put concealed into the password field, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; storage/no HTTP",
   );
 }
 
@@ -86,10 +130,10 @@ async function mhfeMissingWords(context, profile, run) {
   await page.locator("#mhfe-decrypt-marked-no-card").click();
   await waitText(page, "#mhfe-decrypt-missing-candidates", /: 8 candidates\.$/u);
   // A passphrase the container phrase is not used with finds nothing, and the question stays.
-  await page.locator("#mhfe-decrypt-missing-known-container").check();
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
   await page.locator("#mhfe-decrypt-missing-reference").fill("487a156e");
   assert.equal(await page.locator("#mhfe-decrypt-missing-coin-field").isVisible(), false);
-  await page.locator("#mhfe-decrypt-missing-passphrase-used-yes").check();
+  await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("yes");
   await page.locator("#mhfe-decrypt-missing-passphrase").fill("TREZOR");
   await page.locator("#mhfe-decrypt-missing-run").click();
   await waitText(
@@ -98,7 +142,7 @@ async function mhfeMissingWords(context, profile, run) {
     /^The container's own wallet does not match/u,
   );
   assert.equal(await page.locator("#mhfe-decrypt-missing").isVisible(), true);
-  await page.locator("#mhfe-decrypt-missing-passphrase-used-no").check();
+  await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("no");
   await page.locator("#mhfe-decrypt-missing-run").click();
   const result = page.locator("#mhfe-decrypt-marked-result");
   await waitText(page, "#mhfe-decrypt-marked-result", /Found container phrase, 24 words/u);
@@ -128,14 +172,19 @@ async function mhfeMissingWords(context, profile, run) {
     /^Two words are missing: only a fingerprint or an address of the container's own wallet/u,
   );
   for (const known of ["original", "passphrase", "nothing"])
-    assert.equal(await page.locator(`#mhfe-decrypt-missing-known-${known}`).isVisible(), false);
+    assert.equal(
+      await page
+        .locator(`#mhfe-decrypt-missing-known-${known}`)
+        .evaluate((answer) => answer.hidden),
+      true,
+    );
   // By an address, the coin and how far the wallet goes are asked, the usual 20 addresses chosen,
   // and the scope is stated before any work.
-  await page.locator("#mhfe-decrypt-missing-known-container").check();
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
   await page.locator("#mhfe-decrypt-missing-reference").fill("3FWJwUxDaXoGrxZQHT4EHBDZCZw7iHUaRn");
   await page.locator("#mhfe-decrypt-missing-coin-field").waitFor();
   assert.equal(await page.locator("#mhfe-decrypt-missing-gap-field").isVisible(), true);
-  assert.equal(await page.locator("#mhfe-decrypt-missing-gap-20").isChecked(), true);
+  assert.equal(await page.locator("#mhfe-decrypt-missing-gap").inputValue(), "20");
   if (profile.id === "dash-community") {
     // The Dash edition offers Dash alone, so a Bitcoin address of the container is not searched.
     await page.waitForFunction(
@@ -190,7 +239,7 @@ async function openMarkedMhfeWithoutCard(page, container) {
 }
 
 async function chooseMissingMhfeAddressPath(page, coin, address, path = "") {
-  await page.locator("#mhfe-decrypt-missing-known-container").check();
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   await page.locator("#mhfe-decrypt-missing-coin").selectOption(coin);
   await page.locator("#mhfe-decrypt-missing-use-path").check();
@@ -231,7 +280,7 @@ async function mhfeCustomPath(context, profile, run) {
   await openMarkedMhfeWithoutCard(page, marked);
   await waitText(page, "#mhfe-decrypt-missing-candidates", /: 8 candidates\.$/u);
   await chooseMissingMhfeAddressPath(page, coin, address);
-  await page.locator("#mhfe-decrypt-missing-passphrase-used-no").check();
+  await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("no");
 
   // Choosing a path but leaving it empty must not silently start the usual wider search.
   await page.locator("#mhfe-decrypt-missing-run").click();
@@ -282,10 +331,10 @@ async function mhfeCustomPath(context, profile, run) {
     page,
     [...words.slice(0, 2), "?", ...words.slice(3, 23), "?"].join(" "),
   );
-  await page.locator("#mhfe-decrypt-missing-known-container").check();
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   await page.locator("#mhfe-decrypt-missing-coin").selectOption(coin);
-  await page.locator("#mhfe-decrypt-missing-gap-other").check();
+  await page.locator("#mhfe-decrypt-missing-gap").selectOption("other");
   await page.locator("#mhfe-decrypt-missing-gap-own").fill("-1");
   await page.locator("#mhfe-decrypt-missing-use-path").check();
   await page.locator("#mhfe-decrypt-missing-path").fill(enteredPath);

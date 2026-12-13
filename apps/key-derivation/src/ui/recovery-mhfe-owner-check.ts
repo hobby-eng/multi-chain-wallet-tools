@@ -34,6 +34,11 @@ export class OwnerPhraseCheck {
     return this.#confirmed;
   }
 
+  /** Forgets the phrase confirmed last, for a new run that may confirm otherwise. */
+  forget(): void {
+    this.#confirmed = undefined;
+  }
+
   /**
    * Shows the phrase, concealed, and resolves with the owner's answer. The phrase is hidden again
    * when the window loses focus. A question still open is closed first, as a "No".

@@ -1,6 +1,9 @@
 // The Change password tab of the MHFE panel (`mhfe rekey`): recovers the old container, confirms
 // the phrase and encrypts it into a new container under a new password or settings. The new
-// password and settings are taken before the recovery, so that a refusal comes before any work.
+// password and settings are taken before the recovery, so that a refusal comes before any work. An
+// address of a coin MHFE does not compare confirms through the owner's step of the package, which
+// hands this page the recovered phrase: the Wallet Matcher's search compares it, and its answer is
+// the owner's (MatcherConfirmation).
 import {
   MhfeError,
   type MhfeContainerFacts,
@@ -27,17 +30,21 @@ import {
 import { MarkedContainer } from "./recovery-mhfe-marked-container.js";
 import { ConfirmAgainPrompt } from "./recovery-mhfe-confirm-again.js";
 import { OwnerPhraseCheck } from "./recovery-mhfe-owner-check.js";
+import type { PhraseAddressSearch } from "@ckd/recovery/phrase-address-search.js";
+import { MatcherConfirmation, type MatcherOwner } from "./recovery-mhfe-matcher-confirmation.js";
+import { mhfeMatcherRoute } from "./recovery-mhfe-matcher-route-selection.js";
 import { WalletReferenceField } from "./recovery-mhfe-reference.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { WalletPassphraseQuestion } from "./recovery-mhfe-wallet-passphrase.js";
 import {
+  COMPARE_REPORT,
   REKEY_STAGES,
   progressCallback,
   rekeyPassesWalletCheck,
   StageProgress,
 } from "./recovery-mhfe-status.js";
-import { NewPasswordChoice, type NewPasswordDisclosure } from "./recovery-mhfe-new-password.js";
-import { MhfeTask, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
+import { NewPasswordChoice } from "./recovery-mhfe-new-password.js";
+import { MhfeTask, stopCoreAnd, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
 /**
@@ -103,11 +110,17 @@ export class MhfeRekeyTab {
   readonly #confirmAgain: ConfirmAgainPrompt;
   readonly #commandSource: RekeyCommandSource;
   readonly #command: MhfeCommandView;
+  /** The Wallet Matcher's confirmation of an address MHFE does not compare; absent without it. */
+  readonly #matcher: MatcherConfirmation | undefined;
 
   constructor(context: RecoveryFeatureContext, engine: MhfeEngine) {
     this.#context = context;
     this.#engine = engine;
-    this.#container = new ContainerField("mhfe-rekey-container", this.#status);
+    this.#matcher =
+      mhfeMatcherRoute === undefined
+        ? undefined
+        : new MatcherConfirmation(new mhfeMatcherRoute(context));
+    this.#container = new ContainerField("mhfe-rekey-container");
     this.#length = new PhraseLengthChoice(
       engine,
       required<HTMLSelectElement>("#mhfe-rekey-words"),
@@ -136,7 +149,12 @@ export class MhfeRekeyTab {
       // Read only once the person chooses a kind, after the settings below exist.
       () => this.#commandSource.runsHere(),
     );
-    this.#reference = new WalletReferenceField(engine, "rekey", this.#walletPassphrase);
+    this.#reference = new WalletReferenceField(
+      engine,
+      "rekey",
+      this.#walletPassphrase,
+      this.#matcher?.route,
+    );
     this.#commandSource = this.#commandSettings();
     this.#command = new MhfeCommandView(context, engine, this.#commandSource, {
       prefix: "rekey",
@@ -155,7 +173,9 @@ export class MhfeRekeyTab {
         required<HTMLElement>("#mhfe-rekey-reference"),
         required<HTMLElement>("#mhfe-rekey-reference-fields"),
       ],
+      marked: [required<HTMLElement>("#mhfe-rekey-coin-field")],
       walletHasPassphrase: () => this.#walletHasPassphrase,
+      ...(this.#matcher === undefined ? {} : { matcher: this.#matcher }),
     });
     this.#marked = new MarkedContainer(context, engine, {
       prefix: "rekey",
@@ -177,6 +197,8 @@ export class MhfeRekeyTab {
       cancel: required<HTMLButtonElement>("#mhfe-rekey-stop"),
       name: "MHFE password change",
       failure: "The password change failed.",
+      // Cancel ends the Matcher's search too, whose worker holds the recovered phrase's seeds.
+      stop: () => stopCoreAnd(engine, this.#matcher),
       inputs: required<HTMLElement>("#mhfe-rekey-panel"),
       onEdit: () => {
         this.#readBack.replaceChildren();
@@ -191,8 +213,7 @@ export class MhfeRekeyTab {
       this.#showConfirmation();
     });
     this.#length.onChange(() => this.#showConfirmation());
-    for (const radio of document.querySelectorAll('input[name="mhfe-rekey-reference"]'))
-      radio.addEventListener("change", () => this.#showConfirmation());
+    this.#reference.onKindChange(() => this.#showConfirmation());
     required<HTMLElement>("#mhfe-rekey-keep-old").textContent = KEEP_FOR_OTHER_WALLETS;
     // The answers that must be given every time are cleared when the page comes back, too.
     window.addEventListener("pageshow", () => this.#clearAnswers(true));
@@ -224,6 +245,7 @@ export class MhfeRekeyTab {
       length: this.#length,
       confirmation: () =>
         this.#confirmationKind() === "builtInCheck" ? undefined : this.#reference.kind,
+      reference: this.#reference,
       searchesOnePath: () => this.#reference.searchesOnePath(),
       newPassword: this.#newPasswordChoice,
     });
@@ -262,6 +284,7 @@ export class MhfeRekeyTab {
     // A reference chosen before the container showed a built-in check is not asked for then.
     for (const block of ["#mhfe-rekey-reference", "#mhfe-rekey-reference-fields"])
       required<HTMLElement>(block).hidden = builtIn;
+    this.#reference.offered = !builtIn;
     // The question about the passphrase follows the choice of how to confirm, as in the
     // command-line tool; the built-in check needs no choice before it.
     this.#walletPassphrase.hidden = !builtIn && this.#reference.kind === undefined;
@@ -274,9 +297,11 @@ export class MhfeRekeyTab {
     this.#readBack.replaceChildren();
     this.#result.reset();
     this.#ownerCheck.dispose();
-    const disclosure = this.#newPasswordChoice.captureDisclosure();
+    // What an earlier run confirmed or missed says nothing of this one.
+    this.#ownerCheck.forget();
+    this.#matcher?.forget();
     void this.#task
-      .run((run) => this.#rekey(run, disclosure), { failed: (cause) => this.#fail(cause) })
+      .run((run) => this.#rekey(run), { failed: (cause) => this.#fail(cause) })
       .finally(() => {
         // Success, failure, Cancel and a refused start all close the owner's questions.
         this.#confirmAgain.dispose();
@@ -285,7 +310,7 @@ export class MhfeRekeyTab {
       });
   }
 
-  async #rekey(run: MhfeRun, disclosure: NewPasswordDisclosure): Promise<MhfeTaskOutcome> {
+  async #rekey(run: MhfeRun): Promise<MhfeTaskOutcome> {
     const read = await this.#marked.read(run);
     if (read === undefined) return;
     const { client, facts } = read;
@@ -293,7 +318,18 @@ export class MhfeRekeyTab {
     this.#length.adapt(facts);
     showContainerFacts(this.#readBack, this.#container.value, facts, this.#context.writeClipboard);
     const words = this.#length.value();
-    const terms = this.#confirmationTerms();
+    // The Wallet Matcher's search says its progress on the status line of the change, which starts
+    // once the settings are reviewed.
+    let progress: StageProgress | undefined;
+    const show = (line: string): void =>
+      run.publish(() => progress?.show(this.#status, COMPARE_REPORT, ` · ${line}`));
+    const matcher = this.#matcher;
+    const matcherOwner =
+      matcher === undefined
+        ? undefined
+        : (search: PhraseAddressSearch, passphrase: string) =>
+            matcher.owner(run, search, passphrase, show);
+    const terms = await this.#confirmationTerms(run, matcherOwner);
     const parameters = await run.step(() => this.#engine.coreParameters());
     const repairWordCount = selectedRepairCount("mhfe-rekey-repair-count", parameters);
     // Both PIMs are settled before any review or work, each named for its container.
@@ -301,12 +337,13 @@ export class MhfeRekeyTab {
     const old = await this.#old.reviewed(run, "Old container: ");
     if ("wait" in old) return old;
     required<HTMLElement>("#mhfe-rekey-keep-old").textContent = KEEP_FOR_OTHER_WALLETS;
-    const typed = this.#newPasswordChoice.passwords(disclosure);
+    const typed = this.#newPasswordChoice.passwords();
     const fresh = await this.#newReview.choose(run, typed.password, typed.repeat);
     if ("wait" in fresh) return fresh;
     // The new password's review came after the old one's.
     this.#old.review.assertCurrent(old.choice);
-    const progress = new StageProgress(REKEY_STAGES, parameters.rounds);
+    const stages = new StageProgress(REKEY_STAGES, parameters.rounds);
+    progress = stages;
     this.#old.review.assertCurrent(old.choice);
     this.#newReview.assertCurrent(fresh);
 
@@ -323,7 +360,7 @@ export class MhfeRekeyTab {
         ...terms,
         onProgress: progressCallback(
           run,
-          progress,
+          stages,
           this.#status,
           this.#old.password.input,
           ...this.#newPasswordChoice.inputs(),
@@ -336,7 +373,7 @@ export class MhfeRekeyTab {
         onConfirmAgain: ({ error, ownerLengths }) => {
           this.#referenceRequired = true;
           this.#showConfirmation();
-          return this.#confirmAgain.ask(error, ownerLengths);
+          return this.#confirmAgain.ask(error, ownerLengths, matcherOwner);
         },
       }),
     );
@@ -358,10 +395,12 @@ export class MhfeRekeyTab {
     );
     this.#newPasswordChoice.forget();
     // Without a built-in check, the rehearsal compares the new container with the phrase the owner
-    // confirmed: its fingerprint, kept from the comparison.
-    const confirmed = sealed.builtInCheck ? undefined : this.#ownerCheck.confirmedFingerprint;
+    // or the Wallet Matcher's search confirmed: its fingerprint, kept from the comparison.
+    const confirmed = sealed.builtInCheck
+      ? undefined
+      : (this.#ownerCheck.confirmedFingerprint ?? this.#matcher?.confirmedFingerprint);
     this.#status.textContent =
-      `Password changed in ${progress.elapsed()}.` +
+      `Password changed in ${stages.elapsed()}.` +
       (confirmed === undefined
         ? ""
         : ` Rehearse the new container phrase: its recovery must show fingerprint ${confirmed}.`);
@@ -371,9 +410,13 @@ export class MhfeRekeyTab {
    * The built-in check where the container has one at this length, otherwise the user's choice,
    * with the answer about the wallet's BIP39 passphrase. Only an address or a fingerprint takes
    * the passphrase itself, and only from a wallet said to have one: the package's
-   * MhfeRekeyConfirmation.
+   * MhfeRekeyConfirmation. An address MHFE does not compare is admitted for the Wallet Matcher's
+   * search now, before any work, which confirms in the owner's place with the same passphrase.
    */
-  #confirmationTerms(): MhfeRekeyConfirmation {
+  async #confirmationTerms(
+    run: MhfeRun,
+    matcherOwner: MatcherOwner | undefined,
+  ): Promise<MhfeRekeyConfirmation> {
     const walletHasPassphrase = this.#walletPassphrase.required();
     this.#walletHasPassphrase = walletHasPassphrase;
     if (this.#confirmationKind() === "builtInCheck")
@@ -383,17 +426,33 @@ export class MhfeRekeyTab {
         confirmation: { owner: (check) => this.#ownerCheck.ask(check) },
         walletHasPassphrase,
       };
-    const confirmation = this.#reference.walletReference();
-    if (!walletHasPassphrase) return { confirmation, walletHasPassphrase };
-    const passphrase = this.#reference.passphrase.value;
+    const route =
+      this.#reference.kind === "address"
+        ? await run.step(() => this.#reference.addressRoute())
+        : undefined;
+    const passphrase = walletHasPassphrase ? this.#reference.passphrase.value : "";
     // An empty one would compare the wallet without a passphrase, which the answer rules out.
-    if (passphrase === "")
+    if (walletHasPassphrase && passphrase === "")
       throw new Error("Type the wallet's BIP39 passphrase, or answer that it has none.");
+    if (route?.kind === "matcher" && matcherOwner !== undefined)
+      return {
+        confirmation: { owner: matcherOwner(route.search, passphrase) },
+        walletHasPassphrase,
+      };
+    const confirmation =
+      route?.kind === "mhfe" ? route.reference : this.#reference.walletReference();
+    if (!walletHasPassphrase) return { confirmation, walletHasPassphrase };
     return { confirmation, passphrase, walletHasPassphrase };
   }
 
   #fail(cause: unknown): void {
     this.#result.failed(cause);
+    // The Wallet Matcher's search answered in the owner's place: its miss is said as a check's.
+    const missed = this.#matcher?.missed(cause);
+    if (missed !== undefined) {
+      this.#status.textContent = missed;
+      return;
+    }
     // The built-in check alone does not confirm this recovery: several lengths pass, the check
     // contradicts the length given, or the length is detected. The page asks for an address, the
     // fingerprint or the owner, and the person presses again.

@@ -7,15 +7,14 @@ import { FakeElement, installPage, settle } from "./fake-mhfe-page.js";
 describe("MHFE controls read the library's parameters", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders changed limits and capacities without a copied radio list", () => {
+  it("renders changed limits and capacities as the options of each repair select", () => {
     installPage();
     const pim = new FakeElement();
     const withNone = new FakeElement();
-    withNone.dataset.mhfeRepairChoices = "synthetic-repair";
+    withNone.dataset.mhfeRepairChoices = "";
     withNone.dataset.mhfeAllowNone = "";
     const required = new FakeElement();
-    required.dataset.mhfeRepairChoices = "required-repair";
-    const help = new FakeElement();
+    required.dataset.mhfeRepairChoices = "";
     const pimTime = new FakeElement();
     const panel = {
       querySelectorAll: (selector: string) =>
@@ -25,7 +24,7 @@ describe("MHFE controls read the library's parameters", () => {
             ? [withNone, required]
             : selector === "[data-mhfe-pim-time]"
               ? [pimTime]
-              : [help],
+              : [],
     };
     const owner = new MhfePanelParameters(
       panel as unknown as HTMLElement,
@@ -33,7 +32,7 @@ describe("MHFE controls read the library's parameters", () => {
     );
     owner.apply({
       maxPim: 7,
-      repairWordCounts: [2, 6],
+      repairWordCounts: [6, 2],
       recommendedRepairWords: 6,
       repairCapacities: [
         { count: 2, unreadable: 1, wrong: 0 },
@@ -45,21 +44,24 @@ describe("MHFE controls read the library's parameters", () => {
     expect(pimTime.textContent).toBe(
       "At PIM 7, the highest, a recovery in this page takes about 8 to 16 minutes.",
     );
-    const radios = (group: FakeElement) =>
-      group.children.map((label) => (label as FakeElement).children[0] as FakeElement);
-    expect(radios(withNone).map((radio) => radio.value)).toEqual(["6", "2", "0"]);
-    expect(radios(required).map((radio) => radio.value)).toEqual(["6", "2"]);
-    expect(radios(required).map((radio) => radio.checked)).toEqual([true, false]);
-    expect(help.textContent).toContain("6 repair words are recommended");
-    expect(help.textContent).toContain("5 unreadable or 2 wrong words");
+    const options = (select: FakeElement) => select.children as FakeElement[];
+    expect(options(withNone).map((option) => [option.value, option.textContent])).toEqual([
+      ["0", "No repair words"],
+      ["2", "2 words · 1 unreadable, 0 wrong"],
+      ["6", "6 words · 5 unreadable, 2 wrong"],
+    ]);
+    // A new container starts without repair words; making them starts at the recommended count.
+    expect(withNone.value).toBe("0");
+    expect(options(required).map((option) => option.value)).toEqual(["2", "6"]);
+    expect(required.value).toBe("6");
   });
 
   it("leaves no admissible repair choices when the package cannot supply its parameters", async () => {
     installPage();
-    const group = new FakeElement();
+    const select = new FakeElement();
     let passed!: () => void;
     new MhfePanelParameters(
-      { querySelectorAll: () => [group] } as unknown as HTMLElement,
+      { querySelectorAll: () => [select] } as unknown as HTMLElement,
       {
         whenPassed: (listener: () => void) => {
           passed = listener;
@@ -71,7 +73,9 @@ describe("MHFE controls read the library's parameters", () => {
     );
     passed();
     await settle();
-    expect(group.textContent).toContain("parameters could not be loaded");
-    expect(group.children).toHaveLength(0);
+    const [only] = select.children as FakeElement[];
+    expect(select.children).toHaveLength(1);
+    expect(only?.value).toBe("");
+    expect(only?.textContent).toContain("parameters could not be loaded");
   });
 });

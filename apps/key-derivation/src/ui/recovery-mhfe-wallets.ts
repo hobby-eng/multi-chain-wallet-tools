@@ -73,7 +73,7 @@ export class MhfeWalletsTab {
   constructor(context: RecoveryFeatureContext, engine: MhfeEngine) {
     this.#context = context;
     this.#engine = engine;
-    this.#container = new ContainerField("mhfe-wallets-container", this.#status);
+    this.#container = new ContainerField("mhfe-wallets-container");
     this.#task = new MhfeTask(context, engine, {
       status: this.#status,
       cancel: this.#cancel,

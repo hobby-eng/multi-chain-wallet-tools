@@ -15,7 +15,14 @@ const ERRORS = new ErrorCatalog("wallet.matcher-scope", {
   coin: (place: number, label: string) =>
     `Target ${place} does not belong to ${label}. Select its coin or enable searching every supported coin.`,
   profiles: () => "No compatible search profiles are available for the selected coin.",
+  several: () => "Several coins use this form of address. Choose the coin of the address.",
 });
+
+/** The coin of the Coin menu that `adapterId` belongs to, or undefined for none of this build's. */
+function familyOf(registry: CoinRegistry, adapterId: string): string | undefined {
+  const adapter = resolveCoinProtocol(registry, adapterId);
+  return adapter === undefined ? undefined : registry.getAdapterFamilyId(adapter);
+}
 
 /**
  * The entries of a token family that a search tries, one per host variant (the first in the
@@ -45,10 +52,7 @@ export class MatcherScope {
     coinId: string,
     allCoins: boolean,
   ): WalletMatcherTarget[] {
-    const familyFor = (adapterId: string): string | undefined => {
-      const adapter = resolveCoinProtocol(registry, adapterId);
-      return adapter === undefined ? undefined : registry.getAdapterFamilyId(adapter);
-    };
+    const familyFor = (adapterId: string): string | undefined => familyOf(registry, adapterId);
     // One reading of the lines, every profile tried; the selected coin is checked against the
     // adapters of the coin that read each address (coinAdapterIds).
     const detected = detector(input, network, true);
@@ -71,6 +75,33 @@ export class MatcherScope {
       if (adapterIds.length === 0) throw ERRORS.create("profiles", []);
       return { ...target, adapterIds };
     });
+  }
+
+  /**
+   * The one coin of the Coin menu that reads the address `input`, for a search that leaves the coin
+   * to the address. Refused when several coins read it, such as a 0x address, and when none does
+   * (the detector's refusal).
+   */
+  static coinOf(
+    input: string,
+    network: NetworkName,
+    detector: WalletMatcherTargetDetector,
+    registry: CoinRegistry,
+  ): string {
+    const coins = new Set(
+      detector(input, network, false).flatMap(({ adapterIds }) =>
+        adapterIds.flatMap((id) => familyOf(registry, id) ?? []),
+      ),
+    );
+    const [coin, ...others] = coins;
+    if (coin === undefined) throw ERRORS.create("profiles", []);
+    if (others.length > 0) throw ERRORS.create("several", []);
+    return coin;
+  }
+
+  /** Whether `cause` is coinOf()'s refusal of an address that several coins read. */
+  static refusedAsSeveral(cause: unknown): boolean {
+    return ERRORS.matches(cause, ["several"]);
   }
 
   /**

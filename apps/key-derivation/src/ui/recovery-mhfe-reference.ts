@@ -1,15 +1,20 @@
 // What a recovered phrase is compared with, for the rehearsal check and for Change password: a
 // receiving address (with its coin, or every coin whose form it has, and optionally one path), the
 // master key fingerprint, the container's built-in check or the phrase + passphrase check. The
-// address search is described by the package before any work, its coins included, as the
-// command-line tool shows it.
+// address search is described before any work, its coins included, as the command-line tool shows
+// it. Where the build has the Wallet Matcher, the coins are the Matcher's: MHFE compares an address
+// it reads itself, and any other is searched by the Matcher's search once MHFE has recovered the
+// phrase (recovery-mhfe-matcher-route.ts).
 import type { MhfeCoin, MhfeReference } from "@ckd/recovery-mhfe-wasm/core/client.js";
+import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import type { MhfeWallet } from "@ckd/recovery-mhfe-wasm/wallet/wallet.js";
+import type { PhraseAddressSearch } from "@ckd/recovery/phrase-address-search.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import { inCoinMenuOrder } from "./coin-menu-order.js";
+import type { MhfeMatcherRoute } from "./recovery-mhfe-matcher-route.js";
 import { describe } from "./recovery-mhfe-status.js";
-import { PasswordField, offerAnswer } from "./recovery-mhfe-fields.js";
+import { PasswordField, chosenAnswer, offerAnswer, option } from "./recovery-mhfe-fields.js";
 import type { WalletPassphraseQuestion } from "./recovery-mhfe-wallet-passphrase.js";
 import { required } from "./recovery-workspace-shared.js";
 
@@ -24,6 +29,8 @@ const ADDRESS_PATH_LABEL = "Only one derivation path";
 /** The refusal of a ticked path field without a path, before any work and in the mhfe command. */
 const PATH_ERRORS = new ErrorCatalog("wallet.mhfe-path", {
   empty: () => `Type the derivation path, or turn off ${ADDRESS_PATH_LABEL}.`,
+  matcher: () =>
+    `MHFE does not read this address, so it is searched in its usual range: turn off ${ADDRESS_PATH_LABEL}.`,
 });
 
 /** "A or B", "A, B or C", as mhfe lists coins (style::or_list). */
@@ -39,21 +46,47 @@ import type { MhfeRehearsalKind as ReferenceKind } from "@ckd/recovery-backup/mh
 /** A receiving address or the master key fingerprint of the wallet. */
 export type WalletReference = Extract<MhfeReference, { address: string } | { fingerprint: string }>;
 
+/** A receiving address with its coin and its one path, as MHFE searches it. */
+type AddressReference = Extract<MhfeReference, { address: string }>;
+
+/**
+ * How an address is compared: by MHFE inside its WebAssembly, or by the Wallet Matcher's search
+ * once MHFE has recovered the phrase.
+ */
+export type AddressRoute =
+  | { readonly kind: "mhfe"; readonly reference: AddressReference }
+  | {
+      readonly kind: "matcher";
+      readonly search: PhraseAddressSearch;
+      /** The search that compares the admitted address once MHFE has recovered the phrase. */
+      readonly matcher: MhfeMatcherRoute;
+    };
+
 /**
  * The coin of an address: read from the address, as MHFE's command line reads it, or chosen from
- * the coins of the package's address search, with a note on what its Ethereum search covers. The
- * Dash edition offers Dash only. The list is loaded once, on first use.
+ * the coins of the package's address search, with a note on what its Ethereum search covers; with
+ * `matcher`, from the Wallet Matcher's coins, of which MHFE compares its own. The Dash edition
+ * offers Dash only. The list is loaded once, on first use.
  */
 export class AddressCoinChoice {
   readonly #engine: MhfeEngine;
   readonly #select: HTMLSelectElement;
   readonly #note: HTMLElement;
+  readonly #matcher: MhfeMatcherRoute | undefined;
+  /** The ids of the coins MHFE compares, once the list is loaded. */
+  #mhfeCoins: ReadonlySet<string> = new Set();
   #loaded: Promise<void> | undefined;
 
-  constructor(engine: MhfeEngine, select: HTMLSelectElement, note: HTMLElement) {
+  constructor(
+    engine: MhfeEngine,
+    select: HTMLSelectElement,
+    note: HTMLElement,
+    matcher?: MhfeMatcherRoute,
+  ) {
     this.#engine = engine;
     this.#select = select;
     this.#note = note;
+    this.#matcher = matcher;
   }
 
   /** Request admission and package errors use one display path; the host owns late publication. */
@@ -102,10 +135,37 @@ export class AddressCoinChoice {
     return this.#select.value;
   }
 
-  /** The coin of a request: none where MHFE reads it from the address. */
+  /** The coin of a request: none where MHFE reads it from the address, or does not compare it. */
   option(): { coin?: MhfeCoin } {
+    const coin = this.coin;
+    return coin === undefined || this.outsideMhfe ? {} : { coin: coin as MhfeCoin };
+  }
+
+  /** The coin chosen as the Coin menu names it; undefined where the address says it. */
+  get coin(): string | undefined {
     const value = this.#select.value;
-    return value === FROM_ADDRESS || value === "" ? {} : { coin: value as MhfeCoin };
+    return value === FROM_ADDRESS || value === "" ? undefined : value;
+  }
+
+  /** Whether a coin of the Wallet Matcher's list that MHFE does not compare is chosen. */
+  get outsideMhfe(): boolean {
+    const coin = this.coin;
+    return this.#matcher !== undefined && coin !== undefined && !this.#mhfeCoins.has(coin);
+  }
+
+  /**
+   * Whether MHFE reads the address of `reference`: false for one it refuses as an address
+   * (INVALID_ADDRESS), which the Wallet Matcher's search may read; other refusals propagate.
+   */
+  async reads(reference: AddressReference): Promise<boolean> {
+    const wallet = await this.#engine.wallet();
+    try {
+      await wallet.describeAddress(reference);
+      return true;
+    } catch (cause) {
+      if (cause instanceof MhfeError && cause.code === "INVALID_ADDRESS") return false;
+      throw cause;
+    }
   }
 
   /** Loads the list once; a failed load is tried again on the next call. */
@@ -124,19 +184,16 @@ export class AddressCoinChoice {
       __DASH_COMMUNITY__ ? coins.filter((coin) => coin.id === "dash") : coins,
       ({ name }) => name,
     );
-    const option = (value: string, text: string): HTMLOptionElement => {
-      const item = document.createElement("option");
-      item.value = value;
-      item.textContent = text;
-      return item;
-    };
+    this.#mhfeCoins = new Set(offered.map(({ id }) => id));
     // Without a coin, MHFE searches every coin whose form the address has, so "1…", "3…" and "0x…"
     // are searched as two coins each; the search described below says how far.
     this.#select.replaceChildren(
       ...(__DASH_COMMUNITY__
         ? []
         : [option(FROM_ADDRESS, "From the address · every coin whose form it has")]),
-      ...offered.map((coin) => option(coin.id, `${coin.name} · ${coin.addressForms}`)),
+      ...(this.#matcher === undefined
+        ? offered.map((coin) => option(coin.id, `${coin.name} · ${coin.addressForms}`))
+        : this.#matcher.coinOptions(this.#select.ownerDocument)),
     );
     // MHFE's Ethereum search covers every EVM network. The Dash edition names no other coin.
     if (!__DASH_COMMUNITY__ && offered.some((coin) => coin.id === "ethereum")) {
@@ -183,9 +240,14 @@ export class AddressPathChoice {
     return { path };
   }
 
+  /**
+   * Calls `listener` on a change of the choice or of the path typed. The path's change on leaving
+   * the field repeats its last input and is not followed: the search line it empties would move
+   * the button the person is pressing.
+   */
   onChange(listener: () => void): void {
-    for (const field of [this.#use, this.#input])
-      for (const event of ["input", "change"]) field.addEventListener(event, listener);
+    for (const event of ["input", "change"]) this.#use.addEventListener(event, listener);
+    this.#input.addEventListener("input", listener);
   }
 
   show(visible: boolean): void {
@@ -209,7 +271,10 @@ export class AddressPathChoice {
 
 export class WalletReferenceField {
   readonly #prefix: string;
+  readonly #kinds: HTMLSelectElement;
+  readonly #coinField: HTMLElement;
   readonly #coin: AddressCoinChoice;
+  readonly #matcher: MhfeMatcherRoute | undefined;
   readonly #address: HTMLInputElement;
   readonly #path: AddressPathChoice;
   readonly #search: HTMLElement;
@@ -220,6 +285,8 @@ export class WalletReferenceField {
   #revision = 0;
   /** Whether the built-in check asks the passphrase: its length is detected. */
   #passphraseAsked = false;
+  /** Whether a reference is asked at all (offered). */
+  #offered = true;
   /** Called once the coins are offered, which no event announces (onCoinsLoaded). */
   readonly #coinsLoaded: (() => void)[] = [];
 
@@ -228,34 +295,63 @@ export class WalletReferenceField {
    * whether the wallet has a BIP39 passphrase is asked once a kind is chosen and before the address
    * or fingerprint is typed, and the passphrase is asked only of a wallet that has one, as the
    * command-line tool asks them. Without it (Check), the passphrase is asked before what to compare
-   * with, as mhfe check asks it, and its field stays shown.
+   * with, as mhfe check asks it, and its field stays shown. With `matcher`, the coins of an address
+   * are the Wallet Matcher's.
    */
-  constructor(engine: MhfeEngine, prefix: string, question?: WalletPassphraseQuestion) {
+  constructor(
+    engine: MhfeEngine,
+    prefix: string,
+    question?: WalletPassphraseQuestion,
+    matcher?: MhfeMatcherRoute,
+  ) {
     this.#prefix = prefix;
     this.#question = question;
+    this.#matcher = matcher;
     question?.onChange(() => this.#showFields());
+    this.#kinds = required<HTMLSelectElement>(`#mhfe-${prefix}-reference-kind`);
+    this.#coinField = required<HTMLElement>(`#mhfe-${prefix}-coin-field`);
     const coin = required<HTMLSelectElement>(`#mhfe-${prefix}-coin`);
     this.#coin = new AddressCoinChoice(
       engine,
       coin,
       required<HTMLElement>(`#mhfe-${prefix}-coin-note`),
+      matcher,
     );
     this.#address = required<HTMLInputElement>(`#mhfe-${prefix}-address`);
-    this.#path = new AddressPathChoice(`mhfe-${prefix}`);
+    this.#path = new AddressPathChoice(
+      `mhfe-${prefix}`,
+      required<HTMLElement>(`#mhfe-${prefix}-path-field`),
+    );
     this.#search = required<HTMLElement>(`#mhfe-${prefix}-search`);
     this.#fingerprint = required<HTMLInputElement>(`#mhfe-${prefix}-fingerprint`);
     this.#passphrase = new PasswordField(`mhfe-${prefix}-passphrase`, "BIP39 passphrase");
-    for (const radio of this.#radios()) radio.addEventListener("change", () => this.#showFields());
+    this.#kinds.addEventListener("change", () => this.#showFields());
     this.#path.onChange(() => this.#scheduleDescription());
-    for (const field of [coin, this.#address])
-      field.addEventListener("input", () => this.#scheduleDescription());
+    // Another coin may be one MHFE does not compare, which takes no single path.
+    coin.addEventListener("change", () => this.#showFields());
+    this.#address.addEventListener("input", () => this.#scheduleDescription());
     this.#showFields();
   }
 
   /** The chosen kind, or undefined while none is chosen: none is preselected. */
   get kind(): ReferenceKind | undefined {
-    const checked = this.#radios().find((radio) => radio.checked);
-    return checked?.value as ReferenceKind | undefined;
+    return chosenAnswer(this.#kinds) as ReferenceKind | undefined;
+  }
+
+  /**
+   * Whether a reference is asked at all: Change password asks none where the built-in check
+   * confirms, and then hides the choice, which stays as it is for a later length. The coin of an
+   * address, which stands beside the choice, is hidden with it.
+   */
+  set offered(offered: boolean) {
+    if (offered === this.#offered) return;
+    this.#offered = offered;
+    this.#showFields();
+  }
+
+  /** Calls `listener` when another kind is chosen. */
+  onKindChange(listener: () => void): void {
+    this.#kinds.addEventListener("change", listener);
   }
 
   /**
@@ -272,14 +368,14 @@ export class WalletReferenceField {
    * same recovery, which that answer still holds for, so that its fields open at once.
    */
   clearChoice(): void {
-    for (const radio of this.#radios()) radio.checked = false;
+    this.#kinds.value = "";
     this.#path.reset();
     this.#showFields();
   }
 
   /** Offers a kind only where the container has it, as `readContainer()` says. */
   offer(kind: ReferenceKind, offered: boolean): void {
-    if (offerAnswer(`#mhfe-${this.#prefix}-ref-${kind}`, offered)) this.#showFields();
+    if (offerAnswer(this.#kinds, `#mhfe-${this.#prefix}-ref-${kind}`, offered)) this.#showFields();
   }
 
   /**
@@ -291,6 +387,35 @@ export class WalletReferenceField {
     const kind = this.kind;
     if (kind !== "address") return kind === undefined ? undefined : { kind };
     return { kind, ...this.#coin.option(), ...this.#path.options() };
+  }
+
+  /**
+   * Whether an address of a coin that MHFE does not compare is chosen, which no mhfe command can
+   * name; undefined in a build without the Wallet Matcher, whose coins are MHFE's own.
+   */
+  outsideMhfe(): boolean | undefined {
+    if (this.#matcher === undefined) return undefined;
+    return this.kind === "address" && this.#coin.outsideMhfe;
+  }
+
+  /**
+   * How the address is compared: by MHFE where it reads it, or else by the Wallet Matcher's search
+   * once MHFE has recovered the phrase, admitted now, before any work. Throws the refusal of the
+   * path field, of an address MHFE refuses otherwise, or of one the Matcher does not read.
+   */
+  async addressRoute(): Promise<AddressRoute> {
+    const reference = this.#addressReference();
+    const matcher = this.#matcher;
+    // An empty address is MHFE's to refuse, in its words, as without the Matcher.
+    if (matcher === undefined || reference.address === "") return { kind: "mhfe", reference };
+    if (!this.#coin.outsideMhfe && (await this.#coin.reads(reference)))
+      return { kind: "mhfe", reference };
+    if (this.#path.chosen) throw PATH_ERRORS.create("matcher", []);
+    return {
+      kind: "matcher",
+      search: matcher.admit(reference.address, this.#coin.coin),
+      matcher,
+    };
   }
 
   /**
@@ -311,14 +436,13 @@ export class WalletReferenceField {
 
   /** An address or a fingerprint of the wallet: the references that also confirm a rekey. */
   walletReference(): WalletReference {
-    if (this.kind === "address")
-      return {
-        address: this.#address.value.trim(),
-        ...this.#coin.option(),
-        ...this.#path.options(),
-      };
+    if (this.kind === "address") return this.#addressReference();
     if (this.kind === "fingerprint") return { fingerprint: this.#fingerprint.value.trim() };
     throw new Error("Choose how the recovered seed phrase should be confirmed.");
+  }
+
+  #addressReference(): AddressReference {
+    return { address: this.#address.value.trim(), ...this.#coin.option(), ...this.#path.options() };
   }
 
   /**
@@ -356,14 +480,6 @@ export class WalletReferenceField {
     return this.#search.textContent ?? "";
   }
 
-  #radios(): HTMLInputElement[] {
-    return [
-      ...document.querySelectorAll<HTMLInputElement>(
-        `input[name="mhfe-${this.#prefix}-reference"]`,
-      ),
-    ];
-  }
-
   #showFields(): void {
     this.#revision += 1;
     clearTimeout(this.#timer);
@@ -374,7 +490,9 @@ export class WalletReferenceField {
     const answered = this.#question === undefined || answer !== undefined;
     required<HTMLElement>(`#mhfe-${this.#prefix}-address-fields`).hidden =
       kind !== "address" || !answered;
-    this.#path.show(kind === "address" && answered);
+    this.#coinField.hidden = !this.#offered || kind !== "address" || !answered;
+    // One path is MHFE's search: an address of a coin MHFE does not compare takes its usual range.
+    this.#path.show(kind === "address" && answered && !this.#coin.outsideMhfe);
     required<HTMLElement>(`#mhfe-${this.#prefix}-fingerprint-field`).hidden =
       kind !== "fingerprint" || !answered;
     const builtIn = document.querySelector<HTMLElement>(`#mhfe-${this.#prefix}-builtin-field`);
@@ -410,7 +528,10 @@ export class WalletReferenceField {
     this.#timer = setTimeout(() => void this.#describeSearch(revision), DESCRIBE_DELAY_MS);
   }
 
-  /** "Type: ... · Search: ..., 2,000 addresses", or "only <path>", before any work. */
+  /**
+   * "Type: ... · Search: ..., 2,000 addresses", or "only <path>", before any work; for an address
+   * MHFE does not read, the Wallet Matcher's search that compares it.
+   */
   async #describeSearch(revision: number): Promise<void> {
     if (revision !== this.#revision || this.kind !== "address") return;
     const address = this.#address.value.trim();
@@ -419,11 +540,17 @@ export class WalletReferenceField {
       this.#search.textContent = "";
       return;
     }
-    await this.#coin.describe(
-      () => ({ address, ...this.#coin.option(), ...this.#path.options() }),
-      (text) => {
-        if (revision === this.#revision) this.#search.textContent = text;
-      },
-    );
+    const publish = (text: string): void => {
+      if (revision === this.#revision) this.#search.textContent = text;
+    };
+    let route: AddressRoute;
+    try {
+      route = await this.addressRoute();
+    } catch (cause) {
+      publish(describe(cause, "This address cannot be used."));
+      return;
+    }
+    if (route.kind === "matcher") publish(route.search.describe());
+    else await this.#coin.describe(() => route.reference, publish);
   }
 }

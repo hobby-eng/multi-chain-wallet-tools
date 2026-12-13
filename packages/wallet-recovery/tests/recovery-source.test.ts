@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { RecoverySourceRoute, RecoverySourceRouteError } from "../src/recovery-source.js";
+import {
+  RecoverySourceRoute,
+  RecoverySourceRouteError,
+  containerSourceTarget,
+} from "../src/recovery-source.js";
 
 const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -73,4 +77,25 @@ it.each(["expired", "native-failure"])("redacts an original %s as one stable ref
   expect(refused).toBeInstanceOf(RecoverySourceRouteError);
   expect(refused).toHaveProperty("code", "recovery.source.original-phrase");
   expect(String(refused)).not.toContain("synthetic private native detail");
+});
+
+// Independent inventory of where a new MHFE container may go: every backup that keeps a phrase.
+it.each(["mnemocode", "seedqr", "slip39", "sskr", "gordian-envelope", "codex32"])(
+  "admits the %s workflow for a container phrase",
+  (target) => {
+    expect(containerSourceTarget(target)).toBe(target);
+  },
+);
+
+it.each([
+  // A container is not the wallet's phrase: its addresses hold nothing to look for.
+  "matcher",
+  // The container is already MHFE's encrypted form.
+  "mhfe",
+  "unknown",
+  undefined,
+])("refuses to send a container phrase to %s", (target) => {
+  expect(() => containerSourceTarget(target)).toThrow(
+    expect.objectContaining({ code: "recovery.source.target" }),
+  );
 });

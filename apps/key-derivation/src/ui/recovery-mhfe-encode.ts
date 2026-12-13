@@ -1,6 +1,6 @@
-// The Encode tab of the MHFE panel: a BIP39 phrase into a 24-word container, or on the user's
-// choice into one as long as a 12- to 21-word phrase, with optional repair words for the container
-// phrase.
+// The Encode tab of the MHFE panel: a BIP39 phrase into a container as long as a 12- to 21-word
+// phrase, or on the user's choice into one of 24 words, with optional repair words for the
+// container phrase. Both extras start off: the person chooses 24 words and repair words.
 // It asks nothing about a BIP39 passphrase, as the command-line tool asks nothing: in a tool that
 // encrypts a phrase such a question looks suspicious, and without an answer the package's list of
 // what to keep names any passphrase of the wallet (mhfe docs/BROWSER-PACKAGE.md). A phrase taken
@@ -12,7 +12,9 @@ import { MhfeCommandView } from "./recovery-mhfe-command.js";
 import { EncryptSettings } from "./recovery-mhfe-command-sources.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
+import { countWords } from "@ckd/core/text-lines.js";
 import {
+  ContainerLengthChoice,
   PasswordField,
   PasswordReview,
   StrengthNote,
@@ -27,7 +29,7 @@ import {
   readBackDiffers,
   StageProgress,
 } from "./recovery-mhfe-status.js";
-import { NewPasswordChoice, type NewPasswordDisclosure } from "./recovery-mhfe-new-password.js";
+import { NewPasswordChoice } from "./recovery-mhfe-new-password.js";
 import { MhfeTask, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
 import {
   renderReadBackWords,
@@ -77,11 +79,24 @@ export class MhfeEncodeTab {
       // Read only once the person chooses a kind, after the settings below exist.
       () => this.#settings.runsHere(),
     );
-    this.#settings = new EncryptSettings(this.#newPassword);
-    new MhfeCommandView(context, engine, this.#settings, {
+    // A 24-word phrase has only a 24-word container, typed or linked: the link gives its length
+    // without its words. The work takes the containers the package offers for it (#encrypt).
+    const length = new ContainerLengthChoice(
+      required<HTMLSelectElement>("#mhfe-container-length"),
+      () => this.#words(),
+    );
+    this.#source.addEventListener("input", () => length.adapt());
+    this.#settings = new EncryptSettings(this.#newPassword, length);
+    const command = new MhfeCommandView(context, engine, this.#settings, {
       prefix: "encrypt",
       panel: required<HTMLElement>("#mhfe-create-panel"),
       gated: [required<HTMLButtonElement>("#mhfe-encrypt")],
+    });
+    // A phrase linked or unlinked changes the length, and the command with it.
+    document.addEventListener("recovery-source-change", (event) => {
+      if (!(event instanceof CustomEvent) || event.detail !== "mhfe") return;
+      length.adapt();
+      command.refresh();
     });
     this.#result = new NewContainerResult(
       required<HTMLElement>("#mhfe-encrypt-result"),
@@ -103,17 +118,28 @@ export class MhfeEncodeTab {
     required<HTMLButtonElement>("#mhfe-encrypt").addEventListener("click", () => this.#start());
   }
 
+  /**
+   * The words of the phrase to encrypt: the linked phrase's count, or the field's. A link whose
+   * source changed has no length until the work starts, which refuses it.
+   */
+  #words(): number {
+    try {
+      return this.#context.linkedWordCount?.("mhfe") ?? countWords(this.#source.value);
+    } catch {
+      return 0;
+    }
+  }
+
   #start(): void {
     if (!this.#task.available) return;
     this.#readBack.replaceChildren();
     this.#result.reset();
-    const disclosure = this.#newPassword.captureDisclosure();
-    void this.#task.run((run) => this.#encrypt(run, disclosure), {
+    void this.#task.run((run) => this.#encrypt(run), {
       failed: (cause) => this.#result.failed(cause),
     });
   }
 
-  async #encrypt(run: MhfeRun, disclosure: NewPasswordDisclosure): Promise<MhfeTaskOutcome> {
+  async #encrypt(run: MhfeRun): Promise<MhfeTaskOutcome> {
     const client = await run.step(() => this.#engine.client());
     const parameters = await run.step(() => this.#engine.coreParameters());
     // Refused before the phrase is read: a level the browser cannot run, or a PIM out of range.
@@ -122,7 +148,7 @@ export class MhfeEncodeTab {
     using phrase = new MhfeInputText(linked?.mnemonic ?? this.#source.value);
     // Only the answer goes to MHFE, never the passphrase.
     const walletHasPassphrase = linked !== null && linked.passphrase !== "";
-    const typed = this.#newPassword.passwords(disclosure);
+    const typed = this.#newPassword.passwords();
     const facts = await run.step(() => phrase.use((text) => client.readPhrase(text)));
     if (phrase.use((text) => readBackDiffers(text, facts.phrase)))
       renderReadBackWords(
@@ -133,7 +159,10 @@ export class MhfeEncodeTab {
       );
     const choice = await this.#review.choose(run, typed.password, typed.repeat);
     if ("wait" in choice) return choice;
-    const { sameLength } = settings;
+    // A 24-word phrase has one container, of 24 words, which is its own length: "Same length"
+    // takes it, since the package refuses a same-length container for such a phrase.
+    const sameLength =
+      settings.sameLength && facts.containers.some((offered) => offered.sameLength);
     // About one phrase in four billion also passes the check of another length; automatic detection
     // would then not give it back on its own. The package says so for each container it offers:
     // never for a same-length one, which keeps the phrase's own length.

@@ -1,5 +1,6 @@
 // A synthetic page for the MHFE tab tests: elements made on first use, one per selector, with the
-// parts of the DOM that the tabs and their fields use, and the radio groups a tab reads by name.
+// parts of the DOM that the tabs and their fields use, the values its selects start with, and the
+// values of the answers of the lists that a tab offers or hides by their ids.
 // No WebAssembly, worker or Argon2 runs in a test that uses it.
 import { vi } from "vitest";
 import type { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
@@ -81,6 +82,11 @@ export class FakeElement extends EventTarget {
   readonly #attributes = new Map<string, string>();
   label: FakeElement | null = null;
 
+  /** A template's content, as the page copies it (a "?" from a <template>): an empty element. */
+  get content(): { cloneNode(deep: boolean): FakeElement } {
+    return { cloneNode: () => new FakeElement() };
+  }
+
   /** Its own text and that of everything inside it. */
   get text(): string {
     return [
@@ -146,9 +152,23 @@ export class FakeElement extends EventTarget {
   }
 }
 
-/** A document whose elements are made on first use, one per selector, and a window. */
+/**
+ * The values the page's selects start with, as its markup selects them; a list of answers that
+ * starts with none chosen starts at "".
+ */
+const SELECT_DEFAULTS: Readonly<Record<string, string>> = {
+  "#mhfe-container-length": "same",
+  "#mhfe-encrypt-password-kind": "own",
+  "#mhfe-rekey-new-password-kind": "own",
+  "#mhfe-password-kind": "words",
+};
+
+/**
+ * A document whose elements are made on first use, one per selector, and a window. `answers` gives
+ * the options of a list, by the list's id, each as [option id, value].
+ */
 export function installPage(
-  radioGroups: Readonly<Record<string, readonly [string, string][]>> = {},
+  answers: Readonly<Record<string, readonly [string, string][]>> = {},
 ): (selector: string) => FakeElement {
   const elements = new Map<string, FakeElement>();
   const makeElement = (): FakeElement =>
@@ -175,18 +195,14 @@ export function installPage(
         return [...elements.values()].filter(
           (node) => node.dataset.recoverySecretControl !== undefined,
         );
-      const group = /^input\[name="([^"]+)"\]$/u.exec(selector)?.[1];
-      if (group !== undefined) return (radioGroups[group] ?? []).map(([id]) => element(`#${id}`));
       return selector.startsWith("#") ? [element(selector)] : [];
     },
     createElement: makeElement,
   };
   Object.assign(page.body, { ownerDocument: page, isConnected: true });
-  for (const radios of Object.values(radioGroups))
-    for (const [id, value] of radios) {
-      element(`#${id}`).value = value;
-      element(`#${id}`).label = makeElement();
-    }
+  for (const [selector, value] of Object.entries(SELECT_DEFAULTS)) element(selector).value = value;
+  for (const options of Object.values(answers))
+    for (const [id, value] of options) element(`#${id}`).value = value;
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", windowEvents);
   return element;

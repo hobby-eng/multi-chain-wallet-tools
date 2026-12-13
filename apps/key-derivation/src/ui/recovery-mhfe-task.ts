@@ -15,6 +15,22 @@ export const SELF_TEST_FAILED_DURING_RUN =
 /** The worker lifecycle services that one UI task needs. */
 export type MhfeTaskEngine = Pick<MhfeEngine, "cancelCore" | "runCancellable">;
 
+/**
+ * The Cancel of a tab whose work has a part of its own beside the package's, such as the Wallet
+ * Matcher's search of Check and Change password: the package's running work is stopped, then
+ * `part`'s, also when the first stop fails.
+ */
+export function stopCoreAnd(
+  engine: Pick<MhfeEngine, "cancelCore">,
+  part: { cancel(): void } | undefined,
+): void {
+  try {
+    engine.cancelCore();
+  } finally {
+    part?.cancel();
+  }
+}
+
 /** An operation paused for a person's answer, with no failure or retained heavy job. */
 export interface MhfeWaiting {
   readonly wait: string;

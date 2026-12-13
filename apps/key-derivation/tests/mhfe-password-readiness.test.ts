@@ -16,6 +16,7 @@ it.each([
     const page = new RecoveryTestPage();
     const panel = page.add("mhfe-password-panel");
     for (const suffix of [
+      "kind",
       "count",
       "count-label",
       "dice",
@@ -27,7 +28,13 @@ it.each([
     ])
       page.add(
         `mhfe-password-${suffix}`,
-        suffix === "make" ? "button" : suffix === "count" ? "input" : "div",
+        suffix === "make"
+          ? "button"
+          : suffix === "count"
+            ? "input"
+            : suffix === "kind"
+              ? "select"
+              : "div",
         panel,
       );
     page.add("toggle-mhfe-password-rolls", "button", panel);

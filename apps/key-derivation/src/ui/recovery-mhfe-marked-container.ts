@@ -362,11 +362,7 @@ export class MarkedContainer {
 
   #offerFound(found: FoundContainer): void {
     this.#search.hide();
-    const { output, actions } = concealedContainer(
-      found.container,
-      "Found MHFE container QR",
-      this.#context,
-    );
+    const { output, actions } = concealedContainer(found.container, this.#context);
     // The words found are words of the container: shown and hidden with it, never in a summary.
     const places = paragraph(
       `Found ${found.words.map(({ position, word }) => `word ${position}: ${word}`).join(", ")}, ${found.how}.`,

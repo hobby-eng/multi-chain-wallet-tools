@@ -5,6 +5,7 @@ import { concealedValue } from "./recovery-mhfe-cards.js";
 import type { MhfePasswordsParameters } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
+import { chosenAnswer } from "./recovery-mhfe-fields.js";
 import { describe } from "./recovery-mhfe-status.js";
 import {
   installSecretToggle,
@@ -77,22 +78,18 @@ export class MhfePasswordTab {
       "Hide",
       "dice rolls",
     );
-    for (const radio of this.#kindRadios())
-      radio.addEventListener("change", () => {
-        this.#result.replaceChildren();
-        this.#showKind();
-      });
+    required<HTMLSelectElement>("#mhfe-password-kind").addEventListener("change", () => {
+      this.#result.replaceChildren();
+      this.#showKind();
+    });
     this.#dice.addEventListener("change", () => this.#showKind());
     this.#make.addEventListener("click", () => this.#makePassword());
     this.#showKind();
   }
 
-  #kindRadios(): HTMLInputElement[] {
-    return [...document.querySelectorAll<HTMLInputElement>('input[name="mhfe-password-kind"]')];
-  }
-
   #kind(): PasswordKind {
-    return (this.#kindRadios().find((radio) => radio.checked)?.value ?? "words") as PasswordKind;
+    return (chosenAnswer(required<HTMLSelectElement>("#mhfe-password-kind")) ??
+      "words") as PasswordKind;
   }
 
   /** The count follows the kind; dice make words only. */

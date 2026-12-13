@@ -1,3 +1,4 @@
+import { BIP39_WORD_COUNTS } from "@ckd/core/bip39-word-counts.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { PasswordControl } from "./password-control.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
@@ -26,7 +27,7 @@ import {
   reviewOutcome,
   type ReviewAnswer,
 } from "./recovery-mhfe-status.js";
-import { installFieldImports, installSecretToggle, required } from "./recovery-workspace-shared.js";
+import { installSecretToggle, required } from "./recovery-workspace-shared.js";
 
 /** The status line of a review dropped because the password changed while it ran. */
 const REVIEW_DROPPED = "The password changed while it was reviewed. Press the button again.";
@@ -34,57 +35,65 @@ const REVIEW_DROPPED = "The password changed while it was reviewed. Press the bu
 const REVIEW_OUTDATED = "The password changed after it was reviewed. Press the button again.";
 
 /**
- * The page's one refusal of a ticked PIM field, before any work: no whole number in it, or one
- * outside the package's range. `whose` names the field where a tab has several, such as
+ * The page's one refusal of a PIM, before any work: another value that is no whole number, or a
+ * PIM outside the package's range. `whose` names the field where a tab has several, such as
  * "Password 2: ", and is empty otherwise.
  */
 const PIM_ERRORS = new ErrorCatalog("wallet.mhfe-pim", {
   "not-typed": (whose: string) =>
-    `${whose}Type the PIM as a whole number, or untick “Use a custom PIM”.`,
+    `${whose}Type the PIM as a whole number, or choose one from the list.`,
   range: (whose: string, most: number) =>
-    `${whose}Type a PIM from 1 to ${most}, or untick “Use a custom PIM”.`,
+    `${whose}Type a PIM from 0 to ${most}, or choose one from the list.`,
 });
 
-/** A PIM field shown only while its "Use a custom PIM" checkbox is ticked; unticked means PIM 0. */
+/**
+ * A PIM chosen from a list, `#mhfe-{prefix}-pim-choice`, of 0, the default, and common values, each
+ * with the time it multiplies; "Another…" shows the field `#mhfe-{prefix}-pim` for any other value.
+ */
 export class PimField {
-  /** A ticked box asks for a PIM other than the default 0, as the field's label says: 1 up. */
-  static readonly #LOWEST_CUSTOM = 1;
-  readonly #checkbox: HTMLInputElement;
+  /** The values offered besides another; the package's highest PIM is the limit (settled()). */
+  static readonly #OFFERED = [0, 1, 2, 3, 5, 10, 20, 50, 100, 200, 500] as const;
+  static readonly #OTHER = "other";
+  readonly #choice: HTMLSelectElement;
   readonly #input: HTMLInputElement;
 
-  /** `prefix` names the field, as in `#mhfe-{prefix}-pim`. */
+  /** `prefix` names the fields, as in `#mhfe-{prefix}-pim`. */
   constructor(prefix: string) {
-    this.#checkbox = required<HTMLInputElement>(`#mhfe-${prefix}-use-pim`);
+    this.#choice = required<HTMLSelectElement>(`#mhfe-${prefix}-pim-choice`);
     this.#input = required<HTMLInputElement>(`#mhfe-${prefix}-pim`);
-    const field = required<HTMLElement>(`#mhfe-${prefix}-pim-field`);
+    this.#choice.replaceChildren(
+      ...PimField.#OFFERED.map((pim) =>
+        option(String(pim), pim === 0 ? "0 · default" : `${pim} · ${pim + 1}× the time`),
+      ),
+      option(PimField.#OTHER, "Another…"),
+    );
+    this.#choice.value = "0";
     const synchronize = (): void => {
-      field.hidden = !this.#checkbox.checked;
+      this.#input.hidden = this.#choice.value !== PimField.#OTHER;
     };
-    this.#checkbox.addEventListener("change", synchronize);
+    this.#choice.addEventListener("change", synchronize);
     synchronize();
   }
 
   /**
-   * The PIM as typed: 0 while unticked, and NaN for a ticked field that is empty or holds no
-   * number, never PIM 0. For what the page shows; work takes settled().
+   * The PIM chosen, and for another one as typed: NaN while that field is empty or holds no
+   * number. For what the page shows; work takes settled().
    */
   value(): number {
-    if (!this.#checkbox.checked) return 0;
+    if (this.#choice.value !== PimField.#OTHER) return Number(this.#choice.value);
     if (this.#input.value === "" || this.#input.validity.badInput) return Number.NaN;
     return Number(this.#input.value);
   }
 
   /**
-   * The PIM to work with: 0 while unticked. Refuses, before any work, a ticked field without a
-   * whole number (wallet.mhfe-pim.not-typed) or with one outside 1 to `maxPim`, the package's
-   * highest (wallet.mhfe-pim.range), naming the field with `whose`, such as "Password 2: ".
+   * The PIM to work with. Refuses, before any work, another value that is no whole number
+   * (wallet.mhfe-pim.not-typed) or a PIM above `maxPim`, the package's highest
+   * (wallet.mhfe-pim.range), naming the field with `whose`, such as "Password 2: ".
    */
   settled(maxPim: number, whose = ""): number {
-    if (!this.#checkbox.checked) return 0;
     const pim = this.value();
     if (!Number.isSafeInteger(pim)) throw PIM_ERRORS.create("not-typed", [whose]);
-    if (pim < PimField.#LOWEST_CUSTOM || pim > maxPim)
-      throw PIM_ERRORS.create("range", [whose, maxPim]);
+    if (pim < 0 || pim > maxPim) throw PIM_ERRORS.create("range", [whose, maxPim]);
     return pim;
   }
 
@@ -93,10 +102,62 @@ export class PimField {
     return PIM_ERRORS.matches(error, ["not-typed", "range"]);
   }
 
+  /** Takes the choice of `other`, as a new password's PIM starts as the first one's. */
+  copy(other: PimField): void {
+    this.#choice.value = other.#choice.value;
+    this.#input.value = other.#input.value;
+    this.#choice.dispatchEvent(new Event("change"));
+  }
+
   set disabled(disabled: boolean) {
-    this.#checkbox.disabled = disabled;
+    this.#choice.disabled = disabled;
     this.#input.disabled = disabled;
   }
+}
+
+/**
+ * Encode's container length, `#mhfe-container-length`: "same" or "24". A 24-word phrase has only a
+ * 24-word container, so for one the list shows 24 words, locked, and the person's choice comes
+ * back for a shorter phrase. `words` counts the phrase to encrypt.
+ */
+export class ContainerLengthChoice {
+  static readonly #FULL = String(Math.max(...BIP39_WORD_COUNTS));
+  readonly #select: HTMLSelectElement;
+  readonly #words: () => number;
+  #chosen: string;
+
+  constructor(select: HTMLSelectElement, words: () => number) {
+    this.#select = select;
+    this.#words = words;
+    this.#chosen = select.value;
+    select.addEventListener("change", () => {
+      if (!select.disabled) this.#chosen = select.value;
+    });
+  }
+
+  /** Shows what the phrase now allows: 24 words, locked, for a 24-word phrase. */
+  adapt(): void {
+    const full = this.#isFull();
+    this.#select.value = full ? ContainerLengthChoice.#FULL : this.#chosen;
+    this.#select.disabled = full;
+  }
+
+  /** Whether the container is as long as the phrase: never for a 24-word phrase. */
+  get sameLength(): boolean {
+    return !this.#isFull() && this.#select.value === "same";
+  }
+
+  #isFull(): boolean {
+    return String(this.#words()) === ContainerLengthChoice.#FULL;
+  }
+}
+
+/** An option of a select, built without HTML parsing; shared by the MHFE tabs' lists. */
+export function option(value: string, text: string): HTMLOptionElement {
+  const element = document.createElement("option");
+  element.value = value;
+  element.textContent = text;
+  return element;
 }
 
 /** A password or passphrase input with a Show/Hide button; `label` names it for screen readers. */
@@ -122,6 +183,10 @@ export class PasswordField {
   /** Drops the native field's reference. */
   clear(): void {
     this.#control.clear();
+  }
+  /** Shows the text as dots again, as after a Hide. */
+  conceal(): void {
+    this.#control.setVisible(false);
   }
 }
 
@@ -345,15 +410,17 @@ export class StrengthNote {
   }
 }
 
-/** A concealed container field with its Show button and QR image import. */
+/**
+ * A concealed container field with its Show button. It reads no QR image, as the MHFE panel shows
+ * no container as a plain-text QR code: a container is typed from its written copy.
+ */
 export class ContainerField {
   readonly textarea: HTMLTextAreaElement;
 
-  /** `id` is the textarea's id; QR import errors go to `status`. */
-  constructor(id: string, status: HTMLElement) {
+  /** `id` is the textarea's id. */
+  constructor(id: string) {
     this.textarea = required<HTMLTextAreaElement>(`#${id}`);
     installSecretToggle(`#toggle-${id}`, `#${id}`, "Show", "Hide", "container");
-    installFieldImports(this.textarea, (message) => (status.textContent = message), { qr: {} });
   }
 
   get value(): string {
@@ -362,16 +429,24 @@ export class ContainerField {
 }
 
 /**
- * Shows or hides the answer of the radio button `selector` with its row; a hidden answer is no
- * longer chosen. True when that took a choice away.
+ * The answer chosen in `select`, a list whose first option, value "", stands for none chosen yet
+ * (the MHFE tabs preselect no answer of their questions); undefined while that one is chosen.
  */
-export function offerAnswer(selector: string, offered: boolean): boolean {
-  const radio = document.querySelector<HTMLInputElement>(selector);
-  const row = radio?.closest<HTMLElement>("label");
-  if (radio === null || row === null || row === undefined) return false;
-  row.hidden = !offered;
-  if (offered || !radio.checked) return false;
-  radio.checked = false;
+export function chosenAnswer(select: HTMLSelectElement): string | undefined {
+  return select.value === "" ? undefined : select.value;
+}
+
+/**
+ * Shows or hides the answer `option`, a selector of one of the options of `select`; a hidden
+ * answer is no longer chosen. True when that took a choice away.
+ */
+export function offerAnswer(select: HTMLSelectElement, option: string, offered: boolean): boolean {
+  const answer = document.querySelector<HTMLOptionElement>(option);
+  if (answer === null) return false;
+  answer.hidden = !offered;
+  answer.disabled = !offered;
+  if (offered || select.value !== answer.value) return false;
+  select.value = "";
   return true;
 }
 
@@ -541,27 +616,27 @@ export class PhraseLengthChoice {
 }
 
 /**
- * The repair word count chosen in the radio group `name`; 0 means none. The package refuses a
- * count it does not make, with its own message.
+ * The repair word count chosen in the select `#id`; 0 means none. The package refuses a count it
+ * does not make, with its own message.
  */
 export function selectedRepairCount(
-  name: string,
+  id: string,
   parameters: Pick<MhfeParameters, "repairWordCounts">,
   kind: "required",
 ): MhfeRepairWordCount;
 /** Reads an optional repair count using the producer's current choices. */
 export function selectedRepairCount(
-  name: string,
+  id: string,
   parameters: Pick<MhfeParameters, "repairWordCounts">,
   kind?: "optional",
 ): 0 | MhfeRepairWordCount;
-/** Translates a native radio value; the library refuses absent, coerced or unsupported choices. */
+/** Translates a native select value; the library refuses absent, coerced or unsupported choices. */
 export function selectedRepairCount(
-  name: string,
+  id: string,
   parameters: Pick<MhfeParameters, "repairWordCounts">,
   kind: "required" | "optional" = "optional",
 ): 0 | MhfeRepairWordCount {
-  const selected = document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
+  const selected = document.querySelector<HTMLSelectElement>(`#${id}`);
   const choices = new MhfeRepairChoices(parameters);
   return kind === "required"
     ? choices.required(selected?.value)

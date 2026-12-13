@@ -75,8 +75,8 @@ function setup() {
   element("#mhfe-decrypt-password").value = "synthetic password one";
   /** Ticks a password's custom PIM and types `typed` into it; `id` is its field prefix. */
   const pim = (id: string, typed: string): void => {
-    element(`#${id}-use-pim`).checked = true;
-    element(`#${id}-use-pim`).dispatchEvent(new Event("change"));
+    element(`#${id}-pim-choice`).value = "other";
+    element(`#${id}-pim-choice`).dispatchEvent(new Event("change"));
     element(`#${id}-pim`).value = typed;
   };
   const press = async (): Promise<void> => {
@@ -105,13 +105,13 @@ describe("MHFE Decode settles every PIM before any recovery", () => {
     await tab.press();
     expect(tab.decrypted).toEqual([]);
     expect(tab.status().textContent).toBe(
-      "Type the PIM as a whole number, or untick “Use a custom PIM”.",
+      "Type the PIM as a whole number, or choose one from the list.",
     );
   });
 
   for (const [typed, message] of [
-    ["", "Password 2: Type the PIM as a whole number, or untick “Use a custom PIM”."],
-    ["2000", "Password 2: Type a PIM from 1 to 1023, or untick “Use a custom PIM”."],
+    ["", "Password 2: Type the PIM as a whole number, or choose one from the list."],
+    ["2000", "Password 2: Type a PIM from 0 to 1023, or choose one from the list."],
   ] as const)
     it(`names an added password whose PIM holds "${typed}" before password 1 runs`, async () => {
       const tab = setup();

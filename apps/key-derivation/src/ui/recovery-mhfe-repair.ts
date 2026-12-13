@@ -60,7 +60,7 @@ export class MhfeRepairTab {
       "Hide",
       "repair words",
     );
-    this.#container = new ContainerField("mhfe-repair-words-container", this.#wordsResult);
+    this.#container = new ContainerField("mhfe-repair-words-container");
     this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-repair-panel"), () => {
       this.#inputLifetime.wipe();
       this.#repairResult.replaceChildren();

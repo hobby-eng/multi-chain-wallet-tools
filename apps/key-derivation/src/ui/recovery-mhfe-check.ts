@@ -2,8 +2,15 @@ import { MhfeCheckResult } from "@ckd/recovery-backup/mhfe-check-result.js";
 // The Check tab of the MHFE panel: rehearses a recovery and compares it with the wallet without
 // showing the phrase. It runs only when the user presses its button: a rehearsal takes as long as a
 // recovery. Its verdict belongs to the fields it checked: an edit removes it, and a check whose
-// fields changed while it ran shows no verdict.
-import type { MhfeNoLengthAnswer, MhfeReference } from "@ckd/recovery-mhfe-wasm/core/client.js";
+// fields changed while it ran shows no verdict. An address of a coin MHFE does not compare is
+// compared by the Wallet Matcher's search once MHFE has recovered the phrase (#compareByMatcher).
+import type {
+  MhfeCandidate,
+  MhfeClient,
+  MhfeContainerFacts,
+  MhfeNoLengthAnswer,
+  MhfeReference,
+} from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type {
   MhfeCheckEvidence,
   MhfeCheckOutcome,
@@ -14,14 +21,31 @@ import { showContainerFacts } from "./recovery-mhfe-decode.js";
 import { MhfeContainerPreview } from "./recovery-mhfe-container-preview.js";
 import { assertRunsHere, MemoryLevelField, MhfeCommandView } from "./recovery-mhfe-command.js";
 import { CheckCommandSource } from "./recovery-mhfe-command-sources.js";
-import { ContainerField, ContainerPassword, PhraseLengthChoice } from "./recovery-mhfe-fields.js";
+import {
+  ContainerField,
+  ContainerPassword,
+  PhraseLengthChoice,
+  type RecoverySettings,
+} from "./recovery-mhfe-fields.js";
 import { MarkedContainer } from "./recovery-mhfe-marked-container.js";
 import { NoLengthQuestion } from "./recovery-mhfe-no-length.js";
-import { WalletReferenceField, type ReferenceKind } from "./recovery-mhfe-reference.js";
-import type { MhfeRun } from "./recovery-mhfe-run.js";
-import { CHECK_STAGES, progressCallback } from "./recovery-mhfe-status.js";
+import type { MhfeMatcherRoute } from "./recovery-mhfe-matcher-route.js";
+import { mhfeMatcherRoute } from "./recovery-mhfe-matcher-route-selection.js";
+import {
+  WalletReferenceField,
+  type AddressRoute,
+  type ReferenceKind,
+} from "./recovery-mhfe-reference.js";
+import { MhfeRunStopped, type MhfeRun } from "./recovery-mhfe-run.js";
+import {
+  CHECK_STAGES,
+  COMPARE_REPORT,
+  progressCallback,
+  type StageProgress,
+} from "./recovery-mhfe-status.js";
 import {
   MhfeTask,
+  stopCoreAnd,
   SELF_TEST_FAILED_DURING_RUN,
   type MhfeTaskOutcome,
 } from "./recovery-mhfe-task.js";
@@ -46,6 +70,26 @@ export type CheckEvidence = MhfeCheckEvidence;
 
 /** Shared presentation of the package's ordered check evidence. */
 export const matchedLines = MhfeCheckResult.lines;
+
+/** A check's answer as the tab shows it: from MHFE's check, or from the Wallet Matcher's search. */
+interface CheckAnswer {
+  readonly outcome: MhfeCheckOutcome;
+  readonly evidence: MhfeCheckEvidence;
+  readonly path: string | null;
+  readonly withoutPassphrase: boolean;
+}
+
+/**
+ * The original seed phrase's own checks of one reading of a recovery, as check() lists them with
+ * its verdict.
+ */
+function readingEvidence(candidate: MhfeCandidate | undefined): MhfeCheckEvidence {
+  return {
+    builtInCheck: candidate?.verified === true ? candidate.words : null,
+    otherLengths: candidate?.otherLengths ?? [],
+    walletCheck: candidate?.walletCheck ?? null,
+  };
+}
 
 /** The status line when the fields changed during a check: its verdict is not theirs. */
 const INPUTS_CHANGED =
@@ -82,11 +126,14 @@ export class MhfeCheckTab {
   #offersWalletCheck = false;
   readonly #commandSource: CheckCommandSource;
   readonly #command: MhfeCommandView;
+  /** The Wallet Matcher's search of the coins MHFE does not compare; absent without the Matcher. */
+  readonly #matcher: MhfeMatcherRoute | undefined;
 
   constructor(context: RecoveryFeatureContext, engine: MhfeEngine) {
     this.#context = context;
     this.#engine = engine;
-    this.#container = new ContainerField("mhfe-check-container", this.#status);
+    this.#matcher = mhfeMatcherRoute === undefined ? undefined : new mhfeMatcherRoute(context);
+    this.#container = new ContainerField("mhfe-check-container");
     this.#password = new ContainerPassword(engine, "check", "MHFE password");
     this.#length = new PhraseLengthChoice(
       engine,
@@ -96,7 +143,7 @@ export class MhfeCheckTab {
         misses: DETECTION_MISSES,
       },
     );
-    this.#reference = new WalletReferenceField(engine, "check");
+    this.#reference = new WalletReferenceField(engine, "check", undefined, this.#matcher);
     this.#noLength = new NoLengthQuestion(engine, "check", this.#status);
     this.#commandSource = new CheckCommandSource(
       new MemoryLevelField("check"),
@@ -131,11 +178,15 @@ export class MhfeCheckTab {
       cancel: required<HTMLButtonElement>("#mhfe-check-stop"),
       name: "MHFE check",
       failure: "The MHFE check failed.",
+      // Cancel ends the Matcher's search too, whose worker holds the recovered phrase's seeds.
+      stop: () => stopCoreAnd(engine, this.#matcher),
     });
-    // A verdict and the words read back belong to the fields they came from; any edit removes them.
-    this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-check-panel"), () =>
-      this.#clearOutcome(),
-    );
+    // A verdict and the words read back belong to the fields they came from; any edit removes them,
+    // and ends the Wallet Matcher's search at once, whose worker holds the recovered phrase's seeds.
+    this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-check-panel"), () => {
+      this.#matcher?.cancel();
+      this.#clearOutcome();
+    });
     this.#inputs.bindPageLifetime();
     // So does a failed known answer, and a check that ends after it shows nothing (R67 L-1).
     this.#inputs.bindReadiness(context.jobs);
@@ -211,7 +262,10 @@ export class MhfeCheckTab {
     // The level first, as the other tabs refuse it: the reference is refused before the read too.
     assertRunsHere(this.#commandSource);
     const kind = this.#reference.kind;
-    const reference = this.#compared();
+    // An address goes to MHFE or to the Wallet Matcher's search, which admits it now.
+    const route: AddressRoute | undefined =
+      kind === "address" ? await run.step(() => this.#reference.addressRoute()) : undefined;
+    const reference = route?.kind === "mhfe" ? route.reference : this.#compared();
     const read = await this.#marked.read(run);
     if (read === undefined) return;
     const { client, facts } = read;
@@ -229,6 +283,18 @@ export class MhfeCheckTab {
     const progress = await run.step(() => this.#engine.progress(CHECK_STAGES));
     const search = kind === "address" ? ` ${this.#reference.searchText}` : "";
     this.#status.textContent = `Starting.${search}`;
+    if (route?.kind === "matcher") {
+      const answer = await this.#compareByMatcher(run, current, {
+        client,
+        facts,
+        settings,
+        route,
+        passphrase,
+        progress,
+      });
+      await this.#finish(run, current, progress, "address", answer, passphrase !== "");
+      return;
+    }
 
     // A detection that found no length compares a 24-word phrase with the wallet given then.
     let comparedBy = kind;
@@ -256,23 +322,98 @@ export class MhfeCheckTab {
         ),
       }),
     );
+    await this.#finish(run, current, progress, comparedBy, outcome, passphrase !== "");
+  }
+
+  /** Says the verdict of a check that is still current, with the time it took. */
+  async #finish(
+    run: MhfeRun,
+    current: () => boolean,
+    progress: StageProgress,
+    comparedBy: ReferenceKind | undefined,
+    answer: CheckAnswer,
+    passphraseTyped: boolean,
+  ): Promise<void> {
     if (!this.#stillCurrent(current)) return;
     const foundBy = this.#foundBy;
     const { walletCheckBits } = await run.step(() => this.#engine.walletParameters());
     if (!this.#stillCurrent(current)) return;
     this.#status.textContent = `Check complete in ${progress.elapsed()}.`;
     this.#foundBy = undefined;
-    this.#showOutcome(comparedBy, outcome, passphrase !== "", foundBy, walletCheckBits);
+    this.#showOutcome(comparedBy, answer, passphraseTyped, foundBy, walletCheckBits);
+  }
+
+  /**
+   * Recovers the phrase as Decode does, then compares each reading with the address by the Wallet
+   * Matcher's search, with the BIP39 passphrase first and then without it, as mhfe check compares;
+   * the first match answers. The phrase is never shown: the search wipes its copy and its seeds,
+   * and the readings are dropped when the comparison ends, on every path.
+   */
+  async #compareByMatcher(
+    run: MhfeRun,
+    current: () => boolean,
+    work: {
+      readonly client: MhfeClient;
+      readonly facts: MhfeContainerFacts;
+      readonly settings: RecoverySettings;
+      readonly route: Extract<AddressRoute, { kind: "matcher" }>;
+      readonly passphrase: string;
+      readonly progress: StageProgress;
+    },
+  ): Promise<CheckAnswer> {
+    const { client, facts, settings, route, passphrase, progress } = work;
+    const recovery = await run.step(() =>
+      client.decrypt({
+        container: facts.container,
+        ...settings,
+        passphrase,
+        onProgress: progressCallback(
+          run,
+          progress,
+          this.#status,
+          this.#password.password.input,
+          this.#reference.passphrase.input,
+        ),
+      }),
+    );
+    try {
+      for (const candidate of recovery.candidates)
+        for (const tried of passphrase === "" ? [""] : [passphrase, ""]) {
+          if (!this.#stillCurrent(current)) throw new MhfeRunStopped();
+          const found = await run.step(() =>
+            route.matcher.search(
+              route.search,
+              candidate.phrase,
+              tried,
+              () => run.current,
+              (line) =>
+                run.publish(() => progress.show(this.#status, COMPARE_REPORT, ` · ${line}`)),
+            ),
+          );
+          if (found.kind === "stopped") throw new MhfeRunStopped();
+          if (found.kind === "matches")
+            return {
+              outcome: "matches",
+              evidence: readingEvidence(candidate),
+              path: `${found.path} · ${found.variant}`,
+              withoutPassphrase: tried !== passphrase,
+            };
+        }
+      return {
+        outcome: "does not match",
+        evidence: readingEvidence(recovery.candidates[0]),
+        path: null,
+        withoutPassphrase: false,
+      };
+    } finally {
+      // The readings' strings cannot be wiped; none stays reachable from here.
+      for (const candidate of recovery.candidates) candidate.phrase = "";
+    }
   }
 
   #showOutcome(
     kind: ReferenceKind | undefined,
-    outcome: {
-      readonly outcome: MhfeCheckOutcome;
-      readonly evidence: MhfeCheckEvidence;
-      readonly path: string | null;
-      readonly withoutPassphrase: boolean;
-    },
+    outcome: CheckAnswer,
     passphraseTyped: boolean,
     foundBy: string | undefined,
     checkBits: number,

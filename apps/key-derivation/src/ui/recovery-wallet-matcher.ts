@@ -1,8 +1,4 @@
-import {
-  WalletMatcherPlan,
-  type MatcherProgress,
-  type MatcherSearchOutcome,
-} from "@ckd/recovery/matcher-plan.js";
+import { WalletMatcherPlan, type MatcherSearchOutcome } from "@ckd/recovery/matcher-plan.js";
 import { MatcherScope } from "@ckd/recovery/matcher-scope.js";
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { installNumberedInput, updateLineNumbers } from "@ckd/ui/dom.js";
@@ -12,6 +8,7 @@ import { DerivationCancelledError } from "../workers/derive-client.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoveryPanelRun } from "./recovery-panel-run.js";
 import { MatcherResults } from "./matcher-results.js";
+import { matcherCoinOptions } from "./matcher-coin-options.js";
 import {
   installSecretToggle,
   required,
@@ -69,12 +66,7 @@ export class WalletMatcher {
     );
     const coin = required<HTMLSelectElement>("#matcher-coin");
     const families = this.#context.registry.COIN_FAMILIES;
-    for (const family of families) {
-      const option = coin.ownerDocument.createElement("option");
-      option.value = family.id;
-      option.textContent = family.label;
-      coin.append(option);
-    }
+    coin.append(...matcherCoinOptions(coin.ownerDocument, families));
     const mainCoin = document.querySelector<HTMLSelectElement>("#coin")?.value;
     if (mainCoin !== undefined && families.some(({ id }) => id === mainCoin)) coin.value = mainCoin;
     const forceAll = required<HTMLInputElement>("#matcher-force-all");
@@ -83,17 +75,18 @@ export class WalletMatcher {
     change.addEventListener("change", () => {
       preference = change.checked;
     });
-    // The note under the fields says what a token's search compares while a token is chosen.
+    // The note under the fields says what a token's search compares while a token is chosen; what
+    // the search covers otherwise is in the "?" of the addresses.
     const scopeNote = required<HTMLElement>("#matcher-scope-note");
-    const coinScope = scopeNote.textContent;
     const synchronize = (): void => {
       coin.disabled = forceAll.checked || families.length < 2;
       change.checked = forceAll.checked || preference;
       change.disabled = forceAll.checked;
-      scopeNote.textContent =
-        (forceAll.checked
-          ? undefined
-          : MatcherScope.tokenNote(this.#context.registry, coin.value)) ?? coinScope;
+      const tokenNote = forceAll.checked
+        ? undefined
+        : MatcherScope.tokenNote(this.#context.registry, coin.value);
+      scopeNote.textContent = tokenNote ?? "";
+      scopeNote.hidden = tokenNote === undefined;
     };
     forceAll.addEventListener("change", synchronize);
     coin.addEventListener("change", synchronize);
@@ -153,14 +146,6 @@ export class WalletMatcher {
     );
   }
 
-  /** The status line of a search's progress: its addresses' checks, its seeds, its structures. */
-  static #progressText({ stage, completed, total }: MatcherProgress): string {
-    if (stage === "addresses") return `Checking ${completed}/${total} addresses…`;
-    return stage === "seeds"
-      ? `Preparing ${completed}/${total} seed phrases…`
-      : `Scanning ${completed}/${total} wallet structures…`;
-  }
-
   #revoke(): void {
     this.#run.revoke(new DerivationCancelledError("Wallet matcher cancelled."));
     this.#searching?.wipe();
@@ -187,7 +172,7 @@ export class WalletMatcher {
         run.worker(),
         current,
         (progress) => {
-          if (current()) this.#status.textContent = WalletMatcher.#progressText(progress);
+          if (current()) this.#status.textContent = WalletMatcherPlan.progressText(progress);
         },
         () => BrowserTurn.yield(),
       );

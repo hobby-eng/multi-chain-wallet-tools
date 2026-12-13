@@ -35,7 +35,7 @@ const M = "mhfe-decrypt-missing";
 // Public zero-12 container at a nonstandard path, independently computed with @scure/bip32.
 const CUSTOM_PATH = "m/123'/4/9'/8";
 const CONTAINER_ADDRESS = "bc1qpph2gpw6eyuhl0gm6w5hcml80rvy3th3l0l9qu";
-const RADIO_GROUPS: Readonly<Record<string, [string, string][]>> = {
+const ANSWERS: Readonly<Record<string, [string, string][]>> = {
   [`${M}-known`]: ["container", "original", "passphrase", "nothing"].map(
     (known) => [`${M}-known-${known}`, known] as [string, string],
   ),
@@ -58,7 +58,7 @@ function button(element: FakeElement | string, label: string): FakeElement | und
 }
 
 function setup(written: string, found = true, pendingSearch?: Promise<void>, guard?: () => void) {
-  const element = installPage(RADIO_GROUPS);
+  const element = installPage(ANSWERS);
   const gate = new RecoveryJobGate();
   gate.setReady(true);
   const engine = new MhfeEngine();
@@ -156,10 +156,10 @@ function setup(written: string, found = true, pendingSearch?: Promise<void>, gua
   return { element, calls, resume, ready, searchMarked, press, result: result$, status };
 }
 
-/** Chooses an answer of a radio group as a person does, and lets the block follow it. */
-function choose(page: ReturnType<typeof setup>, group: string, value: string): void {
-  for (const [id, radioValue] of RADIO_GROUPS[group]!)
-    page.element(`#${id}`).checked = radioValue === value;
+/** Chooses an answer of a list as a person does, and lets the block follow it. */
+function choose(page: ReturnType<typeof setup>, list: string, value: string): void {
+  page.element(`#${list}`).value = value;
+  page.element(`#${list}`).dispatchEvent(new Event("change"));
   page.element(`#${M}`).dispatchEvent(new Event("change"));
 }
 
@@ -279,7 +279,7 @@ describe("a search for words marked ? without the repair words", () => {
     await page.ready();
     await page.press("#mhfe-decrypt-marked-no-card");
     for (const known of ["original", "passphrase", "nothing"])
-      expect(page.element(`#${M}-known-${known}`).label?.hidden).toBe(true);
+      expect(page.element(`#${M}-known-${known}`).hidden).toBe(true);
     expect(page.element(`#${M}-limits`).textContent).toBe(
       "Two words are missing: only a fingerprint or an address of the container's own wallet finds them, without the password.",
     );
@@ -458,10 +458,10 @@ describe("the time of a search with the owner's wallet", () => {
     );
   });
 
-  it("settles a PIM before any work, refusing a ticked field without a usable PIM", () => {
+  it("settles a PIM before any work, refusing another value that is no usable PIM", () => {
     const page = installPage();
     const pim = new PimField("check");
-    page("#mhfe-check-use-pim").checked = true;
+    page("#mhfe-check-pim-choice").value = "other";
     for (const [typed, badInput] of [
       ["", false],
       ["", true],
@@ -473,25 +473,31 @@ describe("the time of a search with the owner's wallet", () => {
       expect(() => pim.settled(1023)).toThrow(
         expect.objectContaining({
           code: "wallet.mhfe-pim.not-typed",
-          message: "Type the PIM as a whole number, or untick “Use a custom PIM”.",
+          message: "Type the PIM as a whole number, or choose one from the list.",
         }),
       );
       expect(PimField.refused(pickRefusal(() => pim.settled(1023)))).toBe(true);
     }
     page("#mhfe-check-pim").validity.badInput = false;
-    for (const typed of ["1024", "0", "-1"]) {
+    for (const typed of ["1024", "-1"]) {
       page("#mhfe-check-pim").value = typed;
       expect(() => pim.settled(1023, "Password 2: ")).toThrow(
         expect.objectContaining({
           code: "wallet.mhfe-pim.range",
-          message: "Password 2: Type a PIM from 1 to 1023, or untick “Use a custom PIM”.",
+          message: "Password 2: Type a PIM from 0 to 1023, or choose one from the list.",
         }),
       );
     }
     page("#mhfe-check-pim").value = "2";
     expect(pim.settled(1023)).toBe(2);
-    page("#mhfe-check-use-pim").checked = false;
+    page("#mhfe-check-pim-choice").value = "0";
     expect(pim.settled(1023)).toBe(0);
+    // A value of the list needs no typing, and the package's highest still limits it.
+    page("#mhfe-check-pim-choice").value = "500";
+    expect(pim.settled(1023)).toBe(500);
+    expect(() => pim.settled(100)).toThrow(
+      expect.objectContaining({ code: "wallet.mhfe-pim.range" }),
+    );
     expect(PimField.refused(new Error("Type the PIM as a whole number."))).toBe(false);
   });
 });

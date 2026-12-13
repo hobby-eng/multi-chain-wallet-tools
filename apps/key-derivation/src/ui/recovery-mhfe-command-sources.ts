@@ -17,10 +17,14 @@ import {
 } from "@ckd/recovery-backup/mhfe-command.js";
 import type { MhfeParameters } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import { MemoryLevelField, runsHere, type MhfeCommandSource } from "./recovery-mhfe-command.js";
-import { PimField, selectedRepairCount, type PhraseLengthChoice } from "./recovery-mhfe-fields.js";
+import {
+  PimField,
+  selectedRepairCount,
+  type ContainerLengthChoice,
+  type PhraseLengthChoice,
+} from "./recovery-mhfe-fields.js";
 import type { NewPasswordChoice } from "./recovery-mhfe-new-password.js";
 import type { ReferenceKind, WalletReferenceField } from "./recovery-mhfe-reference.js";
-import { required } from "./recovery-workspace-shared.js";
 
 /** The length of a 24-word phrase, which has no built-in check: mhfe decrypt then takes more passwords. */
 const FULL_LENGTH = 24;
@@ -48,11 +52,13 @@ export class EncryptSettings implements MhfeCommandSource {
   readonly #pim = new PimField("encrypt");
   readonly #level = new MemoryLevelField("encrypt");
   readonly levelFields = [this.#level];
-  readonly #sameLength = required<HTMLInputElement>("#mhfe-length-same");
+  readonly #length: Pick<ContainerLengthChoice, "sameLength">;
   readonly #newPassword: NewPasswordKind;
 
-  constructor(newPassword: NewPasswordKind) {
+  /** `length` is Encode's container length, which a 24-word phrase locks at 24 words. */
+  constructor(newPassword: NewPasswordKind, length: Pick<ContainerLengthChoice, "sameLength">) {
     this.#newPassword = newPassword;
+    this.#length = length;
     // A level the browser cannot run puts a password made away, and level 0 brings it back.
     this.#level.onChange(() => this.#newPassword.reconsider());
   }
@@ -74,7 +80,7 @@ export class EncryptSettings implements MhfeCommandSource {
     return {
       pim: this.#pim.settled(parameters.maxPim),
       memoryLevel: this.#level.value,
-      sameLength: this.#sameLength.checked,
+      sameLength: this.#length.sameLength,
       newPassword: this.#newPassword.kind,
       repairWords: selectedRepairCount("mhfe-repair-count", parameters),
     };
@@ -97,7 +103,7 @@ export class EncryptSettings implements MhfeCommandSource {
 
   /** 24 words has no option, which the length note explains; a made password mhfe makes itself. */
   notes(): Readonly<Record<string, boolean>> {
-    return { length: !this.#sameLength.checked, made: this.#newPassword.kind !== "own" };
+    return { length: !this.#length.sameLength, made: this.#newPassword.kind !== "own" };
   }
 }
 
@@ -157,10 +163,25 @@ export class DecryptCommandSource implements MhfeCommandSource {
   }
 }
 
+/** What a source reads of a reference: its kind, coin and path, and whether mhfe has its coin. */
+type CommandReferenceField = Pick<WalletReferenceField, "commandReference" | "outsideMhfe">;
+
+/**
+ * The note on an address of a coin that mhfe does not compare, which no command names: shown or
+ * hidden, or left out where the build offers MHFE's coins only (WalletReferenceField.outsideMhfe).
+ */
+function coinNote(
+  reference: Pick<WalletReferenceField, "outsideMhfe">,
+): Readonly<Record<string, boolean>> {
+  const outside = reference.outsideMhfe();
+  return outside === undefined ? {} : { coin: outside };
+}
+
 /**
  * The settings of a rehearsal, `mhfe check`: the PIM, the memory level and what it compares with,
  * of an address only its coin and one path. The phrase + passphrase check has no option: mhfe
- * offers it in its list, which the list note says.
+ * offers it in its list, which the list note says. An address of a coin mhfe does not compare has
+ * none either, which the coin note says.
  */
 export class CheckCommandSource implements MhfeCommandSource {
   readonly operation = "check";
@@ -168,13 +189,13 @@ export class CheckCommandSource implements MhfeCommandSource {
   readonly #level: MemoryLevelField;
   readonly #pim: PimSetting;
   readonly #length: Pick<PhraseLengthChoice, "chosen">;
-  readonly #referenceField: Pick<WalletReferenceField, "commandReference">;
+  readonly #referenceField: CommandReferenceField;
 
   constructor(
     level: MemoryLevelField,
     pim: PimSetting,
     length: Pick<PhraseLengthChoice, "chosen">,
-    reference: Pick<WalletReferenceField, "commandReference">,
+    reference: CommandReferenceField,
   ) {
     this.#level = level;
     this.levelFields = [level];
@@ -195,14 +216,22 @@ export class CheckCommandSource implements MhfeCommandSource {
     });
   }
 
-  /** Without a reference option, mhfe asks what to compare with from its list. */
+  /**
+   * Without a reference option, mhfe asks what to compare with from its list; for an address of a
+   * coin it does not compare, the coin note says what to give it instead.
+   */
   notes(): Readonly<Record<string, boolean>> {
     const kind = this.#reference()?.kind;
-    return { list: kind === undefined || kind === "walletCheck" };
+    const outside = this.#referenceField.outsideMhfe() === true;
+    return {
+      list: !outside && (kind === undefined || kind === "walletCheck"),
+      ...coinNote(this.#referenceField),
+    };
   }
 
   /** The reference as the command carries it; the built-in check once a length is chosen. */
   #reference(): MhfeCheckReference | undefined {
+    if (this.#referenceField.outsideMhfe() === true) return undefined;
     const chosen = this.#referenceField.commandReference();
     switch (chosen?.kind) {
       case "address":
@@ -240,6 +269,8 @@ export interface RekeySettingFields {
   readonly length: Pick<PhraseLengthChoice, "chosen">;
   /** The confirmation chosen where the tab asks one; undefined for the built-in check or none. */
   readonly confirmation: () => ReferenceKind | undefined;
+  /** What the command reads of the address reference: whether mhfe compares its coin. */
+  readonly reference: Pick<WalletReferenceField, "outsideMhfe">;
   /** Whether an address confirmation searches one path only, which mhfe rekey cannot. */
   readonly searchesOnePath: () => boolean;
   readonly newPassword: Pick<NewPasswordChoice, "kind">;
@@ -295,14 +326,18 @@ export class RekeyCommandSource implements MhfeCommandSource {
   }
 
   notes(): Readonly<Record<string, boolean>> {
+    const outside = this.#fields.reference.outsideMhfe() === true;
     return {
       made: this.#fields.newPassword.kind !== "own",
-      path: this.#confirm() === "address" && this.#fields.searchesOnePath(),
+      path: !outside && this.#confirm() === "address" && this.#fields.searchesOnePath(),
+      ...coinNote(this.#fields.reference),
     };
   }
 
+  /** The confirmation as the command names it; none for an address of a coin mhfe does not compare. */
   #confirm(): MhfeRekeyConfirmation | undefined {
     const kind = this.#fields.confirmation();
+    if (kind === "address" && this.#fields.reference.outsideMhfe() === true) return undefined;
     return kind === undefined ? undefined : REKEY_CONFIRMATIONS[kind];
   }
 }

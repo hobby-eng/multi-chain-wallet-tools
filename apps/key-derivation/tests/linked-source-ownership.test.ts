@@ -135,6 +135,20 @@ describe("linked source ownership across native DOM events", () => {
     expect(f.view.document.querySelectorAll('[data-linked-source-for="seedqr"]')).toHaveLength(1);
   });
 
+  it("gives the linked phrase's word count without its words, and none for the panel's own field", () => {
+    const f = fixture();
+    expect(f.links.linkedWordCount("seedqr")).toBeNull();
+    f.links.use(f.source.reference(), "seedqr");
+    expect(f.links.linkedWordCount("seedqr")).toBe(12);
+    // A shown phrase is not needed for its length.
+    expect(f.links.isRevealed("seedqr")).toBe(false);
+    f.source.changed();
+    f.links.offer(null);
+    expect(() => f.links.linkedWordCount("seedqr")).toThrow(
+      expect.objectContaining({ code: "recovery.linked-source.changed" }),
+    );
+  });
+
   it("conceals the existing DOM view when its real source capability expires", () => {
     const f = fixture();
     f.links.use(f.source.reference(), "seedqr");

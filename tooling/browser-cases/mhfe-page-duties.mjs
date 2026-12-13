@@ -122,9 +122,9 @@ export class MhfePageDutiesCase {
       await page.locator("#mhfe-decrypt-missing-candidates").innerText(),
       /: 8 candidates\.$/u,
     );
-    await page.locator("#mhfe-decrypt-missing-known-container").check();
+    await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
     await page.locator("#mhfe-decrypt-missing-reference").fill(CONTAINER_FINGERPRINT);
-    await page.locator("#mhfe-decrypt-missing-passphrase-used-no").check();
+    await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("no");
     await page.locator("#mhfe-decrypt-missing-run").click();
     const found = page.locator("#mhfe-decrypt-marked-result");
     await found.getByRole("button", { name: "Use it" }).waitFor();

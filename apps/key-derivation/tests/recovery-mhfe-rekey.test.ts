@@ -24,13 +24,9 @@ import {
 // BIP39 passphrase) and AUD-022-API007 (the owner's phrase on every way out), driven through the
 // real tab and its fields with a synthetic client (AUD-023-ARC001). No WebAssembly or Argon2 runs.
 
-/** The radio groups the tab reads by name, with the value of each radio. */
-const RADIO_GROUPS: Readonly<Record<string, readonly [string, string][]>> = {
-  "mhfe-rekey-new-password-kind": [
-    ["mhfe-rekey-kind-own", "own"],
-    ["mhfe-rekey-kind-words", "words"],
-  ],
-  "mhfe-rekey-reference": [
+/** The lists of answers the tab offers or hides, with the value of each answer. */
+const ANSWERS: Readonly<Record<string, readonly [string, string][]>> = {
+  "mhfe-rekey-reference-kind": [
     ["mhfe-rekey-ref-address", "address"],
     ["mhfe-rekey-ref-fingerprint", "fingerprint"],
     ["mhfe-rekey-ref-owner", "owner"],
@@ -62,12 +58,12 @@ function setup(
     SEALED,
   waitBeforeNewPassword?: Promise<void>,
 ) {
-  const element = installPage(RADIO_GROUPS);
+  const element = installPage(ANSWERS);
   const gate = new RecoveryJobGate();
   gate.setReady(true);
   const engine = new MhfeEngine();
   withPackageValues(engine);
-  element('input[name="mhfe-rekey-repair-count"]:checked').value = "0";
+  element("#mhfe-rekey-repair-count").value = "0";
   const requests: RekeyRequest[] = [];
   let reviews = 0;
   // As MhfeClient.cancel does: the running operation resolves to CANCELLED.
@@ -125,12 +121,12 @@ function setup(
     element("#mhfe-rekey-new-password-confirm").value = "synthetic new password";
   };
   const reference = (kind: "fingerprint" | "owner"): void => {
-    element(`#mhfe-rekey-ref-${kind}`).checked = true;
+    element("#mhfe-rekey-reference-kind").value = kind;
     element("#mhfe-rekey-fingerprint").value = "73c5da0a";
   };
   const answer = (hasPassphrase: boolean | undefined): void => {
-    element("#mhfe-rekey-wallet-passphrase-yes").checked = hasPassphrase === true;
-    element("#mhfe-rekey-wallet-passphrase-no").checked = hasPassphrase === false;
+    element("#mhfe-rekey-wallet-passphrase-answer").value =
+      hasPassphrase === undefined ? "" : hasPassphrase ? "yes" : "no";
   };
   const start = async (): Promise<void> => {
     element("#mhfe-rekey").click();
@@ -157,9 +153,9 @@ describe("an MHFE password change is told about the wallet's BIP39 passphrase (A
     tab.fill();
     tab.answer(false);
     tab.element("#mhfe-rekey-pim").value = "3";
-    tab.element("#mhfe-rekey-use-pim").checked = true;
+    tab.element("#mhfe-rekey-pim-choice").value = "other";
     tab.element("#mhfe-rekey-new-pim").value = "7";
-    tab.element("#mhfe-rekey-new-use-pim").checked = true;
+    tab.element("#mhfe-rekey-new-pim-choice").value = "other";
     await tab.start();
     expect(tab.element("#mhfe-rekey-keep-old").textContent).toBe(KEEP_FOR_OTHER_WALLETS);
     expect(tab.requests[0]).toMatchObject({ pim: 3, newPim: 7 });
@@ -382,6 +378,7 @@ describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onC
     tab.reference("owner");
     // Nothing is preselected: Confirm without a word count is refused on the page.
     clickButton(tab.owner, "Confirm");
+    await settle();
     expect(tab.status()).toMatch(/Choose the word count/u);
     const words = findElement(tab.owner, (node) => node.id === "mhfe-rekey-again-words");
     if (words === undefined) throw new Error("No word count is asked.");
@@ -408,38 +405,39 @@ describe("a password change confirmed again on the same recovery (mhfe 0.6.0 onC
   });
 });
 
-it.each([false, true])(
-  "keeps generated password disclosure current through pending rekey (blur=%s)",
-  async (blur) => {
-    let release: () => void = () => {
-      throw new Error("No pending boundary.");
-    };
-    const pending = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const tab = setup("builtInCheck", undefined, pending);
-    tab.fill();
-    tab.answer(false);
-    tab.element("#mhfe-rekey-kind-words").checked = true;
-    tab.element("#mhfe-rekey-kind-words").dispatchEvent(new Event("change"));
-    await settle();
-    expect(tab.element("#mhfe-rekey-new-made-text").textContent).toBe(
-      "public made password five words",
-    );
-    tab.element("#mhfe-rekey-new-made-written").click();
-    tab.element("#mhfe-rekey-new-made-copy").value = "wrong public copy";
-    await tab.start();
-    expect(tab.reviews()).toBe(1);
-    if (blur) window.dispatchEvent(new Event("blur"));
-    release();
-    await settle();
-    expect(tab.requests).toHaveLength(0);
-    expect(tab.status()).toContain("That is not the password shown");
-    expect(tab.element("#mhfe-rekey-new-made-text").textContent).toBe(
-      blur ? "" : "public made password five words",
-    );
-  },
-);
+it("changes the password to one Generate made, once its copy is typed back exactly", async () => {
+  const tab = setup("builtInCheck");
+  tab.fill();
+  tab.answer(false);
+  const kind = tab.element("#mhfe-rekey-new-password-kind");
+  kind.value = "words";
+  kind.dispatchEvent(new Event("change"));
+  // A made kind empties the typed fields and needs no repetition.
+  expect(tab.element("#mhfe-rekey-new-password").value).toBe("");
+  expect(tab.element("#mhfe-rekey-new-password").readOnly).toBe(true);
+  expect(tab.element("#mhfe-rekey-new-password-confirm").value).toBe("");
+  await tab.start();
+  expect(tab.requests).toHaveLength(0);
+  expect(tab.status()).toBe("Press Generate to make the password first.");
+  tab.element("#mhfe-rekey-new-generate").click();
+  await settle();
+  expect(tab.element("#mhfe-rekey-new-password").value).toBe("public made password five words");
+  expect(tab.element("#mhfe-rekey-new-made-summary").hidden).toBe(false);
+  // The copy typed back from the written one must match exactly.
+  tab.element("#mhfe-rekey-new-password-confirm").value = "public made password five word";
+  await tab.start();
+  expect(tab.requests).toHaveLength(0);
+  expect(tab.status()).toBe(
+    "That is not the password generated: correct your copy from what you wrote down.",
+  );
+  tab.element("#mhfe-rekey-new-password-confirm").value = "public made password five words";
+  await tab.start();
+  expect(tab.requests).toHaveLength(1);
+  expect(tab.requests[0]).toMatchObject({
+    newPassword: "public made password five words",
+    newPasswordRepeat: "public made password five words",
+  });
+});
 
 describe("a password change says when its recovered phrase passes the wallet check", () => {
   afterEach(() => {
@@ -484,11 +482,11 @@ describe("a second confirmation keeps the first answer about the wallet's passph
       // The question says the built-in check alone does not confirm; the note must not say it does.
       expect(tab.element("#mhfe-rekey-builtin-note").hidden).toBe(true);
       // Answering the question again would be an edit outside the running job's question.
-      expect(
-        tab.element(`#mhfe-rekey-wallet-passphrase-${hasPassphrase ? "yes" : "no"}`).checked,
-      ).toBe(true);
+      expect(tab.element("#mhfe-rekey-wallet-passphrase-answer").value).toBe(
+        hasPassphrase ? "yes" : "no",
+      );
       tab.reference("fingerprint");
-      tab.element("#mhfe-rekey-ref-fingerprint").dispatchEvent(new Event("change"));
+      tab.element("#mhfe-rekey-reference-kind").dispatchEvent(new Event("change"));
       // The 12 words have a built-in check, which alone does not confirm this recovery: the
       // choice stays shown once a kind is chosen.
       expect(tab.element("#mhfe-rekey-reference").hidden).toBe(false);

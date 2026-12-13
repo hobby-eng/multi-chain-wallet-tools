@@ -12,6 +12,7 @@ import {
   AddressPathChoice,
   type WalletReference,
 } from "./recovery-mhfe-reference.js";
+import { chosenAnswer, option } from "./recovery-mhfe-fields.js";
 import { describe } from "./recovery-mhfe-status.js";
 import { required } from "./recovery-workspace-shared.js";
 
@@ -27,22 +28,27 @@ const DESCRIBE_DELAY_MS = 400;
 
 export class SearchReference {
   readonly #engine: MhfeEngine;
-  readonly #prefix: string;
   readonly #field: HTMLElement;
   readonly #input: HTMLInputElement;
   readonly #coinField: HTMLElement;
   readonly #coin: AddressCoinChoice;
   readonly #path: AddressPathChoice;
   readonly #search: HTMLElement;
-  /** The question how far the first account goes; absent where none is asked. */
+  /**
+   * The question how far the first account goes, absent where none is asked: its list of answers,
+   * which ends with `other`, and the field of a number of one's own.
+   */
   readonly #gap:
     | {
         readonly field: HTMLElement;
         readonly ownField: HTMLElement;
         readonly own: HTMLInputElement;
-        readonly answers: HTMLElement;
+        readonly answers: HTMLSelectElement;
+        readonly other: HTMLOptionElement;
       }
     | undefined;
+  /** Whether the gaps of the package's parameters are offered. */
+  #gapsOffered = false;
   /** Whether an address takes a scan gap: two missing words in the container's own wallet. */
   #gapAsked = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -51,7 +57,6 @@ export class SearchReference {
   /** `prefix` names the fields, as in `#mhfe-decrypt-missing-reference`. */
   constructor(engine: MhfeEngine, prefix: string) {
     this.#engine = engine;
-    this.#prefix = prefix;
     this.#field = required<HTMLElement>(`#${prefix}-reference-field`);
     this.#input = required<HTMLInputElement>(`#${prefix}-reference`);
     this.#coinField = required<HTMLElement>(`#${prefix}-coin-field`);
@@ -68,10 +73,15 @@ export class SearchReference {
             field: gapField,
             ownField: required<HTMLElement>(`#${prefix}-gap-own-field`),
             own: required<HTMLInputElement>(`#${prefix}-gap-own`),
-            answers: required<HTMLElement>(`#${prefix}-gap-answers`),
+            answers: required<HTMLSelectElement>(`#${prefix}-gap`),
+            other: required<HTMLOptionElement>(`#${prefix}-gap-other`),
           };
-    for (const element of [this.#input, coin, this.#gap?.own, this.#gap?.field])
-      for (const event of ["input", "change"]) element?.addEventListener(event, () => this.#sync());
+    // A text field's change on leaving it repeats its last input: followed, it would empty the
+    // search line under the person's pointer on the way to Search, and move the button away.
+    for (const field of [this.#input, this.#gap?.own])
+      field?.addEventListener("input", () => this.#sync());
+    for (const list of [coin, this.#gap?.answers])
+      for (const event of ["input", "change"]) list?.addEventListener(event, () => this.#sync());
     this.#path.onChange(() => this.#sync());
   }
 
@@ -132,16 +142,12 @@ export class SearchReference {
   scanGap(): number | undefined {
     if (!this.#gapAsked || !this.isAddress || this.#path.chosen || this.#gap === undefined)
       return undefined;
-    const chosen = this.#gapRadios().find((radio) => radio.checked);
+    const chosen = chosenAnswer(this.#gap.answers);
     if (chosen === undefined) return undefined;
-    if (chosen.value !== "other") return Number(chosen.value);
+    if (chosen !== "other") return Number(chosen);
     const own = Number(this.#gap.own.value);
     if (!Number.isSafeInteger(own)) throw new Error("Type a whole number of addresses.");
     return own;
-  }
-
-  #gapRadios(): HTMLInputElement[] {
-    return [...document.querySelectorAll<HTMLInputElement>(`input[name="${this.#prefix}-gap"]`)];
   }
 
   /**
@@ -150,28 +156,22 @@ export class SearchReference {
    */
   async #offerGaps(): Promise<void> {
     const gap = this.#gap;
-    if (gap === undefined || gap.answers.childElementCount > 0) return;
+    if (gap === undefined || this.#gapsOffered) return;
     const { decoyScanGap } = await this.#engine.coreParameters();
-    if (gap.answers.childElementCount > 0) return;
-    const answers = [1, ...WIDER_GAPS].map((times) => {
-      const addresses = decoyScanGap * times;
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.id = `${this.#prefix}-gap-${addresses}`;
-      radio.name = `${this.#prefix}-gap`;
-      radio.value = String(addresses);
-      radio.autocomplete = "off";
-      radio.checked = times === 1;
-      const note = document.createElement("span");
-      note.className = "answer-note";
-      note.textContent = times === 1 ? "the usual gap of a wallet" : `about ${times} times as long`;
-      const label = document.createElement("label");
-      label.className = "checkbox-row";
-      label.htmlFor = radio.id;
-      label.append(radio, ` The first ${addresses} addresses `, note);
-      return label;
-    });
-    gap.answers.replaceChildren(...answers);
+    if (this.#gapsOffered) return;
+    this.#gapsOffered = true;
+    const answers = [1, ...WIDER_GAPS].map((times) =>
+      option(
+        String(decoyScanGap * times),
+        `The first ${decoyScanGap * times} addresses · ` +
+          (times === 1 ? "the usual gap of a wallet" : `about ${times} times as long`),
+      ),
+    );
+    // The usual gap is chosen first, as mhfe's list cursor starts on it, unless the person chose
+    // a number of their own while the list was loading.
+    const own = gap.answers.value === "other";
+    gap.answers.replaceChildren(...answers, gap.other);
+    gap.answers.value = own ? "other" : String(decoyScanGap);
     this.#sync();
   }
 
@@ -182,8 +182,7 @@ export class SearchReference {
     this.#path.show(address && !this.#field.hidden);
     if (this.#gap !== undefined) {
       this.#gap.field.hidden = !(this.#gapAsked && address && !this.#path.chosen);
-      const other = document.querySelector<HTMLInputElement>(`#${this.#prefix}-gap-other`);
-      this.#gap.ownField.hidden = other?.checked !== true;
+      this.#gap.ownField.hidden = chosenAnswer(this.#gap.answers) !== "other";
     }
     // Until the list is loaded no coin is chosen; a load that failed is tried at the next change.
     if (address && this.#coin.value === "") void this.#loadCoins();

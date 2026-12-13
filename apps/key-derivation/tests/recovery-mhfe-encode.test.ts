@@ -97,11 +97,13 @@ function setup(
   };
   // The phrase of Generate & Derive with its passphrase, or none: the tab's own field holds it.
   const linkedValue = vi.fn(() => linked);
-  element("#mhfe-source").value = PHRASE;
-  new MhfeEncodeTab({ jobs: gate, writeClipboard, linkedValue } as never, engine);
+  // The length of a linked phrase, as LinkedSources gives it without the words.
+  const linkedWordCount = () => (linked === null ? null : linked.mnemonic.split(" ").length);
+  element("#mhfe-source").value = linked === null ? PHRASE : "";
+  new MhfeEncodeTab({ jobs: gate, writeClipboard, linkedValue, linkedWordCount } as never, engine);
   element("#mhfe-encrypt-password").value = PASSWORD;
   element("#mhfe-encrypt-password-confirm").value = PASSWORD;
-  element('input[name="mhfe-repair-count"]:checked').value = "0";
+  element("#mhfe-repair-count").value = "0";
   return { element, requests, engine, gate, copied, linkedValue };
 }
 
@@ -122,10 +124,11 @@ function choose(
     element("#mhfe-encrypt-memory-level").dispatchEvent(new Event("change"));
   }
   if (settings.pim !== undefined) {
-    element("#mhfe-encrypt-use-pim").checked = true;
+    element("#mhfe-encrypt-pim-choice").value = "other";
     element("#mhfe-encrypt-pim").value = settings.pim;
   }
-  if (settings.sameLength !== undefined) element("#mhfe-length-same").checked = settings.sameLength;
+  if (settings.sameLength !== undefined)
+    element("#mhfe-container-length").value = settings.sameLength ? "same" : "24";
   element("#mhfe-create-panel").dispatchEvent(new Event("change"));
 }
 
@@ -140,7 +143,7 @@ describe("MHFE Encode's note on the word count, from the container chosen", () =
         { sameLength: false, words: 24, wrongWordPassesOneIn: 256, otherLengths: [21] },
         { sameLength: true, words: 12, wrongWordPassesOneIn: 16, otherLengths: [] },
       ]);
-      tab.element("#mhfe-length-same").checked = sameLength;
+      tab.element("#mhfe-container-length").value = sameLength ? "same" : "24";
       tab.element("#mhfe-encrypt").click();
       await settle();
       const status = tab.element("#mhfe-encrypt-status").textContent;
@@ -251,9 +254,15 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
 
   it("encrypts with a custom PIM at level 0 and shows the command beside it", async () => {
     const tab = await opened();
+    // The page starts with a container as long as the phrase; 24 words are the person's choice.
     choose(tab.element, { pim: "3" });
     expect(tab.element("#mhfe-encrypt").disabled).toBe(false);
     expect(tab.element("#mhfe-encrypt-command").hidden).toBe(false);
+    expect(commandShown(tab.element)).toBe(
+      "mhfe encrypt --pim 3 --mem 0 --same-length --new-password own --repair-words 0",
+    );
+    expect(tab.element("#mhfe-encrypt-command-length").hidden).toBe(true);
+    choose(tab.element, { sameLength: false });
     expect(commandShown(tab.element)).toBe(
       "mhfe encrypt --pim 3 --mem 0 --new-password own --repair-words 0",
     );
@@ -278,7 +287,7 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
     expect(commandShown(tab.element)).toBe("");
     expect(tab.element("#mhfe-encrypt-command-copy").disabled).toBe(true);
     expect(tab.element("#mhfe-encrypt-command-status").textContent).toBe(
-      "Type a PIM from 1 to 1023, or untick “Use a custom PIM”.",
+      "Type a PIM from 0 to 1023, or choose one from the list.",
     );
     tab.element("#mhfe-encrypt-command-copy").click();
     await settle();
@@ -300,6 +309,46 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
     expect(tab.element("#mhfe-encrypt").disabled).toBe(true);
     choose(tab.element, { level: 0 });
     expect(tab.element("#mhfe-encrypt").disabled).toBe(false);
+  });
+
+  it("never offers or asks for a same-length container of a 24-word phrase", async () => {
+    const tab = await opened();
+    const length = tab.element("#mhfe-container-length");
+    const typed = (phrase: string): void => {
+      tab.element("#mhfe-source").value = phrase;
+      for (const target of ["#mhfe-source", "#mhfe-create-panel"])
+        tab.element(target).dispatchEvent(new Event("input"));
+    };
+    typed(`${"abandon ".repeat(23)}art`);
+    expect(length.value).toBe("24");
+    expect(length.disabled).toBe(true);
+    choose(tab.element, { pim: "3" });
+    expect(commandShown(tab.element)).toBe(
+      "mhfe encrypt --pim 3 --mem 0 --new-password own --repair-words 0",
+    );
+    tab.element("#mhfe-encrypt").click();
+    await settle();
+    expect(tab.requests[0]).toMatchObject({ sameLength: false });
+    // A shorter phrase gets the person's choice back.
+    typed(PHRASE);
+    expect(length.disabled).toBe(false);
+    expect(length.value).toBe("same");
+    expect(commandShown(tab.element)).toContain(" --same-length ");
+  });
+
+  it("leaves --same-length out for a linked 24-word phrase, whose length the link gives", async () => {
+    const tab = setup(undefined, { mnemonic: `${"abandon ".repeat(23)}art`, passphrase: "" });
+    tab.engine.passed();
+    await settle();
+    const length = tab.element("#mhfe-container-length");
+    // The link is announced as a change of the panel's source, as LinkedSources.use() does.
+    document.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "mhfe" }));
+    expect(length.value).toBe("24");
+    expect(length.disabled).toBe(true);
+    choose(tab.element, { pim: "3" });
+    expect(commandShown(tab.element)).toBe(
+      "mhfe encrypt --pim 3 --mem 0 --new-password own --repair-words 0",
+    );
   });
 
   it("refuses to encrypt above level 0 before the phrase is read, even if Encrypt is pressed", async () => {
@@ -327,14 +376,14 @@ describe("MHFE Encode's memory level and the mhfe command for settings the page 
       expect(tab.element("#mhfe-encrypt-command").hidden).toBe(false);
       expect(commandShown(tab.element)).toBe("");
       expect(tab.element("#mhfe-encrypt-command-status").textContent).toBe(
-        "Type the PIM as a whole number, or untick “Use a custom PIM”.",
+        "Type the PIM as a whole number, or choose one from the list.",
       );
       tab.element("#mhfe-encrypt").click();
       await settle();
       expect(tab.requests).toHaveLength(0);
       expect(tab.linkedValue).not.toHaveBeenCalled();
       expect(tab.element("#mhfe-encrypt-status").textContent).toBe(
-        "Type the PIM as a whole number, or untick “Use a custom PIM”.",
+        "Type the PIM as a whole number, or choose one from the list.",
       );
     });
 });
@@ -352,7 +401,7 @@ describe("a new container is copied only once its check has passed, as mhfe hand
   }
 
   for (const outcome of ["verified", "wrong", "unfinished"] as const)
-    it(`keeps Copy, the QR code and the field's copy closed while the container is not verified (${outcome})`, async () => {
+    it(`keeps Copy and the field's copy closed while the container is not verified (${outcome})`, async () => {
       const tab = setup();
       const client = await tab.engine.client();
       let finish!: (sealed: unknown) => void;
@@ -377,24 +426,20 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       await settle();
       const result = tab.element("#mhfe-encrypt-result");
       const copy = elementByText(result, "Copy");
-      const qr = elementByText(result, "QR");
       const field = findElement(result, (element) => element.value === SEALED.container);
-      const popover = findElement(result, (element) => element.className === "payment-qr-popover");
-      if (field === undefined || popover === undefined) throw new Error("The card is incomplete.");
-      expect(texts(result).join(" ")).toMatch(/only once it is verified\./u);
+      if (field === undefined) throw new Error("The card is incomplete.");
+      expect(texts(result).join(" ")).toMatch(/unlock once it is verified\./u);
+      // A container is never shown as a QR code (mhfe-container-source.test.ts has its menu).
+      expect(findElement(result, (element) => element.textContent === "QR")).toBeUndefined();
       // Concealed, nothing leaves the field.
       expect(stops(field, "copy")).toBe(true);
-      // Shown, the container can be written down; it cannot be copied or shown as a QR code.
+      // Shown, the container can be written down; it cannot be copied.
       elementByText(result, "Show container").click();
       expect(copy.disabled).toBe(true);
-      expect(qr.disabled).toBe(true);
       copy.click();
       expect(tab.copied).toEqual([]);
       expect(stops(field, "copy")).toBe(true);
       expect(stops(field, "cut")).toBe(true);
-      // Hover and focus, which preview an open QR code, show nothing.
-      for (const type of ["mouseenter", "focus", "click"]) qr.dispatchEvent(new Event(type));
-      expect(popover.hidden).toBe(true);
       if (outcome === "verified") finish(SEALED);
       else if (outcome === "wrong") fail(new MhfeError("VERIFICATION_FAILED", "synthetic fault"));
       else fail(new Error("synthetic stop"));
@@ -403,7 +448,6 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       // Shown again where the end of the work concealed it.
       findElement(result, (element) => element.textContent === "Show container")?.click();
       expect(copy.disabled).toBe(!open);
-      expect(qr.disabled).toBe(!open);
       expect(stops(field, "copy")).toBe(!open);
       copy.click();
       expect(tab.copied).toEqual(open ? [SEALED.container] : []);

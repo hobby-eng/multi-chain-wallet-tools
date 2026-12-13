@@ -8,12 +8,14 @@ import type { MhfeRepaired } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
 import { createQrAction } from "@ckd/ui/payment-qr.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { QrActionLifecycle } from "@ckd/ui/qr-action-lifecycle.js";
+import { ContainerSourceMenu } from "./recovery-mhfe-container-source.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { keepLine, listed, sealedNotes } from "./recovery-mhfe-status.js";
 import {
   paragraph,
   renderRecoveredMnemonic,
+  required,
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
 
@@ -22,6 +24,10 @@ export type FingerprintOf = "container" | "withoutPassphrase" | "withPassphrase"
 
 /** The two host permissions used by a secret result card. */
 type SecretAccess = Pick<RecoveryFeatureContext, "jobs" | "writeClipboard">;
+
+/** What the card of a new container uses besides: the owner of linked phrases. */
+type ContainerAccess = SecretAccess &
+  Pick<RecoveryFeatureContext, "useRecoverySource" | "recoverySourceRetired">;
 
 const FINGERPRINT_NOTES: Record<FingerprintOf, string> = {
   container: "of the container itself, not your wallet",
@@ -49,10 +55,10 @@ export function factsList(facts: readonly (readonly [string, string])[]): HTMLDL
 }
 
 /**
- * Holds back the copies of a secret that may not leave the page yet: Copy, its QR code and a copy
- * from its field, for a new container until its check has passed, as mhfe hands only a checked
- * container to a file or another program. Show stays, so that writing the container down can
- * overlap the check. Released once, never held again.
+ * Holds back the copies of a secret that may not leave the page yet: Copy, a copy from its field
+ * and "Use in Recover & Back Up", for a new container until its check has passed, as mhfe hands
+ * only a checked container to a file or another program. Show stays, so that writing the
+ * container down can overlap the check. Released once, never held again.
  */
 export class CopyHold {
   #held = true;
@@ -62,7 +68,7 @@ export class CopyHold {
     return this.#held;
   }
 
-  /** Copy and QR become available. */
+  /** Everything held becomes available. */
   release(): void {
     if (!this.#held) return;
     this.#held = false;
@@ -165,13 +171,12 @@ export function concealedWith(
 }
 
 /**
- * A secret in a concealed field with Show, optional Copy, and an optional QR action; Copy and QR
- * wait for `hold` when one is given. Access ends when the host gate closes or the field leaves the
- * page.
+ * A secret in a concealed field with Show and optional Copy; Copy waits for `hold` when one is
+ * given. Access ends when the host gate closes or the field leaves the page.
  */
 export function concealedValue(
   value: string,
-  labels: { subject: string; qrHeading?: string; qrDescription?: string },
+  labels: { subject: string },
   access: SecretAccess,
   copyEnabled = true,
   hold?: CopyHold,
@@ -190,46 +195,38 @@ function wordCount(container: string): number {
 }
 
 /**
- * A container phrase in its concealed field, with Show, Copy and its QR code; Copy and QR wait
- * for `hold` when one is given.
+ * A container phrase in its concealed field, with Show and Copy; Copy waits for `hold` when one is
+ * given. No plain-text QR code of its words: a new container goes to another backup through "Use in
+ * Recover & Back Up" on its card (ContainerSourceMenu).
  */
 export function concealedContainer(
   container: string,
-  qrHeading: string,
   access: SecretAccess,
   hold?: CopyHold,
 ): { output: HTMLTextAreaElement; actions: HTMLElement } {
-  return concealedValue(
-    container,
-    {
-      subject: "container",
-      qrHeading,
-      qrDescription: `Checksum-valid ${wordCount(container)}-word BIP39 container:`,
-    },
-    access,
-    true,
-    hold,
-  );
+  return concealedValue(container, { subject: "container" }, access, true, hold);
 }
 
 /**
  * The card of a new container. It appears as soon as the first 12 rounds are done, so that writing
  * the container down overlaps the check, and its state line says clearly that it is not verified
  * until the check ends. Repair words and what to keep follow only once the check has passed, and so
- * do the copies of the container: Copy, its QR code and a copy from its field. A wrong or
- * unfinished container leaves the page by none of them.
+ * do the ways the container leaves the card: Copy, a copy from its field and "Use in Recover &
+ * Back Up". A wrong or unfinished container leaves the page by none of them.
  */
 export class ContainerCard {
   readonly #card: HTMLElement;
   readonly #state: HTMLElement;
   readonly #access: SecretAccess;
-  /** Copy, the QR code and the field's copy of the container, held until its check has passed. */
+  /** Copy, the field's copy and the menu of the container, held until its check has passed. */
   readonly #hold = new CopyHold();
+  /** "Use in Recover & Back Up", in a host that links phrases between its panels. */
+  readonly #source: ContainerSourceMenu | undefined;
 
   constructor(
     target: HTMLElement,
     result: { container: string; containerFingerprint: string },
-    access: SecretAccess,
+    access: ContainerAccess,
     title = "Encrypted MHFE container",
   ) {
     this.#access = access;
@@ -237,18 +234,21 @@ export class ContainerCard {
     const heading = document.createElement("strong");
     heading.textContent = `${title}, ${wordCount(result.container)} words`;
     this.#state = document.createElement("div");
-    this.#show(
-      "warning-callout",
-      "Not verified yet. MHFE now decrypts the container again to make sure that no memory error or other fault " +
-        "changed it. You can start writing it down, but wait for the result before you rely on it: the page lets " +
-        "it be copied, by Copy, as a QR code or from its field, only once it is verified.",
+    // One line while the check runs; why it runs, and what unlocks after it, is behind its "?".
+    this.#state.className = "note-with-help";
+    this.#state.replaceChildren(
+      paragraph(
+        "Checking the container… Copy and “Use in Recover & Back Up” unlock once it is verified.",
+        "field-note warning",
+      ),
+      helpMark("#mhfe-unverified-help-template"),
     );
-    const { output, actions } = concealedContainer(
-      result.container,
-      "Encrypted MHFE container QR",
-      access,
-      this.#hold,
-    );
+    const { output, actions } = concealedContainer(result.container, access, this.#hold);
+    const link = access.useRecoverySource;
+    if (link !== undefined) {
+      this.#source = new ContainerSourceMenu(result.container, this.#hold, access, link);
+      actions.append(this.#source.element);
+    }
     // A container is itself a BIP39 phrase; its fingerprint lets Decode catch a miscopied word
     // before the long recovery starts.
     const fingerprint = paragraph(
@@ -285,8 +285,14 @@ export class ContainerCard {
       this.#card.append(repairCard(sealed.repairWords, sealed.repairProfile, this.#access));
   }
 
+  /** The card leaves the page: no panel keeps the container. */
+  retire(): void {
+    this.#source?.retire();
+  }
+
   /** The check found that the container does not turn back into the phrase. */
   markWrong(): void {
+    this.#source?.retire();
     this.#show(
       "warning-callout",
       "This container is WRONG: it did not turn back into your phrase. Do not use it; cross it out if you " +
@@ -296,6 +302,7 @@ export class ContainerCard {
 
   /** The check stopped before it ended, by Cancel or an error. */
   markUnfinished(): void {
+    this.#source?.retire();
     this.#show(
       "warning-callout",
       "The check did not finish: this container is NOT verified. Do not rely on it; encrypt again.",
@@ -364,19 +371,20 @@ export interface SealTexts {
 export class NewContainerResult {
   readonly #target: HTMLElement;
   readonly #engine: MhfeEngine;
-  readonly #access: SecretAccess;
+  readonly #access: ContainerAccess;
   readonly #title: string | undefined;
   #card: ContainerCard | undefined;
 
-  constructor(target: HTMLElement, engine: MhfeEngine, access: SecretAccess, title?: string) {
+  constructor(target: HTMLElement, engine: MhfeEngine, access: ContainerAccess, title?: string) {
     this.#target = target;
     this.#engine = engine;
     this.#access = access;
     this.#title = title;
   }
 
-  /** Removes the card of an earlier operation. */
+  /** Removes the card of an earlier operation, which no panel keeps linked. */
   reset(): void {
+    this.#card?.retire();
     this.#card = undefined;
     RenderedSecrets.replace(this.#target);
   }
@@ -399,7 +407,9 @@ export class NewContainerResult {
     else this.#card?.markUnfinished();
   }
 
+  /** A new card in place of any earlier one, which is retired first. */
   #cardFor(result: { container: string; containerFingerprint: string }): ContainerCard {
+    this.#card?.retire();
     return new ContainerCard(this.#target, result, this.#access, this.#title);
   }
 }
@@ -422,18 +432,14 @@ export function whatWasRepaired(repaired: MhfeRepaired): string {
 
 /**
  * A repaired container phrase as the Repair tab and a marked container show it: what was
- * repaired, the container concealed with Show, Copy and QR, and every repaired word with what was
+ * repaired, the container concealed with Show and Copy, and every repaired word with what was
  * read there, container phrase first, concealed with the container: a repair is never silent.
  */
 export function repairedContainer(
   repaired: MhfeRepaired,
   access: SecretAccess,
 ): { said: HTMLElement; output: HTMLTextAreaElement; actions: HTMLElement; changes: HTMLElement } {
-  const { output, actions } = concealedContainer(
-    repaired.container,
-    "Repaired MHFE container QR",
-    access,
-  );
+  const { output, actions } = concealedContainer(repaired.container, access);
   const changes = document.createElement("ul");
   changes.className = "mhfe-changes";
   for (const change of repaired.changes) {
@@ -476,4 +482,9 @@ export function renderPhrase(
     context.mnemonicToSeed,
     options.passphrase ?? "",
   );
+}
+
+/** A copy of the "?" in `template`, which the build gives its More link. */
+function helpMark(template: string): Node {
+  return required<HTMLTemplateElement>(template).content.cloneNode(true);
 }

@@ -12,7 +12,12 @@ import type {
   MhfeSearchResult,
 } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
-import { PasswordField, offerAnswer, type RecoverySettings } from "./recovery-mhfe-fields.js";
+import {
+  PasswordField,
+  chosenAnswer,
+  offerAnswer,
+  type RecoverySettings,
+} from "./recovery-mhfe-fields.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { SearchReference } from "./recovery-mhfe-search-reference.js";
 import { timeRange } from "./recovery-mhfe-status.js";
@@ -92,9 +97,12 @@ export class MissingWordsSearch {
   readonly #candidatesLine: HTMLElement;
   readonly #limits: HTMLElement;
   readonly #reference: SearchReference;
+  readonly #known: HTMLSelectElement;
   readonly #passphraseQuestion: HTMLElement;
   readonly #passphraseQuestionText: HTMLElement;
-  readonly #passphraseWhoseAlone: HTMLElement;
+  readonly #passphraseUsedAnswers: HTMLSelectElement;
+  /** The answer "No", which names whose phrase alone opens the wallet. */
+  readonly #passphraseAlone: HTMLElement;
   readonly #passphraseField: HTMLElement;
   readonly #passphraseLabel: HTMLElement;
   readonly #passphrase: PasswordField;
@@ -133,9 +141,11 @@ export class MissingWordsSearch {
     this.#candidatesLine = required<HTMLElement>(id("-candidates"));
     this.#limits = required<HTMLElement>(id("-limits"));
     this.#reference = new SearchReference(engine, this.#prefix);
+    this.#known = required<HTMLSelectElement>(id("-known"));
     this.#passphraseQuestion = required<HTMLElement>(id("-passphrase-question"));
     this.#passphraseQuestionText = required<HTMLElement>(id("-passphrase-question-text"));
-    this.#passphraseWhoseAlone = required<HTMLElement>(id("-passphrase-whose-alone"));
+    this.#passphraseUsedAnswers = required<HTMLSelectElement>(id("-passphrase-used"));
+    this.#passphraseAlone = required<HTMLElement>(id("-passphrase-used-no"));
     this.#passphraseField = required<HTMLElement>(id("-passphrase-field"));
     this.#passphraseLabel = required<HTMLElement>(id("-passphrase-label"));
     this.#passphrase = new PasswordField(`${this.#prefix}-passphrase`, "BIP39 passphrase");
@@ -213,8 +223,8 @@ export class MissingWordsSearch {
         ? ""
         : NO_OWN_CHECK_EXPLAINED;
     this.#limits.hidden = search.offersOwnChecks;
-    for (const radio of this.#radios(`${this.#prefix}-known`)) radio.checked = false;
-    for (const radio of this.#radios(`${this.#prefix}-passphrase-used`)) radio.checked = false;
+    this.#known.value = "";
+    this.#passphraseUsedAnswers.value = "";
     this.#reference.reset();
     this.#passphrase.clear();
     this.#forgetLongSearch();
@@ -234,28 +244,23 @@ export class MissingWordsSearch {
     this.#task.retire();
   }
 
-  #radios(name: string): HTMLInputElement[] {
-    return [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
-  }
-
   #offer(known: Known, offered: boolean): void {
-    offerAnswer(`#${this.#prefix}-known-${known}`, offered);
+    offerAnswer(this.#known, `#${this.#prefix}-known-${known}`, offered);
   }
 
-  #known(): Known | undefined {
-    return this.#radios(`${this.#prefix}-known`).find((radio) => radio.checked)?.value as
-      Known | undefined;
+  #knownAnswer(): Known | undefined {
+    return chosenAnswer(this.#known) as Known | undefined;
   }
 
   /** Whether a BIP39 passphrase is said to be used with the wallet, or undefined while unanswered. */
   #passphraseUsed(): boolean | undefined {
-    const answer = this.#radios(`${this.#prefix}-passphrase-used`).find((radio) => radio.checked);
-    return answer === undefined ? undefined : answer.value === "yes";
+    const answer = chosenAnswer(this.#passphraseUsedAnswers);
+    return answer === undefined ? undefined : answer === "yes";
   }
 
   /** Shows the fields the chosen answer takes, in mhfe's order. */
   #sync(): void {
-    const known = this.#known();
+    const known = this.#knownAnswer();
     const wallet = known === "container" || known === "original";
     if (wallet)
       // An address of the container's own wallet asks how far its first account goes where the
@@ -265,7 +270,7 @@ export class MissingWordsSearch {
     const whose = known === "container" ? CONTAINER_PHRASE : ORIGINAL_SEED_PHRASE;
     this.#passphraseQuestion.hidden = !wallet;
     this.#passphraseQuestionText.textContent = `Is a BIP39 passphrase used with ${whose}?`;
-    this.#passphraseWhoseAlone.textContent = whose.replace(/^t/u, "T");
+    this.#passphraseAlone.textContent = `No, ${whose} alone`;
     this.#passphraseLabel.textContent = `BIP39 passphrase of ${whose}`;
     this.#passphraseField.hidden = !(
       (wallet && this.#passphraseUsed() === true) ||
@@ -283,7 +288,7 @@ export class MissingWordsSearch {
   }
 
   async #search(run: MhfeRun): Promise<MhfeTaskOutcome> {
-    const known = this.#known();
+    const known = this.#knownAnswer();
     if (known === undefined) throw new Error("Choose what you know.");
     const passphrase = this.#passphraseFor(known);
     if (known === "container") return this.#searchContainerWallet(run, passphrase);

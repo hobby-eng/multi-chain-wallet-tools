@@ -5,6 +5,7 @@ import type { RecoveryPhraseSlot } from "./recovery-feature.js";
 import type { RecoverySourceReference, RecoverySourceTarget } from "./recovery-source-link.js";
 import { required } from "./recovery-workspace-shared.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
+import { countWords } from "@ckd/core/text-lines.js";
 
 const SOURCE_CHANGED = "The linked source changed or was cleared. Choose the source again.";
 const ERRORS = new ErrorCatalog("recovery.linked-source", {
@@ -62,9 +63,16 @@ export class LinkedSources {
   offer(reference: RecoverySourceReference | null): void {
     this.#offered = reference;
     for (const target of this.#offers.keys()) this.#updateOffer(target);
-    // The phrase of Generate & Derive changed or was cleared: a panel linked to it drops what it
-    // made from it (an encoded record, card QR images), as on any change of its source. The link
-    // stays and says it changed when it is used.
+    this.expire();
+  }
+
+  /**
+   * Ends the links whose source changed, was cleared or was retired: the phrase of Generate & Derive,
+   * or a new MHFE container whose card left the page. A shown phrase is hidden again, and the panel
+   * drops what it made from it (an encoded record, card QR images), as on any change of its source.
+   * The link stays and says it changed when it is used.
+   */
+  expire(): void {
     // Visibility handlers may replace links; this pass owns only the links present at its start.
     for (const [target, linked] of Array.from(this.#linked))
       if (
@@ -87,6 +95,16 @@ export class LinkedSources {
     const value = linked.reference.read();
     if (value === null) throw ERRORS.create("changed", []);
     return value;
+  }
+
+  /**
+   * The word count of the linked phrase, or null when the panel's own fields are used: what a
+   * setting may depend on, such as Encode's container length, without handing out the words.
+   * Throws once the source changed, as linkedValue() does.
+   */
+  linkedWordCount(target: RecoverySourceTarget): number | null {
+    const value = this.linkedValue(target);
+    return value === null ? null : countWords(value.mnemonic);
   }
 
   /** Read the current capability only when requested, falling back to the manual field. */
@@ -192,11 +210,10 @@ export class LinkedSources {
     const heading = document.createElement("div");
     heading.className = "linked-source-heading";
     const title = document.createElement("strong");
-    const sourceLabel = `${reference.label.slice(0, 1).toLowerCase()}${reference.label.slice(1)}`;
-    title.textContent = `Using ${sourceLabel}`;
+    title.textContent = `Using ${inSentence(reference.label)}`;
     heading.append(title, linkedSourceHelp());
     const origin = document.createElement("span");
-    origin.textContent = "Selected in Generate & Derive.";
+    origin.textContent = reference.origin ?? "Selected in Generate & Derive.";
     const note = document.createElement("span");
     note.textContent = slot.linkedNote;
     description.append(heading, origin, note);
@@ -272,6 +289,16 @@ export class LinkedSources {
     render(false);
     return { toggle, phrase, problem };
   }
+}
+
+/**
+ * A source's label as it reads after "Using": a capital that only starts the sentence becomes
+ * lower-case, and an abbreviation such as BIP85 or MHFE stays as it is.
+ */
+function inSentence(label: string): string {
+  return /^\p{Lu}\p{Ll}/u.test(label)
+    ? `${label.slice(0, 1).toLowerCase()}${label.slice(1)}`
+    : label;
 }
 
 /** The manual fields a linked phrase replaces: the slot's block, or the phrase and passphrase fields with their labels. */

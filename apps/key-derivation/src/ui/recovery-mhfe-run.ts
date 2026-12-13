@@ -50,8 +50,13 @@ export class MhfeRun {
     if (!this.#cancelled && !this.#finished && this.#current()) work();
   }
 
+  /** Whether the run goes on: not cancelled, not finished, its inputs as they were. */
+  get current(): boolean {
+    return !this.#cancelled && !this.#finished && this.#current();
+  }
+
   assertCurrent(): void {
-    if (this.#cancelled || this.#finished || !this.#current()) throw new MhfeRunStopped();
+    if (!this.current) throw new MhfeRunStopped();
   }
 
   /** Stops the run: the package's running work, the step that runs and every later one. */

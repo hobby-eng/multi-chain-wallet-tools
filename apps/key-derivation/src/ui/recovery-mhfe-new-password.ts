@@ -1,33 +1,31 @@
 // A new container password where one is set (Encode, the new password of Change password), as
 // `mhfe` offers it (mhfe src/bin/mhfe/made_password.rs): the person's own, typed twice, or one that
-// MhfePasswords.make() makes: five dice words, five words and a check word, or sixteen random
-// characters. A password made is shown once, then typed back from the person's
-// copy, which shows that the copy is right before anything is encrypted with it; only an exact
-// copy is used, with no second field, and the result names how it was made, never the words.
+// MhfePasswords.make() makes when the person presses Generate: five dice words, five words and a
+// check word, or sixteen random characters. A password made goes into the password field itself,
+// read-only and concealed until Show; the second field then asks for it typed back from the
+// person's written copy, as mhfe does, and only an exact copy is used. The "?" of the field says
+// what was made and that it is not stored. The result names how it was made, never the words.
 import type { MhfePasswords } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
-import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
-import { PasswordField } from "./recovery-mhfe-fields.js";
+import type { PasswordField } from "./recovery-mhfe-fields.js";
 import { describe } from "./recovery-mhfe-status.js";
 import { required } from "./recovery-workspace-shared.js";
 
 type MadeKind = "words" | "checkWord" | "characters";
 
 const ERRORS = new ErrorCatalog("wallet.mhfe-password-choice", {
-  pending: () => "The password is still being made. Try again.",
-  copy: () => "Type the password from what you wrote down.",
-  differs: () => NOT_AS_SHOWN,
+  generate: () => "Press Generate to make the password first.",
+  copy: () => "Type the generated password back from your written copy.",
+  differs: () => "That is not the password generated: correct your copy from what you wrote down.",
   kind: () => "Choose a supported password kind.",
 });
-const NOT_AS_SHOWN = "That is not the password shown: correct your copy from the screen.";
 
 /** A password made, held only until it is used or the choice changes. */
 interface Made {
   readonly secret: SecretValue<string>;
   readonly summary: string;
-  readonly checkWord: boolean;
 }
 
 /** The password for an operation, its repetition, and how it was made, for the result. */
@@ -38,9 +36,6 @@ export interface NewPassword {
   readonly made?: string;
 }
 
-/** A user operation may show a corrected-copy prompt only while its disclosure remains current. */
-export type NewPasswordDisclosure = () => boolean;
-
 /** The package edge needed to make one container password; recipes stay in MHFE. */
 export interface NewPasswordEngine {
   passwords(): Promise<Pick<MhfePasswords, "make">>;
@@ -50,31 +45,29 @@ export interface NewPasswordEngine {
 export class NewPasswordChoice implements Disposable {
   readonly #engine: NewPasswordEngine;
   readonly #jobs: RecoveryJobGate;
-  readonly #prefix: string;
   readonly #own: { readonly password: PasswordField; readonly repeat: PasswordField };
-  readonly #ownFields: HTMLElement;
-  readonly #block: HTMLElement;
-  readonly #shown: HTMLElement;
-  readonly #text: HTMLElement;
-  readonly #strength: HTMLElement;
+  readonly #kindSelect: HTMLSelectElement;
+  readonly #generate: HTMLButtonElement;
+  readonly #confirmLabel: HTMLLabelElement;
+  readonly #confirmTitle: string;
+  readonly #copyHelp: HTMLElement;
+  readonly #summary: HTMLElement;
   readonly #checkWordNote: HTMLElement;
-  readonly #copyField: HTMLElement;
-  readonly #copy: PasswordField;
+  readonly #once: HTMLElement;
   readonly #status: HTMLElement;
   readonly #madeHere: () => boolean;
   #made: Made | undefined;
   /** Counts the passwords asked for, so that a late one for an older choice is dropped. */
   #revision = 0;
-  #disclosureRevision = 0;
   /** What `madeHere` said when it was last applied; reconsider() acts when it changes. */
   #wasMadeHere = true;
 
   /**
-   * `prefix` names the fields, as in `#mhfe-{prefix}-password-kind`; `status` is the tab's line.
-   * `madeHere` says whether the page may make or show a password now: where its operation cannot
-   * run, such as Encode at a memory level the browser cannot run, a made kind is only a setting of
-   * the mhfe command, nothing is made, and a password made before is kept out of sight. Without it
-   * a password is always made.
+   * `prefix` names the fields, as in `#mhfe-{prefix}-password-kind`; `own` are the password field
+   * and its repetition, and `status` is the tab's line. `madeHere` says whether the page may make a
+   * password now: where its operation cannot run, such as Encode at a memory level the browser
+   * cannot run, a made kind is only a setting of the mhfe command, Generate is off, and a password
+   * made before is dropped. Without it a password can always be made.
    */
   constructor(
     engine: NewPasswordEngine,
@@ -87,33 +80,21 @@ export class NewPasswordChoice implements Disposable {
     this.#engine = engine;
     this.#jobs = jobs;
     this.#madeHere = madeHere;
-    this.#prefix = `mhfe-${prefix}`;
     this.#own = own;
     this.#status = status;
-    this.#ownFields = required<HTMLElement>(`#${this.#prefix}-own-password`);
-    const made = `${this.#prefix}-made`;
-    this.#block = required<HTMLElement>(`#${made}`);
-    this.#shown = required<HTMLElement>(`#${made}-shown`);
-    this.#text = required<HTMLElement>(`#${made}-text`);
-    this.#strength = required<HTMLElement>(`#${made}-strength`);
-    this.#checkWordNote = required<HTMLElement>(`#${made}-check-word-note`);
-    this.#copyField = required<HTMLElement>(`#${made}-copy-field`);
-    this.#copy = new PasswordField(`${made}-copy`, "password as written down");
+    const id = `mhfe-${prefix}`;
+    this.#kindSelect = required<HTMLSelectElement>(`#${id}-password-kind`);
+    this.#generate = required<HTMLButtonElement>(`#${id}-generate`);
+    this.#confirmLabel = required<HTMLLabelElement>(`label[for="${id}-password-confirm"]`);
+    this.#confirmTitle = this.#confirmLabel.textContent ?? "";
+    this.#copyHelp = required<HTMLElement>(`#${id}-copy-help`);
+    this.#summary = required<HTMLElement>(`#${id}-made-summary`);
+    this.#checkWordNote = required<HTMLElement>(`#${id}-made-check-word-note`);
+    this.#once = required<HTMLElement>(`#${id}-made-once`);
     document.querySelector("#clear-all")?.addEventListener("click", () => this.wipe());
     window.addEventListener("pagehide", () => this.wipe());
-    for (const radio of this.#radios()) radio.addEventListener("change", () => void this.#choose());
-    required<HTMLButtonElement>(`#${made}-written`).addEventListener("click", () =>
-      this.#askCopy(),
-    );
-    required<HTMLButtonElement>(`#${made}-again`).addEventListener("click", () => this.#show());
-    // Enter alone shows it once more, as at mhfe's prompt.
-    this.#copy.input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && this.#copy.value === "") this.#show();
-    });
-    RecoverySecretLifecycle.register(this.#shown, () => {
-      this.#disclosureRevision += 1;
-      this.#askCopy(false);
-    });
+    this.#kindSelect.addEventListener("change", () => this.#choose());
+    this.#generate.addEventListener("click", () => void this.#make());
     jobs.onChange((change) => {
       if (change === "ready" && !jobs.ready) this.wipe();
     });
@@ -122,84 +103,56 @@ export class NewPasswordChoice implements Disposable {
 
   /** The kind chosen; "own" until another is chosen. */
   get kind(): "own" | MadeKind {
-    const checked = this.#radios().find((radio) => radio.checked);
-    const kind = checked?.value ?? "own";
+    const kind = this.#kindSelect.value;
     if (kind === "own" || kind === "words" || kind === "checkWord" || kind === "characters")
       return kind;
     throw ERRORS.create("kind", []);
   }
 
   /**
-   * The password and its repetition for the operation: one's own as typed twice, or a password
-   * made once its copy was typed back exactly. A wrong copy throws; it is shown again only with
-   * a current disclosure permit captured at the operation's start, before its first await.
+   * The password and its repetition for the operation: one's own as typed twice, or the password
+   * made by Generate once its copy, typed back into the second field, matches it exactly. A made
+   * kind without a password or without an exact copy throws; a wrong copy is emptied.
    */
-  passwords(disclosure: NewPasswordDisclosure = () => false): NewPassword {
+  passwords(): NewPassword {
     this.#jobs.assertReady();
     if (this.kind === "own")
       return { password: this.#own.password.value, repeat: this.#own.repeat.value };
     const made = this.#made;
-    if (made === undefined) throw ERRORS.create("pending", []);
-    const copy = this.#copy.value;
+    if (made === undefined) throw ERRORS.create("generate", []);
+    const copy = this.#own.repeat.value;
     if (copy === "") throw ERRORS.create("copy", []);
-    if (copy !== made.secret.value) {
-      this.#copy.clear();
-      if (disclosure()) this.#show();
+    const password = made.secret.value;
+    if (copy !== password) {
+      this.#own.repeat.clear();
       throw ERRORS.create("differs", []);
     }
-    const password = made.secret.value;
     return { password, repeat: password, made: made.summary };
-  }
-
-  /** Capture before the operation's first await; blur, hiding, replacement and gate loss revoke it. */
-  captureDisclosure(): NewPasswordDisclosure {
-    const revision = this.#revision;
-    const disclosure = this.#disclosureRevision;
-    const ready = this.#jobs.captureReadiness();
-    return () => revision === this.#revision && disclosure === this.#disclosureRevision && ready();
   }
 
   /** The fields that hold the password, emptied once the work has started. */
   inputs(): HTMLInputElement[] {
-    return this.kind === "own"
-      ? [this.#own.password.input, this.#own.repeat.input]
-      : [this.#copy.input];
+    return [this.#own.password.input, this.#own.repeat.input];
   }
 
   /**
-   * Applies a change of `madeHere`. Once the page may make no password, a password made is kept
-   * but neither shown nor asked for, its typed-back copy is emptied (a secret in a field the person
-   * no longer sees), and one still being made is dropped and wiped when it arrives. Once it may
-   * again, the password kept is asked for as written down, so the copy the person wrote stays
-   * valid, and a made kind without one gets a new password. Nothing happens while the answer stays.
+   * Applies a change of `madeHere`. Once the page may make no password, a password made is
+   * dropped with its field, one still being made is dropped and wiped when it arrives, and
+   * Generate is off until the page may again. Nothing happens while the answer stays.
    */
   reconsider(): void {
     const madeHere = this.#madeHere();
     if (madeHere === this.#wasMadeHere) return;
     this.#wasMadeHere = madeHere;
-    if (madeHere) {
-      if (this.#made !== undefined) this.#askCopy(false);
-      else if (this.kind !== "own") void this.#choose();
-      return;
-    }
-    // A later answer of a make still running is for a choice no longer current.
-    this.#revision += 1;
-    this.#askCopy(false);
-    this.#copy.clear();
-  }
-
-  /** Forgets a password made, once it was used: the next one is made anew. */
-  forget(): void {
-    this.#revision += 1;
-    for (const radio of this.#radios()) radio.checked = radio.value === "own";
-    this.#dropMade();
+    if (!madeHere) this.#drop();
     this.#render();
   }
 
-  #dropMade(): void {
-    const made = this.#made;
-    this.#made = undefined;
-    made?.secret.wipe();
+  /** Forgets a password made, once it was used: the next one is made anew from "own". */
+  forget(): void {
+    this.#kindSelect.value = "own";
+    this.#drop();
+    this.#render();
   }
 
   /** Retires generated bytes and pending permission; JavaScript strings cannot be erased. */
@@ -213,54 +166,66 @@ export class NewPasswordChoice implements Disposable {
     this.wipe();
   }
 
-  #radios(): HTMLInputElement[] {
-    return [
-      ...document.querySelectorAll<HTMLInputElement>(`input[name="${this.#prefix}-password-kind"]`),
-    ];
+  /** A new kind drops a password made and both fields: neither belongs to the new kind. */
+  #choose(): void {
+    this.#drop();
+    this.#own.password.clear();
+    this.#own.repeat.clear();
+    try {
+      this.#render();
+    } catch (cause) {
+      this.#refuse(cause);
+    }
   }
 
-  async #choose(): Promise<void> {
+  /** Drops a password made, its field and its notes, and any make still running. */
+  #drop(): void {
     this.#revision += 1;
-    const revision = this.#revision;
-    this.#dropMade();
-    this.#askCopy(false);
-    this.#copy.clear();
-    const disclosure = this.#disclosureRevision;
-    const ready = this.#jobs.captureReadiness();
-    const madeHere = this.#madeHere();
-    this.#wasMadeHere = madeHere;
-    try {
-      const kind = this.kind;
-      this.#render();
-      if (kind === "own" || !ready() || !madeHere) return;
+    const made = this.#made;
+    this.#made = undefined;
+    made?.secret.wipe();
+    if (made !== undefined) {
       this.#own.password.clear();
       this.#own.repeat.clear();
+    }
+    this.#showMade(undefined);
+  }
+
+  /** Generate: a new password of the kind chosen replaces the one before, concealed until Show. */
+  async #make(): Promise<void> {
+    this.#drop();
+    this.#own.password.clear();
+    this.#own.repeat.clear();
+    const revision = this.#revision;
+    const ready = this.#jobs.captureReadiness();
+    try {
+      const kind = this.kind;
+      if (kind === "own" || !ready() || !this.#madeHere()) return;
       const passwords = await this.#engine.passwords();
       if (revision !== this.#revision || !ready()) return;
       const made = await passwords.make({ kind });
       // Every returned password is owned immediately, even a result whose permission expired.
       const secret = SecretValue.text(made.password);
-      let admitted = false;
-      try {
-        made.password = "";
-        if (revision !== this.#revision || !ready() || !this.#block.isConnected) return;
-        this.#made = {
-          secret,
-          summary: `made by MHFE: ${this.#description(kind, secret.value)}, about ${made.bits.toFixed(1)} bits.`,
-          checkWord: made.checkWord,
-        };
-        admitted = true;
-        if (disclosure === this.#disclosureRevision && document.visibilityState !== "hidden")
-          this.#show();
-        else this.#askCopy(false);
-      } finally {
-        if (!admitted) secret.wipe();
+      made.password = "";
+      if (revision !== this.#revision || !ready() || !this.#generate.isConnected) {
+        secret.wipe();
+        return;
       }
+      this.#made = {
+        secret,
+        summary: `made by MHFE: ${this.#description(kind, secret.value)}, about ${made.bits.toFixed(1)} bits.`,
+      };
+      this.#own.password.conceal();
+      this.#own.password.input.value = secret.value;
+      this.#showMade(made.checkWord);
     } catch (cause) {
-      if (revision !== this.#revision) return;
-      this.#status.classList.add("warning");
-      this.#status.textContent = describe(cause, "MHFE could not make a password.");
+      if (revision === this.#revision) this.#refuse(cause);
     }
+  }
+
+  #refuse(cause: unknown): void {
+    this.#status.classList.add("warning");
+    this.#status.textContent = describe(cause, "MHFE could not make a password.");
   }
 
   #description(kind: MadeKind, password: string): string {
@@ -271,39 +236,27 @@ export class NewPasswordChoice implements Disposable {
       : `${words} words from the EFF list`;
   }
 
-  /** Shows the password made, privately, until the person says it is written down. */
-  #show(): void {
+  /** The notes in the field's "?" on the password made; `checkWord` undefined while there is none. */
+  #showMade(checkWord: boolean | undefined): void {
     const made = this.#made;
-    if (
-      made === undefined ||
-      !this.#madeHere() ||
-      !this.#jobs.ready ||
-      document.visibilityState === "hidden"
-    )
-      return;
-    this.#text.textContent = made.secret.value;
-    this.#strength.textContent = made.summary.replace(/^made by MHFE: /u, "");
-    this.#checkWordNote.hidden = !made.checkWord;
-    this.#shown.hidden = false;
-    this.#copyField.hidden = true;
+    this.#summary.textContent =
+      made === undefined ? "" : made.summary.replace(/^made by MHFE: /u, "Generated: ");
+    this.#summary.hidden = made === undefined;
+    this.#checkWordNote.hidden = checkWord !== true;
+    this.#once.hidden = made === undefined;
   }
 
-  /** Hides the password made and asks for it as written down, where it may be used. */
-  #askCopy(focus = true): void {
-    const asked = this.#made !== undefined && this.#madeHere();
-    this.#text.textContent = "";
-    this.#shown.hidden = true;
-    this.#copyField.hidden = !asked;
-    if (focus && asked) this.#copy.input.focus();
-  }
-
+  /**
+   * One's own: both fields, typed. A made kind: the first field read-only with Generate, off where
+   * no password may be made, and the second for the copy typed back, with its "?". `madeHere` is
+   * asked only for a made kind, never while the tab is still being built.
+   */
   #render(): void {
     const own = this.kind === "own";
-    this.#ownFields.hidden = !own;
-    this.#block.hidden = own;
-    this.#text.textContent = "";
-    this.#shown.hidden = true;
-    this.#copyField.hidden = true;
-    this.#copy.clear();
+    this.#own.password.input.readOnly = !own;
+    this.#confirmLabel.textContent = own ? this.#confirmTitle : "Type the generated password back";
+    this.#copyHelp.hidden = own;
+    this.#generate.hidden = own;
+    this.#generate.disabled = !own && !this.#madeHere();
   }
 }

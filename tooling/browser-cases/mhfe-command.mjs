@@ -19,6 +19,14 @@ const ADDRESS = {
 };
 
 /**
+ * Whether the page shows the note `id` of a command: a paragraph of the command's "?", whose
+ * popover stays closed, so its hidden flag says it.
+ */
+function noteShown(page, id) {
+  return page.locator(id).evaluate((note) => !note.hidden);
+}
+
+/**
  * The mhfe command on every MHFE tab: Encode's steps (MhfeEncryptCommandCase), then Decode, Check,
  * Change password and Hidden wallets. On each: every memory level offered, no command at the
  * defaults, the exact command for a PIM and a higher level, copied exactly, the tab's work closed
@@ -66,7 +74,7 @@ export class MhfeCommandCase {
     await page.locator("#mhfe-decrypt-source-words").selectOption("24");
     const line = "mhfe decrypt --pim 3 --mem 2 --words 24";
     await this.#expect("decrypt", line, "#mhfe-decrypt", false);
-    assert.equal(await page.locator("#mhfe-decrypt-command-more").isVisible(), true);
+    assert.equal(await noteShown(page, "#mhfe-decrypt-command-more"), true);
     // A stated length with a built-in check takes one password: mhfe offers no other.
     await page.locator("#mhfe-decrypt-source-words").selectOption("12");
     await this.#expect(
@@ -75,13 +83,13 @@ export class MhfeCommandCase {
       "#mhfe-decrypt",
       false,
     );
-    assert.equal(await page.locator("#mhfe-decrypt-command-one").isVisible(), true);
-    assert.equal(await page.locator("#mhfe-decrypt-command-more").isVisible(), false);
+    assert.equal(await noteShown(page, "#mhfe-decrypt-command-one"), true);
+    assert.equal(await noteShown(page, "#mhfe-decrypt-command-more"), false);
     await page.locator("#mhfe-decrypt-source-words").selectOption("24");
     await this.#expect("decrypt", line, "#mhfe-decrypt", false);
     await this.#copy("decrypt", line);
     await page.locator("#mhfe-decrypt-source-words").selectOption("0");
-    await page.locator("#mhfe-decrypt-use-pim").uncheck();
+    await page.locator("#mhfe-decrypt-pim-choice").selectOption("0");
     await this.#settings("decrypt", { level: "0" });
     await this.#expect("decrypt", null, "#mhfe-decrypt", true);
   }
@@ -94,8 +102,8 @@ export class MhfeCommandCase {
     await page.locator("#mhfe-check-passphrase").fill(SECRETS.passphrase);
     await this.#settings("check", { pim: "3", level: "2" });
     await this.#expect("check", "mhfe check --pim 3 --mem 2", "#mhfe-check", false);
-    assert.equal(await page.locator("#mhfe-check-command-list").isVisible(), true);
-    await page.locator("#mhfe-check-ref-address").check();
+    assert.equal(await noteShown(page, "#mhfe-check-command-list"), true);
+    await page.locator("#mhfe-check-reference-kind").selectOption("address");
     await page.locator(`#mhfe-check-coin option[value="${coin}"]`).waitFor({ state: "attached" });
     // The command follows the coin the list shows once loaded, before any further edit.
     const address = `mhfe check --pim 3 --mem 2 --address${loaded}`;
@@ -106,15 +114,15 @@ export class MhfeCommandCase {
     await page.locator("#mhfe-check-path").fill(path);
     const line = `mhfe check --pim 3 --mem 2 --address --coin ${coin} --path "${path}"`;
     await this.#expect("check", line, "#mhfe-check", false);
-    assert.equal(await page.locator("#mhfe-check-command-list").isVisible(), false);
+    assert.equal(await noteShown(page, "#mhfe-check-command-list"), false);
     await this.#copy("check", line);
-    await page.locator("#mhfe-check-ref-fingerprint").check();
+    await page.locator("#mhfe-check-reference-kind").selectOption("fingerprint");
     await page.locator("#mhfe-check-fingerprint").fill(SECRETS.fingerprint);
     await this.#expect("check", "mhfe check --pim 3 --mem 2 --fingerprint", "#mhfe-check", false);
-    await page.locator("#mhfe-check-ref-builtInCheck").check();
+    await page.locator("#mhfe-check-reference-kind").selectOption("builtInCheck");
     await page.locator("#mhfe-check-words").selectOption("12");
     await this.#expect("check", "mhfe check --pim 3 --mem 2 --words 12", "#mhfe-check", false);
-    await page.locator("#mhfe-check-use-pim").uncheck();
+    await page.locator("#mhfe-check-pim-choice").selectOption("0");
     await this.#settings("check", { level: "0" });
     await this.#expect("check", null, "#mhfe-check", true);
   }
@@ -126,23 +134,23 @@ export class MhfeCommandCase {
     await page.locator("#mhfe-rekey-password").fill(SECRETS.password);
     await this.#settings("rekey", { pim: "1", level: "1" });
     await page.locator("#mhfe-rekey-words").selectOption("24");
-    await page.locator("#mhfe-rekey-ref-fingerprint").check();
-    await page.locator("#mhfe-rekey-wallet-passphrase-yes").check();
+    await page.locator("#mhfe-rekey-reference-kind").selectOption("fingerprint");
+    await page.locator("#mhfe-rekey-wallet-passphrase-answer").selectOption("yes");
     await page.locator("#mhfe-rekey-fingerprint").fill(SECRETS.fingerprint);
     await page.locator("#mhfe-rekey-passphrase").fill(SECRETS.passphrase);
     await page.locator("#mhfe-rekey-new-memory-level").selectOption("2");
-    await page.locator("#mhfe-rekey-new-password-kind-checkWord").check();
-    await page.locator("#mhfe-rekey-repair-count-8").check();
+    await page.locator("#mhfe-rekey-new-password-kind").selectOption("checkWord");
+    await page.locator("#mhfe-rekey-repair-count").selectOption("8");
     const line =
       "mhfe rekey --pim 1 --mem 1 --words 24 --confirm fingerprint --new-pim 0 --new-mem 2 --new-password check-word --repair-words 8";
     await this.#expect("rekey", line, "#mhfe-rekey", false);
-    assert.equal(await page.locator("#mhfe-rekey-command-made").isVisible(), true);
-    // Above level 0 mhfe makes the password: the page neither makes nor shows one.
-    assert.equal(await page.locator("#mhfe-rekey-new-made-shown").isVisible(), false);
-    assert.equal(await page.locator("#mhfe-rekey-new-made-text").textContent(), "");
+    assert.equal(await noteShown(page, "#mhfe-rekey-command-made"), true);
+    // Above level 0 mhfe makes the password: the page makes none, and Generate is off.
+    assert.equal(await page.locator("#mhfe-rekey-new-generate").isDisabled(), true);
+    assert.equal(await page.locator("#mhfe-rekey-new-password").inputValue(), "");
     await this.#copy("rekey", line);
-    await page.locator("#mhfe-rekey-new-password-kind-own").check();
-    await page.locator("#mhfe-rekey-use-pim").uncheck();
+    await page.locator("#mhfe-rekey-new-password-kind").selectOption("own");
+    await page.locator("#mhfe-rekey-pim-choice").selectOption("0");
     await this.#settings("rekey", { level: "0" });
     await page.locator("#mhfe-rekey-new-memory-level").selectOption("0");
     await this.#expect("rekey", null, "#mhfe-rekey", true);
@@ -157,7 +165,7 @@ export class MhfeCommandCase {
     const line = "mhfe decrypt --pim 3 --mem 2";
     await this.#expect("wallets", line, "#mhfe-wallets-start", false);
     await this.#copy("wallets", line);
-    await page.locator("#mhfe-wallets-use-pim").uncheck();
+    await page.locator("#mhfe-wallets-pim-choice").selectOption("0");
     await this.#settings("wallets", { level: "0" });
     await this.#expect("wallets", null, "#mhfe-wallets-start", true);
   }
@@ -182,7 +190,7 @@ export class MhfeCommandCase {
   async #settings(prefix, { pim, level }) {
     const page = this.#page;
     if (pim !== undefined) {
-      await page.locator(`#mhfe-${prefix}-use-pim`).check();
+      await page.locator(`#mhfe-${prefix}-pim-choice`).selectOption("other");
       await page.locator(`#mhfe-${prefix}-pim`).fill(pim);
     }
     if (level !== undefined) await page.locator(`#mhfe-${prefix}-memory-level`).selectOption(level);

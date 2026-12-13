@@ -10,26 +10,17 @@ const MADE = "public synthetic password five words";
 
 function mount(defer = false) {
   const page = new PassiveQrPage();
-  const block = page.add("mhfe-encrypt-made");
-  for (const suffix of ["shown", "text", "strength", "check-word-note", "copy-field"])
-    page.add(`mhfe-encrypt-made-${suffix}`, "div", block);
-  for (const suffix of ["written", "again", "copy", "toggle-copy"])
-    page.add(
-      suffix === "toggle-copy" ? "toggle-mhfe-encrypt-made-copy" : `mhfe-encrypt-made-${suffix}`,
-      suffix === "copy" ? "input" : "button",
-      block,
-    );
-  for (const id of ["own-password", "status"]) page.add(`mhfe-encrypt-${id}`);
+  const kind = page.add("mhfe-encrypt-password-kind", "select");
+  kind.value = "own";
+  for (const id of ["generate", "copy-help", "made-summary"])
+    page.add(`mhfe-encrypt-${id}`, id === "generate" ? "button" : "div");
+  const confirmLabel = page.add("confirm-label", "label");
+  confirmLabel.setAttribute("for", "mhfe-encrypt-password-confirm");
+  confirmLabel.textContent = "Confirm password";
+  for (const id of ["made-check-word-note", "made-once", "status"]) page.add(`mhfe-encrypt-${id}`);
   for (const id of ["password", "password-confirm"]) {
     page.add(`mhfe-encrypt-${id}`, "input").type = "password";
     page.add(`toggle-mhfe-encrypt-${id}`, "button");
-  }
-  for (const kind of ["own", "words", "checkWord", "characters"]) {
-    const radio = page.add(`kind-${kind}`, "input");
-    radio.type = "radio";
-    radio.name = "mhfe-encrypt-password-kind";
-    radio.value = kind;
-    radio.checked = kind === "own";
   }
   page.add("clear-all", "button");
   const jobs = new RecoveryJobGate();
@@ -40,9 +31,15 @@ function mount(defer = false) {
   const pending = new Promise<void>((resolve) => {
     release = resolve;
   });
+  // Resolves once the package has been asked to make a password.
+  let asked: () => void = () => undefined;
+  const making = new Promise<void>((resolve) => {
+    asked = resolve;
+  });
   const engine = {
     passwords: async () => ({
       make: async () => {
+        asked();
         if (defer) await pending;
         return { password: MADE, bits: 64.625, checkWord: false, weak: false };
       },
@@ -59,13 +56,16 @@ function mount(defer = false) {
     document.querySelector<HTMLElement>("#mhfe-encrypt-status")!,
     jobs,
   );
-  const choose = async (kind = "words") => {
-    for (const radio of page.querySelectorAll('input[name="mhfe-encrypt-password-kind"]'))
-      radio.checked = radio.value === kind;
-    page.require(`kind-${kind}`).dispatchEvent(new Event("change"));
+  const choose = (value = "words") => {
+    kind.value = value;
+    kind.dispatchEvent(new Event("change"));
+  };
+  const generate = async () => {
+    page.require("mhfe-encrypt-generate").click();
     await settlePromises();
   };
-  return { page, jobs, choice, choose, release };
+  const field = () => page.require("mhfe-encrypt-password");
+  return { page, jobs, choice, choose, generate, field, release, making };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,29 +76,36 @@ it.each(["blur", "hidden"] as const)(
   "conceals a generated password on %s and allows deliberate viewing again",
   async (event) => {
     const view = mount();
-    await view.choose();
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe(MADE);
+    view.choose();
+    await view.generate();
+    expect(view.field().value).toBe(MADE);
+    expect(view.field().type).toBe("password");
+    view.page.require("toggle-mhfe-encrypt-password").click();
+    expect(view.field().type).toBe("text");
     view.page.hideOrBlur(event);
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
-    expect(view.page.require("mhfe-encrypt-made-shown").hidden).toBe(true);
+    expect(view.field().type).toBe("password");
     view.page.visibilityState = "visible";
-    view.page.require("mhfe-encrypt-made-again").click();
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe(MADE);
+    view.page.require("toggle-mhfe-encrypt-password").click();
+    expect(view.field().type).toBe("text");
+    expect(view.field().value).toBe(MADE);
   },
 );
-it.each(["blur", "gate"] as const)(
-  "never publishes a pending password after %s revoked disclosure",
+it.each(["gate", "kind"] as const)(
+  "never publishes a pending password after %s revoked it",
   async (event) => {
     const view = mount(true);
-    await view.choose();
-    if (event === "blur") view.page.hideOrBlur("blur");
+    view.choose();
+    const made = view.generate();
+    if (event === "kind") view.choose("characters");
     else {
       view.jobs.setReady(false);
       view.jobs.setReady(true);
     }
     view.release();
+    await made;
     await settlePromises();
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
+    expect(view.field().value).toBe("");
+    expect(view.page.require("mhfe-encrypt-made-summary").hidden).toBe(true);
   },
 );
 it.each(["clear", "forget", "kind"] as const)(
@@ -112,27 +119,25 @@ it.each(["clear", "forget", "kind"] as const)(
       return owner;
     });
     const view = mount();
-    await view.choose();
+    view.choose();
+    await view.generate();
     expect(owners.length).toBeGreaterThan(0);
     if (reason === "clear") view.page.require("clear-all").click();
     else if (reason === "forget") view.choice.forget();
-    else await view.choose("own");
+    else view.choose("own");
     for (const owner of owners) expect(() => owner.value).toThrow("wiped");
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
+    expect(view.field().value).toBe("");
   },
 );
 
-it("refuses an unknown native menu value without starting password generation", async () => {
+it("refuses an unknown native menu value without making a password", async () => {
   const view = mount();
-  view.page.require("kind-words").value = "synthetic-invalid-kind";
-  view.page.require("kind-own").checked = false;
-  view.page.require("kind-words").checked = true;
-  view.page.require("kind-words").dispatchEvent(new Event("change"));
-  await settlePromises();
+  view.choose("synthetic-invalid-kind");
   expect(view.page.require("mhfe-encrypt-status").textContent).toBe(
     "Choose a supported password kind.",
   );
-  expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
+  await view.generate();
+  expect(view.field().value).toBe("");
 });
 
 it.each(["clear", "kind"] as const)(
@@ -146,35 +151,37 @@ it.each(["clear", "kind"] as const)(
       return owner;
     });
     const view = mount(true);
-    await view.choose();
+    view.choose();
+    const made = view.generate();
+    await view.making;
     if (reason === "clear") view.page.require("clear-all").click();
-    else await view.choose("own");
+    else view.choose("own");
     view.release();
+    await made;
     await settlePromises();
     expect(owners.length).toBeGreaterThan(0);
     for (const owner of owners) expect(() => owner.value).toThrow("wiped");
-    expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
+    expect(view.field().value).toBe("");
   },
 );
 
 it("clears the person's own fields on page lifetime end", () => {
   const view = mount();
-  view.page.require("mhfe-encrypt-password").value = MADE;
+  view.field().value = MADE;
   view.page.require("mhfe-encrypt-password-confirm").value = MADE;
   view.page.window.dispatchEvent(new Event("pagehide"));
-  expect(view.page.require("mhfe-encrypt-password").value).toBe("");
+  expect(view.field().value).toBe("");
   expect(view.page.require("mhfe-encrypt-password-confirm").value).toBe("");
 });
 
-it("conceals an already shown generated password before refusing a later unknown kind", async () => {
+it("drops a generated password before refusing a later unknown kind", async () => {
   const view = mount();
-  await view.choose();
-  expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe(MADE);
-  view.page.require("kind-words").value = "unknown";
-  view.page.require("kind-words").dispatchEvent(new Event("change"));
-  await settlePromises();
+  view.choose();
+  await view.generate();
+  expect(view.field().value).toBe(MADE);
+  view.choose("unknown");
   expect(view.page.require("mhfe-encrypt-status").textContent).toBe(
     "Choose a supported password kind.",
   );
-  expect(view.page.require("mhfe-encrypt-made-text").textContent).toBe("");
+  expect(view.field().value).toBe("");
 });

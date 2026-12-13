@@ -14,8 +14,9 @@ const OWNER_EXAMPLE =
  * Encode's memory level and the mhfe command beside it: shown only for a PIM or level other than
  * 0, with the exact text for every choice and a refusal for an empty PIM, copied exactly with the
  * phrase hidden and shown, with no phrase word, typed password or made password in it, no password
- * made or shown above level 0 (one made at level 0 comes back unchanged), and Encrypt closed there. Copy writes to a recording stand-in for the
- * clipboard; no Argon2 runs.
+ * made above level 0 (one made at level 0 is dropped there, and Generate is off), and Encrypt
+ * closed there. The notes of the command are paragraphs of its "?", shown or hidden by the
+ * settings. Copy writes to a recording stand-in for the clipboard; no Argon2 runs.
  */
 export class MhfeEncryptCommandCase {
   #page;
@@ -30,7 +31,10 @@ export class MhfeEncryptCommandCase {
       (count) => document.querySelectorAll("#mhfe-encrypt-memory-level option").length === count,
       LEVELS,
     );
-    await page.locator("#mhfe-repair-count-4").check();
+    // The choices start without extra words: the container as long as the phrase, no repair words.
+    await page.waitForFunction(() => document.querySelector("#mhfe-repair-count")?.value === "0");
+    assert.equal(await page.locator("#mhfe-container-length").inputValue(), "same");
+    await page.locator("#mhfe-repair-count").selectOption("4");
     await this.#recordCopies();
     const level = page.locator("#mhfe-encrypt-memory-level");
     assert.equal(await level.inputValue(), "0");
@@ -42,39 +46,41 @@ export class MhfeEncryptCommandCase {
     await page.locator("#mhfe-encrypt-password-confirm").fill(PASSWORD);
 
     // A custom PIM still encrypts here, and the command is shown in addition.
-    await page.locator("#mhfe-encrypt-use-pim").check();
+    await page.locator("#mhfe-encrypt-pim-choice").selectOption("other");
     await page.locator("#mhfe-encrypt-pim").fill("");
-    await this.#refused("Type the PIM as a whole number, or untick “Use a custom PIM”.");
+    await this.#refused("Type the PIM as a whole number, or choose one from the list.");
     await page.locator("#mhfe-encrypt-pim").fill("3");
-    const own = "mhfe encrypt --pim 3 --mem 0 --new-password own --repair-words 4";
-    await this.#expect(own, { encrypt: true, lengthNote: true, madeNote: false });
+    const own = "mhfe encrypt --pim 3 --mem 0 --same-length --new-password own --repair-words 4";
+    await this.#expect(own, { encrypt: true, lengthNote: false, madeNote: false });
     await this.#copy(own);
 
-    // At level 0 the page makes the password it would encrypt with; it never enters the command.
-    await page.locator("#mhfe-encrypt-password-kind-words").check();
+    // At level 0 Generate makes the password the page would encrypt with; it never enters the
+    // command.
+    await page.locator("#mhfe-encrypt-password-kind").selectOption("words");
+    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+    await page.locator("#mhfe-encrypt-generate").click();
     await page.waitForFunction(
-      () => (document.querySelector("#mhfe-encrypt-made-text")?.textContent ?? "") !== "",
+      () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "") !== "",
     );
-    const made = await page.locator("#mhfe-encrypt-made-text").textContent();
-    const words = "mhfe encrypt --pim 3 --mem 0 --new-password words --repair-words 4";
+    const made = await page.locator("#mhfe-encrypt-password").inputValue();
+    const words =
+      "mhfe encrypt --pim 3 --mem 0 --same-length --new-password words --repair-words 4";
     await this.#expect(words, { encrypt: true, madeNote: true });
     await this.#copy(words);
 
-    // Raised above level 0, the page keeps that password out of sight: only mhfe makes one there.
-    const raised = "mhfe encrypt --pim 3 --mem 2 --new-password words --repair-words 4";
+    // Raised above level 0, the page drops that password: only mhfe makes one there.
+    const raised =
+      "mhfe encrypt --pim 3 --mem 2 --same-length --new-password words --repair-words 4";
     await level.selectOption("2");
     await this.#noPasswordMade(raised);
     await this.#expect(raised, { encrypt: false, madeNote: true });
-    // Back at level 0 it asks for the same password as written down, not a new one.
+    // Back at level 0 nothing is made until the person presses Generate again.
     await level.selectOption("0");
-    await page.locator("#mhfe-encrypt-made-copy-field").waitFor();
-    assert.equal(await page.locator("#mhfe-encrypt-made-text").textContent(), "");
-    await page.locator("#mhfe-encrypt-made-again").click();
-    assert.equal(await page.locator("#mhfe-encrypt-made-text").textContent(), made);
+    assert.equal(await page.locator("#mhfe-encrypt-generate").isEnabled(), true);
+    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
     await level.selectOption("2");
     await this.#noPasswordMade(raised);
-    await page.locator("#mhfe-length-same").check();
-    await page.locator("#mhfe-encrypt-password-kind-checkWord").check();
+    await page.locator("#mhfe-encrypt-password-kind").selectOption("checkWord");
     await this.#noPasswordMade(OWNER_EXAMPLE);
     await this.#expect(OWNER_EXAMPLE, { encrypt: false, lengthNote: false, madeNote: true });
     await this.#copy(OWNER_EXAMPLE);
@@ -86,14 +92,14 @@ export class MhfeEncryptCommandCase {
     await this.#expect(OWNER_EXAMPLE, { encrypt: false });
     await this.#copy(OWNER_EXAMPLE);
 
-    await page.locator("#mhfe-encrypt-password-kind-characters").check();
-    await page.locator("#mhfe-length-24").check();
-    await page.locator("#mhfe-repair-count-none").check();
+    await page.locator("#mhfe-encrypt-password-kind").selectOption("characters");
+    await page.locator("#mhfe-container-length").selectOption("24");
+    await page.locator("#mhfe-repair-count").selectOption("0");
     const chars = "mhfe encrypt --pim 3 --mem 2 --new-password chars --repair-words 0";
     await this.#noPasswordMade(chars);
     await this.#expect(chars, { encrypt: false, lengthNote: true });
-    await page.locator("#mhfe-encrypt-password-kind-own").check();
-    await page.locator("#mhfe-encrypt-use-pim").uncheck();
+    await page.locator("#mhfe-encrypt-password-kind").selectOption("own");
+    await page.locator("#mhfe-encrypt-pim-choice").selectOption("0");
     await level.selectOption("21");
     await this.#expect("mhfe encrypt --pim 0 --mem 21 --new-password own --repair-words 0", {
       encrypt: false,
@@ -131,9 +137,12 @@ export class MhfeEncryptCommandCase {
       (expected) => document.querySelector("#mhfe-encrypt-command-text").textContent === expected,
       line,
     );
-    assert.equal(await page.locator("#mhfe-encrypt-made-shown").isVisible(), false);
-    assert.equal(await page.locator("#mhfe-encrypt-made-text").textContent(), "");
-    assert.equal(await page.locator("#mhfe-encrypt-made-copy-field").isVisible(), false);
+    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+    assert.equal(
+      await page.locator("#mhfe-encrypt-made-summary").evaluate((note) => note.hidden),
+      true,
+    );
+    assert.equal(await page.locator("#mhfe-encrypt-generate").isDisabled(), true);
   }
 
   /** The command offered but refused for a setting, with Copy off and the refusal said. */
@@ -160,17 +169,18 @@ export class MhfeEncryptCommandCase {
     });
   }
 
-  /** The command shown, or none for null, with Encrypt open or closed and the notes beside it. */
+  /** The command shown, or none for null, with Encrypt open or closed and the notes of its "?". */
   async #expect(line, { encrypt, lengthNote, madeNote }) {
     const page = this.#page;
     assert.equal(await page.locator("#mhfe-encrypt").isEnabled(), encrypt);
     assert.equal(await page.locator("#mhfe-encrypt-command").isVisible(), line !== null);
     if (line === null) return;
     assert.equal(await page.locator("#mhfe-encrypt-command-text").textContent(), line);
+    // The notes are paragraphs of the popover, which stays closed: their hidden flag says it.
+    const shown = (id) => page.locator(id).evaluate((note) => !note.hidden);
     if (lengthNote !== undefined)
-      assert.equal(await page.locator("#mhfe-encrypt-command-length").isVisible(), lengthNote);
-    if (madeNote !== undefined)
-      assert.equal(await page.locator("#mhfe-encrypt-command-made").isVisible(), madeNote);
+      assert.equal(await shown("#mhfe-encrypt-command-length"), lengthNote);
+    if (madeNote !== undefined) assert.equal(await shown("#mhfe-encrypt-command-made"), madeNote);
   }
 
   /** Presses Copy and checks that exactly `line` was written and the page says so. */

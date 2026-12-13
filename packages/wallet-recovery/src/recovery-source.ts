@@ -16,6 +16,21 @@ const SOURCE_TARGETS = [
 export type RecoverySourceTarget = (typeof SOURCE_TARGETS)[number];
 type SourceKind = (typeof SOURCE_KINDS)[number];
 
+/**
+ * The workflows that take the container phrase of a new MHFE container, in the order a menu offers
+ * them, MnemoCode first. The Wallet Matcher is left out: a container is not the wallet's phrase, so
+ * its addresses hold nothing to look for. MHFE is left out too: the container is already its
+ * encrypted form.
+ */
+export const CONTAINER_SOURCE_TARGETS = [
+  "mnemocode",
+  "seedqr",
+  "slip39",
+  "sskr",
+  "gordian-envelope",
+  "codex32",
+] as const satisfies readonly RecoverySourceTarget[];
+
 interface RecoverySourceValue {
   readonly mnemonic: string;
   readonly passphrase: string;
@@ -24,6 +39,11 @@ interface RecoverySourceValue {
 /** A phrase-free capability; a changed or retired source returns null from a temporary read. */
 export interface RecoverySourceReference {
   readonly label: string;
+  /**
+   * Where the phrase comes from, as one sentence for the linked phrase card. Absent for a phrase
+   * chosen in Generate & Derive.
+   */
+  readonly origin?: string;
   read(): RecoverySourceValue | null;
 }
 
@@ -48,6 +68,16 @@ export class RecoverySourceRouteError extends Error {
     this.name = "RecoverySourceRouteError";
     this.code = code;
   }
+}
+
+/**
+ * Admits the workflow a container phrase is sent to: one of CONTAINER_SOURCE_TARGETS. Anything
+ * else is refused with `recovery.source.target`, without coercion.
+ */
+export function containerSourceTarget(target: unknown): RecoverySourceTarget {
+  const destination = CONTAINER_SOURCE_TARGETS.find((candidate) => candidate === target);
+  if (destination === undefined) throw new RecoverySourceRouteError("recovery.source.target");
+  return destination;
 }
 
 /** Admits both native choices before obtaining a source, then lends only its capability. */

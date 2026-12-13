@@ -11,8 +11,10 @@ import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
 
 const KINDS = ["address", "fingerprint", "builtInCheck", "walletCheck"];
-const RADIO_GROUPS = {
-  "mhfe-check-reference": KINDS.map((kind) => [`mhfe-check-ref-${kind}`, kind] as [string, string]),
+const ANSWERS = {
+  "mhfe-check-reference-kind": KINDS.map(
+    (kind) => [`mhfe-check-ref-${kind}`, kind] as [string, string],
+  ),
 };
 
 function deferred<T>(): {
@@ -43,7 +45,7 @@ interface CheckRequest {
 
 /** The Check tab over a synthetic client whose checks answer when the test says so. */
 function setup(options: { client?: Promise<void> } = {}) {
-  const element = installPage(RADIO_GROUPS);
+  const element = installPage(ANSWERS);
   const gate = new RecoveryJobGate();
   gate.setReady(true);
   const engine = new MhfeEngine();
@@ -88,7 +90,7 @@ function setup(options: { client?: Promise<void> } = {}) {
   element("#mhfe-check-words").value = "12";
   element("#mhfe-check-container").value = "synthetic container a";
   element("#mhfe-check-password").value = "synthetic password";
-  element("#mhfe-check-ref-fingerprint").checked = true;
+  element("#mhfe-check-reference-kind").value = "fingerprint";
   element("#mhfe-check-fingerprint").value = "00000000";
   const panel = element("#mhfe-check-panel");
   // An edit as the browser sends it: to the field, and bubbled up to the tab's panel.
@@ -98,8 +100,8 @@ function setup(options: { client?: Promise<void> } = {}) {
     panel.dispatchEvent(new Event("input"));
   };
   const choose = (kind: string): void => {
-    for (const other of KINDS) element(`#mhfe-check-ref-${other}`).checked = other === kind;
-    element(`#mhfe-check-ref-${kind}`).dispatchEvent(new Event("change"));
+    element("#mhfe-check-reference-kind").value = kind;
+    element("#mhfe-check-reference-kind").dispatchEvent(new Event("change"));
     panel.dispatchEvent(new Event("change"));
   };
   return {
@@ -307,15 +309,15 @@ describe("the MHFE Check verdict belongs to the fields it checked", () => {
   for (const typed of ["", "1024"])
     it(`refuses a ticked PIM field holding "${typed}" before any check, never checking at PIM 0`, async () => {
       const tab = setup();
-      tab.element("#mhfe-check-use-pim").checked = true;
+      tab.element("#mhfe-check-pim-choice").value = "other";
       tab.edit("#mhfe-check-pim", typed);
       tab.press();
       await settle();
       expect(tab.requests).toHaveLength(0);
       expect(tab.status()).toBe(
         typed === ""
-          ? "Type the PIM as a whole number, or untick “Use a custom PIM”."
-          : "Type a PIM from 1 to 1023, or untick “Use a custom PIM”.",
+          ? "Type the PIM as a whole number, or choose one from the list."
+          : "Type a PIM from 0 to 1023, or choose one from the list.",
       );
     });
 });

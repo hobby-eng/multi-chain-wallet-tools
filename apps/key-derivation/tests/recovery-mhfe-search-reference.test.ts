@@ -127,11 +127,26 @@ describe("MHFE address references in missing-word and recovery questions", () =>
     });
   }
 
+  it("keeps the search line when a text field's change on leaving it repeats its last input", async () => {
+    const page = setup();
+    page.edit("reference", ADDRESS);
+    page.edit("use-path", true);
+    page.edit("path", PATH);
+    await page.describeScope();
+    const said = page.scope();
+    expect(said).not.toBe("");
+    // As a browser sends it when the person leaves the field for Search: the line must not empty,
+    // which would move the button away from the pointer.
+    for (const name of ["path", "reference"])
+      page.element(`#${page.prefix}-${name}`).dispatchEvent(new Event("change"));
+    expect(page.scope()).toBe(said);
+  });
+
   it("ignores a retained path while unchecked and restores the standard scan gap", async () => {
     const page = setup();
     page.reference.show(true);
     page.edit("reference", ADDRESS);
-    page.edit("gap-other", true);
+    page.edit("gap", "other");
     page.edit("gap-own", "60");
     page.edit("path", PATH);
     page.edit("use-path", true);
@@ -209,9 +224,9 @@ describe("MHFE address references in missing-word and recovery questions", () =>
 
   it("shares the exact-path choice and empty refusal with Check and Change password", () => {
     const element = installPage({
-      "mhfe-check-reference": [["mhfe-check-ref-address", "address"]],
+      "mhfe-check-reference-kind": [["mhfe-check-ref-address", "address"]],
     });
-    element("#mhfe-check-ref-address").checked = true;
+    element("#mhfe-check-reference-kind").value = "address";
     element("#mhfe-check-coin").value = "bitcoin";
     const reference = new WalletReferenceField({} as MhfeEngine, "check");
     element("#mhfe-check-address").value = ADDRESS;

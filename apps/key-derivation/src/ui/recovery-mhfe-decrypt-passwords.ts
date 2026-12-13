@@ -87,18 +87,17 @@ function passwordEntry(id: string): {
         "Show words",
       ),
     ),
-    element(
-      "label",
-      { class: "checkbox-row", for: `${id}-use-pim` },
-      element("input", { id: `${id}-use-pim`, type: "checkbox" }),
-      " Use a custom PIM",
-    ),
-    element(
-      "label",
-      { id: `${id}-pim-field`, for: `${id}-pim`, hidden: "" },
-      "PIM (1–1023)",
-      element("input", { id: `${id}-pim`, type: "number", min: "1", step: "1", value: "1" }),
-    ),
+    element("label", { for: `${id}-pim-choice` }, "PIM"),
+    element("select", { id: `${id}-pim-choice` }),
+    element("input", {
+      id: `${id}-pim`,
+      class: "mhfe-pim-other",
+      type: "number",
+      min: "0",
+      step: "1",
+      "aria-label": "Another PIM",
+      hidden: "",
+    }),
     element("div", { class: "actions" }, remove),
   );
   return { entry, label, remove };
@@ -146,11 +145,7 @@ export class DecryptPasswords {
     installMhfeWordHints(this.#engine, entry);
     const password = new ContainerPassword(this.#engine, `decrypt-${this.#serial}`, "password");
     // Its PIM is the first password's until it is changed, as mhfe offers it.
-    const pim = required<HTMLInputElement>(`#${id}-use-pim`);
-    pim.checked = required<HTMLInputElement>("#mhfe-decrypt-use-pim").checked;
-    required<HTMLInputElement>(`#${id}-pim`).value =
-      required<HTMLInputElement>("#mhfe-decrypt-pim").value;
-    pim.dispatchEvent(new Event("change"));
+    password.pim.copy(this.#first.pim);
     const added = { entry, label, password };
     this.#added.push(added);
     remove.addEventListener("click", () => this.#remove(added));

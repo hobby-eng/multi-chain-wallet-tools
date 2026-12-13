@@ -12,6 +12,8 @@ import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { MhfeRekeyTab } from "../src/ui/recovery-mhfe-rekey.js";
 import { MhfeWalletsTab } from "../src/ui/recovery-mhfe-wallets.js";
 import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import { getCoinAdapter } from "@ckd/coins/registry.js";
+import { createCoinRegistry } from "@ckd/coins/registry-base.js";
 
 // The mhfe command and the memory level on Decode, Check, Change password and Hidden wallets,
 // driven through the real tabs with a synthetic package: each command exactly as mhfe 0.8.0 takes
@@ -29,18 +31,22 @@ const SECRETS = {
   fingerprint: "73c5da0a",
 } as const;
 
-/** The radio groups the tabs read by name, with the value of each radio. */
-const RADIO_GROUPS: Readonly<Record<string, readonly [string, string][]>> = {
-  "mhfe-check-reference": ["address", "fingerprint", "builtInCheck", "walletCheck"].map(
+/** The lists of answers the tabs offer or hide, with the value of each answer. */
+const ANSWERS: Readonly<Record<string, readonly [string, string][]>> = {
+  "mhfe-check-reference-kind": ["address", "fingerprint", "builtInCheck", "walletCheck"].map(
     (kind) => [`mhfe-check-ref-${kind}`, kind] as [string, string],
   ),
-  "mhfe-rekey-reference": ["address", "fingerprint", "owner"].map(
+  "mhfe-rekey-reference-kind": ["address", "fingerprint", "owner"].map(
     (kind) => [`mhfe-rekey-ref-${kind}`, kind] as [string, string],
   ),
-  "mhfe-rekey-new-password-kind": ["own", "words", "checkWord", "characters"].map(
-    (kind) => [`mhfe-rekey-new-password-kind-${kind}`, kind] as [string, string],
-  ),
 };
+
+/** The coins of the Wallet Matcher's list: Bitcoin and Dash of a full build, Dash of the Dash edition. */
+const MULTI_CHAIN_COINS = createCoinRegistry([
+  getCoinAdapter("bitcoin-native-segwit"),
+  getCoinAdapter("dash-core"),
+]);
+const DASH_COINS = createCoinRegistry([getCoinAdapter("dash-core")]);
 
 /** What the package reads from a synthetic 24-word container. */
 const FACTS = {
@@ -59,8 +65,8 @@ const FACTS = {
  * Every tab on one page over one synthetic package, its parameters read as after the self-test;
  * `facts` is what the package reads from any container.
  */
-async function page(facts: Record<string, unknown> = FACTS) {
-  const element = installPage(RADIO_GROUPS);
+async function page(facts: Record<string, unknown> = FACTS, registry = MULTI_CHAIN_COINS) {
+  const element = installPage(ANSWERS);
   // Four tabs on one page each listen to Clear and to pagehide, more than Node's warning expects.
   setMaxListeners(40, element("#clear-all"), window);
   const gate = new RecoveryJobGate();
@@ -101,6 +107,7 @@ async function page(facts: Record<string, unknown> = FACTS) {
   const copied: string[] = [];
   const context = {
     jobs: gate,
+    registry,
     writeClipboard: async (text: string) => {
       copied.push(text);
     },
@@ -109,7 +116,7 @@ async function page(facts: Record<string, unknown> = FACTS) {
   new MhfeCheckTab(context, engine);
   new MhfeRekeyTab(context, engine);
   new MhfeWalletsTab(context, engine);
-  element('input[name="mhfe-rekey-repair-count"]:checked').value = "4";
+  element("#mhfe-rekey-repair-count").value = "4";
   engine.passed();
   await settle();
   return { element, gate, engine, copied, inspectContainer, openHiddenWallets, make };
@@ -144,8 +151,8 @@ function settings(
   field: string,
   values: { pim?: string; level?: number },
 ): void {
-  edit(element, prefix, `#mhfe-${field}-use-pim`, () => {
-    element(`#mhfe-${field}-use-pim`).checked = values.pim !== undefined;
+  edit(element, prefix, `#mhfe-${field}-pim-choice`, () => {
+    element(`#mhfe-${field}-pim-choice`).value = values.pim === undefined ? "0" : "other";
     element(`#mhfe-${field}-pim`).value = values.pim ?? "1";
   });
   if (values.level !== undefined)
@@ -154,10 +161,19 @@ function settings(
     });
 }
 
-/** Chooses the radio `id` of its group, as a click does. */
-function choose(element: Element, prefix: string, group: string, id: string): void {
-  edit(element, prefix, `#${id}`, () => {
-    for (const [other] of RADIO_GROUPS[group]!) element(`#${other}`).checked = other === id;
+/** Chooses the answer `id` of the list `list`, as a person does. */
+function choose(element: Element, prefix: string, list: string, id: string): void {
+  const answer = ANSWERS[list]?.find(([option]) => option === id);
+  if (answer === undefined) throw new Error(`No answer ${id} in ${list}.`);
+  edit(element, prefix, `#${list}`, () => {
+    element(`#${list}`).value = answer[1];
+  });
+}
+
+/** Chooses the kind of Change password's new password in its select. */
+function chooseNewKind(element: Element, kind: string): void {
+  edit(element, "rekey", "#mhfe-rekey-new-password-kind", () => {
+    element("#mhfe-rekey-new-password-kind").value = kind;
   });
 }
 
@@ -266,7 +282,7 @@ describe("the mhfe decrypt command of Decode", () => {
     expect(shown(tab.element, "decrypt")).toBe("");
     expect(tab.element("#mhfe-decrypt-command-copy").disabled).toBe(true);
     expect(tab.element("#mhfe-decrypt-command-status").textContent).toBe(
-      "Password 1: Type a PIM from 1 to 1023, or untick “Use a custom PIM”.",
+      "Password 1: Type a PIM from 0 to 1023, or choose one from the list.",
     );
   });
 
@@ -315,7 +331,7 @@ describe("the mhfe check command of Check", () => {
     // Nothing chosen yet: mhfe asks what to compare with from its list.
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2");
     expect(tab.element("#mhfe-check-command-list").hidden).toBe(false);
-    choose(tab.element, "check", "mhfe-check-reference", "mhfe-check-ref-address");
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-address");
     await settle();
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --address");
     expect(tab.element("#mhfe-check-command-list").hidden).toBe(true);
@@ -345,9 +361,9 @@ describe("the mhfe check command of Check", () => {
       tab.element("#mhfe-check-use-path").checked = false;
     });
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --address");
-    choose(tab.element, "check", "mhfe-check-reference", "mhfe-check-ref-fingerprint");
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-fingerprint");
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --fingerprint");
-    choose(tab.element, "check", "mhfe-check-reference", "mhfe-check-ref-builtInCheck");
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-builtInCheck");
     for (const [words, option] of [
       ["12", " --words 12"],
       ["0", " --words auto"],
@@ -357,15 +373,36 @@ describe("the mhfe check command of Check", () => {
       });
       expect(shown(tab.element, "check")).toBe(`mhfe check --pim 3 --mem 2${option}`);
     }
-    choose(tab.element, "check", "mhfe-check-reference", "mhfe-check-ref-walletCheck");
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-walletCheck");
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2");
     expect(tab.element("#mhfe-check-command-list").hidden).toBe(false);
     expectNoSecret([shown(tab.element, "check"), ...tab.copied]);
   });
 
+  it("names no address of a coin mhfe does not compare, and says what to give mhfe instead", async () => {
+    const tab = await page();
+    settings(tab.element, "check", "check", { pim: "3", level: 2 });
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-address");
+    await settle();
+    // The synthetic package compares Bitcoin only; Dash is a coin of the Wallet Matcher's list.
+    edit(tab.element, "check", "#mhfe-check-coin", () => {
+      tab.element("#mhfe-check-coin").value = "dash";
+    });
+    expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2");
+    expect(tab.element("#mhfe-check-command-coin").hidden).toBe(false);
+    expect(tab.element("#mhfe-check-command-list").hidden).toBe(true);
+    // One path is MHFE's search alone.
+    expect(tab.element("#mhfe-check-path-field").hidden).toBe(true);
+    edit(tab.element, "check", "#mhfe-check-coin", () => {
+      tab.element("#mhfe-check-coin").value = "bitcoin";
+    });
+    expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --address --coin bitcoin");
+    expect(tab.element("#mhfe-check-command-coin").hidden).toBe(true);
+  });
+
   it("writes --coin dash in the Dash edition once the coins load, with no further edit", async () => {
     vi.stubGlobal("__DASH_COMMUNITY__", true);
-    const tab = await page();
+    const tab = await page(FACTS, DASH_COINS);
     tab.engine.walletParameters = (async () => ({
       walletCheckBits: 16,
       coins: [{ id: "dash", name: "Dash", addressForms: "synthetic forms" }],
@@ -379,7 +416,7 @@ describe("the mhfe check command of Check", () => {
       coin.value = typeof first === "string" || first === undefined ? "" : first.value;
     };
     settings(tab.element, "check", "check", { pim: "3", level: 2 });
-    choose(tab.element, "check", "mhfe-check-reference", "mhfe-check-ref-address");
+    choose(tab.element, "check", "mhfe-check-reference-kind", "mhfe-check-ref-address");
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --address");
     await settle();
     expect(shown(tab.element, "check")).toBe("mhfe check --pim 3 --mem 2 --address --coin dash");
@@ -399,17 +436,12 @@ describe("the mhfe rekey command of Change password", () => {
     edit(tab.element, "rekey", "#mhfe-rekey-words", () => {
       tab.element("#mhfe-rekey-words").value = "24";
     });
-    choose(tab.element, "rekey", "mhfe-rekey-reference", "mhfe-rekey-ref-fingerprint");
-    edit(tab.element, "rekey", "#mhfe-rekey-wallet-passphrase-yes", () => {
-      tab.element("#mhfe-rekey-wallet-passphrase-yes").checked = true;
+    choose(tab.element, "rekey", "mhfe-rekey-reference-kind", "mhfe-rekey-ref-fingerprint");
+    edit(tab.element, "rekey", "#mhfe-rekey-wallet-passphrase-answer", () => {
+      tab.element("#mhfe-rekey-wallet-passphrase-answer").value = "yes";
     });
-    choose(
-      tab.element,
-      "rekey",
-      "mhfe-rekey-new-password-kind",
-      "mhfe-rekey-new-password-kind-checkWord",
-    );
-    tab.element('input[name="mhfe-rekey-repair-count"]:checked').value = "8";
+    chooseNewKind(tab.element, "checkWord");
+    tab.element("#mhfe-rekey-repair-count").value = "8";
     tab.element(PANELS["rekey"]!).dispatchEvent(new Event("change"));
     const line =
       "mhfe rekey --pim 1 --mem 1 --words 24 --confirm fingerprint --new-pim 0 --new-mem 2 --new-password check-word --repair-words 8";
@@ -418,9 +450,9 @@ describe("the mhfe rekey command of Change password", () => {
     expect(tab.element("#mhfe-rekey-command-path").hidden).toBe(true);
     expect(await copy(tab, "rekey")).toBe(line);
     // The owner's confirmation is mhfe's "show"; an address at one path has no option in rekey.
-    choose(tab.element, "rekey", "mhfe-rekey-reference", "mhfe-rekey-ref-owner");
+    choose(tab.element, "rekey", "mhfe-rekey-reference-kind", "mhfe-rekey-ref-owner");
     expect(shown(tab.element, "rekey")).toContain(" --confirm show ");
-    choose(tab.element, "rekey", "mhfe-rekey-reference", "mhfe-rekey-ref-address");
+    choose(tab.element, "rekey", "mhfe-rekey-reference-kind", "mhfe-rekey-ref-address");
     edit(tab.element, "rekey", "#mhfe-rekey-use-path", () => {
       tab.element("#mhfe-rekey-use-path").checked = true;
       tab.element("#mhfe-rekey-path").value = "m/84'/0'/0'/0/5";
@@ -437,32 +469,32 @@ describe("the mhfe rekey command of Change password", () => {
     settings(tab.element, "rekey", "rekey-new", { pim: "" });
     expect(shown(tab.element, "rekey")).toBe("");
     expect(tab.element("#mhfe-rekey-command-status").textContent).toBe(
-      "New container: Type the PIM as a whole number, or untick “Use a custom PIM”.",
+      "New container: Type the PIM as a whole number, or choose one from the list.",
     );
   });
 
-  it("makes no new password above level 0 on either side, and makes one back at level 0", async () => {
+  it("makes no new password above level 0 on either side, and makes one at level 0 on Generate", async () => {
     const tab = await page();
+    const generate = tab.element("#mhfe-rekey-new-generate");
     settings(tab.element, "rekey", "rekey", { level: 1 });
-    choose(
-      tab.element,
-      "rekey",
-      "mhfe-rekey-new-password-kind",
-      "mhfe-rekey-new-password-kind-words",
-    );
+    chooseNewKind(tab.element, "words");
+    await settle();
+    expect(generate.disabled).toBe(true);
+    generate.click();
     await settle();
     expect(tab.make).not.toHaveBeenCalled();
     expect(shown(tab.element, "rekey")).toContain(" --new-password words ");
     settings(tab.element, "rekey", "rekey", { level: 0 });
     await settle();
+    // Back at level 0 nothing is made until the person presses Generate.
+    expect(tab.make).not.toHaveBeenCalled();
+    expect(generate.disabled).toBe(false);
+    generate.click();
+    await settle();
     expect(tab.make).toHaveBeenCalledOnce();
     settings(tab.element, "rekey", "rekey-new", { level: 3 });
-    choose(
-      tab.element,
-      "rekey",
-      "mhfe-rekey-new-password-kind",
-      "mhfe-rekey-new-password-kind-characters",
-    );
+    chooseNewKind(tab.element, "characters");
+    generate.click();
     await settle();
     expect(tab.make).toHaveBeenCalledOnce();
   });
@@ -476,7 +508,7 @@ describe("the mhfe rekey command of Change password", () => {
     edit(tab.element, "rekey", "#mhfe-rekey-words", () => {
       tab.element("#mhfe-rekey-words").value = "12";
     });
-    choose(tab.element, "rekey", "mhfe-rekey-reference", "mhfe-rekey-ref-fingerprint");
+    choose(tab.element, "rekey", "mhfe-rekey-reference-kind", "mhfe-rekey-ref-fingerprint");
     const before = "mhfe rekey --pim 1 --mem 0 --words 12 --confirm fingerprint";
     expect(shown(tab.element, "rekey")).toContain(`${before} --new-pim 0 `);
     // The preview reads the typed container's format facts, as the page shows them.

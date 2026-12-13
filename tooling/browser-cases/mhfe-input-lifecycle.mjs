@@ -29,7 +29,7 @@ export class MhfeInputLifecycleCase {
     assert.equal(await page.locator("#mhfe-source").inputValue(), raw);
     await page.locator('#mhfe-panel [aria-controls="mhfe-repair-panel"]').click();
     await page.locator("#mhfe-repair-words-container").fill(CONTAINER);
-    await page.locator("#mhfe-repair-words-count-4").check();
+    await page.locator("#mhfe-repair-words-count").selectOption("4");
     await page.locator("#mhfe-repair-words-run").click();
     const card = page.locator("#mhfe-repair-words-result .mhfe-repair-grid");
     await card.waitFor();

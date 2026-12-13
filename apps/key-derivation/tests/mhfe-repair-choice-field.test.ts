@@ -4,7 +4,7 @@ import type { MhfeRepairWordCount } from "@ckd/recovery-backup/mhfe-repair-choic
 
 const parameters = { repairWordCounts: [2, 6] satisfies MhfeRepairWordCount[] };
 afterEach(() => vi.unstubAllGlobals());
-describe("the repair radio reader delegates to the producer's choices", () => {
+describe("the repair select reader delegates to the producer's choices", () => {
   it.each([undefined, "", "3", "02", "2junk"])(
     "refuses an absent or malformed native selection: case %#",
     (value) => {
