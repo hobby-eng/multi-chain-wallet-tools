@@ -622,7 +622,7 @@ const BTCUTIL_NOTICE =
 // The licence is named without a scheme, as the page names its sources: the offline pages may hold
 // no http(s) URL outside their reviewed links, which the artifact verifiers refuse (R69 build-text H-1).
 const DASH_MARK_CREDIT =
-  "The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0).";
+  "The Dash mark is © Dash (dash.org), an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0).";
 const DASH_MARK_ATTRIBUTION = `<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Source: dash.org/brand-guidelines.</p>`;
 
 export class ProfileTemplate {

@@ -154,7 +154,7 @@ describe("the Deriver credits the data its MnemoCode WebAssembly embeds (R67 M-1
 describe("the Dash Community pages credit the Dash mark they show (R67 L-1)", () => {
   // With the licence's URI and the note that the theme recolours it (R68 build-text L-1).
   const CREDIT =
-    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Source: dash.org/brand-guidelines.</p>';
+    '<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. The Dash mark is © Dash (dash.org), an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Source: dash.org/brand-guidelines.</p>';
   it("credits the mark in the Dash Community Deriver, after its upstream attribution", () => {
     const page = deriverPage("--profile", "dash-community");
     expect(page).toContain('<span class="dash-header-mark" aria-hidden="true"><svg');
