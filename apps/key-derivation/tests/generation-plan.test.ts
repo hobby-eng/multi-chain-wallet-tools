@@ -129,17 +129,17 @@ describe("the lines of a draw with the generation options", () => {
       "Stopped after 1,234,567 draws in 4 min 10 s. No phrase was taken.",
     );
     expect(drawDoneLine(MATRIX[0]!.plan, 1, 3, "none")).toBe(
-      "Generated a new 12-word BIP39 recovery phrase with crypto.getRandomValues().",
+      "Generated a new 12-word BIP39 recovery phrase.",
     );
     expect(drawDoneLine(MATRIX[3]!.plan, 300, 450, "emptied")).toBe(
-      "Generated a new 24-word BIP39 recovery phrase with crypto.getRandomValues() that meets " +
+      "Generated a new 24-word BIP39 recovery phrase that meets " +
         "your chosen words and that the Telegram wallet accepts after 300 draws in 0.4 s. " +
         "The BIP39 passphrase field was emptied: a new phrase starts without one; type one now if " +
         "this wallet should use one.",
     );
     // The wallet check keeps the passphrase, which the Telegram wallet does not use.
     expect(drawDoneLine(MATRIX[6]!.plan, 16_000_000, 3_000_000, "kept")).toBe(
-      "Generated a new 24-word BIP39 recovery phrase with crypto.getRandomValues() that the " +
+      "Generated a new 24-word BIP39 recovery phrase that the " +
         "Telegram wallet accepts and that passes the MHFE wallet check with your BIP39 passphrase " +
         "after 16,000,000 draws in 50 min 0 s. The Telegram wallet uses this phrase without the " +
         "BIP39 passphrase.",

@@ -162,7 +162,7 @@ export function drawDoneLine(
           ]
         : [];
   return [
-    `Generated a new ${plan.words}-word BIP39 recovery phrase with crypto.getRandomValues()${goals(plan)}${tries}.`,
+    `Generated a new ${plan.words}-word BIP39 recovery phrase${goals(plan)}${tries}.`,
     ...notes,
   ].join(" ");
 }
