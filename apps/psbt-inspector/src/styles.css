@@ -51,13 +51,6 @@
   padding: 27px;
   border-color: var(--rule-panel-3);
 }
-.psbt-section-head > div {
-  align-items: flex-start;
-}
-.psbt-section-head h2 {
-  margin-bottom: 5px;
-}
-.psbt-section-head p,
 .results-title p {
   color: var(--muted);
   font-size: 11px;

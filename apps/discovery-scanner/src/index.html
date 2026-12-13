@@ -170,7 +170,7 @@
           <div id="seed-source-panel" role="tabpanel" aria-labelledby="seed-source-tab">
             <div class="seed-mode-control">
               <div class="seed-mode-copy">
-                <strong>Seed input mode</strong><small>Scan one phrase or paste a line-by-line batch</small>
+                <strong>Seed input mode</strong>
               </div>
               <div
                 id="seed-mode-tabs"
@@ -185,15 +185,28 @@
                 <button class="seed-mode-tab" data-input-mode="batch" type="button" aria-pressed="false">Batch</button>
               </div>
             </div>
-            <label class="candidate-choice"
-              ><input id="automatic-candidates" type="checkbox" data-doc="scanner-candidate-coins" /> Search this phrase
-              or batch across selected coins</label
-            >
+            <div class="field-heading-row candidate-choice-row">
+              <label class="candidate-choice"
+                ><input id="automatic-candidates" type="checkbox" /> Search this phrase or batch across selected
+                coins</label
+              >
+              <details class="recovery-help option-help" data-help="scanner-candidate-coins">
+                <summary class="help-mark" aria-label="What the search across coins covers">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Search across coins</h3>
+                  <p>
+                    Ready BIP39 phrases only. Selected coins are checked in parallel. Invalid candidates and failed coin
+                    checks do not stop the others. No missing-word generation.
+                  </p>
+                  <p>
+                    The selected network and account apply to every coin. Address minimums apply per supported standard
+                    branch; Dash component settings below apply only to Dash. Network concurrency is shared across all
+                    coins. An empty result covers only the configured paths and ranges.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div id="candidate-options" hidden>
-              <p class="field-note">
-                Ready BIP39 phrases only. Selected coins are checked in parallel. Invalid candidates and failed coin
-                checks do not stop the others. No missing-word generation.
-              </p>
               <fieldset class="candidate-coin-picker">
                 <legend>Coins to check</legend>
                 <label class="candidate-choice"
@@ -201,11 +214,6 @@
                 >
                 <div id="candidate-coins" class="section-metrics"></div>
               </fieldset>
-              <p class="field-note">
-                The selected network and account apply to every coin. Address minimums apply per supported standard
-                branch; Dash component settings below apply only to Dash. Network concurrency is shared across all
-                coins. An empty result covers only the configured paths and ranges.
-              </p>
             </div>
             <div id="single-input" class="secret-source-panel">
               <label for="single-mnemonic">Recovery seed phrase</label>
@@ -244,12 +252,22 @@
                       autocomplete="off"
                       autocapitalize="none"
                       placeholder="Phrase 1&#10;Phrase 2&#10;Phrase 3"
-                      data-doc="scanner-batch-phrases"
                     ></textarea>
                   </div>
                 </div>
                 <div>
-                  <label for="batch-passphrases">Matching passphrase per line</label>
+                  <div class="field-heading-row">
+                    <label for="batch-passphrases">Matching passphrase per line</label>
+                    <details class="recovery-help option-help" data-help="scanner-batch-phrases">
+                      <summary class="help-mark" aria-label="Which passphrase goes with which phrase">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Passphrases</h3>
+                        <p>
+                          Line N in the right box belongs to phrase N on the left. Empty passphrase lines are preserved.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
                   <div class="numbered-textarea">
                     <pre id="batch-passphrase-lines" aria-hidden="true"></pre>
                     <textarea
@@ -266,47 +284,76 @@
               </div>
               <div class="batch-concurrency-row">
                 <div>
-                  <label for="batch-concurrency">Seed phrases scanned at once</label
-                  ><select id="batch-concurrency" data-doc="scanner-batch-concurrency"></select>
+                  <div class="field-heading-row">
+                    <label for="batch-concurrency">Seed phrases scanned at once</label>
+                    <details class="recovery-help option-help" data-help="scanner-batch-concurrency">
+                      <summary class="help-mark" aria-label="Why one phrase at a time is the default">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Phrases at once</h3>
+                        <p>
+                          Sequential seed scanning is the reliable default. Parallel phrases remain optional, but can
+                          increase DAPI tail latency; every active phrase also keeps its derived seed and scanner state
+                          in memory until that wallet finishes.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                  <select id="batch-concurrency"></select>
                 </div>
-                <p>
-                  Sequential seed scanning is the reliable default. Parallel phrases remain optional, but can increase
-                  DAPI tail latency; every active phrase also keeps its derived seed and scanner state in memory until
-                  that wallet finishes.
-                </p>
               </div>
-              <p class="field-note">
-                Line N in the right box belongs to phrase N on the left. Empty passphrase lines are preserved.
-              </p>
               <details id="candidate-list-import" class="candidate-list-import" data-doc="scanner-candidate-list">
                 <summary>Import a MnemoCode candidate list</summary>
-                <p class="field-note">
-                  MnemoCode and the Wallet Deriver save the candidates of a forgotten word or date as one encrypted
-                  file. Its candidates are checked in place of the phrases above, numbered as MnemoCode numbers them,
-                  and are never shown.
-                </p>
                 <div class="candidate-list-key-row">
                   <button id="candidate-list-show-key" class="secondary" type="button">Show the Scanner key</button>
                   <input id="candidate-list-key" type="text" readonly hidden aria-label="Scanner key" />
+                  <details class="recovery-help option-help tab-help" data-help="scanner-candidate-list">
+                    <summary class="help-mark" aria-label="What a candidate list is">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Candidate lists</h3>
+                      <p>
+                        MnemoCode and the Wallet Deriver save the candidates of a forgotten word or date as one
+                        encrypted file. Its candidates are checked in place of the phrases above, numbered as MnemoCode
+                        numbers them, and are never shown.
+                      </p>
+                    </div>
+                  </details>
                 </div>
                 <p id="candidate-list-key-note" class="field-note" hidden>
                   Paste this key where MnemoCode or the Deriver asks for the Scanner's key. It opens lists only in this
                   page and is gone when the page closes.
                 </p>
                 <input id="candidate-list-file" type="file" accept=".age,.mncl" />
-                <label class="checkbox-row" for="candidate-list-plaintext">
-                  <input id="candidate-list-plaintext" type="checkbox" autocomplete="off" />
-                  I intentionally chose an unencrypted MNCL file and understand that it contains recovery material.
-                </label>
-                <p class="field-note">
-                  Leave this unchecked for encrypted age files. Plaintext is read locally and is not sent to providers.
-                </p>
+                <div class="field-heading-row">
+                  <label class="checkbox-row" for="candidate-list-plaintext">
+                    <input id="candidate-list-plaintext" type="checkbox" autocomplete="off" />
+                    I intentionally chose an unencrypted MNCL file and understand that it contains recovery material.
+                  </label>
+                  <details class="recovery-help option-help" data-help="scanner-candidate-list">
+                    <summary class="help-mark" aria-label="When to tick this">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Unencrypted list</h3>
+                      <p>
+                        Leave this unchecked for encrypted age files. Plaintext is read locally and is not sent to
+                        providers.
+                      </p>
+                    </div>
+                  </details>
+                </div>
                 <div id="candidate-list-passphrase-field" hidden>
-                  <label for="candidate-list-passphrase">List passphrase</label>
+                  <div class="field-heading-row">
+                    <label for="candidate-list-passphrase">List passphrase</label>
+                    <details class="recovery-help option-help" data-help="scanner-candidate-list">
+                      <summary class="help-mark" aria-label="What opening the list costs">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>List passphrase</h3>
+                        <p>
+                          This list was saved under a passphrase. Opening it takes a few seconds and about 256 MiB of
+                          memory.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
                   <input id="candidate-list-passphrase" type="password" autocomplete="off" />
-                  <p class="field-note">
-                    This list was saved under a passphrase. Opening it takes a few seconds and about 256 MiB of memory.
-                  </p>
                 </div>
                 <div class="candidate-list-actions">
                   <button id="candidate-list-open" class="secondary" type="button">Open list</button>
@@ -323,7 +370,25 @@
             class="secret-source-panel public-key-source"
             hidden
           >
-            <label for="watch-only-keys">Public key or batch · one key per line</label>
+            <div class="field-heading-row">
+              <label for="watch-only-keys">Public key or batch · one key per line</label>
+              <details class="recovery-help option-help" data-help="scanner-public-keys">
+                <summary class="help-mark" aria-label="What a public-key search covers">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Public keys</h3>
+                  <p>__RECOVERY_PUBLIC_KEY_SCOPE__</p>
+                  <p>
+                    Dash Core public descriptors: select Dash and paste a checksummed pkh([fingerprint/path]xpub/0/*) or
+                    /1/* descriptor, or start it with dash-descriptor:. BIP44, legacy mobile and mobile DIP9 CoinJoin
+                    account origins are supported; private descriptors are refused.
+                  </p>
+                  <p>
+                    For Dash legacy mobile keys, use <code>dash-legacy-xpub:</code> followed by the account or branch
+                    xpub. An account key scans receive and change; a branch key scans that branch only.
+                  </p>
+                </div>
+              </details>
+            </div>
             <textarea
               id="watch-only-keys"
               rows="3"
@@ -332,18 +397,7 @@
               spellcheck="false"
               aria-describedby="watch-only-detection"
               placeholder="__RECOVERY_PUBLIC_KEY_PLACEHOLDER__"
-              data-doc="scanner-public-keys"
             ></textarea>
-            <p class="field-note">
-              Dash Core public descriptors: select Dash and paste a checksummed pkh([fingerprint/path]xpub/0/*) or /1/*
-              descriptor, or start it with dash-descriptor:. BIP44, legacy mobile and mobile DIP9 CoinJoin account
-              origins are supported; private descriptors are refused.
-            </p>
-            <p class="field-note public-key-scope">__RECOVERY_PUBLIC_KEY_SCOPE__</p>
-            <p class="field-note">
-              For Dash legacy mobile keys, use <code>dash-legacy-xpub:</code> followed by the account or branch xpub. An
-              account key scans receive and change; a branch key scans that branch only.
-            </p>
             <p
               id="watch-only-detection"
               class="field-note"
@@ -533,29 +587,46 @@
                   </div>
                 </div>
                 <div>
-                  <label for="custom-path-template">Custom path template</label
-                  ><input
+                  <div class="field-heading-row">
+                    <label for="custom-path-template">Custom path template</label>
+                    <details class="recovery-help option-help" data-help="scanner-custom-path-template">
+                      <summary class="help-mark" aria-label="How to write the template">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Custom path template</h3>
+                        <p>
+                          Use exactly one <code>{index}</code> segment, optionally hardened as <code>{index}'</code>.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                  <input
                     id="custom-path-template"
                     type="text"
                     autocomplete="off"
                     autocapitalize="none"
                     spellcheck="false"
                     placeholder="m/44'/0'/0'/0/{index}"
-                    data-doc="scanner-custom-path-template"
-                  /><small
-                    >Use exactly one <code>{index}</code> segment, optionally hardened as <code>{index}'</code>.</small
-                  >
+                  />
                 </div>
                 <div id="custom-range-finish" hidden>
-                  <label for="custom-path-range-end">Finish path (inclusive)</label
-                  ><input
+                  <div class="field-heading-row">
+                    <label for="custom-path-range-end">Finish path (inclusive)</label>
+                    <details class="recovery-help option-help" data-help="scanner-custom-path-range">
+                      <summary class="help-mark" aria-label="What to change in the finish path">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Finish path</h3>
+                        <p>Change only the account number. Both full paths are freely editable.</p>
+                      </div>
+                    </details>
+                  </div>
+                  <input
                     id="custom-path-range-end"
                     type="text"
                     autocomplete="off"
                     autocapitalize="none"
                     spellcheck="false"
                     disabled
-                  /><small>Change only the account number. Both full paths are freely editable.</small>
+                  />
                 </div>
                 <div>
                   <label for="custom-path-format">Address format</label
@@ -650,20 +721,40 @@
               />
             </div>
             <div>
-              <label for="request-concurrency">Parallel network requests</label
-              ><select id="request-concurrency" data-doc="scanner-request-concurrency"></select>
+              <div class="field-heading-row">
+                <label for="request-concurrency">Parallel network requests</label>
+                <details class="recovery-help option-help" data-help="scanner-request-concurrency">
+                  <summary class="help-mark" aria-label="How many requests run at once">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Parallel network requests</h3>
+                    <p>
+                      Batch seed scans and every HTTP/DAPI operation use separate bounded concurrency controls; no more
+                      than five network operations run at once.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="request-concurrency"></select>
             </div>
           </div>
-          <label class="shielded-option history-option"
-            ><input id="include-used-zero-balance" type="checkbox" data-doc="scanner-include-zero-balance" /><span
-              ><strong>Show spent or previously used resources with zero balance</strong
-              ><small
-                >Off by default. Enable to include previously used, spent, outgoing-only, or zero-balance resources when
-                the selected coin and data provider can identify them. This may increase scan time and export
-                size.</small
-              ></span
-            ></label
-          >
+          <div class="shielded-option history-option">
+            <label class="field-heading-row" for="include-used-zero-balance"
+              ><input id="include-used-zero-balance" type="checkbox" /><strong
+                >Show spent or previously used resources with zero balance</strong
+              ></label
+            >
+            <details class="recovery-help option-help" data-help="scanner-include-zero-balance">
+              <summary class="help-mark" aria-label="What the zero-balance option adds">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Spent and zero-balance resources</h3>
+                <p>
+                  Off by default. Enable to include previously used, spent, outgoing-only, or zero-balance resources
+                  when the selected coin and data provider can identify them. This may increase scan time and export
+                  size.
+                </p>
+              </div>
+            </details>
+          </div>
           <div id="dash-scale-warning" class="scale-warning" data-dash-coverage data-doc="scanner-gap-limit">
             <strong>Large scans are allowed and the counts above are minimums.</strong> Each Core and Platform branch
             continues until 20 addresses after the last used address, so 100 can become 120 or more. Results appear as
@@ -699,10 +790,6 @@
               </button>
               <button id="clear-recovery" class="secondary" type="button" data-doc="scanner-clear">Clear</button>
             </div>
-            <p>
-              Batch seed scans and every HTTP/DAPI operation use separate bounded concurrency controls; no more than
-              five network operations run at once.
-            </p>
           </div>
           <div id="recovery-error" class="error" role="alert" hidden data-doc="scanner-progress"></div>
           <div id="recovery-status" class="status" role="status" aria-live="polite" hidden></div>

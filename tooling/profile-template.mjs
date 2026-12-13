@@ -4,11 +4,21 @@ import { applyHelpLinks } from "./help-links.mjs";
 import { derivationTypeHelp } from "./derivation-type-help.mjs";
 import { optionHelp } from "./help-markup.mjs";
 import {
+  BIP85_CHILD_PASSPHRASE_HELP,
+  BIP85_INDEX_HELP,
+  BIP85_SECRET_HELP,
+  BIP85_WIF_ENCODING_HELP,
+  CHILD_EXPORT_HELP,
+  childBranchToggles,
+  silentPaymentLabelsHelp,
+} from "./derivation-help-markup.mjs";
+import {
   MHFE_CHOICE_MARKUP,
   MHFE_CONTAINER_LENGTH_HELP,
   MHFE_REPAIR_WORDS_HELP,
   mhfeCoinCommandNote,
 } from "./mhfe-choice-markup.mjs";
+import { MHFE_FIELD_HELP_MARKUP } from "./mhfe-field-help.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -260,6 +270,7 @@ function mhfeCommandBlock(
 /** The memory levels, help marks and mhfe commands of the MHFE tabs, by their markers in the page. */
 const MHFE_COMMAND_MARKUP = {
   ...MHFE_CHOICE_MARKUP,
+  ...MHFE_FIELD_HELP_MARKUP,
   __MHFE_ENCRYPT_SETTINGS__: mhfeWorkSettings("encrypt", MHFE_MEMORY_NOTES.encode),
   __MHFE_DECRYPT_SETTINGS__: mhfeWorkSettings("decrypt", MHFE_MEMORY_NOTES.open),
   __MHFE_CHECK_SETTINGS__: mhfeWorkSettings("check", MHFE_MEMORY_NOTES.open),
@@ -380,11 +391,10 @@ function silentPaymentMarkup(idPrefix) {
       </label>${SILENT_PAYMENT_HELP}</div>`,
     panel: `<section id="${idPrefix}silent-payment-panel" class="supplemental-derivation span-three" aria-labelledby="${idPrefix}silent-payment-title" hidden>
           <div class="supplemental-heading"><span class="step">SP</span><h3 id="${idPrefix}silent-payment-title">Bitcoin Silent Payments · BIP352</h3><span id="${idPrefix}silent-payment-secret-control-slot" class="result-secret-control-slot"></span></div>
-          <p class="feature-intro">Optional BIP352 address you can give out once and reuse. Senders derive individual on-chain outputs from this reusable address. Discovering the unique outputs actually paid to this wallet requires scanning eligible transaction inputs and outputs; this offline file does not scan the blockchain.</p>
           <div class="form-grid">
           <div><label for="${idPrefix}silent-payment-network">Network</label><select id="${idPrefix}silent-payment-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet / Signet</option></select></div>
           <div><label for="${idPrefix}silent-payment-account">Account</label><input id="${idPrefix}silent-payment-account" type="number" min="0" value="0"></div>
-          <div><label for="${idPrefix}silent-payment-labels">Receive labels <span class="optional">optional</span></label><input id="${idPrefix}silent-payment-labels" type="text" placeholder="e.g. 1, 2, 3" autocomplete="off"><p class="field-note">At most <span id="${idPrefix}silent-payment-label-limit"></span> comma-separated label entries from 1 upward, such as those you use to tell payers apart (“1 → Alice”, “2 → webshop”). Leave blank for just the base reusable address. Label <code>0</code> is reserved for change and is always shown separately below.</p></div>
+          <div><div class="field-heading-row"><label for="${idPrefix}silent-payment-labels">Receive labels</label>${silentPaymentLabelsHelp(idPrefix)}<span class="optional">optional</span></div><input id="${idPrefix}silent-payment-labels" type="text" placeholder="e.g. 1, 2, 3" autocomplete="off"></div>
           </div>
           <div class="actions"><button id="${idPrefix}derive-silent-payment" class="primary" type="button">Derive Silent Payment info</button></div>
           <div id="${idPrefix}silent-payment-error" class="error" role="alert" hidden></div>
@@ -417,9 +427,7 @@ function silentPaymentMarkup(idPrefix) {
  * opens (bip85-feature.ts). Child seeds come from the phrase's master key, whatever the coin and the
  * derivation type of step 02, so the block stands apart from them.
  * @help deriver-bip85-application
- * @help deriver-bip85-index
  * @help deriver-bip85-words
- * @help deriver-bip85-wif-encoding
  * @help deriver-bip85-bytes
  */
 function bip85Markup(profile, derivationHelp) {
@@ -437,30 +445,26 @@ function bip85Markup(profile, derivationHelp) {
       </label>${BIP85_HELP}<span class="fold-subtitle">New, separate wallets made from this phrase</span></div>`;
   const bip85Panel = `<div id="bip85-panel" class="bip85-group-body" hidden data-doc="deriver-bip85-fields">
         <p class="warning-callout">Child secrets are new, separate wallets derived from the parent seed phrase above as per BIP85. Addresses derived in this section do NOT belong to the parent seed phrase and are not those of step 03.</p>
-        <p class="feature-intro">First level: the original mnemonic and its BIP39 passphrase above form the parent seed; BIP85 derives the child mnemonic or secret from it. Changing either parent field or the BIP85 index changes this result.</p>
         <div class="form-grid">
           <div><label for="bip85-application">Application</label><select id="bip85-application" data-doc="deriver-bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
-          <div><label for="bip85-index">Index</label><input id="bip85-index" type="number" min="0" max="${MAX_BIP32_INDEX}" value="0" data-doc="deriver-bip85-index"></div>
+          <div><div class="field-heading-row"><label for="bip85-index">Index</label>${BIP85_INDEX_HELP}</div><input id="bip85-index" type="number" min="0" max="${MAX_BIP32_INDEX}" value="0"></div>
           <div id="bip85-words-field"><label for="bip85-words">Mnemonic words</label><select id="bip85-words" data-doc="deriver-bip85-words">${BIP39_WORD_COUNTS.map((count) => `<option>${count}</option>`).join("")}</select></div>
-          <div id="bip85-wif-field" hidden><label for="bip85-wif-encoding">WIF encoding</label><select id="bip85-wif-encoding" data-doc="deriver-bip85-wif-encoding">${bip85WifOptions(profile)}</select><p class="field-note">The BIP85 path and 32-byte private key stay the same; this choice changes only the network prefix of the WIF transport string.</p></div>
+          <div id="bip85-wif-field" hidden><div class="field-heading-row"><label for="bip85-wif-encoding">WIF encoding</label>${BIP85_WIF_ENCODING_HELP}</div><select id="bip85-wif-encoding">${bip85WifOptions(profile)}</select></div>
           <div id="bip85-bytes-field" hidden><label for="bip85-bytes">Entropy bytes</label><input id="bip85-bytes" type="number" min="${BIP85_HEX_BYTES.minimum}" max="${BIP85_HEX_BYTES.maximum}" value="${BIP85_HEX_BYTES.default}" data-doc="deriver-bip85-bytes"></div>
         </div>
         <div class="actions"><button id="derive-bip85" class="primary" type="button" data-doc="deriver-bip85-derive">Derive child secret</button></div>
         <div id="bip85-error" class="error" role="alert" hidden data-doc="deriver-bip85-error"></div>
         <div id="bip85-result" hidden data-doc="deriver-bip85-result">
           <div class="signer-context"><div><span>Application path</span><code id="bip85-path" data-doc="deriver-bip85-path"></code></div></div>
-          <div class="field-heading bip85-secret-heading"><label for="bip85-output">Derived secret</label><div class="section-head-actions"><details id="bip85-recovery-source-menu" class="recovery-source-menu" hidden data-doc="deriver-bip85-recovery-source-menu"><summary>Use in Recover &amp; Back Up</summary><div class="recovery-source-menu-items" role="group" aria-label="Recover and back up destination"><button type="button" data-recovery-source="bip85" data-recovery-target="matcher">Wallet Matcher</button><button type="button" data-recovery-source="bip85" data-recovery-target="seedqr">SeedQR</button><button type="button" data-recovery-source="bip85" data-recovery-target="mhfe">MHFE</button><button type="button" data-recovery-source="bip85" data-recovery-target="slip39">SLIP-39 shares</button><button type="button" data-recovery-source="bip85" data-recovery-target="sskr">Shamir shares (SSKR)</button><button type="button" data-recovery-source="bip85" data-recovery-target="gordian-envelope">Seed Envelope</button><button type="button" data-recovery-source="bip85" data-recovery-target="codex32">Codex32</button><button type="button" data-recovery-source="bip85" data-recovery-target="mnemocode">MnemoCode</button></div></details><button id="toggle-bip85-secret" class="secondary compact" type="button" aria-pressed="false" data-doc="deriver-bip85-show-secret">Show secret</button></div></div>
-          <textarea id="bip85-output" class="secret-value concealed" rows="3" readonly data-doc="deriver-bip85-output"></textarea>
-          <p class="field-note">This result is a new wallet secret. Reveal it only when needed. For a BIP39 result, “Show derived wallet” creates a separate workspace below without replacing the original recovery phrase above.</p>
+          <div class="field-heading bip85-secret-heading"><div class="field-heading-row"><label for="bip85-output">Derived secret</label>${BIP85_SECRET_HELP}</div><div class="section-head-actions"><details id="bip85-recovery-source-menu" class="recovery-source-menu" hidden data-doc="deriver-bip85-recovery-source-menu"><summary>Use in Recover &amp; Back Up</summary><div class="recovery-source-menu-items" role="group" aria-label="Recover and back up destination"><button type="button" data-recovery-source="bip85" data-recovery-target="matcher">Wallet Matcher</button><button type="button" data-recovery-source="bip85" data-recovery-target="seedqr">SeedQR</button><button type="button" data-recovery-source="bip85" data-recovery-target="mhfe">MHFE</button><button type="button" data-recovery-source="bip85" data-recovery-target="slip39">SLIP-39 shares</button><button type="button" data-recovery-source="bip85" data-recovery-target="sskr">Shamir shares (SSKR)</button><button type="button" data-recovery-source="bip85" data-recovery-target="gordian-envelope">Seed Envelope</button><button type="button" data-recovery-source="bip85" data-recovery-target="codex32">Codex32</button><button type="button" data-recovery-source="bip85" data-recovery-target="mnemocode">MnemoCode</button></div></details><button id="toggle-bip85-secret" class="secondary compact" type="button" aria-pressed="false" data-doc="deriver-bip85-show-secret">Show secret</button></div></div>
+          <textarea id="bip85-output" class="secret-value concealed" rows="3" readonly></textarea>
           <div class="actions"><button id="open-bip85-wallet" class="secondary" type="button" aria-expanded="false" hidden data-doc="deriver-bip85-open-wallet">Show derived wallet</button></div>
           <section id="bip85-wallet-workspace" class="nested-wallet-workspace" hidden>
             <div class="supplemental-heading"><span class="step">↳</span><h3>Child wallet</h3></div>
             <p class="warning-callout">These addresses belong to the child phrase above, not to your recovery phrase. Funds sent here are found only with the child phrase, or with the parent phrase and this BIP85 index.</p>
-            <p class="feature-intro">Uses the child mnemonic above without replacing the original recovery phrase. All derivation stays in memory in this tab.</p>
             <div class="child-wallet-passphrase">
-              <label for="bip85-child-passphrase">Child-wallet BIP39 passphrase <span class="optional">optional, <span class="nowrap">case-sensitive</span></span></label>
-              <div class="secret-input-wrap"><input id="bip85-child-passphrase" type="password" autocomplete="off" placeholder="Leave blank unless this child wallet uses one" data-doc="deriver-bip85-child-passphrase"><button id="toggle-bip85-child-passphrase" class="secondary compact" type="button" aria-pressed="false">Show</button></div>
-              <p class="field-note">Second level: applied after the BIP85 child mnemonic is created. It does not change those words; it changes the child seed, addresses, and keys derived below.</p>
+              <div class="field-heading-row"><label for="bip85-child-passphrase">Child-wallet BIP39 passphrase</label>${BIP85_CHILD_PASSPHRASE_HELP}<span class="optional">optional, <span class="nowrap">case-sensitive</span></span></div>
+              <div class="secret-input-wrap"><input id="bip85-child-passphrase" type="password" autocomplete="off" placeholder="Leave blank unless this child wallet uses one"><button id="toggle-bip85-child-passphrase" class="secondary compact" type="button" aria-pressed="false">Show</button></div>
             </div>
             <div class="form-grid">
               <div class="span-two"><label for="bip85-wallet-coin">Coin</label><select id="bip85-wallet-coin" data-doc="deriver-bip85-wallet-controls"></select></div>
@@ -474,8 +478,7 @@ function bip85Markup(profile, derivationHelp) {
               <div class="nested-standard-content"><label id="bip85-wallet-start-label" for="bip85-wallet-start">Start index</label><input id="bip85-wallet-start" type="number" value="0" min="0" max="2147483647"></div>
               <div class="nested-standard-content"><label id="bip85-wallet-count-label" for="bip85-wallet-count">Number of results</label><input id="bip85-wallet-count" type="number" value="20" min="1" max="${EmbeddedDerivation.maximumRows}"></div>
               <div class="path-preview span-three nested-standard-content"><label>Standard derivation path · read-only</label><code id="bip85-wallet-path"></code></div>
-              <div id="bip85-wallet-change-field" class="change-addresses-option span-three nested-standard-content" hidden><label for="bip85-wallet-include-change"><input id="bip85-wallet-include-change" type="checkbox"><span><strong>Also generate change addresses</strong><small id="bip85-wallet-change-help"></small></span></label></div>
-              <div id="bip85-wallet-coinjoin-field" class="change-addresses-option span-three nested-standard-content" hidden><label for="bip85-wallet-include-coinjoin"><input id="bip85-wallet-include-coinjoin" type="checkbox"><span><strong>Show CoinJoin addresses</strong><small><code id="bip85-wallet-coinjoin-help"></code></small></span></label></div>
+              ${childBranchToggles(CHILD_WALLET_ID_PREFIX)}
             </div>
             <div class="actions nested-standard-content"><button id="derive-bip85-wallet" class="primary" type="button">Derive child wallet addresses</button></div>
             <div id="bip85-wallet-error" class="error nested-standard-content" role="alert" hidden></div>
@@ -492,7 +495,7 @@ function bip85Markup(profile, derivationHelp) {
               <section class="panel bulk-panel nested-bulk-panel" aria-label="Child wallet selection and export">
                 <div class="bulk-row bulk-toolbar-row">
                   <div class="bulk-format-control">
-                    <div class="bulk-format-heading"><label for="bip85-wallet-export-format">Clipboard format</label><span class="selection-count"><span id="bip85-wallet-selected-count">0</span> selected</span></div>
+                    <div class="bulk-format-heading"><div class="field-heading-row"><label for="bip85-wallet-export-format">Clipboard format</label>${CHILD_EXPORT_HELP}</div><span class="selection-count"><span id="bip85-wallet-selected-count">0</span> selected</span></div>
                     <select id="bip85-wallet-export-format"><option value="structured">Human-readable structured text</option><option value="plain">Plain values</option><option value="tsv">TSV for spreadsheets</option></select>
                   </div>
                   <div class="mini-actions">
@@ -510,7 +513,6 @@ function bip85Markup(profile, derivationHelp) {
                   <button class="secret-action compact" data-bip85-bulk="allDisplayed" type="button">Copy all displayed fields</button>
                   <button class="secondary compact" data-bip85-download="allDisplayed" type="button">Save selected</button>
                 </div></div>
-                <p class="field-note">Exports use selected child-wallet rows. Account export includes receive and change descriptors for this child account. Sensitive exports remain disabled until private keys are revealed.</p>
               </section>
               <dialog id="bip85-wallet-account-export-dialog" aria-labelledby="bip85-wallet-account-export-title">
                 <div class="account-export-heading"><h3 id="bip85-wallet-account-export-title">Child wallet account export</h3><button class="secondary compact" id="bip85-wallet-close-account-export" type="button" aria-label="Close account export">Close</button></div>
@@ -692,7 +694,7 @@ export class ProfileTemplate {
     const activityCoinControl =
       profile.id === "dash-community"
         ? ""
-        : `<div class="viewer-coin-field"><label for="viewer-coin">Coin</label><select id="viewer-coin" data-doc="viewer-coin">${coinMenuOptions(ACTIVITY_VIEWER_COINS, "bitcoin")}</select><p class="field-note">Choose the coin before entering a public lookup.</p></div>`;
+        : `<div class="viewer-coin-field"><label for="viewer-coin">Coin</label><select id="viewer-coin" data-doc="viewer-coin">${coinMenuOptions(ACTIVITY_VIEWER_COINS, "bitcoin")}</select></div>`;
     const psbtChainOptions =
       profile.id === "dash-community"
         ? '<option value="dash">Dash Core</option>'

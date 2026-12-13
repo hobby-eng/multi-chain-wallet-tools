@@ -128,8 +128,7 @@
             data-doc="deriver-recovery-phrase"
           ></textarea>
           <div class="input-meta">
-            <span id="word-count" data-doc="deriver-word-count">0 words</span
-            ><span>English wordlist · checksum validated</span>
+            <span id="word-count" data-doc="deriver-word-count">0 words</span>
           </div>
           <div class="generate-actions" aria-label="Generate a new recovery phrase">
             <button class="secondary compact" id="generate-12" type="button" data-doc="deriver-generate-buttons">
@@ -159,7 +158,7 @@
           <div class="generation-options">
             <div id="wallet-check-generation" class="generation-option">
               <div class="option-heading">
-                <input id="wallet-check-enabled" type="checkbox" aria-describedby="wallet-check-description" disabled />
+                <input id="wallet-check-enabled" type="checkbox" disabled />
                 <div class="field-heading-row">
                   <label for="wallet-check-enabled">Generate with the MHFE wallet</label>
                   <span class="option-title-end"
@@ -181,9 +180,6 @@
                     </details></span
                   >
                 </div>
-                <small id="wallet-check-description"
-                  >Supports only 24 words with a BIP39 passphrase. Combines with the other options.</small
-                >
               </div>
               <p id="wallet-check-status" class="field-note" role="status" aria-live="polite" hidden></p>
               <div id="wallet-check-options" hidden>
@@ -206,12 +202,7 @@
             </div>
             <div id="ton-generation" class="generation-option">
               <div class="option-heading">
-                <input
-                  id="ton-generation-enabled"
-                  type="checkbox"
-                  aria-describedby="ton-generation-description"
-                  disabled
-                />
+                <input id="ton-generation-enabled" type="checkbox" disabled />
                 <div class="field-heading-row">
                   <label for="ton-generation-enabled">Generate a phrase the Telegram wallet</label>
                   <span class="option-title-end"
@@ -230,7 +221,6 @@
                     </details></span
                   >
                 </div>
-                <small id="ton-generation-description">24 words · a BIP39 phrase that is also a TON phrase.</small>
               </div>
               <div id="ton-wallet-check-warning" class="field-note warning option-warning" hidden>
                 <span id="ton-wallet-check-warning-text" role="status" aria-live="polite" hidden
@@ -268,7 +258,7 @@
             </div>
             <div id="chosen-words-generation" class="generation-option">
               <div class="option-heading">
-                <input id="chosen-words-enabled" type="checkbox" aria-describedby="chosen-words-description" />
+                <input id="chosen-words-enabled" type="checkbox" />
                 <div class="field-heading-row">
                   <label for="chosen-words-enabled">Generate with a chosen</label>
                   <span class="option-title-end"
@@ -278,17 +268,14 @@
                       <div class="recovery-help-popover">
                         <h3>A phrase with a word you choose</h3>
                         <p>
-                          Generate then draws a random phrase that holds your word and avoids the one you rule out.
-                          Someone who knows or guesses the word has less to search: about 11 bits less for a word at a
-                          fixed position, 6 to 7 for a word anywhere.
+                          Not recommended. Generate then draws a random phrase that holds your word and avoids the one
+                          you rule out. Someone who knows or guesses the word has less to search: about 11 bits less for
+                          a word at a fixed position, 6 to 7 for a word anywhere.
                         </p>
                       </div>
                     </details></span
                   >
                 </div>
-                <small id="chosen-words-description"
-                  >Not recommended · a random phrase that also holds a word you choose.</small
-                >
               </div>
             </div>
           </div>
@@ -565,20 +552,20 @@
               <label>Standard derivation path · read-only</label>
               <code id="path-preview" data-doc="deriver-path-preview"></code>
             </div>
-            <div
-              id="change-addresses-field"
-              class="change-addresses-option span-three standard-derivation-content"
-              hidden
-            >
-              <label for="include-change-addresses">
-                <input id="include-change-addresses" type="checkbox" data-doc="deriver-change-addresses" />
-                <span
-                  ><strong>Also generate change addresses</strong
-                  ><small id="change-addresses-help"
-                    >Uses the standard internal branch <code>/1</code> and shows it in a separate result tab.</small
-                  ></span
-                >
+            <div id="change-addresses-field" class="field-heading-row span-three standard-derivation-content" hidden>
+              <label class="feature-tab-toggle" for="include-change-addresses">
+                <input id="include-change-addresses" type="checkbox" />
+                <span>Also generate change addresses</span>
               </label>
+              <details class="recovery-help option-help" data-help="deriver-change-addresses">
+                <summary class="help-mark" aria-label="Which branch the change addresses use">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Change addresses</h3>
+                  <p id="change-addresses-help">
+                    Uses the standard internal branch <code>/1</code> and shows it in a separate result tab.
+                  </p>
+                </div>
+              </details>
             </div>
           </div>
           <div class="actions standard-derivation-content">
@@ -587,12 +574,18 @@
             </button>
             <button class="secondary" id="cancel-derivation" type="button" hidden>Cancel</button>
             <button class="secondary" id="clear-all" type="button">Clear</button>
+            <details class="recovery-help option-help" data-help="deriver-derive-actions">
+              <summary class="help-mark" aria-label="When the page derives on its own">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Automatic derivation</h3>
+                <p class="auto-derive-note">
+                  Generating or pasting a complete phrase, changing its BIP39 passphrase, coin, or derivation tab
+                  automatically derives the selected result count. Large selections require manual confirmation.
+                  Requests run in visible batches and can consume substantial CPU, memory, and browser time.
+                </p>
+              </div>
+            </details>
           </div>
-          <p class="field-note auto-derive-note standard-derivation-content">
-            Generating or pasting a complete phrase, changing its BIP39 passphrase, coin, or derivation tab
-            automatically derives the selected result count. Large selections require manual confirmation. Requests run
-            in visible batches and can consume substantial CPU, memory, and browser time.
-          </p>
           <div id="error" class="error" role="alert" hidden data-doc="deriver-messages"></div>
           <div id="status" class="status" role="status" aria-live="polite" hidden></div>
         </section>
@@ -724,10 +717,6 @@
               </p>
             </div>
           </details>
-          <p class="field-note">
-            Enter one BIP39 phrase per numbered line. The passphrase on the same numbered line belongs to that phrase;
-            leave its line empty when no passphrase was used.
-          </p>
           <button
             id="toggle-matcher-secrets"
             class="danger-outline compact matcher-secret-toggle"
@@ -755,7 +744,20 @@
               </div>
             </div>
             <div>
-              <label for="matcher-passphrases">Matching BIP39 passphrases <span class="optional">optional</span></label>
+              <div class="field-heading-row">
+                <label for="matcher-passphrases">Matching BIP39 passphrases</label>
+                <details class="recovery-help option-help" data-help="deriver-matcher-passphrases">
+                  <summary class="help-mark" aria-label="Which passphrase goes with which phrase">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Phrases and passphrases</h3>
+                    <p>
+                      The passphrase on a numbered line belongs to the phrase on the same line; leave the line empty for
+                      a phrase without one.
+                    </p>
+                  </div>
+                </details>
+                <span class="optional">optional</span>
+              </div>
               <div class="numbered-textarea">
                 <pre id="matcher-passphrase-lines" aria-hidden="true"></pre>
                 <textarea
@@ -875,28 +877,40 @@
               />
             </div>
           </div>
-          <label class="feature-tab-toggle" for="matcher-search-change">
-            <input id="matcher-search-change" type="checkbox" data-doc="deriver-matcher-search-change" />
-            <span>
-              <strong>Search change addresses</strong>
-              <small
-                >Also search the selected coin's internal/change branches<span id="matcher-dash-change-note"
-                  >, including Dash Core, CoinJoin, and Platform</span
-                >
-                where supported.</small
-              >
-            </span>
-          </label>
-          <label class="feature-tab-toggle matcher-force-all" for="matcher-force-all"
-            ><input id="matcher-force-all" type="checkbox" data-doc="deriver-matcher-force-all" /><span
-              ><strong>Search every supported coin and derivation profile</strong
-              ><small
-                >By default, search all compatible paths of the selected coin. Enable this to search every coin included
-                in this build, including receive and change branches wherever supported, across the ranges above. This
-                is much slower.</small
-              ></span
-            ></label
-          >
+          <div class="field-heading-row">
+            <label class="feature-tab-toggle" for="matcher-search-change">
+              <input id="matcher-search-change" type="checkbox" />
+              <span>Search change addresses</span>
+            </label>
+            <details class="recovery-help option-help" data-help="deriver-matcher-search-change">
+              <summary class="help-mark" aria-label="Which change branches are searched">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Change addresses</h3>
+                <p>
+                  Also search the selected coin's internal/change branches<span id="matcher-dash-change-note"
+                    >, including Dash Core, CoinJoin, and Platform</span
+                  >
+                  where supported.
+                </p>
+              </div>
+            </details>
+          </div>
+          <div class="field-heading-row">
+            <label class="feature-tab-toggle" for="matcher-force-all">
+              <input id="matcher-force-all" type="checkbox" />
+              <span>Search every supported coin and derivation profile</span>
+            </label>
+            <details class="recovery-help option-help" data-help="deriver-matcher-force-all">
+              <summary class="help-mark" aria-label="What searching every coin does">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Every coin</h3>
+                <p>
+                  Without it, the search covers the compatible paths of the selected coin. With it, every coin of this
+                  build, receive and change branches where supported, across the ranges above. Much slower.
+                </p>
+              </div>
+            </details>
+          </div>
           <p id="matcher-scope-note" class="field-note" aria-live="polite" hidden></p>
           <div class="actions">
             <button class="primary" id="run-wallet-matcher" type="button" data-doc="deriver-matcher-run">
@@ -938,11 +952,6 @@
               </p>
             </div>
           </details>
-          <p class="field-note">
-            One cosigner per numbered line: a recovery phrase, or an account xpub or tpub, optionally written
-            <code>[fingerprint/path]xpub…</code>. The passphrase on the same numbered line belongs to that phrase; leave
-            it empty for an xpub or when no passphrase was used.
-          </p>
           <button
             id="toggle-multisig-secrets"
             class="danger-outline compact matcher-secret-toggle"
@@ -954,7 +963,20 @@
           </button>
           <div class="matcher-input-grid">
             <div>
-              <label for="multisig-cosigners">Cosigners</label>
+              <div class="field-heading-row">
+                <label for="multisig-cosigners">Cosigners</label>
+                <details class="recovery-help option-help" data-help="deriver-multisig-cosigners">
+                  <summary class="help-mark" aria-label="What a cosigner line holds">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Cosigners</h3>
+                    <p>
+                      One per numbered line: a recovery phrase, or an account xpub or tpub, optionally written
+                      <code>[fingerprint/path]xpub…</code>. The passphrase on the same line belongs to that phrase;
+                      leave it empty for an xpub or a phrase without one.
+                    </p>
+                  </div>
+                </details>
+              </div>
               <div class="numbered-textarea">
                 <pre id="multisig-cosigner-lines" aria-hidden="true"></pre>
                 <textarea
@@ -1021,7 +1043,16 @@
               />
             </div>
             <div>
-              <label for="multisig-path">Cosigner path</label>
+              <div class="field-heading-row">
+                <label for="multisig-path">Cosigner path</label>
+                <details class="recovery-help option-help" data-help="deriver-multisig-path">
+                  <summary class="help-mark" aria-label="Which coin type the path uses">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Cosigner path</h3>
+                    <p>The coin type in the path is that of the selected network: 1' on testnet.</p>
+                  </div>
+                </details>
+              </div>
               <select id="multisig-path" data-doc="deriver-multisig-path">
                 <option value="core" data-coin="dash" data-scheme="dash-p2sh">
                   Dash Core signer · m/44'/5'/account'
@@ -1062,7 +1093,16 @@
               />
             </div>
             <div>
-              <label for="multisig-order">Key order</label>
+              <div class="field-heading-row">
+                <label for="multisig-order">Key order</label>
+                <details class="recovery-help option-help" data-help="deriver-multisig-order">
+                  <summary class="help-mark" aria-label="What the key order changes">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Key order</h3>
+                    <p>The key order changes the address: check it against the wallet that made the multisig.</p>
+                  </div>
+                </details>
+              </div>
               <select id="multisig-order" data-doc="deriver-multisig-order">
                 <option value="sorted">Sorted (BIP67, sortedmulti)</option>
                 <option value="entered">As entered (createmultisig)</option>
@@ -1100,10 +1140,6 @@
               />
             </div>
           </div>
-          <p class="field-note">
-            The coin type in a path is that of the selected network: 1' on testnet. The key order changes the address;
-            check it against the wallet that made the multisig.
-          </p>
           <div class="actions">
             <button class="primary" id="run-multisig" type="button" data-doc="deriver-multisig-run">
               Build multisig wallet
@@ -1164,15 +1200,12 @@
             <div class="recovery-help-popover">
               <h3>SeedQR</h3>
               <p>
-                Turns a BIP39 phrase into a SeedQR: Standard stores four digits per word, Compact the entropy bytes.
-                SeedSigner documents 12 and 24 words; other lengths may not be read elsewhere.
+                Turns a 12- to 24-word English BIP39 phrase into a SeedQR and back: Standard stores four digits per
+                word, Compact the entropy bytes. SeedSigner documents 12 and 24 words; other lengths may not be read
+                elsewhere.
               </p>
             </div>
           </details>
-          <p class="field-note">
-            Encode or decode 12-, 15-, 18-, 21-, or 24-word English BIP39 phrases. Check external-reader compatibility
-            in “What is this?”.
-          </p>
           <div class="warning-callout">
             <strong>Secret QR.</strong> Anyone who scans this QR can recover the wallet. Do not photograph, upload, or
             display it near cameras.
@@ -1286,6 +1319,17 @@
             </select>
             <div class="field-heading-row">
               <label for="seedqr-payload">Decoded QR payload</label>
+              <details
+                id="seedqr-hidden-decode-note"
+                class="recovery-help option-help"
+                data-help="deriver-seedqr-payload"
+              >
+                <summary class="help-mark" aria-label="How a hidden SeedQR is read">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>A SeedQR hidden in a decoy</h3>
+                  <p>Its PNG is read by its hidden record, not by the decoy.</p>
+                </div>
+              </details>
               <button id="toggle-seedqr-payload" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
@@ -1299,9 +1343,6 @@
               placeholder="Paste the numeric payload, or compact bytes as hexadecimal"
               data-doc="deriver-seedqr-payload"
             ></textarea>
-            <p id="seedqr-hidden-decode-note" class="field-note">
-              The PNG of a SeedQR hidden in a decoy QR is read by its hidden record, not by the decoy.
-            </p>
             <div class="actions">
               <button class="primary" id="restore-seedqr" type="button" data-doc="deriver-seedqr-restore">
                 Restore phrase
@@ -1463,17 +1504,25 @@
             data-operation-panel
             data-doc="deriver-mhfe-encode"
           >
-            <p class="field-note">
-              Encrypts a BIP39 phrase into a container under a password. Once the container is checked, its card says
-              what to keep; then rehearse the recovery with the container typed from your written copy. More:
-              <a href="__MHFE_README__#mhfe-encrypt" target="_blank" rel="noopener noreferrer">“mhfe encrypt”</a> in the
-              mhfe README.
-            </p>
             <div class="field-heading-row">
               <label for="mhfe-source">BIP39 phrase to encrypt</label>
               <button id="toggle-mhfe-source" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mhfe-encode"
+                data-help-more="mhfe:mhfe-encrypt"
+              >
+                <summary class="help-mark" aria-label="What Encode does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Encode</h3>
+                  <p>
+                    Encrypts a BIP39 phrase into a container under a password. Once the container is checked, its card
+                    says what to keep; then rehearse the recovery with the container typed from your written copy.
+                  </p>
+                </div>
+              </details>
             </div>
             <textarea
               id="mhfe-source"
@@ -1624,17 +1673,25 @@
             hidden
             data-doc="deriver-mhfe-decode"
           >
-            <p class="field-note">
-              Turns a container back into its seed phrase, with the password and the settings it was made with. A phrase
-              that no check confirms is shown as not verified: compare it with your wallet. More:
-              <a href="__MHFE_README__#mhfe-decrypt" target="_blank" rel="noopener noreferrer">“mhfe decrypt”</a> in the
-              mhfe README.
-            </p>
             <div class="field-heading-row">
               <label for="mhfe-container">Encrypted MHFE container</label>
               <button id="toggle-mhfe-container" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mhfe-decode"
+                data-help-more="mhfe:mhfe-decrypt"
+              >
+                <summary class="help-mark" aria-label="What Decode does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Decode</h3>
+                  <p>
+                    Turns a container back into its seed phrase, with the password and the settings it was made with. A
+                    phrase that no check confirms is shown as not verified: compare it with your wallet.
+                  </p>
+                </div>
+              </details>
             </div>
             <textarea
               id="mhfe-container"
@@ -1643,10 +1700,9 @@
               rows="4"
               autocomplete="off"
               autocapitalize="none"
-              placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
+              placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
               data-doc="deriver-mhfe-container"
             ></textarea>
-            <p class="field-note">Type ? for a word you cannot read; four letters of a word are enough.</p>
             <div id="mhfe-decrypt-marked" class="mhfe-marked" hidden data-doc="deriver-mhfe-marked-container">
               <p id="mhfe-decrypt-marked-reading" class="warning-callout"></p>
               <div id="mhfe-decrypt-marked-again-choice" class="actions" hidden>
@@ -1658,6 +1714,7 @@
               <div id="mhfe-decrypt-marked-card-field" hidden>
                 <div class="field-heading-row">
                   <label for="mhfe-decrypt-marked-card">Repair words</label>
+                  __MHFE_DECRYPT_REPAIR_CARD_HELP__
                   <button
                     id="toggle-mhfe-decrypt-marked-card"
                     class="danger-outline compact"
@@ -1676,7 +1733,6 @@
                   autocapitalize="none"
                   placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
                 ></textarea>
-                <p class="field-note">Type the repair words as written on the card; ? for a word you cannot read.</p>
                 <div class="actions">
                   <button id="mhfe-decrypt-marked-repair" class="primary" type="button">
                     Repair the container phrase
@@ -1686,9 +1742,6 @@
                     Type the container phrase again
                   </button>
                 </div>
-                <p id="mhfe-decrypt-marked-no-card-note" class="field-note">
-                  No repair words: if you have none, lost or forgot them, MHFE can search for the words marked ?.
-                </p>
               </div>
               <div id="mhfe-decrypt-missing" hidden data-doc="deriver-mhfe-missing-words">
                 <p id="mhfe-decrypt-missing-candidates" class="field-note"></p>
@@ -1696,7 +1749,7 @@
                 __MHFE_DECRYPT_MISSING_CHOICES__
                 <div id="mhfe-decrypt-missing-reference-field" hidden>
                   <label for="mhfe-decrypt-missing-reference">
-                    Address or master key fingerprint
+                    Address, or master key fingerprint (eight hex digits)
                     <input
                       id="mhfe-decrypt-missing-reference"
                       type="text"
@@ -1705,7 +1758,6 @@
                       spellcheck="false"
                     />
                   </label>
-                  <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
                   __MHFE_DECRYPT_MISSING_COIN_GAP__
                   <div id="mhfe-decrypt-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-decrypt-missing-use-path">
@@ -1758,6 +1810,7 @@
             <div class="mhfe-password-field">
               <div class="field-heading-row">
                 <label for="mhfe-decrypt-password">MHFE password</label>
+                __MHFE_CHECK_WORD_HELP__
                 <button id="toggle-mhfe-decrypt-password" class="secondary compact" type="button" aria-pressed="false">
                   Show
                 </button>
@@ -1770,9 +1823,6 @@
                 data-doc="deriver-mhfe-decrypt-password"
               />
             </div>
-            <p class="field-note mhfe-check-word-hint">
-              If you forgot a word of a password with a check word, type ? in its place.
-            </p>
             <fieldset id="mhfe-decrypt-password-review" class="choice-group mhfe-password-review" hidden>
               <legend>Repair the password with its check word?</legend>
               <p class="field-note mhfe-review-explanation"></p>
@@ -1806,21 +1856,16 @@
                 </div>
               </details>
             </div>
-            <label for="mhfe-decrypt-source-words">
-              How many words does your original seed phrase have?
-              <select id="mhfe-decrypt-source-words" data-doc="deriver-mhfe-decrypt-source-words">
-                <option value="0" selected>Detect automatically</option>
-              </select>
-            </label>
-            <div class="note-with-help">
-              <p class="field-note">
-                Detect automatically finds the length of the original phrase. Choose 24 words yourself for a 24-word
-                original, or the length that encryption named.
-              </p>
+            <div class="field-heading-row">
+              <label for="mhfe-decrypt-source-words">How many words does your original seed phrase have?</label>
               <details class="recovery-help option-help" data-help="deriver-mhfe-decrypt-source-words">
                 <summary class="help-mark" aria-label="How the length is detected">?</summary>
                 <div class="recovery-help-popover">
                   <h3>Length of the original phrase</h3>
+                  <p>
+                    Detect automatically finds the length of the original phrase. Choose 24 words yourself for a 24-word
+                    original, or the length that encryption named.
+                  </p>
                   <p>
                     In a 24-word container, detection tries the built-in checks of 12, 15, 18 and 21 words and returns
                     the 24-word reading when none passes. A shorter container keeps the length of its phrase, which is
@@ -1829,6 +1874,9 @@
                 </div>
               </details>
             </div>
+            <select id="mhfe-decrypt-source-words">
+              <option value="0" selected>Detect automatically</option>
+            </select>
             <div id="mhfe-decrypt-check-passphrase-field" class="mhfe-password-field" hidden>
               <div class="field-heading-row">
                 <label for="mhfe-decrypt-check-passphrase"
@@ -1891,13 +1939,6 @@
             hidden
             data-doc="deriver-mhfe-check"
           >
-            <p class="field-note">
-              Rehearses a recovery and compares it with your wallet without showing the phrase: type the container from
-              the container phrase you wrote down, not from the screen. It takes as long as a recovery and starts only
-              when you press the button. More:
-              <a href="__MHFE_README__#mhfe-check" target="_blank" rel="noopener noreferrer">“mhfe check”</a> in the
-              mhfe README.
-            </p>
             <div class="field-heading-row">
               <label for="mhfe-check-container">Encrypted MHFE container</label>
               <button
@@ -1908,6 +1949,21 @@
               >
                 Show
               </button>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mhfe-check"
+                data-help-more="mhfe:mhfe-check"
+              >
+                <summary class="help-mark" aria-label="What Check does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Check</h3>
+                  <p>
+                    Rehearses a recovery and compares it with your wallet without showing the phrase: type the container
+                    from the container phrase you wrote down, not from the screen. It takes as long as a recovery and
+                    starts only when you press the button.
+                  </p>
+                </div>
+              </details>
             </div>
             <textarea
               id="mhfe-check-container"
@@ -1916,9 +1972,8 @@
               rows="4"
               autocomplete="off"
               autocapitalize="none"
-              placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
+              placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
             ></textarea>
-            <p class="field-note">Type ? for a word you cannot read; four letters of a word are enough.</p>
             <div id="mhfe-check-marked" class="mhfe-marked" hidden>
               <p id="mhfe-check-marked-reading" class="warning-callout"></p>
               <div id="mhfe-check-marked-again-choice" class="actions" hidden>
@@ -1930,6 +1985,7 @@
               <div id="mhfe-check-marked-card-field" hidden>
                 <div class="field-heading-row">
                   <label for="mhfe-check-marked-card">Repair words</label>
+                  __MHFE_CHECK_REPAIR_CARD_HELP__
                   <button
                     id="toggle-mhfe-check-marked-card"
                     class="danger-outline compact"
@@ -1948,7 +2004,6 @@
                   autocapitalize="none"
                   placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
                 ></textarea>
-                <p class="field-note">Type the repair words as written on the card; ? for a word you cannot read.</p>
                 <div class="actions">
                   <button id="mhfe-check-marked-repair" class="primary" type="button">
                     Repair the container phrase
@@ -1958,9 +2013,6 @@
                     Type the container phrase again
                   </button>
                 </div>
-                <p id="mhfe-check-marked-no-card-note" class="field-note">
-                  No repair words: if you have none, lost or forgot them, MHFE can search for the words marked ?.
-                </p>
               </div>
               <div id="mhfe-check-missing" hidden>
                 <p id="mhfe-check-missing-candidates" class="field-note"></p>
@@ -1968,7 +2020,7 @@
                 __MHFE_CHECK_MISSING_CHOICES__
                 <div id="mhfe-check-missing-reference-field" hidden>
                   <label for="mhfe-check-missing-reference">
-                    Address or master key fingerprint
+                    Address, or master key fingerprint (eight hex digits)
                     <input
                       id="mhfe-check-missing-reference"
                       type="text"
@@ -1977,7 +2029,6 @@
                       spellcheck="false"
                     />
                   </label>
-                  <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
                   __MHFE_CHECK_MISSING_COIN_GAP__
                   <div id="mhfe-check-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-check-missing-use-path">
@@ -2030,15 +2081,13 @@
             <div class="mhfe-password-field">
               <div class="field-heading-row">
                 <label for="mhfe-check-password">MHFE password</label>
+                __MHFE_CHECK_WORD_HELP__
                 <button id="toggle-mhfe-check-password" class="secondary compact" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
               <input id="mhfe-check-password" data-word-list="eff" type="password" autocomplete="off" />
             </div>
-            <p class="field-note mhfe-check-word-hint">
-              If you forgot a word of a password with a check word, type ? in its place.
-            </p>
             <fieldset id="mhfe-check-password-review" class="choice-group mhfe-password-review" hidden>
               <legend>Repair the password with its check word?</legend>
               <p class="field-note mhfe-review-explanation"></p>
@@ -2056,6 +2105,7 @@
             <div id="mhfe-check-passphrase-field">
               <div class="field-heading-row">
                 <label for="mhfe-check-passphrase">BIP39 passphrase of the wallet, or empty if it has none</label>
+                __MHFE_WALLET_PASSPHRASE_HELP__
                 <button id="toggle-mhfe-check-passphrase" class="secondary compact" type="button" aria-pressed="false">
                   Show
                 </button>
@@ -2066,10 +2116,6 @@
                 autocomplete="off"
                 data-doc="deriver-mhfe-check-passphrase"
               />
-              <p class="field-note">
-                Part of the wallet; it is NOT the container password. Do not keep the address or fingerprint next to the
-                container.
-              </p>
             </div>
             __MHFE_CHECK_REFERENCE__
             <div id="mhfe-check-address-fields" hidden>
@@ -2098,7 +2144,6 @@
                   data-doc="deriver-mhfe-fingerprint-reference"
                 />
               </label>
-              <p class="field-note">A fingerprint is a quick 32-bit check; an address is stronger.</p>
             </div>
             __MHFE_CHECK_COMMAND__
             <div class="actions">
@@ -2115,7 +2160,8 @@
               </p>
               <div id="mhfe-check-no-length-reference-field">
                 <label for="mhfe-check-no-length-reference">
-                  If your original seed phrase has 24 words: an address or the master key fingerprint of the wallet
+                  If your original seed phrase has 24 words: an address, or the master key fingerprint of the wallet
+                  (eight hex digits)
                   <input
                     id="mhfe-check-no-length-reference"
                     type="text"
@@ -2124,7 +2170,6 @@
                     spellcheck="false"
                   />
                 </label>
-                <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
                 <div id="mhfe-check-no-length-coin-field" hidden>
                   <label for="mhfe-check-no-length-coin">
                     Which coin is the address for?
@@ -2166,12 +2211,6 @@
             hidden
             data-doc="deriver-mhfe-rekey"
           >
-            <p class="field-note">
-              Change the password or settings of a container: the same seed phrase in a new container. The old container
-              keeps opening the wallet with the old password until every copy of it is destroyed. More:
-              <a href="__MHFE_README__#mhfe-rekey" target="_blank" rel="noopener noreferrer">“mhfe rekey”</a> in the
-              mhfe README.
-            </p>
             <p id="mhfe-rekey-warning" class="warning-callout">
               !
               <span id="mhfe-rekey-keep-old"
@@ -2189,6 +2228,20 @@
               >
                 Show
               </button>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mhfe-rekey"
+                data-help-more="mhfe:mhfe-rekey"
+              >
+                <summary class="help-mark" aria-label="What Change password does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Change password</h3>
+                  <p>
+                    Changes the password or settings of a container: the same seed phrase in a new container. The old
+                    container keeps opening the wallet with the old password until every copy of it is destroyed.
+                  </p>
+                </div>
+              </details>
             </div>
             <textarea
               id="mhfe-rekey-container"
@@ -2197,10 +2250,9 @@
               rows="4"
               autocomplete="off"
               autocapitalize="none"
-              placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
+              placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
               data-doc="deriver-mhfe-rekey-old"
             ></textarea>
-            <p class="field-note">Type ? for a word you cannot read; four letters of a word are enough.</p>
             <div id="mhfe-rekey-marked" class="mhfe-marked" hidden>
               <p id="mhfe-rekey-marked-reading" class="warning-callout"></p>
               <div id="mhfe-rekey-marked-again-choice" class="actions" hidden>
@@ -2212,6 +2264,7 @@
               <div id="mhfe-rekey-marked-card-field" hidden>
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-marked-card">Repair words</label>
+                  __MHFE_REKEY_REPAIR_CARD_HELP__
                   <button
                     id="toggle-mhfe-rekey-marked-card"
                     class="danger-outline compact"
@@ -2230,7 +2283,6 @@
                   autocapitalize="none"
                   placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
                 ></textarea>
-                <p class="field-note">Type the repair words as written on the card; ? for a word you cannot read.</p>
                 <div class="actions">
                   <button id="mhfe-rekey-marked-repair" class="primary" type="button">
                     Repair the container phrase
@@ -2240,9 +2292,6 @@
                     Type the container phrase again
                   </button>
                 </div>
-                <p id="mhfe-rekey-marked-no-card-note" class="field-note">
-                  No repair words: if you have none, lost or forgot them, MHFE can search for the words marked ?.
-                </p>
               </div>
               <div id="mhfe-rekey-missing" hidden>
                 <p id="mhfe-rekey-missing-candidates" class="field-note"></p>
@@ -2250,7 +2299,7 @@
                 __MHFE_REKEY_MISSING_CHOICES__
                 <div id="mhfe-rekey-missing-reference-field" hidden>
                   <label for="mhfe-rekey-missing-reference">
-                    Address or master key fingerprint
+                    Address, or master key fingerprint (eight hex digits)
                     <input
                       id="mhfe-rekey-missing-reference"
                       type="text"
@@ -2259,7 +2308,6 @@
                       spellcheck="false"
                     />
                   </label>
-                  <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
                   __MHFE_REKEY_MISSING_COIN_GAP__
                   <div id="mhfe-rekey-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-rekey-missing-use-path">
@@ -2318,15 +2366,13 @@
             <div class="mhfe-password-field">
               <div class="field-heading-row">
                 <label for="mhfe-rekey-password">Old container password</label>
+                __MHFE_CHECK_WORD_HELP__
                 <button id="toggle-mhfe-rekey-password" class="secondary compact" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
               <input id="mhfe-rekey-password" data-word-list="eff" type="password" autocomplete="off" />
             </div>
-            <p class="field-note mhfe-check-word-hint">
-              If you forgot a word of a password with a check word, type ? in its place.
-            </p>
             <fieldset id="mhfe-rekey-password-review" class="choice-group mhfe-password-review" hidden>
               <legend>Repair the password with its check word?</legend>
               <p class="field-note mhfe-review-explanation"></p>
@@ -2366,11 +2412,11 @@
                   Master key fingerprint, eight hex digits
                   <input id="mhfe-rekey-fingerprint" type="text" autocomplete="off" pattern="[0-9a-fA-F]{8}" />
                 </label>
-                <p class="field-note">A fingerprint is a quick 32-bit check; an address is stronger.</p>
               </div>
               <div id="mhfe-rekey-passphrase-field" hidden>
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-passphrase">BIP39 passphrase of the wallet</label>
+                  __MHFE_WALLET_PASSPHRASE_HELP__
                   <button
                     id="toggle-mhfe-rekey-passphrase"
                     class="secondary compact"
@@ -2381,10 +2427,6 @@
                   </button>
                 </div>
                 <input id="mhfe-rekey-passphrase" type="password" autocomplete="off" />
-                <p class="field-note">
-                  Part of the wallet; it is NOT the container password. Do not keep the address or fingerprint next to
-                  the container.
-                </p>
               </div>
             </div>
             <div class="backup-options-grid two-options mhfe-choice-row">
@@ -2502,14 +2544,6 @@
             hidden
             data-doc="deriver-mhfe-wallets"
           >
-            <p class="field-note">
-              Every password other than the container's own opens another valid 24-word wallet on a 24-word container.
-              Each password you type here shows the wallet it opens. More:
-              <a href="__MHFE_README__#several-passwords-and-hidden-wallets" target="_blank" rel="noopener noreferrer"
-                >“Several passwords and hidden wallets”</a
-              >
-              in the mhfe README.
-            </p>
             <div id="mhfe-wallets-warning" class="warning-callout">
               Nothing is stored: the container and each password give the same wallet every time. Fund a hidden wallet
               only from sources linked neither to you nor to the main wallet, and run the self-test on this computer
@@ -2525,6 +2559,20 @@
               >
                 Show
               </button>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mhfe-wallets"
+                data-help-more="mhfe:several-passwords-and-hidden-wallets"
+              >
+                <summary class="help-mark" aria-label="What Hidden wallets does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Hidden wallets</h3>
+                  <p>
+                    Every password other than the container's own opens another valid 24-word wallet on a 24-word
+                    container. Each password you type here shows the wallet it opens.
+                  </p>
+                </div>
+              </details>
             </div>
             <textarea
               id="mhfe-wallets-container"
@@ -2533,9 +2581,8 @@
               rows="4"
               autocomplete="off"
               autocapitalize="none"
-              placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
+              placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
             ></textarea>
-            <p class="field-note">Type ? for a word you cannot read; four letters of a word are enough.</p>
             <div id="mhfe-wallets-marked" class="mhfe-marked" hidden>
               <p id="mhfe-wallets-marked-reading" class="warning-callout"></p>
               <div id="mhfe-wallets-marked-again-choice" class="actions" hidden>
@@ -2547,6 +2594,7 @@
               <div id="mhfe-wallets-marked-card-field" hidden>
                 <div class="field-heading-row">
                   <label for="mhfe-wallets-marked-card">Repair words</label>
+                  __MHFE_WALLETS_REPAIR_CARD_HELP__
                   <button
                     id="toggle-mhfe-wallets-marked-card"
                     class="danger-outline compact"
@@ -2565,7 +2613,6 @@
                   autocapitalize="none"
                   placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
                 ></textarea>
-                <p class="field-note">Type the repair words as written on the card; ? for a word you cannot read.</p>
                 <div class="actions">
                   <button id="mhfe-wallets-marked-repair" class="primary" type="button">
                     Repair the container phrase
@@ -2575,9 +2622,6 @@
                     Type the container phrase again
                   </button>
                 </div>
-                <p id="mhfe-wallets-marked-no-card-note" class="field-note">
-                  No repair words: if you have none, lost or forgot them, MHFE can search for the words marked ?.
-                </p>
               </div>
               <div id="mhfe-wallets-missing" hidden>
                 <p id="mhfe-wallets-missing-candidates" class="field-note"></p>
@@ -2585,7 +2629,7 @@
                 __MHFE_WALLETS_MISSING_CHOICES__
                 <div id="mhfe-wallets-missing-reference-field" hidden>
                   <label for="mhfe-wallets-missing-reference">
-                    Address or master key fingerprint
+                    Address, or master key fingerprint (eight hex digits)
                     <input
                       id="mhfe-wallets-missing-reference"
                       type="text"
@@ -2594,7 +2638,6 @@
                       spellcheck="false"
                     />
                   </label>
-                  <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
                   __MHFE_WALLETS_MISSING_COIN_GAP__
                   <div id="mhfe-wallets-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-wallets-missing-use-path">
@@ -2633,6 +2676,13 @@
                 <div id="mhfe-wallets-missing-password-field" class="mhfe-password-field" hidden>
                   <div class="field-heading-row">
                     <label for="mhfe-wallets-missing-password">MHFE password of the wallet you look for</label>
+                    <details class="recovery-help option-help" data-help="deriver-mhfe-missing-words">
+                      <summary class="help-mark" aria-label="What the search recovers">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>The password of the wallet</h3>
+                        <p>A search with your wallet recovers every candidate with this password.</p>
+                      </div>
+                    </details>
                     <button
                       id="toggle-mhfe-wallets-missing-password"
                       class="secondary compact"
@@ -2643,7 +2693,6 @@
                     </button>
                   </div>
                   <input id="mhfe-wallets-missing-password" data-word-list="eff" type="password" autocomplete="off" />
-                  <p class="field-note">A search with your wallet recovers every candidate with this password.</p>
                 </div>
                 <p id="mhfe-wallets-missing-time" class="warning-callout" hidden></p>
                 <div class="actions">
@@ -2665,6 +2714,16 @@
                 <label for="mhfe-wallets-main-passphrase"
                   >BIP39 passphrase of the main wallet, or empty if it has none</label
                 >
+                <details class="recovery-help option-help" data-help="deriver-mhfe-wallets-main-passphrase">
+                  <summary class="help-mark" aria-label="What the main passphrase is for">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>The main wallet's passphrase</h3>
+                    <p>
+                      Part of the main wallet; it is not the container password. It is asked every time and used only to
+                      refuse hidden wallets that would pass the main wallet's check.
+                    </p>
+                  </div>
+                </details>
                 <button
                   id="toggle-mhfe-wallets-main-passphrase"
                   class="secondary compact"
@@ -2674,17 +2733,8 @@
                   Show
                 </button>
               </div>
-              <input
-                id="mhfe-wallets-main-passphrase"
-                type="password"
-                autocomplete="off"
-                data-doc="deriver-mhfe-wallets-main-passphrase"
-              />
+              <input id="mhfe-wallets-main-passphrase" type="password" autocomplete="off" />
             </div>
-            <p class="field-note">
-              Part of the main wallet; it is NOT the container password. It is asked every time and used only to refuse
-              hidden wallets that would pass the main wallet's check.
-            </p>
             __MHFE_WALLETS_COMMAND__
             <div class="actions">
               <button
@@ -2704,6 +2754,13 @@
                 <div class="mhfe-password-field">
                   <div class="field-heading-row">
                     <label for="mhfe-wallets-password">Hidden wallet password</label>
+                    <details class="recovery-help option-help" data-help="deriver-mhfe-wallets-password">
+                      <summary class="help-mark" aria-label="Which wallet a password opens">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Hidden wallet password</h3>
+                        <p>Each password other than the container's own opens a hidden wallet of its own.</p>
+                      </div>
+                    </details>
                     <button
                       id="toggle-mhfe-wallets-password"
                       class="secondary compact"
@@ -2713,13 +2770,7 @@
                       Show
                     </button>
                   </div>
-                  <input
-                    id="mhfe-wallets-password"
-                    data-word-list="eff"
-                    type="password"
-                    autocomplete="off"
-                    data-doc="deriver-mhfe-wallets-password"
-                  />
+                  <input id="mhfe-wallets-password" data-word-list="eff" type="password" autocomplete="off" />
                 </div>
                 <div class="mhfe-password-field">
                   <div class="field-heading-row">
@@ -2736,7 +2787,6 @@
                   <input id="mhfe-wallets-password-confirm" data-word-list="eff" type="password" autocomplete="off" />
                 </div>
               </div>
-              <p class="field-note">Each password other than the container's own opens a hidden wallet of its own.</p>
               <p id="mhfe-wallets-strength" class="field-note warning" role="status" aria-live="polite" hidden></p>
               <fieldset id="mhfe-wallets-password-review" class="choice-group mhfe-password-review" hidden>
                 <legend>Repair the password with its check word?</legend>
@@ -2767,23 +2817,23 @@
             hidden
             data-doc="deriver-mhfe-repair"
           >
-            <h3>Repair a container phrase</h3>
-            <div class="note-with-help">
-              <p class="field-note">
-                Repairs unreadable or wrongly copied words of a container phrase from the repair words on its card,
-                without the password.
-              </p>
+            <div class="field-heading-row">
+              <h3>Repair a container phrase</h3>
               <details
-                class="recovery-help option-help"
+                class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-repair"
                 data-help-more="mhfe:mhfe-repair"
               >
-                <summary class="help-mark" aria-label="How repair works">?</summary>
+                <summary class="help-mark" aria-label="What Repair does">?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Repair words</h3>
+                  <h3>Repair</h3>
                   <p>
-                    Each repair word repairs one unreadable word; two repair one wrong word. Without repair words, leave
-                    their field empty: MHFE then offers to search for the words marked ? in Decode.
+                    Repairs unreadable or wrongly copied words of a container phrase from the repair words on its card,
+                    without the password. Each repair word repairs one unreadable word; two repair one wrong word.
+                  </p>
+                  <p>
+                    Without repair words, leave their field empty: MHFE then offers to search for the words marked ? in
+                    Decode.
                   </p>
                 </div>
               </details>
@@ -2824,17 +2874,24 @@
               autocapitalize="none"
               placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
             ></textarea>
-            <p class="field-note">Type ? for a word you cannot read; four letters of a word are enough.</p>
             <div class="actions">
               <button class="primary" id="mhfe-repair-container-run" type="button">Repair the container phrase</button>
             </div>
             <div id="mhfe-repair-container-result" class="share-results" aria-live="polite"></div>
             <hr />
-            <h3>Make repair words</h3>
-            <p class="field-note">
-              Makes 2, 4, 6 or 8 repair words for a container you have, to keep on a card apart from the container
-              phrase.
-            </p>
+            <div class="field-heading-row">
+              <h3>Make repair words</h3>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-repair-make">
+                <summary class="help-mark" aria-label="What the repair words are for">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Make repair words</h3>
+                  <p>
+                    Makes 2, 4, 6 or 8 repair words for a container you have, to keep on a card apart from the container
+                    phrase.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div class="field-heading-row">
               <label for="mhfe-repair-words-container">MHFE container</label>
               <button
@@ -2854,7 +2911,6 @@
               autocomplete="off"
               autocapitalize="none"
               placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
-              data-doc="deriver-mhfe-repair-make"
             ></textarea>
             <div class="field-heading-row">
               <label for="mhfe-repair-words-count">Repair words</label>
@@ -2876,12 +2932,6 @@
             hidden
             data-doc="deriver-mhfe-password"
           >
-            <p class="field-note">
-              Makes a strong password of words from the EFF list of 7,776 words, or of random characters. The randomness
-              comes from this browser's cryptographic generator inside the MHFE worker, or from real dice. More:
-              <a href="__MHFE_README__#mhfe-password" target="_blank" rel="noopener noreferrer">“mhfe password”</a> in
-              the mhfe README.
-            </p>
             <div class="backup-options-grid two-options mhfe-choice-row">
               <div>
                 <div class="field-heading-row">
@@ -2911,17 +2961,44 @@
                   <option value="characters">Random characters</option>
                 </select>
               </div>
-              <div id="mhfe-password-count-field">
+              <div>
                 <div class="field-heading-row">
                   <label id="mhfe-password-count-label" for="mhfe-password-count">Number of words</label>
+                  <details
+                    class="recovery-help option-help tab-help"
+                    data-help="deriver-mhfe-password"
+                    data-help-more="mhfe:mhfe-password"
+                  >
+                    <summary class="help-mark" aria-label="What Password does">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Password</h3>
+                      <p>
+                        Makes a strong password of words from the EFF list of 7,776 words, or of random characters. The
+                        randomness comes from this browser's cryptographic generator inside the MHFE worker, or from
+                        real dice.
+                      </p>
+                    </div>
+                  </details>
                 </div>
                 <input id="mhfe-password-count" type="number" min="1" step="1" data-doc="deriver-mhfe-password-count" />
               </div>
             </div>
-            <label class="checkbox-row" for="mhfe-password-dice">
-              <input id="mhfe-password-dice" type="checkbox" data-doc="deriver-mhfe-password-dice" />
-              Roll real dice instead of using the computer's randomness
-            </label>
+            <div class="field-heading-row">
+              <label class="checkbox-row" for="mhfe-password-dice">
+                <input id="mhfe-password-dice" type="checkbox" />
+                Roll real dice instead of using the computer's randomness
+              </label>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-password-dice">
+                <summary class="help-mark" aria-label="How to type the dice rolls">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Dice rolls</h3>
+                  <p>
+                    For each word, roll five dice and type the five numbers, 1 to 6; separate the groups with spaces.
+                    The computer's random generator is then not used at all. Dice make words only.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div id="mhfe-password-rolls-field" hidden>
               <div class="field-heading-row">
                 <label for="mhfe-password-rolls">Dice rolls</label>
@@ -2942,10 +3019,6 @@
                 autocapitalize="none"
                 placeholder="For each word five dice, 1 to 6: 41356 22614 …"
               ></textarea>
-              <p class="field-note">
-                For each word, roll five dice and type the five numbers, 1 to 6; separate the groups with spaces. The
-                computer's random generator is then not used at all. Dice make words only.
-              </p>
             </div>
             <div class="actions">
               <button class="primary" id="mhfe-password-make" type="button" data-doc="deriver-mhfe-password-make">
@@ -2962,13 +3035,23 @@
             hidden
             data-doc="deriver-mhfe-selftest"
           >
-            <div class="note-with-help">
-              <p class="field-note">
-                Checks every part of MHFE in this browser against its known answers. It takes a few seconds and up to
-                256 MiB, and uses no secret.
-              </p>
+            <div class="field-heading-row">
+              <label class="checkbox-row" for="mhfe-selftest-vectors">
+                <input id="mhfe-selftest-vectors" type="checkbox" />
+                Also run the published vectors
+              </label>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-selftest-vectors">
+                <summary class="help-mark" aria-label="What the published vectors cost">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Published vectors</h3>
+                  <p>
+                    Suite 3 zero-12 and suite 4 same-length-zero-12 at full cost: about three minutes in fast mode,
+                    about eight in slow mode, 2 GiB. Run them before you fund a hidden wallet.
+                  </p>
+                </div>
+              </details>
               <details
-                class="recovery-help option-help"
+                class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-selftest"
                 data-help-more="mhfe:mhfe-self-test"
               >
@@ -2976,25 +3059,18 @@
                 <div class="recovery-help-popover">
                   <h3>MHFE self-test</h3>
                   <p>
-                    The hashes, Argon2id at 1, 64 and 256 MiB, the formats, passwords, word lists, repair words, check
-                    words, wallet keys and addresses, hidden wallets, rekey, the rehearsal check and the random
-                    generator. Parts a web page cannot check, such as locked memory, are listed as not available.
+                    Checks every part of MHFE in this browser against its known answers: the hashes, Argon2id at 1, 64
+                    and 256 MiB, the formats, passwords, word lists, repair words, check words, wallet keys and
+                    addresses, hidden wallets, rekey, the rehearsal check and the random generator. It takes a few
+                    seconds and up to 256 MiB, and uses no secret.
+                  </p>
+                  <p>
+                    Run it before you trust this computer with a real phrase; it runs only when you press the button.
+                    Parts a web page cannot check, such as locked memory, are listed as not available.
                   </p>
                 </div>
               </details>
             </div>
-            <label class="checkbox-row" for="mhfe-selftest-vectors">
-              <input id="mhfe-selftest-vectors" type="checkbox" data-doc="deriver-mhfe-selftest-vectors" />
-              Also run the published vectors
-              <span class="answer-note"
-                >suite 3 zero-12 and suite 4 same-length-zero-12 at full cost: about three minutes in fast mode, about
-                eight in slow mode, 2 GiB</span
-              >
-            </label>
-            <p class="field-note">
-              Run it before you trust this computer with a real phrase, and with the published vectors before you fund a
-              hidden wallet. It runs only when you press the button.
-            </p>
             <div class="actions">
               <button
                 class="primary"
@@ -3048,11 +3124,11 @@
                 Splits a phrase's entropy into SLIP-39 shares on their own word list; any threshold of them restores it.
                 A Trezor reads the same shares as a different wallet.
               </p>
+              <p>
+                SLIP-39 shares have their own 1024-word list, metadata and checksum. They are not BIP39 seed phrases.
+              </p>
             </div>
           </details>
-          <p class="field-note">
-            SLIP-39 shares have their own 1024-word list, metadata and checksum. They are not BIP39 seed phrases.
-          </p>
           <nav class="backup-mode-tabs" role="tablist" aria-label="SLIP-39 operation">
             <button
               class="backup-mode-tab active"
@@ -3132,10 +3208,6 @@
               <option value="extendable">Current SLIP-39 · extendable — recommended</option>
               <option value="legacy">Legacy SLIP-39 · non-extendable — for older software</option>
             </select>
-            <p class="field-note">
-              Use the current extendable format for new backups. Select legacy only when compatibility with older
-              SLIP-39 software requires it.
-            </p>
             <div class="warning-callout">
               <strong>Compatibility boundary.</strong> These shares preserve the entropy of the BIP39 phrase so this
               tool can reconstruct the same words. A wallet that treats them as a native SLIP-39 wallet may derive a
@@ -3183,24 +3255,26 @@
               other SLIP-39 wallets use the same secret directly as the wallet seed, so they open another wallet from
               these shares, and shares made on a Trezor give a phrase here that does not open the Trezor wallet.
             </div>
-            <label for="slip39-restore-passphrase"
-              >SLIP-39 passphrase <span class="optional">if used when created</span></label
-            >
+            <div class="field-heading-row">
+              <label for="slip39-restore-passphrase">SLIP-39 passphrase</label>
+              <details class="recovery-help option-help" data-help="deriver-slip39-restore-passphrase">
+                <summary class="help-mark" aria-label="What a wrong passphrase does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>SLIP-39 passphrase</h3>
+                  <p>
+                    A wrong or missing SLIP-39 passphrase restores a different valid phrase without any error; compare
+                    the result with your wallet.
+                  </p>
+                </div>
+              </details>
+              <span class="optional">if used when created</span>
+            </div>
             <input
               id="slip39-restore-passphrase"
               type="password"
               autocomplete="off"
               placeholder="Printable ASCII only"
-              data-doc="deriver-slip39-restore-passphrase"
             />
-            <p class="field-note">
-              A wrong or missing SLIP-39 passphrase restores a different valid phrase without any error; compare the
-              result with your wallet.
-            </p>
-            <p class="field-note">
-              Restoration runs in a worker. Expensive shares ask for confirmation before work starts; Cancel stops a
-              running restore.
-            </p>
             <div class="actions">
               <button
                 class="primary"
@@ -3237,14 +3311,17 @@
               <h2>Shamir shares · SSKR · Blockchain Commons</h2>
             </div>
           </div>
-          <p class="field-note" data-doc="feature-sskr">
-            Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares
-            split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an SSKR
-            permit. Made with
-            <a href="https://github.com/BlockchainCommons/bc-sskr-rust" target="_blank" rel="noopener noreferrer"
-              >bc-sskr-rust</a
-            >.
-          </p>
+          <details class="recovery-help" data-help="feature-sskr">
+            <summary>What is this?</summary>
+            <div class="recovery-help-popover">
+              <h3>Shamir shares · SSKR</h3>
+              <p>
+                Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39.
+                Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an
+                SSKR permit.
+              </p>
+            </div>
+          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="SSKR operation">
             <button
               class="backup-mode-tab active"
@@ -3275,12 +3352,20 @@
             </div>
             <textarea id="sskr-source" class="concealed" rows="4" data-doc="deriver-sskr-source"></textarea>
             <div>
-              <label for="sskr-create-encoding">Share encoding</label>
-              <select id="sskr-create-encoding" data-doc="deriver-sskr-encoding">
+              <div class="field-heading-row">
+                <label for="sskr-create-encoding">Share encoding</label>
+                <details class="recovery-help option-help" data-help="deriver-sskr-encoding">
+                  <summary class="help-mark" aria-label="What the encodings change">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Share encoding</h3>
+                    <p>Both choices carry the same standard SSKR share data.</p>
+                  </div>
+                </details>
+              </div>
+              <select id="sskr-create-encoding">
                 <option value="ur">Compact UR · best for QR</option>
                 <option value="words">Bytewords · full words</option>
               </select>
-              <p class="field-note">Both choices carry the same standard SSKR share data.</p>
             </div>
             <div class="threshold-settings">
               <div class="threshold-settings-heading">
@@ -3331,14 +3416,20 @@
           <section id="sskr-restore-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <div class="field-heading-row">
               <label for="sskr-shares">SSKR shares</label>
+              <details class="recovery-help option-help" data-help="deriver-sskr-shares">
+                <summary class="help-mark" aria-label="Which share forms are read">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>SSKR shares</h3>
+                  <p>
+                    One share per line, in Compact UR, Bytewords or any other form MnemoCode writes shares in, mixed.
+                  </p>
+                </div>
+              </details>
               <button id="toggle-sskr-shares" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
-            <textarea id="sskr-shares" class="concealed" rows="7" data-doc="deriver-sskr-shares"></textarea>
-            <p class="field-note">
-              One share per line, in Compact UR, Bytewords or any other form MnemoCode writes shares in, mixed.
-            </p>
+            <textarea id="sskr-shares" class="concealed" rows="7"></textarea>
             <div class="actions">
               <button id="restore-sskr" class="primary" type="button" data-doc="deriver-sskr-restore">
                 Restore phrase
@@ -3368,12 +3459,12 @@
                 Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
                 quorum can open. Password permits use Argon2id with 19 MiB of memory.
               </p>
+              <p>
+                Uses the Blockchain Commons Seed Envelope profile, deterministic CBOR and UR transport. Recipient keys
+                use X25519.
+              </p>
             </div>
           </details>
-          <p class="field-note">
-            Uses the Blockchain Commons Seed Envelope profile, deterministic CBOR and UR transport. Recipient keys use
-            X25519.
-          </p>
           <nav class="backup-mode-tabs" role="tablist" aria-label="Seed Envelope operation">
             <button
               class="backup-mode-tab active"
@@ -3465,8 +3556,21 @@
               data-doc="deriver-envelope-recipient-section"
             >
               <summary>Derive recipient key pair</summary>
-              <label for="envelope-recipient-source">Key source</label>
-              <select id="envelope-recipient-source" data-doc="deriver-envelope-recipient-source">
+              <div class="field-heading-row">
+                <label for="envelope-recipient-source">Key source</label>
+                <details class="recovery-help option-help" data-help="deriver-envelope-recipient-source">
+                  <summary class="help-mark" aria-label="What the recipient key is derived from">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Recipient key</h3>
+                    <p>
+                      Uses the complete 64-byte BIP39 seed and the official Blockchain Commons X25519 derivation. A key
+                      derived from the protected wallet is convenient access control, but it is not an independent
+                      backup.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="envelope-recipient-source">
                 <option value="current">Current or linked wallet</option>
                 <option value="manual">Manually entered BIP39 phrase</option>
               </select>
@@ -3506,10 +3610,6 @@
                   data-doc="deriver-envelope-recipient-manual-passphrase"
                 />
               </div>
-              <p class="field-note">
-                Uses the complete 64-byte BIP39 seed and the official Blockchain Commons X25519 derivation. A key
-                derived from the protected wallet is convenient access control, but it is not an independent backup.
-              </p>
               <div class="actions">
                 <button
                   id="derive-envelope-recipient"
@@ -3623,13 +3723,16 @@
               <h2>Codex32 · BIP93</h2>
             </div>
           </div>
-          <p class="field-note" data-doc="feature-codex32">
-            Writes BIP39 entropy or a passphrase-derived BIP32 master seed as a Codex32 string, with an error-correcting
-            checksum you can check by hand and optional shares. Made with
-            <a href="https://github.com/apoelstra/rust-codex32" target="_blank" rel="noopener noreferrer"
-              >rust-codex32</a
-            >.
-          </p>
+          <details class="recovery-help" data-help="feature-codex32">
+            <summary>What is this?</summary>
+            <div class="recovery-help-popover">
+              <h3>Codex32 · BIP93</h3>
+              <p>
+                Writes BIP39 entropy or a passphrase-derived BIP32 master seed as a Codex32 string, with an
+                error-correcting checksum you can check by hand and optional shares.
+              </p>
+            </div>
+          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="Codex32 operation">
             <button
               class="backup-mode-tab active"
@@ -3668,12 +3771,20 @@
               placeholder="Enter 12, 15, 18, 21, or 24 English BIP39 words"
               data-doc="deriver-codex32-source"
             ></textarea>
-            <label for="codex32-secret-type">Backup content</label>
-            <select id="codex32-secret-type" data-doc="deriver-codex32-secret-type">
+            <div class="field-heading-row">
+              <label for="codex32-secret-type">Backup content</label>
+              <details class="recovery-help option-help" data-help="deriver-codex32-secret-type">
+                <summary class="help-mark" aria-label="What the backup holds">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Backup content</h3>
+                  <p id="codex32-secret-type-note"></p>
+                </div>
+              </details>
+            </div>
+            <select id="codex32-secret-type">
               <option value="bip39-entropy">BIP39 entropy · restores the recovery phrase</option>
               <option value="bip32-seed">BIP32 master seed · includes the BIP39 passphrase</option>
             </select>
-            <p id="codex32-secret-type-note" class="field-note"></p>
             <label for="codex32-passphrase"
               >BIP39 passphrase
               <span class="optional">optional and <span class="nowrap">case-sensitive</span></span></label
@@ -3681,7 +3792,19 @@
             <input id="codex32-passphrase" type="password" autocomplete="off" data-doc="deriver-codex32-passphrase" />
             <div class="backup-options-grid">
               <div>
-                <label for="codex32-identifier">Four-character identifier</label>
+                <div class="field-heading-row">
+                  <label for="codex32-identifier">Four-character identifier</label>
+                  <details class="recovery-help option-help" data-help="deriver-codex32-identifier">
+                    <summary class="help-mark" aria-label="What the identifier is">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Identifier</h3>
+                      <p id="codex32-identifier-help">
+                        Public label that keeps records from different sets together. Use four Bech32 characters; b, i,
+                        o, and 1 are unavailable. Examples: safe, fund, cash, 2026.
+                      </p>
+                    </div>
+                  </details>
+                </div>
                 <input
                   id="codex32-identifier"
                   type="text"
@@ -3693,12 +3816,7 @@
                   autocomplete="off"
                   spellcheck="false"
                   aria-describedby="codex32-identifier-help"
-                  data-doc="deriver-codex32-identifier"
                 />
-                <p id="codex32-identifier-help" class="field-note">
-                  Public label that keeps records from different sets together. Use four Bech32 characters; b, i, o, and
-                  1 are unavailable. Examples: safe, fund, cash, 2026.
-                </p>
               </div>
               <div>
                 <label for="codex32-threshold">Shares required</label>
@@ -3735,13 +3853,12 @@
                 <div class="recovery-help-popover">
                   <h3>One unsplit secret</h3>
                   <p>
-                    Writes the whole secret as one Codex32 string instead of shares. Its checksum still catches copying
-                    mistakes, but anyone who reads the string has the wallet.
+                    Writes the whole secret as one Codex32 string instead of shares, and turns the share fields off. Its
+                    checksum still catches copying mistakes, but anyone who reads the string has the wallet.
                   </p>
                 </div>
               </details>
             </div>
-            <p class="field-note">Disables the threshold and share-count fields.</p>
             <div id="codex32-content-warning" class="warning-callout" data-doc="deriver-codex32-content-warning"></div>
             <div class="actions">
               <button class="primary" id="create-codex32" type="button" data-doc="deriver-codex32-create">
@@ -3781,15 +3898,23 @@
               placeholder="One complete Codex32 record per line"
               data-doc="deriver-codex32-shares"
             ></textarea>
-            <label for="codex32-restore-type">Interpret decoded content as</label>
-            <select id="codex32-restore-type" data-doc="deriver-codex32-restore-type">
+            <div class="field-heading-row">
+              <label for="codex32-restore-type">Interpret decoded content as</label>
+              <details class="recovery-help option-help" data-help="deriver-codex32-restore-type">
+                <summary class="help-mark" aria-label="Which content type to choose">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Decoded content</h3>
+                  <p>
+                    Codex32 records do not say what their bytes mean. Choose the content type used when the backup was
+                    made.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <select id="codex32-restore-type">
               <option value="bip39-entropy">BIP39 entropy · restore recovery phrase</option>
               <option value="bip32-seed">BIP32 master seed · show hexadecimal seed</option>
             </select>
-            <p class="field-note">
-              Codex32 records do not identify the semantic meaning of their bytes. Select the same content type that was
-              used when the backup was created.
-            </p>
             <div class="warning-callout">
               <strong>Another wallet in other BIP93 software.</strong> BIP93 wallets read the decoded bytes as a BIP32
               master seed. Records made here as BIP39 entropy open another wallet there, and their records read here as
@@ -5821,6 +5946,7 @@
                 id="mode-basic"
                 type="button"
                 class="active"
+                  <p>Encryption starts when you leave the password field or press Enter.</p>
                 aria-pressed="true"
                 data-result-mode="basic"
                 data-doc="deriver-display-mode"
@@ -5927,7 +6053,6 @@
               >
                 Show
               </button>
-              <span class="field-note">Encryption starts when you leave the password field or press Enter.</span>
               <details class="recovery-help option-help" data-help="feature-bip38-encrypt">
                 <summary class="help-mark" aria-label="How BIP38 encryption works here">?</summary>
                 <div class="recovery-help-popover">
@@ -5953,10 +6078,23 @@
             <div class="bulk-row bulk-toolbar-row">
               <div class="bulk-format-control">
                 <div class="bulk-format-heading">
-                  <label for="export-format">Clipboard format</label>
+                  <div class="field-heading-row">
+                    <label for="export-format">Clipboard format</label>
+                    <details class="recovery-help option-help" data-help="deriver-export">
+                      <summary class="help-mark" aria-label="What the exports cover">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Exports</h3>
+                        <p>
+                          Row exports use the selected rows: Simple mode exports the fields it shows, Advanced mode adds
+                          each row's advanced fields. Account export covers both branches of the account, whatever is
+                          selected. Exports of secrets stay off until the values are shown.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
                   <span class="selection-count"><span id="selected-count">0</span> selected</span>
                 </div>
-                <select id="export-format" data-doc="deriver-export">
+                <select id="export-format">
                   <option value="structured">Human-readable structured text</option>
                   <option value="plain">Plain values</option>
                   <option value="tsv">TSV for spreadsheets</option>
@@ -5986,20 +6124,29 @@
                       </button>
                     </div>
                     <p id="account-descriptor-description"></p>
-                    <p>
-                      Includes receive and change addresses for this account and address type. A non-default account may
-                      require this descriptor to be found by another wallet.
-                    </p>
-                    <label for="account-export-format">Export format</label>
+                    <div class="field-heading-row">
+                      <label for="account-export-format">Export format</label>
+                      <details class="recovery-help option-help" data-help="deriver-account-export">
+                        <summary class="help-mark" aria-label="What the account export holds">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>Account export</h3>
+                          <p>
+                            Receive and change addresses of this account and address type: another wallet may need it to
+                            find an account other than 0. It is for a wallet's descriptor import, not for a PSBT, and it
+                            is not a backup of the seed.
+                          </p>
+                          <p>
+                            The Core command imports the account with Core's automatic address pool and makes it active
+                            for this address type; use a separate wallet to keep another account active. Scanning the
+                            history may take over an hour.
+                          </p>
+                        </div>
+                      </details>
+                    </div>
                     <select id="account-export-format">
                       <option value="core">Core wallet console command</option>
                       <option value="raw">Raw descriptors · Scanner / other wallets</option>
                     </select>
-                    <p class="field-note">
-                      Imports this account for receiving and change, using Core’s automatic address pool. Makes it
-                      active for this address type; use a separate wallet to keep an existing account active. Historical
-                      scanning may take over an hour.
-                    </p>
                     <h4>Public descriptors</h4>
                     <p>Requires a descriptor wallet with private keys disabled (watch-only). Cannot spend funds.</p>
                     <div class="watch-only-actions">
@@ -6023,9 +6170,6 @@
                         Save private descriptors
                       </button>
                     </div>
-                    <p class="field-note">
-                      For wallet descriptor import, not PSBT transaction import. This is not a complete seed backup.
-                    </p>
                   </dialog>
                 </div>
                 <button class="secondary compact" id="select-all" type="button">Select all</button>
@@ -6047,11 +6191,6 @@
                 </button>
               </div>
             </div>
-            <p class="field-note">
-              Row exports use selected rows only. Account export includes both account branches regardless of selection.
-              Simple mode exports only the fields it shows; Advanced mode includes the row’s advanced fields. Sensitive
-              exports remain disabled until values are revealed.
-            </p>
           </section>
 
           <section
@@ -6074,18 +6213,19 @@
 
           <div id="summary" data-doc="deriver-account-summary"></div>
           <div id="result-notices" data-doc="deriver-result-notices"></div>
-          <section
-            id="address-search"
-            class="panel address-search"
-            aria-labelledby="address-search-title"
-            data-doc="deriver-address-search"
-          >
-            <div>
+          <section id="address-search" class="panel address-search" aria-labelledby="address-search-title">
+            <div class="field-heading-row">
               <h3 id="address-search-title">Find a known address</h3>
-              <p>
-                Checks whether an address belongs to this phrase with the selected type, account and branches, over a
-                range of indexes, in this page.
-              </p>
+              <details class="recovery-help option-help" data-help="deriver-address-search">
+                <summary class="help-mark" aria-label="What the address search checks">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Find a known address</h3>
+                  <p>
+                    Checks in this page whether an address belongs to this phrase with the selected type, account and
+                    branches, over a range of indexes.
+                  </p>
+                </div>
+              </details>
             </div>
             <p id="address-search-unavailable" class="field-note" hidden></p>
             <div class="address-search-grid">
@@ -6162,7 +6302,16 @@
           <select id="message-signer-format-select" data-doc="deriver-message-signer-format-select"></select>
         </div>
         <div id="message-signer-notes" hidden data-doc="deriver-message-signer-notes"></div>
-        <label id="message-signer-message-label" for="message-signer-message">Message</label>
+        <div class="field-heading-row">
+          <label id="message-signer-message-label" for="message-signer-message">Message</label>
+          <details class="recovery-help option-help" data-help="deriver-message-signer-message">
+            <summary class="help-mark" aria-label="What is signed">?</summary>
+            <div class="recovery-help-popover">
+              <h3>The message</h3>
+              <p id="message-signer-message-help"></p>
+            </div>
+          </details>
+        </div>
         <textarea
           id="message-signer-message"
           rows="5"
@@ -6170,9 +6319,7 @@
           spellcheck="false"
           placeholder="Enter the exact message to sign or verify"
           aria-describedby="message-signer-message-help"
-          data-doc="deriver-message-signer-message"
         ></textarea>
-        <p id="message-signer-message-help" class="help"></p>
         <div id="message-signer-inputs" hidden data-doc="deriver-message-signer-inputs"></div>
         <div class="actions">
           <button class="primary" id="sign-message-button" type="button" data-doc="deriver-message-signer-sign">
@@ -6206,10 +6353,19 @@
           ></p>
         </section>
         <section id="message-verification" aria-labelledby="message-verification-title">
-          <h3 id="message-verification-title">Verify a signature</h3>
-          <p class="field-note">
-            Checks a signature of the message above for this address, in the selected format, from public data alone.
-          </p>
+          <div class="field-heading-row">
+            <h3 id="message-verification-title">Verify a signature</h3>
+            <details class="recovery-help option-help" data-help="deriver-message-verification-signature">
+              <summary class="help-mark" aria-label="What the check uses">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Verify a signature</h3>
+                <p>
+                  Checks a signature of the message above for this address, in the selected format, from public data
+                  alone.
+                </p>
+              </div>
+            </details>
+          </div>
           <label for="message-verification-signature">Signature to verify</label>
           <textarea
             id="message-verification-signature"
@@ -6217,7 +6373,6 @@
             autocomplete="off"
             spellcheck="false"
             placeholder="Paste the signature"
-            data-doc="deriver-message-verification-signature"
           ></textarea>
           <div class="actions">
             <button

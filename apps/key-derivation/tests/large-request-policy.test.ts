@@ -57,7 +57,7 @@ describe("large request policy", () => {
 
   it("does what the automatic-derivation help says, below and at the threshold over one and two branches (AUD-034-DOC003)", () => {
     const template = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
-    const note = /<p class="field-note auto-derive-note[^"]*">([^<]*)<\/p>/u.exec(template)?.[1];
+    const note = /<p class="auto-derive-note">([^<]*)<\/p>/u.exec(template)?.[1];
     expect(note?.replace(/\s+/gu, " ").trim()).toBe(
       "Generating or pasting a complete phrase, changing its BIP39 passphrase, coin, or derivation tab automatically derives the selected result count. Large selections require manual confirmation. Requests run in visible batches and can consume substantial CPU, memory, and browser time.",
     );

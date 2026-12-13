@@ -13,12 +13,12 @@ export function keepPsbtBlocks(template, name, kept) {
 }
 
 /**
- * The decoder note's sentence on each input kind, which a build without that kind's decoder drops
- * (R66 L-3, the rest of R65 L-2).
+ * The sentence of the decoder input's "?" on each input kind, which a build without that kind's
+ * decoder drops (R66 L-3, the rest of R65 L-2). The formatter may break a sentence anywhere.
  */
 const DECODER_NOTE = {
-  script: / Raw Script is\s+decoded operation by operation;[^.]*\./u,
-  descriptor: /Descriptor input is shown as a policy tree[^.]*\. /u,
+  script: /\s+Raw\s+Script\s+is\s+decoded\s+operation\s+by\s+operation;[^.]*\./u,
+  descriptor: /Descriptor\s+input\s+is\s+shown\s+as\s+a\s+policy\s+tree[^.]*\.\s+/u,
 };
 
 /** `text` with its first letter in upper case, as a sentence begins. */

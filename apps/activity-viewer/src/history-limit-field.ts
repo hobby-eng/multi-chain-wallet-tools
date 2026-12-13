@@ -25,7 +25,7 @@ export class HistoryLimitField {
   constructor(document: Document) {
     this.#block = document.querySelector<HTMLElement>("#viewer-history-field");
     this.#input = document.querySelector<HTMLInputElement>("#viewer-history-limit");
-    this.#note = document.querySelector<HTMLElement>("#viewer-history-field .field-note");
+    this.#note = document.querySelector<HTMLElement>("#viewer-history-note");
   }
 
   /**

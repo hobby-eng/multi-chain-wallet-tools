@@ -418,20 +418,12 @@ export function applyActivityCoinTemplate(template, options) {
         '<label for="viewer-network">Network</label>',
       )
       .replace(
-        '<p class="field-note">Choose the network containing the address, Identity, or Orchard activity.</p>',
-        '<p class="field-note">Choose the network containing the public address.</p>',
-      )
-      .replace(
         /<label id="viewer-input-label"[\s\S]*?<\/label>/u,
         '<label id="viewer-input-label" for="full-viewing-key">Public address</label>',
       )
       .replace(
-        /<p id="viewer-input-help" class="field-note">[\s\S]*?<\/p>/u,
-        '<p id="viewer-input-help" class="field-note">The address is validated locally before any request.</p>',
-      )
-      .replace(
-        '<p class="viewer-action-note">Proof verification and complete indexed lookups may take a moment.</p>',
-        '<p class="viewer-action-note">Complete indexed address-history lookups may take a moment.</p>',
+        /<p id="viewer-input-help">[\s\S]*?<\/p>/u,
+        '<p id="viewer-input-help">The address is validated locally before any request.</p>',
       )
       .replace("Height / protocol", "Height / provider")
       .replace("Recovered shielded activity", "Public address activity")

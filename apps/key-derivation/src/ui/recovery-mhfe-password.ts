@@ -92,10 +92,14 @@ export class MhfePasswordTab {
       "words") as PasswordKind;
   }
 
-  /** The count follows the kind; dice make words only. */
+  /**
+   * The count follows the kind; dice make words only. A check-word password has no count, so its
+   * label and field hide; the tab's "?" stays on their row.
+   */
   #showKind(): void {
     const kind = this.#kind();
-    required<HTMLElement>("#mhfe-password-count-field").hidden = kind === "checkWord";
+    this.#countLabel.hidden = kind === "checkWord";
+    this.#count.hidden = kind === "checkWord";
     this.#countLabel.textContent =
       kind === "characters" ? "Number of characters" : "Number of words";
     const parameters = this.#parameters;

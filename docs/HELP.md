@@ -264,7 +264,7 @@ Each application has its own path under `m/83696968'`, so one index gives unrela
 
 ##### Index (BIP85)
 
-From 0 to 2,147,483,647 (2^31 − 1), the path's last hardened step, so index 0 and 1 give unrelated children. Record it with the application and its parameters. In the rare case that an index derives an invalid secp256k1 key, the panel refuses it and asks for the next index.
+From 0 to 2,147,483,647 (2^31 − 1), the path's last hardened step, so index 0 and 1 give unrelated children. Record it with the application and its parameters. In the rare case that an index derives an invalid secp256k1 key, the panel refuses it and asks for the next index. The parent phrase, its BIP39 passphrase and the index together make the child: change any of the three and you get another child.
 
 <a id="deriver-bip85-words"></a>
 
@@ -276,7 +276,7 @@ From 0 to 2,147,483,647 (2^31 − 1), the path's last hardened step, so index 0 
 
 ##### WIF encoding (BIP85)
 
-The [WIF](#wif-wallet-import-format) version byte: Bitcoin mainnet 0x80, Bitcoin testnet 0xEF, Dash mainnet 0xCC or Dash testnet 0xEF. The path `m/83696968'/2'/index'` and the compressed key stay the same, so the key can be imported into either coin. The Dash Community Edition offers the Dash versions only.
+The [WIF](#wif-wallet-import-format) version byte: Bitcoin mainnet 0x80, Bitcoin testnet 0xEF, Dash mainnet 0xCC or Dash testnet 0xEF. The path `m/83696968'/2'/index'` and the compressed key stay the same, so the key can be imported into either coin. The Dash Community Edition offers the Dash versions only. Only the version byte differs between the strings, so record which one you exported: a wallet of another coin or network expects its own.
 
 <a id="deriver-bip85-bytes"></a>
 
@@ -326,7 +326,7 @@ For a BIP39 child only: opens or closes a workspace below that derives addresses
 
 ###### Child-wallet BIP39 passphrase
 
-An optional second BIP39 passphrase, for the child wallet. It changes the child seed and everything derived from it, not the child's words. It is case-sensitive, hidden until shown, and follows the [BIP39 passphrase](#bip39-passphrase) rules.
+An optional second BIP39 passphrase, for the child wallet. It changes the child seed and everything derived from it, not the child's words. It is case-sensitive, hidden until shown, and follows the [BIP39 passphrase](#bip39-passphrase) rules. It is the second level: BIP85 first makes the child phrase from the parent phrase, its passphrase and the index, and this passphrase then applies to the child phrase as any BIP39 passphrase applies to its phrase.
 
 <a id="deriver-bip85-wallet-controls"></a>
 
@@ -364,7 +364,7 @@ The English BIP39 phrase to back up, 12 to 24 words, or a [linked phrase](#linke
 
 ##### Backup content (Codex32)
 
-"BIP39 entropy · restores the recovery phrase" leaves the BIP39 passphrase out. "BIP32 master seed · includes the BIP39 passphrase" applies it exactly and stores the 64-byte seed; PBKDF2 cannot be reversed, so neither words nor passphrase come back.
+"BIP39 entropy · restores the recovery phrase" leaves the BIP39 passphrase out. "BIP32 master seed · includes the BIP39 passphrase" applies it exactly and stores the 64-byte seed; PBKDF2 cannot be reversed, so neither words nor passphrase come back. With the entropy, the backup holds the phrase's entropy and checksum length, and the separate BIP39 passphrase must be kept apart. With the master seed, the exact Unicode passphrase is applied first and the resulting 64-byte wallet seed is stored.
 
 <a id="deriver-codex32-passphrase"></a>
 
@@ -376,7 +376,7 @@ The [BIP39 passphrase](#bip39-passphrase) that makes the 64-byte master seed, ca
 
 ##### Four-character identifier (Codex32)
 
-Four Bech32 characters (no `b`, `i`, `o` or `1`), `safe` by default, in every string of the set. It ties a set's records together and tells sets apart; BIP93 asks for a distinct one per secret and share set. It is visible, not secret.
+Four Bech32 characters (no `b`, `i`, `o` or `1`), `safe` by default, in every string of the set. It ties a set's records together and tells sets apart; BIP93 asks for a distinct one per secret and share set. It is visible, not secret. Examples: `safe`, `fund`, `cash`, `2026`. Every share of one set takes the same identifier, and each new set a new one.
 
 <a id="deriver-codex32-threshold"></a>
 
@@ -626,7 +626,7 @@ Says that a recovery needs the password, plus the PIM and memory level if they w
 
 ##### MHFE: Encode
 
-Encrypts a BIP39 phrase into a container, as [`mhfe encrypt`](https://github.com/hobby-eng/mhfe#mhfe-encrypt) does: 12 rounds, then 12 more that recover the new container to make sure no memory error or other fault changed it.
+Encrypts a BIP39 phrase into a container, as [`mhfe encrypt`](https://github.com/hobby-eng/mhfe#mhfe-encrypt) does: 12 rounds, then 12 more that recover the new container to make sure no memory error or other fault changed it. Once the container is checked, its card lists what to keep. Then rehearse the recovery in Check, typing the container from your written copy rather than from the screen.
 
 <a id="deriver-mhfe-source"></a>
 
@@ -668,7 +668,7 @@ One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisat
 
 ###### Repair the password with its check word?
 
-Asked in any tab when six typed words do not fit their check word, or one of them is `?`. It offers the possible repairs, and a form in lowercase words with single spaces, beside the password as typed; **Show words** reveals them. Nothing changes until you choose (see [a check word](https://github.com/hobby-eng/mhfe#a-check-word)).
+Asked in any tab when six typed words do not fit their check word, or one of them is `?`. It offers the possible repairs, and a form in lowercase words with single spaces, beside the password as typed; **Show words** reveals them. Nothing changes until you choose (see [a check word](https://github.com/hobby-eng/mhfe#a-check-word)). When you forget a word of a check-word password, type `?` in its place in the password field, and the review offers the words that fit.
 
 <a id="deriver-mhfe-pim"></a>
 
@@ -728,7 +728,7 @@ The container as written, 12 to 24 words, pasted or typed; no tab of the panel r
 
 ###### Words marked ? in a container
 
-The tab offers three ways on: **Type it again**; **Repair it with its repair words**, from the card as written and without the password; or **No repair words**, which opens the search below. Repaired words are used only after you accept them.
+The tab offers three ways on: **Type it again**; **Repair it with its repair words**, from the card as written and without the password; or **No repair words**, which opens the search below. Repaired words are used only after you accept them. Type the repair words as written on the card, with `?` for a word you cannot read. If you have none, or lost or forgot them, **No repair words** lets MHFE search for the words marked `?`.
 
 <a id="deriver-mhfe-missing-words"></a>
 
@@ -782,7 +782,7 @@ Rehearses a recovery against your wallet without showing the phrase, as [`mhfe c
 
 ###### BIP39 passphrase of the wallet (Check)
 
-The wallet's own BIP39 passphrase, or empty if it has none. The tab compares the wallet with it first, then without it; a match without it confirms the phrase only and says that the passphrase is not confirmed. Change password takes only a reference of the wallet with its passphrase.
+The wallet's own BIP39 passphrase, or empty if it has none. The tab compares the wallet with it first, then without it; a match without it confirms the phrase only and says that the passphrase is not confirmed. Change password takes only a reference of the wallet with its passphrase. The passphrase is part of the wallet, not the container password. Keep the address or fingerprint you compare with apart from the container.
 
 <a id="deriver-mhfe-check-reference"></a>
 
@@ -865,7 +865,7 @@ On a 24-word container every other password opens another valid 24-word wallet. 
 
 ###### BIP39 passphrase of the main wallet
 
-The main wallet's BIP39 passphrase, or empty, asked at each session start. It serves only to refuse a password whose wallet would pass the main wallet's checks: a shorter phrase's built-in check, or by chance (once in 65,536) the 16-bit check with this passphrase. Choose another password then.
+The main wallet's BIP39 passphrase, or empty, asked at each session start. It serves only to refuse a password whose wallet would pass the main wallet's checks: a shorter phrase's built-in check, or by chance (once in 65,536) the 16-bit check with this passphrase. Choose another password then. It belongs to the main wallet and is not the container password; leave the field empty if the main wallet has no passphrase.
 
 <a id="deriver-mhfe-wallets-session"></a>
 
@@ -877,7 +877,7 @@ The main wallet's BIP39 passphrase, or empty, asked at each session start. It se
 
 ###### Hidden wallet password and Open wallet
 
-A password typed twice, with its strength note and check word review. **Open wallet** recovers its wallet in 12 rounds and shows the phrase and its fingerprint. There is no need to write the phrase down, since the container and this password give it again. Use a separate strong password for each wallet.
+A password typed twice, with its strength note and check word review. **Open wallet** recovers its wallet in 12 rounds and shows the phrase and its fingerprint. There is no need to write the phrase down, since the container and this password give it again. Use a separate strong password for each wallet. Every password other than the container's own opens a hidden wallet of its own, so a mistyped password opens another wallet instead of failing.
 
 <a id="deriver-mhfe-repair"></a>
 
@@ -895,13 +895,13 @@ Type the container with `?` for unreadable words, and the card as written (`MHFE
 
 ###### Make repair words
 
-Type a container and press **Make repair words** for 2, 4, 6 or 8 words, four recommended, to keep on a card apart from the container phrase. They fit only this container (see [repair words](#repair-words-for-the-container-phrase)).
+Type a container and press **Make repair words** for 2, 4, 6 or 8 words, four recommended, to keep on a card apart from the container phrase. They fit only this container (see [repair words](#repair-words-for-the-container-phrase)). Making them takes no Argon2 work and no password. The card repairs this container phrase without the password, so keep it as carefully as the container, in another place.
 
 <a id="deriver-mhfe-password"></a>
 
 ##### MHFE: Password
 
-Makes a password from the EFF list of 7,776 words or from random characters, as [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password) does, using the browser's cryptographic generator in the MHFE worker or real dice. Nothing is stored: write it down apart from the container.
+Makes a password from the EFF list of 7,776 words or from random characters, as [`mhfe password`](https://github.com/hobby-eng/mhfe#mhfe-password) does, using the browser's cryptographic generator in the MHFE worker or real dice. Nothing is stored: write it down apart from the container. Choose dice words, words with a check word, or random characters, and how many words or characters; a password with a check word has a fixed length.
 
 <a id="deriver-mhfe-password-kinds"></a>
 
@@ -919,7 +919,7 @@ Makes a password from the EFF list of 7,776 words or from random characters, as 
 
 ###### Roll real dice
 
-Ticked, dice replace the computer's generator entirely: for each word, roll five six-sided dice and type the numbers from 1 to 6 (such as `41356`), separating the groups with spaces. Dice make words only, not random characters.
+Ticked, dice replace the computer's generator entirely: for each word, roll five six-sided dice and type the numbers from 1 to 6 (such as `41356`), separating the groups with spaces. Dice make words only, not random characters. The computer's random generator is then not used at all: the page only turns each group of five rolls into its word of the EFF list.
 
 <a id="deriver-mhfe-password-make"></a>
 
@@ -937,7 +937,7 @@ Compares every part of MHFE in this browser with known answers, Argon2id at 1, 6
 
 ###### Also run the published vectors
 
-Encrypts the suite 3 vector `zero-12` and recovers the suite 4 vector `same-length-zero-12` at the full 2 GiB cost, about three minutes in fast mode and eight in slow mode. They catch faults that show only at full size, and the report names the first round where the computation differed.
+Encrypts the suite 3 vector `zero-12` and recovers the suite 4 vector `same-length-zero-12` at the full 2 GiB cost, about three minutes in fast mode and eight in slow mode. They catch faults that show only at full size, and the report names the first round where the computation differed. Run them before you fund a hidden wallet. The self-test without them takes seconds and up to 256 MiB.
 
 <a id="deriver-mhfe-selftest-run"></a>
 
@@ -1422,7 +1422,7 @@ One complete share per line, any order, one group or several. Shares of another 
 
 ##### SLIP-39 passphrase (Decode)
 
-The SLIP-39 passphrase used when the shares were made, printable ASCII only; leave it empty if none was used. A wrong one is not detected and restores another valid phrase, so compare the result's fingerprint with your wallet.
+The SLIP-39 passphrase used when the shares were made, printable ASCII only; leave it empty if none was used. A wrong one is not detected and restores another valid phrase, so compare the result's fingerprint with your wallet. No error is shown either way, so a phrase on screen does not prove that the passphrase was right. Letter case and spaces count, exactly as they were typed when the shares were made.
 
 <a id="deriver-slip39-restore"></a>
 
@@ -1454,7 +1454,7 @@ The English BIP39 phrase whose entropy is split, or a [linked phrase](#linked-ph
 
 ##### Share encoding (SSKR)
 
-"Compact UR · best for QR" writes each share as a short `ur:sskr/…` string. "Bytewords · full words" writes the same standard share as four-letter Bytewords with a CRC-32 checksum, easier to copy by hand. Decode reads both, mixed.
+"Compact UR · best for QR" writes each share as a short `ur:sskr/…` string. "Bytewords · full words" writes the same standard share as four-letter Bytewords with a CRC-32 checksum, easier to copy by hand. Decode reads both, mixed. Both carry the same standard SSKR share data, so the choice affects only how a share is written down or scanned: Compact UR for QR codes, Bytewords for paper.
 
 <a id="deriver-sskr-group-threshold"></a>
 
@@ -1484,7 +1484,7 @@ Checks the groups and splits the phrase, group by group, in the chosen encoding 
 
 ##### SSKR shares (Decode)
 
-One share per line, in Compact UR, Bytewords or any other form MnemoCode writes, mixed, or imported from `ur:sskr` QR codes. Input is limited to MnemoCode's input size; the largest set, 16 groups of 16 shares in Bytewords, is 58,879 characters.
+One share per line, in Compact UR, Bytewords or any other form MnemoCode writes, mixed, or imported from `ur:sskr` QR codes. Input is limited to MnemoCode's input size; the largest set, 16 groups of 16 shares in Bytewords, is 58,879 characters. Each line is read on its own, so a set may mix shares written in different forms.
 
 <a id="deriver-sskr-restore"></a>
 
@@ -1759,13 +1759,13 @@ A read-only preview of the exact path, such as `m/84'/0'/0'/0/0…19`, with the 
 
 #### Also generate change addresses
 
-Shown for Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash transparent, and Dash's Core, legacy mobile, Platform and multisig tabs. It also derives the internal branch `/1` (hardened `1'` on Dash Platform) into a result tab of its own, Change addresses. Change keys spend funds like receive keys.
+Shown for Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash transparent, and Dash's Core, legacy mobile, Platform and multisig tabs. It also derives the internal branch `/1` (hardened `1'` on Dash Platform) into a result tab of its own, Change addresses. Change keys spend funds like receive keys. The branch follows the coin and tab: Dash Platform uses its hardened class `1'`, and Dash's multisig tab derives the change cosigner keys of the shared P2SH scripts, not single-signer addresses.
 
 <a id="deriver-derive-actions"></a>
 
 #### Derive, Cancel and Clear
 
-Derive selected results runs the derivation and confirms a large request; a complete pasted or generated phrase, or a new passphrase, coin or tab, derives automatically. Cancel stops a running derivation. Clear empties the phrase, passphrase, options and results, stops running work and resets the settings; the browser cannot guarantee that the strings are erased from its memory.
+Derive selected results runs the derivation and confirms a large request; a complete pasted or generated phrase, or a new passphrase, coin or tab, derives automatically. Cancel stops a running derivation. Clear empties the phrase, passphrase, options and results, stops running work and resets the settings; the browser cannot guarantee that the strings are erased from its memory. Large selections ask for confirmation first.
 
 <a id="deriver-messages"></a>
 
@@ -2018,7 +2018,7 @@ The path on which each phrase derives its account key, offered per address type:
 
 #### Key order (Multisig)
 
-"Sorted (BIP67, sortedmulti)" orders the child keys by their bytes, as descriptor wallets do; "As entered (createmultisig)" keeps the order of the cosigner lines, as Dash Core's and Bitcoin Core's createmultisig and addmultisigaddress do. The order changes every address. Taproot `multi_a` sorts the x-only keys; MuSig2 always sorts before aggregation.
+"Sorted (BIP67, sortedmulti)" orders the child keys by their bytes, as descriptor wallets do; "As entered (createmultisig)" keeps the order of the cosigner lines, as Dash Core's and Bitcoin Core's createmultisig and addmultisigaddress do. The order changes every address. Taproot `multi_a` sorts the x-only keys; MuSig2 always sorts before aggregation. Check the order against the wallet that made the multisig before you trust an address.
 
 <a id="deriver-multisig-branch"></a>
 
@@ -2154,7 +2154,7 @@ Mainnet uses coin type `0'` in the scan and spend paths and the prefix `sp`; Tes
 
 #### Receive labels
 
-Optional label numbers from 1 upward, separated by commas, at most 200, such as "1, 2, 3". Each gives another reusable address that a BIP352 scanner recognises as yours while telling payers apart. Leave the field blank for the base address alone. Label 0 is reserved for change.
+Optional label numbers from 1 upward, separated by commas, at most 200, such as "1, 2, 3". Each gives another reusable address that a BIP352 scanner recognises as yours while telling payers apart. Leave the field blank for the base address alone. Label 0 is reserved for change. A label tells payers apart, such as 1 for one person and 2 for a web shop. The change address of label 0 is shown apart under the results and is never given out as an address to pay.
 
 <a id="deriver-sp-results"></a>
 
@@ -2498,13 +2498,13 @@ For the [public key search](#public-key-search): the fewest addresses checked on
 
 #### Parallel network requests
 
-How many provider requests run at once, 1 to 5, default 5. Lower values are slower but gentler on public services that limit requests per IP address. Batch phrases have their own limit, and no more than five network operations ever run at once.
+How many provider requests run at once, 1 to 5, default 5. Lower values are slower but gentler on public services that limit requests per IP address. Batch phrases have their own limit, and no more than five network operations ever run at once. Batch seed scans and HTTP or DAPI requests have separate bounded limits, so a batch never pushes the traffic past that cap.
 
 <a id="scanner-include-zero-balance"></a>
 
 #### Show spent or previously used resources with zero balance
 
-Off by default, so only resources holding a balance are listed. When ticked, the results add addresses, identities and notes that were used, spent or only sent from, where the coin and provider can tell; the scan may take longer and the export grow larger.
+Off by default, so only resources holding a balance are listed. When ticked, the results add addresses, identities and notes that were used, spent or only sent from, where the coin and provider can tell; the scan may take longer and the export grow larger. Turn it on to see where funds were before they moved, for example when tracing an old wallet.
 
 <a id="scanner-gap-limit"></a>
 
@@ -2546,13 +2546,13 @@ The extra word or sentence some wallets add, sometimes called the 25th word; lea
 
 #### Batch phrase and passphrase boxes
 
-In **Batch** mode, line N of the right box is the passphrase of phrase N in the left box, as the line numbers show. An empty passphrase line means no passphrase and keeps the pairs aligned. Empty lines in the left box are skipped.
+In **Batch** mode, line N of the right box is the passphrase of phrase N in the left box, as the line numbers show. An empty passphrase line means no passphrase and keeps the pairs aligned. Empty lines in the left box are skipped. Empty passphrase lines are kept, so the line numbers stay matched even where most phrases have no passphrase.
 
 <a id="scanner-batch-concurrency"></a>
 
 #### Seed phrases scanned at once
 
-How many batch phrases are scanned together, 1 to 5; the default of 1 is the most predictable. More at once can slow Dash Platform requests, and each active phrase keeps its seed and scanner state in memory until it finishes. [Parallel network requests](#parallel-network-requests) still caps the traffic.
+How many batch phrases are scanned together, 1 to 5; the default of 1 is the most predictable. More at once can slow Dash Platform requests, and each active phrase keeps its seed and scanner state in memory until it finishes. [Parallel network requests](#parallel-network-requests) still caps the traffic. Sequential scanning is the reliable default; raise it only for a long batch on a fast connection.
 
 <a id="scanner-candidate-list"></a>
 
@@ -2598,7 +2598,7 @@ With **Proof-verified Platform DAPI**, Platform balances, nonces, identities and
 
 ### Lookup field
 
-One value, or one per line for a batch. The label, placeholder and help text follow the coin and type, and the badge beside the label shows what the value was detected as. Viewing keys, and batches that may hold them, show as dots until you press **Show**. Each coin and type accepts the following.
+One value, or one per line for a batch. The label, placeholder and help text follow the coin and type, and the badge beside the label shows what the value was detected as. Viewing keys, and batches that may hold them, show as dots until you press **Show**. The type is detected in the page before any request. A Dash batch may mix Dash Core and Platform addresses, Identity lookups and Orchard viewing keys, and a prefix settles an ambiguous value. Each coin and type accepts the following.
 
 <a id="viewer-input-dash-core"></a>
 
@@ -2718,7 +2718,7 @@ For Dash, **Auto detect** works out locally what each value is before any reques
 
 #### Type override
 
-**Dash Core · L1 address**, **Dash Platform address**, **Dash Platform Identity** or **Dash Orchard · viewing key**; the field's label, placeholder and help text follow the choice. In Auto mode a prefix does the same: `core:`, `platform:`, `identity:`, `orchard-fvk:`, `orchard-ivk:` or `orchard-ovk:`.
+**Dash Core · L1 address**, **Dash Platform address**, **Dash Platform Identity** or **Dash Orchard · viewing key**; the field's label, placeholder and help text follow the choice. In Auto mode a prefix does the same: `core:`, `platform:`, `identity:`, `orchard-fvk:`, `orchard-ivk:` or `orchard-ovk:`. Use it when a value could be read as two types, or to restrict a batch to one type; Auto detect stays the default.
 
 <a id="viewer-coin"></a>
 
@@ -2736,7 +2736,7 @@ Mainnet or Testnet of the chosen coin, labelled **Dash network** for Dash. Testn
 
 #### Key capability
 
-For Orchard viewing keys. **Full / Incoming (auto)** tells a full viewing key (FVK) from an incoming one (IVK) by length. **Outgoing only (advanced)** reads a 32-byte outgoing viewing key (OVK); you choose it by hand because a spending key is also 32 bytes long, and the page must not guess which one it was given.
+For Orchard viewing keys. **Full / Incoming (auto)** tells a full viewing key (FVK) from an incoming one (IVK) by length. **Outgoing only (advanced)** reads a 32-byte outgoing viewing key (OVK); you choose it by hand because a spending key is also 32 bytes long, and the page must not guess which one it was given. In auto mode a 32-byte key is not taken as an outgoing key.
 
 <a id="viewer-cardano-key"></a>
 
@@ -2748,13 +2748,13 @@ Cardano lookups use Demeter's Blockfrost-compatible API with your own free key; 
 
 #### Newest history entries to load
 
-How many of the newest entries each history section loads. For Dash: 1 to 1,000, default 200, with totals still covering the complete indexed history where the provider has it. For Cardano: 1 to 200, default 20; each transaction shown costs two Demeter requests, so an address lookup costs about 5 + 2 × this limit.
+How many of the newest entries each history section loads. For Dash: 1 to 1,000, default 200, with totals still covering the complete indexed history where the provider has it. For Cardano: 1 to 200, default 20; each transaction shown costs two Demeter requests, so an address lookup costs about 5 + 2 × this limit. Each history section on the page is capped at this limit.
 
 <a id="viewer-batch-concurrency"></a>
 
 #### Inputs queried at once
 
-How many batch values are looked up together, from **1 · sequential** to **5 · highest provider load**, default **2 · recommended**. Higher values finish sooner but load public providers that limit requests per IP address. Orchard pages are fetched once for all viewing keys of the batch.
+How many batch values are looked up together, from **1 · sequential** to **5 · highest provider load**, default **2 · recommended**. Higher values finish sooner but load public providers that limit requests per IP address. Orchard pages are fetched once for all viewing keys of the batch. Concurrency is bounded across all public lookups of the batch, and each Orchard page is scanned locally against every viewing key.
 
 <a id="viewer-release-passport"></a>
 
@@ -2955,7 +2955,7 @@ A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two b
 
 #### Script hex or output descriptor
 
-One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,{multi_a(…)})#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode input** decodes it and **Clear** empties the field. A descriptor with private keys is refused.
+One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,{multi_a(…)})#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode input** decodes it and **Clear** empties the field. A descriptor with private keys is refused. A descriptor shows as a policy tree with its logical requirements and wrappers; raw Script is decoded operation by operation, with a template inferred only where it is certain.
 
 <a id="inspector-script-results"></a>
 
@@ -2991,7 +2991,7 @@ Decodes a partially signed transaction ([BIP174](#bip174-and-bip370-partially-si
 
 #### Transaction format and address network
 
-**Transaction format** chooses the parser and its chain rules, Bitcoin or Dash Core; you must choose it, because a PSBT does not say which chain it belongs to. **Address network** sets how output scripts show as addresses: Mainnet, Testnet / Signet (they share prefixes) or Regtest for Bitcoin; Mainnet or Testnet for Dash.
+**Transaction format** chooses the parser and its chain rules, Bitcoin or Dash Core; you must choose it, because a PSBT does not say which chain it belongs to. **Address network** sets how output scripts show as addresses: Mainnet, Testnet / Signet (they share prefixes) or Regtest for Bitcoin; Mainnet or Testnet for Dash. The envelope gives no safe hint of the chain, so the page never guesses it.
 
 <a id="inspector-psbt-input"></a>
 

@@ -24,8 +24,8 @@ function rewritten(template, [text, kept]) {
  */
 const DASH_TEXT = [
   [/; Dash component settings below apply only to Dash\./u, "."],
-  [/\s*<p class="field-note">\s*Dash Core public descriptors:[\s\S]*?<\/p>/u, ""],
-  [/\s*<p class="field-note">\s*For Dash legacy mobile keys,[\s\S]*?<\/p>/u, ""],
+  [/\s*<p>\s*Dash Core public descriptors:[\s\S]*?<\/p>/u, ""],
+  [/\s*<p>\s*For Dash legacy mobile keys,[\s\S]*?<\/p>/u, ""],
   [
     flowing("Evo SDK receives public query data only"),
     "Network Worker receives public query data only",

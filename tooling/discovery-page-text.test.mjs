@@ -27,7 +27,10 @@ function vaultPage(...args) {
 }
 
 describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", () => {
-  /** The public-key placeholder, the notes of the public-key panel and the batch note of a page. */
+  /**
+   * The public-key placeholder, the paragraphs of the public-key field's "?" and the batch note of
+   * a page.
+   */
   function inputText(page) {
     const panel = /<div\s+id="public-input"[\s\S]*?<p\s+id="watch-only-detection"/u.exec(page)?.[0];
     const flat = (text) =>
@@ -37,8 +40,8 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
         .trim();
     return {
       placeholder: /id="watch-only-keys"[^>]*\splaceholder="([^"]*)"/u.exec(page)?.[1],
-      notes: [...(panel ?? "").matchAll(/<p class="field-note[^"]*">([\s\S]*?)<\/p>/gu)].map(
-        ([, note]) => flat(note).slice(0, 40),
+      notes: [...(panel ?? "").matchAll(/<p>([\s\S]*?)<\/p>/gu)].map(([, note]) =>
+        flat(note).slice(0, 40),
       ),
       batch: flat(/The selected network and account apply[\s\S]*?<\/p>/u.exec(page)?.[0] ?? ""),
     };
@@ -62,8 +65,8 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
 
   it("keeps the Dash instructions of the builds with Dash", () => {
     const dashNotes = [
-      "Dash Core public descriptors: select Das",
       "Limited search scope. Public keys only c",
+      "Dash Core public descriptors: select Das",
       "For Dash legacy mobile keys, use dash-le",
     ];
     for (const args of [[], ["--coins", "dash"]])

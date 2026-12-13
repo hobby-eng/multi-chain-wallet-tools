@@ -145,7 +145,10 @@ function notesOfBuild(features) {
   const cards = features.has("mnemocode-cards");
   const notes = [];
   if (split && !features.has("gordian-envelope"))
-    notes.push([/; to protect the passphrase\s+too, use Seed Envelope with an SSKR\s+permit/u, ""]);
+    notes.push([
+      /;\s+to\s+protect\s+the\s+passphrase\s+too,\s+use\s+Seed\s+Envelope\s+with\s+an\s+SSKR\s+permit/u,
+      "",
+    ]);
   if (features.has("seedqr") && features.has("mnemocode") && !features.has("mhfe"))
     notes.push([
       /: for\s+example,\s+encode\s+the\s+container\s+phrase\s+of\s+an\s+MHFE\s+backup\s+here\s+instead\s+of\s+the\s+seed\s+phrase\./u,

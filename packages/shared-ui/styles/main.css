@@ -938,49 +938,6 @@ textarea.concealed {
   font: 13px var(--mono);
   white-space: nowrap;
 }
-.change-addresses-option {
-  margin-top: 1px;
-}
-.change-addresses-option label {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin: 0;
-  padding: 13px 14px;
-  border: 1px solid var(--rule-10);
-  border-radius: 10px;
-  background: var(--surface-well-4);
-  cursor: pointer;
-}
-.change-addresses-option label:hover {
-  border-color: var(--rule-strong-4);
-  background: var(--surface-hover-3);
-}
-.change-addresses-option input {
-  flex: 0 0 auto;
-  width: auto;
-  margin: 3px 0 0;
-  accent-color: var(--accent);
-}
-.change-addresses-option span {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.change-addresses-option strong {
-  color: var(--fg-8);
-  font-size: 13px;
-}
-.change-addresses-option small {
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1.45;
-}
-.change-addresses-option code {
-  color: var(--accent2);
-  font-family: var(--mono);
-}
 .supplemental-derivation {
   margin-top: 10px;
   padding: 17px 18px;
@@ -1043,8 +1000,9 @@ textarea.concealed {
   gap: 10px;
   margin-top: 24px;
 }
-.auto-derive-note {
-  margin-top: 10px;
+/* A "?" beside the buttons of a row sits on their middle line. */
+.actions > .option-help {
+  align-self: center;
 }
 button {
   border: 0;
@@ -1689,6 +1647,9 @@ button.copied {
   background: var(--panel);
   color: var(--text);
 }
+#message-verification > .field-heading-row {
+  margin: 18px 0 10px;
+}
 #message-signer-dialog::backdrop {
   background: var(--surface-backdrop);
 }
@@ -1740,9 +1701,6 @@ button.copied {
   min-width: 160px;
   padding: 7px 9px;
 }
-.bulk-bip38-inline .field-note {
-  margin: 0;
-}
 @media (max-width: 760px) {
   .bulk-bip38-inline {
     flex-basis: 100%;
@@ -1760,19 +1718,13 @@ button.copied {
 }
 .address-search > div:first-child {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 0.35rem;
   margin-bottom: 13px;
 }
 .address-search h3 {
   margin: 0;
   font-size: 15px;
-}
-.address-search p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.45;
 }
 .address-search-grid {
   display: grid;
@@ -1830,7 +1782,7 @@ button.copied {
   justify-content: space-between;
   gap: 12px;
 }
-.bulk-format-heading label {
+.bulk-format-heading > .field-heading-row {
   margin-bottom: 6px;
 }
 .selection-count {
@@ -2170,12 +2122,6 @@ footer p {
     min-width: 0;
     width: 100%;
   }
-  .address-search > div:first-child {
-    display: block;
-  }
-  .address-search p {
-    margin-top: 5px;
-  }
   .address-search-grid {
     grid-template-columns: 1fr;
   }
@@ -2366,7 +2312,7 @@ footer p {
   z-index: 13;
 }
 
-/* The generation options stand apart, each with its description, in two columns
+/* The generation options stand apart, each with its "?", in two columns
    where the panel is wide enough: the Generate buttons' 12px between rows, the form
    grid's 1rem between columns, and the chosen-words panel's 14px before the next framed box. A build
    without MHFE or TON has fewer options; they keep the same columns. */
@@ -2384,9 +2330,8 @@ footer p {
   }
 }
 
-/* A checkbox option with a "?": the "?" follows the title on its line and the description sits below
-   the title. The "?" stays out of the label, so that a click on it does not tick
-   the box, and the description is the box's aria-describedby. The look is that of a checkbox label. */
+/* A checkbox option with a "?": the "?" follows the title on its line. The "?" stays out of the
+   label, so that a click on it does not tick the box. The look is that of a checkbox label. */
 .option-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2395,7 +2340,6 @@ footer p {
 }
 
 .option-heading > input[type="checkbox"] {
-  grid-row: 1 / span 2;
   width: auto;
   /* Centres the 13px box on the first 17.5px line of the title, as in a checkbox label. */
   margin: 2px 0 0;
@@ -2427,13 +2371,6 @@ footer p {
   margin-left: 0.35rem;
   white-space: normal;
   vertical-align: text-top;
-}
-
-.option-heading > small {
-  grid-column: 2;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
 }
 
 .recovery-help-popover h3 {
@@ -2889,11 +2826,6 @@ footer p {
 /* An MHFE result card stacks a status callout, the words, the buttons and a note; give them room. */
 #mhfe-panel .share-results article {
   display: grid;
-/* Concealed, the code is not rendered at all: a blur could be undone from a screenshot, and a
-   visible canvas offers "Save image" and "Copy image" on a right-click. The frame keeps its size. */
-.qr-image.concealed {
-  background: var(--panel2);
-}
   gap: 0.75rem;
 }
 
@@ -2957,6 +2889,11 @@ footer p {
   display: grid;
   gap: 0.45rem;
   margin: 0;
+/* Concealed, the code is not rendered at all: a blur could be undone from a screenshot, and a
+   visible canvas offers "Save image" and "Copy image" on a right-click. The frame keeps its size. */
+.qr-image.concealed {
+  background: var(--panel2);
+}
   padding: 0;
   border: 0;
 }
@@ -3182,10 +3119,26 @@ footer p {
 :is(.backup-operation, .operation-block)
   > .field-heading-row:has(+ :is(input, select, textarea, .protocol-tabs, .numbered-textarea)) {
   margin-bottom: -1rem;
+/* A tab's own "?" says what the tab does: it ends the tab's first row at the right edge, after the
+   row's Show button if it has one. */
+.field-heading-row > .tab-help {
+  align-self: center;
+  margin-left: auto;
+}
+
+.field-heading-row > button ~ .tab-help {
+  margin-left: 0;
+}
+
 }
 
 .matcher-secret-toggle {
   justify-self: start;
+/* A heading with its "?" takes the row's spacing, so that the "?" stays on the heading's line. */
+.field-heading-row > h3 {
+  margin: 0;
+}
+
 }
 
 .recovery-source-menu {
@@ -3525,18 +3478,6 @@ footer p {
 .seed-word-table td:nth-child(2),
 .seed-word-table td:nth-child(5) {
   color: var(--accent2);
-}
-
-.matcher-force-all > span {
-  display: grid;
-  gap: 3px;
-}
-
-.matcher-force-all small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.45;
 }
 
 .matcher-result-actions {

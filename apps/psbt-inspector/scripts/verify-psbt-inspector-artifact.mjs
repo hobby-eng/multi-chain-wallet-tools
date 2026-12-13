@@ -107,7 +107,6 @@ for (const marker of [
   "Compressed child public keys or account xpubs",
   "Input is detected automatically",
   "BIP67 <code>sortedmulti()</code> is selected by default",
-  "Results regenerate automatically after changing keys",
   "Receive addresses",
   "Change addresses",
   "Advanced",

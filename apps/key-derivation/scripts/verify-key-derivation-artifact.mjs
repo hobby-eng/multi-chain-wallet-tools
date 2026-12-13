@@ -424,16 +424,10 @@ for (const marker of [
   if (!html.includes(marker))
     throw new Error(`Standalone artifact is missing recovery workspace marker: ${marker}`);
 }
-// One popover per method of the nine in Recover & Back Up, except SSKR and Codex32: the note under
-// their heading says what they do, and carries the tag of their help section instead.
-if (
-  occurrences(html, "<summary>What is this?</summary>") !== 7 ||
-  !html.includes('data-doc="feature-sskr"') ||
-  !html.includes('data-doc="feature-codex32"')
-) {
-  throw new Error(
-    "Every Recover & Back Up method must include one explanatory help popover or, for SSKR and Codex32, its tagged note.",
-  );
+// One popover per method of the nine in Recover & Back Up; no note under a method's heading says
+// what it does.
+if (occurrences(html, "<summary>What is this?</summary>") !== 9) {
+  throw new Error("Every Recover & Back Up method must include one explanatory help popover.");
 }
 if (profile.id === "dash-community") {
   for (const marker of [
@@ -508,12 +502,8 @@ const forbidden = [
   [/https?:\/\//iu, "HTTP URL"],
   [/(?:src|href)\s*=\s*["'](?:https?:|\/\/|\.\/|\.\.\/|file:)/iu, "external or sibling resource"],
 ];
-// The reviewed source links outside the help popovers, each in the page once: a popover's one link
-// is its "More" (scanHelpLinks), and the sources it once named are in docs/HELP.md.
-const allowedOpenSourceLinks = [
-  "https://github.com/BlockchainCommons/bc-sskr-rust",
-  "https://github.com/apoelstra/rust-codex32",
-];
+// The page links to no web address outside the help popovers: a popover's one link is its "More"
+// (scanHelpLinks), and the sources the page once named are in docs/HELP.md.
 let securityScanSource = html.replaceAll("http://www.w3.org/2000/svg", "");
 // Every help mark has one link, "More", to its section of docs/HELP.md at this release's tag or to
 // the section it names of MHFE's README, MHFE's HOW-IT-WORKS or MnemoCode's README. The MHFE help
@@ -522,7 +512,6 @@ let securityScanSource = html.replaceAll("http://www.w3.org/2000/svg", "");
 const helpLinks = scanHelpLinks(securityScanSource, {
   replacement: "#reviewed-help-section",
   context: "Standalone artifact",
-  admitted: allowedOpenSourceLinks,
 });
 securityScanSource = helpLinks.scanned;
 const unlinked = ids.includes("mhfe-panel")
@@ -532,13 +521,6 @@ if (unlinked.length > 0)
   throw new Error(`The MHFE help links to no README section ${unlinked.join(", ")}.`);
 if (!ids.includes("mhfe-panel") && helpLinks.readmeSections.length > 0)
   throw new Error("A build without MHFE links to MHFE's README.");
-for (const link of allowedOpenSourceLinks) {
-  const marker = `href="${link}"`;
-  if (occurrences(securityScanSource, marker) !== 1) {
-    throw new Error(`Expected exactly one reviewed open-source documentation link: ${link}`);
-  }
-  securityScanSource = securityScanSource.replace(marker, 'href="#reviewed-open-source-source"');
-}
 // The page's first module removes the other ways to send (unlisted-transports.json), WebRTC and
 // its webkit alias among them, which `connect-src 'none'` does not close: the page holds their list
 // once and names none of them anywhere else.

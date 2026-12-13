@@ -112,7 +112,7 @@
         </div>
         <section class="panel viewer-control-panel">
           <div class="viewer-control-heading">
-            <strong>Query mode</strong><span>Choose one lookup or a mixed batch.</span>
+            <strong>Query mode</strong>
           </div>
           <div class="viewer-input-mode-tabs primary-mode-tabs" role="radiogroup" aria-label="Query input mode">
             <button
@@ -133,7 +133,7 @@
             </button>
           </div>
           <div class="viewer-control-heading">
-            <strong>Input type</strong><span>Detect automatically or choose a type manually.</span>
+            <strong>Input type</strong>
           </div>
           <div
             class="viewer-detection-tabs"
@@ -150,8 +150,14 @@
           </div>
           <div id="viewer-advanced-modes" class="viewer-advanced-modes" hidden data-doc="viewer-type-override">
             <div class="viewer-advanced-heading">
-              <strong>Type override</strong
-              ><span>Use when a value is ambiguous or you want to restrict the batch to one type.</span>
+              <strong>Type override</strong>
+              <details class="recovery-help option-help" data-help="viewer-type-override">
+                <summary class="help-mark" aria-label="When to choose a type">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Type override</h3>
+                  <p>Use when a value is ambiguous or you want to restrict the batch to one type.</p>
+                </div>
+              </details>
             </div>
             <div class="viewer-mode-tabs" role="radiogroup" aria-label="Advanced viewer type">
               <button class="viewer-mode-tab active" data-viewer-mode="core" type="button" aria-pressed="true">
@@ -177,14 +183,21 @@
                 <option value="mainnet">Mainnet</option>
                 <option value="testnet">Testnet</option>
               </select>
-              <p class="field-note">Choose the network containing the address, Identity, or Orchard activity.</p>
               <div id="viewer-capability-controls" hidden>
-                <label class="viewer-capability-label" for="viewer-key-capability">Key capability</label>
-                <select id="viewer-key-capability" data-doc="viewer-key-capability">
+                <div class="field-heading-row viewer-capability-label">
+                  <label for="viewer-key-capability">Key capability</label>
+                  <details class="recovery-help option-help" data-help="viewer-key-capability">
+                    <summary class="help-mark" aria-label="Why outgoing mode is chosen by hand">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Key capability</h3>
+                      <p>OVK mode is explicit because a spending key has the same 32-byte length.</p>
+                    </div>
+                  </details>
+                </div>
+                <select id="viewer-key-capability">
                   <option value="automatic">Full / Incoming (auto)</option>
                   <option value="outgoing">Outgoing only (advanced)</option>
                 </select>
-                <p class="field-note">OVK mode is explicit because a spending key has the same 32-byte length.</p>
               </div>
               <div id="cardano-provider-key-block" hidden>
                 <p id="cardano-provider-key-notice" class="field-note"></p>
@@ -235,15 +248,35 @@
                 </div>
               </div>
               <div id="viewer-history-field">
-                <label class="viewer-capability-label" for="viewer-history-limit">Newest history entries to load</label>
-                <input id="viewer-history-limit" type="number" step="1" data-doc="viewer-history-limit" />
-                <p class="field-note">
-                  Aggregated totals cover complete indexed history where available; each displayed history section is
-                  capped at this limit.
-                </p>
+                <div class="field-heading-row viewer-capability-label">
+                  <label for="viewer-history-limit">Newest history entries to load</label>
+                  <details class="recovery-help option-help" data-help="viewer-history-limit">
+                    <summary class="help-mark" aria-label="What the limit caps">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>History limit</h3>
+                      <p id="viewer-history-note">
+                        Aggregated totals cover complete indexed history where available; each displayed history section
+                        is capped at this limit.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <input id="viewer-history-limit" type="number" step="1" />
               </div>
               <div id="viewer-batch-controls" hidden data-doc="viewer-batch-concurrency">
-                <label class="viewer-capability-label" for="viewer-batch-concurrency">Inputs queried at once</label>
+                <div class="field-heading-row viewer-capability-label">
+                  <label for="viewer-batch-concurrency">Inputs queried at once</label>
+                  <details class="recovery-help option-help" data-help="viewer-batch-concurrency">
+                    <summary class="help-mark" aria-label="How the batch is spread">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Inputs at once</h3>
+                      <p>
+                        Concurrency is bounded across public lookups. Orchard pages are fetched once and scanned locally
+                        against every supplied viewing key.
+                      </p>
+                    </div>
+                  </details>
+                </div>
                 <select id="viewer-batch-concurrency">
                   <option value="1">1 · sequential</option>
                   <option value="2" selected>2 · recommended</option>
@@ -251,19 +284,26 @@
                   <option value="4">4</option>
                   <option value="5">5 · highest provider load</option>
                 </select>
-                <p class="field-note">
-                  Concurrency is bounded across public lookups. Orchard pages are fetched once and scanned locally
-                  against every supplied viewing key.
-                </p>
               </div>
             </div>
             <div class="viewer-key-field">
-              <label id="viewer-input-label"
-                >Any supported Dash lookup
-                <span id="viewer-key-mode" class="viewer-key-mode" data-doc="viewer-lookup-input"
-                  >Auto detect</span
-                ></label
-              >
+              <div class="field-heading-row">
+                <label id="viewer-input-label"
+                  >Any supported Dash lookup
+                  <span id="viewer-key-mode" class="viewer-key-mode">Auto detect</span></label
+                >
+                <details class="recovery-help option-help" data-help="viewer-lookup-input">
+                  <summary class="help-mark" aria-label="What the field takes">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Lookup</h3>
+                    <p id="viewer-input-help">
+                      The type is detected locally before any request. Mixed batches may contain Core addresses,
+                      Platform addresses, Identity lookups, and Orchard viewing keys. Use explicit prefixes for
+                      ambiguous values.
+                    </p>
+                  </div>
+                </details>
+              </div>
               <div class="viewer-key-row">
                 <iframe
                   id="viewer-orchard-boundary"
@@ -298,10 +338,6 @@
                   </button>
                 </div>
               </div>
-              <p id="viewer-input-help" class="field-note">
-                The type is detected locally before any request. Mixed batches may contain Core addresses, Platform
-                addresses, Identity lookups, and Orchard viewing keys. Use explicit prefixes for ambiguous values.
-              </p>
             </div>
           </div>
 
@@ -316,7 +352,6 @@
               </button>
               <button class="secondary viewer-clear-button" id="clear-viewer" type="button">Clear</button>
             </div>
-            <p class="viewer-action-note">Proof verification and complete indexed lookups may take a moment.</p>
           </div>
           <div id="viewer-error" class="error" role="alert" hidden></div>
           <div id="viewer-status" class="status" role="status" aria-live="polite" hidden></div>

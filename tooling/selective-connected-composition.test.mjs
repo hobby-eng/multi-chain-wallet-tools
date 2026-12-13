@@ -260,7 +260,6 @@ describe("public-address Activity templates", () => {
       <div class="viewer-detection-tabs"><button>Auto</button></div>
       <div id="viewer-advanced-modes"><div><button>Dash Core</button></div></div>
       <label for="viewer-network">Dash network</label>
-      <p class="field-note">Choose the network containing the address, Identity, or Orchard activity.</p>
       <div id="viewer-capability-controls"><div>Orchard</div></div>
       <div id="viewer-history-field"><input></div>
       <div id="viewer-batch-controls"><div>Orchard pages</div></div>
@@ -269,7 +268,7 @@ describe("public-address Activity templates", () => {
         <iframe id="viewer-orchard-boundary" title="Orchard boundary" srcdoc="__ORCHARD_BOUNDARY_SRCDOC__"></iframe>
         <button id="reveal-viewing-key">Show key</button><button id="reveal-batch-input">Show keys</button>
       </div>
-      <p id="viewer-input-help" class="field-note">Mixed batches may contain Dash and Orchard.</p>
+      <p id="viewer-input-help">Mixed batches may contain Dash and Orchard.</p>
       <code id="viewer-runtime">Core, Platform, Identity &amp; Orchard network reads</code
       >
       <span id="viewer-crypto-self-test-status">Cryptographic self-test running…</span

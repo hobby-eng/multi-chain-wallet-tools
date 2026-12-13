@@ -69,7 +69,7 @@ async function dashHistoryMode(page, step) {
 }
 
 /** The note under the history limit. */
-const historyNote = (page) => page.locator("#viewer-history-field .field-note").textContent();
+const historyNote = (page) => page.locator("#viewer-history-note").textContent();
 
 /**
  * The address's newest transactions on its `card`, up to the history limit with Cardano's bounds:

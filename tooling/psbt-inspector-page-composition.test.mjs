@@ -88,7 +88,7 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
     expect(page.replace(DASH_IMPORT_ROWS, "")).not.toMatch(/dash/iu);
     expect(page).toContain('<span class="topbar-tool">/ PSBT inspector · Bitcoin</span>');
     expect(page).toContain('placeholder="Bitcoin address"');
-    expect(page).toContain(
+    expect(page.replace(/\s+/gu, " ")).toContain(
       "branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,",
     );
     expect(page).not.toContain("__PSBT_");
@@ -205,17 +205,15 @@ describe("the Inspector's scope follows the build's features (R66 L-3)", () => {
 });
 
 describe("the Inspector's decoder shows only its build's fields and notes (R66 L-3, R65 L-2)", () => {
-  /** Which decoder fields a page holds, and the text of the note under its input. */
+  /** Which decoder fields a page holds, and the text of the "?" beside its input. */
   function decoderFields(page) {
-    const panel =
-      /<section id="script-panel"[\s\S]*?<\/textarea>\s*<p class="field-note">([\s\S]*?)<\/p>/u.exec(
-        page,
-      );
+    const panel = /<section id="script-panel"[\s\S]*?<\/textarea>/u.exec(page)?.[0] ?? "";
+    const note = /data-help="inspector-script-input"[\s\S]*?<p>([\s\S]*?)<\/p>/u.exec(panel)?.[1];
     return {
-      role: panel[0].includes('id="script-role"'),
-      branch: panel[0].includes('id="script-branch"'),
-      wildcardIndex: panel[0].includes('id="script-wildcard-index"'),
-      note: panel[1].replace(/\s+/gu, " ").trim(),
+      role: panel.includes('id="script-role"'),
+      branch: panel.includes('id="script-branch"'),
+      wildcardIndex: panel.includes('id="script-wildcard-index"'),
+      note: note?.replace(/\s+/gu, " ").trim(),
     };
   }
   const SCRIPT_NOTE =

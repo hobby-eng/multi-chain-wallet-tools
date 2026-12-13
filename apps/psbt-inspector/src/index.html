@@ -113,17 +113,23 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Decode a transaction package</h2>
-                <p>Select the chain explicitly; the PSBT envelope does not identify it safely.</p>
-              </div>
+              <h2>Decode a transaction package</h2>
             </div>
             <span class="local-only-chip"><i></i> Local only</span>
           </div>
           <div class="psbt-selector-grid">
             <div>
-              <label for="psbt-chain">Transaction format</label
-              ><select id="psbt-chain" data-doc="inspector-psbt-chain">
+              <div class="field-heading-row">
+                <label for="psbt-chain">Transaction format</label>
+                <details class="recovery-help option-help" data-help="inspector-psbt-chain">
+                  <summary class="help-mark" aria-label="Why the chain is chosen here">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Transaction format</h3>
+                    <p>Select the chain explicitly; the PSBT envelope does not identify it safely.</p>
+                  </div>
+                </details>
+              </div>
+              <select id="psbt-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -182,12 +188,18 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>__PSBT_DECODER_TITLE__</h2>
-                <p>__PSBT_DECODER_INTRODUCTION__</p>
-              </div>
+              <h2>__PSBT_DECODER_TITLE__</h2>
             </div>
-            <span class="local-only-chip"><i></i> Local only</span>
+            <div class="section-head-actions">
+              <span class="local-only-chip"><i></i> Local only</span>
+              <details class="recovery-help option-help tab-help" data-help="feature-script-decoder">
+                <summary class="help-mark" aria-label="What the decoder reads">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>__PSBT_DECODER_TITLE__</h3>
+                  <p>__PSBT_DECODER_INTRODUCTION__</p>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="builder-grid">
             <div>
@@ -241,7 +253,20 @@
             </div>
             <!--__PSBT_DESCRIPTOR_FIELDS_END__-->
           </div>
-          <label for="script-input">__PSBT_DECODER_INPUT_LABEL__</label>
+          <div class="field-heading-row">
+            <label for="script-input">__PSBT_DECODER_INPUT_LABEL__</label>
+            <details class="recovery-help option-help" data-help="inspector-script-input">
+              <summary class="help-mark" aria-label="How the input is shown">?</summary>
+              <div class="recovery-help-popover">
+                <h3>How the input is shown</h3>
+                <p>
+                  Descriptor input is shown as a policy tree with logical requirements and wrapper semantics. Raw Script
+                  is decoded operation by operation; only high-confidence templates are inferred because arbitrary
+                  Script does not have a unique inverse Miniscript expression.
+                </p>
+              </div>
+            </details>
+          </div>
           <textarea
             id="script-input"
             rows="7"
@@ -249,13 +274,7 @@
             autocapitalize="none"
             spellcheck="false"
             placeholder="__PSBT_SCRIPT_PLACEHOLDER__"
-            data-doc="inspector-script-input"
           ></textarea>
-          <p class="field-note">
-            Descriptor input is shown as a policy tree with logical requirements and wrapper semantics. Raw Script is
-            decoded operation by operation; only high-confidence templates are inferred because arbitrary Script does
-            not have a unique inverse Miniscript expression.
-          </p>
           <div class="actions">
             <button id="decode-script" class="primary" type="button">Decode input</button
             ><button id="clear-script" class="secondary" type="button">Clear</button>
@@ -290,17 +309,32 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Verify a signed message</h2>
-                <p>Check a public proof locally. No private key is requested, stored, or needed.</p>
-              </div>
+              <h2>Verify a signed message</h2>
             </div>
-            <span class="local-only-chip"><i></i> Verify only</span>
+            <div class="section-head-actions">
+              <span class="local-only-chip"><i></i> Verify only</span>
+              <details class="recovery-help option-help tab-help" data-help="feature-message-verification">
+                <summary class="help-mark" aria-label="What Verify message does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Verify a signed message</h3>
+                  <p>Check a public proof locally. No private key is requested, stored, or needed.</p>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="psbt-selector-grid">
             <div>
-              <label for="verify-chain">Signature protocol</label
-              ><select id="verify-chain" data-doc="inspector-verify-inputs">
+              <div class="field-heading-row">
+                <label for="verify-chain">Signature protocol</label>
+                <details class="recovery-help option-help" data-help="inspector-verify-inputs">
+                  <summary class="help-mark" aria-label="Which signatures are checked">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Signature protocol</h3>
+                    <p>__PSBT_MESSAGE_VERIFY_SCOPE__</p>
+                  </div>
+                </details>
+              </div>
+              <select id="verify-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -330,7 +364,6 @@
             spellcheck="false"
             placeholder="__PSBT_VERIFY_SIGNATURE_PLACEHOLDER__"
           ></textarea>
-          <p class="field-note">__PSBT_MESSAGE_VERIFY_SCOPE__</p>
           <div class="actions">
             <button id="verify-message-button" class="primary" type="button">Verify signature</button
             ><button id="clear-verifier" class="secondary" type="button">Clear</button>
@@ -361,20 +394,38 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Decrypt a BIP38 private key</h2>
-                <p>
-                  Recover one encrypted <code>6P…</code> key locally. The encrypted key, password, and recovered private
-                  key never leave this page.
-                </p>
-              </div>
+              <h2>Decrypt a BIP38 private key</h2>
             </div>
-            <span class="local-only-chip"><i></i> Local secret operation</span>
+            <div class="section-head-actions">
+              <span class="local-only-chip"><i></i> Local secret operation</span>
+              <details class="recovery-help option-help tab-help" data-help="feature-bip38-decrypt">
+                <summary class="help-mark" aria-label="What Decrypt BIP38 does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Decrypt a BIP38 private key</h3>
+                  <p>
+                    Recover one encrypted <code>6P…</code> key locally. The encrypted key, password, and recovered
+                    private key never leave this page.
+                  </p>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="psbt-selector-grid">
             <div>
-              <label for="bip38-chain">Coin</label
-              ><select id="bip38-chain" data-doc="inspector-bip38-inputs">
+              <div class="field-heading-row">
+                <label for="bip38-chain">Coin</label>
+                <details class="recovery-help option-help" data-help="inspector-bip38-inputs">
+                  <summary class="help-mark" aria-label="Which coin and network to choose">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Coin and network</h3>
+                    <p>
+                      Choose the original coin and network. A wrong password or network cannot satisfy the BIP38
+                      address-hash check.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="bip38-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -399,10 +450,6 @@
             <input id="bip38-password" type="password" autocomplete="off" spellcheck="false" />
             <button id="toggle-bip38-password" class="secret-toggle" type="button" aria-pressed="false">Show</button>
           </div>
-          <p class="field-note">
-            Choose the original coin and network. A wrong password or network cannot satisfy the BIP38 address-hash
-            check.
-          </p>
           <div class="actions">
             <button id="decrypt-bip38" class="primary" type="button">Decrypt keys</button
             ><button id="clear-bip38" class="secondary" type="button">Clear</button>
@@ -435,12 +482,18 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Define a multisig policy</h2>
-                <p>Build one multisig/timelock spending script and funding address. This does not create a PSBT.</p>
-              </div>
+              <h2>Define a multisig policy</h2>
             </div>
-            <span class="local-only-chip"><i></i> Script builder</span>
+            <div class="section-head-actions">
+              <span class="local-only-chip"><i></i> Script builder</span>
+              <details class="recovery-help option-help tab-help" data-help="feature-policy-builder">
+                <summary class="help-mark" aria-label="What the policy builder makes">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Build multisig policy</h3>
+                  <p>Build one multisig/timelock spending script and funding address. This does not create a PSBT.</p>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="builder-grid">
             <div>
@@ -475,6 +528,13 @@
                       Each shape is a set of spending paths: “now” opens at once, “later” only after the timelock below.
                       Shapes with a timelock or hashlock need wallets that support their exact Miniscript policy, so
                       test a small spend of each path first.
+                    </p>
+                    <p>
+                      Advanced shapes are custom scripts compiled by BitcoinerLab Miniscript: HODL, HTLC-like hashlock,
+                      flexible, decaying, expanding, recovery multisig, backup committee, and staged or escalating
+                      timelocked recovery. Wallet auto-signing support varies. Staged recovery also accepts ranged xpub
+                      expressions: Scure BIP32 derives the selected branch and index while the exported descriptor stays
+                      ranged. OP_RETURN and vault or cancel covenant-style flows are not offered.
                     </p>
                   </div>
                 </details>
@@ -559,16 +619,37 @@
               </select>
             </div>
             <div class="span-three preset-policy-field">
-              <label id="public-keys-label" for="public-keys"
-                >Compressed public keys · one per line, in committed order</label
-              ><textarea
+              <div class="field-heading-row">
+                <label id="public-keys-label" for="public-keys"
+                  >Compressed public keys · one per line, in committed order</label
+                >
+                <details class="recovery-help option-help" data-help="inspector-public-keys">
+                  <summary class="help-mark" aria-label="Where the keys should come from">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Public keys</h3>
+                    <p>
+                      A 2-of-3 policy should normally use public keys whose corresponding private keys are controlled on
+                      separate devices.
+                    </p>
+                    <!--__PSBT_DASH_START__-->
+                    <p>
+                      <strong>Dash HD multisig:</strong> the builder takes already-derived public keys, so the
+                      derivation path is recovery metadata and not part of the P2SH address. Current Dash Electrum
+                      supports legacy P2SH cosigner keys at <code>m/45'/0</code>, only partly BIP45-compatible, and its
+                      Purpose48 P2SH convention at <code>m/48'/5'/account'/0'</code>, each followed by
+                      <code>/change/address_index</code>.
+                    </p>
+                    <!--__PSBT_DASH_END__-->
+                  </div>
+                </details>
+              </div>
+              <textarea
                 id="public-keys"
                 rows="6"
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
                 placeholder="02...&#10;03...&#10;02..."
-                data-doc="inspector-public-keys"
               ></textarea>
             </div>
             <div id="recovery-required-field" hidden>
@@ -671,8 +752,28 @@
             </div>
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->
             <div id="custom-miniscript-field" class="span-three" hidden>
-              <label for="custom-miniscript-context">Bitcoin script context</label>
-              <select id="custom-miniscript-context" data-doc="inspector-custom-miniscript">
+              <div class="field-heading-row">
+                <label for="custom-miniscript-context">Bitcoin script context</label>
+                <details class="recovery-help option-help" data-help="inspector-custom-miniscript">
+                  <summary class="help-mark" aria-label="What the compiler checks">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Custom Miniscript</h3>
+                    <p>
+                      P2WSH takes <code>multi()</code> with compressed keys, Tapscript <code>multi_a()</code> with
+                      x-only keys.
+                    </p>
+                    <p>
+                      BitcoinerLab validates types and compiles constants, key checks, timelocks, all four hashlocks,
+                      AND/OR/threshold combinators and wrappers <code>a s c t d v j n l u</code>.
+                    </p>
+                    <p>
+                      The Taproot output uses Scure BTC Signer's standard unspendable NUMS internal key and one script
+                      leaf.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="custom-miniscript-context">
                 <option value="p2wsh">SegWit v0 · P2WSH (`multi`, compressed keys)</option>
                 <option value="tapscript">Taproot script path · Tapscript (`multi_a`, x-only keys)</option>
               </select>
@@ -685,26 +786,6 @@
                 spellcheck="false"
                 placeholder="and_v(v:pk(02...),or_i(sha256(...),older(144)))"
               ></textarea>
-              <div class="note-with-help">
-                <p class="field-note">
-                  P2WSH takes <code>multi()</code> with compressed keys, Tapscript <code>multi_a()</code> with x-only
-                  keys.
-                </p>
-                <details class="recovery-help option-help" data-help="inspector-custom-miniscript">
-                  <summary class="help-mark" aria-label="What the compiler checks">?</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Custom Miniscript</h3>
-                    <p>
-                      BitcoinerLab validates types and compiles constants, key checks, timelocks, all four hashlocks,
-                      AND/OR/threshold combinators and wrappers <code>a s c t d v j n l u</code>.
-                    </p>
-                    <p>
-                      The Taproot output uses Scure BTC Signer's standard unspendable NUMS internal key and one script
-                      leaf.
-                    </p>
-                  </div>
-                </details>
-              </div>
             </div>
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->
           </div>
@@ -712,7 +793,19 @@
           <details class="psbt-entry-card preimage-calculator">
             <summary>Local 32-byte preimage &amp; HTLC commitment calculator</summary>
             <div class="psbt-map-table">
-              <label for="preimage-phrase">Phrase · UTF-8, kept only in this page</label>
+              <div class="field-heading-row">
+                <label for="preimage-phrase">Phrase · UTF-8, kept only in this page</label>
+                <details class="recovery-help option-help" data-help="inspector-preimage-calculator">
+                  <summary class="help-mark" aria-label="How the phrase becomes a preimage">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Preimage</h3>
+                    <p>
+                      Miniscript hashlocks require exactly 32 preimage bytes. A phrase with another UTF-8 length is
+                      first normalized to 32 bytes with SHA-256; the displayed commitments hash that 32-byte value.
+                    </p>
+                  </div>
+                </details>
+              </div>
               <div class="secret-field">
                 <input
                   id="preimage-phrase"
@@ -720,16 +813,11 @@
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck="false"
-                  data-doc="inspector-preimage-calculator"
                 />
                 <button id="toggle-preimage-visibility" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
-              <p class="field-note">
-                Miniscript hashlocks require exactly 32 preimage bytes. A phrase with another UTF-8 length is first
-                normalized to 32 bytes with SHA-256; the displayed commitments hash that 32-byte value.
-              </p>
               <div class="actions">
                 <button id="calculate-preimage" class="secondary" type="button">Calculate</button
                 ><button id="clear-preimage" class="secondary" type="button">Clear</button
@@ -764,47 +852,6 @@
               </div>
             </div>
           </details>
-          <p class="field-note">
-            A 2-of-3 policy should normally use public keys whose corresponding private keys are controlled on separate
-            devices.
-          </p>
-          <div class="note-with-help">
-            <p class="field-note">
-              Advanced shapes are custom scripts compiled by BitcoinerLab Miniscript; wallet auto-signing support
-              varies.
-            </p>
-            <details class="recovery-help option-help" data-help="inspector-policy-shape">
-              <summary class="help-mark" aria-label="Which shapes are offered">?</summary>
-              <div class="recovery-help-popover">
-                <h3>Advanced shapes</h3>
-                <p>
-                  HODL, HTLC-like hashlock, flexible, decaying, expanding, recovery multisig, backup committee, and
-                  staged or escalating timelocked recovery. Staged recovery also accepts ranged xpub expressions: Scure
-                  BIP32 derives the selected branch and index while the exported descriptor stays ranged.
-                </p>
-                <p>OP_RETURN and vault or cancel covenant-style flows are not offered.</p>
-              </div>
-            </details>
-          </div>
-          <!--__PSBT_DASH_START__-->
-          <div class="note-with-help">
-            <p class="field-note">
-              <strong>Dash HD multisig:</strong> the builder takes already-derived public keys, so the derivation path
-              is recovery metadata and not part of the P2SH address.
-            </p>
-            <details class="recovery-help option-help" data-help="inspector-public-keys">
-              <summary class="help-mark" aria-label="Dash Electrum paths">?</summary>
-              <div class="recovery-help-popover">
-                <h3>Dash HD multisig</h3>
-                <p>
-                  Current Dash Electrum supports legacy P2SH cosigner keys at <code>m/45'/0</code>, only partly
-                  BIP45-compatible, and its Purpose48 P2SH convention at <code>m/48'/5'/account'/0'</code>, each
-                  followed by <code>/change/address_index</code>.
-                </p>
-              </div>
-            </details>
-          </div>
-          <!--__PSBT_DASH_END__-->
           <div class="actions">
             <button id="build-policy" class="primary" type="button" data-doc="inspector-policy-results">
               Build address &amp; scripts
@@ -923,20 +970,32 @@
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Build an offline multisig wallet</h2>
-                <p>
-                  Construct one concrete multisig script from fixed public keys, or derive a deterministic watch-only
-                  range from account-level public keys with explicit origin metadata.
-                </p>
-              </div>
+              <h2>Build an offline multisig wallet</h2>
             </div>
-            <span class="local-only-chip"><i></i> Watch-only</span>
+            <div class="section-head-actions">
+              <span class="local-only-chip"><i></i> Watch-only</span>
+              <details class="recovery-help option-help tab-help" data-help="feature-multisig-wallet">
+                <summary class="help-mark" aria-label="What the multisig wallet builds">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Multisig wallet</h3>
+                  <p>
+                    Construct one concrete multisig script from fixed public keys, or derive a deterministic watch-only
+                    range from account-level public keys with explicit origin metadata.
+                  </p>
+                  <p>
+                    <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the
+                    multisig wallet; each shared address hashes the child public keys of every cosigner at the same
+                    branch and index as one redeemScript. A watch-only wallet needs the cosigner xpubs and origin paths;
+                    private keys are needed only by signers when spending.
+                  </p>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="builder-grid">
             <div>
               <label for="wallet-chain">Chain</label
-              ><select id="wallet-chain" data-doc="inspector-wallet-settings">
+              ><select id="wallet-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
             </div>
@@ -953,8 +1012,21 @@
               </select>
             </div>
             <div>
-              <label for="wallet-order">Key order policy</label
-              ><select id="wallet-order">
+              <div class="field-heading-row">
+                <label for="wallet-order">Key order policy</label>
+                <details class="recovery-help option-help" data-help="inspector-wallet-settings">
+                  <summary class="help-mark" aria-label="Why sorted keys are the default">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Key order</h3>
+                    <p>
+                      BIP67 <code>sortedmulti()</code> is selected by default because it is the usual deterministic
+                      multisig policy. Choose supplied-order <code>multi()</code> only to match an existing wallet that
+                      used that exact order.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="wallet-order">
                 <option value="bip67" selected>BIP67 sorted · sortedmulti()</option>
                 <option value="supplied">Supplied order · multi()</option>
               </select>
@@ -979,7 +1051,44 @@
                   ><label><input id="wallet-change-branch" type="checkbox" checked /> Change /1</label>
                 </fieldset>
               </div>
-              <label for="wallet-keys">Compressed child public keys or account xpubs · one per line</label>
+              <div class="field-heading-row">
+                <label for="wallet-keys">Compressed child public keys or account xpubs · one per line</label>
+                <details class="recovery-help option-help" data-help="inspector-wallet-keys">
+                  <summary class="help-mark" aria-label="Which keys the wallet takes">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Keys</h3>
+                    <p>
+                      Input is detected automatically: child public keys give one m-of-n address; account xpubs or tpubs
+                      give a ranged watch-only wallet, by default the first 20 receive and change entries.
+                    </p>
+                    <!--__PSBT_DASH_START__-->
+                    <p>
+                      <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same
+                      agreed branch/index. Purpose48 and Dash Core signer paths produce different addresses; preserve
+                      the selected policy and all key origins. Mainnet requires <code>xpub...</code>, testnet requires
+                      <code>tpub...</code>.
+                    </p>
+                    <p>
+                      <strong>Dash Core signer option:</strong> paste each signer's checksummed public
+                      <code>pkh(.../0/*)</code> descriptor from <code>listdescriptors</code> in a dedicated signer
+                      wallet, or its origin-tagged account xpub. Never export private descriptors.
+                    </p>
+                    <p>
+                      <strong>Dash Purpose48 option:</strong> <code>m/48'/5'/account'/0'</code> on mainnet or
+                      <code>m/48'/1'/account'/0'</code> on testnet, only when every cosigner wallet supports this P2SH
+                      convention.
+                    </p>
+                    <!--__PSBT_DASH_END__-->
+                    <!--__PSBT_WITHOUT_DASH_START__-->
+                    <p>
+                      <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same
+                      agreed branch/index, and preserve the selected policy and all key origins. Mainnet requires
+                      <code>xpub...</code>, testnet requires <code>tpub...</code>.
+                    </p>
+                    <!--__PSBT_WITHOUT_DASH_END__-->
+                  </div>
+                </details>
+              </div>
               <textarea
                 id="wallet-keys"
                 rows="7"
@@ -987,89 +1096,8 @@
                 autocapitalize="none"
                 spellcheck="false"
                 placeholder="02...&#10;03...&#10;or account xpubs / public signer descriptors:&#10;[d34db33f/48h/5h/0h/0h]xpub...&#10;pkh([d34db33f/44h/5h/0h]xpub.../0/*)#checksum"
-                data-doc="inspector-wallet-keys"
               ></textarea>
-              <p class="field-note">
-                Input is detected automatically. If every line is a compressed child public key, the utility builds one
-                concrete address. If every line is an xpub/tpub, it derives the selected receive/change range; default
-                range is the first 20 receive and change entries.
-              </p>
             </div>
-          </div>
-          <div class="note-with-help">
-            <p class="field-note">
-              <strong>Automatic mode:</strong> child public keys give one m-of-n address; account xpubs give a ranged
-              watch-only wallet.
-            </p>
-            <details class="recovery-help option-help" data-help="inspector-wallet-settings">
-              <summary class="help-mark" aria-label="Why sorted keys are the default">?</summary>
-              <div class="recovery-help-popover">
-                <h3>Key order</h3>
-                <p>
-                  BIP67 <code>sortedmulti()</code> is selected by default because it is the usual deterministic multisig
-                  policy. Choose supplied-order <code>multi()</code> only to match an existing wallet that used that
-                  exact order.
-                </p>
-              </div>
-            </details>
-          </div>
-          <p class="field-note">
-            Results regenerate automatically after changing keys, signature threshold, network, ordering, wrapper,
-            branches, or index range.
-          </p>
-          <!--__PSBT_DASH_START__-->
-          <p class="field-note">
-            <strong>Dash Purpose48 option:</strong> use <code>m/48'/5'/account'/0'</code> on mainnet or
-            <code>m/48'/1'/account'/0'</code> on testnet when every cosigner wallet supports this wallet-specific P2SH
-            convention. It is not a mandatory Dash Core derivation path. Keep the same agreed derivation family for all
-            cosigners.
-          </p>
-          <div class="note-with-help">
-            <p class="field-note">
-              <strong>Dash Core signer option:</strong> paste each signer's checksummed public
-              <code>pkh(.../0/*)</code> descriptor from <code>listdescriptors</code> in a dedicated signer wallet, or
-              its origin-tagged account xpub. Never export private descriptors.
-            </p>
-            <details class="recovery-help option-help" data-help="inspector-wallet-keys">
-              <summary class="help-mark" aria-label="How signer keys are used">?</summary>
-              <div class="recovery-help-popover">
-                <h3>Dash Core signer option</h3>
-                <p>
-                  The builder uses the account xpubs with <code>/0/*</code> for receive and <code>/1/*</code> for change
-                  in <code>sh(sortedmulti(...))</code>. Ordinary signer account xpubs work with this official workflow.
-                </p>
-              </div>
-            </details>
-          </div>
-          <p class="field-note">
-            <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same agreed
-            branch/index. Purpose48 and Dash Core signer paths produce different addresses; preserve the selected policy
-            and all key origins. Mainnet requires <code>xpub...</code>, testnet requires <code>tpub...</code>.
-          </p>
-          <!--__PSBT_DASH_END__-->
-          <!--__PSBT_WITHOUT_DASH_START__-->
-          <p class="field-note">
-            <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same agreed
-            branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,
-            testnet requires <code>tpub...</code>.
-          </p>
-          <!--__PSBT_WITHOUT_DASH_END__-->
-          <div class="note-with-help">
-            <p class="field-note">
-              <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the multisig
-              wallet; each shared address hashes the child public keys of every cosigner at the same branch and index as
-              one redeemScript.
-            </p>
-            <details class="recovery-help option-help" data-help="feature-multisig-wallet">
-              <summary class="help-mark" aria-label="What watch-only needs">?</summary>
-              <div class="recovery-help-popover">
-                <h3>What P2SH uses</h3>
-                <p>
-                  A watch-only wallet needs the cosigner xpubs and origin paths; private keys are needed only by signers
-                  when spending.
-                </p>
-              </div>
-            </details>
           </div>
           <div class="actions">
             <button id="build-wallet" class="primary" type="button">Build multisig outputs</button
