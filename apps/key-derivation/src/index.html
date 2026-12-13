@@ -1130,6 +1130,15 @@
           ></p>
           <div id="multisig-output" class="multisig-output" hidden>
             <div class="result-toolbar">
+              <button
+                class="danger-outline compact"
+                id="toggle-multisig-private"
+                type="button"
+                aria-pressed="false"
+                data-doc="deriver-multisig-show-private-keys"
+              >
+                Show private keys
+              </button>
               <div class="mode-toggle" role="group" aria-label="Multisig result detail mode" data-result-mode-switch>
                 <button
                   type="button"
@@ -1142,15 +1151,6 @@
                 </button>
                 <button type="button" aria-pressed="false" data-result-mode="advanced">Advanced</button>
               </div>
-              <button
-                class="danger-outline compact"
-                id="toggle-multisig-private"
-                type="button"
-                aria-pressed="false"
-                data-doc="deriver-multisig-show-private-keys"
-              >
-                Show private keys
-              </button>
             </div>
             <div id="multisig-summary" data-doc="deriver-multisig-summary"></div>
             <div id="multisig-results" data-doc="deriver-multisig-results"></div>

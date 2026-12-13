@@ -64,14 +64,15 @@ export class MatcherResults implements Disposable {
     this.#stopModeListener = mode.onChange(() => {
       if (this.#visible) this.#display();
     });
+    // The Simple/Advanced switch stands at the right end, as above every result area.
     this.#toolbar.append(
-      mode.switchElement("Matcher result detail mode"),
       copyPublic,
       this.#button("Save public matches", "secondary compact", () => {
         if (this.#permitted())
           context.downloadText(publicTsv, "wallet-matcher-public-results.tsv", TSV);
       }),
       this.#reveal,
+      mode.switchElement("Matcher result detail mode"),
     );
     const tableWrap = document.createElement("div");
     tableWrap.className = "matcher-results-table-wrap";

@@ -504,25 +504,27 @@ export class ResultRendering {
           ...result.summary.filter((field) => !field.secret && PUBLIC_ACCOUNT_KEYS.has(field.key)),
         ];
     if (accountFields.length > 0) {
+      // The gold card and its warning mark private keys; a card without any is a plain public one.
+      const secret = accountFields.some((field) => field.secret);
       const card = ResultRendering.#element(
         "article",
-        advanced
+        secret
           ? "key-card summary-card root-material-card"
           : "key-card summary-card public-account-card",
       );
       card.append(
-        advanced
+        secret
           ? ResultRendering.#element("div", "root-card-kicker", "ACCOUNT-SCOPED MATERIAL")
           : ResultRendering.#element("div", "public-card-kicker", "ACCOUNT · PUBLIC KEYS"),
         ResultRendering.#element(
           "h3",
           undefined,
-          advanced
+          secret
             ? "Account / root details — source of all results below"
             : "Account details — source of all results below",
         ),
         ResultRendering.#element("div", "path", `${result.pathTemplate} · ${result.networkLabel}`),
-        advanced
+        secret
           ? ResultRendering.#element(
               "div",
               "root-warning",
@@ -531,7 +533,9 @@ export class ResultRendering {
           : ResultRendering.#element(
               "p",
               "field-note public-card-note",
-              "No private keys. Anyone who has these keys can see this account's addresses and balance; Advanced shows the private ones.",
+              advanced || result.summary.every((field) => !field.secret)
+                ? "No private keys. Anyone who has these keys can see this account's addresses and balance."
+                : "No private keys. Anyone who has these keys can see this account's addresses and balance; Advanced shows the private ones.",
             ),
       );
       for (const field of accountFields) {

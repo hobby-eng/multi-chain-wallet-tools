@@ -757,7 +757,7 @@ textarea.concealed {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin: 18px 0 10px;
 }
@@ -1324,15 +1324,10 @@ button:disabled,
   user-select: none;
   transition: filter 0.16s;
 }
-#results.revealed .secret-value {
-  filter: none;
-  user-select: text;
-}
-.silent-payment-result.revealed .secret-value {
-  filter: none;
-  user-select: text;
-}
-#bip85-result.revealed .secret-value {
+/* Every result area that a "Show private keys" button reveals (ResultRendering.setSecretsVisible
+   and the features' own toggles) carries .revealed: the multisig wallet, the child wallet and the
+   others need no rule of their own. */
+.revealed .secret-value {
   filter: none;
   user-select: text;
 }
@@ -3494,6 +3489,9 @@ footer p {
   gap: 8px;
   margin: 0 0 12px;
 }
+.matcher-result-actions > .mode-toggle {
+  margin-left: auto;
+}
 
 .matcher-results-table-wrap {
   width: 100%;
@@ -3534,11 +3532,6 @@ footer p {
 .matcher-private-fields code {
   color: var(--accent2);
   font: 11px/1.45 var(--mono);
-  user-select: text;
-}
-
-.matcher-results.revealed .secret-value {
-  filter: none;
   user-select: text;
 }
 
