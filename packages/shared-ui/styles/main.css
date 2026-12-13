@@ -661,8 +661,8 @@ textarea.concealed {
   }
 }
 .seed-diagnostic {
-  margin: 0 0 20px;
-  padding: 14px 16px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
   border: 1px solid var(--rule-5);
   border-radius: 11px;
   background: var(--surface-well-3);
@@ -672,7 +672,7 @@ textarea.concealed {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 }
 .seed-diagnostic-head h3 {
   margin: 0;
@@ -682,10 +682,11 @@ textarea.concealed {
   color: var(--muted);
   font: 10px var(--mono);
 }
+/* The checks on one line, wrapping where the line is too narrow for them. */
 .seed-diagnostic-checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
 }
 .seed-diagnostic-check {
   display: flex;
@@ -703,12 +704,14 @@ textarea.concealed {
 .seed-diagnostic-check.failed {
   color: var(--fg-bad-strong-5);
 }
+/* The figures on one line too, each name beside its value, wrapping as the checks do. */
 .seed-diagnostic-metrics {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 5px 14px;
-  margin: 11px 0 0;
-  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  padding-top: 7px;
   border-top: 1px solid var(--rule-2);
   font: 11px/1.4 var(--mono);
 }
@@ -716,13 +719,17 @@ textarea.concealed {
   color: var(--muted);
 }
 .seed-diagnostic-metrics dd {
-  margin: 0;
+  margin: 0 14px 0 0;
   color: var(--fg-6);
 }
 .seed-diagnostic-problems {
   display: grid;
   gap: 8px;
   margin-top: 10px;
+}
+/* With nothing wrong the list is empty and takes no room. */
+.seed-diagnostic-problems:empty {
+  display: none;
 }
 .seed-diagnostic-problems > div {
   display: flex;
@@ -1332,13 +1339,18 @@ button:disabled,
   margin-top: -14px;
   padding-top: 0;
 }
-.warning-callout:has(+ .warning-callout) {
+/* Warnings of either kind, a callout or a warning note, join the same way while both are shown; a
+   hidden warning joins nothing. */
+:is(.warning-callout, .field-note.warning):not([hidden]):has(
+    + :is(.warning-callout, .field-note.warning):not([hidden])
+  ) {
   margin-bottom: 0;
   border-bottom: 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
-.warning-callout + .warning-callout {
+:is(.warning-callout, .field-note.warning):not([hidden])
+  + :is(.warning-callout, .field-note.warning):not([hidden]) {
   margin-top: 0;
   border-top: 0;
   border-top-left-radius: 0;
@@ -2097,7 +2109,7 @@ footer p {
     flex-direction: column;
   }
   .seed-diagnostic-checks {
-    grid-template-columns: 1fr;
+    gap: 4px 16px;
   }
   .row {
     grid-template-columns: 1fr auto;
@@ -3450,9 +3462,9 @@ footer p {
 }
 
 .seed-construction-details {
-  margin-top: 12px;
+  margin-top: 8px;
   border-top: 1px solid var(--rule-2);
-  padding-top: 10px;
+  padding-top: 7px;
 }
 
 .seed-construction-details > summary {
