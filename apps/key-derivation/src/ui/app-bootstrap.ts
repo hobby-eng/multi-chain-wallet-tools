@@ -4,6 +4,7 @@ import { generateMnemonic, mnemonicToSeed } from "@ckd/core/bip39.js";
 import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import { runBip39SelfTest } from "@ckd/bip39-self-test";
 import { writeClipboard } from "@ckd/export/clipboard.js";
+import { DropdownMenus } from "@ckd/ui/dropdown-menus.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { downloadBlob, downloadText } from "@ckd/export/download.js";
@@ -38,6 +39,8 @@ export function startKeyDerivationApp(
   });
   // Every "?" of the page, in Generate & Derive too, also in a build without Recover & Back Up.
   new HelpPopovers().install(document);
+  // "Use in Recover & Back Up" and the child phrase's menu close on a click or focus elsewhere.
+  new DropdownMenus().install(document);
   new ThemeSwitch().install(document);
   const modes = installTopLevelModes();
   const handoff = new RecoveryDeriverHandoff(document, () => modes.setMode("derive"));
