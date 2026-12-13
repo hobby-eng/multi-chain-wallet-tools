@@ -656,7 +656,7 @@ A list: **Type my own** (typed twice, selected at first), **Five dice words**, *
 
 ###### MHFE password and Confirm password
 
-One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. The field comes after the PIM and memory level, at the bottom of the tab. This is not the wallet's BIP39 passphrase: never use one text for both.
+The password that locks the container. It is not the wallet's BIP39 passphrase: choose a different one, never the same text, so that knowing one does not give the other. One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. The field comes after the PIM and memory level, at the bottom of the tab. This is not the wallet's BIP39 passphrase: never use one text for both.
 
 <a id="deriver-mhfe-made-password"></a>
 
@@ -668,7 +668,7 @@ One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisat
 
 ###### Repair the password with its check word?
 
-Asked in any tab when six typed words do not fit their check word, or one of them is `?`. It offers the possible repairs, and a form in lowercase words with single spaces, beside the password as typed; **Show words** reveals them. Nothing changes until you choose (see [a check word](https://github.com/hobby-eng/mhfe#a-check-word)). When you forget a word of a check-word password, type `?` in its place in the password field, and the review offers the words that fit.
+The MHFE password of a tab that opens a container is the container's own password, not the wallet's BIP39 passphrase. A check-word repair is asked in any tab when six typed words do not fit their check word, or one of them is `?`. It offers the possible repairs, and a form in lowercase words with single spaces, beside the password as typed; **Show words** reveals them. Nothing changes until you choose (see [a check word](https://github.com/hobby-eng/mhfe#a-check-word)). When you forget a word of a check-word password, type `?` in its place in the password field, and the review offers the words that fit.
 
 <a id="deriver-mhfe-pim"></a>
 

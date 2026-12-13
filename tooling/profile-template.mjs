@@ -186,6 +186,7 @@ function mhfePasswordKindHelp(anchor) {
 function mhfeNewPasswordHelp(prefix, anchor, lead = []) {
   const made = `mhfe-${prefix}-made`;
   return optionHelp(anchor, "About the password", "Container password", [
+    "This password locks the container. It is not the wallet's BIP39 passphrase: choose a different one, never the same text.",
     ...lead,
     "Case and spaces count; line breaks and other control characters are refused. Four or better five dice words make a strong password.",
     { id: `${made}-summary`, text: "", hidden: true },

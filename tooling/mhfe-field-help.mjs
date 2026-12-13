@@ -25,12 +25,18 @@ const REPAIR_WORDS_HELP = optionHelp(
   "mhfe:mhfe-repair",
 );
 
-/** Beside the password of a tab that opens a container: a forgotten word of a check-word password. */
+/**
+ * Beside the password of a tab that opens a container: which password it is, and a forgotten word
+ * of a check-word password.
+ */
 const CHECK_WORD_HELP = optionHelp(
   "deriver-mhfe-password-review",
-  "What to type for a forgotten word",
-  "A forgotten word",
-  ["If you forgot a word of a password with a check word, type ? in its place."],
+  "About the MHFE password",
+  "MHFE password",
+  [
+    "The container's own password, not the wallet's BIP39 passphrase.",
+    "If you forgot a word of a password with a check word, type ? in its place.",
+  ],
   "mhfe:a-check-word",
 );
 
