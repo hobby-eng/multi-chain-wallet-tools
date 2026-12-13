@@ -190,7 +190,9 @@ export class SeedQrHiddenCase {
     const restore = "#seedqr-restore-result";
     const payload = page.locator("#seedqr-payload");
     const format = page.locator("#seedqr-restore-format");
-    const chooser = page.locator("#seedqr-payload + .file-choice input[type=file]");
+    const chooser = page.locator(
+      "#seedqr-payload + .field-imports > .file-choice:first-child input[type=file]",
+    );
     const note = page.locator("#seedqr-restore-panel .qr-import-note");
     await page.locator('[data-operation-tab][aria-controls="seedqr-restore-panel"]').click();
     const importPng = async (name, buffer) => {
