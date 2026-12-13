@@ -114,6 +114,25 @@ group("MHFE panel texts", () => {
     expect(walletCheckOdds(16)).toBe("65,536");
   });
 
+  it("estimates the first round's time left from the expected stage time, then from the rounds", () => {
+    let now = 0;
+    const encrypt = new StageProgress(ENCRYPT_STAGES, STAGE_ROUNDS, new JobClock(() => now));
+    encrypt.expectStage(330);
+    now = 14_000;
+    expect(encrypt.line({ stage: "encrypt", round: 1, rounds: 24 })).toBe(
+      "Encrypting · round 1 of 12 · 14 s elapsed · about 5 min 16 s left",
+    );
+    // Past the expected time, nothing is guessed until a round has been measured.
+    now = 400_000;
+    expect(encrypt.line({ stage: "encrypt", round: 1, rounds: 24 })).toBe(
+      "Encrypting · round 1 of 12 · 6 min 40 s elapsed",
+    );
+    now = 440_000;
+    expect(encrypt.line({ stage: "encrypt", round: 2, rounds: 24 })).toBe(
+      "Encrypting · round 2 of 12 · 7 min 20 s elapsed · about 1 h 20 min left",
+    );
+  });
+
   it("counts the rounds of each stage on its own and names the stage", () => {
     let now = 0;
     const clock = new JobClock(() => now);

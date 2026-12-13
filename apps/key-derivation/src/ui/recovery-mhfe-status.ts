@@ -56,6 +56,8 @@ export class StageProgress {
   readonly #stages: StageLabels;
   readonly #stageRounds: number;
   readonly #clock: JobClock;
+  /** Seconds a stage is expected to take before any round has finished (expectStage). */
+  #expected: number | undefined;
   /** The last line shown by show(), redrawn each second so that its elapsed time runs. */
   #shown: { status: HTMLElement; report: MhfeProgress; suffix: string; text: string } | undefined;
   #ticker: ReturnType<typeof setInterval> | undefined;
@@ -66,6 +68,16 @@ export class StageProgress {
     this.#clock = clock;
   }
 
+  /**
+   * Gives the time left during the first round, before any round has been measured: `seconds`,
+   * the expected time of one stage, less the time so far. Once a round has finished, the measured
+   * rounds give the estimate.
+   */
+  expectStage(seconds: number): this {
+    this.#expected = seconds * 1000;
+    return this;
+  }
+
   line(progress: MhfeProgress): string {
     const label = this.#stages[progress.stage] ?? "Working";
     if (progress.stage === "compare") return `${label} · ${this.elapsed()} elapsed`;
@@ -74,10 +86,14 @@ export class StageProgress {
     // the same, so the time per round comes from all the rounds finished so far.
     const finished = progress.round - 1;
     const finishedInStage = finished % this.#stageRounds;
+    const firstRound =
+      this.#expected !== undefined && this.#expected > this.#clock.elapsed()
+        ? this.#expected - this.#clock.elapsed()
+        : undefined;
     const left =
       finished > 0
         ? (this.#clock.elapsed() / finished) * (this.#stageRounds - finishedInStage)
-        : undefined;
+        : firstRound;
     return this.#clock.lineLeft(
       label,
       `round ${finishedInStage + 1} of ${this.#stageRounds}`,

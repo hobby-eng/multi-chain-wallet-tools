@@ -280,7 +280,7 @@ export class MhfeCheckTab {
     // The field is emptied once the work starts; whether one was given is said in the result.
     const passphrase = passphraseField.value;
     const detects = "words" in reference && reference.words === 0;
-    const progress = await run.step(() => this.#engine.progress(CHECK_STAGES));
+    const progress = await run.step(() => this.#engine.progress(CHECK_STAGES, settings.pim));
     const search = kind === "address" ? ` ${this.#reference.searchText}` : "";
     this.#status.textContent = `Starting.${search}`;
     if (route?.kind === "matcher") {

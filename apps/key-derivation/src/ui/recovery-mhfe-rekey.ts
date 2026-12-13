@@ -342,7 +342,10 @@ export class MhfeRekeyTab {
     if ("wait" in fresh) return fresh;
     // The new password's review came after the old one's.
     this.#old.review.assertCurrent(old.choice);
-    const stages = new StageProgress(REKEY_STAGES, parameters.rounds);
+    // The first stage opens the old container, at its PIM.
+    const stages = new StageProgress(REKEY_STAGES, parameters.rounds).expectStage(
+      this.#engine.stageSeconds(old.settings.pim),
+    );
     progress = stages;
     this.#old.review.assertCurrent(old.choice);
     this.#newReview.assertCurrent(fresh);

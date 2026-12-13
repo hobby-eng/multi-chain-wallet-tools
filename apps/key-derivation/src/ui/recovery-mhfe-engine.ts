@@ -85,10 +85,20 @@ export class MhfeEngine {
     return (await this.passwords()).parameters();
   }
 
-  /** The status line of a long operation of the core, started now. */
-  async progress(stages: StageLabels): Promise<StageProgress> {
+  /**
+   * Seconds one stage (one pass through the cipher, as a recovery is) is expected to take at
+   * `pim` in this mode: the middle of recoverySeconds, times PIM + 1. Only the first round's time
+   * left uses it; the measured rounds replace it.
+   */
+  stageSeconds(pim: number): number {
+    const [low, high] = this.recoverySeconds;
+    return ((low + high) / 2) * (pim + 1);
+  }
+
+  /** The status line of a long operation of the core at `pim`, started now. */
+  async progress(stages: StageLabels, pim = 0): Promise<StageProgress> {
     const { rounds } = await this.coreParameters();
-    return new StageProgress(stages, rounds);
+    return new StageProgress(stages, rounds).expectStage(this.stageSeconds(pim));
   }
 
   /** The core: encryption, recovery, the rehearsal check, rekey, hidden wallets and the self-test. */

@@ -173,7 +173,9 @@ export class MhfeEncodeTab {
         ? ""
         : ` Write down that your phrase has ${facts.words} words and select that length when you recover: ` +
           `by chance it also passes the check of ${listed(otherLengths)} words.`;
-    const progress = new StageProgress(ENCRYPT_STAGES, parameters.rounds);
+    const progress = new StageProgress(ENCRYPT_STAGES, parameters.rounds).expectStage(
+      this.#engine.stageSeconds(settings.pim),
+    );
     this.#review.assertCurrent(choice);
     const outcome = reviewSaid(choice);
     this.#status.textContent = `Starting · ${facts.words}-word phrase accepted.${outcome}${lengthNote}`;

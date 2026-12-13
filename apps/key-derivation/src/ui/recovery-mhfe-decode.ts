@@ -254,7 +254,7 @@ export class MhfeDecodeTab {
         if (outcome !== "") this.#result.append(paragraph(outcome.trim(), "field-note"));
         this.#status.textContent = `Recovering the seed phrase of password ${index + 1}.`;
       }
-      const progress = await run.step(() => this.#engine.progress(RECOVER_STAGES));
+      const progress = await run.step(() => this.#engine.progress(RECOVER_STAGES, settings.pim));
       const recovery = await run.step(() =>
         client.decrypt({
           container: facts.container,
