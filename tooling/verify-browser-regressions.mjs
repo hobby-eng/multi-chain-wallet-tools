@@ -11,7 +11,9 @@ import { MnemoCodeReEncodeSharesCase } from "./browser-cases/mnemocode-reencode-
 import { SskrPanelCase } from "./browser-cases/sskr-panel.mjs";
 import { MnemoCodeRepairWordsCase } from "./browser-cases/mnemocode-repair-words.mjs";
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
+import { MhfeCheckCoinsCase } from "./browser-cases/mhfe-check-coins.mjs";
 import { MhfePageDutiesCase } from "./browser-cases/mhfe-page-duties.mjs";
+import { MhfeContainerSourceCase } from "./browser-cases/mhfe-container-source.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
 import { MnemoCodeShareHintsCase } from "./browser-cases/mnemocode-share-hints.mjs";
 import { MnemoCodeSourceHintsCase } from "./browser-cases/mnemocode-source-hints.mjs";
@@ -398,6 +400,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
             BrowserHarness.storageSnapshot,
           ),
       });
+      // Check with the coins of the Wallet Matcher's list: one full recovery of the vector each.
+      for (const name of MhfeCheckCoinsCase.names(profile))
+        cases.push({
+          name,
+          execute: (context, run) =>
+            MhfeCheckCoinsCase.run(context, profile, run, BrowserHarness, name),
+        });
       // The weak-passphrase warning, the README links and the Repair tab's search, without Argon2.
       cases.push({
         name: "mhfe-page-duties",
@@ -406,6 +415,24 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       cases.push({
         name: "mhfe-container-previews",
         execute: (context, run) => mhfeContainerPreviews(context, profile, run),
+      });
+      // No QR import in the MHFE panel; Encode's linked phrase, with Encrypt started from it.
+      cases.push({
+        name: "mhfe-linked-sources",
+        execute: (context, run) =>
+          MhfeContainerSourceCase.linkedPhrase(context, profile, run, BrowserHarness),
+      });
+      // A whole encryption (24 Argon2id rounds of 2 GiB), its container sent to MnemoCode.
+      cases.push({
+        name: "mhfe-container-source",
+        execute: (context, run) =>
+          MhfeContainerSourceCase.containerToMnemoCode(
+            context,
+            profile,
+            run,
+            BrowserHarness,
+            output,
+          ),
       });
       cases.push({
         name: "self-tests",

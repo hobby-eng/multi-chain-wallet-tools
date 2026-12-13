@@ -21,6 +21,7 @@ import { uniqueIds } from "./artifact-checks.mjs";
 import { assertDashOnlyGraph, BUILD_PROFILES } from "./build-profiles.mjs";
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { options } from "./composition-test-helpers.mjs";
+import { CONTAINER_SOURCE_TARGETS } from "../packages/wallet-recovery/src/recovery-source.ts";
 
 // Independent graph fixture for the reviewed generic PNG closure: the shared UI's rules and the
 // core's byte and refusal helpers, none of them MnemoCode's.
@@ -401,13 +402,16 @@ describe("recovery source menus and BIP85 in selective builds", () => {
       "codex32",
       "mnemocode",
     ];
-    for (const file of ["apps/key-derivation/src/index.html", "tooling/profile-template.mjs"]) {
-      const source = readFileSync(file, "utf8");
-      const targets = [...source.matchAll(/data-recovery-target="([^"]+)"/gu)].map(
-        (match) => match[1],
-      );
-      expect(targets).toEqual(expected);
-    }
+    const targets = (text) =>
+      [...text.matchAll(/data-recovery-target="([^"]+)"/gu)].map((match) => match[1]);
+    const page = readFileSync("apps/key-derivation/src/index.html", "utf8");
+    const container =
+      /<template id="mhfe-container-source-menu-template">[\s\S]*?<\/template>/u.exec(page)?.[0] ??
+      "";
+    expect(targets(page.replace(container, ""))).toEqual(expected);
+    expect(targets(readFileSync("tooling/profile-template.mjs", "utf8"))).toEqual(expected);
+    // A new MHFE container's menu lists the library's destinations of a container, in its order.
+    expect(targets(container)).toEqual([...CONTAINER_SOURCE_TARGETS]);
   });
 
   it("keeps every recovery tab at the same position as its panel", () => {
@@ -423,7 +427,7 @@ describe("recovery source menus and BIP85 in selective builds", () => {
     expect(tabs).toEqual(panels);
   });
 
-  it("removes every excluded recovery module from both source menus", () => {
+  it("removes every excluded recovery module from every source menu", () => {
     const targetByFeature = {
       "wallet-matcher": "matcher",
       seedqr: "seedqr",
@@ -447,6 +451,10 @@ describe("recovery source menus and BIP85 in selective builds", () => {
       .flatMap((target) => [
         `<button data-recovery-source="main" data-recovery-target="${target}">${target}</button>`,
         `<button data-recovery-source="bip85" data-recovery-target="${target}">${target}</button>`,
+        // The menu of a new MHFE container names no source: its card sends the container.
+        ...(CONTAINER_SOURCE_TARGETS.includes(target)
+          ? [`<button data-recovery-target="${target}">${target}</button>`]
+          : []),
       ])
       .join("")}</div>`;
 
@@ -458,9 +466,10 @@ describe("recovery source menus and BIP85 in selective builds", () => {
       });
       expect(rendered).not.toContain(`data-recovery-target="${targetByFeature[excluded]}"`);
       for (const retained of selected) {
-        expect(
-          rendered.match(new RegExp(`data-recovery-target="${targetByFeature[retained]}"`, "gu")),
-        ).toHaveLength(2);
+        const target = targetByFeature[retained];
+        expect(rendered.match(new RegExp(`data-recovery-target="${target}"`, "gu"))).toHaveLength(
+          CONTAINER_SOURCE_TARGETS.includes(target) ? 3 : 2,
+        );
       }
     }
   });

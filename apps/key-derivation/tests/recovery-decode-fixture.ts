@@ -147,12 +147,6 @@ export function decodeHarness(mode: "direct" | "seedshift" = "direct", install =
     radio.value = value;
   }
   page.add("decode-mnemocode", "button", panel).className = "primary";
-  for (const id of ["mnemocode-decode-mode-help", "mnemocode-decode-format-help"]) {
-    const help = page.add(id, "div", panel);
-    const popover = page.createElement("div");
-    popover.className = "mnemocode-help-body";
-    help.append(popover);
-  }
   const block = page.add("mnemocode-decode-missing", "div", panel);
   block.hidden = true;
   page.add("mnemocode-decode-search-settings", "div", block);

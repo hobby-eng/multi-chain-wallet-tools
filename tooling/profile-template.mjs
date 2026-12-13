@@ -1,7 +1,14 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
-import { applyHelpLinks, mhfeReadmeMore } from "./help-links.mjs";
+import { MnemoCodeHelpTemplate } from "./mnemocode-help-template.mjs";
+import { applyHelpLinks } from "./help-links.mjs";
 import { derivationTypeHelp } from "./derivation-type-help.mjs";
-import { moreDetailsHelp, noteWithHelp, optionHelp } from "./help-markup.mjs";
+import { optionHelp } from "./help-markup.mjs";
+import {
+  MHFE_CHOICE_MARKUP,
+  MHFE_CONTAINER_LENGTH_HELP,
+  MHFE_REPAIR_WORDS_HELP,
+  mhfeCoinCommandNote,
+} from "./mhfe-choice-markup.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -105,186 +112,231 @@ const BIP85_HELP = optionHelp("feature-bip85", "What child seeds are", "Child se
   "Opens a section that derives independent child secrets from this phrase: phrases, WIF keys, xprvs or hex. The coin and derivation type below do not change them. A child does not reveal its parent, but the parent phrase and passphrase recreate every child, so back up the parent.",
 ]);
 
-/** Shared by every MHFE operation with a custom PIM; one text, no copies in the page. */
-const MHFE_PIM_HELP = optionHelp("deriver-mhfe-pim", "What the PIM is", "PIM", [
-  "Multiplies the time of every encryption and recovery by PIM + 1. A container opens only with its own PIM, which it does not record: write the PIM down with the password.",
-  mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
-]);
+/**
+ * Shared by the PIM of every MHFE tab; one text, no copies in the page. The page fills the
+ * paragraph `data-mhfe-pim-time` with the time of a recovery at the highest PIM.
+ */
+const MHFE_PIM_HELP = optionHelp(
+  "deriver-mhfe-pim",
+  "What the PIM is",
+  "PIM",
+  [
+    "Multiplies the time of every encryption and recovery by PIM + 1. A container opens only with its own PIM, which it does not record: write a PIM other than 0 down with the password.",
+    { data: "mhfe-pim-time", text: "" },
+  ],
+  "mhfe:settings-pim-and-memory-level",
+);
 
 /** Why a browser runs MHFE's memory level 0 only: one text for every MHFE tab that says so. */
 const MHFE_BROWSER_LEVEL_LIMIT =
   "a browser gives WebAssembly at most 4 GiB, and the Argon2 code allows at most 2 GiB in such 32-bit builds";
 
+/** Where every MHFE tab sends a level it does not run: one text for each memory note. */
+const MHFE_COMMAND_BELOW = "whose command appears below once a PIM or a higher MEM is chosen";
+
 /**
- * The note under a tab's MHFE settings: what the tab runs and where the rest runs. Why a browser
- * runs level 0 only is in the memory level's "?" (MHFE_MEMORY_LEVEL_HELP).
+ * What each kind of MHFE tab runs at memory level 0 and where a higher one runs: Encode, the tabs
+ * that open a container, and Change password. Each is a paragraph of its memory level's "?".
  * @help deriver-mhfe-memory-note
  */
-function mhfeMemoryNote(runs, elsewhere) {
-  return `<p class="field-note mhfe-memory-note">${runs}. ${elsewhere}</p>`;
-}
-
-/** Where every MHFE tab sends a level it does not run: one text for each memory note. */
-const MHFE_COMMAND_BELOW = "whose command appears below once a PIM or a higher level is chosen.";
-
-/** The memory notes of the MHFE tabs: Encode, those that open a container, and Change password. */
 const MHFE_MEMORY_NOTES = {
-  encode: mhfeMemoryNote(
-    "This tab encrypts at memory level 0 only, and Encrypt is off at a higher level",
-    `A higher level is for the mhfe command-line program, ${MHFE_COMMAND_BELOW}`,
-  ),
-  open: mhfeMemoryNote(
-    "This tab runs memory level 0 only, and its button is off at a higher level",
-    `A container made at a higher level opens in the mhfe command-line program, ${MHFE_COMMAND_BELOW}`,
-  ),
-  rekey: mhfeMemoryNote(
-    "This tab runs memory level 0 only, for the old and the new container, and Change the password is off at a higher level",
-    `A higher level, old or new, is for the mhfe command-line program, ${MHFE_COMMAND_BELOW}`,
-  ),
+  encode: `Encrypt is off at a higher MEM, which is for the mhfe command-line program, ${MHFE_COMMAND_BELOW}.`,
+  open: `Its button is off at a higher MEM: such a container opens in the mhfe command-line program, ${MHFE_COMMAND_BELOW}.`,
+  rekey: `Change the password is off at a higher MEM, old or new, which is for the mhfe command-line program, ${MHFE_COMMAND_BELOW}.`,
 };
 
-/** Shared by the memory level of every MHFE tab; one text, no copies in the page. */
-const MHFE_MEMORY_LEVEL_HELP = optionHelp(
-  "deriver-mhfe-memory-level",
-  "What the memory level is",
-  "Memory level",
-  [
-    "The memory of every Argon2 call, which doubles every two levels. A container opens only at its own level, which it does not record: write the level down, and pick one the recovering computer can provide.",
-    `This page runs level 0 only: ${MHFE_BROWSER_LEVEL_LIMIT}.`,
-    mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
-  ],
-);
-
-/** The repair words of the MHFE tabs that make a container: one text for Encode, Change password and Repair. */
-const MHFE_REPAIR_WORDS_HELP = moreDetailsHelp("deriver-mhfe-repair-words", "Repair words", [
-  "Each repair word mends one unreadable word of the container phrase, and two mend one wrong word, without the password. Keep the card apart from the container phrase and guard it as well; a new container needs a new card.",
-  mhfeReadmeMore("mhfe-repair", "mhfe repair"),
-]);
-
-/** The memory level choice of an MHFE tab, `#mhfe-{prefix}-memory-level`, filled by the page. */
-function mhfeMemoryLevel(prefix, label) {
-  return `<div class="field-heading-row"><label for="mhfe-${prefix}-memory-level">${label}</label>${MHFE_MEMORY_LEVEL_HELP}</div><select id="mhfe-${prefix}-memory-level"></select>`;
-}
-
-/** The end of every mhfe command's safety note: where mhfe recommends running it. */
-const MHFE_COMMAND_ADVICE =
-  "Run it as mhfe recommends: on a trusted live system started from a USB stick, offline.";
-
-/**
- * The safety note of an mhfe command: `asked`, which mhfe asks for when the command runs and the
- * terminal history therefore never holds, and behind its "?" the settings `kept` that the shell
- * history does keep, which plain mhfe `command` asks for (`plainAsks`) at its prompts instead.
- */
-function mhfeCommandSafety({ command, asked, kept, plainAsks = "them", more = [] }) {
-  return noteWithHelp(
-    "deriver-mhfe-command",
-    "What the shell history keeps",
-    "Shell history",
-    `${asked} are not in this command: mhfe asks for them when it runs, so the terminal history never holds them. ${MHFE_COMMAND_ADVICE}`,
+/** The memory level's "?" of a tab, ending with the tab's `note` (MHFE_MEMORY_NOTES). */
+function mhfeMemoryLevelHelp(note) {
+  return optionHelp(
+    "deriver-mhfe-memory-level",
+    "What the memory level is",
+    "Memory level (MEM)",
     [
-      ...more,
-      `The command itself, with ${kept}, does stay in the shell history; plain mhfe ${command} asks for ${plainAsks} at its prompts instead.`,
+      "The memory of every Argon2 call, which doubles every two levels. A container opens only at its own MEM, which it does not record: write it down, and pick one the recovering computer can provide.",
+      `This page runs MEM 0 only: ${MHFE_BROWSER_LEVEL_LIMIT}. ${note}`,
     ],
+    "mhfe:settings-pim-and-memory-level",
   );
 }
 
-/** The note beside a command whose new password mhfe makes. */
-const MHFE_COMMAND_MADE = "mhfe makes the password itself and shows it once.";
+/** The kind of a new container password, in Encode and Change password. */
+function mhfePasswordKindHelp(anchor) {
+  return optionHelp(
+    anchor,
+    "What the password kinds are",
+    "Kinds of password",
+    [
+      "Type your own twice, or choose a kind and press Generate: MHFE makes it with the browser's cryptographic generator, and you type it back from your written copy. Five dice words give about 64.6 bits and are easy to type; a check word adds no strength but repairs one mistyped word; sixteen random characters give about 93.3 bits.",
+    ],
+    "mhfe:mhfe-password",
+  );
+}
 
 /**
- * The mhfe command block of an MHFE tab, `#mhfe-{prefix}-command`, which the page fills and shows
- * (recovery-mhfe-command.ts). `notes` are shown or hidden by the page, each named
- * `#mhfe-{prefix}-command-{name}`; `fixed` are always shown, each a text or a short text with
- * the rest behind a "?"; `safety` says what is not copied (mhfeCommandSafety).
- * @help deriver-mhfe-command
+ * The "?" of a new container password field, `#mhfe-{prefix}-password`: the rules of the text,
+ * and, once Generate has made one, what was made (`#mhfe-{prefix}-made-summary`, with
+ * `#mhfe-{prefix}-made-check-word-note` for a check word), which the page fills and shows.
  */
-function mhfeCommandBlock(prefix, { notes = [], fixed = [], safety }) {
-  const id = `mhfe-${prefix}-command`;
+function mhfeNewPasswordHelp(prefix, anchor, lead = []) {
+  const made = `mhfe-${prefix}-made`;
+  return optionHelp(anchor, "About the password", "Container password", [
+    ...lead,
+    "Case and spaces count; line breaks and other control characters are refused. Four or better five dice words make a strong password.",
+    { id: `${made}-summary`, text: "", hidden: true },
+    {
+      id: `${made}-check-word-note`,
+      text: "The last word is the check word; it adds no strength and is just as secret.",
+      hidden: true,
+    },
+    {
+      id: `${made}-once`,
+      text: "Shown only once and not stored: write it down, apart from the container.",
+      hidden: true,
+    },
+  ]);
+}
+
+/**
+ * The PIM and the memory level of an MHFE tab side by side, each with its "?": the PIM list
+ * `#mhfe-{prefix}-pim-choice` with its field for another value, `#mhfe-{prefix}-pim`, both filled
+ * by PimField, and the list `#mhfe-{prefix}-memory-level`, filled by the page. `of`, such as " of
+ * the new container", ends both labels; `note` ends the memory level's "?" (MHFE_MEMORY_NOTES).
+ */
+function mhfeWorkSettings(prefix, note, of = "") {
+  const id = `mhfe-${prefix}`;
   return [
-    `<div id="${id}" class="mhfe-command" hidden>`,
-    '<p class="mhfe-command-title">The mhfe command with these settings</p>',
-    `<div class="mhfe-command-line"><code id="${id}-text"></code><button id="${id}-copy" class="secondary compact" type="button">Copy</button></div>`,
-    `<p id="${id}-status" class="field-note" role="status" aria-live="polite"></p>`,
-    ...notes.map(
-      ({ name, text, shown }) =>
-        `<p id="${id}-${name}" class="field-note"${shown ? "" : " hidden"}>${text}</p>`,
-    ),
-    ...fixed.map((note) =>
-      typeof note === "string"
-        ? `<p class="field-note">${note}</p>`
-        : noteWithHelp(note.anchor, note.name, note.title, note.text, note.more),
-    ),
-    mhfeCommandSafety(safety),
+    '<div class="backup-options-grid two-options mhfe-choice-row">',
+    `<div><div class="field-heading-row"><label for="${id}-pim-choice">PIM${of}</label>${MHFE_PIM_HELP}</div>`,
+    `<select id="${id}-pim-choice"></select>`,
+    `<input id="${id}-pim" class="mhfe-pim-other" type="number" min="0" step="1" aria-label="Another PIM${of}" hidden /></div>`,
+    `<div><div class="field-heading-row"><label for="${id}-memory-level">Memory level (MEM)${of}</label>${mhfeMemoryLevelHelp(note)}</div>`,
+    `<select id="${id}-memory-level"></select></div>`,
     "</div>",
   ].join("");
 }
 
-/** The memory levels and mhfe commands of the MHFE tabs, by their markers in the page. */
+/** Where mhfe recommends running its commands, after what a command asks for. */
+const MHFE_COMMAND_ADVICE = "Run it offline, ideally from a live USB system.";
+
+/** The note of a command whose new password mhfe makes. */
+const MHFE_COMMAND_MADE = "mhfe creates the password itself and shows it once.";
+
+/**
+ * The mhfe command block of an MHFE tab, `#mhfe-{prefix}-command`, which the page fills and shows
+ * (recovery-mhfe-command.ts): its title with one "?", the command with Copy, and the copy status.
+ * The "?" says what mhfe asks for when the command runs (`asks`), so that the shell history never
+ * holds it, then the tab's notes, then what the history keeps (`kept`), which plain mhfe `command`
+ * asks for at its prompts instead (`plainAsks`). `notes` that the page shows or hides by the
+ * settings are named `#mhfe-{prefix}-command-{name}`; `fixed` are always there. Its "More" leads to
+ * the command's section `readme` of MHFE's README.
+ * @help deriver-mhfe-command
+ */
+function mhfeCommandBlock(
+  prefix,
+  { command, readme, asks, notes = [], fixed = [], kept, plainAsks = "them" },
+) {
+  const id = `mhfe-${prefix}-command`;
+  const help = optionHelp(
+    "deriver-mhfe-command",
+    "What the command asks and keeps",
+    "The mhfe command",
+    [
+      `${asks} ${MHFE_COMMAND_ADVICE}`,
+      ...fixed,
+      ...notes.map(({ name, text, shown }) => ({ id: `${id}-${name}`, text, hidden: !shown })),
+      `The command line, with ${kept}, does stay in the shell history; plain mhfe ${command} asks for ${plainAsks} at its prompts instead.`,
+    ],
+    `mhfe:${readme}`,
+  );
+  return [
+    `<div id="${id}" class="mhfe-command" hidden>`,
+    `<div class="field-heading-row"><p class="mhfe-command-title">The mhfe command with these settings</p>${help}</div>`,
+    `<div class="mhfe-command-line"><code id="${id}-text"></code><button id="${id}-copy" class="secondary compact" type="button">Copy</button></div>`,
+    `<p id="${id}-status" class="field-note" role="status" aria-live="polite"></p>`,
+    "</div>",
+  ].join("");
+}
+
+/** The memory levels, help marks and mhfe commands of the MHFE tabs, by their markers in the page. */
 const MHFE_COMMAND_MARKUP = {
-  __MHFE_ENCRYPT_MEMORY_LEVEL__: mhfeMemoryLevel("encrypt", "Memory level"),
-  __MHFE_DECRYPT_MEMORY_LEVEL__: mhfeMemoryLevel("decrypt", "Memory level"),
-  __MHFE_CHECK_MEMORY_LEVEL__: mhfeMemoryLevel("check", "Memory level"),
-  __MHFE_REKEY_MEMORY_LEVEL__: mhfeMemoryLevel("rekey", "Memory level of the old container"),
-  __MHFE_REKEY_NEW_MEMORY_LEVEL__: mhfeMemoryLevel(
-    "rekey-new",
-    "Memory level of the new container",
+  ...MHFE_CHOICE_MARKUP,
+  __MHFE_ENCRYPT_SETTINGS__: mhfeWorkSettings("encrypt", MHFE_MEMORY_NOTES.encode),
+  __MHFE_DECRYPT_SETTINGS__: mhfeWorkSettings("decrypt", MHFE_MEMORY_NOTES.open),
+  __MHFE_CHECK_SETTINGS__: mhfeWorkSettings("check", MHFE_MEMORY_NOTES.open),
+  __MHFE_REKEY_SETTINGS__: mhfeWorkSettings(
+    "rekey",
+    MHFE_MEMORY_NOTES.rekey,
+    " of the old container",
   ),
-  __MHFE_WALLETS_MEMORY_LEVEL__: mhfeMemoryLevel("wallets", "Memory level"),
+  __MHFE_REKEY_NEW_SETTINGS__: mhfeWorkSettings(
+    "rekey-new",
+    MHFE_MEMORY_NOTES.rekey,
+    " of the new container",
+  ),
+  __MHFE_WALLETS_SETTINGS__: mhfeWorkSettings("wallets", MHFE_MEMORY_NOTES.open),
+  __MHFE_CONTAINER_LENGTH_HELP__: MHFE_CONTAINER_LENGTH_HELP,
+  __MHFE_REPAIR_WORDS_HELP__: MHFE_REPAIR_WORDS_HELP,
+  __MHFE_ENCRYPT_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-encrypt-password-kind"),
+  __MHFE_REKEY_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-rekey-new"),
+  __MHFE_ENCRYPT_PASSWORD_HELP__: mhfeNewPasswordHelp("encrypt", "deriver-mhfe-encrypt-password"),
+  __MHFE_REKEY_PASSWORD_HELP__: mhfeNewPasswordHelp("rekey-new", "deriver-mhfe-encrypt-password", [
+    "The new password replaces the old one in the new container.",
+  ]),
   __MHFE_ENCRYPT_COMMAND__: mhfeCommandBlock("encrypt", {
+    command: "encrypt",
+    readme: "mhfe-encrypt",
+    asks: "mhfe asks for the seed phrase and the password when it runs, so neither reaches the shell history.",
     notes: [
       {
         name: "length",
-        text: "24 words has no option: for a 12- to 21-word phrase, mhfe asks how long the container should be, and Enter keeps 24 words.",
-        shown: true,
+        text: "For a 12- to 21-word phrase, mhfe asks how long the container should be; Enter keeps 24 words.",
+        shown: false,
       },
       { name: "made", text: MHFE_COMMAND_MADE, shown: false },
     ],
-    safety: {
-      command: "encrypt",
-      asked: "The seed phrase and the password",
-      kept: "its PIM and memory level",
-    },
+    kept: "its PIM and MEM",
   }),
   __MHFE_DECRYPT_COMMAND__: mhfeCommandBlock("decrypt", {
+    command: "decrypt",
+    readme: "mhfe-decrypt",
+    asks: "mhfe asks for the container phrase and the password when it runs, so neither reaches the shell history; for a 24-word reading it also asks whether the original seed phrase has a BIP39 passphrase.",
     notes: [
       {
         name: "more",
-        text: "To recover with more passwords, choose Add another password at mhfe's private prompt: it asks for each one's PIM and memory level, and Enter keeps these. No option carries them, so the shell history does not show how many there are.",
+        text: "For more passwords, choose Add another password at mhfe's prompt: it asks for each one's PIM and MEM, and Enter keeps these. No option carries them, so the shell history does not show how many there are.",
         shown: true,
       },
       {
         name: "one",
-        text: "With 12 to 21 words stated, mhfe takes one password from a 24-word container, its own, and asks nothing about a BIP39 passphrase: to recover with more passwords, choose Detect automatically or 24 words.",
+        text: "With 12 to 21 words stated, mhfe takes only the container's own password and asks nothing about a BIP39 passphrase. For more passwords, choose Detect automatically or 24 words.",
         shown: false,
       },
     ],
-    safety: {
-      command: "decrypt",
-      asked: "The container phrase and the password",
-      kept: "its PIM, memory level and word count",
-      plainAsks: "the PIM and memory level",
-      more: [
-        "For a 24-word reading mhfe also asks whether the original seed phrase has a BIP39 passphrase.",
-      ],
-    },
+    kept: "its PIM, MEM and word count",
+    plainAsks: "the PIM and MEM",
   }),
   __MHFE_CHECK_COMMAND__: mhfeCommandBlock("check", {
+    command: "check",
+    readme: "mhfe-check",
+    asks: "mhfe asks for the container phrase, the password, the BIP39 passphrase and the address or fingerprint when it runs, so none of them reaches the shell history.",
     notes: [
       {
         name: "list",
         text: "mhfe has no option for the phrase + passphrase check, so it asks what to compare with: choose from its list.",
         shown: true,
       },
+      mhfeCoinCommandNote(
+        "check",
+        "none: give mhfe the master key fingerprint at its prompt, or recover the phrase with mhfe decrypt and search the address in this page's Wallet Matcher.",
+      ),
     ],
-    safety: {
-      command: "check",
-      asked:
-        "The container phrase, the password, the BIP39 passphrase and the address or fingerprint",
-      kept: "its PIM, memory level, kind of reference, word count, coin and path",
-      plainAsks: "the PIM, the memory level and what to compare with",
-    },
+    kept: "its PIM, MEM, kind of reference, word count, coin and path",
+    plainAsks: "the PIM, the MEM and what to compare with",
   }),
   __MHFE_REKEY_COMMAND__: mhfeCommandBlock("rekey", {
+    command: "rekey",
+    readme: "mhfe-rekey",
+    asks: "mhfe asks for the container phrase, both passwords, the BIP39 passphrase and the address or fingerprint when it runs, so none of them reaches the shell history.",
     notes: [
       { name: "made", text: MHFE_COMMAND_MADE, shown: false },
       {
@@ -292,32 +344,22 @@ const MHFE_COMMAND_MARKUP = {
         text: "mhfe rekey has no option for one derivation path: it reads the coin from the address and searches its usual range. For an address outside that range, confirm by the fingerprint.",
         shown: false,
       },
+      mhfeCoinCommandNote(
+        "rekey",
+        "no confirmation: confirm by the master key fingerprint at its prompt, or check the phrase first with mhfe decrypt and this page's Wallet Matcher.",
+      ),
     ],
-    safety: {
-      command: "rekey",
-      asked:
-        "The container phrase, both passwords, the BIP39 passphrase and the address or fingerprint",
-      kept: "both PIMs and memory levels and the word count",
-    },
+    kept: "both PIMs and MEMs and the word count",
   }),
+  /** @help deriver-mhfe-wallets */
   __MHFE_WALLETS_COMMAND__: mhfeCommandBlock("wallets", {
+    command: "decrypt",
+    readme: "several-passwords-and-hidden-wallets",
+    asks: "mhfe asks for the container phrase and the passwords when it runs, so none of them reaches the shell history; it also asks whether the main wallet has a BIP39 passphrase.",
     fixed: [
-      {
-        anchor: "deriver-mhfe-wallets",
-        name: "How mhfe opens hidden wallets",
-        title: "Hidden wallets in mhfe",
-        text: "mhfe 0.8.0 opens hidden wallets with mhfe decrypt, so this is Decode's command: type a hidden wallet's password at its prompt.",
-        more: [
-          "Choose Add another password for several, and answer the question about a BIP39 passphrase as for the main wallet. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
-        ],
-      },
+      "mhfe 0.8.0 opens hidden wallets with mhfe decrypt, so this is Decode's command: type a hidden wallet's password at its prompt, and choose Add another password for several. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
     ],
-    safety: {
-      command: "decrypt",
-      asked: "The container phrase and the passwords",
-      kept: "its PIM and memory level",
-      more: ["mhfe also asks whether the main wallet has a BIP39 passphrase."],
-    },
+    kept: "its PIM and MEM",
   }),
 };
 
@@ -614,6 +656,7 @@ const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences";
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
+    template = new MnemoCodeHelpTemplate().expand(template);
     const coins = selectedCoins(profile, selection);
     // The Inspector's Bitcoin-only controls and text need Bitcoin in the edition and in the build:
     // a Multi-Chain `--coins dash` build has the edition's capability but not the coin (R64 M-1).
@@ -686,13 +729,8 @@ export class ProfileTemplate {
       __SILENT_PAYMENT_TAB__: silentPaymentTab,
       __SILENT_PAYMENT_TOGGLE__: silentPaymentToggle,
       __SILENT_PAYMENT_PANEL__: silentPaymentPanel,
-      __MHFE_PIM_HELP__: MHFE_PIM_HELP,
-      __MHFE_ENCODE_MEMORY_NOTE__: MHFE_MEMORY_NOTES.encode,
-      __MHFE_MEMORY_NOTE__: MHFE_MEMORY_NOTES.open,
-      __MHFE_REKEY_MEMORY_NOTE__: MHFE_MEMORY_NOTES.rekey,
       ...MHFE_COMMAND_MARKUP,
       __DERIVATION_TYPE_HELP__: derivationHelp,
-      __MHFE_REPAIR_WORDS_HELP__: MHFE_REPAIR_WORDS_HELP,
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
       __PASSPORT_NOTES_SUMMARY__: PASSPORT_NOTES_SUMMARY,

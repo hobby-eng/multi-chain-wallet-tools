@@ -139,7 +139,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       .trim();
   const matcherLabel = /<label for="matcher-addresses"[\s\S]*?<\/label\s*>/u;
   const changeNote = /Also search the selected coin's[\s\S]*?<\/small\s*>/u;
-  const matcherNote = /Payment addresses are matched locally[\s\S]*?<\/p>/u;
+  const matcherNote = /<p id="matcher-scope-note"[^>]*>[\s\S]*?<\/p>/u;
   const matcherDashNote = /<p id="matcher-dash-note">[\s\S]*?<\/p>/u;
   const wifOption = /<option value="wif">[^<]*<\/option>/u;
 
@@ -155,11 +155,10 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       expect(text(html, changeNote)).toBe(
         "Also search the selected coin's internal/change branches, including Dash Core, CoinJoin, and Platform where supported.",
       );
-      expect(text(html, matcherNote)).toBe(
-        "Payment addresses are matched locally across the selected coin's compatible paths.",
-      );
+      // The note under the fields is empty until a token is chosen; the coin notes are in a "?".
+      expect(text(html, matcherNote)).toBe("");
       expect(text(html, matcherDashNote)).toBe(
-        "Dash: the identity funding addresses are searched too. For a Dash Identity, enter the 40-character HASH160 of its MASTER authentication public key; finding an Identity from its Identity ID or DPNS name needs the proof-verified Discovery Scanner.",
+        "Dash: identity funding addresses too. For a Dash Identity, enter the HASH160 of its MASTER authentication public key.",
       );
     }
     for (const coins of ["solana", "bitcoin"]) {
@@ -171,12 +170,11 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       expect(text(html, changeNote)).toBe(
         "Also search the selected coin's internal/change branches where supported.",
       );
-      expect(text(html, matcherNote)).toBe(
-        "Payment addresses are matched locally across the selected coin's compatible paths.",
-      );
+      expect(text(html, matcherNote)).toBe("");
+      // Without Dash, Cardano or Zcash the "?" of the addresses has no coin notes.
       expect(html).not.toContain('id="matcher-dash-note"');
-      // Without Dash, Cardano or Zcash the Matcher has no coin notes and no "More details" for them.
-      expect(html).not.toContain('id="matcher-coin-notes"');
+      expect(html).not.toContain('id="matcher-cardano-note"');
+      expect(html).not.toContain('id="matcher-zcash-note"');
     }
   });
 
@@ -202,9 +200,9 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
   // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
   const sskrHelp = /Splits BIP39 entropy into Shamir shares[\s\S]*?<\/p>/u;
   const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/p>/u;
-  const encodeDates = /<p class="field-note">\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
+  const encodeDates = /<p>\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
   const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
-  const maskedWords = /off by default; applies to [^<]*/u;
+  const maskedWords = /Off by default; it applies to [^.]*/u;
   /** The five notes of `page`, as the person reads them. */
   const recoveryNotes = (html) =>
     [sskrHelp, hiddenSeedQr, encodeDates, reencode, maskedWords].map((note) => text(html, note));
@@ -218,13 +216,13 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       "Anyone who reads the record has the phrase, so protect it first.",
       "The split and the pattern below use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
-      "off by default; applies to Create record and Split",
+      "Off by default; it applies to Create record, Split and Embroidery",
     ]);
     const cards = ["--coins", "bitcoin", "--features", "derive,mnemocode,mnemocode-cards"];
     expect(recoveryNotes(page("multi-chain", cards)).slice(2)).toEqual([
       "The cards, the pattern and the sheet for heirs below use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, card and backup-check options as a new backup.",
-      "off by default; applies to Create record",
+      "Off by default; it applies to Create record and Embroidery",
     ]);
     const alone = ["--coins", "bitcoin", "--features", "derive,mnemocode"];
     expect(recoveryNotes(page("multi-chain", alone)).slice(2, 4)).toEqual([
@@ -239,7 +237,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       "Anyone who reads the record has the phrase, so protect it first: for example, encode the container phrase of an MHFE backup here instead of the seed phrase.",
       "The split, the cards, the pattern and the sheet for heirs below use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",
-      "off by default; applies to Create record and Split",
+      "Off by default; it applies to Create record, Split and Embroidery",
     ]);
   });
 });

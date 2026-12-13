@@ -1,4 +1,4 @@
-// The "?" and "More details" popovers of the tools. A popover opens while the pointer rests on it
+// The "?" and "What is this?" popovers of the tools. A popover opens while the pointer rests on it
 // and closes when the pointer leaves; a click pins it open until a second click, a click elsewhere
 // or Escape. An opened popover moves sideways as far as it must to stay inside the window.
 

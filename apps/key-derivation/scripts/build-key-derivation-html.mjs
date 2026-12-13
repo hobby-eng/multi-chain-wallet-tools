@@ -183,6 +183,22 @@ export const installBip38EncryptionFeature = createBip38EncryptionInstaller(${JS
             ? `export { hiddenSeedQr } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-seedqr-hidden.ts"))};`
             : "export const hiddenSeedQr = undefined;",
         }));
+        // MHFE's Check and Change password search an address of a coin that MHFE does not compare
+        // with the Wallet Matcher's search: only a build with the Matcher has it.
+        buildContext.onResolve({ filter: /recovery-mhfe-matcher-route-selection\.js$/ }, () => ({
+          path: "mhfe-matcher-route-selection",
+          namespace: "ckd-mhfe-matcher-route-selection",
+        }));
+        buildContext.onLoad(
+          { filter: /.*/, namespace: "ckd-mhfe-matcher-route-selection" },
+          () => ({
+            loader: "ts",
+            resolveDir: root,
+            contents: features.has("wallet-matcher")
+              ? `export { MhfeMatcherRoute as mhfeMatcherRoute } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-mhfe-matcher-route.ts"))};`
+              : "export const mhfeMatcherRoute = undefined;",
+          }),
+        );
         // Re-encode takes Shamir shares where MnemoCode's shares are built: MnemoCode with SSKR.
         buildContext.onResolve(
           { filter: /recovery-mnemocode-reencode-shares-selection\.js$/ },

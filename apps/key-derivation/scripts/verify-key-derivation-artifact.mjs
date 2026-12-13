@@ -18,7 +18,6 @@ import { DASH_PLATFORM_REVIEWED_RELEASE } from "../../../packages/coin-protocols
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
 import {
   assertTonWalletCheckMark,
-  TON_PHRASE_SECURITY_URL,
   vendoredMnemoCodeVersion,
 } from "../../../tooling/key-derivation-features.mjs";
 import { assertDesktopVersionNote } from "../../../tooling/key-derivation-launchers.mjs";
@@ -509,26 +508,17 @@ const forbidden = [
   [/https?:\/\//iu, "HTTP URL"],
   [/(?:src|href)\s*=\s*["'](?:https?:|\/\/|\.\/|\.\.\/|file:)/iu, "external or sibling resource"],
 ];
+// The reviewed source links outside the help popovers, each in the page once: a popover's one link
+// is its "More" (scanHelpLinks), and the sources it once named are in docs/HELP.md.
 const allowedOpenSourceLinks = [
-  "https://github.com/SeedSigner/seedsigner/tree/dev/docs/seed_qr",
-  "https://github.com/unjs/uqr",
-  "https://github.com/paulmillr/qr",
-  "https://github.com/hobby-eng/mnemocode",
-  "https://github.com/trezor/python-shamir-mnemonic",
   "https://github.com/BlockchainCommons/bc-sskr-rust",
-  "https://github.com/BlockchainCommons/bc-envelope-rust",
-  "https://github.com/BlockchainCommons/bc-components-rust",
   "https://github.com/apoelstra/rust-codex32",
-  "https://github.com/hobby-eng/mhfe-spec",
-  // MHFE's reference implementation, whose README the MHFE help's section links point into.
-  MHFE_README.url,
-  // The security note that the "?" of the Telegram option links to, only in a build with TON.
-  ...(ids.includes("ton-generation") ? [TON_PHRASE_SECURITY_URL] : []),
 ];
 let securityScanSource = html.replaceAll("http://www.w3.org/2000/svg", "");
-// Every help mark ends with its "More" link to its section of docs/HELP.md at this release's tag,
-// and the MHFE help links sections of MHFE's README, each listed and opened apart; in a build with
-// MHFE every listed section is linked at least once (MHFE's "Help links").
+// Every help mark has one link, "More", to its section of docs/HELP.md at this release's tag or to
+// the section of MHFE's README it names, and the MHFE help links sections of MHFE's README, each
+// listed and opened apart; in a build with MHFE every listed section is linked at least once
+// (MHFE's "Help links").
 const helpLinks = scanHelpLinks(securityScanSource, {
   replacement: "#reviewed-help-section",
   context: "Standalone artifact",

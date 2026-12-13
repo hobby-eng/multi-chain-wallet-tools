@@ -95,6 +95,7 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/wallet-recovery/src/matcher-plan.ts",
   "packages/wallet-recovery/src/matcher-scope.ts",
   "packages/wallet-recovery/src/matcher-secrets.ts",
+  "packages/wallet-recovery/src/phrase-address-search.ts",
   "packages/wallet-recovery/src/matcher-targets-dash.ts",
   "packages/wallet-recovery/src/matcher-targets.ts",
   "packages/recovery-backup/src/slip39.ts",

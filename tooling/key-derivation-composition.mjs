@@ -516,6 +516,10 @@ const featureSourceMarkers = {
     "/wallet-recovery/src/matcher-plan.ts",
     "/wallet-recovery/src/matcher-scope.ts",
     "/wallet-recovery/src/matcher-secrets.ts",
+    // MHFE's search of the coins it does not compare comes with the Matcher.
+    "/wallet-recovery/src/phrase-address-search.ts",
+    "/recovery-mhfe-matcher-route.ts",
+    "apps/key-derivation/src/ui/matcher-coin-options.ts",
     ...LOCAL_SEARCH_SELF_TEST.sourceMarkers,
   ],
   multisig: [

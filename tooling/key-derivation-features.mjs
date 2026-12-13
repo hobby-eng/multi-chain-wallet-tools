@@ -3,7 +3,6 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
 import { elementById, removeElementById } from "./html-elements.mjs";
-import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { applyDeriverPassportCells } from "./deriver-passport-cells.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 import { STABLECOIN_IDS } from "./stablecoins.mjs";
@@ -28,23 +27,6 @@ const RECOVERY_FEATURES = Object.freeze([
 
 const PROJECT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MNEMOCODE_VERSION_MARKER = "__MNEMOCODE_VERSION__";
-const TON_PHRASE_SECURITY_MARKER = "__TON_PHRASE_SECURITY_URL__";
-
-/**
- * The security note that the "?" of the option "Generate a phrase the Telegram wallet accepts" links
- * to: `path` from the repository root, and `anchor` the id GitHub gives the note's heading.
- */
-export const TON_PHRASE_SECURITY_NOTE = Object.freeze({
-  path: "apps/key-derivation/SECURITY.md",
-  anchor: "a-phrase-the-telegram-wallet-accepts-protected-with-mhfe",
-});
-
-/** The note on GitHub, at the tag of the release the page belongs to (releaseSourceUrl). */
-export const TON_PHRASE_SECURITY_URL = `${releaseSourceUrl(
-  readReleaseMetadata(PROJECT_ROOT).version,
-  TON_PHRASE_SECURITY_NOTE.path,
-)}#${TON_PHRASE_SECURITY_NOTE.anchor}`;
-
 /** The manifest of the multi-chain Deriver's MnemoCode file; every profile has the same version. */
 const MNEMOCODE_MANIFEST = `${MNEMOCODE_WASM_DIRECTORY}/generated/multi-chain/key-derivation/modules.json`;
 
@@ -188,14 +170,16 @@ function notesOfBuild(features) {
       `the same ${listed(options)} options`,
     ],
   );
-  if (!split) notes.push([/applies to Create record and Split/u, "applies to Create record"]);
+  if (!split)
+    notes.push([
+      /applies to Create record, Split and Embroidery/u,
+      "applies to Create record and Embroidery",
+    ]);
   return notes;
 }
 
 export function applyKeyDerivationFeatureTemplate(template, features) {
-  let rendered = template
-    .replaceAll(MNEMOCODE_VERSION_MARKER, vendoredMnemoCodeVersion())
-    .replaceAll(TON_PHRASE_SECURITY_MARKER, TON_PHRASE_SECURITY_URL);
+  let rendered = template.replaceAll(MNEMOCODE_VERSION_MARKER, vendoredMnemoCodeVersion());
   for (const [note, kept] of notesOfBuild(features)) rendered = rendered.replace(note, kept);
   const wifCoins = [];
   for (const [coin, name] of [
@@ -240,6 +224,12 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     const menuTarget = feature === "wallet-matcher" ? "matcher" : feature;
     rendered = removeButtons(rendered, "data-recovery-target", menuTarget);
   }
+  // MHFE's Check and Change password search an address of a coin that MHFE does not compare with
+  // the Wallet Matcher's search, which comes with the Matcher; so do the notes that say so.
+  if (features.has("mhfe") && !features.has("wallet-matcher"))
+    for (const prefix of ["mhfe-check", "mhfe-rekey"])
+      for (const id of [`${prefix}-coin-matcher-note`, `${prefix}-command-coin`])
+        rendered = removeBalancedElement(rendered, id);
   // Without Bitcoin the Bitcoin key evidence leaves every wallet question. The address stays: it
   // names its coin, and every build has a coin whose addresses MnemoCode compares
   // (packages/recovery-backup/src/mnemocode-offered-coins.ts).
@@ -267,6 +257,8 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     rendered = removeBalancedElement(rendered, "mnemocode-forgotten-share");
     rendered = removeBalancedElement(rendered, "mnemocode-reencode-shares-note");
     rendered = removeBalancedElement(rendered, "mnemocode-reencode-stop");
+    // Share patterns are restored in Restore, which the build lacks.
+    rendered = removeBalancedElement(rendered, "mnemocode-stitch-split-row");
   }
   // A SeedQR hidden in a decoy QR keeps its record with MnemoCode's hidden QR: without MnemoCode,
   // the SeedQR tab makes and reads ordinary SeedQRs only.
@@ -305,9 +297,6 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
       "matcher-dash-note",
     ])
       rendered = removeBalancedElement(rendered, id);
-  // The Matcher's "More details" holds only those coin notes: without any of them it goes too.
-  if (!["dash", "cardano", "zcash"].some((coin) => features.hasCoin(coin)))
-    rendered = removeBalancedElement(rendered, "matcher-coin-notes");
   // The passport names only what this build contains (R65 M-2).
   rendered = applyReleasePassport(rendered, "key-derivation", features);
   rendered = applyDeriverPassportCells(rendered, features);

@@ -1,6 +1,6 @@
 // docs/HELP.md and the tags that name its sections. The long help lives only in the document; the
 // code names a section with a short tag:
-// - data-help="<anchor>" on a help mark (a "?" or "More details" popover), whose "More" link the
+// - data-help="<anchor>" on a help mark (a "?" or "What is this?" popover), whose "More" link the
 //   build adds (help-links.mjs);
 // - data-doc="<anchor>" on a field, control, result or column without a help mark;
 // - a one-line `@help <anchor>` in the doc comment of a module that implements a concept, a
@@ -110,16 +110,13 @@ export function manifestTags() {
 /**
  * The tags of a source file: data-help and data-doc in markup (a page template, a partial, or the
  * markup a build script writes), the anchor that a build script's help mark takes as its first
- * argument (`optionHelp("<anchor>", …)`, `moreDetailsHelp` and `noteWithHelp`, help-markup.mjs), the data-help and data-doc that
+ * argument (`optionHelp("<anchor>", …)`, help-markup.mjs), the data-help and data-doc that
  * page code sets (`dataset.doc = "<anchor>"`), and the `@help <anchor>` of a doc comment.
  */
 export function tagsInSource(text, source) {
   const patterns = [
     [new RegExp(`\\bdata-(help|doc)="(${ANCHOR})"`, "gu"), (kind) => `data-${kind}`],
-    [
-      new RegExp(`\\b(?:optionHelp|moreDetailsHelp|noteWithHelp)\\(\\s*"()(${ANCHOR})"`, "gu"),
-      () => "data-help",
-    ],
+    [new RegExp(`\\boptionHelp\\(\\s*"()(${ANCHOR})"`, "gu"), () => "data-help"],
     [new RegExp(`\\bdataset\\.(help|doc) = "(${ANCHOR})"`, "gu"), (kind) => `data-${kind}`],
     [new RegExp(`@help()\\s+(${ANCHOR})\\b`, "gu"), () => "@help"],
   ];

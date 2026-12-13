@@ -29,9 +29,9 @@ import {
 } from "../packages/recovery-backup/src/mnemocode.ts";
 import { installModeAndFormatChoices } from "../apps/key-derivation/src/ui/recovery-mnemocode-fields.ts";
 import {
-  MNEMOCODE_AUTO_FORMAT_HELP,
-  MNEMOCODE_FORMAT_HELP,
-  MNEMOCODE_MODE_HELP,
+  MNEMOCODE_AUTO_FORMAT_TITLE,
+  MNEMOCODE_FORMAT_TITLES,
+  MNEMOCODE_MODE_TITLES,
 } from "../apps/key-derivation/src/ui/recovery-mnemocode-help.ts";
 import { RecoveryTestPage } from "../apps/key-derivation/tests/fake-recovery-page.ts";
 
@@ -88,13 +88,11 @@ describe("library-owned MnemoCode selector bindings", () => {
   it("keeps representation numbers aligned with MnemoCode's CLI choice order", () => {
     // mnemocode-facts.ts keeps ENCODED_FORMATS in the order numbered by MnemoCode's CLI menu.
     for (const [index, format] of ENCODED_FORMATS.entries())
-      expect(MNEMOCODE_FORMAT_HELP[format].title, format).toMatch(
-        new RegExp(`^${index + 1} · `, "u"),
-      );
+      expect(MNEMOCODE_FORMAT_TITLES[format], format).toMatch(new RegExp(`^${index + 1} · `, "u"));
   });
 
   it.each(bindings)(
-    "binds %s controls to MnemoCode's choices and their Help titles",
+    "binds %s controls to MnemoCode's choices and their titles",
     (prefix, auto, datesOnly, module) => {
       const markup = readFileSync(
         new URL("../apps/key-derivation/src/index.html", import.meta.url),
@@ -131,12 +129,12 @@ describe("library-owned MnemoCode selector bindings", () => {
         expect(mode.children.map((option) => [option.value, option.textContent])).toEqual(
           MASKING_MODES.filter((mode) => !datesOnly || mnemoCodeTakesDates(mode)).map((mode) => [
             mode,
-            MNEMOCODE_MODE_HELP[mode].title,
+            MNEMOCODE_MODE_TITLES[mode],
           ]),
         );
         expect(format.children.map((option) => [option.value, option.textContent])).toEqual([
-          ...(auto ? [["auto", MNEMOCODE_AUTO_FORMAT_HELP.title]] : []),
-          ...ENCODED_FORMATS.map((format) => [format, MNEMOCODE_FORMAT_HELP[format].title]),
+          ...(auto ? [["auto", MNEMOCODE_AUTO_FORMAT_TITLE]] : []),
+          ...ENCODED_FORMATS.map((format) => [format, MNEMOCODE_FORMAT_TITLES[format]]),
         ]);
         // A second initialization must replace choices, not duplicate them.
         const modeValues = mode.children.map((option) => option.value);

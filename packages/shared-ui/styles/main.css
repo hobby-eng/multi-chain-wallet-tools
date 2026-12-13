@@ -2670,35 +2670,6 @@ footer p {
   line-height: 1.5;
 }
 
-.mnemocode-option-heading h3 {
-  margin: 0;
-}
-
-.mnemocode-option-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  /* The same 8px between the heading and its control as between a label and its control. */
-  margin-bottom: 8px;
-}
-
-/* The shared help button is pinned to a panel corner; here it sits next to its label. */
-#mnemocode-panel .mnemocode-option-help {
-  position: relative;
-  top: auto;
-  right: auto;
-  flex: 0 0 auto;
-}
-
-#mnemocode-panel .mnemocode-option-help .recovery-help-popover ol {
-  margin: 7px 0 0;
-  padding-left: 1.2rem;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-
 .mnemocode-cards {
   margin-top: 1rem;
 }
@@ -2740,6 +2711,18 @@ footer p {
   color: var(--muted);
   text-align: right;
   white-space: nowrap;
+}
+/* Each check's name stays on one line; a long detail wraps instead of squeezing the name. */
+.self-test-table td.check-name {
+  white-space: nowrap;
+}
+.self-test-table td.check-detail {
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .self-test-table td.check-name {
+    white-space: normal;
+  }
 }
 
 /* What a repair of shares filled in where ? stood: a row for each share, as MnemoCode prints it. */
@@ -2829,7 +2812,7 @@ footer p {
 }
 
 /* A password's heading row keeps a label's 8px to its field, in place of this small gap. */
-#mhfe-panel .mhfe-password-field > .field-heading-row:has(+ input) {
+#mhfe-panel .mhfe-password-field > .field-heading-row:has(+ :is(input, .mhfe-password-entry)) {
   margin-bottom: -0.35rem;
 }
 
@@ -2837,12 +2820,28 @@ footer p {
   width: 100%;
 }
 
-#mhfe-panel .mhfe-pim-note {
-  margin-top: -0.75rem;
+/* A new container password with its Generate button beside it; the word hints below take a line. */
+#mhfe-panel .mhfe-password-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 8px;
 }
-/* Why the browser runs memory level 0 only: shown as a warning. */
-#mhfe-panel .mhfe-memory-note {
-  color: var(--accent2);
+
+#mhfe-panel .mhfe-password-entry > input {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+}
+
+#mhfe-panel .mhfe-password-entry > :not(input, button) {
+  flex-basis: 100%;
+}
+
+/* The field for a PIM that the list does not offer, under the list. */
+#mhfe-panel .mhfe-pim-other {
+  width: 100%;
+  margin-top: 8px;
 }
 
 /* The mhfe command for settings this page does not run: public text, broken where it must. */
@@ -2911,6 +2910,37 @@ footer p {
   white-space: pre-wrap;
 }
 
+/* A QR code shown in a result (packages/shared-ui/src/qr-image-view.ts): a light frame keeps its
+   quiet zone in every theme, and its modules stay sharp at any size. A QR code of a secret is
+   blurred until its Show control reveals it. */
+.qr-image {
+  width: min(264px, 100%);
+  margin: 12px 0;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-qr);
+}
+.qr-image canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.qr-image.concealed canvas {
+  filter: blur(14px);
+}
+/* The QR images of a card export, each with its Save button under it. */
+.qr-image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.qr-image-item {
+  display: grid;
+  justify-items: start;
+}
+
 /* Codes shown apart beside their joined text (appendApartCodes), also outside a card. */
 .apart-codes {
   overflow-wrap: anywhere;
@@ -2926,29 +2956,27 @@ footer p {
   border: 0;
 }
 
-/* The legend looks like every other field label. */
-.choice-group legend {
-  margin: 0 0 8px;
+/* The legend looks like every other field label, and so does the title that stands in for it where
+   a "?" follows: a legend cannot hold the "?", so a heading row names the group (aria-labelledby). */
+.choice-group legend,
+.legend-label {
   padding: 0;
   color: var(--fg-4);
   font-size: 13px;
   font-weight: 700;
 }
 
+.choice-group legend {
+  margin: 0 0 8px;
+}
+
+/* The heading row keeps a legend's 8px to the first answer, in place of the group's gap. */
+.choice-group > .field-heading-row {
+  margin-bottom: calc(8px - 0.45rem);
+}
+
 .choice-group input[type="radio"] {
   width: auto;
-  margin: 0;
-}
-
-/* A short note under a choice, with a "More details" popover beside it. */
-.option-explainer {
-  display: flex;
-  align-items: baseline;
-  gap: 0.65rem;
-  margin-top: -0.75rem;
-}
-
-.option-explainer > .field-note {
   margin: 0;
 }
 
@@ -3091,10 +3119,6 @@ footer p {
   .mhfe-password-grid {
     grid-template-columns: 1fr;
   }
-
-  .option-explainer {
-    align-items: flex-start;
-  }
 }
 
 @media (max-width: 880px) {
@@ -3145,13 +3169,13 @@ footer p {
 }
 
 /* A heading row's control keeps a label's 8px below it, below a Show button too. */
-.field-heading-row + :is(input, select, textarea, .protocol-tabs) {
+.field-heading-row + :is(input, select, textarea, .protocol-tabs, .numbered-textarea) {
   margin-top: 8px;
 }
 
 /* In a form grid the row belongs to its control, as a label does: the 8px replace the grid gap. */
 :is(.backup-operation, .operation-block)
-  > .field-heading-row:has(+ :is(input, select, textarea, .protocol-tabs)) {
+  > .field-heading-row:has(+ :is(input, select, textarea, .protocol-tabs, .numbered-textarea)) {
   margin-bottom: -1rem;
 }
 
@@ -3211,6 +3235,19 @@ footer p {
 .recovery-source-menu-items button:focus-visible {
   background: var(--panel2);
   color: var(--accent2);
+}
+
+/* A menu that stays closed, such as a new MHFE container's before its check, looks like an off button. */
+.recovery-source-menu > summary[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+/* Among a result card's compact buttons the menu is as small as they are. */
+.share-secret-actions .recovery-source-menu > summary {
+  min-height: 0;
+  padding: 8px 10px;
+  font-size: 11px;
 }
 
 /* The offer of the phrase from Generate & Derive on a backup tab whose phrase field is still empty. */
@@ -3396,6 +3433,20 @@ footer p {
   color: var(--muted);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+/* The import buttons of one field, side by side (recovery-workspace-shared.ts, rowFieldImports). */
+.field-imports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 4px;
+  margin-top: 0.5rem;
+}
+.field-imports > .file-choice {
+  margin-top: 0;
+}
+.field-imports > .file-choice-name {
+  margin-right: 12px;
 }
 
 .matcher-entry-textarea {

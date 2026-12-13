@@ -322,6 +322,22 @@ export class RecoveryTestPage extends EventTarget {
     parent.append(element);
     return element;
   }
+  /**
+   * A copy of `node` as a page copies a template's content: its tag, classes, data attributes and
+   * text, and with `deep` its children. Other attributes are not copied.
+   */
+  importNode(node: RecoveryTestElement, deep: boolean): RecoveryTestElement {
+    const copy = this.createElement(node.tagName);
+    copy.className = String(node.className);
+    Object.assign(copy.dataset, node.dataset);
+    copy.textContent = node.textContent;
+    if (deep)
+      for (const child of node.children)
+        copy.append(
+          typeof child === "string" ? child : this.importNode(child as RecoveryTestElement, true),
+        );
+    return copy;
+  }
   querySelector(selector: string): RecoveryTestElement | null {
     return this.body.querySelector(selector);
   }

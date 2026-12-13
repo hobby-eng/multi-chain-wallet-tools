@@ -56,7 +56,10 @@ export function installRecoveryWorkspace(options: RecoveryWorkspaceOptions): Rec
     useMnemonicInDeriver: readyOperation(jobs, options.useMnemonicInDeriver),
     readMnemonic: readyOperation(jobs, sources.readMnemonic.bind(sources)),
     useRecoverySource: readyOperation(jobs, sources.use.bind(sources)),
+    // Not gated: ending a link must work after the self-test failed too.
+    recoverySourceRetired: sources.expire.bind(sources),
     linkedValue: readyOperation(jobs, sources.linkedValue.bind(sources)),
+    linkedWordCount: sources.linkedWordCount.bind(sources),
     linkedSourceRevealed: sources.isRevealed.bind(sources),
     selfTestFailed: (cause: unknown) => {
       jobs.failSelfTest();

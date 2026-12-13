@@ -23,7 +23,7 @@
 //   uneven-row         buttons of one kind side by side in one row with different heights
 //   native-file-input  a file input that the browser draws itself, with a "Choose File" look of
 //                      its own in every browser, instead of a FileChoice button (shown or not)
-//   help-off-screen    a "?" or "More details" popover that, opened as a click opens it, reaches
+//   help-off-screen    a "?" or "What is this?" popover that, opened as a click opens it, reaches
 //                      past a side of the window
 //   style-variant      buttons of one kind (the same classes) that differ in font size, weight,
 //                      corner radius, padding or, on one line, height, across all checked pages

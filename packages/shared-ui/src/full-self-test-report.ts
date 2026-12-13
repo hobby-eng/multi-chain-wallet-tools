@@ -120,11 +120,17 @@ export function selfTestTable(rows: readonly SelfTestRow[]): HTMLTableElement {
   for (const row of rows) {
     const line = body.insertRow();
     if (row.mark === FAILED_MARK) line.className = "failed";
-    line.insertCell().textContent = `${row.mark ?? "✓"} ${row.name}`;
-    line.insertCell().textContent = row.detail ?? "";
-    if (timed)
-      line.insertCell().textContent =
-        row.milliseconds === undefined ? "" : `${Math.round(row.milliseconds)} ms`;
+    const name = line.insertCell();
+    name.className = "check-name";
+    name.textContent = `${row.mark ?? "✓"} ${row.name}`;
+    const detail = line.insertCell();
+    detail.className = "check-detail";
+    detail.textContent = row.detail ?? "";
+    if (timed) {
+      const time = line.insertCell();
+      time.className = "check-time";
+      time.textContent = row.milliseconds === undefined ? "" : `${Math.round(row.milliseconds)} ms`;
+    }
   }
   return element;
 }

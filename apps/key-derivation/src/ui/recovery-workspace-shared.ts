@@ -43,10 +43,20 @@ export interface RecoveryFeatureContext {
     reference: RecoverySourceReference,
     target: RecoverySourceTarget,
   ) => void;
+  /**
+   * Said by a result that retired a phrase it had linked, such as a new MHFE container whose card
+   * left the page: the panels linked to it end the link at once (LinkedSources.expire).
+   */
+  readonly recoverySourceRetired?: () => void;
   readonly readMnemonic: (target: RecoverySourceTarget, selector: string) => string;
   readonly linkedValue: (
     target: RecoverySourceTarget,
   ) => { mnemonic: string; passphrase: string } | null;
+  /**
+   * The word count of the phrase linked into `target`, or null without a link: the length without
+   * the words (LinkedSources.linkedWordCount).
+   */
+  readonly linkedWordCount?: (target: RecoverySourceTarget) => number | null;
   /** True while the phrase linked from Generate & Derive is shown in its card. */
   readonly linkedSourceRevealed: (target: RecoverySourceTarget) => boolean;
   /** Runs heavy jobs one at a time across every panel. */
@@ -748,6 +758,23 @@ export function installFieldImports(
         onError: say,
       }),
     );
+  rowFieldImports(field);
+}
+
+/**
+ * Puts the import buttons that follow `field`, each with the name of its chosen file, side by side
+ * in one row, instead of one under the other in the field's grid.
+ */
+function rowFieldImports(field: HTMLTextAreaElement): void {
+  const row = document.createElement("div");
+  row.className = "field-imports";
+  let node = field.nextElementSibling;
+  while (node?.matches("label.file-choice, .file-choice-name") === true) {
+    const next = node.nextElementSibling;
+    row.append(node);
+    node = next;
+  }
+  if (row.childElementCount > 0) field.after(row);
 }
 
 /**

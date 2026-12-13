@@ -480,7 +480,7 @@ Decode shows the restored BIP39 phrase concealed, with "Show phrase", Copy and "
 
 ##### Linked phrase from Generate & Derive
 
-When Generate & Derive holds a phrase, the phrase fields of the recovery panels (Wallet Matcher, SeedQR, MHFE, SLIP-39, SSKR, Seed Envelope, Codex32 and MnemoCode, as far as the build has them) offer "Import from Generate & Derive"; Generate & Derive offers the same link as "Use in Recover & Back Up" beside the phrase and a BIP85 child phrase. A card titled "Using …" then replaces the field and refers to the phrase held in the page, without copying it.
+When Generate & Derive holds a phrase, the phrase fields of the recovery panels (Wallet Matcher, SeedQR, MHFE, SLIP-39, SSKR, Seed Envelope, Codex32 and MnemoCode, as far as the build has them) offer "Import from Generate & Derive"; Generate & Derive offers the same link as "Use in Recover & Back Up" beside the phrase and a BIP85 child phrase. A card titled "Using …" then replaces the field and refers to the phrase held in the page, without copying it. The card of a new MHFE container sends its container phrase the same way, with [Use in Recover & Back Up](#use-in-recover--back-up-new-container).
 
 As the card's "?" explains, the phrase and its passphrase stay inside this page: nothing goes to the operating system's clipboard or over the network. "Show phrase" puts the words in a read-only field in the card, hidden again when the source changes, the card is replaced or the window loses focus. "Enter another phrase" restores the ordinary field; a change or clear of the source also ends the link and asks for the source again.
 
@@ -638,31 +638,31 @@ Encrypts a BIP39 phrase into a container, as [`mhfe encrypt`](https://github.com
 
 ###### Container length: 24 words or the same length
 
-A 12- to 21-word phrase can use either format; a 24-word phrase always gives 24 words. **24 words** (`MHFE-BIP39-256-EXPERIMENTAL-3`), the default and recommended, hides the phrase's length, and the built-in check it carries for such a phrase reports a wrong password, though not a wrong wallet. **Same length** (`MHFE-BIP39-LP-EXPERIMENTAL-4`) fits a plate with room for only 12 to 21 words, but shows the length, catches fewer copying errors and gives any password a valid phrase, shown as not verified: confirm it by address or fingerprint. More: [24 words or the same length](https://github.com/hobby-eng/mhfe#24-words-or-the-same-length).
+A list beside Repair words and Password. A 12- to 21-word phrase can use either format; for a typed 24-word phrase the list shows 24 words, locked, since such a phrase always gives 24 words. **Same length as the phrase** (`MHFE-BIP39-LP-EXPERIMENTAL-4`), selected at first, fits a plate with room for only 12 to 21 words, but shows the length, catches fewer copying errors and gives any password a valid phrase, shown as not verified: confirm it by address or fingerprint. **24 words** (`MHFE-BIP39-256-EXPERIMENTAL-3`) hides the phrase's length, and the built-in check it carries for such a phrase reports a wrong password, though not a wrong wallet. More: [24 words or the same length](https://github.com/hobby-eng/mhfe#24-words-or-the-same-length).
 
 <a id="deriver-mhfe-repair-words"></a>
 
 ###### Repair words for the container phrase
 
-Extra BIP39 words, computed from the finished container and kept on a separate card, that mend its unreadable or miscopied words without the password. Encode and Change password offer 2, 4, 6 or 8 (four recommended and preselected) or "No repair words". The card appears only after the creation check passes, headed `MHFE-REPAIR-1` with cells numbered `1/4` to `4/4`. Guard it like the container, apart from it; a new password or new settings need a new card. How many words each count repairs: [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair).
+Extra BIP39 words, computed from the finished container and kept on a separate card, that mend its unreadable or miscopied words without the password. Encode and Change password list "No repair words", selected at first, then 2, 4, 6 or 8, each with how many unreadable or wrong words it repairs; Repair starts at four. The card appears only after the creation check passes, headed `MHFE-REPAIR-1` with cells numbered `1/4` to `4/4`. Guard it like the container, apart from it; a new password or new settings need a new card. How many words each count repairs: [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair).
 
 <a id="deriver-mhfe-encrypt-password-kind"></a>
 
 ###### The container password: type your own, or let MHFE make one
 
-**Type my own** (typed twice), **Five dice words**, **Words and a check word**, or **Sixteen random characters**. A made password comes from the browser's cryptographic generator inside the MHFE worker; see [Kinds of password](#kinds-of-password).
+A list: **Type my own** (typed twice, selected at first), **Five dice words**, **Words and a check word**, or **Sixteen random characters**. A made kind turns the password field read-only and puts **Generate** beside it; the password comes from the browser's cryptographic generator inside the MHFE worker. See [Kinds of password](#kinds-of-password).
 
 <a id="deriver-mhfe-encrypt-password"></a>
 
 ###### MHFE password and Confirm password
 
-One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. This is not the wallet's BIP39 passphrase: never use one text for both.
+One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisation; tabs, line breaks and other control characters are refused. Case and spaces count, so lowercase words with single spaces are easiest to retype. The note below rates a password under about 50 bits as weak; four, better five, dice words make a strong one. The field comes after the PIM and memory level, at the bottom of the tab. This is not the wallet's BIP39 passphrase: never use one text for both.
 
 <a id="deriver-mhfe-made-password"></a>
 
 ###### Password made by MHFE
 
-Shown once with its strength and never stored. Write it down apart from the container, press **I have written it down** and type it back in "Password as you wrote it down"; Enter alone, or **Show it once more**, shows it again. The password is used only once the copy matches. Change password uses the same steps for its new password.
+**Generate** makes a password of the kind chosen and puts it into the password field, read-only and concealed until **Show**. The field's "?" says what was made, such as "5 words from the EFF list, about 64.6 bits", and that it is never stored: write it down apart from the container, then type it back from that copy into "Type the generated password back", as mhfe asks; the page uses the password only once the copy matches exactly, and empties a wrong copy. Generate again replaces it; another kind, Clear, or a memory level the page does not run drops it. Change password works the same way for its new password.
 
 <a id="deriver-mhfe-password-review"></a>
 
@@ -674,11 +674,11 @@ Asked in any tab when six typed words do not fit their check word, or one of the
 
 ###### PIM (custom pass multiplier)
 
-Unticked, "Use a custom PIM" means PIM 0, the default. Ticked, it takes a whole number from 1 to 1023 and multiplies the time of every encryption and recovery, yours included, by PIM + 1: a recovery here takes about 8 to 14 minutes at PIM 1 in slow mode (2 to 4 in fast mode) and about 2 to 4 days at PIM 1023 (17 to 34 hours in fast mode). The Encode tab shows the figure for the highest PIM in the page's mode. The container does not record the PIM: write it down with the password. Whether a PIM is worth it: [Settings: PIM and memory level](https://github.com/hobby-eng/mhfe#settings-pim-and-memory-level).
+A list beside the memory level: 0, the default, then 1, 2, 3, 5, 10, 20, 50, 100, 200 and 500, each with the time it gives, and **Another…**, which shows a field for any whole number up to 1023. A PIM multiplies the time of every encryption and recovery, yours included, by PIM + 1: a recovery here takes about 8 to 14 minutes at PIM 1 in slow mode (2 to 4 in fast mode) and about 2 to 4 days at PIM 1023 (17 to 34 hours in fast mode). The PIM's "?" shows the figure for the highest PIM in the page's mode. The container does not record the PIM: write it down with the password. Whether a PIM is worth it: [Settings: PIM and memory level](https://github.com/hobby-eng/mhfe#settings-pim-and-memory-level).
 
 <a id="deriver-mhfe-memory-level"></a>
 
-###### Memory level
+###### Memory level (MEM)
 
 The memory of each Argon2id call: 2 GiB at level 0, the default, growing to 3 TiB at level 21, with the time. This page runs level 0 only, as [explained below](#why-the-page-runs-memory-level-0-only). A container opens only at its own level, which it does not record: write the level down with the password, and pick one the computer you will recover on can provide. Every level: [Settings: PIM and memory level](https://github.com/hobby-eng/mhfe#settings-pim-and-memory-level).
 
@@ -686,13 +686,13 @@ The memory of each Argon2id call: 2 GiB at level 0, the default, growing to 3 Ti
 
 ###### Why the page runs memory level 0 only
 
-The note under each tab's settings: a browser gives WebAssembly at most 4 GiB, and the reference Argon2 code allows at most 2 GiB in such 32-bit builds. Above level 0 each tab's heavy button is off and its work refuses the level before reading any secret, since a page that passed no level would use level 0 and give another phrase.
+The memory level's "?" in each tab says it: a browser gives WebAssembly at most 4 GiB, and the reference Argon2 code allows at most 2 GiB in such 32-bit builds. Above level 0 each tab's heavy button is off and its work refuses the level before reading any secret, since a page that passed no level would use level 0 and give another phrase.
 
 <a id="deriver-mhfe-command"></a>
 
 ###### The mhfe command with these settings
 
-Encode, Decode, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy** and notes on what mhfe will ask. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and memory level, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
+Encode, Decode, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy**; the "?" beside its title says what mhfe will ask, with the tab's notes. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and MEM, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
 
 <a id="deriver-mhfe-encrypt"></a>
 
@@ -704,7 +704,13 @@ Encode, Decode, Check, Change password and Hidden wallets show it once the PIM o
 
 ###### Encode result: container, check, what to keep
 
-After 12 rounds the container appears concealed, "Not verified yet", so you can copy it by hand during the check; Copy, its QR code and copying from its field wait for the check. Then the card shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decode shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
+After 12 rounds the container appears concealed, "Checking the container…", so you can copy it by hand during the check; Copy, copying from its field and [Use in Recover & Back Up](#use-in-recover--back-up-new-container) wait for the check. The card shows no QR code of the container. Then it shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decode shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
+
+<a id="deriver-mhfe-container-source-menu"></a>
+
+###### Use in Recover & Back Up (new container)
+
+On the card of a new container, in Encode and Change password. It sends the container phrase as a [linked phrase](#linked-phrase-from-generate--derive) to MnemoCode, SeedQR, SLIP-39 shares, SSKR, Seed Envelope or Codex32, as far as the build has them, without using the clipboard. It opens with Copy, once the container is verified, and works while the container is concealed. The Wallet Matcher and MHFE are left out: the container is not the wallet's phrase, and it is already encrypted. A backup made from it opens the wallet only with the MHFE password. The link ends when the card goes: on a new run, an edit of the tab's fields, Clear or leaving the page.
 
 <a id="deriver-mhfe-decode"></a>
 
@@ -716,7 +722,7 @@ Turns a container back into its seed phrase with its password and settings, as [
 
 ###### Encrypted MHFE container
 
-The container as written, 12 to 24 words, pasted, typed or scanned from its QR code. Four letters of a word are enough, and `?` marks a word that cannot be read. Before the long work the tab shows the words in full where they differ from the typing, the suite and the container's own fingerprint. Check, Change password ("Old MHFE container") and Hidden wallets ("MHFE container, 24 words") have the same field.
+The container as written, 12 to 24 words, pasted or typed; no tab of the panel reads a QR image. Four letters of a word are enough, and `?` marks a word that cannot be read. Before the long work the tab shows the words in full where they differ from the typing, the suite and the container's own fingerprint. Check, Change password ("Old MHFE container") and Hidden wallets ("MHFE container, 24 words") have the same field.
 
 <a id="deriver-mhfe-marked-container"></a>
 
@@ -801,6 +807,8 @@ The length whose built-in check is tested, or detection; a matching length takes
 
 Used by Check, Change password and the missing-word search. MHFE reads the coin from the address and searches a form that several coins share, such as `0x…`, as each of them; choosing a coin narrows the search, and **Only one derivation path** searches one path. The tab states the coins and range first. The Dash Community Edition offers Dash only. More: [supported wallet references](https://github.com/hobby-eng/mhfe/blob/main/docs/CLI.md#supported-wallet-references).
 
+Check and Change password list every coin of the [Wallet Matcher](#wallet-matcher), USDT and USDC included. MHFE compares an address it reads inside its WebAssembly, as `mhfe check` does, and the phrase never leaves it. Any other address, such as a Solana, Cardano or TON address, a shielded Zcash or Dash address or a 0x address chosen as BNB Smart Chain or USDT, is compared after the recovery: MHFE recovers the phrase as Decode does, and the derivation worker searches the address as the Matcher does, in MHFE's range of accounts 0 to 9 and the first 100 receiving and change addresses. The result names the path and the variant but never shows the phrase. The page wipes its copy of the phrase and the seeds when the search ends, on Cancel and on an error too, as far as a browser allows. Such an address takes no single path, and the mhfe command cannot name it: its "?" suggests the fingerprint, or `mhfe decrypt` and the Wallet Matcher. In Change password the search takes the place of the owner's comparison that MHFE offers there. Where MHFE offers none (`LENGTH_DIFFERS` with no length to compare), confirm by an address of a coin MHFE compares or by the fingerprint.
+
 <a id="deriver-mhfe-fingerprint-reference"></a>
 
 ###### Master key fingerprint, eight hex digits
@@ -825,13 +833,13 @@ Puts the same phrase into a new container with a new password, new settings or b
 
 ###### Old container, its words and its password
 
-The old container (with `?` marks, repair words or the search, as in Decode), the original phrase's length or detection, the old password, and "The old container uses a custom PIM" with its memory level.
+The old container (with `?` marks, repair words or the search, as in Decode), the original phrase's length or detection, the old password, and the old container's PIM and memory level.
 
 <a id="deriver-mhfe-rekey-reference"></a>
 
 ###### How should the recovered seed phrase be confirmed?
 
-By **a receiving address** (recommended), **the master key fingerprint**, or **Show me the phrase**, which compares it with a written record, not memory. The tab asks whether the wallet has a BIP39 passphrase only to complete the list of what to keep, and the passphrase is typed before an address or fingerprint.
+By **a receiving address** (recommended), **the master key fingerprint**, or **Show me the phrase**, which compares it with a written record, not memory. The tab asks whether the wallet has a BIP39 passphrase only to complete the list of what to keep, and the passphrase is typed before an address or fingerprint. An address or fingerprint is compared with the wallet with that passphrase only; a match of the wallet without it would say nothing of funds under the passphrase. An address of a coin that MHFE does not compare is searched by this page, as [the coin choice](#which-coin-receiving-address-and-only-one-derivation-path) explains.
 
 <a id="deriver-mhfe-rekey-new"></a>
 
@@ -843,7 +851,7 @@ The new password comes the same four ways as in Encode and must differ from the 
 
 ###### Change the password, and the result
 
-**Change the password** runs the 36 rounds; **Cancel** stops them. "Show me the phrase" pauses after recovery for the comparison. The result is a card like Encode's, with a note on the old backup, a fingerprint for rehearsing the new container, and its repair card.
+**Change the password** runs the 36 rounds; **Cancel** stops them. "Show me the phrase" pauses after recovery for the comparison. The result is a card like Encode's, with a note on the old backup, a fingerprint for rehearsing the new container, its repair card and [Use in Recover & Back Up](#use-in-recover--back-up-new-container).
 
 <a id="deriver-mhfe-wallets"></a>
 
@@ -961,13 +969,13 @@ Encode backs up a seed phrase, then offers a check of the written copy, a hidden
 
 ###### Transformation mode
 
-**Direct** writes the phrase as it is, without dates. **MnemoCode Seedshift** shifts every word by the dates and recalculates the checksum, giving a valid phrase of another wallet. **Original Seedshift** shifts every whole word as the original program did; MnemoCode adds a checksum-valid last word and shows the original one to remember. Seedshift takes up to one date per three words. The "How it works" help beside the field comes from MnemoCode. See [Transformation modes](https://github.com/hobby-eng/mnemocode#transformation-modes).
+**Direct** writes the phrase as it is, without dates. **MnemoCode Seedshift** shifts every word by the dates and recalculates the checksum, giving a valid phrase of another wallet. **Original Seedshift** shifts every whole word as the original program did; MnemoCode adds a checksum-valid last word and shows the original one to remember. Seedshift takes up to one date per three words. The "?" beside the field leads to MnemoCode's README. See [Transformation modes](https://github.com/hobby-eng/mnemocode#transformation-modes).
 
 <a id="deriver-mnemocode-representation"></a>
 
 ###### Representation
 
-1 English BIP39 words, 2 BIP39 word numbers, 3 mapped Unicode code points, 4 colour Unicode code points, or 5 `#RRGGBB` colours. Encode offers 1 and 2 only with Seedshift; 3 to 5 print as cards, and 3 is shown as codes, never characters. Decode's **Auto-detect** reads a record's header, or accepts other input only when exactly one representation gives a complete 12- to 24-word phrase. See [Backup formats](https://github.com/hobby-eng/mnemocode#backup-formats).
+1 English BIP39 words, 2 BIP39 word numbers, 3 mapped Unicode code points, 4 colour Unicode code points, or 5 `#RRGGBB` colours. Encode offers 1 and 2 only with Seedshift; 3 to 5 print as cards, and 3 is shown as codes, never characters. Encode also offers 6 **Embroidery**, a [cross-stitch pattern](#cross-stitch-pattern-pdf) whose legend holds the phrase. Decode's **Auto-detect** reads a record's header, or accepts other input only when exactly one representation gives a complete 12- to 24-word phrase. See [Backup formats](https://github.com/hobby-eng/mnemocode#backup-formats).
 
 <a id="deriver-mnemocode-repair-select"></a>
 
@@ -979,13 +987,13 @@ Encode can add 3 or 6 repair words to English words, word numbers or Unicode cod
 
 ###### Also show the masked decoy phrase as English words
 
-Off by default, for Seedshift. Ticked, Encode and Split also show the masked phrase as English words, the valid phrase of a decoy wallet, which still needs the dates. It is never written to a record or share file.
+Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also show the masked phrase as English words, the valid phrase of a decoy wallet, which still needs the dates. It is never written to a record or share file. Where the codes are English words already, they are not shown twice. Keep the words apart from the dates.
 
 <a id="deriver-mnemocode-dates"></a>
 
 ###### Seedshift dates
 
-`DD-MM-YYYY` dates (`23-09-2026`), separated by spaces or new lines, in any order, up to one per three words; Encode's split, cards, pattern and heirs' sheet reuse them. In Restore and Forgotten, `?` marks what is forgotten: `?3-09-2026`, `15-?-2025`, `05|15-09-2026`, or `?` for a whole date. No record or share stores them.
+`DD-MM-YYYY` dates (`23-09-2026`), separated by spaces or new lines, in any order, up to one per three words; Encode's split, cards, pattern and heirs' sheet reuse them. In Restore and Forgotten, `?` marks what is forgotten: `?3-09-2026`, `15-?-2025`, `05|15-09-2026`, or `?` for a whole date. No record or share stores them. Wrong dates give no error, only another valid phrase, so keep them exactly.
 
 <a id="deriver-mnemocode-encode-run"></a>
 
@@ -997,19 +1005,19 @@ Off by default, for Seedshift. Ticked, Encode and Split also show the masked phr
 
 ###### Check the written backup
 
-After a record or split, type the codes, record or shares again from paper, not the screen, with the dates, and press **Check backup**. It says whether they restore this phrase, without showing it, and names each code repair words put right, a miswritten repair word too. It checks the transcription, not the wallet.
+After a record or split, type the codes, record or shares again from paper, not the screen, with the dates, and press **Check backup**. It says whether they restore this phrase, without showing it, and names each code repair words put right, a miswritten repair word too. It checks the transcription, not the wallet. A split's shares are checked in the same way, as many as restore the phrase.
 
 <a id="deriver-mnemocode-hidden-qr"></a>
 
 ###### QR code with the record hidden
 
-Hides the MNC1 or MNC2 record in a QR code whose visible text you choose: a contact card, website, plain text, Wi-Fi network, email, phone number or place. Ordinary scanners show that text; this page and MnemoCode read the record. Camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md).
+Hides the MNC1 or MNC2 record in a QR code whose visible text you choose: a contact card, website, plain text, Wi-Fi network, email, phone number or place. Ordinary scanners show that text; this page and MnemoCode read the record. The result shows MnemoCode's PNG itself, blurred until **Show record**, with **Save PNG** under it. Camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md).
 
 <a id="deriver-mnemocode-split"></a>
 
 ###### Split into Shamir shares
 
-Splits the phrase, with the mode and dates above, into standard [SSKR shares](#sskr-shares): 2 of 3, 2 of 4, 3 of 4, 3 of 5, 4 of 6, 5 of 7, or **Other**, any threshold from 2 to 16 shares. Without Seedshift, other SSKR tools restore them too.
+Splits the phrase, with the mode and dates above, into standard [SSKR shares](#sskr-shares): 2 of 3, 2 of 4, 3 of 4, 3 of 5, 4 of 6, 5 of 7, or **Other**, any threshold from 2 to 16 shares. Without Seedshift, other SSKR tools restore them too. With Seedshift the shares hold the masked phrase, so they still need the dates. A build without the `sskr` feature has no split.
 
 <a id="deriver-mnemocode-shamir-shares"></a>
 
@@ -1021,7 +1029,7 @@ Bytewords and Compact UR (`ur:sskr/…`) are the standard forms other SSKR tools
 
 ###### Show the original phrase, or the complete backup, beside the shares
 
-"Also show the original wallet seed phrase before Seedshift" shows a copy needing no shares or dates (only any BIP39 passphrase); "Also show the complete backup in the selected representation" shows the masked backup that was split. Both are off by default and never in a share file; keep them apart from the shares.
+"Also show the original wallet seed phrase before Seedshift" shows a copy needing no shares or dates (only any BIP39 passphrase); "Also show the complete backup in the selected representation" shows the masked backup that was split. Both are off by default and never in a share file; keep them apart from the shares. With Direct the complete backup is the phrase itself in that representation.
 
 <a id="deriver-mnemocode-split-run"></a>
 
@@ -1047,31 +1055,31 @@ The `mnemocode-cards` feature has MnemoCode draw cards that look like design sam
 
 ###### File format, page size, orientation, template and title
 
-PDF, PNG or JPEG; an A6, A5 or A4 collection sheet or separate 90 × 50 mm business cards; landscape, portrait or the best fit; one of MnemoCode's 13 designs; and a sheet title, by default the invented studio name.
+PDF, PNG or JPEG; an A6, A5 or A4 collection sheet or separate 90 × 50 mm business cards; landscape, portrait or the best fit; one of MnemoCode's 13 designs; and a sheet title, by default the invented studio name. The "?" beside the file format says what the choice saves: one sheet, or a numbered file for each card in one ZIP file. Separate cards print no QR code.
 
 <a id="deriver-mnemocode-card-qr"></a>
 
 ###### QR code on the cards
 
-None; an ordinary QR code in the cards only, in the cards and as a PNG file, or as a PNG file only; or the same three with hidden data, where scanners read the printed contact and MnemoCode the hidden record. The PNG matches the printed QR code. It holds the codes, not the mode, format or dates.
+None; an ordinary QR code in the cards only, in the cards and as a PNG file, or as a PNG file only; or the same three with hidden data, where scanners read the printed contact and MnemoCode the hidden record. The PNG matches the printed QR code. It holds the codes, not the mode, format or dates. Separate business cards print none.
 
 <a id="deriver-mnemocode-card-details"></a>
 
 ###### Print my own details, and the texts around the cards
 
-Unticked, the cards show an invented person and company, kept until the phrase changes or the page reloads. Ticked, you enter a name, company, role, email, phone, website, location and the printed texts (studio name, slogan, subtitle, footer, code label). An empty field keeps the invented value; `-` leaves the text off.
+Unticked, the cards show an invented person and company, kept until the phrase changes or the page reloads. Ticked, you enter a name, company, role, email, phone, website, location and the printed texts (studio name, slogan, subtitle, footer, code label). An empty field keeps the invented value; `-` leaves the text off. The details are decoration: the printed codes are the recovery data.
 
 <a id="deriver-mnemocode-card-save"></a>
 
 ###### Save cards and sample cards
 
-**Save cards** has MnemoCode draw and save the cards, naming the files, with a QR PNG where chosen. **Save sample cards** draws the designs, optionally all on sheets, with a random sample phrase of the chosen length masked with fixed public dates; samples are not backups.
+**Save cards** has MnemoCode draw and save the cards, naming the files, with a QR PNG where chosen. Each QR PNG appears below, blurred until **Show QR codes**, with a button under it that saves it; once saved, the image leaves the page. **Save sample cards** draws the designs, optionally all on sheets, with a random sample phrase of the chosen length masked with fixed public dates; samples are not backups.
 
 <a id="deriver-mnemocode-stitch"></a>
 
 ###### Cross-stitch pattern (PDF)
 
-Hides the phrase, masked with the dates above or, with Direct, as it is, in the legend of a cross-stitch pattern made from your picture (PNG, JPEG or WebP, up to 40 MiB and 60 megapixels); the legend does not say which. Choose the fabric (Aida 11, 14, 16 or 18, or linen 28) and the size (a sheet from A6 to A2, or a width), up to 800 stitches high; a flat picture of a few colours cannot hold a phrase. **Split into Shamir shares** makes one pattern per share, 2 to 16. **Make pattern** runs in a worker. See [Embroidery](https://github.com/hobby-eng/mnemocode#embroidery).
+Choose **6 · Embroidery** as Encode's Representation: its picture, fabric and size come before the dates, and **Make pattern** takes the place of **Create record**. It hides the phrase, masked with the dates or, with Direct, as it is, in the legend of a cross-stitch pattern made from your picture (PNG, JPEG or WebP, up to 40 MiB and 60 megapixels); the legend does not say which. Choose the fabric (Aida 11, 14, 16 or 18, or linen 28) and the size (a sheet from A6 to A2, or a width), up to 800 stitches high; a flat picture of a few colours cannot hold a phrase. **Split into Shamir shares** makes one pattern per share, 2 to 16. **Make pattern** runs in a worker. The result saves the PDF, the legend line as text and as a QR code image (`cross-stitch-legend.png`, or `share-N-pattern.pdf` and `share-N-qr.png` for each share). See [Embroidery](https://github.com/hobby-eng/mnemocode#embroidery).
 
 <a id="deriver-mnemocode-heirs"></a>
 
@@ -1089,25 +1097,25 @@ Re-encode makes a new backup from an old one without typing the seed phrase: it 
 
 ###### Old record or raw representation
 
-A record names its mode and representation (an MNC2 record also its repair words); raw codes take the old mode, representation, word count, repair words and dates below. Shares, one per line, are first restored as in Restore; if several phrases result, choose one by fingerprint.
+A record names its mode and representation (an MNC2 record also its repair words); raw codes take the old mode, representation, word count, repair words and dates below. Shares, one per line, are first restored as in Restore; if several phrases result, choose one by fingerprint. Once its phrase is confirmed, Encode takes it with the same options as a new backup.
 
 <a id="deriver-mnemocode-files"></a>
 
 ###### From files or a folder
 
-Decode, Re-encode and Restore read files or a folder as MnemoCode's Autodetect does: only .pdf, .png, .jpg and .jpeg files, at most 1,024, up to 6 folders deep, 64 MiB each. The backups and share sets found are listed, nothing secret, and the chosen one fills the tab. **Cancel** stops between files.
+Decode, Re-encode and Restore read files or a folder as MnemoCode's Autodetect does: only .pdf, .png, .jpg and .jpeg files, at most 1,024, up to 6 folders deep, 64 MiB each. The backups and share sets found are listed, nothing secret, and the chosen one fills the tab. **Cancel** stops between files. A file over 64 MiB is named and set aside.
 
 <a id="deriver-mnemocode-word-count"></a>
 
 ###### How many words does the seed phrase have?
 
-"Read every code typed", the default, reads all the codes. Cards end with random decoy codes: when typing codes from cards, choose the phrase's word count to leave them out. Records, QR codes and other files are read whole. Asked in Re-encode, Decode and Forgotten's date search.
+"Read every code typed", the default, reads all the codes. Cards end with random decoy codes: when typing codes from cards, choose the phrase's word count to leave them out. Records, QR codes and other files are read whole. Asked in Re-encode, Decode and Forgotten's date search. An MNC2 record is refused where the count chosen differs from its own.
 
 <a id="deriver-mnemocode-last-word"></a>
 
 ###### The last word Encode asked you to remember
 
-Shown, concealed, for the Original Seedshift in Decode, Re-encode and Restore. With it the phrase comes back exactly; without it, codes whose last word keeps the checksum give one or two phrases with their fingerprints, and the wallet tells which. Codes of the original Seedshift program decode exactly without it.
+Shown, concealed, for the Original Seedshift in Decode, Re-encode and Restore. With it the phrase comes back exactly; without it, codes whose last word keeps the checksum give one or two phrases with their fingerprints, and the wallet tells which. Codes of the original Seedshift program decode exactly without it. Encode, Split and Embroidery name the word when they make an Original Seedshift backup.
 
 <a id="deriver-mnemocode-reencode-read"></a>
 
@@ -1119,7 +1127,7 @@ Reads the old backup and shows the restored phrase's original fingerprint; share
 
 ###### Confirm the old phrase
 
-Tick **I recognise this seed phrase or its fingerprint** (fingerprint for an empty BIP39 passphrase), or open "Or compare the phrase with the wallet" and **Check the wallet** with a fingerprint, address or key. Only then is **Continue to Encode with this phrase** enabled; it fills Encode without showing the phrase.
+Tick **I recognise this seed phrase or its fingerprint** (fingerprint for an empty BIP39 passphrase), or open "Or compare the phrase with the wallet" and **Check the wallet** with a fingerprint, address or key. Only then is **Continue to Encode with this phrase** enabled; it fills Encode without showing the phrase. A valid checksum alone confirms nothing: wrong dates also give a valid phrase.
 
 <a id="deriver-mnemocode-recognise-wallet"></a>
 
@@ -1150,7 +1158,7 @@ Mainnet, the default, or Testnet for a test wallet, for an extended key, public 
 
 ###### BIP39 passphrase, if the wallet has one
 
-The wallet's BIP39 passphrase, at most 256 bytes, separate from the Seedshift dates. Every candidate check uses it, so a wallet with one is never found without it. A candidate list for the Discovery Scanner stores it.
+The wallet's BIP39 passphrase, at most 256 bytes, separate from the Seedshift dates. Every candidate check uses it, so a wallet with one is never found without it. A candidate list for the Discovery Scanner stores it. Leave it empty for a wallet without one. It stays in this page and leaves it only inside such a list, which the Scanner opens.
 
 <a id="deriver-mnemocode-decode"></a>
 
@@ -1162,7 +1170,7 @@ Decode reads a record, raw codes, a QR image, a cross-stitch legend or its PDF, 
 
 ###### Record or raw representation
 
-Paste a record or raw codes, or import a local QR image. A record names its mode and representation (MNC2 also its repair words), never the dates; enter them below for Seedshift. Raw codes take the choices below. Type `?` for each unreadable code.
+Paste a record or raw codes, or import a local QR image. A record names its mode and representation (MNC2 also its repair words), never the dates; enter them below for Seedshift. Raw codes take the choices below. Type `?` for each unreadable code. It also reads a cross-stitch legend line, typed, from the pattern's PDF or from its QR code, and a share's legend, which goes to Restore.
 
 <a id="deriver-mnemocode-decode-input-kind"></a>
 
@@ -1214,7 +1222,7 @@ Without a wallet reference, Restore and Forgotten can save the candidates for th
 
 ###### Search limits
 
-Optional limits, as MnemoCode's command line takes them: the combinations tried before asking and, for a date search, the candidates shown and the progress interval. Left blank, a search asks first above 12 hours; a smaller allowance asks sooner, still covering every combination.
+Optional limits, as MnemoCode's command line takes them: the combinations tried before asking and, for a date search, the candidates shown and the progress interval. Left blank, a search asks first above 12 hours; a smaller allowance asks sooner, still covering every combination. Candidates shown changes only what is displayed: the wallet comparison and a candidate file still cover the whole search. A restore or repair of shares also takes the share combinations tried before asking.
 
 <a id="deriver-mnemocode-restore-run"></a>
 
@@ -1232,7 +1240,7 @@ Forgotten searches, in the order of MnemoCode's recovery menu, for a word of the
 
 ###### What is forgotten?
 
-**A word of the seed phrase** searches forgotten or missing words; **A code of the encoded seed phrase** opens Decode (**Open Decode**); **A digit of a date** searches Seedshift dates of codes; **A code of a Shamir share** repairs marked shares, with the `sskr` feature only.
+**A word of the seed phrase** searches forgotten or missing words; **A code of the encoded seed phrase** opens Decode (**Open Decode**); **A digit of a date** searches Seedshift dates of codes; **A code of a Shamir share** repairs marked shares, with the `sskr` feature only. Each answer shows only the fields it needs, with its own "?" where a field needs one.
 
 <a id="deriver-mnemocode-forgotten-words"></a>
 
@@ -1244,7 +1252,7 @@ Type the phrase with `?` for each forgotten word, `ab*` for one that began with 
 
 ###### A digit of a date
 
-Paste the record or codes, choose the Seedshift mode and, for raw codes, the representation, word count and repair words, and mark the forgotten parts of the dates with `?` (see [Seedshift dates](#seedshift-dates)). Every date search needs a wallet reference, as wrong dates give valid phrases; none exceeds 2,147,483,648 attempts.
+Paste the record or codes, choose the Seedshift mode and, for raw codes, the representation, word count and repair words, and mark the forgotten parts of the dates with `?` (see [Seedshift dates](#seedshift-dates)). Every date search needs a wallet reference, as wrong dates give valid phrases; none exceeds 2,147,483,648 attempts. A record names its own mode and representation; the selectors are for raw codes.
 
 <a id="deriver-mnemocode-repair-shares"></a>
 
@@ -1270,13 +1278,13 @@ The Word table looks up the public mapping of each BIP39 word to its number, 1 t
 
 ###### Look up (Word table)
 
-Choose a word (abandon), a word number from 1 to 2,048 or a four-digit hexadecimal Unicode code (`5BF6`), type it and press **Look up**: the row shows the number, the English word and the code. A lookup reveals nothing of your phrase.
+Choose a word (abandon), a word number from 1 to 2,048 or a four-digit hexadecimal Unicode code (`5BF6`), type it and press **Look up**: the row shows the number, the English word and the code. A lookup reveals nothing of your phrase. The table is public: every BIP39 word with its number and the character MnemoCode's Unicode form writes for it.
 
 <a id="deriver-mnemocode-table-export"></a>
 
 ###### Public dictionary export
 
-**Save selected dictionary** saves the original tab-separated table (English words and Unicode codes) or a numbered MnemoCode dictionary as text; **Save manual recovery guide** saves MnemoCode's [recovery guide](https://github.com/hobby-eng/mnemocode/blob/main/docs/MANUAL_RECOVERY.md); **Save full recovery set (.zip)** saves all of them in one ZIP file.
+**Save selected dictionary** saves the original tab-separated table (English words and Unicode codes) or a numbered MnemoCode dictionary as text; **Save manual recovery guide** saves MnemoCode's [recovery guide](https://github.com/hobby-eng/mnemocode/blob/main/docs/MANUAL_RECOVERY.md); **Save full recovery set (.zip)** saves all of them in one ZIP file. They hold only public reference material for a recovery without this page; keep your dates and any BIP39 passphrase apart from them.
 
 <a id="deriver-mnemocode-self-test"></a>
 
@@ -1288,7 +1296,7 @@ Checks this copy of MnemoCode before you trust it with a seed phrase: word lists
 
 #### SeedQR
 
-The SeedQR panel converts an English BIP39 phrase into the QR payload of [SeedSigner's SeedQR](https://github.com/SeedSigner/seedsigner/blob/dev/docs/seed_qr/README.md) and back, so that an air-gapped signing device can read the phrase from paper with its camera. Standard SeedQR writes each word's index in the English list as four digits (`abandon` is `0000`) in numeric mode, 48 digits for 12 words and 96 for 24. CompactSeedQR stores the entropy without the checksum (16 bytes for 12 words, 32 for 24) in byte mode. Codes use error-correction level L; nothing is stored.
+The SeedQR panel converts an English BIP39 phrase into the QR payload of [SeedSigner's SeedQR](https://github.com/SeedSigner/seedsigner/blob/dev/docs/seed_qr/README.md) and back, so that an air-gapped signing device can read the phrase from paper with its camera. Standard SeedQR writes each word's index in the English list as four digits (`abandon` is `0000`) in numeric mode, 48 digits for 12 words and 96 for 24. CompactSeedQR stores the entropy without the checksum (16 bytes for 12 words, 32 for 24) in byte mode. Codes use error-correction level L; nothing is stored. The page draws codes with [uqr](https://github.com/unjs/uqr) and reads QR images with [paulmillr/qr](https://github.com/paulmillr/qr).
 
 A QR reads in one step, completely or not at all, which avoids typing errors and keypad entry. It is a transcription, not a protection: no encryption, passphrase or split. Phone cameras decode the Standard form into digits that map to words with the public list, so whoever sees or photographs the QR has the wallet; do not photograph, upload or print it on a networked printer, or show it near cameras. When no single sheet should hold the wallet, use a [split](#shamir-secret-sharing) or an encrypted form such as [MHFE](#mhfe-encrypted-backup) or Seed Envelope.
 
@@ -1326,7 +1334,7 @@ The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi ne
 
 ##### Create SeedQR
 
-Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal) and a QR action, or for a hidden SeedQR the decoy QR with its decoy, hidden record and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed; "Show payload" or "Hide payload" toggles it, and the QR action draws the code only while it is visible. Errors, such as an invalid checksum, appear here instead.
+Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal), its QR code and a QR action, or for a hidden SeedQR the decoy QR with its decoy, hidden record, the PNG itself and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed, its QR code blurred; "Show payload" or "Hide payload" toggles the payload and the image together, and the QR action draws the code only while it is visible. Errors, such as an invalid checksum, appear here instead.
 
 <a id="deriver-seedqr-restore-format"></a>
 
@@ -1360,7 +1368,7 @@ Shamir sharing does not encrypt: any k shares give the secret to whoever holds t
 
 #### SLIP-39 shares
 
-The SLIP-39 panel splits the entropy of a BIP39 phrase into [SLIP-39](#slip-39-shamirs-secret-sharing-for-mnemonic-codes) word shares with a threshold: in a 2-of-3 set any two shares restore the phrase and one alone gives nothing. A 3-word RS1024 checksum in each share catches miscopied words. The entropy, 16 to 32 bytes, is the master secret; SLIP-39 refuses less than 128 bits and an odd number of bytes, which every BIP39 length passes. Encode makes one group (group threshold 1) of at most 16 shares with a random 15-bit identifier and iteration exponent 1, which is 20,000 PBKDF2 iterations in all (5,000 per round); Decode also reads multi-group sets made by other software. Nothing is stored, and the entropy buffers are overwritten after use as far as JavaScript allows.
+The SLIP-39 panel splits the entropy of a BIP39 phrase into [SLIP-39](#slip-39-shamirs-secret-sharing-for-mnemonic-codes) word shares with a threshold: in a 2-of-3 set any two shares restore the phrase and one alone gives nothing. A 3-word RS1024 checksum in each share catches miscopied words. The entropy, 16 to 32 bytes, is the master secret; SLIP-39 refuses less than 128 bits and an odd number of bytes, which every BIP39 length passes. Encode makes one group (group threshold 1) of at most 16 shares with a random 15-bit identifier and iteration exponent 1, which is 20,000 PBKDF2 iterations in all (5,000 per round); Decode also reads multi-group sets made by other software. Nothing is stored, and the entropy buffers are overwritten after use as far as JavaScript allows. The code is Trezor's reference [python-shamir-mnemonic](https://github.com/trezor/python-shamir-mnemonic), ported to the browser by this project.
 
 One stolen share gives nothing and one lost share costs nothing, but a quorum in the wrong hands gives the wallet unless the SLIP-39 passphrase is also known. That passphrase cannot be verified: a wrong or missing one restores another valid-looking phrase without an error, so compare the fingerprint. Losing more than n − k shares loses the wallet, sets do not combine even for the same phrase, and the BIP39 passphrase is not included.
 
@@ -2178,7 +2186,7 @@ One English BIP39 phrase per numbered line, at most 100, each checked when its s
 
 #### Known payment address
 
-The addresses to look for, one per numbered line, at most 1,000 of up to 512 characters, each recognised by its form for the selected coin and network; the list holds public addresses only and is never concealed. Builds with Dash also take the 40-character HASH160 of a Dash Identity's MASTER authentication public key. A Zcash unified address is split into its receivers, each searched on its own, and Cardano base, enterprise and stake addresses are matched with the keys of their role.
+The addresses to look for, one per numbered line, at most 1,000 of up to 512 characters, each recognised by its form for the selected coin and network; the list holds public addresses only and is never concealed. Builds with Dash also take the 40-character HASH160 of a Dash Identity's MASTER authentication public key and search the identity funding addresses; finding an Identity from its Identity ID or DPNS name needs the proof-verified Discovery Scanner. A Zcash unified address is split into its receivers, each searched on its own and each found its own match: an Orchard or Sapling receiver at any diversifier index of the searched accounts, a transparent one among the receive addresses of the range. A shielded match's private keys are its account's viewing keys and Sapling spending key, which spends from every Sapling address of the account; no Orchard spending key is shown. Cardano base, enterprise and stake addresses are matched with the keys of their role, and a base address is found only when its stake key belongs to the same wallet. USDT and USDC have no addresses of their own: the search compares the addresses of their networks' coins, and a note under the fields says so while one is chosen.
 
 <a id="deriver-matcher-coin"></a>
 

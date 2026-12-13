@@ -225,12 +225,7 @@
                           The Telegram wallet derives its key from the words alone, so a BIP39 passphrase does not
                           protect it there.
                         </p>
-                        <p>
-                          With MHFE this has a cost:
-                          <a href="__TON_PHRASE_SECURITY_URL__" target="_blank" rel="noopener noreferrer"
-                            >what it costs and how to avoid it</a
-                          >.
-                        </p>
+                        <p>With MHFE this has a cost; More says what it costs and how to avoid it.</p>
                       </div>
                     </details></span
                   >
@@ -775,11 +770,36 @@
               </div>
             </div>
           </div>
-          <label for="matcher-addresses"
-            >Known payment address<span id="matcher-dash-identity-label">
-              or Dash Identity MASTER-key HASH160</span
-            ></label
-          >
+          <div class="field-heading-row">
+            <label for="matcher-addresses"
+              >Known payment address<span id="matcher-dash-identity-label">
+                or Dash Identity MASTER-key HASH160</span
+              ></label
+            >
+            <details class="recovery-help option-help" data-help="deriver-matcher-addresses">
+              <summary class="help-mark" aria-label="What the search covers">?</summary>
+              <div class="recovery-help-popover">
+                <h3>What the search covers</h3>
+                <p>Each address is matched in this browser on the compatible paths of the selected coin.</p>
+                <p id="matcher-dash-note">
+                  Dash: identity funding addresses too. For a Dash Identity, enter the HASH160 of its MASTER
+                  authentication public key.
+                </p>
+                <p id="matcher-cardano-note">
+                  Cardano: base and enterprise addresses are matched with the receive keys, and with the change keys
+                  when change is searched; stake addresses with the stake keys.
+                </p>
+                <p id="matcher-token-note">
+                  USDT and USDC: the addresses of their networks' coins, and each match names the networks where it can
+                  hold the token.
+                </p>
+                <p id="matcher-zcash-note">
+                  Zcash: each receiver of a unified address on its own, a shielded one at any diversifier index of the
+                  searched accounts.
+                </p>
+              </div>
+            </details>
+          </div>
           <div class="numbered-textarea">
             <pre id="matcher-address-lines" aria-hidden="true"></pre>
             <textarea
@@ -877,39 +897,7 @@
               ></span
             ></label
           >
-          <div class="option-explainer">
-            <p id="matcher-scope-note" class="field-note" aria-live="polite">
-              Payment addresses are matched locally across the selected coin's compatible paths.
-            </p>
-            <details id="matcher-coin-notes" class="recovery-help option-help" data-help="deriver-matcher-addresses">
-              <summary>More details</summary>
-              <div class="recovery-help-popover">
-                <h3>What the search covers</h3>
-                <p id="matcher-dash-note">
-                  Dash: the identity funding addresses are searched too. For a Dash Identity, enter the 40-character
-                  HASH160 of its MASTER authentication public key; finding an Identity from its Identity ID or DPNS name
-                  needs the proof-verified Discovery Scanner.
-                </p>
-                <p id="matcher-cardano-note">
-                  Cardano: a base or enterprise address is matched with the receive keys of each variant, and with its
-                  change keys when change addresses are searched; a stake address (stake1…) with the stake keys of the
-                  index range. A base address is found only when its stake key belongs to the same wallet.
-                </p>
-                <p id="matcher-token-note">
-                  USDT and USDC have no addresses of their own. Choosing one searches the addresses of the coins of its
-                  networks, each coin on its own, and each match names the networks where that address can hold the
-                  token.
-                </p>
-                <p id="matcher-zcash-note">
-                  Zcash: each receiver of a unified address (u1…) is searched on its own, as a Sapling address (zs1…)
-                  is: an Orchard or Sapling receiver at any diversifier index of the searched accounts, beyond the index
-                  range too, and a transparent receiver among the receive addresses of the range. Each receiver found is
-                  its own match. A shielded match's private keys are its account's viewing keys and Sapling spending
-                  key, which spends from every Sapling address of the account; no Orchard spending key is shown.
-                </p>
-              </div>
-            </details>
-          </div>
+          <p id="matcher-scope-note" class="field-note" aria-live="polite" hidden></p>
           <div class="actions">
             <button class="primary" id="run-wallet-matcher" type="button" data-doc="deriver-matcher-run">
               Find wallet matches</button
@@ -1179,16 +1167,6 @@
                 Turns a BIP39 phrase into a SeedQR: Standard stores four digits per word, Compact the entropy bytes.
                 SeedSigner documents 12 and 24 words; other lengths may not be read elsewhere.
               </p>
-              <p class="upstream-links">
-                Sources:
-                <a
-                  href="https://github.com/SeedSigner/seedsigner/tree/dev/docs/seed_qr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >SeedSigner SeedQR</a
-                >, <a href="https://github.com/unjs/uqr" target="_blank" rel="noopener noreferrer">uqr</a> and
-                <a href="https://github.com/paulmillr/qr" target="_blank" rel="noopener noreferrer">paulmillr/qr</a>.
-              </p>
             </div>
           </details>
           <p class="field-note">
@@ -1354,7 +1332,7 @@
             hidden
             data-doc="deriver-mhfe-self-check-status"
           ></p>
-          <details class="recovery-help" data-help="feature-mhfe">
+          <details class="recovery-help" data-help="feature-mhfe" data-help-more="mhfe:getting-started">
             <summary>What is this?</summary>
             <div class="recovery-help-popover">
               <h3>Memory-Hard Feistel Encryption</h3>
@@ -1371,11 +1349,8 @@
                 file writes) need the operating system: this page conceals secrets instead and ends each worker with its
                 memory when its operation ends. Time estimates of settings, reading from standard input, exit codes and
                 the long vector replays serve the command line and scripts. The executable version of this tool serves
-                this page in fast mode, as mhfe serve does. More:
-                <a href="__MHFE_README__#getting-started" target="_blank" rel="noopener noreferrer"
-                  >“Getting started”</a
-                >
-                in the mhfe README, for a trusted offline computer and swap.
+                this page in fast mode, as mhfe serve does. More leads to MHFE's “Getting started”, on a trusted offline
+                computer and swap.
               </p>
               <h3>What the browser cannot wipe</h3>
               <p>
@@ -1386,15 +1361,8 @@
                 password fields as soon as an operation starts, removes a compared phrase after your answer and stores
                 nothing; close the tab when you are done.
               </p>
-              <p class="upstream-links">
-                Read the
-                <a href="https://github.com/hobby-eng/mhfe-spec" target="_blank" rel="noopener noreferrer"
-                  >MHFE specification</a
-                >
-                and inspect the
-                <a href="https://github.com/hobby-eng/mhfe" target="_blank" rel="noopener noreferrer"
-                  >reference implementation</a
-                >. This page embeds the MHFE 0.8.0 browser package: suite MHFE-BIP39-256-EXPERIMENTAL-3 for 24-word
+              <p>
+                This page embeds the MHFE 0.8.0 browser package: suite MHFE-BIP39-256-EXPERIMENTAL-3 for 24-word
                 containers and MHFE-BIP39-LP-EXPERIMENTAL-4 for containers of the phrase's own length.
               </p>
             </div>
@@ -1517,101 +1485,45 @@
               placeholder="Enter 12, 15, 18, 21, or 24 English BIP39 words"
               data-doc="deriver-mhfe-source"
             ></textarea>
-            <fieldset class="choice-group">
-              <legend>Container length</legend>
-              <label class="checkbox-row" for="mhfe-length-24">
-                <input id="mhfe-length-24" type="radio" name="mhfe-container-length" value="24" checked />
-                24 words (recommended)
-              </label>
-              <label class="checkbox-row" for="mhfe-length-same">
-                <input id="mhfe-length-same" type="radio" name="mhfe-container-length" value="same" />
-                Same length as the phrase (12 to 21 words)
-              </label>
-            </fieldset>
-            <div class="option-explainer">
-              <p class="field-note">
-                24 words tell you when a password is wrong and hide how long your phrase is. The same length keeps the
-                backup as short as the phrase, but cannot tell a wrong password, shows the length, and lets a miscopied
-                word through more often.
-              </p>
-              <details class="recovery-help option-help" data-help="deriver-mhfe-container-length">
-                <summary>More details</summary>
-                <div class="recovery-help-popover">
-                  <h3>24 words or the same length?</h3>
-                  <p>
-                    A 24-word container reports a wrong password and hides the phrase's length. A same-length container
-                    has no such check: any password gives a valid phrase, so confirm it by an address or fingerprint.
-                  </p>
-                  <p>
-                    More:
-                    <a href="__MHFE_README__#24-words-or-the-same-length" target="_blank" rel="noopener noreferrer"
-                      >“24 words or the same length”</a
-                    >
-                    in the mhfe README.
-                  </p>
+            <div class="backup-options-grid mhfe-choice-row">
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-container-length">Container length</label>
+                  __MHFE_CONTAINER_LENGTH_HELP__
                 </div>
-              </details>
+                <select id="mhfe-container-length" autocomplete="off" data-doc="deriver-mhfe-container-length">
+                  <option value="same" selected>Same length (12–21 words)</option>
+                  <option value="24">24 words</option>
+                </select>
+              </div>
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-repair-count">Repair words</label>
+                  __MHFE_REPAIR_WORDS_HELP__
+                </div>
+                <select id="mhfe-repair-count" data-mhfe-repair-choices data-mhfe-allow-none>
+                  <option value="">Loading MHFE repair choices…</option>
+                </select>
+              </div>
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-encrypt-password-kind">Password</label>
+                  __MHFE_ENCRYPT_PASSWORD_KIND_HELP__
+                </div>
+                <select id="mhfe-encrypt-password-kind" data-doc="deriver-mhfe-encrypt-password-kind">
+                  <option value="own" selected>Type my own · typed twice</option>
+                  <option value="words">Five dice words · 64.6 bits</option>
+                  <option value="checkWord">Five words and a check word</option>
+                  <option value="characters">Random characters · 93.3 bits</option>
+                </select>
+              </div>
             </div>
-            <fieldset class="choice-group">
-              <legend>Repair words for the container phrase?</legend>
-              <div data-mhfe-repair-choices="mhfe-repair-count" data-mhfe-allow-none>Loading MHFE repair choices…</div>
-            </fieldset>
-            <div class="option-explainer">
-              <p class="field-note">They fix unreadable or miscopied container words without the password.</p>
-              __MHFE_REPAIR_WORDS_HELP__
-            </div>
-            <fieldset
-              id="mhfe-encrypt-password-kind"
-              class="choice-group"
-              data-doc="deriver-mhfe-encrypt-password-kind"
-            >
-              <legend>The container password: type your own, or let MHFE make one?</legend>
-              <label class="checkbox-row" for="mhfe-encrypt-password-kind-own">
-                <input
-                  id="mhfe-encrypt-password-kind-own"
-                  type="radio"
-                  name="mhfe-encrypt-password-kind"
-                  value="own"
-                  autocomplete="off"
-                  checked
-                />
-                Type my own <span class="answer-note">typed twice</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-encrypt-password-kind-words">
-                <input
-                  id="mhfe-encrypt-password-kind-words"
-                  type="radio"
-                  name="mhfe-encrypt-password-kind"
-                  value="words"
-                  autocomplete="off"
-                />
-                Five dice words <span class="answer-note">about 64.6 bits, easy to type</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-encrypt-password-kind-checkWord">
-                <input
-                  id="mhfe-encrypt-password-kind-checkWord"
-                  type="radio"
-                  name="mhfe-encrypt-password-kind"
-                  value="checkWord"
-                  autocomplete="off"
-                />
-                Words and a check word <span class="answer-note">one mistyped word is repaired</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-encrypt-password-kind-characters">
-                <input
-                  id="mhfe-encrypt-password-kind-characters"
-                  type="radio"
-                  name="mhfe-encrypt-password-kind"
-                  value="characters"
-                  autocomplete="off"
-                />
-                Sixteen random characters <span class="answer-note">about 93.3 bits</span>
-              </label>
-            </fieldset>
-            <div id="mhfe-encrypt-own-password" class="backup-options-grid mhfe-password-grid">
+            __MHFE_ENCRYPT_SETTINGS__ __MHFE_ENCRYPT_COMMAND__
+            <div class="backup-options-grid mhfe-password-grid">
               <div class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-encrypt-password">MHFE password</label>
+                  __MHFE_ENCRYPT_PASSWORD_HELP__
                   <button
                     id="toggle-mhfe-encrypt-password"
                     class="secondary compact"
@@ -1621,17 +1533,43 @@
                     Show
                   </button>
                 </div>
-                <input
-                  id="mhfe-encrypt-password"
-                  data-word-list="eff"
-                  type="password"
-                  autocomplete="off"
-                  data-doc="deriver-mhfe-encrypt-password"
-                />
+                <div class="mhfe-password-entry">
+                  <input
+                    id="mhfe-encrypt-password"
+                    data-word-list="eff"
+                    type="password"
+                    autocomplete="off"
+                    data-doc="deriver-mhfe-encrypt-password"
+                  />
+                  <button
+                    id="mhfe-encrypt-generate"
+                    class="secondary"
+                    type="button"
+                    hidden
+                    data-doc="deriver-mhfe-made-password"
+                  >
+                    Generate
+                  </button>
+                </div>
               </div>
-              <div class="mhfe-password-field">
+              <div id="mhfe-encrypt-password-confirm-field" class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-encrypt-password-confirm">Confirm password</label>
+                  <details
+                    id="mhfe-encrypt-copy-help"
+                    class="recovery-help option-help"
+                    data-help="deriver-mhfe-made-password"
+                    hidden
+                  >
+                    <summary class="help-mark" aria-label="Why the password is typed back">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Typing it back</h3>
+                      <p>
+                        Shown only once and not stored: type it back from your written copy to prove you have it. Only
+                        an exact copy is used.
+                      </p>
+                    </div>
+                  </details>
                   <button
                     id="toggle-mhfe-encrypt-password-confirm"
                     class="secondary compact"
@@ -1642,37 +1580,6 @@
                   </button>
                 </div>
                 <input id="mhfe-encrypt-password-confirm" data-word-list="eff" type="password" autocomplete="off" />
-              </div>
-            </div>
-            <div id="mhfe-encrypt-made" hidden data-doc="deriver-mhfe-made-password">
-              <div id="mhfe-encrypt-made-shown" class="mhfe-made-password" hidden>
-                <p id="mhfe-encrypt-made-text" class="mhfe-made-text"></p>
-                <p id="mhfe-encrypt-made-strength" class="field-note"></p>
-                <p id="mhfe-encrypt-made-check-word-note" class="field-note" hidden>
-                  The last word is the check word; it adds no strength and is just as secret.
-                </p>
-                <p class="warning-callout">Shown only once and not stored: write it down, apart from the container.</p>
-                <div class="actions">
-                  <button id="mhfe-encrypt-made-written" class="primary" type="button">I have written it down</button>
-                </div>
-              </div>
-              <div id="mhfe-encrypt-made-copy-field" class="mhfe-password-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-encrypt-made-copy">Password as you wrote it down</label>
-                  <button
-                    id="toggle-mhfe-encrypt-made-copy"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <input id="mhfe-encrypt-made-copy" data-word-list="eff" type="password" autocomplete="off" />
-                <p class="field-note">Type it from what you wrote down; Enter alone shows it once more.</p>
-                <div class="actions">
-                  <button id="mhfe-encrypt-made-again" class="secondary" type="button">Show it once more</button>
-                </div>
               </div>
             </div>
             <p id="mhfe-encrypt-strength" class="field-note warning" role="status" aria-live="polite" hidden></p>
@@ -1694,26 +1601,6 @@
                 Show words
               </button>
             </fieldset>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-encrypt-use-pim">
-                <input id="mhfe-encrypt-use-pim" type="checkbox" />
-                Use a custom PIM
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-encrypt-pim-field" for="mhfe-encrypt-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-encrypt-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            <p class="field-note mhfe-pim-note">
-              Recovery needs the same PIM, and each step adds the default time again.
-              <span data-mhfe-pim-time></span>
-            </p>
-            <p class="field-note">
-              Four or better five dice words make a strong password. Case and spaces count; line breaks and other
-              control characters are refused.
-            </p>
-            __MHFE_ENCRYPT_MEMORY_LEVEL__ __MHFE_ENCODE_MEMORY_NOTE__ __MHFE_ENCRYPT_COMMAND__
             <div class="actions">
               <button class="primary" id="mhfe-encrypt" type="button" data-heavy-job data-doc="deriver-mhfe-encrypt">
                 Encrypt
@@ -1805,51 +1692,8 @@
               </div>
               <div id="mhfe-decrypt-missing" hidden data-doc="deriver-mhfe-missing-words">
                 <p id="mhfe-decrypt-missing-candidates" class="field-note"></p>
-                <p class="field-note">A wallet is known by one of its addresses or its master key fingerprint.</p>
                 <p id="mhfe-decrypt-missing-limits" class="field-note" hidden></p>
-                <fieldset class="choice-group">
-                  <legend>No repair words: what do you know?</legend>
-                  <label class="checkbox-row" for="mhfe-decrypt-missing-known-container">
-                    <input
-                      id="mhfe-decrypt-missing-known-container"
-                      type="radio"
-                      name="mhfe-decrypt-missing-known"
-                      value="container"
-                      autocomplete="off"
-                    />
-                    The container's own wallet <span class="answer-note">an address or fingerprint; fast</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-decrypt-missing-known-original">
-                    <input
-                      id="mhfe-decrypt-missing-known-original"
-                      type="radio"
-                      name="mhfe-decrypt-missing-known"
-                      value="original"
-                      autocomplete="off"
-                    />
-                    Your wallet (original seed phrase) <span class="answer-note">an address or fingerprint; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-decrypt-missing-known-passphrase">
-                    <input
-                      id="mhfe-decrypt-missing-known-passphrase"
-                      type="radio"
-                      name="mhfe-decrypt-missing-known"
-                      value="passphrase"
-                      autocomplete="off"
-                    />
-                    The original seed phrase's passphrase <span class="answer-note">checked by the phrase; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-decrypt-missing-known-nothing">
-                    <input
-                      id="mhfe-decrypt-missing-known-nothing"
-                      type="radio"
-                      name="mhfe-decrypt-missing-known"
-                      value="nothing"
-                      autocomplete="off"
-                    />
-                    Nothing <span class="answer-note">12- to 21-word phrases; slow</span>
-                  </label>
-                </fieldset>
+                __MHFE_DECRYPT_MISSING_CHOICES__
                 <div id="mhfe-decrypt-missing-reference-field" hidden>
                   <label for="mhfe-decrypt-missing-reference">
                     Address or master key fingerprint
@@ -1862,13 +1706,7 @@
                     />
                   </label>
                   <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
-                  <div id="mhfe-decrypt-missing-coin-field" hidden>
-                    <label for="mhfe-decrypt-missing-coin">
-                      Which coin is the address for?
-                      <select id="mhfe-decrypt-missing-coin"></select>
-                    </label>
-                    <p id="mhfe-decrypt-missing-coin-note" class="field-note" hidden></p>
-                  </div>
+                  __MHFE_DECRYPT_MISSING_COIN_GAP__
                   <div id="mhfe-decrypt-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-decrypt-missing-use-path">
                       <input id="mhfe-decrypt-missing-use-path" type="checkbox" autocomplete="off" />
@@ -1885,62 +1723,7 @@
                     />
                     <p id="mhfe-decrypt-missing-path-note" class="field-note" hidden></p>
                   </div>
-                  <div id="mhfe-decrypt-missing-gap-field" hidden>
-                    <fieldset class="choice-group">
-                      <legend>How far does the wallet go?</legend>
-                      <p class="field-note">
-                        Receiving and change addresses of the first account. Each candidate has its own, so a wider
-                        search takes longer. This page compares the candidates one after another, so it takes longer
-                        than the mhfe program.
-                      </p>
-                      <div id="mhfe-decrypt-missing-gap-answers"></div>
-                      <label class="checkbox-row" for="mhfe-decrypt-missing-gap-other">
-                        <input
-                          id="mhfe-decrypt-missing-gap-other"
-                          type="radio"
-                          name="mhfe-decrypt-missing-gap"
-                          value="other"
-                          autocomplete="off"
-                        />
-                        Another number <span class="answer-note">type how many</span>
-                      </label>
-                    </fieldset>
-                    <label id="mhfe-decrypt-missing-gap-own-field" for="mhfe-decrypt-missing-gap-own" hidden>
-                      Addresses of each chain
-                      <input id="mhfe-decrypt-missing-gap-own" type="number" step="1" value="1000" />
-                    </label>
-                  </div>
                   <p id="mhfe-decrypt-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-decrypt-missing-passphrase-question" hidden>
-                  <fieldset class="choice-group">
-                    <legend id="mhfe-decrypt-missing-passphrase-question-text">
-                      Is a BIP39 passphrase used with the container phrase?
-                    </legend>
-                    <label class="checkbox-row" for="mhfe-decrypt-missing-passphrase-used-no">
-                      <input
-                        id="mhfe-decrypt-missing-passphrase-used-no"
-                        type="radio"
-                        name="mhfe-decrypt-missing-passphrase-used"
-                        value="no"
-                        autocomplete="off"
-                      />
-                      No
-                      <span class="answer-note"
-                        ><span id="mhfe-decrypt-missing-passphrase-whose-alone">the container phrase</span> alone</span
-                      >
-                    </label>
-                    <label class="checkbox-row" for="mhfe-decrypt-missing-passphrase-used-yes">
-                      <input
-                        id="mhfe-decrypt-missing-passphrase-used-yes"
-                        type="radio"
-                        name="mhfe-decrypt-missing-passphrase-used"
-                        value="yes"
-                        autocomplete="off"
-                      />
-                      Yes <span class="answer-note">type it next</span>
-                    </label>
-                  </fieldset>
                 </div>
                 <div id="mhfe-decrypt-missing-passphrase-field" class="mhfe-password-field" hidden>
                   <div class="field-heading-row">
@@ -2003,25 +1786,25 @@
                 Show words
               </button>
             </fieldset>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-decrypt-use-pim">
-                <input id="mhfe-decrypt-use-pim" type="checkbox" />
-                Use a custom PIM
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-decrypt-pim-field" for="mhfe-decrypt-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-decrypt-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            __MHFE_DECRYPT_MEMORY_LEVEL__ __MHFE_MEMORY_NOTE__
+            __MHFE_DECRYPT_SETTINGS__
             <div id="mhfe-decrypt-more-passwords" data-doc="deriver-mhfe-decrypt-more-passwords"></div>
-            <p id="mhfe-decrypt-several-note" class="warning-callout">
-              With several passwords, all their seed phrases are shown on one screen. Each appears under its password as
-              soon as it is recovered. Every password recovers a seed phrase of its own, such as a hidden wallet's.
-            </p>
             <div class="actions">
               <button id="mhfe-decrypt-add-password" class="secondary" type="button">Add another password</button>
+              <details
+                id="mhfe-decrypt-several-note"
+                class="recovery-help option-help"
+                data-help="deriver-mhfe-decrypt-more-passwords"
+                data-help-more="mhfe:several-passwords-and-hidden-wallets"
+              >
+                <summary class="help-mark" aria-label="What several passwords show">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Several passwords</h3>
+                  <p>
+                    Every password recovers a seed phrase of its own, such as a hidden wallet's. All of them appear on
+                    one screen, each under its password as soon as it is recovered.
+                  </p>
+                </div>
+              </details>
             </div>
             <label for="mhfe-decrypt-source-words">
               How many words does your original seed phrase have?
@@ -2051,6 +1834,22 @@
                 <label for="mhfe-decrypt-check-passphrase"
                   >BIP39 passphrase of the original seed phrase, for the 16-bit check</label
                 >
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mhfe-decrypt-check-passphrase"
+                  data-help-more="mhfe-how:the-optional-wallet-check"
+                >
+                  <summary class="help-mark" aria-label="What the 16-bit check is">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>The 16-bit check</h3>
+                    <p>
+                      Some 24-word phrases carry a 16-bit check tied to their BIP39 passphrase, so MHFE tests every
+                      24-word reading with the passphrase given here, or with none. A pass makes the right password very
+                      likely; a failure matters only if the wallet was made with the check. The passphrase is used for
+                      this test alone and is not kept: leave it empty for none.
+                    </p>
+                  </div>
+                </details>
                 <button
                   id="toggle-mhfe-decrypt-check-passphrase"
                   class="secondary compact"
@@ -2066,7 +1865,6 @@
                 autocomplete="off"
                 data-doc="deriver-mhfe-decrypt-check-passphrase"
               />
-              <p id="mhfe-decrypt-check-passphrase-note" class="field-note"></p>
             </div>
             __MHFE_DECRYPT_COMMAND__
             <p class="warning-callout">The seed phrase will be shown: recover only on a trusted offline computer.</p>
@@ -2166,51 +1964,8 @@
               </div>
               <div id="mhfe-check-missing" hidden>
                 <p id="mhfe-check-missing-candidates" class="field-note"></p>
-                <p class="field-note">A wallet is known by one of its addresses or its master key fingerprint.</p>
                 <p id="mhfe-check-missing-limits" class="field-note" hidden></p>
-                <fieldset class="choice-group">
-                  <legend>No repair words: what do you know?</legend>
-                  <label class="checkbox-row" for="mhfe-check-missing-known-container">
-                    <input
-                      id="mhfe-check-missing-known-container"
-                      type="radio"
-                      name="mhfe-check-missing-known"
-                      value="container"
-                      autocomplete="off"
-                    />
-                    The container's own wallet <span class="answer-note">an address or fingerprint; fast</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-check-missing-known-original">
-                    <input
-                      id="mhfe-check-missing-known-original"
-                      type="radio"
-                      name="mhfe-check-missing-known"
-                      value="original"
-                      autocomplete="off"
-                    />
-                    Your wallet (original seed phrase) <span class="answer-note">an address or fingerprint; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-check-missing-known-passphrase">
-                    <input
-                      id="mhfe-check-missing-known-passphrase"
-                      type="radio"
-                      name="mhfe-check-missing-known"
-                      value="passphrase"
-                      autocomplete="off"
-                    />
-                    The original seed phrase's passphrase <span class="answer-note">checked by the phrase; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-check-missing-known-nothing">
-                    <input
-                      id="mhfe-check-missing-known-nothing"
-                      type="radio"
-                      name="mhfe-check-missing-known"
-                      value="nothing"
-                      autocomplete="off"
-                    />
-                    Nothing <span class="answer-note">12- to 21-word phrases; slow</span>
-                  </label>
-                </fieldset>
+                __MHFE_CHECK_MISSING_CHOICES__
                 <div id="mhfe-check-missing-reference-field" hidden>
                   <label for="mhfe-check-missing-reference">
                     Address or master key fingerprint
@@ -2223,13 +1978,7 @@
                     />
                   </label>
                   <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
-                  <div id="mhfe-check-missing-coin-field" hidden>
-                    <label for="mhfe-check-missing-coin">
-                      Which coin is the address for?
-                      <select id="mhfe-check-missing-coin"></select>
-                    </label>
-                    <p id="mhfe-check-missing-coin-note" class="field-note" hidden></p>
-                  </div>
+                  __MHFE_CHECK_MISSING_COIN_GAP__
                   <div id="mhfe-check-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-check-missing-use-path">
                       <input id="mhfe-check-missing-use-path" type="checkbox" autocomplete="off" />
@@ -2246,62 +1995,7 @@
                     />
                     <p id="mhfe-check-missing-path-note" class="field-note" hidden></p>
                   </div>
-                  <div id="mhfe-check-missing-gap-field" hidden>
-                    <fieldset class="choice-group">
-                      <legend>How far does the wallet go?</legend>
-                      <p class="field-note">
-                        Receiving and change addresses of the first account. Each candidate has its own, so a wider
-                        search takes longer. This page compares the candidates one after another, so it takes longer
-                        than the mhfe program.
-                      </p>
-                      <div id="mhfe-check-missing-gap-answers"></div>
-                      <label class="checkbox-row" for="mhfe-check-missing-gap-other">
-                        <input
-                          id="mhfe-check-missing-gap-other"
-                          type="radio"
-                          name="mhfe-check-missing-gap"
-                          value="other"
-                          autocomplete="off"
-                        />
-                        Another number <span class="answer-note">type how many</span>
-                      </label>
-                    </fieldset>
-                    <label id="mhfe-check-missing-gap-own-field" for="mhfe-check-missing-gap-own" hidden>
-                      Addresses of each chain
-                      <input id="mhfe-check-missing-gap-own" type="number" step="1" value="1000" />
-                    </label>
-                  </div>
                   <p id="mhfe-check-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-check-missing-passphrase-question" hidden>
-                  <fieldset class="choice-group">
-                    <legend id="mhfe-check-missing-passphrase-question-text">
-                      Is a BIP39 passphrase used with the container phrase?
-                    </legend>
-                    <label class="checkbox-row" for="mhfe-check-missing-passphrase-used-no">
-                      <input
-                        id="mhfe-check-missing-passphrase-used-no"
-                        type="radio"
-                        name="mhfe-check-missing-passphrase-used"
-                        value="no"
-                        autocomplete="off"
-                      />
-                      No
-                      <span class="answer-note"
-                        ><span id="mhfe-check-missing-passphrase-whose-alone">the container phrase</span> alone</span
-                      >
-                    </label>
-                    <label class="checkbox-row" for="mhfe-check-missing-passphrase-used-yes">
-                      <input
-                        id="mhfe-check-missing-passphrase-used-yes"
-                        type="radio"
-                        name="mhfe-check-missing-passphrase-used"
-                        value="yes"
-                        autocomplete="off"
-                      />
-                      Yes <span class="answer-note">type it next</span>
-                    </label>
-                  </fieldset>
                 </div>
                 <div id="mhfe-check-missing-passphrase-field" class="mhfe-password-field" hidden>
                   <div class="field-heading-row">
@@ -2358,18 +2052,7 @@
                 Show words
               </button>
             </fieldset>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-check-use-pim">
-                <input id="mhfe-check-use-pim" type="checkbox" />
-                Use a custom PIM
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-check-pim-field" for="mhfe-check-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-check-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            __MHFE_CHECK_MEMORY_LEVEL__ __MHFE_MEMORY_NOTE__
+            __MHFE_CHECK_SETTINGS__
             <div id="mhfe-check-passphrase-field">
               <div class="field-heading-row">
                 <label for="mhfe-check-passphrase">BIP39 passphrase of the wallet, or empty if it has none</label>
@@ -2388,76 +2071,20 @@
                 container.
               </p>
             </div>
-            <fieldset class="choice-group">
-              <legend>What should the recovered seed phrase be compared with?</legend>
-              <label class="checkbox-row" for="mhfe-check-ref-address">
-                <input
-                  id="mhfe-check-ref-address"
-                  type="radio"
-                  name="mhfe-check-reference"
-                  value="address"
-                  autocomplete="off"
-                  data-doc="deriver-mhfe-check-reference"
-                />
-                A receiving address (recommended) <span class="answer-note">checks the wallet and its passphrase</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-check-ref-fingerprint">
-                <input
-                  id="mhfe-check-ref-fingerprint"
-                  type="radio"
-                  name="mhfe-check-reference"
-                  value="fingerprint"
-                  autocomplete="off"
-                />
-                The master key fingerprint <span class="answer-note">eight hex digits; quick, weaker</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-check-ref-builtInCheck">
-                <input
-                  id="mhfe-check-ref-builtInCheck"
-                  type="radio"
-                  name="mhfe-check-reference"
-                  value="builtInCheck"
-                  autocomplete="off"
-                />
-                The container's built-in check
-                <span class="answer-note">the password, not the wallet; 24-word containers only</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-check-ref-walletCheck">
-                <input
-                  id="mhfe-check-ref-walletCheck"
-                  type="radio"
-                  name="mhfe-check-reference"
-                  value="walletCheck"
-                  autocomplete="off"
-                />
-                The phrase + passphrase check
-                <span class="answer-note">for a phrase drawn with it; 24-word containers only</span>
-              </label>
-            </fieldset>
-            <div id="mhfe-check-builtin-field" hidden>
-              <label for="mhfe-check-words">
-                How many words does the original seed phrase have?
-                <select id="mhfe-check-words" data-doc="deriver-mhfe-check-words">
-                  <option value="">Choose…</option>
-                </select>
-              </label>
-            </div>
+            __MHFE_CHECK_REFERENCE__
             <div id="mhfe-check-address-fields" hidden>
-              <label for="mhfe-check-coin">
-                Which coin is the address for?
-                <select id="mhfe-check-coin" data-doc="deriver-mhfe-address-reference"></select>
-              </label>
-              <p id="mhfe-check-coin-note" class="field-note" hidden></p>
               <label for="mhfe-check-address">
                 Receiving address
                 <input id="mhfe-check-address" type="text" autocomplete="off" autocapitalize="none" />
               </label>
-              <label class="checkbox-row" for="mhfe-check-use-path">
-                <input id="mhfe-check-use-path" type="checkbox" />
-                <span id="mhfe-check-path-label"></span>
-              </label>
-              <input id="mhfe-check-path" type="text" autocomplete="off" aria-label="Derivation path" />
-              <p id="mhfe-check-path-note" class="field-note" hidden></p>
+              <div id="mhfe-check-path-field">
+                <label class="checkbox-row" for="mhfe-check-use-path">
+                  <input id="mhfe-check-use-path" type="checkbox" />
+                  <span id="mhfe-check-path-label"></span>
+                </label>
+                <input id="mhfe-check-path" type="text" autocomplete="off" aria-label="Derivation path" />
+                <p id="mhfe-check-path-note" class="field-note" hidden></p>
+              </div>
               <p id="mhfe-check-search" class="field-note" role="status" aria-live="polite"></p>
             </div>
             <div id="mhfe-check-fingerprint-field" hidden>
@@ -2619,51 +2246,8 @@
               </div>
               <div id="mhfe-rekey-missing" hidden>
                 <p id="mhfe-rekey-missing-candidates" class="field-note"></p>
-                <p class="field-note">A wallet is known by one of its addresses or its master key fingerprint.</p>
                 <p id="mhfe-rekey-missing-limits" class="field-note" hidden></p>
-                <fieldset class="choice-group">
-                  <legend>No repair words: what do you know?</legend>
-                  <label class="checkbox-row" for="mhfe-rekey-missing-known-container">
-                    <input
-                      id="mhfe-rekey-missing-known-container"
-                      type="radio"
-                      name="mhfe-rekey-missing-known"
-                      value="container"
-                      autocomplete="off"
-                    />
-                    The container's own wallet <span class="answer-note">an address or fingerprint; fast</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-rekey-missing-known-original">
-                    <input
-                      id="mhfe-rekey-missing-known-original"
-                      type="radio"
-                      name="mhfe-rekey-missing-known"
-                      value="original"
-                      autocomplete="off"
-                    />
-                    Your wallet (original seed phrase) <span class="answer-note">an address or fingerprint; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-rekey-missing-known-passphrase">
-                    <input
-                      id="mhfe-rekey-missing-known-passphrase"
-                      type="radio"
-                      name="mhfe-rekey-missing-known"
-                      value="passphrase"
-                      autocomplete="off"
-                    />
-                    The original seed phrase's passphrase <span class="answer-note">checked by the phrase; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-rekey-missing-known-nothing">
-                    <input
-                      id="mhfe-rekey-missing-known-nothing"
-                      type="radio"
-                      name="mhfe-rekey-missing-known"
-                      value="nothing"
-                      autocomplete="off"
-                    />
-                    Nothing <span class="answer-note">12- to 21-word phrases; slow</span>
-                  </label>
-                </fieldset>
+                __MHFE_REKEY_MISSING_CHOICES__
                 <div id="mhfe-rekey-missing-reference-field" hidden>
                   <label for="mhfe-rekey-missing-reference">
                     Address or master key fingerprint
@@ -2676,13 +2260,7 @@
                     />
                   </label>
                   <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
-                  <div id="mhfe-rekey-missing-coin-field" hidden>
-                    <label for="mhfe-rekey-missing-coin">
-                      Which coin is the address for?
-                      <select id="mhfe-rekey-missing-coin"></select>
-                    </label>
-                    <p id="mhfe-rekey-missing-coin-note" class="field-note" hidden></p>
-                  </div>
+                  __MHFE_REKEY_MISSING_COIN_GAP__
                   <div id="mhfe-rekey-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-rekey-missing-use-path">
                       <input id="mhfe-rekey-missing-use-path" type="checkbox" autocomplete="off" />
@@ -2699,62 +2277,7 @@
                     />
                     <p id="mhfe-rekey-missing-path-note" class="field-note" hidden></p>
                   </div>
-                  <div id="mhfe-rekey-missing-gap-field" hidden>
-                    <fieldset class="choice-group">
-                      <legend>How far does the wallet go?</legend>
-                      <p class="field-note">
-                        Receiving and change addresses of the first account. Each candidate has its own, so a wider
-                        search takes longer. This page compares the candidates one after another, so it takes longer
-                        than the mhfe program.
-                      </p>
-                      <div id="mhfe-rekey-missing-gap-answers"></div>
-                      <label class="checkbox-row" for="mhfe-rekey-missing-gap-other">
-                        <input
-                          id="mhfe-rekey-missing-gap-other"
-                          type="radio"
-                          name="mhfe-rekey-missing-gap"
-                          value="other"
-                          autocomplete="off"
-                        />
-                        Another number <span class="answer-note">type how many</span>
-                      </label>
-                    </fieldset>
-                    <label id="mhfe-rekey-missing-gap-own-field" for="mhfe-rekey-missing-gap-own" hidden>
-                      Addresses of each chain
-                      <input id="mhfe-rekey-missing-gap-own" type="number" step="1" value="1000" />
-                    </label>
-                  </div>
                   <p id="mhfe-rekey-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-rekey-missing-passphrase-question" hidden>
-                  <fieldset class="choice-group">
-                    <legend id="mhfe-rekey-missing-passphrase-question-text">
-                      Is a BIP39 passphrase used with the container phrase?
-                    </legend>
-                    <label class="checkbox-row" for="mhfe-rekey-missing-passphrase-used-no">
-                      <input
-                        id="mhfe-rekey-missing-passphrase-used-no"
-                        type="radio"
-                        name="mhfe-rekey-missing-passphrase-used"
-                        value="no"
-                        autocomplete="off"
-                      />
-                      No
-                      <span class="answer-note"
-                        ><span id="mhfe-rekey-missing-passphrase-whose-alone">the container phrase</span> alone</span
-                      >
-                    </label>
-                    <label class="checkbox-row" for="mhfe-rekey-missing-passphrase-used-yes">
-                      <input
-                        id="mhfe-rekey-missing-passphrase-used-yes"
-                        type="radio"
-                        name="mhfe-rekey-missing-passphrase-used"
-                        value="yes"
-                        autocomplete="off"
-                      />
-                      Yes <span class="answer-note">type it next</span>
-                    </label>
-                  </fieldset>
                 </div>
                 <div id="mhfe-rekey-missing-passphrase-field" class="mhfe-password-field" hidden>
                   <div class="field-heading-row">
@@ -2817,102 +2340,25 @@
                 Show words
               </button>
             </fieldset>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-rekey-use-pim">
-                <input id="mhfe-rekey-use-pim" type="checkbox" />
-                The old container uses a custom PIM
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-rekey-pim-field" for="mhfe-rekey-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-rekey-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            __MHFE_REKEY_MEMORY_LEVEL__
+            __MHFE_REKEY_SETTINGS__
             <p class="field-note" id="mhfe-rekey-builtin-note" hidden>
               Confirmed by its built-in check at this length: it confirms the password and settings, not the wallet.
             </p>
-            <div id="mhfe-rekey-reference">
-              <fieldset class="choice-group">
-                <legend>How should the recovered seed phrase be confirmed?</legend>
-                <label class="checkbox-row" for="mhfe-rekey-ref-address">
-                  <input
-                    id="mhfe-rekey-ref-address"
-                    type="radio"
-                    name="mhfe-rekey-reference"
-                    value="address"
-                    autocomplete="off"
-                    data-doc="deriver-mhfe-rekey-reference"
-                  />
-                  A receiving address (recommended)
-                  <span class="answer-note">checks the wallet and its passphrase</span>
-                </label>
-                <label class="checkbox-row" for="mhfe-rekey-ref-fingerprint">
-                  <input
-                    id="mhfe-rekey-ref-fingerprint"
-                    type="radio"
-                    name="mhfe-rekey-reference"
-                    value="fingerprint"
-                    autocomplete="off"
-                  />
-                  The master key fingerprint <span class="answer-note">eight hex digits; quick, weaker</span>
-                </label>
-                <label class="checkbox-row" for="mhfe-rekey-ref-owner">
-                  <input
-                    id="mhfe-rekey-ref-owner"
-                    type="radio"
-                    name="mhfe-rekey-reference"
-                    value="owner"
-                    autocomplete="off"
-                  />
-                  Show me the phrase <span class="answer-note">against a written record, not memory</span>
-                </label>
-              </fieldset>
-            </div>
-            <fieldset id="mhfe-rekey-wallet-passphrase" class="choice-group" hidden>
-              <legend>Does the wallet of this phrase have a BIP39 passphrase?</legend>
-              <p class="field-note">
-                Asked only so that the list of what to keep at the end is complete: MHFE stores no passphrase and asks
-                for one only to compare it with an address or a fingerprint.
-              </p>
-              <label class="checkbox-row" for="mhfe-rekey-wallet-passphrase-no">
-                <input
-                  id="mhfe-rekey-wallet-passphrase-no"
-                  type="radio"
-                  name="mhfe-rekey-wallet-passphrase"
-                  value="no"
-                  autocomplete="off"
-                />
-                No BIP39 passphrase <span class="answer-note">the phrase alone opens the wallet</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-rekey-wallet-passphrase-yes">
-                <input
-                  id="mhfe-rekey-wallet-passphrase-yes"
-                  type="radio"
-                  name="mhfe-rekey-wallet-passphrase"
-                  value="yes"
-                  autocomplete="off"
-                />
-                It has a BIP39 passphrase <span class="answer-note">keep it too: MHFE does not store it</span>
-              </label>
-            </fieldset>
+            __MHFE_REKEY_REFERENCE__
             <div id="mhfe-rekey-reference-fields">
               <div id="mhfe-rekey-address-fields" hidden>
-                <label for="mhfe-rekey-coin">
-                  Which coin is the address for?
-                  <select id="mhfe-rekey-coin"></select>
-                </label>
-                <p id="mhfe-rekey-coin-note" class="field-note" hidden></p>
                 <label for="mhfe-rekey-address">
                   Receiving address
                   <input id="mhfe-rekey-address" type="text" autocomplete="off" autocapitalize="none" />
                 </label>
-                <label class="checkbox-row" for="mhfe-rekey-use-path">
-                  <input id="mhfe-rekey-use-path" type="checkbox" />
-                  <span id="mhfe-rekey-path-label"></span>
-                </label>
-                <input id="mhfe-rekey-path" type="text" autocomplete="off" aria-label="Derivation path" />
-                <p id="mhfe-rekey-path-note" class="field-note" hidden></p>
+                <div id="mhfe-rekey-path-field">
+                  <label class="checkbox-row" for="mhfe-rekey-use-path">
+                    <input id="mhfe-rekey-use-path" type="checkbox" />
+                    <span id="mhfe-rekey-path-label"></span>
+                  </label>
+                  <input id="mhfe-rekey-path" type="text" autocomplete="off" aria-label="Derivation path" />
+                  <p id="mhfe-rekey-path-note" class="field-note" hidden></p>
+                </div>
                 <p id="mhfe-rekey-search" class="field-note" role="status" aria-live="polite"></p>
               </div>
               <div id="mhfe-rekey-fingerprint-field" hidden>
@@ -2941,54 +2387,35 @@
                 </p>
               </div>
             </div>
-            <fieldset id="mhfe-rekey-new-password-kind" class="choice-group" data-doc="deriver-mhfe-rekey-new">
-              <legend>The new container password: yours, or made?</legend>
-              <label class="checkbox-row" for="mhfe-rekey-new-password-kind-own">
-                <input
-                  id="mhfe-rekey-new-password-kind-own"
-                  type="radio"
-                  name="mhfe-rekey-new-password-kind"
-                  value="own"
-                  autocomplete="off"
-                  checked
-                />
-                Type my own <span class="answer-note">typed twice</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-rekey-new-password-kind-words">
-                <input
-                  id="mhfe-rekey-new-password-kind-words"
-                  type="radio"
-                  name="mhfe-rekey-new-password-kind"
-                  value="words"
-                  autocomplete="off"
-                />
-                Five dice words <span class="answer-note">about 64.6 bits, easy to type</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-rekey-new-password-kind-checkWord">
-                <input
-                  id="mhfe-rekey-new-password-kind-checkWord"
-                  type="radio"
-                  name="mhfe-rekey-new-password-kind"
-                  value="checkWord"
-                  autocomplete="off"
-                />
-                Words and a check word <span class="answer-note">one mistyped word is repaired</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-rekey-new-password-kind-characters">
-                <input
-                  id="mhfe-rekey-new-password-kind-characters"
-                  type="radio"
-                  name="mhfe-rekey-new-password-kind"
-                  value="characters"
-                  autocomplete="off"
-                />
-                Sixteen random characters <span class="answer-note">about 93.3 bits</span>
-              </label>
-            </fieldset>
-            <div id="mhfe-rekey-new-own-password" class="backup-options-grid mhfe-password-grid">
+            <div class="backup-options-grid two-options mhfe-choice-row">
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-rekey-repair-count">Repair words</label>
+                  __MHFE_REPAIR_WORDS_HELP__
+                </div>
+                <select id="mhfe-rekey-repair-count" data-mhfe-repair-choices data-mhfe-allow-none>
+                  <option value="">Loading MHFE repair choices…</option>
+                </select>
+              </div>
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-rekey-new-password-kind">New password</label>
+                  __MHFE_REKEY_PASSWORD_KIND_HELP__
+                </div>
+                <select id="mhfe-rekey-new-password-kind" data-doc="deriver-mhfe-rekey-new">
+                  <option value="own" selected>Type my own · typed twice</option>
+                  <option value="words">Five dice words · 64.6 bits</option>
+                  <option value="checkWord">Five words and a check word</option>
+                  <option value="characters">Random characters · 93.3 bits</option>
+                </select>
+              </div>
+            </div>
+            __MHFE_REKEY_NEW_SETTINGS__
+            <div class="backup-options-grid mhfe-password-grid">
               <div class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-new-password">New container password</label>
+                  __MHFE_REKEY_PASSWORD_HELP__
                   <button
                     id="toggle-mhfe-rekey-new-password"
                     class="secondary compact"
@@ -2998,11 +2425,37 @@
                     Show
                   </button>
                 </div>
-                <input id="mhfe-rekey-new-password" data-word-list="eff" type="password" autocomplete="off" />
+                <div class="mhfe-password-entry">
+                  <input id="mhfe-rekey-new-password" data-word-list="eff" type="password" autocomplete="off" />
+                  <button
+                    id="mhfe-rekey-new-generate"
+                    class="secondary"
+                    type="button"
+                    hidden
+                    data-doc="deriver-mhfe-made-password"
+                  >
+                    Generate
+                  </button>
+                </div>
               </div>
-              <div class="mhfe-password-field">
+              <div id="mhfe-rekey-new-password-confirm-field" class="mhfe-password-field">
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-new-password-confirm">Repeat the new container password</label>
+                  <details
+                    id="mhfe-rekey-new-copy-help"
+                    class="recovery-help option-help"
+                    data-help="deriver-mhfe-made-password"
+                    hidden
+                  >
+                    <summary class="help-mark" aria-label="Why the password is typed back">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Typing it back</h3>
+                      <p>
+                        Shown only once and not stored: type it back from your written copy to prove you have it. Only
+                        an exact copy is used.
+                      </p>
+                    </div>
+                  </details>
                   <button
                     id="toggle-mhfe-rekey-new-password-confirm"
                     class="secondary compact"
@@ -3015,38 +2468,6 @@
                 <input id="mhfe-rekey-new-password-confirm" data-word-list="eff" type="password" autocomplete="off" />
               </div>
             </div>
-            <div id="mhfe-rekey-new-made" hidden>
-              <div id="mhfe-rekey-new-made-shown" class="mhfe-made-password" hidden>
-                <p id="mhfe-rekey-new-made-text" class="mhfe-made-text"></p>
-                <p id="mhfe-rekey-new-made-strength" class="field-note"></p>
-                <p id="mhfe-rekey-new-made-check-word-note" class="field-note" hidden>
-                  The last word is the check word; it adds no strength and is just as secret.
-                </p>
-                <p class="warning-callout">Shown only once and not stored: write it down, apart from the container.</p>
-                <div class="actions">
-                  <button id="mhfe-rekey-new-made-written" class="primary" type="button">I have written it down</button>
-                </div>
-              </div>
-              <div id="mhfe-rekey-new-made-copy-field" class="mhfe-password-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-rekey-new-made-copy">Password as you wrote it down</label>
-                  <button
-                    id="toggle-mhfe-rekey-new-made-copy"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <input id="mhfe-rekey-new-made-copy" data-word-list="eff" type="password" autocomplete="off" />
-                <p class="field-note">Type it from what you wrote down; Enter alone shows it once more.</p>
-                <div class="actions">
-                  <button id="mhfe-rekey-new-made-again" class="secondary" type="button">Show it once more</button>
-                </div>
-              </div>
-            </div>
-            <p class="field-note">The new password replaces the old one in the new container.</p>
             <p id="mhfe-rekey-new-strength" class="field-note warning" role="status" aria-live="polite" hidden></p>
             <fieldset id="mhfe-rekey-new-password-review" class="choice-group mhfe-password-review" hidden>
               <legend>Repair the password with its check word?</legend>
@@ -3061,31 +2482,6 @@
                 Show words
               </button>
             </fieldset>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-rekey-new-use-pim">
-                <input id="mhfe-rekey-new-use-pim" type="checkbox" />
-                Use a custom PIM for the new container
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-rekey-new-pim-field" for="mhfe-rekey-new-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-rekey-new-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            __MHFE_REKEY_NEW_MEMORY_LEVEL__ __MHFE_REKEY_MEMORY_NOTE__
-            <fieldset class="choice-group">
-              <legend>Repair words for the container phrase?</legend>
-              <div data-mhfe-repair-choices="mhfe-rekey-repair-count" data-mhfe-allow-none>
-                Loading MHFE repair choices…
-              </div>
-            </fieldset>
-            <div class="option-explainer">
-              <p class="field-note">
-                They fix unreadable or miscopied container words without the password. The new container needs a new
-                card; the old card does not fit it.
-              </p>
-              __MHFE_REPAIR_WORDS_HELP__
-            </div>
             __MHFE_REKEY_COMMAND__
             <div class="actions">
               <button class="primary" id="mhfe-rekey" type="button" data-heavy-job data-doc="deriver-mhfe-rekey-run">
@@ -3185,51 +2581,8 @@
               </div>
               <div id="mhfe-wallets-missing" hidden>
                 <p id="mhfe-wallets-missing-candidates" class="field-note"></p>
-                <p class="field-note">A wallet is known by one of its addresses or its master key fingerprint.</p>
                 <p id="mhfe-wallets-missing-limits" class="field-note" hidden></p>
-                <fieldset class="choice-group">
-                  <legend>No repair words: what do you know?</legend>
-                  <label class="checkbox-row" for="mhfe-wallets-missing-known-container">
-                    <input
-                      id="mhfe-wallets-missing-known-container"
-                      type="radio"
-                      name="mhfe-wallets-missing-known"
-                      value="container"
-                      autocomplete="off"
-                    />
-                    The container's own wallet <span class="answer-note">an address or fingerprint; fast</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-wallets-missing-known-original">
-                    <input
-                      id="mhfe-wallets-missing-known-original"
-                      type="radio"
-                      name="mhfe-wallets-missing-known"
-                      value="original"
-                      autocomplete="off"
-                    />
-                    Your wallet (original seed phrase) <span class="answer-note">an address or fingerprint; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-wallets-missing-known-passphrase">
-                    <input
-                      id="mhfe-wallets-missing-known-passphrase"
-                      type="radio"
-                      name="mhfe-wallets-missing-known"
-                      value="passphrase"
-                      autocomplete="off"
-                    />
-                    The original seed phrase's passphrase <span class="answer-note">checked by the phrase; slow</span>
-                  </label>
-                  <label class="checkbox-row" for="mhfe-wallets-missing-known-nothing">
-                    <input
-                      id="mhfe-wallets-missing-known-nothing"
-                      type="radio"
-                      name="mhfe-wallets-missing-known"
-                      value="nothing"
-                      autocomplete="off"
-                    />
-                    Nothing <span class="answer-note">12- to 21-word phrases; slow</span>
-                  </label>
-                </fieldset>
+                __MHFE_WALLETS_MISSING_CHOICES__
                 <div id="mhfe-wallets-missing-reference-field" hidden>
                   <label for="mhfe-wallets-missing-reference">
                     Address or master key fingerprint
@@ -3242,13 +2595,7 @@
                     />
                   </label>
                   <p class="field-note">Eight hex digits are a master key fingerprint; anything else is an address.</p>
-                  <div id="mhfe-wallets-missing-coin-field" hidden>
-                    <label for="mhfe-wallets-missing-coin">
-                      Which coin is the address for?
-                      <select id="mhfe-wallets-missing-coin"></select>
-                    </label>
-                    <p id="mhfe-wallets-missing-coin-note" class="field-note" hidden></p>
-                  </div>
+                  __MHFE_WALLETS_MISSING_COIN_GAP__
                   <div id="mhfe-wallets-missing-path-field" hidden>
                     <label class="checkbox-row" for="mhfe-wallets-missing-use-path">
                       <input id="mhfe-wallets-missing-use-path" type="checkbox" autocomplete="off" />
@@ -3265,62 +2612,7 @@
                     />
                     <p id="mhfe-wallets-missing-path-note" class="field-note" hidden></p>
                   </div>
-                  <div id="mhfe-wallets-missing-gap-field" hidden>
-                    <fieldset class="choice-group">
-                      <legend>How far does the wallet go?</legend>
-                      <p class="field-note">
-                        Receiving and change addresses of the first account. Each candidate has its own, so a wider
-                        search takes longer. This page compares the candidates one after another, so it takes longer
-                        than the mhfe program.
-                      </p>
-                      <div id="mhfe-wallets-missing-gap-answers"></div>
-                      <label class="checkbox-row" for="mhfe-wallets-missing-gap-other">
-                        <input
-                          id="mhfe-wallets-missing-gap-other"
-                          type="radio"
-                          name="mhfe-wallets-missing-gap"
-                          value="other"
-                          autocomplete="off"
-                        />
-                        Another number <span class="answer-note">type how many</span>
-                      </label>
-                    </fieldset>
-                    <label id="mhfe-wallets-missing-gap-own-field" for="mhfe-wallets-missing-gap-own" hidden>
-                      Addresses of each chain
-                      <input id="mhfe-wallets-missing-gap-own" type="number" step="1" value="1000" />
-                    </label>
-                  </div>
                   <p id="mhfe-wallets-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-wallets-missing-passphrase-question" hidden>
-                  <fieldset class="choice-group">
-                    <legend id="mhfe-wallets-missing-passphrase-question-text">
-                      Is a BIP39 passphrase used with the container phrase?
-                    </legend>
-                    <label class="checkbox-row" for="mhfe-wallets-missing-passphrase-used-no">
-                      <input
-                        id="mhfe-wallets-missing-passphrase-used-no"
-                        type="radio"
-                        name="mhfe-wallets-missing-passphrase-used"
-                        value="no"
-                        autocomplete="off"
-                      />
-                      No
-                      <span class="answer-note"
-                        ><span id="mhfe-wallets-missing-passphrase-whose-alone">the container phrase</span> alone</span
-                      >
-                    </label>
-                    <label class="checkbox-row" for="mhfe-wallets-missing-passphrase-used-yes">
-                      <input
-                        id="mhfe-wallets-missing-passphrase-used-yes"
-                        type="radio"
-                        name="mhfe-wallets-missing-passphrase-used"
-                        value="yes"
-                        autocomplete="off"
-                      />
-                      Yes <span class="answer-note">type it next</span>
-                    </label>
-                  </fieldset>
                 </div>
                 <div id="mhfe-wallets-missing-passphrase-field" class="mhfe-password-field" hidden>
                   <div class="field-heading-row">
@@ -3367,18 +2659,7 @@
               <p id="mhfe-wallets-marked-status" class="status" role="status" aria-live="polite"></p>
               <div id="mhfe-wallets-marked-result" class="share-results" aria-live="polite"></div>
             </div>
-            <div class="field-heading-row">
-              <label class="checkbox-row" for="mhfe-wallets-use-pim">
-                <input id="mhfe-wallets-use-pim" type="checkbox" />
-                Use a custom PIM
-              </label>
-              __MHFE_PIM_HELP__
-            </div>
-            <label id="mhfe-wallets-pim-field" for="mhfe-wallets-pim" hidden
-              >PIM (1–1023)
-              <input id="mhfe-wallets-pim" type="number" min="1" step="1" value="1" />
-            </label>
-            __MHFE_WALLETS_MEMORY_LEVEL__ __MHFE_MEMORY_NOTE__
+            __MHFE_WALLETS_SETTINGS__
             <div class="mhfe-password-field">
               <div class="field-heading-row">
                 <label for="mhfe-wallets-main-passphrase"
@@ -3492,18 +2773,17 @@
                 Repairs unreadable or wrongly copied words of a container phrase from the repair words on its card,
                 without the password.
               </p>
-              <details class="recovery-help option-help" data-help="deriver-mhfe-repair">
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mhfe-repair"
+                data-help-more="mhfe:mhfe-repair"
+              >
                 <summary class="help-mark" aria-label="How repair works">?</summary>
                 <div class="recovery-help-popover">
                   <h3>Repair words</h3>
                   <p>
                     Each repair word repairs one unreadable word; two repair one wrong word. Without repair words, leave
                     their field empty: MHFE then offers to search for the words marked ? in Decode.
-                  </p>
-                  <p>
-                    More:
-                    <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in
-                    the mhfe README.
                   </p>
                 </div>
               </details>
@@ -3576,14 +2856,13 @@
               placeholder="Paste or scan the encrypted container: 12 to 24 BIP39 words"
               data-doc="deriver-mhfe-repair-make"
             ></textarea>
-            <fieldset class="choice-group">
-              <legend>Repair words for the container phrase?</legend>
-              <div data-mhfe-repair-choices="mhfe-repair-words-count">Loading MHFE repair choices…</div>
-            </fieldset>
-            <div class="option-explainer">
-              <p class="field-note">They fix unreadable or miscopied container words without the password.</p>
+            <div class="field-heading-row">
+              <label for="mhfe-repair-words-count">Repair words</label>
               __MHFE_REPAIR_WORDS_HELP__
             </div>
+            <select id="mhfe-repair-words-count" data-mhfe-repair-choices>
+              <option value="">Loading MHFE repair choices…</option>
+            </select>
             <div class="actions">
               <button class="primary" id="mhfe-repair-words-run" type="button">Make repair words</button>
             </div>
@@ -3603,63 +2882,41 @@
               <a href="__MHFE_README__#mhfe-password" target="_blank" rel="noopener noreferrer">“mhfe password”</a> in
               the mhfe README.
             </p>
-            <fieldset class="choice-group">
-              <legend>What kind of password?</legend>
-              <label class="checkbox-row" for="mhfe-password-kind-words">
-                <input
-                  id="mhfe-password-kind-words"
-                  type="radio"
-                  name="mhfe-password-kind"
-                  value="words"
-                  autocomplete="off"
-                  checked
-                />
-                Dice words <span class="answer-note">easy to say and type</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-password-kind-check">
-                <input
-                  id="mhfe-password-kind-check"
-                  type="radio"
-                  name="mhfe-password-kind"
-                  value="checkWord"
-                  autocomplete="off"
-                />
-                Words and a check word <span class="answer-note">one mistyped word is repaired</span>
-              </label>
-              <label class="checkbox-row" for="mhfe-password-kind-chars">
-                <input
-                  id="mhfe-password-kind-chars"
-                  type="radio"
-                  name="mhfe-password-kind"
-                  value="characters"
-                  autocomplete="off"
-                />
-                Random characters <span class="answer-note">letters and digits</span>
-              </label>
-            </fieldset>
-            <div class="option-explainer">
-              <p class="field-note">A password of four or better five dice words is strong.</p>
-              <details class="recovery-help option-help" data-help="deriver-mhfe-password-kinds">
-                <summary>More details</summary>
-                <div class="recovery-help-popover">
-                  <h3>Kinds of password</h3>
-                  <p>
-                    Each EFF dice word adds about 12.9 bits, each random character about 5.8. The check word adds no
-                    strength.
-                  </p>
-                  <p>
-                    More:
-                    <a href="__MHFE_README__#a-check-word" target="_blank" rel="noopener noreferrer">“a check word”</a>
-                    in the mhfe README.
-                  </p>
+            <div class="backup-options-grid two-options mhfe-choice-row">
+              <div>
+                <div class="field-heading-row">
+                  <label for="mhfe-password-kind">What kind of password?</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mhfe-password-kinds"
+                    data-help-more="mhfe:a-check-word"
+                  >
+                    <summary class="help-mark" aria-label="What the kinds of password give">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Kinds of password</h3>
+                      <p>
+                        Dice words are easy to say and type. A check word repairs one mistyped word. Random characters
+                        are letters and digits.
+                      </p>
+                      <p>
+                        Four or better five dice words make a strong password. Each EFF dice word adds about 12.9 bits,
+                        each random character about 5.8; the check word adds no strength.
+                      </p>
+                    </div>
+                  </details>
                 </div>
-              </details>
-            </div>
-            <div id="mhfe-password-count-field">
-              <label for="mhfe-password-count">
-                <span id="mhfe-password-count-label">Number of words</span>
+                <select id="mhfe-password-kind" autocomplete="off">
+                  <option value="words" selected>Dice words</option>
+                  <option value="checkWord">Words and a check word</option>
+                  <option value="characters">Random characters</option>
+                </select>
+              </div>
+              <div id="mhfe-password-count-field">
+                <div class="field-heading-row">
+                  <label id="mhfe-password-count-label" for="mhfe-password-count">Number of words</label>
+                </div>
                 <input id="mhfe-password-count" type="number" min="1" step="1" data-doc="deriver-mhfe-password-count" />
-              </label>
+              </div>
             </div>
             <label class="checkbox-row" for="mhfe-password-dice">
               <input id="mhfe-password-dice" type="checkbox" data-doc="deriver-mhfe-password-dice" />
@@ -3710,7 +2967,11 @@
                 Checks every part of MHFE in this browser against its known answers. It takes a few seconds and up to
                 256 MiB, and uses no secret.
               </p>
-              <details class="recovery-help option-help" data-help="deriver-mhfe-selftest">
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mhfe-selftest"
+                data-help-more="mhfe:mhfe-self-test"
+              >
                 <summary class="help-mark" aria-label="What the self-test checks">?</summary>
                 <div class="recovery-help-popover">
                   <h3>MHFE self-test</h3>
@@ -3718,13 +2979,6 @@
                     The hashes, Argon2id at 1, 64 and 256 MiB, the formats, passwords, word lists, repair words, check
                     words, wallet keys and addresses, hidden wallets, rekey, the rehearsal check and the random
                     generator. Parts a web page cannot check, such as locked memory, are listed as not available.
-                  </p>
-                  <p>
-                    More:
-                    <a href="__MHFE_README__#mhfe-self-test" target="_blank" rel="noopener noreferrer"
-                      >“mhfe self-test”</a
-                    >
-                    in the mhfe README.
                   </p>
                 </div>
               </details>
@@ -3756,6 +3010,21 @@
             <p id="mhfe-selftest-status" class="status" role="status" aria-live="polite"></p>
             <div id="mhfe-selftest-result" class="share-results" aria-live="polite"></div>
           </section>
+          <!-- "Use in Recover & Back Up" on the card of a new container (recovery-mhfe-container-source.ts), in the
+               order of CONTAINER_SOURCE_TARGETS: no Wallet Matcher and no MHFE. -->
+          <template id="mhfe-container-source-menu-template">
+            <details class="recovery-source-menu" data-doc="deriver-mhfe-container-source-menu">
+              <summary>Use in Recover &amp; Back Up</summary>
+              <div class="recovery-source-menu-items" role="group" aria-label="Recover and back up destination">
+                <button type="button" data-recovery-target="mnemocode">MnemoCode</button>
+                <button type="button" data-recovery-target="seedqr">SeedQR</button>
+                <button type="button" data-recovery-target="slip39">SLIP-39 shares</button>
+                <button type="button" data-recovery-target="sskr">Shamir shares (SSKR)</button>
+                <button type="button" data-recovery-target="gordian-envelope">Seed Envelope</button>
+                <button type="button" data-recovery-target="codex32">Codex32</button>
+              </div>
+            </details>
+          </template>
         </section>
 
         <section
@@ -3778,12 +3047,6 @@
               <p>
                 Splits a phrase's entropy into SLIP-39 shares on their own word list; any threshold of them restores it.
                 A Trezor reads the same shares as a different wallet.
-              </p>
-              <p class="upstream-links">
-                Source:
-                <a href="https://github.com/trezor/python-shamir-mnemonic" target="_blank" rel="noopener noreferrer"
-                  >Trezor python-shamir-mnemonic</a
-                >, ported to the browser by this project.
               </p>
             </div>
           </details>
@@ -4104,22 +3367,6 @@
               <p>
                 Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
                 quorum can open. Password permits use Argon2id with 19 MiB of memory.
-              </p>
-              <p class="upstream-links">
-                Sources:
-                <a
-                  href="https://github.com/BlockchainCommons/bc-envelope-rust"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >bc-envelope-rust</a
-                >
-                and
-                <a
-                  href="https://github.com/BlockchainCommons/bc-components-rust"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >bc-components-rust</a
-                >.
               </p>
             </div>
           </details>
@@ -4581,18 +3828,13 @@
                 Writes a phrase in other reversible forms (numbers, codes, colours), optionally shifted by dates you
                 keep. This is obfuscation, not encryption: keep every date apart, exactly as DD-MM-YYYY.
               </p>
-              <p class="upstream-links">
-                Compatible with
-                <a href="https://github.com/hobby-eng/mnemocode" target="_blank" rel="noopener noreferrer"
-                  >MnemoCode __MNEMOCODE_VERSION__</a
-                >; it adds no network behaviour.
+              <p>
+                Its output is recovery material: it can reveal or rebuild the wallet. Nothing authenticates it, so a
+                wrong date in either Seedshift can give a different valid phrase.
               </p>
+              <p>Compatible with MnemoCode __MNEMOCODE_VERSION__; it adds no network behaviour.</p>
             </div>
           </details>
-          <div class="warning-callout">
-            <strong>Recovery material.</strong> MnemoCode output can reveal or reconstruct the wallet. It is not
-            authenticated encryption, and a wrong date in either Seedshift can produce a different valid phrase.
-          </div>
           <nav class="backup-mode-tabs" role="tablist" aria-label="MnemoCode operation">
             <button
               class="backup-mode-tab active"
@@ -4689,60 +3931,139 @@
             ></textarea>
             <div class="backup-options-grid two-options">
               <div>
-                <div class="mnemocode-option-heading">
+                <div class="field-heading-row">
                   <label for="mnemocode-encode-mode">Transformation mode</label>
-                  <details
-                    id="mnemocode-mode-help"
-                    class="recovery-help mnemocode-option-help"
-                    data-help="deriver-mnemocode-mode"
-                  >
-                    <summary>How it works</summary>
-                    <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                  </details>
+                  <!-- MNEMOCODE_HELP: mode -->
                 </div>
                 <select id="mnemocode-encode-mode"></select>
               </div>
               <div>
-                <div class="mnemocode-option-heading">
+                <div class="field-heading-row">
                   <label for="mnemocode-encode-format">Representation</label>
-                  <details
-                    id="mnemocode-format-help"
-                    class="recovery-help mnemocode-option-help"
-                    data-help="deriver-mnemocode-representation"
-                  >
-                    <summary>How it works</summary>
-                    <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                  </details>
+                  <!-- MNEMOCODE_HELP: representation encode -->
                 </div>
                 <select id="mnemocode-encode-format"></select>
               </div>
             </div>
             <p id="mnemocode-encode-mask-note" class="field-note" role="status" aria-live="polite" hidden></p>
             <div id="mnemocode-encode-repair-field">
-              <label id="mnemocode-encode-repair-label" for="mnemocode-encode-repair"></label>
+              <div class="field-heading-row">
+                <label id="mnemocode-encode-repair-label" for="mnemocode-encode-repair"></label>
+                <!-- MNEMOCODE_HELP: repair-words encode -->
+              </div>
               <select id="mnemocode-encode-repair" data-doc="deriver-mnemocode-repair-select"></select>
-              <p id="mnemocode-encode-repair-note" class="field-note"></p>
             </div>
-            <div id="mnemocode-show-masked-words-field" hidden>
-              <label class="checkbox-row" for="mnemocode-show-masked-words">
+            <div id="mnemocode-stitch-settings" class="operation-block" hidden data-doc="deriver-mnemocode-stitch">
+              <div class="field-heading-row">
+                <span class="legend-label">Picture</span>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-stitch"
+                  data-help-more="mnemocode:embroidery"
+                >
+                  <summary class="help-mark" aria-label="Which pictures hold a phrase">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>The picture</h3>
+                    <p>
+                      A PNG, JPEG or WebP file of up to 40 MiB and 60 megapixels, which the page does not keep. A
+                      photograph or a painting with smooth shades works best; a flat picture of a few colours cannot
+                      hold a phrase.
+                    </p>
+                    <p>
+                      The legend holds the phrase masked with the Seedshift and the dates below, or with Direct the
+                      phrase itself, and does not say which. Nothing on the chart names MnemoCode.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <div class="actions">
                 <input
-                  id="mnemocode-show-masked-words"
-                  type="checkbox"
-                  data-doc="deriver-mnemocode-show-masked-words"
+                  id="mnemocode-stitch-picture"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
                 />
-                Also show the masked/decoy phrase after Seedshift as English words
-                <span class="answer-note">off by default; applies to Create record and Split</span>
-              </label>
-              <p class="field-note">
-                These words still need the same dates to recover the original wallet. This choice does not add words to
-                a share file.
+              </div>
+              <div class="backup-options-grid two-options">
+                <div>
+                  <label for="mnemocode-stitch-fabric">Which fabric?</label>
+                  <select id="mnemocode-stitch-fabric"></select>
+                </div>
+                <div>
+                  <div class="field-heading-row">
+                    <label for="mnemocode-stitch-size"><span id="mnemocode-stitch-size-label">How large?</span></label>
+                    <details
+                      class="recovery-help option-help"
+                      data-help="deriver-mnemocode-stitch"
+                      data-help-more="mnemocode:embroidery"
+                    >
+                      <summary class="help-mark" aria-label="How the sizes are offered">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>The size</h3>
+                        <p>
+                          Each sheet from A6 to A2 shows the stitches the picture takes in it and their size in
+                          centimetres; a sheet that gives no more stitches than a smaller one is not offered. Or type a
+                          width, in centimetres or 40 to 500 stitches across. A pattern is at most 800 stitches high.
+                        </p>
+                        <p id="mnemocode-stitch-size-detail" hidden></p>
+                      </div>
+                    </details>
+                  </div>
+                  <select id="mnemocode-stitch-size" disabled></select>
+                </div>
+              </div>
+              <p id="mnemocode-stitch-size-note" class="field-note" role="status" aria-live="polite">
+                Choose a picture to see the sizes it allows.
               </p>
+              <label id="mnemocode-stitch-width-row" for="mnemocode-stitch-width" hidden>
+                <span id="mnemocode-stitch-width-label">Width</span>
+                <input id="mnemocode-stitch-width" type="number" step="any" />
+              </label>
+              <label id="mnemocode-stitch-split-row" class="checkbox-row" for="mnemocode-stitch-split">
+                <input id="mnemocode-stitch-split" type="checkbox" />
+                Split into Shamir shares
+                <span class="answer-note">one pattern for each share, all of the same picture</span>
+              </label>
+              <div id="mnemocode-stitch-split-fields" class="backup-options-grid two-options" hidden>
+                <label for="mnemocode-stitch-threshold">
+                  Shares that restore the phrase
+                  <input id="mnemocode-stitch-threshold" type="number" min="2" max="16" step="1" value="2" />
+                </label>
+                <label for="mnemocode-stitch-count">
+                  Shares in all
+                  <input id="mnemocode-stitch-count" type="number" min="2" max="16" step="1" value="3" />
+                </label>
+              </div>
+            </div>
+            <div id="mnemocode-show-masked-words-field" class="option-heading" hidden>
+              <input id="mnemocode-show-masked-words" type="checkbox" data-doc="deriver-mnemocode-show-masked-words" />
+              <div class="field-heading-row">
+                <label for="mnemocode-show-masked-words">Also show the masked phrase after Seedshift as English</label>
+                <span class="option-title-end"
+                  ><label for="mnemocode-show-masked-words">words</label>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-show-masked-words">
+                    <summary class="help-mark" aria-label="What the masked phrase is">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>The masked phrase</h3>
+                      <p>
+                        Off by default; it applies to Create record, Split and Embroidery. These words still need the
+                        same dates to recover the original wallet, and they are never added to a share file.
+                      </p>
+                    </div>
+                  </details></span
+                >
+              </div>
             </div>
             <div id="mnemocode-encode-dates-field">
-              <label for="mnemocode-encode-dates">Seedshift dates</label>
-              <p class="field-note">
-                The split, the cards, the pattern and the sheet for heirs below use these dates too.
-              </p>
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-dates">Seedshift dates</label>
+                <details class="recovery-help option-help" data-help="deriver-mnemocode-dates">
+                  <summary class="help-mark" aria-label="Where the dates are used">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Seedshift dates</h3>
+                    <p>The split, the cards, the pattern and the sheet for heirs below use these dates too.</p>
+                  </div>
+                </details>
+              </div>
               <textarea
                 id="mnemocode-encode-dates"
                 rows="2"
@@ -4751,474 +4072,550 @@
                 data-doc="deriver-mnemocode-dates"
               ></textarea>
             </div>
-            <div class="actions">
-              <button id="encode-mnemocode" class="primary" type="button" data-doc="deriver-mnemocode-encode-run">
-                Create record
-              </button>
-              <button id="toggle-mnemocode-created" class="danger-outline" type="button" aria-pressed="false">
-                Show records
-              </button>
-            </div>
-            <div id="mnemocode-encode-result" class="share-results" role="status" aria-live="polite"></div>
-            <section
-              id="mnemocode-encode-check-section"
-              class="mnemocode-backup-check operation-block"
-              data-secret-scope
-              hidden
-              data-doc="deriver-mnemocode-backup-check"
-            >
-              <h3>Check the written backup</h3>
-              <p class="field-note">
-                Type the codes or the record again from your paper, not from the screen. The check says whether they
-                restore this seed phrase, and shows nothing of it.
-              </p>
-              <p id="mnemocode-encode-check-repair-note" class="field-note" hidden></p>
-              <div class="field-heading-row">
-                <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
-                <button
-                  id="toggle-mnemocode-encode-check-backup"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
-                  Show
+            <div id="mnemocode-codes-output" class="operation-block">
+              <div class="actions">
+                <button id="encode-mnemocode" class="primary" type="button" data-doc="deriver-mnemocode-encode-run">
+                  Create record
+                </button>
+                <button id="toggle-mnemocode-created" class="danger-outline" type="button" aria-pressed="false">
+                  Show records
                 </button>
               </div>
-              <textarea
-                id="mnemocode-encode-check-backup"
-                class="concealed"
-                rows="3"
-                autocomplete="off"
-                autocapitalize="none"
-                placeholder="The codes or the record, typed from paper"
-              ></textarea>
-              <div id="mnemocode-encode-check-dates-field" hidden>
-                <label for="mnemocode-encode-check-dates">
-                  Seedshift dates, as written
-                  <input
-                    id="mnemocode-encode-check-dates"
-                    type="text"
-                    autocomplete="off"
-                    placeholder="23-09-2026 · several dates separated by spaces"
-                  />
-                </label>
-              </div>
-              <div class="actions">
-                <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
-              </div>
-              <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
-            </section>
-            <details
-              id="mnemocode-hidden-section"
-              class="mnemocode-cards"
-              data-secret-scope
-              hidden
-              data-doc="deriver-mnemocode-hidden-qr"
-            >
-              <summary>QR code with the record hidden</summary>
-              <div class="operation-block">
-                <p class="field-note">
-                  Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible text you
-                  choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the QR imports of this
-                  page and of MnemoCode read the record.
-                </p>
-                <p id="mnemocode-hidden-note" class="warning-callout"></p>
-                <div id="mnemocode-hidden-decoy">
-                  <label for="mnemocode-hidden-decoy-kind">Visible text</label>
-                  <select id="mnemocode-hidden-decoy-kind"></select>
-                  <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
-                </div>
-                <div class="actions">
-                  <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
-                  <button id="toggle-mnemocode-hidden-result" class="danger-outline" type="button" aria-pressed="false">
-                    Show record
-                  </button>
-                </div>
-                <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
-              </div>
-            </details>
-            <details
-              id="mnemocode-split-section"
-              class="mnemocode-cards"
-              data-secret-scope
-              data-doc="deriver-mnemocode-split"
-            >
-              <summary>Split into Shamir shares</summary>
-              <div class="operation-block">
-                <p class="field-note">
-                  Splits the phrase above into standard SSKR shares, with the transformation mode and dates chosen
-                  above: any threshold of them restores it, here or in another SSKR tool for shares without Seedshift.
-                </p>
-                <fieldset class="choice-group">
-                  <legend>How many shares, and how many of them restore the seed phrase?</legend>
-                  <div id="mnemocode-split-sets"></div>
-                </fieldset>
-                <div id="mnemocode-split-other" class="backup-options-grid two-options" hidden>
-                  <label for="mnemocode-split-count">
-                    Shares in all
-                    <input id="mnemocode-split-count" type="number" min="2" max="16" step="1" value="5" />
-                  </label>
-                  <label for="mnemocode-split-threshold">
-                    Shares that restore the phrase
-                    <input id="mnemocode-split-threshold" type="number" min="2" max="16" step="1" value="3" />
-                  </label>
-                </div>
-                <label for="mnemocode-split-form">
-                  How should each share be written?
-                  <select id="mnemocode-split-form"></select>
-                </label>
-                <div class="option-explainer">
-                  <p class="field-note">Bytewords and Compact UR are the standard forms that other SSKR tools read.</p>
-                  <details class="recovery-help option-help" data-help="deriver-mnemocode-shamir-shares">
-                    <summary>More details</summary>
+              <div id="mnemocode-encode-result" class="share-results" role="status" aria-live="polite"></div>
+              <section
+                id="mnemocode-encode-check-section"
+                class="mnemocode-backup-check operation-block"
+                data-secret-scope
+                hidden
+                data-doc="deriver-mnemocode-backup-check"
+              >
+                <h3>Check the written backup</h3>
+                <div class="field-heading-row">
+                  <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mnemocode-backup-check"
+                    data-help-more="mnemocode:check-what-you-saved"
+                  >
+                    <summary class="help-mark" aria-label="How the written backup is checked">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Shamir shares</h3>
+                      <h3>Checking the written backup</h3>
                       <p>
-                        Fewer shares than the threshold cannot restore the phrase, but each still shows the set, the
-                        thresholds and the phrase's length. Keep every share private and the shares in different places.
+                        Type the codes or the record again from your paper, not from the screen. The check says whether
+                        they restore this seed phrase, and shows nothing of it.
                       </p>
+                      <p id="mnemocode-encode-check-repair-note" hidden></p>
                     </div>
                   </details>
+                  <button
+                    id="toggle-mnemocode-encode-check-backup"
+                    class="danger-outline compact"
+                    type="button"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
                 </div>
-                <label for="mnemocode-show-original">
-                  Also show the original wallet seed phrase before Seedshift
-                  <select id="mnemocode-show-original" data-doc="deriver-mnemocode-split-extras"></select>
-                </label>
-                <p class="warning-callout">
-                  Showing an original copy is off by default. That complete copy needs no shares or Seedshift dates; any
-                  separate BIP39 passphrase is still needed. Keep it apart from the shares. It is never added to the
-                  share file.
-                </p>
-                <label class="checkbox-row" for="mnemocode-split-copy">
-                  <input id="mnemocode-split-copy" type="checkbox" />
-                  Also show the complete backup in the selected representation
-                  <span class="answer-note">in the representation chosen above, beside the shares</span>
-                </label>
-                <p id="mnemocode-split-copy-warning" class="warning-callout" hidden>
-                  This is the backup that was split: with Seedshift it is masked and still needs the dates. Keep the
-                  complete copy apart from the shares.
-                </p>
+                <textarea
+                  id="mnemocode-encode-check-backup"
+                  class="concealed"
+                  rows="3"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  placeholder="The codes or the record, typed from paper"
+                ></textarea>
+                <div id="mnemocode-encode-check-dates-field" hidden>
+                  <label for="mnemocode-encode-check-dates">
+                    Seedshift dates, as written
+                    <input
+                      id="mnemocode-encode-check-dates"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="23-09-2026 · several dates separated by spaces"
+                    />
+                  </label>
+                </div>
                 <div class="actions">
-                  <button id="mnemocode-split" class="primary" type="button" data-doc="deriver-mnemocode-split-run">
-                    Split
-                  </button>
-                  <button id="toggle-mnemocode-split-result" class="danger-outline" type="button" aria-pressed="false">
-                    Show shares
-                  </button>
-                  <button id="mnemocode-split-save" class="secondary" type="button" hidden>Save as a text file</button>
+                  <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
                 </div>
-                <p id="mnemocode-split-status" class="status" role="status" aria-live="polite"></p>
-                <div id="mnemocode-split-result" class="share-results" aria-live="polite"></div>
-                <section
-                  id="mnemocode-split-check-section"
-                  class="mnemocode-backup-check operation-block"
-                  data-secret-scope
-                  hidden
-                >
-                  <h3>Check the written backup</h3>
-                  <p class="field-note">
-                    Type the shares again from your paper, not from the screen. The check says whether they restore this
-                    seed phrase, and shows nothing of it. Type as many shares as restore it.
-                  </p>
-                  <p id="mnemocode-split-check-repair-note" class="field-note" hidden></p>
-                  <div class="field-heading-row">
-                    <label for="mnemocode-split-check-backup">Shares, as written</label>
+                <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
+              </section>
+              <details
+                id="mnemocode-hidden-section"
+                class="mnemocode-cards"
+                data-secret-scope
+                hidden
+                data-doc="deriver-mnemocode-hidden-qr"
+              >
+                <summary>QR code with the record hidden</summary>
+                <div class="operation-block">
+                  <div id="mnemocode-hidden-decoy">
+                    <div class="field-heading-row">
+                      <label for="mnemocode-hidden-decoy-kind">Visible text</label>
+                      <details
+                        class="recovery-help option-help"
+                        data-help="deriver-mnemocode-hidden-qr"
+                        data-help-more="mnemocode:qr-codes-with-hidden-records"
+                      >
+                        <summary class="help-mark" aria-label="What a QR code with a hidden record is">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>QR code with the record hidden</h3>
+                          <p>
+                            Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible
+                            text you choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the
+                            QR imports of this page and of MnemoCode read the record.
+                          </p>
+                          <p id="mnemocode-hidden-note"></p>
+                        </div>
+                      </details>
+                    </div>
+                    <select id="mnemocode-hidden-decoy-kind"></select>
+                    <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
+                  </div>
+                  <div class="actions">
+                    <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
                     <button
-                      id="toggle-mnemocode-split-check-backup"
-                      class="danger-outline compact"
+                      id="toggle-mnemocode-hidden-result"
+                      class="danger-outline"
                       type="button"
                       aria-pressed="false"
                     >
-                      Show
+                      Show record
                     </button>
                   </div>
-                  <textarea
-                    id="mnemocode-split-check-backup"
-                    class="concealed"
-                    rows="3"
-                    autocomplete="off"
-                    autocapitalize="none"
-                    placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
-                  ></textarea>
-                  <div id="mnemocode-split-check-dates-field" hidden>
-                    <label for="mnemocode-split-check-dates">
-                      Seedshift dates, as written
-                      <input
-                        id="mnemocode-split-check-dates"
-                        type="text"
-                        autocomplete="off"
-                        placeholder="23-09-2026 · several dates separated by spaces"
-                      />
+                  <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
+                </div>
+              </details>
+              <details
+                id="mnemocode-split-section"
+                class="mnemocode-cards"
+                data-secret-scope
+                data-doc="deriver-mnemocode-split"
+              >
+                <summary>Split into Shamir shares</summary>
+                <div class="operation-block">
+                  <fieldset class="choice-group" aria-labelledby="mnemocode-split-sets-title">
+                    <div class="field-heading-row">
+                      <span id="mnemocode-split-sets-title" class="legend-label"
+                        >How many shares, and how many of them restore the seed phrase?</span
+                      >
+                      <details
+                        class="recovery-help option-help"
+                        data-help="deriver-mnemocode-split"
+                        data-help-more="mnemocode:4-split-into-shares"
+                      >
+                        <summary class="help-mark" aria-label="What a split makes">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>Split into Shamir shares</h3>
+                          <p>
+                            Splits the phrase above into standard SSKR shares, with the transformation mode and dates
+                            chosen above: any threshold of them restores it, here or in another SSKR tool for shares
+                            without Seedshift.
+                          </p>
+                        </div>
+                      </details>
+                    </div>
+                    <div id="mnemocode-split-sets"></div>
+                  </fieldset>
+                  <div id="mnemocode-split-other" class="backup-options-grid two-options" hidden>
+                    <label for="mnemocode-split-count">
+                      Shares in all
+                      <input id="mnemocode-split-count" type="number" min="2" max="16" step="1" value="5" />
+                    </label>
+                    <label for="mnemocode-split-threshold">
+                      Shares that restore the phrase
+                      <input id="mnemocode-split-threshold" type="number" min="2" max="16" step="1" value="3" />
                     </label>
                   </div>
-                  <div class="actions">
-                    <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
+                  <div class="field-heading-row">
+                    <label for="mnemocode-split-form">How should each share be written?</label>
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-shamir-shares">
+                      <summary class="help-mark" aria-label="What the share forms mean">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Shamir shares</h3>
+                        <p>
+                          Bytewords and Compact UR are the standard forms that other SSKR tools read. Fewer shares than
+                          the threshold cannot restore the phrase, but each still shows the set, the thresholds and the
+                          phrase's length: keep every share private, and the shares in different places.
+                        </p>
+                      </div>
+                    </details>
                   </div>
-                  <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
-                </section>
-              </div>
-            </details>
-            <details id="mnemocode-cards-section" class="mnemocode-cards" hidden>
-              <summary>Printable cards (PDF, PNG or JPEG)</summary>
-              <p class="field-note">
-                Prints the codes as cards that look like design samples: the colors of the phrase above, with the
-                selected transformation mode and dates, or the shares last split or repaired, in the form they are
-                written in. The printed codes are the recovery data; names, companies and pictures are decoration.
-              </p>
-              <fieldset id="mnemocode-card-source-field" class="choice-group" data-doc="deriver-mnemocode-card-source">
-                <legend>What should the cards show?</legend>
-                <label class="checkbox-row" for="mnemocode-card-source-phrase">
-                  <input
-                    id="mnemocode-card-source-phrase"
-                    type="radio"
-                    name="mnemocode-card-source"
-                    value="phrase"
-                    autocomplete="off"
-                    checked
-                  />
-                  The encoded phrase <span class="answer-note">the color codes of the record above</span>
-                </label>
-                <label id="mnemocode-card-source-shares-row" class="checkbox-row" for="mnemocode-card-source-shares">
-                  <input
-                    id="mnemocode-card-source-shares"
-                    type="radio"
-                    name="mnemocode-card-source"
-                    value="shares"
-                    autocomplete="off"
-                  />
-                  The shares last split or repaired
-                  <span id="mnemocode-card-source-shares-note" class="answer-note"
-                    >split the phrase into shares, or repair shares in Forgotten, first</span
-                  >
-                </label>
-              </fieldset>
-              <label id="mnemocode-card-share-qr-row" class="checkbox-row" for="mnemocode-card-share-qr" hidden>
-                <input id="mnemocode-card-share-qr" type="checkbox" />
-                One QR card for each share instead of the design
-                <span class="answer-note">the QR code holds the share as written</span>
-              </label>
-              <div class="backup-options-grid two-options">
-                <div>
-                  <label for="mnemocode-card-file-format">File format</label>
-                  <select id="mnemocode-card-file-format" data-doc="deriver-mnemocode-card-layout"></select>
-                </div>
-                <div>
-                  <label for="mnemocode-card-page-size">Page size</label>
-                  <select id="mnemocode-card-page-size"></select>
-                </div>
-                <div>
-                  <label for="mnemocode-card-orientation">Orientation</label>
-                  <select id="mnemocode-card-orientation">
-                    <option value="landscape" selected>Landscape</option>
-                    <option value="portrait">Portrait</option>
-                    <option value="">Whichever fills the sheet best</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="mnemocode-card-template">Template</label>
-                  <select id="mnemocode-card-template"></select>
-                </div>
-              </div>
-              <p id="mnemocode-card-output-note" class="field-note"></p>
-              <label id="mnemocode-card-title-row" for="mnemocode-card-title">
-                Collection title <span class="answer-note">on a sheet; empty prints the studio name</span>
-                <input id="mnemocode-card-title" type="text" autocomplete="off" spellcheck="false" />
-              </label>
-              <label for="mnemocode-card-qr">QR code</label>
-              <select id="mnemocode-card-qr" data-doc="deriver-mnemocode-card-qr"></select>
-              <p id="mnemocode-card-qr-text" class="field-note"></p>
-              <p id="mnemocode-card-qr-hidden-note" class="field-note" hidden></p>
-              <label class="checkbox-row" for="mnemocode-card-own-details">
-                <input id="mnemocode-card-own-details" type="checkbox" data-doc="deriver-mnemocode-card-details" />
-                Print my own details
-              </label>
-              <p class="field-note">
-                Without your own details the cards show an invented person and company. They stay the same for every
-                size and template until the phrase changes or the page is reloaded.
-              </p>
-              <div id="mnemocode-card-profile" class="mnemocode-card-profile" hidden>
-                <p class="field-note">Fill in what you want to print. Every empty field keeps its invented value.</p>
-                <div class="backup-options-grid two-options">
-                  <div>
-                    <label for="mnemocode-card-name">Name</label>
-                    <input id="mnemocode-card-name" type="text" autocomplete="off" />
+                  <select id="mnemocode-split-form"></select>
+                  <div class="field-heading-row">
+                    <label for="mnemocode-show-original"
+                      >Also show the original wallet seed phrase before Seedshift</label
+                    >
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-split-extras">
+                      <summary class="help-mark" aria-label="What the extra copies are">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Copies beside the shares</h3>
+                        <p>
+                          Showing an original copy is off by default. That complete copy needs no shares or Seedshift
+                          dates; any separate BIP39 passphrase is still needed. Keep it apart from the shares. It is
+                          never added to the share file.
+                        </p>
+                        <p>
+                          The complete backup is the one that was split: with Seedshift it is masked and still needs the
+                          dates. Keep it apart from the shares too.
+                        </p>
+                      </div>
+                    </details>
                   </div>
-                  <div>
-                    <label for="mnemocode-card-company">Company</label>
-                    <input id="mnemocode-card-company" type="text" autocomplete="off" />
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-role">Role</label>
-                    <input id="mnemocode-card-role" type="text" autocomplete="off" />
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-email">Email</label>
-                    <input id="mnemocode-card-email" type="text" autocomplete="off" />
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-phone">Phone</label>
-                    <input id="mnemocode-card-phone" type="text" autocomplete="off" />
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-website">Website</label>
-                    <input id="mnemocode-card-website" type="text" autocomplete="off" />
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-location">Location</label>
-                    <input id="mnemocode-card-location" type="text" autocomplete="off" />
-                  </div>
-                </div>
-                <p class="field-note">
-                  The texts this design prints around the cards. Every empty one keeps its invented text; - leaves it
-                  off.
-                </p>
-                <div class="backup-options-grid two-options">
-                  <div id="mnemocode-card-text-studioName-field">
-                    <label for="mnemocode-card-studio">Studio name</label>
-                    <input id="mnemocode-card-studio" type="text" autocomplete="off" />
-                  </div>
-                  <div id="mnemocode-card-text-slogan-field">
-                    <label for="mnemocode-card-slogan">Slogan</label>
-                    <input id="mnemocode-card-slogan" type="text" autocomplete="off" />
-                  </div>
-                  <div id="mnemocode-card-text-subtitle-field">
-                    <label for="mnemocode-card-subtitle">Subtitle</label>
-                    <input id="mnemocode-card-subtitle" type="text" autocomplete="off" />
-                  </div>
-                  <div id="mnemocode-card-text-footer-field">
-                    <label for="mnemocode-card-footer">Footer</label>
-                    <input id="mnemocode-card-footer" type="text" autocomplete="off" />
-                  </div>
-                  <div id="mnemocode-card-text-referenceLabel-field">
-                    <label for="mnemocode-card-reference-label">Label before each code</label>
-                    <input id="mnemocode-card-reference-label" type="text" autocomplete="off" />
-                  </div>
-                </div>
-              </div>
-              <div class="actions">
-                <button
-                  id="export-mnemocode-cards"
-                  class="primary"
-                  type="button"
-                  data-doc="deriver-mnemocode-card-save"
-                >
-                  Save cards
-                </button>
-              </div>
-              <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
-              <div id="mnemocode-cards-qr-images" class="actions" hidden></div>
-              <div class="mnemocode-sample-cards">
-                <p class="field-note">
-                  Sample cards show the designs with a sample phrase drawn at random for each file and masked with fixed
-                  public dates, in the size, orientation, file format, title, QR code and details chosen above. They
-                  need no phrase of yours.
-                </p>
-                <div class="backup-options-grid two-options">
-                  <div>
-                    <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
-                    <select id="mnemocode-card-sample-words"></select>
-                  </div>
-                  <label class="checkbox-row" for="mnemocode-card-sample-all">
-                    <input id="mnemocode-card-sample-all" type="checkbox" />
-                    Every design, on sheets
+                  <select id="mnemocode-show-original" data-doc="deriver-mnemocode-split-extras"></select>
+                  <label class="checkbox-row" for="mnemocode-split-copy">
+                    <input id="mnemocode-split-copy" type="checkbox" />
+                    Also show the complete backup in the selected representation
+                    <span class="answer-note">in the representation chosen above, beside the shares</span>
                   </label>
+                  <div class="actions">
+                    <button id="mnemocode-split" class="primary" type="button" data-doc="deriver-mnemocode-split-run">
+                      Split
+                    </button>
+                    <button
+                      id="toggle-mnemocode-split-result"
+                      class="danger-outline"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      Show shares
+                    </button>
+                    <button id="mnemocode-split-save" class="secondary" type="button" hidden>
+                      Save as a text file
+                    </button>
+                  </div>
+                  <p id="mnemocode-split-status" class="status" role="status" aria-live="polite"></p>
+                  <div id="mnemocode-split-result" class="share-results" aria-live="polite"></div>
+                  <section
+                    id="mnemocode-split-check-section"
+                    class="mnemocode-backup-check operation-block"
+                    data-secret-scope
+                    hidden
+                  >
+                    <h3>Check the written backup</h3>
+                    <div class="field-heading-row">
+                      <label for="mnemocode-split-check-backup">Shares, as written</label>
+                      <details
+                        class="recovery-help option-help"
+                        data-help="deriver-mnemocode-backup-check"
+                        data-help-more="mnemocode:check-what-you-saved"
+                      >
+                        <summary class="help-mark" aria-label="How the written shares are checked">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>Checking the written shares</h3>
+                          <p>
+                            Type as many shares as restore the phrase again from your paper, not from the screen. The
+                            check says whether they restore this seed phrase, and shows nothing of it.
+                          </p>
+                          <p id="mnemocode-split-check-repair-note" hidden></p>
+                        </div>
+                      </details>
+                      <button
+                        id="toggle-mnemocode-split-check-backup"
+                        class="danger-outline compact"
+                        type="button"
+                        aria-pressed="false"
+                      >
+                        Show
+                      </button>
+                    </div>
+                    <textarea
+                      id="mnemocode-split-check-backup"
+                      class="concealed"
+                      rows="3"
+                      autocomplete="off"
+                      autocapitalize="none"
+                      placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
+                    ></textarea>
+                    <div id="mnemocode-split-check-dates-field" hidden>
+                      <label for="mnemocode-split-check-dates">
+                        Seedshift dates, as written
+                        <input
+                          id="mnemocode-split-check-dates"
+                          type="text"
+                          autocomplete="off"
+                          placeholder="23-09-2026 · several dates separated by spaces"
+                        />
+                      </label>
+                    </div>
+                    <div class="actions">
+                      <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
+                    </div>
+                    <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
+                  </section>
                 </div>
-                <div class="actions">
-                  <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
+              </details>
+              <details id="mnemocode-cards-section" class="mnemocode-cards" hidden>
+                <summary>Printable cards (PDF, PNG or JPEG)</summary>
+                <fieldset
+                  id="mnemocode-card-source-field"
+                  class="choice-group"
+                  aria-labelledby="mnemocode-card-source-title"
+                  data-doc="deriver-mnemocode-card-source"
+                >
+                  <div class="field-heading-row">
+                    <span id="mnemocode-card-source-title" class="legend-label">What should the cards show?</span>
+                    <details
+                      class="recovery-help option-help"
+                      data-help="feature-mnemocode-cards"
+                      data-help-more="mnemocode:cards-and-qr-codes"
+                    >
+                      <summary class="help-mark" aria-label="What the cards print">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Printable cards</h3>
+                        <p>
+                          Prints the codes as cards that look like design samples: the colors of the phrase above, with
+                          the selected transformation mode and dates, or the shares last split or repaired, in the form
+                          they are written in. The printed codes are the recovery data; names, companies and pictures
+                          are decoration.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                  <label class="checkbox-row" for="mnemocode-card-source-phrase">
+                    <input
+                      id="mnemocode-card-source-phrase"
+                      type="radio"
+                      name="mnemocode-card-source"
+                      value="phrase"
+                      autocomplete="off"
+                      checked
+                    />
+                    The encoded phrase <span class="answer-note">the color codes of the record above</span>
+                  </label>
+                  <label id="mnemocode-card-source-shares-row" class="checkbox-row" for="mnemocode-card-source-shares">
+                    <input
+                      id="mnemocode-card-source-shares"
+                      type="radio"
+                      name="mnemocode-card-source"
+                      value="shares"
+                      autocomplete="off"
+                    />
+                    The shares last split or repaired
+                    <span id="mnemocode-card-source-shares-note" class="answer-note"
+                      >split the phrase into shares, or repair shares in Forgotten, first</span
+                    >
+                  </label>
+                </fieldset>
+                <label id="mnemocode-card-share-qr-row" class="checkbox-row" for="mnemocode-card-share-qr" hidden>
+                  <input id="mnemocode-card-share-qr" type="checkbox" />
+                  One QR card for each share instead of the design
+                  <span class="answer-note">the QR code holds the share as written</span>
+                </label>
+                <div class="backup-options-grid two-options">
+                  <div>
+                    <div class="field-heading-row">
+                      <label for="mnemocode-card-file-format">File format</label>
+                      <details class="recovery-help option-help" data-help="deriver-mnemocode-card-layout">
+                        <summary class="help-mark" aria-label="What each file format saves">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>File format and sheet</h3>
+                          <p id="mnemocode-card-output-note"></p>
+                        </div>
+                      </details>
+                    </div>
+                    <select id="mnemocode-card-file-format" data-doc="deriver-mnemocode-card-layout"></select>
+                  </div>
+                  <div>
+                    <label for="mnemocode-card-page-size">Page size</label>
+                    <select id="mnemocode-card-page-size"></select>
+                  </div>
+                  <div>
+                    <label for="mnemocode-card-orientation">Orientation</label>
+                    <select id="mnemocode-card-orientation">
+                      <option value="landscape" selected>Landscape</option>
+                      <option value="portrait">Portrait</option>
+                      <option value="">Whichever fills the sheet best</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="mnemocode-card-template">Template</label>
+                    <select id="mnemocode-card-template"></select>
+                  </div>
                 </div>
-              </div>
-            </details>
-            <details
-              id="mnemocode-stitch-section"
-              class="mnemocode-cards"
-              data-secret-scope
-              data-doc="deriver-mnemocode-stitch"
-            >
-              <summary>Cross-stitch pattern (PDF)</summary>
-              <div class="operation-block">
-                <div class="note-with-help">
-                  <p class="field-note">
-                    Hides the phrase above in the legend of a cross-stitch pattern made from your own picture; nothing
-                    on the chart names MnemoCode.
-                  </p>
-                  <details class="recovery-help option-help" data-help="deriver-mnemocode-stitch">
-                    <summary class="help-mark" aria-label="How the pattern hides the phrase">?</summary>
+                <label id="mnemocode-card-title-row" for="mnemocode-card-title">
+                  Collection title <span class="answer-note">on a sheet; empty prints the studio name</span>
+                  <input id="mnemocode-card-title" type="text" autocomplete="off" spellcheck="false" />
+                </label>
+                <div class="field-heading-row">
+                  <label for="mnemocode-card-qr">QR code</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mnemocode-card-qr"
+                    data-help-more="mnemocode:cards-and-qr-codes"
+                  >
+                    <summary class="help-mark" aria-label="What the QR code holds">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Cross-stitch pattern</h3>
-                      <p>
-                        The chart uses DMC threads and looks like one bought from a designer. The legend holds the
-                        phrase masked with the Seedshift and the dates above, or with Direct the phrase itself, and does
-                        not say which.
-                      </p>
-                      <p>
-                        Decode reads the legend back from the PDF or from the typed key, without the picture or the
-                        chart, and asks which was used.
-                      </p>
+                      <h3>QR code</h3>
+                      <p id="mnemocode-card-qr-text"></p>
+                      <p id="mnemocode-card-qr-hidden-note" hidden></p>
                     </div>
                   </details>
                 </div>
-                <p id="mnemocode-stitch-mode-note" class="warning-callout" hidden></p>
-                <div class="actions">
-                  <input
-                    id="mnemocode-stitch-picture"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-                  />
+                <select id="mnemocode-card-qr" data-doc="deriver-mnemocode-card-qr"></select>
+                <div class="option-heading">
+                  <input id="mnemocode-card-own-details" type="checkbox" data-doc="deriver-mnemocode-card-details" />
+                  <div class="field-heading-row">
+                    <label for="mnemocode-card-own-details">Print my own</label>
+                    <span class="option-title-end"
+                      ><label for="mnemocode-card-own-details">details</label>
+                      <details class="recovery-help option-help" data-help="deriver-mnemocode-card-details">
+                        <summary class="help-mark" aria-label="What the details on the cards are">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>Details on the cards</h3>
+                          <p>
+                            Without your own details the cards show an invented person and company. They stay the same
+                            for every size and template until the phrase changes or the page is reloaded.
+                          </p>
+                          <p>
+                            Fill in what you want to print: every empty field keeps its invented value. The texts below
+                            are those this design prints around the cards; an empty one keeps its invented text, and -
+                            leaves it off.
+                          </p>
+                        </div>
+                      </details></span
+                    >
+                  </div>
                 </div>
-                <p class="field-note">
-                  A photograph or a painting with smooth shades works best; a flat picture of a few colours cannot hold
-                  a phrase. Up to 40 MiB and 60 megapixels; a pattern is at most 800 stitches high. The picture is not
-                  kept.
-                </p>
-                <label for="mnemocode-stitch-fabric">
-                  Which fabric?
-                  <select id="mnemocode-stitch-fabric"></select>
-                </label>
-                <label for="mnemocode-stitch-size">
-                  <span id="mnemocode-stitch-size-label">How large?</span>
-                  <select id="mnemocode-stitch-size" disabled></select>
-                </label>
-                <p id="mnemocode-stitch-size-note" class="field-note">Choose a picture to see the sizes it allows.</p>
-                <label id="mnemocode-stitch-width-row" for="mnemocode-stitch-width" hidden>
-                  <span id="mnemocode-stitch-width-label">Width</span>
-                  <input id="mnemocode-stitch-width" type="number" step="any" />
-                </label>
-                <label class="checkbox-row" for="mnemocode-stitch-split">
-                  <input id="mnemocode-stitch-split" type="checkbox" />
-                  Split into Shamir shares
-                  <span class="answer-note">one pattern for each share, all of the same picture</span>
-                </label>
-                <div id="mnemocode-stitch-split-fields" class="backup-options-grid two-options" hidden>
-                  <label for="mnemocode-stitch-threshold">
-                    Shares that restore the phrase
-                    <input id="mnemocode-stitch-threshold" type="number" min="2" max="16" step="1" value="2" />
-                  </label>
-                  <label for="mnemocode-stitch-count">
-                    Shares in all
-                    <input id="mnemocode-stitch-count" type="number" min="2" max="16" step="1" value="3" />
-                  </label>
+                <div id="mnemocode-card-profile" class="mnemocode-card-profile" hidden>
+                  <div class="backup-options-grid two-options">
+                    <div>
+                      <label for="mnemocode-card-name">Name</label>
+                      <input id="mnemocode-card-name" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-company">Company</label>
+                      <input id="mnemocode-card-company" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-role">Role</label>
+                      <input id="mnemocode-card-role" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-email">Email</label>
+                      <input id="mnemocode-card-email" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-phone">Phone</label>
+                      <input id="mnemocode-card-phone" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-website">Website</label>
+                      <input id="mnemocode-card-website" type="text" autocomplete="off" />
+                    </div>
+                    <div>
+                      <label for="mnemocode-card-location">Location</label>
+                      <input id="mnemocode-card-location" type="text" autocomplete="off" />
+                    </div>
+                  </div>
+                  <div class="backup-options-grid two-options">
+                    <div id="mnemocode-card-text-studioName-field">
+                      <label for="mnemocode-card-studio">Studio name</label>
+                      <input id="mnemocode-card-studio" type="text" autocomplete="off" />
+                    </div>
+                    <div id="mnemocode-card-text-slogan-field">
+                      <label for="mnemocode-card-slogan">Slogan</label>
+                      <input id="mnemocode-card-slogan" type="text" autocomplete="off" />
+                    </div>
+                    <div id="mnemocode-card-text-subtitle-field">
+                      <label for="mnemocode-card-subtitle">Subtitle</label>
+                      <input id="mnemocode-card-subtitle" type="text" autocomplete="off" />
+                    </div>
+                    <div id="mnemocode-card-text-footer-field">
+                      <label for="mnemocode-card-footer">Footer</label>
+                      <input id="mnemocode-card-footer" type="text" autocomplete="off" />
+                    </div>
+                    <div id="mnemocode-card-text-referenceLabel-field">
+                      <label for="mnemocode-card-reference-label">Label before each code</label>
+                      <input id="mnemocode-card-reference-label" type="text" autocomplete="off" />
+                    </div>
+                  </div>
                 </div>
                 <div class="actions">
-                  <button id="mnemocode-stitch-make" class="primary" type="button" data-heavy-job>Make pattern</button>
-                  <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
-                  <button id="toggle-mnemocode-stitch-result" class="danger-outline" type="button" aria-pressed="false">
-                    Show legend
+                  <button
+                    id="export-mnemocode-cards"
+                    class="primary"
+                    type="button"
+                    data-doc="deriver-mnemocode-card-save"
+                  >
+                    Save cards
                   </button>
                 </div>
-                <p id="mnemocode-stitch-status" class="status" role="status" aria-live="polite"></p>
-                <div id="mnemocode-stitch-result" class="share-results" aria-live="polite"></div>
+                <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
+                <div id="mnemocode-cards-qr" data-secret-scope hidden>
+                  <div class="actions">
+                    <button id="toggle-mnemocode-cards-qr" class="danger-outline" type="button" aria-pressed="false">
+                      Show QR codes
+                    </button>
+                  </div>
+                  <div id="mnemocode-cards-qr-images" class="qr-image-list"></div>
+                </div>
+                <div class="mnemocode-sample-cards">
+                  <div class="backup-options-grid two-options">
+                    <div>
+                      <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
+                      <select id="mnemocode-card-sample-words"></select>
+                    </div>
+                    <label class="checkbox-row" for="mnemocode-card-sample-all">
+                      <input id="mnemocode-card-sample-all" type="checkbox" />
+                      Every design, on sheets
+                    </label>
+                  </div>
+                  <div class="actions">
+                    <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
+                      <summary class="help-mark" aria-label="What sample cards are">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Sample cards</h3>
+                        <p>
+                          Sample cards show the designs with a sample phrase drawn at random for each file and masked
+                          with fixed public dates, in the size, orientation, file format, title, QR code and details
+                          chosen above. They need no phrase of yours.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div id="mnemocode-stitch-output" class="operation-block" data-secret-scope hidden>
+              <div class="actions">
+                <button id="mnemocode-stitch-make" class="primary" type="button" data-heavy-job>Make pattern</button>
+                <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
+                <button id="toggle-mnemocode-stitch-result" class="danger-outline" type="button" aria-pressed="false">
+                  Show legend
+                </button>
               </div>
-            </details>
+              <p id="mnemocode-stitch-status" class="status" role="status" aria-live="polite"></p>
+              <div id="mnemocode-stitch-result" class="share-results" aria-live="polite"></div>
+            </div>
             <details id="mnemocode-heirs-section" class="mnemocode-cards" data-doc="deriver-mnemocode-heirs">
               <summary>Instructions for heirs (PDF)</summary>
               <div class="operation-block">
-                <p class="field-note">
-                  A sheet that tells your heirs how to restore this backup with this page: what they need, the steps,
-                  and the basics of a wallet. It holds no secret: no codes, no dates and no fingerprint. Keep it apart
-                  from the backup.
-                </p>
-                <fieldset class="choice-group">
-                  <legend>What does the backup consist of?</legend>
+                <fieldset
+                  id="mnemocode-heirs-backup-field"
+                  class="choice-group"
+                  aria-labelledby="mnemocode-heirs-title"
+                >
+                  <div class="field-heading-row">
+                    <span id="mnemocode-heirs-title" class="legend-label">What does the backup consist of?</span>
+                    <details
+                      class="recovery-help option-help"
+                      data-help="deriver-mnemocode-heirs"
+                      data-help-more="mnemocode:instructions-for-heirs"
+                    >
+                      <summary class="help-mark" aria-label="What the sheet for heirs holds">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Instructions for heirs</h3>
+                        <p>
+                          A sheet that tells your heirs how to restore this backup with this page: what they need, the
+                          steps, and the basics of a wallet. It holds no secret: no codes, no dates and no fingerprint.
+                          Keep it apart from the backup. For Embroidery it describes the pattern made above, or its
+                          share patterns.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
                   <label class="checkbox-row" for="mnemocode-heirs-backup-encoded">
                     <input
                       id="mnemocode-heirs-backup-encoded"
@@ -5243,27 +4640,6 @@
                       autocomplete="off"
                     />
                     Shamir shares <span class="answer-note">the share set and form of Split into Shamir shares</span>
-                  </label>
-                  <label class="checkbox-row" for="mnemocode-heirs-backup-pattern">
-                    <input
-                      id="mnemocode-heirs-backup-pattern"
-                      type="radio"
-                      name="mnemocode-heirs-backup"
-                      value="pattern"
-                      autocomplete="off"
-                    />
-                    A cross-stitch pattern <span class="answer-note">its legend holds the phrase</span>
-                  </label>
-                  <label class="checkbox-row" for="mnemocode-heirs-backup-pattern-shares">
-                    <input
-                      id="mnemocode-heirs-backup-pattern-shares"
-                      type="radio"
-                      name="mnemocode-heirs-backup"
-                      value="pattern-shares"
-                      autocomplete="off"
-                    />
-                    Cross-stitch patterns of Shamir shares
-                    <span class="answer-note">the share set of the cross-stitch pattern above</span>
                   </label>
                 </fieldset>
                 <label id="mnemocode-heirs-words-row" for="mnemocode-heirs-words">
@@ -5294,13 +4670,32 @@
             hidden
             data-doc="deriver-mnemocode-reencode"
           >
-            <p class="field-note">
-              Make a new backup from an existing one without typing its seed phrase. First read the old backup and
-              confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.
-            </p>
-            <div id="mnemocode-reencode-inputs">
+            <div id="mnemocode-reencode-inputs" class="operation-block">
               <div class="field-heading-row">
                 <label for="mnemocode-reencode-input">Old record or raw representation</label>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-reencode-input"
+                  data-help-more="mnemocode:2-re-encode"
+                >
+                  <summary class="help-mark" aria-label="How an old backup is re-encoded">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Re-encoding an old backup</h3>
+                    <p>
+                      Make a new backup from an existing one without typing its seed phrase. First read the old backup
+                      and confirm its phrase; then use the same Encode, share, card and backup-check options as a new
+                      backup.
+                    </p>
+                    <p>
+                      A record names its own mode and representation, and an MNC2 record its repair words. Supply every
+                      old date in full.
+                    </p>
+                    <p id="mnemocode-reencode-shares-note">
+                      Shamir shares typed here, one per line, are restored first with the old mode, dates and last word,
+                      as Restore does; where they give several phrases, you choose the one to re-encode.
+                    </p>
+                  </div>
+                </details>
                 <button
                   id="toggle-mnemocode-reencode-input"
                   class="danger-outline compact"
@@ -5318,67 +4713,46 @@
                 autocapitalize="none"
                 data-doc="deriver-mnemocode-reencode-input"
               ></textarea>
-              <p class="field-note">
-                A record names its own mode and representation, and an MNC2 record its repair words. Supply every old
-                date in full.
-              </p>
-              <p id="mnemocode-reencode-shares-note" class="field-note">
-                Shamir shares typed here, one per line, are restored first with the old mode, dates and last word, as
-                Restore does; where they give several phrases, you choose the one to re-encode.
-              </p>
               <details id="mnemocode-reencode-files" class="mnemocode-file-pick" data-doc="deriver-mnemocode-files">
                 <summary>From files or a folder</summary>
-                <p id="mnemocode-reencode-files-note" class="field-note"></p>
                 <div class="actions">
                   <input id="mnemocode-reencode-files-pick" type="file" multiple />
                   <input id="mnemocode-reencode-folder-pick" type="file" webkitdirectory />
                   <button id="mnemocode-reencode-files-stop" class="secondary" type="button" hidden>Cancel</button>
+                  <!-- MNEMOCODE_HELP: files reencode -->
                 </div>
                 <p id="mnemocode-reencode-files-status" class="status" role="status" aria-live="polite"></p>
                 <div id="mnemocode-reencode-files-list" class="share-results"></div>
               </details>
               <div class="backup-options-grid two-options">
                 <div>
-                  <div class="mnemocode-option-heading">
+                  <div class="field-heading-row">
                     <label for="mnemocode-reencode-mode">Old transformation mode for raw input</label>
-                    <details
-                      id="mnemocode-reencode-mode-help"
-                      class="recovery-help mnemocode-option-help"
-                      data-help="deriver-mnemocode-mode"
-                    >
-                      <summary>How it works</summary>
-                      <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                    </details>
+                    <!-- MNEMOCODE_HELP: mode -->
                   </div>
                   <select id="mnemocode-reencode-mode"></select>
                 </div>
                 <div>
-                  <div class="mnemocode-option-heading">
+                  <div class="field-heading-row">
                     <label for="mnemocode-reencode-format">Old representation for raw input</label>
-                    <details
-                      id="mnemocode-reencode-format-help"
-                      class="recovery-help mnemocode-option-help"
-                      data-help="deriver-mnemocode-representation"
-                    >
-                      <summary>How it works</summary>
-                      <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                    </details>
+                    <!-- MNEMOCODE_HELP: representation reencode -->
                   </div>
                   <select id="mnemocode-reencode-format"></select>
                 </div>
               </div>
-              <label for="mnemocode-reencode-words">How many words does the old seed phrase have?</label>
+              <div class="field-heading-row">
+                <label for="mnemocode-reencode-words">How many words does the old seed phrase have?</label>
+                <!-- MNEMOCODE_HELP: word-count -->
+              </div>
               <select id="mnemocode-reencode-words" data-doc="deriver-mnemocode-word-count">
                 <option value="">Read every code typed</option>
               </select>
-              <p class="field-note">
-                Choose the word count when codes from printed cards end with decorative decoys. A record, and the codes
-                of a QR code or a file other than cards, are read whole.
-              </p>
               <div id="mnemocode-reencode-repair-field">
-                <label id="mnemocode-reencode-repair-label" for="mnemocode-reencode-repair"></label>
+                <div class="field-heading-row">
+                  <label id="mnemocode-reencode-repair-label" for="mnemocode-reencode-repair"></label>
+                  <!-- MNEMOCODE_HELP: repair-words reencode -->
+                </div>
                 <select id="mnemocode-reencode-repair"></select>
-                <p id="mnemocode-reencode-repair-note" class="field-note"></p>
               </div>
               <div id="mnemocode-reencode-dates-field">
                 <label for="mnemocode-reencode-dates">Old Seedshift dates</label>
@@ -5387,6 +4761,7 @@
               <div id="mnemocode-reencode-last-word-field" hidden>
                 <div class="field-heading-row">
                   <label id="mnemocode-reencode-last-word-label" for="mnemocode-reencode-last-word"></label>
+                  <!-- MNEMOCODE_HELP: last-word reencode -->
                   <button
                     id="toggle-mnemocode-reencode-last-word"
                     class="danger-outline compact"
@@ -5403,7 +4778,6 @@
                   autocapitalize="none"
                   data-doc="deriver-mnemocode-last-word"
                 />
-                <p id="mnemocode-reencode-last-word-note" class="field-note"></p>
               </div>
             </div>
             <div class="actions">
@@ -5426,13 +4800,25 @@
               data-doc="deriver-mnemocode-reencode-confirm"
             >
               <h3>Confirm the old phrase</h3>
-              <label class="checkbox-row" for="mnemocode-reencode-person">
+              <div class="option-heading">
                 <input id="mnemocode-reencode-person" type="checkbox" autocomplete="off" />
-                I recognise this seed phrase or its fingerprint
-              </label>
-              <p class="field-note">
-                A fingerprint is a short comparison value. The displayed fingerprint uses an empty BIP39 passphrase.
-              </p>
+                <div class="field-heading-row">
+                  <label for="mnemocode-reencode-person">I recognise this seed phrase or its</label>
+                  <span class="option-title-end"
+                    ><label for="mnemocode-reencode-person">fingerprint</label>
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-reencode-confirm">
+                      <summary class="help-mark" aria-label="What the fingerprint shown is">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Confirming the old phrase</h3>
+                        <p>
+                          A fingerprint is a short comparison value. The displayed fingerprint uses an empty BIP39
+                          passphrase. A valid checksum alone confirms nothing.
+                        </p>
+                      </div>
+                    </details></span
+                  >
+                </div>
+              </div>
               <details>
                 <summary>Or compare the phrase with the wallet</summary>
                 <div id="mnemocode-reencode-wallet-inputs">
@@ -5461,6 +4847,21 @@
           >
             <div class="field-heading-row">
               <label for="mnemocode-input">Record or raw representation</label>
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mnemocode-decode-input"
+                data-help-more="mnemocode:3-decode"
+              >
+                <summary class="help-mark" aria-label="What Decode reads">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>What Decode reads</h3>
+                  <p>
+                    A record, raw codes, a QR image, a cross-stitch legend or its PDF. A record names its own mode and
+                    representation, and an MNC2 record its repair words. Dates are never stored in it: enter them below
+                    for a Seedshift record.
+                  </p>
+                </div>
+              </details>
               <button id="toggle-mnemocode-input" class="danger-outline compact" type="button" aria-pressed="false">
                 Show
               </button>
@@ -5474,18 +4875,14 @@
               placeholder="Paste a record or raw representation, or import a local QR image"
               data-doc="deriver-mnemocode-decode-input"
             ></textarea>
-            <p class="field-note">
-              A record names its own mode and representation, and an MNC2 record its repair words. Dates are never
-              stored in it: enter them below for a Seedshift record.
-            </p>
             <p id="mnemocode-decode-record-note" class="field-note" role="status" aria-live="polite" hidden></p>
             <details id="mnemocode-decode-files" class="mnemocode-file-pick">
               <summary>From files or a folder</summary>
-              <p id="mnemocode-decode-files-note" class="field-note"></p>
               <div class="actions">
                 <input id="mnemocode-decode-files-pick" type="file" multiple />
                 <input id="mnemocode-decode-folder-pick" type="file" webkitdirectory />
                 <button id="mnemocode-decode-files-stop" class="secondary" type="button" hidden>Cancel</button>
+                <!-- MNEMOCODE_HELP: files decode -->
               </div>
               <p id="mnemocode-decode-files-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-decode-files-list" class="share-results"></div>
@@ -5520,48 +4917,35 @@
             </fieldset>
             <div class="backup-options-grid two-options">
               <div>
-                <div class="mnemocode-option-heading">
+                <div class="field-heading-row">
                   <label for="mnemocode-decode-mode">Transformation mode for raw input</label>
-                  <details
-                    id="mnemocode-decode-mode-help"
-                    class="recovery-help mnemocode-option-help"
-                    data-help="deriver-mnemocode-mode"
-                  >
-                    <summary>How it works</summary>
-                    <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                  </details>
+                  <!-- MNEMOCODE_HELP: mode -->
                 </div>
                 <select id="mnemocode-decode-mode"></select>
               </div>
               <div>
-                <div class="mnemocode-option-heading">
+                <div class="field-heading-row">
                   <label for="mnemocode-decode-format">Representation for raw input</label>
-                  <details
-                    id="mnemocode-decode-format-help"
-                    class="recovery-help mnemocode-option-help"
-                    data-help="deriver-mnemocode-representation"
-                  >
-                    <summary>How it works</summary>
-                    <div class="recovery-help-popover"><div class="mnemocode-help-body"></div></div>
-                  </details>
+                  <!-- MNEMOCODE_HELP: representation decode -->
                 </div>
                 <select id="mnemocode-decode-format"></select>
               </div>
             </div>
             <div id="mnemocode-decode-words-field">
-              <label for="mnemocode-decode-words">How many words does the seed phrase have?</label>
+              <div class="field-heading-row">
+                <label for="mnemocode-decode-words">How many words does the seed phrase have?</label>
+                <!-- MNEMOCODE_HELP: word-count -->
+              </div>
               <select id="mnemocode-decode-words">
                 <option value="">Read every code typed</option>
               </select>
-              <p class="field-note">
-                Printed cards end with codes that belong to nothing: the word count leaves them out. A record, and the
-                codes of a QR code or a file other than cards, are read whole.
-              </p>
             </div>
             <div id="mnemocode-decode-repair-field">
-              <label id="mnemocode-decode-repair-label" for="mnemocode-decode-repair"></label>
+              <div class="field-heading-row">
+                <label id="mnemocode-decode-repair-label" for="mnemocode-decode-repair"></label>
+                <!-- MNEMOCODE_HELP: repair-words decode -->
+              </div>
               <select id="mnemocode-decode-repair"></select>
-              <p id="mnemocode-decode-repair-note" class="field-note"></p>
             </div>
             <div id="mnemocode-decode-dates-field">
               <label for="mnemocode-decode-dates">Seedshift dates</label>
@@ -5575,6 +4959,7 @@
             <div id="mnemocode-decode-last-word-field" hidden>
               <div class="field-heading-row">
                 <label id="mnemocode-decode-last-word-label" for="mnemocode-decode-last-word"></label>
+                <!-- MNEMOCODE_HELP: last-word decode -->
                 <button
                   id="toggle-mnemocode-decode-last-word"
                   class="danger-outline compact"
@@ -5585,7 +4970,6 @@
                 </button>
               </div>
               <input id="mnemocode-decode-last-word" type="password" autocomplete="off" autocapitalize="none" />
-              <p id="mnemocode-decode-last-word-note" class="field-note"></p>
             </div>
             <p
               id="mnemocode-decode-codes-note"
@@ -5622,7 +5006,13 @@
                 <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-decode -->
               </div>
               <p id="mnemocode-decode-missing-dates-note" class="field-note" hidden></p>
-              <div id="mnemocode-decode-search-settings" class="backup-options-grid"></div>
+              <div class="operation-block" data-search-limits>
+                <div class="field-heading-row">
+                  <span class="legend-label">Search limits</span>
+                  <!-- MNEMOCODE_HELP: search-limits -->
+                </div>
+                <div id="mnemocode-decode-search-settings" class="backup-options-grid"></div>
+              </div>
               <div class="actions">
                 <button class="primary" id="mnemocode-decode-missing-search" type="button" data-heavy-job>
                   Search
@@ -5678,6 +5068,18 @@
             </fieldset>
             <div class="field-heading-row">
               <label for="mnemocode-restore-shares">Shamir shares</label>
+              <details class="recovery-help option-help" data-help="deriver-mnemocode-restore-shares">
+                <summary class="help-mark" aria-label="How to type shares">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Restoring from shares</h3>
+                  <p>
+                    Type as many shares as restore the phrase, with ? for each unreadable code or digit, such as #B5?0??
+                    or 4E?0; color Unicode codes, word numbers and Bytewords take a ? only for a whole element. Complete
+                    shares are checked as a set, and one that does not belong is named. Marked shares are searched
+                    together; a search longer than 12 hours on this computer asks first.
+                  </p>
+                </div>
+              </details>
               <button
                 id="toggle-mnemocode-restore-shares"
                 class="danger-outline compact"
@@ -5697,36 +5099,15 @@
             ></textarea>
             <details id="mnemocode-restore-files" class="mnemocode-file-pick">
               <summary>From files or a folder</summary>
-              <p id="mnemocode-restore-files-note" class="field-note"></p>
               <div class="actions">
                 <input id="mnemocode-restore-files-pick" type="file" multiple />
                 <input id="mnemocode-restore-folder-pick" type="file" webkitdirectory />
                 <button id="mnemocode-restore-files-stop" class="secondary" type="button" hidden>Cancel</button>
+                <!-- MNEMOCODE_HELP: files restore -->
               </div>
               <p id="mnemocode-restore-files-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-restore-files-list" class="share-results"></div>
             </details>
-            <div class="option-explainer">
-              <p class="field-note">
-                Type as many shares as restore the phrase, with ? for each unreadable code or digit, such as #B5?0?? or
-                4E?0.
-              </p>
-              <details class="recovery-help option-help" data-help="deriver-mnemocode-restore-shares">
-                <summary>More details</summary>
-                <div class="recovery-help-popover">
-                  <h3>Restoring from shares</h3>
-                  <p>
-                    A lone ? stands for a whole element; one ? for each digit works in a color or in a word's Unicode
-                    code. Color Unicode codes, word numbers and Bytewords take a ? only for a whole element, and the
-                    shares together settle them.
-                  </p>
-                  <p>
-                    Complete shares are checked as a set, and one that does not belong is named. Marked shares are
-                    searched together; a search longer than 12 hours on this computer asks first.
-                  </p>
-                </div>
-              </details>
-            </div>
             <div id="mnemocode-restore-dates-field" hidden>
               <label for="mnemocode-restore-dates">Seedshift dates</label>
               <textarea
@@ -5738,6 +5119,7 @@
             <div id="mnemocode-restore-last-word-field" hidden>
               <div class="field-heading-row">
                 <label id="mnemocode-restore-last-word-label" for="mnemocode-restore-last-word"></label>
+                <!-- MNEMOCODE_HELP: last-word restore -->
                 <button
                   id="toggle-mnemocode-restore-last-word"
                   class="danger-outline compact"
@@ -5748,7 +5130,6 @@
                 </button>
               </div>
               <input id="mnemocode-restore-last-word" type="password" autocomplete="off" autocapitalize="none" />
-              <p id="mnemocode-restore-last-word-note" class="field-note"></p>
             </div>
             <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-restore -->
             <label class="checkbox-row" for="mnemocode-restore-list">
@@ -5796,6 +5177,7 @@
             <div id="mnemocode-restore-list-passphrase-field" hidden>
               <div class="field-heading-row">
                 <label for="mnemocode-restore-list-passphrase">List passphrase, at least 12 characters</label>
+                <!-- MNEMOCODE_HELP: list-passphrase -->
                 <button
                   id="toggle-mnemocode-restore-list-passphrase"
                   class="secondary compact"
@@ -5822,9 +5204,6 @@
                   spellcheck="false"
                 ></textarea>
               </label>
-              <p class="field-note">
-                scrypt with work factor 2^18: about 256 MiB of memory and a few seconds in this page.
-              </p>
             </div>
             <div id="mnemocode-restore-list-advanced-field" hidden>
               <details class="mnemocode-advanced">
@@ -5834,11 +5213,10 @@
                   Save the list without encryption
                 </label>
                 <div id="mnemocode-restore-list-plain-warning" hidden>
-                  <p class="warning-callout">
-                    The file holds real seed phrases, and when the recovery is right, your wallet's own, with the BIP39
-                    passphrase if one was given. Anyone who reads it can take the funds. Save it only on this offline
-                    computer and delete it after use.
-                  </p>
+                  <div class="note-with-help">
+                    <p class="warning-callout">Anyone who reads this file can take the funds.</p>
+                    <!-- MNEMOCODE_HELP: plain-list -->
+                  </div>
                   <label class="checkbox-row" for="mnemocode-restore-list-plain-confirm">
                     <input id="mnemocode-restore-list-plain-confirm" type="checkbox" />
                     I understand: save the list without encryption
@@ -5858,11 +5236,13 @@
               </button>
               <button class="secondary" id="mnemocode-restore-stop" type="button" hidden>Cancel</button>
             </div>
-            <div
-              id="mnemocode-restore-search-settings"
-              class="backup-options-grid"
-              data-doc="deriver-mnemocode-search-settings"
-            ></div>
+            <div class="operation-block" data-search-limits>
+              <div class="field-heading-row">
+                <span class="legend-label">Search limits</span>
+                <!-- MNEMOCODE_HELP: search-limits -->
+              </div>
+              <div id="mnemocode-restore-search-settings" class="backup-options-grid"></div>
+            </div>
             <p id="mnemocode-restore-status" class="status" role="status" aria-live="polite"></p>
             <div id="mnemocode-restore-result" class="share-results" aria-live="polite"></div>
           </section>
@@ -5922,8 +5302,23 @@
               </label>
             </fieldset>
             <div id="mnemocode-forgotten-word" class="operation-block">
-              <fieldset class="choice-group">
-                <legend>Do you know where the forgotten words were?</legend>
+              <fieldset class="choice-group" aria-labelledby="mnemocode-forgotten-where-title">
+                <div class="field-heading-row">
+                  <span id="mnemocode-forgotten-where-title" class="legend-label"
+                    >Do you know where the forgotten words were?</span
+                  >
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-forgotten-words">
+                    <summary class="help-mark" aria-label="How forgotten words are typed and searched">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Forgotten words</h3>
+                      <p>
+                        ? stands for any word, ab* for a word that began with ab, rich|rice for one of a few words.
+                        Every combination is tried, and only those with a valid BIP39 checksum are candidates: about 128
+                        for one word of 12, 8 for one of 24. At most 16,777,216 combinations are searched.
+                      </p>
+                    </div>
+                  </details>
+                </div>
                 <label class="checkbox-row" for="mnemocode-forgotten-where-places">
                   <input
                     id="mnemocode-forgotten-where-places"
@@ -5946,21 +5341,6 @@
                   No <span class="answer-note">one word is missing; type the words you have</span>
                 </label>
               </fieldset>
-              <div class="option-explainer">
-                <p class="field-note">
-                  ? stands for any word, ab* for a word that began with ab, rich|rice for one of a few words.
-                </p>
-                <details class="recovery-help option-help" data-help="deriver-mnemocode-forgotten-words">
-                  <summary>More details</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Forgotten words</h3>
-                    <p>
-                      Every combination is tried, and only those with a valid BIP39 checksum are candidates: about 128
-                      for one word of 12, 8 for one of 24. At most 16,777,216 combinations are searched.
-                    </p>
-                  </div>
-                </details>
-              </div>
               <div class="field-heading-row">
                 <label for="mnemocode-forgotten-phrase">Seed phrase</label>
                 <button
@@ -5983,11 +5363,19 @@
               <p id="mnemocode-forgotten-count" class="field-note reserved-line" role="status" aria-live="polite"></p>
             </div>
             <div id="mnemocode-forgotten-code" class="operation-block" hidden>
-              <p class="field-note">
-                Decode reads the codes of an encoded seed phrase with ? for each unread code, and finds the codes that
-                fit: type them there.
-              </p>
-              <button id="mnemocode-forgotten-open-decode" class="secondary" type="button">Open Decode</button>
+              <div class="actions">
+                <button id="mnemocode-forgotten-open-decode" class="secondary" type="button">Open Decode</button>
+                <details class="recovery-help option-help" data-help="deriver-mnemocode-forgotten-kind">
+                  <summary class="help-mark" aria-label="Where codes are searched">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>A code of the encoded seed phrase</h3>
+                    <p>
+                      Decode reads the codes of an encoded seed phrase with ? for each unread code, and finds the codes
+                      that fit: type them there.
+                    </p>
+                  </div>
+                </details>
+              </div>
             </div>
             <div
               id="mnemocode-forgotten-date"
@@ -5997,6 +5385,20 @@
             >
               <div class="field-heading-row">
                 <label for="mnemocode-forgotten-codes">Record or the codes</label>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-forgotten-date"
+                  data-help-more="mnemocode:date-recovery-helper"
+                >
+                  <summary class="help-mark" aria-label="How a forgotten date digit is searched">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>A digit of a date</h3>
+                    <p>
+                      A record names its own mode and representation, and an MNC2 record its repair words; the selectors
+                      below are for raw codes. Type the dates with ? for what is forgotten.
+                    </p>
+                  </div>
+                </details>
                 <button
                   id="toggle-mnemocode-forgotten-codes"
                   class="danger-outline compact"
@@ -6024,10 +5426,6 @@
                   <select id="mnemocode-forgotten-format"></select>
                 </label>
               </div>
-              <p class="field-note">
-                A record names its own mode and representation, and an MNC2 record its repair words; the selectors are
-                for raw codes.
-              </p>
               <label for="mnemocode-forgotten-words">
                 How many words does the seed phrase have?
                 <select id="mnemocode-forgotten-words">
@@ -6035,9 +5433,11 @@
                 </select>
               </label>
               <div id="mnemocode-forgotten-repair-field">
-                <label id="mnemocode-forgotten-repair-label" for="mnemocode-forgotten-repair"></label>
+                <div class="field-heading-row">
+                  <label id="mnemocode-forgotten-repair-label" for="mnemocode-forgotten-repair"></label>
+                  <!-- MNEMOCODE_HELP: repair-words forgotten -->
+                </div>
                 <select id="mnemocode-forgotten-repair"></select>
-                <p id="mnemocode-forgotten-repair-note" class="field-note"></p>
               </div>
               <div id="mnemocode-forgotten-dates-field">
                 <label for="mnemocode-forgotten-dates">Seedshift dates</label>
@@ -6053,11 +5453,28 @@
                 role="status"
                 aria-live="polite"
               ></p>
-              <div id="mnemocode-forgotten-search-settings" class="backup-options-grid"></div>
+              <div class="operation-block" data-search-limits>
+                <div class="field-heading-row">
+                  <span class="legend-label">Search limits</span>
+                  <!-- MNEMOCODE_HELP: search-limits -->
+                </div>
+                <div id="mnemocode-forgotten-search-settings" class="backup-options-grid"></div>
+              </div>
             </div>
             <div id="mnemocode-forgotten-share" class="operation-block" data-secret-scope hidden>
               <div class="field-heading-row">
                 <label for="mnemocode-forgotten-shares">Shamir shares</label>
+                <details class="recovery-help option-help" data-help="deriver-mnemocode-repair-shares">
+                  <summary class="help-mark" aria-label="How shares are repaired">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Repairing shares</h3>
+                    <p>
+                      The shares together settle the marked elements and come back whole, in their own form, without the
+                      seed phrase being shown. Below the threshold, each share is repaired from its own checks; a share
+                      that fits several ways is shown in each, and the wallet tells the right set.
+                    </p>
+                  </div>
+                </details>
                 <button
                   id="toggle-mnemocode-forgotten-shares"
                   class="danger-outline compact"
@@ -6075,22 +5492,6 @@
                 autocapitalize="none"
                 placeholder="One share per line: Bytewords, ur:sskr/…, word numbers, Unicode codes or colors · ? for each unreadable code or digit"
               ></textarea>
-              <div class="option-explainer">
-                <p class="field-note">
-                  The shares together settle the marked elements and come back whole, in their own form, without the
-                  seed phrase being shown.
-                </p>
-                <details class="recovery-help option-help" data-help="deriver-mnemocode-repair-shares">
-                  <summary>More details</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Repairing shares</h3>
-                    <p>
-                      Below the threshold, each share is repaired from its own checks. A share that fits several ways is
-                      shown in each, and the wallet tells the right set.
-                    </p>
-                  </div>
-                </details>
-              </div>
               <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-forgotten-shares -->
               <div id="mnemocode-forgotten-shares-masked-field" hidden>
                 <fieldset class="choice-group">
@@ -6162,7 +5563,13 @@
                   Show shares
                 </button>
               </div>
-              <div id="mnemocode-forgotten-shares-search-settings" class="backup-options-grid"></div>
+              <div class="operation-block" data-search-limits>
+                <div class="field-heading-row">
+                  <span class="legend-label">Search limits</span>
+                  <!-- MNEMOCODE_HELP: search-limits -->
+                </div>
+                <div id="mnemocode-forgotten-shares-search-settings" class="backup-options-grid"></div>
+              </div>
               <p id="mnemocode-forgotten-shares-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-forgotten-shares-result" class="share-results" aria-live="polite"></div>
             </div>
@@ -6213,6 +5620,7 @@
               <div id="mnemocode-forgotten-list-passphrase-field" hidden>
                 <div class="field-heading-row">
                   <label for="mnemocode-forgotten-list-passphrase">List passphrase, at least 12 characters</label>
+                  <!-- MNEMOCODE_HELP: list-passphrase -->
                   <button
                     id="toggle-mnemocode-forgotten-list-passphrase"
                     class="secondary compact"
@@ -6239,9 +5647,6 @@
                     spellcheck="false"
                   ></textarea>
                 </label>
-                <p class="field-note">
-                  scrypt with work factor 2^18: about 256 MiB of memory and a few seconds in this page.
-                </p>
               </div>
               <div id="mnemocode-forgotten-list-advanced-field" hidden>
                 <details class="mnemocode-advanced">
@@ -6251,11 +5656,10 @@
                     Save the list without encryption
                   </label>
                   <div id="mnemocode-forgotten-list-plain-warning" hidden>
-                    <p class="warning-callout">
-                      The file holds real seed phrases, and when the recovery is right, your wallet's own, with the
-                      BIP39 passphrase if one was given. Anyone who reads it can take the funds. Save it only on this
-                      offline computer and delete it after use.
-                    </p>
+                    <div class="note-with-help">
+                      <p class="warning-callout">Anyone who reads this file can take the funds.</p>
+                      <!-- MNEMOCODE_HELP: plain-list -->
+                    </div>
                     <label class="checkbox-row" for="mnemocode-forgotten-list-plain-confirm">
                       <input id="mnemocode-forgotten-list-plain-confirm" type="checkbox" />
                       I understand: save the list without encryption
@@ -6322,27 +5726,47 @@
                 A Unicode code <span class="answer-note">four hexadecimal digits, such as 5BF6</span>
               </label>
             </fieldset>
-            <label for="mnemocode-table-value">
-              Look up
-              <input id="mnemocode-table-value" type="text" autocomplete="off" autocapitalize="none" />
-            </label>
-            <p class="field-note">
-              The table is public: every BIP39 word with its number and the Unicode character that MnemoCode's Unicode
-              form writes for it.
-            </p>
+            <div class="field-heading-row">
+              <label for="mnemocode-table-value">Look up</label>
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mnemocode-table-lookup"
+                data-help-more="mnemocode:8-word-lookup"
+              >
+                <summary class="help-mark" aria-label="What the word table holds">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>The word table</h3>
+                  <p>
+                    The table is public: every BIP39 word with its number and the Unicode character that MnemoCode's
+                    Unicode form writes for it.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <input id="mnemocode-table-value" type="text" autocomplete="off" autocapitalize="none" />
             <div class="actions">
               <button id="mnemocode-table-look-up" class="primary" type="button">Look up</button>
             </div>
             <div id="mnemocode-table-result" aria-live="polite"></div>
-            <label for="mnemocode-table-export-format">
-              Public dictionary export
-              <select id="mnemocode-table-export-format" data-doc="deriver-mnemocode-table-export"></select>
-            </label>
-            <p class="field-note">
-              Save the full mapping and the English manual recovery guide for use offline. The guide explains dictionary
-              numbering, date shifts, the last word and checksum, and the Original Seedshift. These files contain only
-              public reference material. Keep your dates and any BIP39 passphrase separately.
-            </p>
+            <div class="field-heading-row">
+              <label for="mnemocode-table-export-format">Public dictionary export</label>
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mnemocode-table-export"
+                data-help-more="mnemocode:8-word-lookup"
+              >
+                <summary class="help-mark" aria-label="What the export saves">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Public dictionary export</h3>
+                  <p>
+                    Save the full mapping and the English manual recovery guide for use offline. The guide explains
+                    dictionary numbering, date shifts, the last word and checksum, and the Original Seedshift. These
+                    files hold only public reference material; keep your dates and any BIP39 passphrase apart.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <select id="mnemocode-table-export-format" data-doc="deriver-mnemocode-table-export"></select>
             <div class="actions">
               <button id="mnemocode-table-save" class="secondary" type="button">Save selected dictionary</button>
               <button id="mnemocode-table-guide" class="secondary" type="button">Save manual recovery guide</button>
@@ -6360,24 +5784,23 @@
             hidden
             data-doc="deriver-mnemocode-self-test"
           >
-            <div class="note-with-help">
-              <p class="field-note">
-                Checks that this copy of MnemoCode works before you trust it with a seed phrase. It uses public test
-                data only and runs when you press the button.
-              </p>
-              <details class="recovery-help option-help" data-help="deriver-mnemocode-self-test">
+            <div class="actions">
+              <button id="mnemocode-self-test" class="primary" type="button" data-heavy-job>Run the self-test</button>
+              <details
+                class="recovery-help option-help"
+                data-help="deriver-mnemocode-self-test"
+                data-help-more="mnemocode:0-self-test"
+              >
                 <summary class="help-mark" aria-label="What the self-test checks">?</summary>
                 <div class="recovery-help-popover">
                   <h3>MnemoCode self-test</h3>
                   <p>
-                    The word lists, the published vectors in every form, the round trips, the dates, the candidate lists
-                    and the backup check, with the shares and the cards where this build has them.
+                    Checks that this copy of MnemoCode works before you trust it with a seed phrase, with public test
+                    data only: the word lists, the published vectors in every form, the round trips, the dates, the
+                    candidate lists and the backup check, with the shares and the cards where this build has them.
                   </p>
                 </div>
               </details>
-            </div>
-            <div class="actions">
-              <button id="mnemocode-self-test" class="primary" type="button" data-heavy-job>Run the self-test</button>
             </div>
             <p id="mnemocode-self-test-status" class="status" role="status" aria-live="polite"></p>
             <div id="mnemocode-self-test-result" aria-live="polite"></div>
@@ -6815,6 +6238,20 @@
           ></p>
         </section>
       </dialog>
+      <!-- The "?" beside an MHFE container that is still being checked (recovery-mhfe-cards.ts). -->
+      <template id="mhfe-unverified-help-template">
+        <details class="recovery-help option-help" data-help="deriver-mhfe-encrypt-result">
+          <summary class="help-mark" aria-label="Why the container is checked">?</summary>
+          <div class="recovery-help-popover">
+            <h3>Checking the container</h3>
+            <p>
+              MHFE decrypts the new container once more to make sure no memory error or other fault changed it. You can
+              start writing it down now, but rely on it only once it is verified. Copy, copying from its field and “Use
+              in Recover &amp; Back Up” unlock then.
+            </p>
+          </div>
+        </details>
+      </template>
       <!-- The "?" of every card of a phrase linked from Generate & Derive (recovery-linked-sources.ts). -->
       <template id="linked-source-help-template">
         <details class="linked-source-help" data-help="deriver-linked-phrase">
