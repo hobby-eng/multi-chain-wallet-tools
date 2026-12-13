@@ -1,9 +1,10 @@
 // The Multisig wallet's built result belongs to the inputs it was built from (R64 M-1): the
-// Advanced details box only changes how it is shown. The real page module runs; the derivation
+// Basic/Advanced switch only changes how it is shown. The real page module runs; the derivation
 // worker is replaced by the same in-process derivation the worker runs (workers/multisig-wallet.ts).
 import { afterEach, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
 import type { MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
 import { edit, settlePromises } from "./fake-recovery-page.js";
 
 vi.mock("../src/workers/derive-client.js", async (importOriginal) => {
@@ -41,8 +42,6 @@ function mount() {
   for (const id of ["multisig-network", "multisig-order", "multisig-branch"])
     page.add(id, "select", panel);
   const output = page.add("multisig-output", "div", panel);
-  const advanced = page.add("multisig-advanced", "input", output);
-  advanced.type = "checkbox";
   for (const id of ["multisig-summary", "multisig-results", "multisig-notices"])
     page.add(id, "div", output);
   // The page's options for Bitcoin P2WSH with its BIP48 script type 2 path (index.html).
@@ -80,7 +79,7 @@ function mount() {
     grouped: list.querySelectorAll(".grouped-basic-results").length,
     cards: list.querySelectorAll("article.address-card").length,
   });
-  return { page, advanced, list, shown };
+  return { page, list, shown };
 }
 
 const BUILT = "Bitcoin P2WSH multisig · 2 of 2: 3 addresses.";
@@ -89,15 +88,14 @@ const COSIGNER_1 =
   "Cosigner 1 · recovery phrase · account key [73c5da0a/48h/0h/0h/2h]xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf";
 
 it("shows a built wallet's advanced details, and an edit still removes it (R64 M-1)", async () => {
-  const { page, advanced, list, shown } = mount();
+  const { page, list, shown } = mount();
   page.require("run-multisig").dispatchEvent(new Event("click"));
   await settlePromises();
   expect(shown()).toEqual({ status: BUILT, hidden: false, grouped: 1, cards: 3 });
   expect(page.require("multisig-summary").text).not.toContain(COSIGNER_1);
 
-  // A browser sends the box's change on to the panel after the box's own listener has rendered.
-  advanced.checked = true;
-  advanced.dispatchEvent(new Event("change", { bubbles: true }));
+  // The page's one switch shows the built wallet in Advanced, and changes none of its inputs.
+  ResultMode.of(document).set("advanced");
   expect(shown()).toEqual({ status: BUILT, hidden: false, grouped: 0, cards: 3 });
   expect(page.require("multisig-summary").text).toContain(COSIGNER_1);
 

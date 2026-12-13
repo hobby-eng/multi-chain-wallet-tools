@@ -47,8 +47,6 @@ export interface RecoveryScanConfig {
   coinJoinInternalCount: number;
   scanIdentityFunding: boolean;
   identityFundingCount: number;
-  identityTopUpIdentityCount: number;
-  identityTopUpCount: number;
   scanProviderCollateral: boolean;
   providerCollateralCount: number;
   scanPlatformAddresses: boolean;

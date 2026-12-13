@@ -95,6 +95,27 @@ export class RelativeSequence {
 
 export type ScriptPolicyContext = "bare" | "p2sh" | "p2wsh" | "tapscript";
 
+/** The bytes of a CHECKMULTISIG script besides its keys: OP_m, OP_n and OP_CHECKMULTISIG. */
+const MULTISIG_SCRIPT_OVERHEAD_BYTES = 3;
+/** The bytes each compressed key adds: its push length and its 33 bytes. */
+const MULTISIG_KEY_BYTES = 34;
+
+/**
+ * The most compressed keys one CHECKMULTISIG script holds under `wrapper`: in P2SH the redeem
+ * script is one push of at most 520 bytes, which leaves room for 15; a witness script holds the
+ * opcode's own limit of 20.
+ */
+export function maximumMultisigKeys(wrapper: "p2sh" | "p2wsh"): number {
+  if (wrapper === "p2wsh") return CONSENSUS_LIMITS.maximumCheckMultisigKeys;
+  return Math.min(
+    CONSENSUS_LIMITS.maximumCheckMultisigKeys,
+    Math.floor(
+      (CONSENSUS_LIMITS.maximumScriptElementBytes - MULTISIG_SCRIPT_OVERHEAD_BYTES) /
+        MULTISIG_KEY_BYTES,
+    ),
+  );
+}
+
 const splitTopLevel = (text: string): string[] =>
   splitTopLevelArguments(text, { context: "Miniscript expression" });
 

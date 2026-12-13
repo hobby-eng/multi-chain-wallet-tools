@@ -25,8 +25,11 @@ const ERRORS = new ErrorCatalog("wallet.wallet-check", {
 
 /** The profile's domain tag, 24 ASCII characters, hashed before the seed. */
 const TAG = utf8ToBytes("MHFE-WALLET-CHECK-SEED-1");
-/** BE32(256): the seed's length in bits, hashed between the tag and the seed. */
-const SEED_BITS = Uint8Array.of(0, 0, 1, 0);
+/**
+ * BE32(256), the fixed 32-bit big-endian number 256 that the profile hashes between the tag and
+ * the seed. It is a constant of the specification, not the seed's length: the seed has 512 bits.
+ */
+const BE32_256 = Uint8Array.of(0, 0, 1, 0);
 /** The bits of T that must be zero. */
 export const WALLET_CHECK_BITS = 16;
 /** The profile takes 24-word phrases only. */
@@ -38,11 +41,11 @@ const DRAW_LIMIT_FACTOR = 64;
 
 /** T for a 64-byte BIP39 seed. */
 export function walletCheckDigest(seed: Uint8Array): Uint8Array {
-  const input = new Uint8Array(TAG.length + SEED_BITS.length + seed.length);
+  const input = new Uint8Array(TAG.length + BE32_256.length + seed.length);
   try {
     input.set(TAG, 0);
-    input.set(SEED_BITS, TAG.length);
-    input.set(seed, TAG.length + SEED_BITS.length);
+    input.set(BE32_256, TAG.length);
+    input.set(seed, TAG.length + BE32_256.length);
     return sha256(input);
   } finally {
     input.fill(0);

@@ -54,8 +54,6 @@ const config: RecoveryScanConfig = {
   coinJoinInternalCount: 0,
   scanIdentityFunding: true,
   identityFundingCount: 1,
-  identityTopUpIdentityCount: 0,
-  identityTopUpCount: 0,
   scanProviderCollateral: false,
   providerCollateralCount: 0,
   scanPlatformAddresses: false,

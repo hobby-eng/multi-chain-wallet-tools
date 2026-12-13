@@ -13,6 +13,8 @@ import { MultisigInput } from "./multisig-input.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
+import { maximumMultisigKeys } from "./consensus-limits.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
 
 // One closure holds the page's DOM and state; it is kept whole for 0.1.5 and split into modules
 // after the release.
@@ -37,8 +39,8 @@ export function installMultisigWalletFeature(): void {
   const walletImportJson = required<HTMLElement>("wallet-import-json");
   const walletDerivationDetails = required<HTMLElement>("wallet-derivation-details");
   const walletAddressRows = required<HTMLElement>("wallet-address-rows");
-  const walletBasicMode = required<HTMLButtonElement>("wallet-mode-basic");
-  const walletAdvancedMode = required<HTMLButtonElement>("wallet-mode-advanced");
+  // The page's one Basic/Advanced mode; the switch above the wallet's outputs sets it.
+  const resultMode = ResultMode.of(document);
   const walletReceiveTab = required<HTMLButtonElement>("wallet-receive-tab");
   const walletChangeTab = required<HTMLButtonElement>("wallet-change-tab");
   const walletBranchTabs = required<HTMLElement>("wallet-branch-tabs");
@@ -55,7 +57,6 @@ export function installMultisigWalletFeature(): void {
   const walletSelectInvert = required<HTMLButtonElement>("wallet-select-invert");
   type WalletBuild = ConcreteMultisigWallet | RangedWallet;
   let currentWallet: WalletBuild | null = null;
-  let walletDetailMode: "basic" | "advanced" = "basic";
   let activeWalletBranch: MultisigBranch = 0;
   let selectedWalletRows = new Set<string>();
   let pendingWalletBuild: number | null = null;
@@ -71,7 +72,9 @@ export function installMultisigWalletFeature(): void {
   function syncWalletControls(): void {
     walletWrapper.disabled = walletChain.value === "dash";
     if (walletChain.value === "dash") walletWrapper.value = "p2sh";
-    walletRequired.max = walletWrapper.value === "p2sh" ? "15" : "20";
+    walletRequired.max = String(
+      maximumMultisigKeys(walletWrapper.value === "p2sh" ? "p2sh" : "p2wsh"),
+    );
   }
 
   function showWalletError(message: string): void {
@@ -224,7 +227,7 @@ export function installMultisigWalletFeature(): void {
       ["Path", row.path],
       ["Address", row.address],
     ];
-    if (walletDetailMode === "advanced") {
+    if (resultMode.mode === "advanced") {
       base.push(
         ["Public keys", row.publicKeys.join("\n")],
         ["scriptPubKey", row.scriptPubKey],
@@ -281,15 +284,6 @@ export function installMultisigWalletFeature(): void {
       .join("\n\n");
   }
 
-  function setWalletMode(mode: "basic" | "advanced"): void {
-    walletDetailMode = mode;
-    walletBasicMode.classList.toggle("active", mode === "basic");
-    walletAdvancedMode.classList.toggle("active", mode === "advanced");
-    walletBasicMode.setAttribute("aria-pressed", String(mode === "basic"));
-    walletAdvancedMode.setAttribute("aria-pressed", String(mode === "advanced"));
-    renderWallet();
-  }
-
   function setWalletBranch(branch: MultisigBranch): void {
     activeWalletBranch = branch;
     renderWallet();
@@ -317,7 +311,7 @@ export function installMultisigWalletFeature(): void {
     walletImportText.textContent = wallet.importText;
     walletImportJson.textContent = wallet.importJson;
     walletDerivationDetails.textContent = wallet.derivationDetails;
-    walletAdvancedOutput.hidden = walletDetailMode !== "advanced";
+    walletAdvancedOutput.hidden = resultMode.mode !== "advanced";
     walletBranchTabs.hidden = !("rows" in wallet) || !wallet.rows.some((row) => row.branch === 1);
     walletReceiveTab.classList.toggle("active", activeWalletBranch === 0);
     walletChangeTab.classList.toggle("active", activeWalletBranch === 1);
@@ -327,7 +321,7 @@ export function installMultisigWalletFeature(): void {
     const table = document.createElement("div");
     table.className = "wallet-address-table";
     const rows = visibleWalletRows();
-    if (walletDetailMode === "basic") {
+    if (resultMode.mode === "basic") {
       const htmlTable = document.createElement("table");
       htmlTable.className = "wallet-basic-table";
       const head = document.createElement("thead");
@@ -415,8 +409,8 @@ export function installMultisigWalletFeature(): void {
     control.addEventListener("input", scheduleWalletBuild);
     control.addEventListener("change", scheduleWalletBuild);
   }
-  walletBasicMode.addEventListener("click", () => setWalletMode("basic"));
-  walletAdvancedMode.addEventListener("click", () => setWalletMode("advanced"));
+  resultMode.onChange(() => renderWallet());
+  resultMode.paint();
   walletReceiveTab.addEventListener("click", () => setWalletBranch(0));
   walletChangeTab.addEventListener("click", () => setWalletBranch(1));
   walletSelectAll.addEventListener("click", () => {

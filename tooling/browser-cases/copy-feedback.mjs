@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 // Native-clock fixture targets the existing copy feedback deadline; no wallet rule is replaced.
-const FEEDBACK_DELAY_MS = 900;
+const FEEDBACK_DELAY_MS = 1000;
 
 /** Repeated successful copies cancel old feedback and restore the original public icon title. */
 export class CopyFeedbackCase {

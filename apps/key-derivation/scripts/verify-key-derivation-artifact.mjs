@@ -383,9 +383,16 @@ for (const marker of [
   if (!html.includes(marker))
     throw new Error(`Standalone artifact is missing recovery workspace marker: ${marker}`);
 }
-// One popover per method: nine methods are in Recover & Back Up.
-if (occurrences(html, "<summary>What is this?</summary>") !== 9) {
-  throw new Error("Every Recover & Back Up method must include one explanatory help popover.");
+// One popover per method of the nine in Recover & Back Up, except SSKR and Codex32: the note under
+// their heading says what they do, and carries the tag of their help section instead.
+if (
+  occurrences(html, "<summary>What is this?</summary>") !== 7 ||
+  !html.includes('data-doc="feature-sskr"') ||
+  !html.includes('data-doc="feature-codex32"')
+) {
+  throw new Error(
+    "Every Recover & Back Up method must include one explanatory help popover or, for SSKR and Codex32, its tagged note.",
+  );
 }
 if (profile.id === "dash-community") {
   for (const marker of [

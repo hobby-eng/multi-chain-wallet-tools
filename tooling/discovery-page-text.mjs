@@ -62,8 +62,12 @@ const WATCH_ONLY_TEXT = [
     "<strong>Enter locally</strong><small>Public keys only</small>",
   ],
   [
-    /use your original recovery phrase or wallet backup,[\s\S]*?viewing key\./u,
-    "use your original wallet backup, confirm the listed derivation paths, and move funds to a newly generated wallet. The export contains public recovery metadata only; no private or spending material is included.",
+    flowing("use your original recovery phrase or wallet backup,"),
+    "use your original wallet backup,",
+  ],
+  [
+    /confirm\s+the\s+listed\s+derivation\s+paths,\s+and\s+move\s+funds\s+to\s+a\s+new\s+wallet\.\s+The\s+export\s+holds\s+no[\s\S]*?viewing\s+key\./u,
+    "confirm the listed derivation paths, and move funds to a new wallet. The export contains public recovery metadata only; no private or spending material is included.",
   ],
   [
     /For the broadest search across supported(?: Dash)? wallet schemes, use your seed phrase and original BIP39 passphrase, if any\.(?: Trying different formats for one xpub does not search the separate Legacy, SegWit and Taproot accounts\.)?/u,

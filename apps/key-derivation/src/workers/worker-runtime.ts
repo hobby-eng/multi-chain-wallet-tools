@@ -3,7 +3,7 @@ import type { RuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import type { CryptoSelfTestReport } from "@ckd/self-test-types";
 import { DerivedPrivateKey, type DerivedKeySource } from "@ckd/core/derived-private-key.js";
 import { clearDerivationResult, DerivationSecrets } from "@ckd/core/secrets.js";
-import { findDerivedAddress, findDerivedAddresses } from "@ckd/recovery/address-search.js";
+import { findDerivedAddresses } from "@ckd/recovery/address-search.js";
 import type { WorkerMessage, WorkerRequest } from "./protocol.js";
 import type { SilentPaymentResult } from "./silent-payment.js";
 import type { Bip85RequestOptions, Bip85Result } from "@ckd/core/bip85-parameters.js";
@@ -222,18 +222,6 @@ export function startDerivationWorker(dependencies: WorkerDependencies): void {
         }
         try {
           const adapter = dependencies.getRuntimeCoinAdapter(request.adapterId);
-          if (request.type === "search") {
-            const result = await findDerivedAddress(
-              adapter,
-              request.input,
-              request.expectedAddress,
-              request.start,
-              request.count,
-              undefined,
-            );
-            workerScope.postMessage({ id: request.id, ok: true, type: "search", result });
-            return;
-          }
           if (request.type === "search-many") {
             const result = await findDerivedAddresses(
               adapter,

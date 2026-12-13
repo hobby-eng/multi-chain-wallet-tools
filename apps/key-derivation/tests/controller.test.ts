@@ -403,8 +403,7 @@ describe("Key Derivation readiness and chosen-word generation", () => {
       dependencyMocks,
       form,
       createWorker,
-      modeBasic,
-      modeAdvanced,
+      chooseMode,
       resolveWorkerSelfTest,
     } = controllerHarness({ chosenWords });
 
@@ -430,8 +429,8 @@ describe("Key Derivation readiness and chosen-word generation", () => {
     view.toggleResultSecrets.click();
     expect(view.setResultSecretsVisibility).toHaveBeenCalledWith(true);
 
-    modeAdvanced.click();
-    modeBasic.click();
+    chooseMode("advanced");
+    chooseMode("basic");
     expect(view.updateMode).toHaveBeenNthCalledWith(2, "advanced");
     expect(view.updateMode).toHaveBeenNthCalledWith(3, "basic");
     // The chosen words are part of the phrase and are shown and hidden with it.

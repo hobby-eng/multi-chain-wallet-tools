@@ -221,13 +221,12 @@ export class DerivationResultPanel {
   #installNavigation(): void {
     const { view, results } = this.#options;
     view.toggleResultSecrets.addEventListener("click", () => this.setRevealed(!this.#revealed));
-    const setMode = (mode: DisplayMode): void => {
+    // The page has one Basic/Advanced mode: this switch and those of the other result areas set it.
+    view.onModeChange((mode: DisplayMode) => {
       results.setMode(mode);
       view.updateMode(mode);
       this.render();
-    };
-    view.modeBasic.addEventListener("click", () => setMode("basic"));
-    view.modeAdvanced.addEventListener("click", () => setMode("advanced"));
+    });
     new ResultTabNavigation({
       topLevel: [
         [view.resultReceiveTab, "receive"],

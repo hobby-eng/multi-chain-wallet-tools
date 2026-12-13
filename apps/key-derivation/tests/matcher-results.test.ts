@@ -12,7 +12,7 @@ function matcherPrivateTsv(
   fields: readonly (readonly ResultField[])[],
 ): string {
   using result = new MatcherSecrets();
-  rows.forEach((row, index) => result.add(row, fields[index]!));
+  rows.forEach((row, index) => result.add(row, fields[index]!, new Set()));
   return result.tsv();
 }
 
@@ -63,7 +63,7 @@ describe("matcher export and coin scope", () => {
     );
     expect(tsv.split("\n")[1]!.split("\t").slice(4)).toEqual(["abc", "abc"]);
     using owner = new MatcherSecrets();
-    expect(() => owner.add([], [secret("one", "One", "abc")])).toThrow(/aligned/u);
+    expect(() => owner.add([], [secret("one", "One", "abc")], new Set())).toThrow(/aligned/u);
   });
   it("searches every Bitcoin address profile while excluding other coins without the override", () => {
     const targets = MatcherScope.targets(

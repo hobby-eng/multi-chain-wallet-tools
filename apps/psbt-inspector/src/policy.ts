@@ -79,8 +79,9 @@ interface BuiltPolicy {
 }
 
 function validatePublicKeys(values: readonly string[]): Uint8Array[] {
-  if (values.length < 1 || values.length > 20)
-    throw new Error("Enter from 1 to 20 compressed public keys.");
+  const maximum = CONSENSUS_LIMITS.maximumCheckMultisigKeys;
+  if (values.length < 1 || values.length > maximum)
+    throw new Error(`Enter from 1 to ${maximum} compressed public keys.`);
   const seen = new Set<string>();
   return values.map((value, index) => {
     const normalized = value.trim().toLowerCase();

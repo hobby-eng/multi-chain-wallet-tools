@@ -94,6 +94,21 @@ export function matchedTargetField(
   );
 }
 
+/**
+ * Why the rows of `adapter` cannot be searched for a known address, in words a page shows, or
+ * undefined when they can: a type whose rows hold no payment address, and one with a single key,
+ * whose addresses the results show in full.
+ */
+export function addressSearchRefusal(
+  adapter: Pick<RuntimeCoinAdapter, "label" | "fieldRoles" | "rangeControl">,
+): string | undefined {
+  if (adapter.fieldRoles.addresses.length === 0)
+    return `${adapter.label} gives keys, not payment addresses, so it has no address to search for.`;
+  if (adapter.rangeControl === false)
+    return `${adapter.label} has one key; the results show all of its addresses.`;
+  return undefined;
+}
+
 export async function findDerivedAddress(
   adapter: RuntimeCoinAdapter,
   baseInput: Omit<CoinDerivationInput, "start" | "count">,

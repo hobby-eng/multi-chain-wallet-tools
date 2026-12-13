@@ -70,16 +70,6 @@ export function recoveryScanConfig(snapshot: RecoveryInputSnapshot): RecoverySca
       "Registration funding keys to compare",
       0,
     ),
-    identityTopUpIdentityCount: parseInteger(
-      snapshot.identityTopUpIdentityCount,
-      "Identity-bound top-up identity count",
-      0,
-    ),
-    identityTopUpCount: parseInteger(
-      snapshot.identityTopUpCount,
-      "Identity-bound top-ups per identity",
-      0,
-    ),
     scanProviderCollateral: snapshot.scanProviderCollateral,
     providerCollateralCount: parseInteger(
       snapshot.providerCollateralCount,

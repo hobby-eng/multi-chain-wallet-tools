@@ -1,3 +1,4 @@
+import { ResultMode } from "@ckd/ui/result-mode.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { CoinFamilyCatalog } from "@ckd/coins/registry-base.js";
@@ -57,8 +58,6 @@ export class Bip85ChildWallet {
   #error;
   #status;
   #deriveButton;
-  #basicButton;
-  #advancedButton;
   #toggleSecrets;
   #selectedCount;
   #exportFormat;
@@ -104,8 +103,6 @@ export class Bip85ChildWallet {
     this.#error = this.#element<HTMLElement>("#bip85-wallet-error");
     this.#status = this.#element<HTMLElement>("#bip85-wallet-status");
     this.#deriveButton = this.#element<HTMLButtonElement>("#derive-bip85-wallet");
-    this.#basicButton = this.#element<HTMLButtonElement>("#bip85-wallet-basic");
-    this.#advancedButton = this.#element<HTMLButtonElement>("#bip85-wallet-advanced");
     this.#toggleSecrets = this.#element<HTMLButtonElement>("#bip85-wallet-toggle-secrets");
     this.#selectedCount = this.#element<HTMLElement>("#bip85-wallet-selected-count");
     this.#exportFormat = this.#element<HTMLSelectElement>("#bip85-wallet-export-format");
@@ -121,7 +118,7 @@ export class Bip85ChildWallet {
     );
     this.#adapter = null;
     this.#controls = null;
-    this.#mode = "basic";
+    this.#mode = ResultMode.of(options.document).mode;
     this.#windowStart = 0;
     this.#selected = new Set<number>();
     this.#activeBranch = "receive";
@@ -564,17 +561,9 @@ export class Bip85ChildWallet {
     });
     this.#syncSilentPayment();
     this.#deriveButton?.addEventListener("click", () => void this.#deriveAddresses());
-    this.#basicButton?.addEventListener("click", () => {
-      this.#mode = "basic";
-      this.#basicButton?.classList.add("active");
-      this.#advancedButton?.classList.remove("active");
-      this.#windowStart = 0;
-      this.#render();
-    });
-    this.#advancedButton?.addEventListener("click", () => {
-      this.#mode = "advanced";
-      this.#advancedButton?.classList.add("active");
-      this.#basicButton?.classList.remove("active");
+    // The page has one Basic/Advanced mode: this switch and those of the other result areas set it.
+    ResultMode.of(this.#options.document).onChange((mode) => {
+      this.#mode = mode;
       this.#windowStart = 0;
       this.#render();
     });

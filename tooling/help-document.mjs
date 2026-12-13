@@ -98,14 +98,14 @@ export function manifestTags() {
 /**
  * The tags of a source file: data-help and data-doc in markup (a page template, a partial, or the
  * markup a build script writes), the anchor that a build script's help mark takes as its first
- * argument (`optionHelp("<anchor>", …)` and `moreDetailsHelp`, profile-template.mjs), the data-help and data-doc that
+ * argument (`optionHelp("<anchor>", …)`, `moreDetailsHelp` and `noteWithHelp`, help-markup.mjs), the data-help and data-doc that
  * page code sets (`dataset.doc = "<anchor>"`), and the `@help <anchor>` of a doc comment.
  */
 export function tagsInSource(text, source) {
   const patterns = [
     [new RegExp(`\\bdata-(help|doc)="(${ANCHOR})"`, "gu"), (kind) => `data-${kind}`],
     [
-      new RegExp(`\\b(?:optionHelp|moreDetailsHelp)\\(\\s*"()(${ANCHOR})"`, "gu"),
+      new RegExp(`\\b(?:optionHelp|moreDetailsHelp|noteWithHelp)\\(\\s*"()(${ANCHOR})"`, "gu"),
       () => "data-help",
     ],
     [new RegExp(`\\bdataset\\.(help|doc) = "(${ANCHOR})"`, "gu"), (kind) => `data-${kind}`],

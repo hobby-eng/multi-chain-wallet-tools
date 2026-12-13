@@ -602,6 +602,8 @@ Step 03, the results section, appears after a derivation. Its title names the de
 
 Basic shows one table, with a row per index holding a selection box, the path and the main fields of the tab, usually the address, the public key and the private key. Advanced shows one card per index with every field: child private keys in hex, child xprv and xpub, script and Taproot details where the type has them, and the Account / root details card above them. Exports follow the mode shown.
 
+The page has one mode. The same switch stands above every result whose look depends on it: these results, the child wallet's, the Wallet Matcher's and the Multisig wallet's. Choosing Basic or Advanced in any of them sets all of them, and the page's background takes a darker shade in Advanced.
+
 <a id="deriver-result-tabs"></a>
 
 #### Receive, Change and CoinJoin result tabs
@@ -667,6 +669,44 @@ The row's private key: for Bitcoin, Dash and similar coins in [WIF](#format-wif)
 #### Child xprv and xpub
 
 In Advanced mode, each card of a BIP32 coin shows the row's own extended keys: the child xprv, which holds the private key and chain code and can derive everything below that key, and the child xpub, its public counterpart. The child xprv is hidden until private keys are shown; the xpub reveals the key's public descendants. See [Extended keys](#concept-extended-keys).
+
+<a id="deriver-address-search"></a>
+
+#### Find a known address
+
+Checks whether an address you know belongs to the phrase with the selected coin, derivation type, account and BIP39 passphrase. The page derives the addresses of the branches the results show (receive, and change when "Also generate change addresses" is ticked, or the two CoinJoin branches on the CoinJoin tab) over the index range, in its derivation worker, and compares each with the address by the coin's own rule, so the letter case of a 0x address does not matter. Neither the address nor the phrase leaves the page. The answer names the branch, the index and the full path, or says that the range does not hold the address.
+
+A type whose rows hold keys but no address says so under the heading, and its Search stays off: Dash's two multisig cosigner tabs and Identity DIP13. So does TON's Telegram wallet, whose one key the results show in full. Child seeds and Silent Payments open panels of their own, without this search. To look over several phrases, accounts or every coin of the build, use the [Wallet Matcher](#feature-wallet-matcher).
+
+<a id="deriver-expected-address"></a>
+
+#### Expected address
+
+The address to look for, as your wallet or a block explorer shows it, without a payment URI prefix such as `bitcoin:`. An address of another coin, network or derivation type is simply not found, so check those settings first when a search finds nothing.
+
+<a id="deriver-search-start"></a>
+
+#### Start index (search)
+
+The first address index searched in each branch, from 0 up to the type's highest index. Leave it at 0 unless the wallet is known to have given out many addresses, or an earlier search already covered the lower indexes.
+
+<a id="deriver-search-count"></a>
+
+#### Indexes to search
+
+How many consecutive indexes are searched in each branch, from 1 to 5,000 (default 100). The time grows with this number and with the number of branches; a progress line counts the addresses checked while the search runs.
+
+<a id="deriver-search-address"></a>
+
+#### Search (known address)
+
+Starts the search with the fields as they are. A change of the phrase, the passphrase, the coin, the type or the search fields stops a running search, so an answer always belongs to the fields shown. The button is off until the startup self-test passes.
+
+<a id="deriver-search-result"></a>
+
+#### Search result
+
+The progress while the search runs, then the answer: "Found at index n of the receive addresses" with the full derivation path, or "Not found" with the range and branches searched. An error, such as an empty address or a range beyond the type's highest index, appears in the page's error line instead.
 
 <a id="feature-silent-payments"></a>
 
@@ -994,7 +1034,7 @@ Says what the search is doing or how it ended: the progress counts, "n matches f
 
 #### Matcher results
 
-A table with one row per match and the columns Seed (the phrase's line number), Known target (the address, or the receiver of a unified address, that was found), Wallet structure and Path. "Copy public matches" and "Save public matches" export that table as TSV without any secret. "Show private keys" derives the private key fields of each matched path again and adds a "Matched private keys" column; "Copy private matches" and "Save private matches" then export them. For a Zcash shielded match the private fields are the account's viewing keys and Sapling spending key; no Orchard spending key is shown.
+A table with one row per match and the columns Seed (the phrase's line number), Known target (the address, or the receiver of a unified address, that was found), Wallet structure and Path. "Copy public matches" and "Save public matches" export that table as TSV without any secret. "Show private keys" derives the private key fields of each matched path again and adds a "Matched private keys" column, which shows each match's main private key in Basic mode and every private field in Advanced (the page's one switch, above the table); "Copy private matches" and "Save private matches" then export them. For a Zcash shielded match the private fields are the account's viewing keys and Sapling spending key; no Orchard spending key is shown.
 
 <a id="feature-multisig"></a>
 
@@ -1094,9 +1134,9 @@ Shows "Building the multisig wallet…" while it works, then the wallet's title 
 
 <a id="deriver-multisig-advanced"></a>
 
-#### Advanced details (Multisig)
+#### Basic and Advanced (Multisig)
 
-Adds the technical fields to each address: the multisig script in hex and the public keys in script order (or, for MuSig2, the aggregate key of the address), each cosigner's child path and, for a phrase cosigner, its raw 32-byte private key in hex once private keys are shown.
+The page's one Basic/Advanced switch, shown above the built wallet as above every other result. Advanced adds the technical fields to each address: the multisig script in hex and the public keys in script order (or, for MuSig2, the aggregate key of the address), each cosigner's child path and, for a phrase cosigner, its raw 32-byte private key in hex once private keys are shown.
 
 <a id="deriver-multisig-show-private-keys"></a>
 
@@ -1452,11 +1492,13 @@ number from 1 to 1023.
 | ---- | ----------- | ---------------------------------- | -------------------- |
 | 0    | 1           | about 4 to 7 minutes               | about 1 to 2 minutes |
 | 1    | 2           | about 8 to 14 minutes              | about 2 to 4 minutes |
-| 1023 | 1024        | about 3 to 5 days                  | about 17 to 34 hours |
+| 1023 | 1024        | about 2 to 4 days                  | about 17 to 34 hours |
 
-The fast-mode column multiplies the engine's own estimate, about 60 to 120 seconds per recovery at
-PIM 0, by the time factor; at PIM 1023 that gives the 17 to 34 hours MHFE's README states for the
-native program. An encryption takes about twice as long as a recovery.
+Both columns multiply the engine's own estimate of one recovery at PIM 0 (4 to 7 minutes in slow
+mode, 60 to 120 seconds in fast mode) by the time factor and round down to whole units, as mhfe
+does; at PIM 1023 the fast mode gives the 17 to 34 hours MHFE's README states for the native
+program. The Encode tab shows the figure for the highest PIM in the mode the page runs in. An
+encryption takes about twice as long as a recovery.
 
 **Risks.** A container made with a PIM opens only with that same PIM, and nothing in the container
 records it: write it down with the password. A forgotten PIM can only be found by trying the values
@@ -1995,6 +2037,8 @@ One [card](#deriver-recovery-share-cards) per share, "Share 1", "Share 2" and so
 
 The shares to restore, one complete share per line, in any order. Shares of several groups are accepted. "Import QR images" reads shares from QR images. Shares from different sets (another identifier) are refused.
 
+The tab turns the restored secret into a BIP39 phrase. A Trezor and other SLIP-39 wallets use the same secret directly as the wallet seed, so the two open different wallets from one set of shares: shares made on a Trezor give a valid phrase here that does not open the Trezor wallet, and the page warns of this above the passphrase.
+
 <a id="deriver-slip39-restore-passphrase"></a>
 
 #### SLIP-39 passphrase (Decode)
@@ -2349,7 +2393,7 @@ The records to restore, one complete `ms1…` string per line: one unsplit secre
 
 #### Interpret decoded content as
 
-How to show the restored bytes: as BIP39 entropy, restored into the English phrase, or as a BIP32 master seed, shown as hexadecimal. Codex32 records do not say which they hold, so choose the content type that was used when the backup was made.
+How to show the restored bytes: as BIP39 entropy, restored into the English phrase, or as a BIP32 master seed, shown as hexadecimal. Codex32 records do not say which they hold, so choose the content type that was used when the backup was made. BIP93 software always reads the bytes as a BIP32 master seed: records made here as BIP39 entropy open another wallet there, and its records read here as BIP39 entropy give a phrase of another wallet, as the warning under this choice says.
 
 <a id="deriver-codex32-restore"></a>
 
@@ -3627,9 +3671,7 @@ are not used to hold funds. **Masternode holdings minimum** (default 100) sets t
 For identities found by [Platform identities](#scanner-platform-identities), shows the Core
 asset-lock transaction that funded the registration and its funding inputs. **Registration funding
 keys to compare** (default 100) is how many keys of `m/9'/5'/5'/1'/i` are compared with the asset
-lock's credit output to name the funding key. The fields **Identity-bound top-up identities** and
-**Top-ups per identity** are checked as whole numbers, but no scan in this build reads them; leave
-them at 0.
+lock's credit output to name the funding key.
 
 <a id="scanner-coin-note"></a>
 
@@ -4522,7 +4564,7 @@ For Taproot the keys are x-only, and the supplied option reads **Supplied x-only
 #### Required signatures
 
 The M in M-of-N: how many of the listed keys must sign on the immediate path. It must be from 1 to
-the number of keys. For staged recovery it is fixed at 1; for MuSig2 it equals the number of
+the number of keys, and a policy takes at most 20 keys, the limit of one CHECKMULTISIG script. For staged recovery it is fixed at 1; for MuSig2 it equals the number of
 participants, because all must sign.
 
 <a id="inspector-timelocks"></a>
@@ -4783,7 +4825,8 @@ result.
 - **Format**: such as BIP-322 simple, BIP-322 full, BIP-322 proof of funds, Bitcoin compact P2PKH
   (BIP137) or Dash Core compact P2PKH with a compressed or uncompressed key.
 - **Message domain**: the BIP322 tagged hash or the signed-message prefix used.
-- **Address checked** and, for a Dash signature, the **Recovered public key**.
+- **Address checked** and the **Recovered public key**: the key that a compact signature (Dash Core
+  or Bitcoin BIP137) recovers. A BIP322 proof does not expose its key.
 - **Time constraints**: timelocks reported by a BIP322 proof, or "Not applicable".
 
 <a id="feature-bip38-decrypt"></a>

@@ -519,7 +519,6 @@
                 type="number"
                 value="2"
                 min="1"
-                max="16"
                 data-doc="inspector-required-signatures"
               />
             </div>
@@ -574,14 +573,7 @@
             </div>
             <div id="recovery-required-field" hidden>
               <label for="recovery-required">Recovery/backup required signatures</label
-              ><input
-                id="recovery-required"
-                type="number"
-                value="1"
-                min="1"
-                max="16"
-                data-doc="inspector-recovery-keys"
-              />
+              ><input id="recovery-required" type="number" value="1" min="1" data-doc="inspector-recovery-keys" />
             </div>
             <div id="second-lock-field" class="second-lock-grid" hidden>
               <div>
@@ -664,14 +656,7 @@
             <div id="emergency-key-field" class="span-three" hidden>
               <div id="emergency-required-control">
                 <label id="emergency-required-label" for="emergency-required">Emergency required signatures</label
-                ><input
-                  id="emergency-required"
-                  type="number"
-                  value="1"
-                  min="1"
-                  max="16"
-                  data-doc="inspector-emergency-keys"
-                />
+                ><input id="emergency-required" type="number" value="1" min="1" data-doc="inspector-emergency-keys" />
               </div>
               <label id="emergency-public-keys-label" for="emergency-public-keys"
                 >Emergency compressed public keys · one per line</label
@@ -700,13 +685,26 @@
                 spellcheck="false"
                 placeholder="and_v(v:pk(02...),or_i(sha256(...),older(144)))"
               ></textarea>
-              <p class="field-note">
-                BitcoinerLab validates types and compiles constants, key checks, timelocks, all four hashlocks,
-                AND/OR/threshold combinators, and wrappers <code>a s c t d v j n l u</code>. P2WSH and Tapscript use
-                different multisig/key rules: use <code>multi()</code> with compressed keys for P2WSH and
-                <code>multi_a()</code> with x-only keys for Tapscript. The Taproot output uses Scure BTC Signer's
-                standard unspendable NUMS internal key and one script leaf.
-              </p>
+              <div class="note-with-help">
+                <p class="field-note">
+                  P2WSH takes <code>multi()</code> with compressed keys, Tapscript <code>multi_a()</code> with x-only
+                  keys.
+                </p>
+                <details class="recovery-help option-help" data-help="inspector-custom-miniscript">
+                  <summary class="help-mark" aria-label="What the compiler checks">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Custom Miniscript</h3>
+                    <p>
+                      BitcoinerLab validates types and compiles constants, key checks, timelocks, all four hashlocks,
+                      AND/OR/threshold combinators and wrappers <code>a s c t d v j n l u</code>.
+                    </p>
+                    <p>
+                      The Taproot output uses Scure BTC Signer's standard unspendable NUMS internal key and one script
+                      leaf.
+                    </p>
+                  </div>
+                </details>
+              </div>
             </div>
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->
           </div>
@@ -770,21 +768,42 @@
             A 2-of-3 policy should normally use public keys whose corresponding private keys are controlled on separate
             devices.
           </p>
-          <p class="field-note">
-            Advanced shapes are custom scripts: HODL, HTLC-like hashlock, flexible, decaying, expanding, recovery
-            multisig, backup committee, and staged/escalating timelocked recovery are compiled by BitcoinerLab
-            Miniscript, but wallet auto-signing support varies. Staged recovery also accepts ranged xpub expressions;
-            Scure BIP32 derives the selected branch/index while the exported descriptor remains ranged. OP_RETURN and
-            vault/cancel covenant-style flows remain excluded.
-          </p>
+          <div class="note-with-help">
+            <p class="field-note">
+              Advanced shapes are custom scripts compiled by BitcoinerLab Miniscript; wallet auto-signing support
+              varies.
+            </p>
+            <details class="recovery-help option-help" data-help="inspector-policy-shape">
+              <summary class="help-mark" aria-label="Which shapes are offered">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Advanced shapes</h3>
+                <p>
+                  HODL, HTLC-like hashlock, flexible, decaying, expanding, recovery multisig, backup committee, and
+                  staged or escalating timelocked recovery. Staged recovery also accepts ranged xpub expressions: Scure
+                  BIP32 derives the selected branch and index while the exported descriptor stays ranged.
+                </p>
+                <p>OP_RETURN and vault or cancel covenant-style flows are not offered.</p>
+              </div>
+            </details>
+          </div>
           <!--__PSBT_DASH_START__-->
-          <p class="field-note">
-            <strong>Dash HD multisig:</strong> current Dash Electrum supports legacy P2SH cosigner keys at
-            <code>m/45'/0</code> (only partially BIP45-compatible) and its Purpose48 P2SH convention at
-            <code>m/48'/5'/account'/0'</code>, followed by <code>/change/address_index</code>. The builder accepts
-            already-derived public keys, so a derivation path is recovery metadata and is not encoded in the resulting
-            P2SH address.
-          </p>
+          <div class="note-with-help">
+            <p class="field-note">
+              <strong>Dash HD multisig:</strong> the builder takes already-derived public keys, so the derivation path
+              is recovery metadata and not part of the P2SH address.
+            </p>
+            <details class="recovery-help option-help" data-help="inspector-public-keys">
+              <summary class="help-mark" aria-label="Dash Electrum paths">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Dash HD multisig</h3>
+                <p>
+                  Current Dash Electrum supports legacy P2SH cosigner keys at <code>m/45'/0</code>, only partly
+                  BIP45-compatible, and its Purpose48 P2SH convention at <code>m/48'/5'/account'/0'</code>, each
+                  followed by <code>/change/address_index</code>.
+                </p>
+              </div>
+            </details>
+          </div>
           <!--__PSBT_DASH_END__-->
           <div class="actions">
             <button id="build-policy" class="primary" type="button" data-doc="inspector-policy-results">
@@ -890,10 +909,9 @@
             descriptor and replace it with an early timestamp or <code>0</code> before import.
           </p>
           <p class="result-help">
-            Back up the script, public keys, their exact order and the lock condition. For HD cosigners also back up
-            every master fingerprint, account xpub and exact derivation convention (including change and address index).
-            Public keys do not contain or recover their private keys. An address alone is not sufficient to reconstruct
-            an arbitrary multisig policy.
+            Back up the script, the public keys in their exact order and the lock condition, and for HD cosigners every
+            master fingerprint, account xpub and exact derivation path. An address alone cannot rebuild the policy, and
+            public keys do not recover private keys.
           </p>
         </section>
       </section>
@@ -943,7 +961,7 @@
             </div>
             <div>
               <label for="wallet-required">Required signatures</label
-              ><input id="wallet-required" type="number" value="2" min="1" max="15" />
+              ><input id="wallet-required" type="number" value="2" min="1" />
             </div>
             <div class="span-three wallet-mode-fields">
               <div class="builder-grid nested-builder-grid">
@@ -978,12 +996,23 @@
               </p>
             </div>
           </div>
-          <p class="field-note">
-            <strong>Automatic mode:</strong> child public keys produce one concrete m-of-n address; account xpubs
-            produce a deterministic ranged watch-only wallet. BIP67 <code>sortedmulti()</code> is selected by default
-            because it is the usual deterministic multisig policy; switch to supplied-order <code>multi()</code> only
-            when matching an existing wallet that used that exact order.
-          </p>
+          <div class="note-with-help">
+            <p class="field-note">
+              <strong>Automatic mode:</strong> child public keys give one m-of-n address; account xpubs give a ranged
+              watch-only wallet.
+            </p>
+            <details class="recovery-help option-help" data-help="inspector-wallet-settings">
+              <summary class="help-mark" aria-label="Why sorted keys are the default">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Key order</h3>
+                <p>
+                  BIP67 <code>sortedmulti()</code> is selected by default because it is the usual deterministic multisig
+                  policy. Choose supplied-order <code>multi()</code> only to match an existing wallet that used that
+                  exact order.
+                </p>
+              </div>
+            </details>
+          </div>
           <p class="field-note">
             Results regenerate automatically after changing keys, signature threshold, network, ordering, wrapper,
             branches, or index range.
@@ -995,13 +1024,23 @@
             convention. It is not a mandatory Dash Core derivation path. Keep the same agreed derivation family for all
             cosigners.
           </p>
-          <p class="field-note">
-            <strong>Dash Core signer option:</strong> obtain each signer's public <code>pkh(.../0/*)</code> descriptor
-            from <code>listdescriptors</code> in a dedicated signer wallet. Paste the complete checksummed descriptor
-            here, or its origin-tagged account xpub. The builder uses the account xpubs with <code>/0/*</code> for
-            receive and <code>/1/*</code> for change in <code>sh(sortedmulti(...))</code>. Never export private
-            descriptors. Ordinary signer account xpubs are supported by this official workflow.
-          </p>
+          <div class="note-with-help">
+            <p class="field-note">
+              <strong>Dash Core signer option:</strong> paste each signer's checksummed public
+              <code>pkh(.../0/*)</code> descriptor from <code>listdescriptors</code> in a dedicated signer wallet, or
+              its origin-tagged account xpub. Never export private descriptors.
+            </p>
+            <details class="recovery-help option-help" data-help="inspector-wallet-keys">
+              <summary class="help-mark" aria-label="How signer keys are used">?</summary>
+              <div class="recovery-help-popover">
+                <h3>Dash Core signer option</h3>
+                <p>
+                  The builder uses the account xpubs with <code>/0/*</code> for receive and <code>/1/*</code> for change
+                  in <code>sh(sortedmulti(...))</code>. Ordinary signer account xpubs work with this official workflow.
+                </p>
+              </div>
+            </details>
+          </div>
           <p class="field-note">
             <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same agreed
             branch/index. Purpose48 and Dash Core signer paths produce different addresses; preserve the selected policy
@@ -1015,12 +1054,23 @@
             testnet requires <code>tpub...</code>.
           </p>
           <!--__PSBT_WITHOUT_DASH_END__-->
-          <p class="field-note">
-            <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the multisig
-            wallet. Each shared P2SH address is derived from the child public key of every cosigner at the same
-            branch/index, then hashed as one redeemScript. A watch-only wallet needs the cosigner xpubs and origin
-            paths; private keys are needed only by signers when spending.
-          </p>
+          <div class="note-with-help">
+            <p class="field-note">
+              <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the multisig
+              wallet; each shared address hashes the child public keys of every cosigner at the same branch and index as
+              one redeemScript.
+            </p>
+            <details class="recovery-help option-help" data-help="feature-multisig-wallet">
+              <summary class="help-mark" aria-label="What watch-only needs">?</summary>
+              <div class="recovery-help-popover">
+                <h3>What P2SH uses</h3>
+                <p>
+                  A watch-only wallet needs the cosigner xpubs and origin paths; private keys are needed only by signers
+                  when spending.
+                </p>
+              </div>
+            </details>
+          </div>
           <div class="actions">
             <button id="build-wallet" class="primary" type="button">Build multisig outputs</button
             ><button id="clear-wallet" class="secondary" type="button">Clear</button>
@@ -1060,9 +1110,13 @@
             </div>
           </section>
           <div class="wallet-result-controls">
-            <div class="mode-toggle" aria-label="Multisig result detail mode">
-              <button id="wallet-mode-basic" type="button" class="active" aria-pressed="true">Basic</button>
-              <button id="wallet-mode-advanced" type="button" aria-pressed="false">Advanced</button>
+            <div class="mode-toggle" role="group" aria-label="Multisig result detail mode" data-result-mode-switch>
+              <button id="wallet-mode-basic" type="button" class="active" aria-pressed="true" data-result-mode="basic">
+                Basic
+              </button>
+              <button id="wallet-mode-advanced" type="button" aria-pressed="false" data-result-mode="advanced">
+                Advanced
+              </button>
             </div>
           </div>
           <div

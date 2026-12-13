@@ -76,10 +76,9 @@
       <section class="warning danger-warning" aria-label="Privacy warning">
         <div class="warning-icon">!</div>
         <div>
-          <strong>Viewing keys and public lookups are privacy-sensitive.</strong> This separate tool is intentionally
-          network-enabled. Never paste a mnemonic, passphrase, spending key, private key, WIF, or xprv here. Viewing
-          keys stay local. Public addresses, Identity IDs, names, key fingerprints, and registration transaction hashes
-          are sent only after local validation; private-key-like input is erased before any request.
+          <strong>Viewing keys and public lookups are privacy-sensitive.</strong> This tool uses the network: never
+          paste a mnemonic, passphrase, spending key, private key, WIF, or xprv here. Viewing keys stay local; lookups
+          are sent only after local validation, and private-key-like input is erased before any request.
         </div>
       </section>
 
@@ -217,13 +216,23 @@
                     Show
                   </button>
                 </div>
-                <p id="cardano-provider-key-note" class="field-note">
-                  This page sends the key only to cardano-mainnet.blockfrost-m1.dmtr.host, in the project_id header of
-                  its Cardano requests. It stays in this field while the page is open and is never saved, exported or
-                  shown in results; Clear or reloading the page removes it. Demeter then sees each address and stake
-                  address looked up, your IP address, and that the lookups came from your Demeter account. Your use of
-                  the key is under your own agreement with Demeter.
-                </p>
+                <div class="note-with-help">
+                  <p id="cardano-provider-key-note" class="field-note">
+                    This page sends the key only to cardano-mainnet.blockfrost-m1.dmtr.host and never saves, exports or
+                    shows it. Demeter sees each address looked up, your IP address and your account.
+                  </p>
+                  <details class="recovery-help option-help" data-help="viewer-cardano-key">
+                    <summary class="help-mark" aria-label="What Demeter receives">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Your Demeter key</h3>
+                      <p>
+                        The key travels only in the project_id header of the Cardano requests and stays in this field
+                        while the page is open; Clear or reloading the page removes it. Your use of the key is under
+                        your own agreement with Demeter.
+                      </p>
+                    </div>
+                  </details>
+                </div>
               </div>
               <div id="viewer-history-field">
                 <label class="viewer-capability-label" for="viewer-history-limit">Newest history entries to load</label>

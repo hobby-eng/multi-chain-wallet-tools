@@ -3,6 +3,8 @@
 // and the derivation worker builds the wallet (packages/coin-protocols/src/coins/multisig-wallet.ts);
 // the result is shown with the Deriver's result cards. The build's address types come from the
 // page's options, so this module names no coin.
+import { ResultMode } from "@ckd/ui/result-mode.js";
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import type { MultisigCosignerInput, MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { textLines } from "@ckd/core/text-lines.js";
@@ -37,7 +39,8 @@ class MultisigWallet {
   readonly #summary = required<HTMLElement>("#multisig-summary");
   readonly #list = required<HTMLElement>("#multisig-results");
   readonly #notices = required<HTMLElement>("#multisig-notices");
-  readonly #advanced = required<HTMLInputElement>("#multisig-advanced");
+  /** The page's one Basic/Advanced mode, which the switch above the built wallet sets too. */
+  readonly #mode = ResultMode.of(document);
   readonly #reveal = required<HTMLButtonElement>("#toggle-multisig-private");
   readonly #scheme = required<HTMLSelectElement>("#multisig-scheme");
   readonly #path = required<HTMLSelectElement>("#multisig-path");
@@ -65,14 +68,14 @@ class MultisigWallet {
     );
     this.#scheme.addEventListener("change", () => this.#offerPaths());
     this.#offerPaths();
-    // Advanced details and the rows' selection boxes change how the built wallet is shown, not
+    // The display mode and the rows' selection boxes change how the built wallet is shown, not
     // what it was built from: their `change` is no edit of the panel's inputs (R64 M-1).
     this.#output.dataset.resultInteraction = "";
     this.#inputs = new InputRevision(required("#multisig-panel"), () => this.#revoke());
     this.#inputs.bindPageLifetime();
     this.#run = new RecoveryPanelRun(context, this.#inputs, this.#button, this.#output);
     this.#button.addEventListener("click", () => void this.#build());
-    this.#advanced.addEventListener("change", () => this.#render());
+    this.#mode.onChange(() => this.#render());
     this.#output.addEventListener("click", (event) => this.#copy(event));
     this.#reveal.addEventListener("click", () => this.#setRevealed(!this.#revealed));
     // Hidden again when the window loses focus, the tab is hidden, on Clear all and on leaving the
@@ -256,7 +259,7 @@ class MultisigWallet {
     const field = fields.find((candidate) => candidate.key === key);
     if (field === undefined || (field.secret && !this.#revealed)) return;
     event.stopPropagation();
-    void this.#context.writeClipboard(field.value).then(
+    void CopyFeedback.after(button, this.#context.writeClipboard(field.value)).then(
       () => (this.#status.textContent = `Copied: ${field.label}.`),
       () => (this.#status.textContent = "Copying failed."),
     );
@@ -265,7 +268,7 @@ class MultisigWallet {
   #render(): void {
     if (this.#result === undefined) return;
     renderResults(this.#summary, this.#list, this.#notices, this.#result, {
-      mode: this.#advanced.checked ? "advanced" : "basic",
+      mode: this.#mode.mode,
       selected: new Set<number>(),
       secretsRevealed: this.#revealed,
       windowStart: this.#windowStart,

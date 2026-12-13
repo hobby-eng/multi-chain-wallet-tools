@@ -20,7 +20,7 @@ export const SOLANA_KEYS: Ed25519CoinKeys = {
           paymentAddressField("address", "Address", solanaAddress(publicKey), "solana"),
           field(
             "privateKey",
-            "Private key (base58 keypair, as Phantom imports it)",
+            "Private key (base58 keypair, the form Solana wallets import)",
             base58.encode(keypair),
             true,
           ),

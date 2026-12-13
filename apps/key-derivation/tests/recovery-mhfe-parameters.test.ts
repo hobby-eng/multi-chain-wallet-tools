@@ -16,17 +16,20 @@ describe("MHFE controls read the library's parameters", () => {
     const required = new FakeElement();
     required.dataset.mhfeRepairChoices = "required-repair";
     const help = new FakeElement();
+    const pimTime = new FakeElement();
     const panel = {
       querySelectorAll: (selector: string) =>
         selector === 'input[id$="-pim"]'
           ? [pim]
           : selector === "[data-mhfe-repair-choices]"
             ? [withNone, required]
-            : [help],
+            : selector === "[data-mhfe-pim-time]"
+              ? [pimTime]
+              : [help],
     };
     const owner = new MhfePanelParameters(
       panel as unknown as HTMLElement,
-      { whenPassed: () => undefined } as unknown as MhfeEngine,
+      { whenPassed: () => undefined, recoverySeconds: [60, 120] } as unknown as MhfeEngine,
     );
     owner.apply({
       maxPim: 7,
@@ -38,6 +41,10 @@ describe("MHFE controls read the library's parameters", () => {
       ],
     } as MhfeParameters);
     expect((pim as unknown as HTMLInputElement).max).toBe("7");
+    // 60 to 120 seconds at PIM 0, times PIM + 1 = 8: 8 to 16 minutes.
+    expect(pimTime.textContent).toBe(
+      "At PIM 7, the highest, a recovery in this page takes about 8 to 16 minutes.",
+    );
     const radios = (group: FakeElement) =>
       group.children.map((label) => (label as FakeElement).children[0] as FakeElement);
     expect(radios(withNone).map((radio) => radio.value)).toEqual(["6", "2", "0"]);

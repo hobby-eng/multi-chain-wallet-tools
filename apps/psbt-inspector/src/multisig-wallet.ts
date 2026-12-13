@@ -8,6 +8,7 @@ import { buildPolicy, policyHex } from "./policy.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { MultisigInput, MultisigWalletError } from "./multisig-input.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+import { maximumMultisigKeys } from "./consensus-limits.js";
 
 type MultisigKeyOrder = "supplied" | "bip67";
 type MultisigWrapper = "p2sh" | "p2wsh";
@@ -121,7 +122,7 @@ export interface ConcreteMultisigWallet {
 
 function assertConcreteRequest(request: ConcreteMultisigRequest): void {
   MultisigInput.order(request.keyOrder);
-  const maximum = normalizedWrapper(request.chain, request.wrapper) === "p2sh" ? 15 : 20;
+  const maximum = maximumMultisigKeys(normalizedWrapper(request.chain, request.wrapper));
   if (request.publicKeys.length < 1 || request.publicKeys.length > maximum)
     throw new Error(`Enter from 1 to ${maximum} compressed child public keys or account xpubs.`);
   if (
@@ -317,7 +318,7 @@ function validateRange(startIndex: number, endIndex: number): void {
 
 function assertRequest(request: RangedWalletRequest): void {
   MultisigInput.order(request.keyOrder);
-  const maximum = normalizedWrapper(request.chain, request.wrapper) === "p2sh" ? 15 : 20;
+  const maximum = maximumMultisigKeys(normalizedWrapper(request.chain, request.wrapper));
   if (request.accountXpubs.length < 1 || request.accountXpubs.length > maximum)
     throw new Error(`Enter from 1 to ${maximum} account public keys.`);
   if (

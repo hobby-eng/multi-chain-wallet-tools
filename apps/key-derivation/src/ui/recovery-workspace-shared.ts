@@ -1,3 +1,4 @@
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { defined } from "@ckd/core/defined.js";
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
 import { isTabKey, markTab, tabIndexAfter } from "@ckd/ui/tabs.js";
@@ -484,7 +485,7 @@ export function renderSensitiveShares(
     copyButton.setAttribute("aria-label", `Copy ${label.toLowerCase()}`);
     copyButton.disabled = true;
     copyButton.addEventListener("click", () => {
-      if (revealed()) void copy(share);
+      if (revealed()) void CopyFeedback.after(copyButton, copy(share));
     });
     const qr = createQrAction(document, share, label.toLowerCase(), share, {
       heading: `${label} QR`,
@@ -517,7 +518,7 @@ export function renderSensitiveShares(
   copyAll.disabled = true;
   copyAll.addEventListener("click", () => {
     if (footer.isConnected && current() && revealedCards.every((revealed) => revealed()))
-      void copy(shares.join("\n"));
+      void CopyFeedback.after(copyAll, copy(shares.join("\n")));
   });
   const footer = document.createElement("div");
   footer.className = "share-secret-actions";
@@ -686,7 +687,8 @@ export function renderRecoveredSecret(
   });
   RecoverySecretLifecycle.register(reveal, () => setVisible(false));
   copyButton.addEventListener("click", () => {
-    if (current() && !copyButton.disabled) void copy?.(value);
+    if (current() && !copyButton.disabled && copy !== undefined)
+      void CopyFeedback.after(copyButton, copy(value));
   });
   container.append(output, actions);
   if (note !== undefined) {

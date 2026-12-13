@@ -43,7 +43,7 @@ describe("derivation worker secret lifetime", () => {
     }
   });
 
-  it.each(["derive", "search"] as const)(
+  it.each(["derive", "search-many"] as const)(
     "clears the seed when %s adapter resolution fails",
     async (type) => {
       let listener: ((event: MessageEvent<WorkerRequest>) => void) | undefined;
@@ -68,7 +68,15 @@ describe("derivation worker secret lifetime", () => {
       const request: WorkerRequest =
         type === "derive"
           ? { id: 1, type, adapterId: "missing", input: { ...input, start: 0, count: 1 } }
-          : { id: 1, type, adapterId: "missing", input, expectedAddress: "x", start: 0, count: 1 };
+          : {
+              id: 1,
+              type,
+              adapterId: "missing",
+              input,
+              requests: [{ id: "x", address: "x" }],
+              start: 0,
+              count: 1,
+            };
 
       listener?.({ data: request } as MessageEvent<WorkerRequest>);
       await vi.waitFor(() =>

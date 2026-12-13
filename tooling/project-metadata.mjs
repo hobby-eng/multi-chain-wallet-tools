@@ -26,6 +26,15 @@ export class ProjectMetadata {
 /** The GitHub repository of this project's sources and documents, for every edition. */
 export const SOURCE_REPOSITORY_URL = "https://github.com/hobby-eng/multi-chain-wallet-tools";
 
+/**
+ * The address of `path`, from the repository root, at the tag that releases `version`: the release
+ * workflow tags a release `v<version>` (RELEASING.md), and the Dash Community release publishes the
+ * same tag of this repository's source, so a page of either edition links there.
+ */
+export function releaseSourceUrl(version, path) {
+  return `${SOURCE_REPOSITORY_URL}/blob/v${version}/${path}`;
+}
+
 export const PRODUCT_FACTS = Object.freeze({
   // In the order of the coin lists: Bitcoin first, then alphabetical (coin-order.ts).
   multiChainCoins: Object.freeze(["Bitcoin", "Dash", "Ethereum"]),

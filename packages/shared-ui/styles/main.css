@@ -1551,6 +1551,39 @@ details[open] > summary::before {
   fill: currentColor;
   pointer-events: none;
 }
+/* A confirmed copy (copy-feedback.ts), for about a second: a text button says "Copied ✓" in the
+   success colour, and an icon button shows a check mark in place of its icon. */
+button.copied {
+  color: var(--ok);
+}
+.icon-action.copied {
+  position: relative;
+}
+.icon-action.copied svg {
+  visibility: hidden;
+}
+.icon-action.copied::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 10px;
+  border: solid var(--ok);
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -62%) rotate(45deg);
+  content: "";
+}
+/* Out of sight but read by screen readers, such as the live region that says "Copied". */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 #message-signer-dialog {
   width: min(620px, calc(100vw - 32px));
   max-height: calc(100dvh - 40px);
@@ -2845,6 +2878,19 @@ footer p {
 }
 
 .option-explainer > .field-note {
+  margin: 0;
+}
+
+/* A short note with the rest of its explanation behind the "?" beside it. */
+.note-with-help {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 7px 0 0;
+}
+
+.note-with-help > .field-note,
+.note-with-help > .result-help {
   margin: 0;
 }
 

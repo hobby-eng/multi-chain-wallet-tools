@@ -17,11 +17,7 @@ export type {
   AddressSearchRequest,
   AddressSearchResult,
 } from "@ckd/recovery/address-search.js";
-import type {
-  AddressSearchMatch,
-  AddressSearchRequest,
-  AddressSearchResult,
-} from "@ckd/recovery/address-search.js";
+import type { AddressSearchRequest, AddressSearchResult } from "@ckd/recovery/address-search.js";
 
 export type MessageSigningFormat =
   | "bitcoin-compact"
@@ -51,15 +47,6 @@ export type MessageSigningFormat =
 
 export type WorkerRequest =
   | { id: number; type: "derive"; adapterId: string; input: CoinDerivationInput }
-  | {
-      id: number;
-      type: "search";
-      adapterId: string;
-      input: Omit<CoinDerivationInput, "start" | "count">;
-      expectedAddress: string;
-      start: number;
-      count: number;
-    }
   | {
       id: number;
       type: "search-many";
@@ -116,7 +103,6 @@ export type WorkerRequest =
 
 type WorkerSuccess =
   | { id: number; ok: true; type: "derive"; result: DerivationResult }
-  | { id: number; ok: true; type: "search"; result: AddressSearchMatch | null }
   | { id: number; ok: true; type: "search-many"; result: AddressSearchResult[] }
   | { id: number; ok: true; type: "check-addresses"; result: (string | null)[] }
   | { id: number; ok: true; type: "sign-message"; result: MessageSignature }

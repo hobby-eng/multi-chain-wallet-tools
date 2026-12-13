@@ -231,8 +231,6 @@ const orchardOnly: RecoveryScanConfig = {
   coinJoinInternalCount: 0,
   scanIdentityFunding: false,
   identityFundingCount: 0,
-  identityTopUpIdentityCount: 0,
-  identityTopUpCount: 0,
   scanProviderCollateral: false,
   providerCollateralCount: 0,
   scanPlatformAddresses: false,

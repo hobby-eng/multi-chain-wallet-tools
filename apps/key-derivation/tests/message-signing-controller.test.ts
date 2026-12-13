@@ -44,8 +44,6 @@ const FIELD_NAMES = [
   "mnemonic",
   "passphrase",
   "exportFormat",
-  "modeBasic",
-  "modeAdvanced",
   "resultReceiveTab",
   "resultChangeTab",
   "resultCoinJoinTab",

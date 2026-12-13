@@ -7,6 +7,7 @@ import { buildPolicy, policyHex, type PolicyMode, type PolicyThreshold } from ".
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
+import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
 
 /** The presets the Mode menu offers besides the plain locked multisig. */
@@ -64,6 +65,9 @@ export function installPolicyBuilderFeature(): void {
   const builderKeyOrder = required<HTMLSelectElement>("builder-key-order");
   const policyMode = required<HTMLSelectElement>("policy-mode");
   const requiredSignatures = required<HTMLInputElement>("required-signatures");
+  // Each threshold counts the keys of one CHECKMULTISIG script, which holds at most 20.
+  for (const id of ["required-signatures", "recovery-required", "emergency-required"])
+    required<HTMLInputElement>(id).max = String(CONSENSUS_LIMITS.maximumCheckMultisigKeys);
   const publicKeys = required<HTMLTextAreaElement>("public-keys");
   const publicKeysLabel = required<HTMLLabelElement>("public-keys-label");
   const lockKind = required<HTMLSelectElement>("lock-kind");

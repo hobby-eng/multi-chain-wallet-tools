@@ -139,8 +139,8 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       .trim();
   const matcherLabel = /<label for="matcher-addresses"[\s\S]*?<\/label\s*>/u;
   const changeNote = /Also search the selected coin's[\s\S]*?<\/small\s*>/u;
-  const matcherNote =
-    /Payment addresses are matched locally[\s\S]*?(?=<span id="matcher-cardano-note"|<span id="matcher-zcash-note"|<\/p>)/u;
+  const matcherNote = /Payment addresses are matched locally[\s\S]*?<\/p>/u;
+  const matcherDashNote = /<p id="matcher-dash-note">[\s\S]*?<\/p>/u;
   const wifOption = /<option value="wif">[^<]*<\/option>/u;
 
   it("names Dash in the Wallet Matcher only in builds with Dash", () => {
@@ -156,7 +156,10 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
         "Also search the selected coin's internal/change branches, including Dash Core, CoinJoin, and Platform where supported.",
       );
       expect(text(html, matcherNote)).toBe(
-        "Payment addresses are matched locally across the selected coin's compatible paths, for Dash including the identity funding addresses. For Dash Identity, enter the 40-character HASH160 of the MASTER authentication public key. Finding an Identity from its Identity ID or DPNS name requires the proof-verified Discovery Scanner.",
+        "Payment addresses are matched locally across the selected coin's compatible paths.",
+      );
+      expect(text(html, matcherDashNote)).toBe(
+        "Dash: the identity funding addresses are searched too. For a Dash Identity, enter the 40-character HASH160 of its MASTER authentication public key; finding an Identity from its Identity ID or DPNS name needs the proof-verified Discovery Scanner.",
       );
     }
     for (const coins of ["solana", "bitcoin"]) {
@@ -171,6 +174,9 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       expect(text(html, matcherNote)).toBe(
         "Payment addresses are matched locally across the selected coin's compatible paths.",
       );
+      expect(html).not.toContain('id="matcher-dash-note"');
+      // Without Dash, Cardano or Zcash the Matcher has no coin notes and no "More details" for them.
+      expect(html).not.toContain('id="matcher-coin-notes"');
     }
   });
 
@@ -194,7 +200,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
   });
 
   // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
-  const sskrHelp = /SSKR splits a secret;[\s\S]*?<\/p>/u;
+  const sskrHelp = /Splits BIP39 entropy into Shamir shares[\s\S]*?<\/p>/u;
   const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/li>/u;
   const encodeDates = /<p class="field-note">\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
   const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
@@ -208,7 +214,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
     expect(
       recoveryNotes(page("multi-chain", ["--coins", "bitcoin", "--features", features])),
     ).toEqual([
-      "SSKR splits a secret; it does not encrypt one.",
+      "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it. Made with bc-sskr-rust.",
       "Anyone who reads the record has the phrase, so protect it first.",
       "The split and the pattern below use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
@@ -229,7 +235,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
 
   it("keeps the canonical recovery notes where every panel is built", () => {
     expect(recoveryNotes(page("multi-chain"))).toEqual([
-      "SSKR splits a secret; it does not encrypt one. To protect mnemonic entropy together with its BIP39 passphrase, use Seed Envelope with an SSKR permit.",
+      "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an SSKR permit. Made with bc-sskr-rust.",
       "Anyone who reads the record has the phrase, so protect it first: for example, encode the container phrase of an MHFE backup here instead of the seed phrase.",
       "The split, the cards, the pattern and the sheet for heirs below use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",

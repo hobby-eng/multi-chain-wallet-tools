@@ -1,5 +1,5 @@
 import { Tsv } from "@ckd/export/tsv.js";
-import type { ResultField } from "@ckd/core/types.js";
+import type { DisplayMode, ResultField } from "@ckd/core/types.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 
@@ -13,18 +13,26 @@ export class MatcherSecrets implements Disposable {
   /** The identity columns of both public and private match exports. */
   static readonly COLUMNS = ["Seed", "Known target", "Wallet structure", "Path"] as const;
   readonly #rows: (readonly string[])[] = [];
-  readonly #metadata: { key: string; label: string }[][] = [];
+  /** Each row's field names, and whether a field is one of the row's Basic fields. */
+  readonly #metadata: { key: string; label: string; basic: boolean }[][] = [];
   readonly #values: SecretValue<readonly string[]>[] = [];
   #wiped = false;
 
-  /** Copies one row's public identity and secret values, with independent cleanup ownership. */
-  add(row: readonly string[], fields: readonly ResultField[]): void {
+  /**
+   * Copies one row's public identity and secret values, with independent cleanup ownership;
+   * `basicKeys` names the fields that Basic mode shows.
+   */
+  add(
+    row: readonly string[],
+    fields: readonly ResultField[],
+    basicKeys: ReadonlySet<string>,
+  ): void {
     this.#assertLive();
     if (row.length !== MatcherSecrets.COLUMNS.length) throw ERRORS.create("row", []);
     // Read borrowed metadata/getters before acquiring secret storage or mutating this owner.
     const identity = [...row];
     const captured = fields.map(({ key, label, value }) => ({ key, label, value }));
-    const metadata = captured.map(({ key, label }) => ({ key, label }));
+    const metadata = captured.map(({ key, label }) => ({ key, label, basic: basicKeys.has(key) }));
     const values = SecretValue.utf16Texts(captured.map(({ value }) => value));
     this.#values.push(values);
     this.#rows.push(identity);
@@ -37,14 +45,24 @@ export class MatcherSecrets implements Disposable {
     return this.#rows.length;
   }
 
-  /** A fresh view for one DOM update; the caller must not retain it across awaited operations. */
-  fields(index: number): ResultField[] {
+  /**
+   * A fresh view for one DOM update; the caller must not retain it across awaited operations. In
+   * Basic `mode` only the row's Basic fields, or every field of a row that has none.
+   */
+  fields(index: number, mode: DisplayMode = "advanced"): ResultField[] {
     this.#assertLive();
     const metadata = this.#metadata[index];
     const values = this.#values[index];
     if (metadata === undefined || values === undefined) throw ERRORS.create("row", []);
     const text = values.value;
-    return metadata.map((field, place) => ({ ...field, value: text[place] ?? "", secret: true }));
+    const all = metadata.map(({ key, label }, place) => ({
+      key,
+      label,
+      value: text[place] ?? "",
+      secret: true,
+    }));
+    if (mode === "advanced" || !metadata.some(({ basic }) => basic)) return all;
+    return all.filter((_field, place) => metadata[place]?.basic === true);
   }
 
   /** Builds an aligned TSV now; no immutable private TSV is retained by this owner. */

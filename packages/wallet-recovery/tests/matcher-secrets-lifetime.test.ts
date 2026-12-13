@@ -21,6 +21,7 @@ it("refuses fallible metadata before acquiring private bytes and leaves the owne
           secret: true,
         },
       ],
+      new Set(["wif"]),
     ),
   ).toThrow("Synthetic metadata refusal");
   expect(acquire).not.toHaveBeenCalled();
@@ -28,7 +29,24 @@ it("refuses fallible metadata before acquiring private bytes and leaves the owne
   owner.add(
     ["2", "public target", "Bitcoin", "m/44"],
     [{ key: "wif", label: "WIF", value: "healthy private output", secret: true }],
+    new Set(["wif"]),
   );
   expect(owner.size).toBe(1);
   expect(owner.tsv().split("\n")).toHaveLength(2);
+});
+
+it("shows a row's Basic fields in Basic mode, and every field in Advanced and in the TSV", () => {
+  using owner = new MatcherSecrets();
+  const field = (key: string) => ({ key, label: key, value: `synthetic ${key}`, secret: true });
+  owner.add(
+    ["1", "public target", "Bitcoin", "m/84"],
+    [field("wif"), field("hex")],
+    new Set(["wif"]),
+  );
+  // A row without Basic private fields shows all of them in Basic too.
+  owner.add(["2", "public target", "Zcash", "m/32"], [field("sk")], new Set());
+  expect(owner.fields(0, "basic").map(({ key }) => key)).toEqual(["wif"]);
+  expect(owner.fields(0, "advanced").map(({ key }) => key)).toEqual(["wif", "hex"]);
+  expect(owner.fields(1, "basic").map(({ key }) => key)).toEqual(["sk"]);
+  expect(owner.tsv().split("\n")[0]).toContain("hex");
 });

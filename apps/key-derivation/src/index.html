@@ -856,25 +856,32 @@
               ></span
             ></label
           >
-          <p class="field-note">
-            Payment addresses are matched locally across the selected coin's compatible paths<span
-              id="matcher-dash-note"
-              >, for Dash including the identity funding addresses. For Dash Identity, enter the 40-character HASH160 of
-              the MASTER authentication public key. Finding an Identity from its Identity ID or DPNS name requires the
-              proof-verified Discovery Scanner</span
-            >.<span id="matcher-cardano-note">
-              For Cardano, a base or enterprise address is matched with the receive keys of each variant, and its change
-              keys too when change addresses are searched; a stake address (stake1…) with the stake keys in the index
-              range. A base address is found only when its stake key is the same wallet's too.</span
-            ><span id="matcher-zcash-note">
-              For Zcash, each receiver of a unified address (u1…) is searched on its own, as a Sapling address (zs1…)
-              is: an Orchard or Sapling receiver at any diversifier index up to 2^31 − 1 of the searched accounts,
-              beyond the index range too, and a transparent receiver among the receive addresses of the index range.
-              Each receiver found is a match of its own, and a unified address some of whose receivers are not found
-              says so. Showing a shielded match's private keys shows its account's viewing keys and Sapling spending
-              key, which spends from every Sapling address of the account; no Orchard spending key is shown.</span
-            >
-          </p>
+          <div class="option-explainer">
+            <p class="field-note">Payment addresses are matched locally across the selected coin's compatible paths.</p>
+            <details id="matcher-coin-notes" class="recovery-help option-help" data-help="deriver-matcher-addresses">
+              <summary>More details</summary>
+              <div class="recovery-help-popover">
+                <h3>What the search covers</h3>
+                <p id="matcher-dash-note">
+                  Dash: the identity funding addresses are searched too. For a Dash Identity, enter the 40-character
+                  HASH160 of its MASTER authentication public key; finding an Identity from its Identity ID or DPNS name
+                  needs the proof-verified Discovery Scanner.
+                </p>
+                <p id="matcher-cardano-note">
+                  Cardano: a base or enterprise address is matched with the receive keys of each variant, and with its
+                  change keys when change addresses are searched; a stake address (stake1…) with the stake keys of the
+                  index range. A base address is found only when its stake key belongs to the same wallet.
+                </p>
+                <p id="matcher-zcash-note">
+                  Zcash: each receiver of a unified address (u1…) is searched on its own, as a Sapling address (zs1…)
+                  is: an Orchard or Sapling receiver at any diversifier index of the searched accounts, beyond the index
+                  range too, and a transparent receiver among the receive addresses of the range. Each receiver found is
+                  its own match. A shielded match's private keys are its account's viewing keys and Sapling spending
+                  key, which spends from every Sapling address of the account; no Orchard spending key is shown.
+                </p>
+              </div>
+            </details>
+          </div>
           <div class="actions">
             <button class="primary" id="run-wallet-matcher" type="button" data-doc="deriver-matcher-run">
               Find wallet matches</button
@@ -1095,11 +1102,18 @@
           ></p>
           <div id="multisig-output" class="multisig-output" hidden>
             <div class="result-toolbar">
-              <label class="feature-tab-toggle" for="multisig-advanced"
-                ><input id="multisig-advanced" type="checkbox" data-doc="deriver-multisig-advanced" /><span
-                  >Advanced details</span
-                ></label
-              >
+              <div class="mode-toggle" role="group" aria-label="Multisig result detail mode" data-result-mode-switch>
+                <button
+                  type="button"
+                  class="active"
+                  aria-pressed="true"
+                  data-result-mode="basic"
+                  data-doc="deriver-multisig-advanced"
+                >
+                  Basic
+                </button>
+                <button type="button" aria-pressed="false" data-result-mode="advanced">Advanced</button>
+              </div>
               <button
                 class="danger-outline compact"
                 id="toggle-multisig-private"
@@ -1659,11 +1673,12 @@
               <input id="mhfe-encrypt-pim" type="number" min="1" step="1" value="1" />
             </label>
             <p class="field-note mhfe-pim-note">
-              With the checkbox off, PIM is 0 and does not need to be recorded. Each PIM step adds the default time
-              again: PIM 1 doubles it, and recovery needs the same value. A password of four or better five words chosen
-              with dice is strong. It is ordinary text on one line in any language; tabs, line breaks and other
-              invisible control characters are refused. Letter case and spaces count: lowercase words with single spaces
-              are the easiest to type again years later.
+              Recovery needs the same PIM, and each step adds the default time again.
+              <span data-mhfe-pim-time></span>
+            </p>
+            <p class="field-note">
+              Four or better five dice words make a strong password. Case and spaces count; line breaks and other
+              control characters are refused.
             </p>
             __MHFE_ENCRYPT_MEMORY_LEVEL__ __MHFE_ENCODE_MEMORY_NOTE__ __MHFE_ENCRYPT_COMMAND__
             <div class="actions">
@@ -1981,12 +1996,23 @@
                 <option value="0" selected>Detect automatically</option>
               </select>
             </label>
-            <p class="field-note">
-              In a 24-word container, detection tries the built-in checks of 12, 15, 18, and 21 words; if none passes,
-              it returns the 24-word reading. Select the length yourself for a 24-word original seed phrase, or when
-              encryption told you to. A shorter container keeps the length of its phrase, which is then the only answer.
-              In the extremely unlikely event that several lengths pass, every candidate is shown.
-            </p>
+            <div class="note-with-help">
+              <p class="field-note">
+                Detect automatically finds the length of the original phrase. Choose 24 words yourself for a 24-word
+                original, or the length that encryption named.
+              </p>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-decrypt-source-words">
+                <summary class="help-mark" aria-label="How the length is detected">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Length of the original phrase</h3>
+                  <p>
+                    In a 24-word container, detection tries the built-in checks of 12, 15, 18 and 21 words and returns
+                    the 24-word reading when none passes. A shorter container keeps the length of its phrase, which is
+                    then the only answer. In the very unlikely case that several lengths pass, every candidate is shown.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div id="mhfe-decrypt-check-passphrase-field" class="mhfe-password-field" hidden>
               <div class="field-heading-row">
                 <label for="mhfe-decrypt-check-passphrase"
@@ -3056,10 +3082,9 @@
               in the mhfe README.
             </p>
             <div id="mhfe-wallets-warning" class="warning-callout">
-              Nothing is created or stored: the container and each password give the same wallet every time. Fund a
-              hidden wallet only from sources linked neither to you nor to the main wallet. A new password or new
-              settings for the container (Change password) change every hidden wallet. Run the self-test once on this
-              computer before you fund one.
+              Nothing is stored: the container and each password give the same wallet every time. Fund a hidden wallet
+              only from sources linked neither to you nor to the main wallet, and run the self-test on this computer
+              first. Change password changes every hidden wallet.
             </div>
             <div class="field-heading-row">
               <label for="mhfe-wallets-container">MHFE container, 24 words</label>
@@ -3429,14 +3454,27 @@
             data-doc="deriver-mhfe-repair"
           >
             <h3>Repair a container phrase</h3>
-            <p class="field-note">
-              Repairs the words of a container phrase that cannot be read or were copied wrongly, from the repair words
-              kept on a card, without the password. Each repair word repairs one unreadable word; two repair one wrong
-              word. Without repair words, leave their field empty: MHFE then offers to search for the words marked ? in
-              Decode. More:
-              <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in the
-              mhfe README.
-            </p>
+            <div class="note-with-help">
+              <p class="field-note">
+                Repairs unreadable or wrongly copied words of a container phrase from the repair words on its card,
+                without the password.
+              </p>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-repair">
+                <summary class="help-mark" aria-label="How repair works">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Repair words</h3>
+                  <p>
+                    Each repair word repairs one unreadable word; two repair one wrong word. Without repair words, leave
+                    their field empty: MHFE then offers to search for the words marked ? in Decode.
+                  </p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#mhfe-repair" target="_blank" rel="noopener noreferrer">“mhfe repair”</a> in
+                    the mhfe README.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div class="field-heading-row">
               <label for="mhfe-repair-container">Container phrase</label>
               <button
@@ -3573,8 +3611,8 @@
                 <div class="recovery-help-popover">
                   <h3>Kinds of password</h3>
                   <p>
-                    Each EFF dice word adds about 12.9 bits, each random character about 5.8. A final check word lets
-                    MHFE repair one mistyped word of the password; it adds no strength.
+                    Each EFF dice word adds about 12.9 bits, each random character about 5.8. The check word adds no
+                    strength.
                   </p>
                   <p>
                     More:
@@ -3634,15 +3672,30 @@
             hidden
             data-doc="deriver-mhfe-selftest"
           >
-            <p class="field-note">
-              Compares every part of MHFE in this browser with its known answers: the hashes, Argon2id at 1, 64 and 256
-              MiB, the formats, passwords, word lists, repair words, check words, wallet keys and addresses, hidden
-              wallets, rekey, the rehearsal check and the random generator. It takes a few seconds and up to 256 MiB,
-              and uses no secret. Parts a web page cannot check, such as locked memory, are listed as not available.
-              More:
-              <a href="__MHFE_README__#mhfe-self-test" target="_blank" rel="noopener noreferrer">“mhfe self-test”</a> in
-              the mhfe README.
-            </p>
+            <div class="note-with-help">
+              <p class="field-note">
+                Checks every part of MHFE in this browser against its known answers. It takes a few seconds and up to
+                256 MiB, and uses no secret.
+              </p>
+              <details class="recovery-help option-help" data-help="deriver-mhfe-selftest">
+                <summary class="help-mark" aria-label="What the self-test checks">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>MHFE self-test</h3>
+                  <p>
+                    The hashes, Argon2id at 1, 64 and 256 MiB, the formats, passwords, word lists, repair words, check
+                    words, wallet keys and addresses, hidden wallets, rekey, the rehearsal check and the random
+                    generator. Parts a web page cannot check, such as locked memory, are listed as not available.
+                  </p>
+                  <p>
+                    More:
+                    <a href="__MHFE_README__#mhfe-self-test" target="_blank" rel="noopener noreferrer"
+                      >“mhfe self-test”</a
+                    >
+                    in the mhfe README.
+                  </p>
+                </div>
+              </details>
+            </div>
             <label class="checkbox-row" for="mhfe-selftest-vectors">
               <input id="mhfe-selftest-vectors" type="checkbox" data-doc="deriver-mhfe-selftest-vectors" />
               Also run the published vectors
@@ -3829,6 +3882,11 @@
               placeholder="One complete share per line"
               data-doc="deriver-slip39-shares"
             ></textarea>
+            <div class="warning-callout">
+              <strong>Another wallet on a Trezor.</strong> This tab turns the shares into a BIP39 phrase. Trezor and
+              other SLIP-39 wallets use the same secret directly as the wallet seed, so they open another wallet from
+              these shares, and shares made on a Trezor give a phrase here that does not open the Trezor wallet.
+            </div>
             <label for="slip39-restore-passphrase"
               >SLIP-39 passphrase <span class="optional">if used when created</span></label
             >
@@ -3883,28 +3941,13 @@
               <h2>Shamir shares · SSKR · Blockchain Commons</h2>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-sskr">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>SSKR</h3>
-              <p>
-                Splits a secret into SSKR shares, with a threshold inside each group and one across groups, written as
-                Compact UR or Bytewords.
-              </p>
-              <p>
-                SSKR splits a secret; it does not encrypt one. To protect mnemonic entropy together with its BIP39
-                passphrase, use Seed Envelope with an SSKR permit.
-              </p>
-              <p class="upstream-links">
-                MnemoCode makes and reads the shares with
-                <a href="https://github.com/BlockchainCommons/bc-sskr-rust" target="_blank" rel="noopener noreferrer"
-                  >Blockchain Commons bc-sskr-rust</a
-                >.
-              </p>
-            </div>
-          </details>
-          <p class="field-note">
-            Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format. It is separate from SLIP-39.
+          <p class="field-note" data-doc="feature-sskr">
+            Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares
+            split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an SSKR
+            permit. Made with
+            <a href="https://github.com/BlockchainCommons/bc-sskr-rust" target="_blank" rel="noopener noreferrer"
+              >bc-sskr-rust</a
+            >.
           </p>
           <nav class="backup-mode-tabs" role="tablist" aria-label="SSKR operation">
             <button
@@ -4300,25 +4343,12 @@
               <h2>Codex32 · BIP93</h2>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-codex32">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Codex32 · BIP93</h3>
-              <p>
-                Writes secret bytes as a checksummed, error-correcting string that can be split into shares and checked
-                by hand. Other BIP93 software reads the BIP39-entropy mode as a different wallet.
-              </p>
-              <p class="upstream-links">
-                Source:
-                <a href="https://github.com/apoelstra/rust-codex32" target="_blank" rel="noopener noreferrer"
-                  >apoelstra/rust-codex32</a
-                >.
-              </p>
-            </div>
-          </details>
-          <p class="field-note">
-            Encodes either recoverable BIP39 entropy or a passphrase-derived BIP32 master seed with the Codex32
-            error-correcting checksum and optional native secret sharing.
+          <p class="field-note" data-doc="feature-codex32">
+            Writes BIP39 entropy or a passphrase-derived BIP32 master seed as a Codex32 string, with an error-correcting
+            checksum you can check by hand and optional shares. Made with
+            <a href="https://github.com/apoelstra/rust-codex32" target="_blank" rel="noopener noreferrer"
+              >rust-codex32</a
+            >.
           </p>
           <nav class="backup-mode-tabs" role="tablist" aria-label="Codex32 operation">
             <button
@@ -4480,6 +4510,11 @@
               Codex32 records do not identify the semantic meaning of their bytes. Select the same content type that was
               used when the backup was created.
             </p>
+            <div class="warning-callout">
+              <strong>Another wallet in other BIP93 software.</strong> BIP93 wallets read the decoded bytes as a BIP32
+              master seed. Records made here as BIP39 entropy open another wallet there, and their records read here as
+              BIP39 entropy give a phrase of another wallet.
+            </div>
             <button class="primary" id="restore-codex32" type="button" data-doc="deriver-codex32-restore">
               Restore phrase
             </button>
@@ -5068,13 +5103,27 @@
             >
               <summary>Cross-stitch pattern (PDF)</summary>
               <div class="operation-block">
-                <p class="field-note">
-                  Hides the phrase above in the legend of a cross-stitch pattern made from a picture of your own: an
-                  ordinary chart in DMC threads that looks like one bought from a designer, on which nothing names
-                  MnemoCode. The legend holds the phrase masked with the Seedshift and the dates above, or with Direct
-                  the phrase itself, and does not say which: Decode reads the legend back from the PDF or from the typed
-                  key, without the picture or the chart, and asks which was used.
-                </p>
+                <div class="note-with-help">
+                  <p class="field-note">
+                    Hides the phrase above in the legend of a cross-stitch pattern made from your own picture; nothing
+                    on the chart names MnemoCode.
+                  </p>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-stitch">
+                    <summary class="help-mark" aria-label="How the pattern hides the phrase">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Cross-stitch pattern</h3>
+                      <p>
+                        The chart uses DMC threads and looks like one bought from a designer. The legend holds the
+                        phrase masked with the Seedshift and the dates above, or with Direct the phrase itself, and does
+                        not say which.
+                      </p>
+                      <p>
+                        Decode reads the legend back from the PDF or from the typed key, without the picture or the
+                        chart, and asks which was used.
+                      </p>
+                    </div>
+                  </details>
+                </div>
                 <p id="mnemocode-stitch-mode-note" class="warning-callout" hidden></p>
                 <div class="actions">
                   <input
@@ -5626,15 +5675,18 @@
             </details>
             <div class="option-explainer">
               <p class="field-note">
-                Type as many shares as restore the phrase, with ? for each unreadable code or digit: a lone ? for a
-                whole element, or one ? for each digit of a color or of a word's Unicode code, such as #B5?0?? or 4E?0.
-                Color Unicode codes, word numbers and Bytewords take a ? only for a whole element. The shares together
-                settle them.
+                Type as many shares as restore the phrase, with ? for each unreadable code or digit, such as #B5?0?? or
+                4E?0.
               </p>
               <details class="recovery-help option-help" data-help="deriver-mnemocode-restore-shares">
                 <summary>More details</summary>
                 <div class="recovery-help-popover">
                   <h3>Restoring from shares</h3>
+                  <p>
+                    A lone ? stands for a whole element; one ? for each digit works in a color or in a word's Unicode
+                    code. Color Unicode codes, word numbers and Bytewords take a ? only for a whole element, and the
+                    shares together settle them.
+                  </p>
                   <p>
                     Complete shares are checked as a set, and one that does not belong is named. Marked shares are
                     searched together; a search longer than 12 hours on this computer asks first.
@@ -6275,12 +6327,22 @@
             hidden
             data-doc="deriver-mnemocode-self-test"
           >
-            <p class="field-note">
-              Checks that this copy of MnemoCode works before you trust it with a seed phrase: the word lists, the
-              published vectors in every form, the round trips, the dates, the candidate lists and the backup check,
-              with the shares and the cards where this build has them. It uses only public test data, and runs only when
-              you press the button.
-            </p>
+            <div class="note-with-help">
+              <p class="field-note">
+                Checks that this copy of MnemoCode works before you trust it with a seed phrase. It uses public test
+                data only and runs when you press the button.
+              </p>
+              <details class="recovery-help option-help" data-help="deriver-mnemocode-self-test">
+                <summary class="help-mark" aria-label="What the self-test checks">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>MnemoCode self-test</h3>
+                  <p>
+                    The word lists, the published vectors in every form, the round trips, the dates, the candidate lists
+                    and the backup check, with the shares and the cards where this build has them.
+                  </p>
+                </div>
+              </details>
+            </div>
             <div class="actions">
               <button id="mnemocode-self-test" class="primary" type="button" data-heavy-job>Run the self-test</button>
             </div>
@@ -6298,11 +6360,20 @@
           </div>
           <div class="result-controls">
             <span id="main-result-secret-control-slot" class="result-secret-control-slot"></span>
-            <div class="mode-toggle" aria-label="Result detail mode">
-              <button id="mode-basic" type="button" class="active" aria-pressed="true" data-doc="deriver-display-mode">
+            <div class="mode-toggle" role="group" aria-label="Result detail mode" data-result-mode-switch>
+              <button
+                id="mode-basic"
+                type="button"
+                class="active"
+                aria-pressed="true"
+                data-result-mode="basic"
+                data-doc="deriver-display-mode"
+              >
                 Basic
               </button>
-              <button id="mode-advanced" type="button" aria-pressed="false">Advanced</button>
+              <button id="mode-advanced" type="button" aria-pressed="false" data-result-mode="advanced">
+                Advanced
+              </button>
             </div>
           </div>
         </div>
@@ -6400,12 +6471,18 @@
               >
                 Show
               </button>
-              <span class="field-note"
-                >Encryption starts after leaving the password field or pressing Enter. This tool keeps standard
-                compressed public keys; Ian Coleman's BIP39 Tool may show different Legacy P2PKH addresses when its
-                BIP38 mode switches to uncompressed keys. Standard BIP38 scrypt parameters are unchanged. Work runs
-                asynchronously in a dedicated worker, so the page stays responsive and completion time may differ.</span
-              >
+              <span class="field-note">Encryption starts when you leave the password field or press Enter.</span>
+              <details class="recovery-help option-help" data-help="feature-bip38-encrypt">
+                <summary class="help-mark" aria-label="How BIP38 encryption works here">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>BIP38 encryption</h3>
+                  <p>
+                    The standard BIP38 scrypt parameters are used, in a worker of its own, so the page stays responsive
+                    while it runs. This tool keeps compressed public keys; Ian Coleman's BIP39 Tool may show other
+                    Legacy P2PKH addresses when its BIP38 mode switches to uncompressed keys.
+                  </p>
+                </div>
+              </details>
             </div>
             <div
               id="bulk-bip38-status"
@@ -6547,6 +6624,54 @@
           </p>
           <div id="address-list"></div>
         </div>
+        <section
+          id="address-search"
+          class="address-search"
+          aria-labelledby="address-search-title"
+          data-doc="deriver-address-search"
+        >
+          <div>
+            <h3 id="address-search-title">Find a known address</h3>
+            <p>
+              Checks whether an address belongs to this phrase with the selected type, account and branches, over a
+              range of indexes, in this page.
+            </p>
+          </div>
+          <p id="address-search-unavailable" class="field-note" hidden></p>
+          <div class="address-search-grid">
+            <div class="address-search-value">
+              <label for="expected-address">Expected address</label>
+              <input
+                id="expected-address"
+                type="text"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="Paste the address to look for"
+                data-doc="deriver-expected-address"
+              />
+            </div>
+            <div>
+              <label for="search-start">Start index</label>
+              <input id="search-start" type="number" value="0" min="0" step="1" data-doc="deriver-search-start" />
+            </div>
+            <div>
+              <label for="search-count">Indexes to search</label>
+              <input id="search-count" type="number" value="100" min="1" step="1" data-doc="deriver-search-count" />
+            </div>
+            <button class="secondary" id="search-address" type="button" data-doc="deriver-search-address">
+              Search
+            </button>
+          </div>
+          <div
+            id="search-result"
+            class="search-result"
+            role="status"
+            aria-live="polite"
+            hidden
+            data-doc="deriver-search-result"
+          ></div>
+        </section>
       </section>
 
       <dialog id="message-signer-dialog" aria-labelledby="message-signer-title">

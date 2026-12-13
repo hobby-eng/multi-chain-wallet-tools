@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createKeyDerivationController } from "../src/ui/controller.js";
 import type { KeyDerivationView } from "../src/ui/view.js";
-import { createBitcoinAddressSearchRunner } from "../src/ui/address-search-feature.js";
+import { AddressSearch } from "../src/ui/address-search-feature.js";
 import { generationViews } from "./fake-generation-view.js";
 import { settlePromises } from "./fake-recovery-page.js";
 
@@ -32,8 +32,6 @@ function fixture() {
     "mnemonic",
     "passphrase",
     "exportFormat",
-    "modeBasic",
-    "modeAdvanced",
     "resultReceiveTab",
     "resultChangeTab",
     "resultCoinJoinTab",
@@ -95,6 +93,7 @@ function fixture() {
     expectedAddress: fields.expectedAddress,
     searchStart: fields.searchStart,
     searchCount: fields.searchCount,
+    unavailable: new Control(),
     result: new Control(),
   };
   const { generationProgress, generationOutlook } = generationViews();
@@ -114,7 +113,7 @@ function fixture() {
     },
   ) as unknown as KeyDerivationView;
   const seed = new Uint8Array(64).fill(7);
-  type Match = { index: number; path: string; address: string } | null;
+  type Match = { id: string; index: number; path: string; address: string }[];
   let resolve!: (value: Match) => void;
   let reject!: (cause: Error) => void;
   const pending = new Promise<Match>((yes, no) => {
@@ -122,7 +121,7 @@ function fixture() {
     reject = no;
   });
   // Intentionally ignore terminate: obsolete completions must be guarded too.
-  const worker = { search: vi.fn(() => pending), terminate: vi.fn() };
+  const worker = { searchMany: vi.fn(() => pending), terminate: vi.fn() };
   const startup = {
     selfTest: async () => ({ passed: true, checks: [], durationMs: 0 }),
     terminate: vi.fn(),
@@ -163,7 +162,7 @@ function fixture() {
     downloadBlob: vi.fn(),
     downloadText: vi.fn(),
     createWorker,
-    addressSearch: createBitcoinAddressSearchRunner(),
+    addressSearch: new AddressSearch(),
   } as unknown as Parameters<typeof createKeyDerivationController>[1];
   createKeyDerivationController(view, dependencies).start();
   return { fields, controls, method, worker, resolve, reject, seed, createWorker, mnemonicToSeed };
@@ -182,7 +181,7 @@ describe("known-address search lifecycle", () => {
     f.fields.searchAddressButton!.click();
     await settlePromises();
     expect(f.mnemonicToSeed).not.toHaveBeenCalled();
-    expect(f.worker.search).not.toHaveBeenCalled();
+    expect(f.worker.searchMany).not.toHaveBeenCalled();
     expect(f.createWorker).toHaveBeenCalledOnce();
     expect(f.method("showError")).toHaveBeenCalledWith(expect.stringContaining("5000"));
   });
@@ -196,7 +195,7 @@ describe("known-address search lifecycle", () => {
     });
     f.fields.clearAllButton!.click();
     const wiped = f.seed.every((byte) => byte === 0);
-    f.resolve(null);
+    f.resolve([]);
     await settlePromises();
     expect(wiped).toBe(true);
     expect(f.method("clearAllInputs")).toHaveBeenCalledOnce();
@@ -238,7 +237,7 @@ describe("known-address search lifecycle", () => {
     // The startup self-tests finish before the search controls are enabled.
     await settlePromises();
     f.fields.searchAddressButton!.click();
-    expect(f.worker.search).toHaveBeenCalledOnce();
+    expect(f.worker.searchMany).toHaveBeenCalledOnce();
     const control = f.fields[name] ?? f.controls[name]!;
     if (name.endsWith("Button")) control.click();
     else control.input();
@@ -246,9 +245,9 @@ describe("known-address search lifecycle", () => {
     expect(f.seed.every((byte) => byte === 0)).toBe(true);
     f.method("showSearchResult").mockClear();
     f.method("showError").mockClear();
-    f.resolve({ index: 1, path: "old/path", address: "original-address" });
+    f.resolve([{ id: "payment", index: 1, path: "old/path", address: "original-address" }]);
     await settlePromises();
-    expect(f.worker.search).toHaveBeenCalledOnce();
+    expect(f.worker.searchMany).toHaveBeenCalledOnce();
     expect(f.method("showSearchResult")).not.toHaveBeenCalled();
     expect(f.method("showError")).not.toHaveBeenCalled();
   });
@@ -273,28 +272,35 @@ describe("known-address search lifecycle", () => {
     f.fields.searchAddressButton!.click();
     f.fields.expectedAddress!.value = "another-address";
     f.controls.account!.value = "9";
-    f.resolve(null);
-    // The worker's result passes through several promise turns before cleanup; count none of them.
-    await settlePromises();
-    expect(f.worker.search).toHaveBeenCalledWith(
-      "bitcoin-legacy",
-      expect.objectContaining({ account: 0, network: "mainnet", branch: 0 }),
-      "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA",
-      0,
-      5000,
-    );
+    f.resolve([]);
+    // Fifty worker requests, each answered after a few promise turns, then the cleanup.
+    for (let turn = 0; turn < 10; turn += 1) await settlePromises();
+    // 5,000 indexes of the receive and the change branch, four batches of 50 per worker request.
+    const request = (branch: number, start: number) => [
+      "bitcoin-bip44",
+      expect.objectContaining({ account: 0, network: "mainnet", branch }),
+      [
+        { id: "payment", address: "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA" },
+        { id: "named", address: "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA", fieldKeys: ["address"] },
+      ],
+      start,
+      200,
+    ];
+    expect(f.worker.searchMany).toHaveBeenCalledTimes(50);
+    expect(f.worker.searchMany).toHaveBeenNthCalledWith(1, ...request(0, 0));
+    expect(f.worker.searchMany).toHaveBeenNthCalledWith(50, ...request(1, 4800));
     expect(f.worker.terminate).toHaveBeenCalledOnce();
     expect(f.seed.every((byte) => byte === 0)).toBe(true);
   });
-  it("shows a failed target search as incomplete rather than a confirmed absence", async () => {
+  it("shows a failed search as an error, never as a confirmed absence", async () => {
     const f = fixture();
     await settlePromises();
     f.fields.searchAddressButton!.click();
     f.reject(new Error("Synthetic worker fault with arbitrary supplied text"));
     await settlePromises();
-    const latest = f.method("showSearchResult").mock.calls.at(-1)?.[0];
-    expect(latest).toContain("Incomplete: 1 address search failed.");
-    expect(latest).not.toContain("arbitrary supplied text");
-    expect(latest).not.toContain(": not found");
+    expect(f.method("showError")).toHaveBeenLastCalledWith("Address search failed.");
+    const shown = f.method("showSearchResult").mock.calls.map(([text]) => String(text));
+    expect(shown.some((text) => text.includes("Not found"))).toBe(false);
+    expect(shown.some((text) => text.includes("arbitrary supplied text"))).toBe(false);
   });
 });

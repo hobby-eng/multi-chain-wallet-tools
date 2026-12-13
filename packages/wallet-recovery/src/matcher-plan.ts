@@ -495,7 +495,16 @@ export class WalletMatcherPlan implements Disposable {
                 ),
           );
           if (privateFields.length === 0) throw ERRORS.create("private", []);
-          secrets.add(WalletMatcherPlan.row(finding), privateFields);
+          // The fields that Basic mode shows: the row's own Basic fields, or the Basic summary.
+          const basic =
+            accountKeys === undefined
+              ? [...row.basic, ...(row.groups ?? []).flatMap((group) => group.basic)]
+              : derived.basicSummary;
+          secrets.add(
+            WalletMatcherPlan.row(finding),
+            privateFields,
+            new Set(basic.map(({ key }) => key)),
+          );
         } finally {
           clearDerivationResult(derived);
         }

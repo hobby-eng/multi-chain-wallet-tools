@@ -13,6 +13,7 @@ import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import { createDiscoveryScannerView } from "./view.js";
+import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import type { WatchOnlyAdapterLike } from "@ckd/recovery/watch-only/types.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
@@ -36,6 +37,8 @@ export function startDiscoveryScanner(
   installNetworkBoundaryListener();
   const view = createDiscoveryScannerView(document, BUILD_INFO, writeClipboard, features);
   new ThemeSwitch().install(document);
+  // The "?" beside a short note opens its explanation, as in the other tools.
+  new HelpPopovers().install(document);
   const controller = createDiscoveryScannerController(view, {
     RecoveryConcurrencyLimiter,
     SecretEgressGuard,

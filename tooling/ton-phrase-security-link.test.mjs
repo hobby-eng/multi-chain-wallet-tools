@@ -45,9 +45,10 @@ describe("the Telegram option's link to its security note", () => {
     expect(notes).toContain("\n## A phrase the Telegram wallet accepts, protected with MHFE\n");
   });
 
-  it("is built from the one repository URL, on the main branch", () => {
+  it("is built from the one repository URL, at the release tag of the version", () => {
+    const { version } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
     expect(TON_PHRASE_SECURITY_URL).toBe(
-      `${SOURCE_REPOSITORY_URL}/blob/main/apps/key-derivation/SECURITY.md#${TON_PHRASE_SECURITY_NOTE.anchor}`,
+      `${SOURCE_REPOSITORY_URL}/blob/v${version}/apps/key-derivation/SECURITY.md#${TON_PHRASE_SECURITY_NOTE.anchor}`,
     );
   });
 

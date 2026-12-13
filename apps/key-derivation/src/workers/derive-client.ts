@@ -2,7 +2,6 @@ import type { CoinDerivationInput } from "@ckd/coins/registry.js";
 import type { CryptoSelfTestReport } from "@ckd/self-test-types";
 import type { DerivationResult } from "@ckd/core/types.js";
 import type {
-  AddressSearchMatch,
   AddressSearchRequest,
   AddressSearchResult,
   MessageSigningFormat,
@@ -25,7 +24,6 @@ interface PendingRequest {
     value:
       | DerivationResult
       | CryptoSelfTestReport
-      | AddressSearchMatch
       | AddressSearchResult[]
       | (string | null)[]
       | MessageSignature
@@ -150,28 +148,6 @@ export class DerivationWorkerClient {
   /** The startup checks; with `full`, also the slower ones of the full self-test. */
   async selfTest(full = false): Promise<CryptoSelfTestReport> {
     return this.#request<CryptoSelfTestReport>({ id: this.#nextId, type: "self-test", full });
-  }
-
-  async search(
-    adapterId: string,
-    input: Omit<CoinDerivationInput, "start" | "count">,
-    expectedAddress: string,
-    start: number,
-    count: number,
-  ): Promise<AddressSearchMatch | null> {
-    const seed = input.seed.slice();
-    return this.#request<AddressSearchMatch | null>(
-      {
-        id: this.#nextId,
-        type: "search",
-        adapterId,
-        input: { ...input, seed },
-        expectedAddress,
-        start,
-        count,
-      },
-      [seed.buffer],
-    );
   }
 
   async searchMany(
@@ -336,7 +312,6 @@ export class DerivationWorkerClient {
     T extends
       | DerivationResult
       | CryptoSelfTestReport
-      | AddressSearchMatch
       | AddressSearchResult[]
       | (string | null)[]
       | MessageSignature

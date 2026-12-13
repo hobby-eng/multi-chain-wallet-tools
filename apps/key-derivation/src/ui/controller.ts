@@ -758,14 +758,15 @@ export class KeyDerivationController {
       this.#invalidateAddressSearch();
       this.#dependencies.addressSearch.start({
         adapter: this.#adapter,
+        featureTab: this.#workspaceTabs.active,
         controls: this.#view.controls,
         fields: defined(this.#view.addressSearch),
         mnemonic: this.#view.mnemonic,
         passphrase: this.#view.passphrase,
         view: this.#view,
         readControls,
-        // Its targets are Bitcoin addresses, whose seed is always BIP39's.
-        mnemonicToSeed: this.#dependencies.mnemonicToSeed,
+        // The seed of the selected type, from its own seed source, as the main derivation's.
+        seedOf: this.#seedOf,
         createWorker: () => this.#dependencies.createWorker(),
       });
     });

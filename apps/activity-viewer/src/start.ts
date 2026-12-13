@@ -10,6 +10,7 @@ import { assertPublicLookupInput } from "@ckd/secret-boundary/public-input-guard
 import { queryCoreAddress } from "@ckd/dash-network/public-address.js";
 import { downloadBlob, downloadText } from "@ckd/export/download.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
+import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { createActivityViewerController } from "./controller.js";
 import { detectViewerInput } from "./detection.js";
@@ -28,6 +29,8 @@ export function startActivityViewer(): ActivityViewerView {
   const view = createActivityViewerView(document, BUILD_INFO, fields);
   // The lookup fields live in the boundary's own document, which takes the chosen theme too.
   new ThemeSwitch().install(document, (theme) => fields.setTheme(theme));
+  // The "?" beside a short note opens its explanation, as in the other tools.
+  new HelpPopovers().install(document);
   const controller = createActivityViewerController(view, {
     DashPlatformAddressSource,
     DashPlatformIdentitySource,

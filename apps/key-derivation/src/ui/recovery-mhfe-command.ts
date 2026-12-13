@@ -4,6 +4,7 @@
 // button; each tab's source (recovery-mhfe-command-sources.ts) builds it from the tab's settings
 // alone, never from a field's text: it holds no secret, and it is the same whether a phrase is
 // shown or hidden. mhfe asks for every secret at its own prompts.
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import {
   MhfeCommand,
   mhfeMemoryText,
@@ -248,7 +249,7 @@ export class MhfeCommandView {
     const line = this.#line;
     if (line === undefined) return;
     try {
-      await this.#context.writeClipboard(line);
+      await CopyFeedback.after(this.#copyButton, this.#context.writeClipboard(line));
       this.#status.textContent = "Copied to clipboard.";
     } catch (cause) {
       this.#status.textContent = describe(cause, "Clipboard access failed.");

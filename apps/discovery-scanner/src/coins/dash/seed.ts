@@ -71,8 +71,6 @@ function validateConfig(config: RecoveryScanConfig): void {
     );
   }
   assertAddressCount(config.identityFundingCount, "Registration funding keys to compare", 0);
-  assertAddressCount(config.identityTopUpIdentityCount, "Identity-bound top-up identity count", 0);
-  assertAddressCount(config.identityTopUpCount, "Identity-bound top-ups per identity", 0);
   if (config.scanIdentityFunding && config.identityFundingCount < 1) {
     throw new Error("At least one registration funding key must be compared.");
   }

@@ -1,3 +1,4 @@
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { RenderedSecrets } from "./secrets.js";
 // Result cards of the MHFE panel: a new container with its state, what to keep and its repair card;
 // a repaired container phrase with every change; a recovered or new phrase with its fingerprint;
@@ -114,7 +115,8 @@ function secretActions(
   });
   RecoverySecretLifecycle.register(reveal, () => show(false));
   copyButton.addEventListener("click", () => {
-    if (revealed() && released()) void access.writeClipboard(copied);
+    if (revealed() && released())
+      void CopyFeedback.after(copyButton, access.writeClipboard(copied));
   });
   for (const type of ["copy", "cut"])
     concealed.addEventListener(type, (event) => {

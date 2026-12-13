@@ -1,4 +1,6 @@
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
+import { addressSearchRefusal } from "@ckd/recovery/address-search.js";
 import { markTab } from "@ckd/ui/tabs.js";
 import { ButtonActivity } from "@ckd/ui/button-activity.js";
 import { ENGLISH_BIP39_WORDS } from "@ckd/core/bip39-word-reader.js";
@@ -64,8 +66,6 @@ export class KeyDerivationView {
   readonly listRoot;
   readonly #passphraseInUse;
   readonly selectedCount;
-  readonly modeBasic;
-  readonly modeAdvanced;
   readonly resultBranchTabs;
   readonly resultReceiveTab;
   readonly resultChangeTab;
@@ -108,6 +108,8 @@ export class KeyDerivationView {
   readonly searchResult;
   readonly #buttonActivity;
   readonly #copyFeedback;
+  /** The page's one Basic/Advanced mode, which every switch of the page sets. */
+  readonly #resultMode;
   #cryptoControlsEnabled;
   #addressSearchAvailable;
   readonly form;
@@ -125,7 +127,8 @@ export class KeyDerivationView {
     addressSearch?: AddressSearchViewElements,
   ) {
     this.document = document;
-    this.#copyFeedback = new CopyFeedback(document.defaultView ?? window);
+    this.#copyFeedback = CopyFeedback.of(document);
+    this.#resultMode = ResultMode.of(document);
     this.#registry = registry;
     this.addressSearch = addressSearch;
     this.controls = {
@@ -179,8 +182,6 @@ export class KeyDerivationView {
     this.listRoot = this.required<HTMLElement>("#address-list");
     this.#passphraseInUse = this.required<HTMLElement>("#passphrase-in-use");
     this.selectedCount = this.required<HTMLElement>("#selected-count");
-    this.modeBasic = this.required<HTMLButtonElement>("#mode-basic");
-    this.modeAdvanced = this.required<HTMLButtonElement>("#mode-advanced");
     this.resultBranchTabs = this.required<HTMLElement>("#result-branch-tabs");
     this.resultReceiveTab = this.required<HTMLButtonElement>("#result-receive-tab");
     this.resultChangeTab = this.required<HTMLButtonElement>("#result-change-tab");
@@ -284,11 +285,19 @@ export class KeyDerivationView {
   };
   readonly configureControls = (adapter: CoinAdapter, values?: DerivationControlValues): void => {
     configureControls(adapter, this.controls, this.#registry, values);
+    // A derivation type without addresses to search says why, and its Search stays off.
+    const refusal = addressSearchRefusal(adapter);
     this.#addressSearchAvailable =
-      this.searchAddressButton !== null && this.#addressSearchPanel !== null;
-    if (this.#addressSearchPanel !== null) this.#addressSearchPanel.hidden = false;
+      this.searchAddressButton !== null &&
+      this.#addressSearchPanel !== null &&
+      refusal === undefined;
+    if (this.addressSearch !== undefined) {
+      this.addressSearch.unavailable.textContent = refusal ?? "";
+      this.addressSearch.unavailable.hidden = refusal === undefined;
+    }
     if (this.searchAddressButton !== null)
-      this.searchAddressButton.disabled = !this.#cryptoControlsEnabled;
+      this.searchAddressButton.disabled =
+        !this.#cryptoControlsEnabled || !this.#addressSearchAvailable;
   };
   readonly updatePathPreview = (adapter: CoinAdapter): void => {
     updatePathPreview(adapter, this.controls);
@@ -466,16 +475,16 @@ export class KeyDerivationView {
       this.#branchTabButtons[activeBranch].id,
     );
   };
+  /** Shows the results in `mode`; the page's switches and shade show the page's mode. */
   readonly updateMode = (mode: DisplayMode): void => {
     const basic = mode === "basic";
-    this.document.body.classList.toggle("result-mode-basic", basic);
-    this.document.body.classList.toggle("result-mode-advanced", !basic);
     this.resultsRoot.classList.toggle("mode-basic", basic);
     this.resultsRoot.classList.toggle("mode-advanced", !basic);
-    this.modeBasic.classList.toggle("active", basic);
-    this.modeBasic.setAttribute("aria-pressed", String(basic));
-    this.modeAdvanced.classList.toggle("active", !basic);
-    this.modeAdvanced.setAttribute("aria-pressed", String(!basic));
+    this.#resultMode.paint();
+  };
+  /** Calls `listener` when any Basic/Advanced switch of the page changes the mode. */
+  readonly onModeChange = (listener: (mode: DisplayMode) => void): void => {
+    this.#resultMode.onChange(listener);
   };
   readonly updateBulkActions = (
     result: DerivationResult | null,

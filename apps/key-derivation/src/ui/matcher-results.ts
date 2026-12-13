@@ -1,9 +1,11 @@
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { WalletMatcherPlan, type MatcherFinding } from "@ckd/recovery/matcher-plan.js";
 import { MatcherSecrets } from "@ckd/recovery/matcher-secrets.js";
 import { DerivationWorkerClient } from "../workers/derive-client.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import { defined } from "@ckd/core/defined.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
 
 const TSV = "text/tab-separated-values";
 
@@ -27,6 +29,8 @@ export class MatcherResults implements Disposable {
   #revision = 0;
   #alive = true;
   #visible = false;
+  /** Stops listening to the page's Basic/Advanced mode, which picks the private fields shown. */
+  readonly #stopModeListener: () => void;
 
   /** The parent permission covers inputs, readiness and page lifetime; plan reads synchronously. */
   constructor(
@@ -52,10 +56,17 @@ export class MatcherResults implements Disposable {
       () => void this.#show(),
     );
     const publicTsv = WalletMatcherPlan.publicTsv(findings);
+    const copyPublic = this.#button("Copy public matches", "secondary compact", () => {
+      if (this.#permitted()) void CopyFeedback.after(copyPublic, context.writeClipboard(publicTsv));
+    });
+    const mode = ResultMode.of(document);
+    // Shown private keys follow the mode; concealed ones stay concealed.
+    this.#stopModeListener = mode.onChange(() => {
+      if (this.#visible) this.#display();
+    });
     this.#toolbar.append(
-      this.#button("Copy public matches", "secondary compact", () => {
-        if (this.#permitted()) void context.writeClipboard(publicTsv);
-      }),
+      mode.switchElement("Matcher result detail mode"),
+      copyPublic,
       this.#button("Save public matches", "secondary compact", () => {
         if (this.#permitted())
           context.downloadText(publicTsv, "wallet-matcher-public-results.tsv", TSV);
@@ -152,14 +163,16 @@ export class MatcherResults implements Disposable {
     }
   }
 
+  /** Shows the matched private keys, Basic or Advanced as the page's mode is. */
   #display(): void {
     const values = this.#values;
     if (!this.#permitted() || values === undefined) return;
     this.#ensurePrivateActions();
+    const mode = ResultMode.of(this.#root.ownerDocument).mode;
     for (let index = 0; index < values.size; index += 1) {
       const cell = defined(this.#privateCells[index]);
       cell.replaceChildren();
-      for (const field of values.fields(index)) {
+      for (const field of values.fields(index, mode)) {
         const line = this.#root.ownerDocument.createElement("div");
         const label = this.#root.ownerDocument.createElement("strong");
         label.textContent = field.label;
@@ -187,10 +200,11 @@ export class MatcherResults implements Disposable {
       row.append(cell);
       this.#privateCells.push(cell);
     }
-    this.#copy = this.#button("Copy private matches", "secret-action compact", () => {
+    const copyPrivate = this.#button("Copy private matches", "secret-action compact", () => {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
-        void this.#context.writeClipboard(this.#values.tsv());
+        void CopyFeedback.after(copyPrivate, this.#context.writeClipboard(this.#values.tsv()));
     });
+    this.#copy = copyPrivate;
     this.#save = this.#button("Save private matches", "secret-action compact", () => {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
         this.#context.downloadText(this.#values.tsv(), "wallet-matcher-PRIVATE-results.tsv", TSV);
@@ -214,6 +228,7 @@ export class MatcherResults implements Disposable {
   /** Revokes callbacks, stops pending private work and wipes retained bytes before removing DOM. */
   wipe(): void {
     this.#alive = false;
+    this.#stopModeListener();
     this.#conceal();
     this.#values?.wipe();
     this.#values = undefined;

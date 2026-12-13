@@ -1,3 +1,4 @@
+import { ResultMode } from "@ckd/ui/result-mode.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
 import {
@@ -201,7 +202,8 @@ it("revokes rendered child secrets when Clear removes their native nodes", async
   const { result } = reply(f);
   result.rows[0]!.advanced.push(field("privateKey", "Private key", "synthetic private", true));
   await pending;
-  f.page.require("bip85-wallet-advanced").click();
+  // The page's one Basic/Advanced mode, which the child wallet's switch sets too.
+  ResultMode.of(f.page.asDocument()).set("advanced");
   f.page.require("bip85-wallet-toggle-secrets").click();
   f.child.setSecretsVisible(true);
   const nodes = f.page.require("bip85-wallet-results").querySelectorAll(".secret-value");

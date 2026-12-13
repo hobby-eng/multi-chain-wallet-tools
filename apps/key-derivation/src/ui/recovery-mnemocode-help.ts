@@ -5,10 +5,13 @@ export const MNEMOCODE_FINGERPRINT_NOTICE = "They do not reveal the phrase.";
 /** Unambiguous explanation where a nearby list also contains phrases or their codes. */
 export const MNEMOCODE_FINGERPRINT_EXPLANATION = `The fingerprints are short comparison values. ${MNEMOCODE_FINGERPRINT_NOTICE}`;
 
-/** Text of one "How it works" popover. Steps are shown as a numbered list. */
+/**
+ * Text of one "How it works" popover. Steps are shown as a numbered list. A choice whose title says
+ * it all has no introduction, and its popover is hidden while it is selected.
+ */
 export interface MnemoCodeHelp {
   readonly title: string;
-  readonly introduction: string;
+  readonly introduction?: string;
   readonly steps?: readonly string[];
   readonly notes?: readonly string[];
 }
@@ -33,6 +36,7 @@ export const MNEMOCODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCodeHelp>>
     ],
     notes: [
       "Decoding with the same dates moves every word back and returns the original phrase.",
+      "The result looks like a normal wallet phrase, but it opens a different wallet until it is decoded with the dates.",
       "Wrong dates do not give an error. They give a different valid phrase, so keep the dates exactly. One date is allowed for every three words.",
     ],
   },
@@ -53,24 +57,8 @@ export const MNEMOCODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCodeHelp>>
 
 /** The help of each form, numbered and listed in MnemoCode's order of forms (ENCODED_FORMATS). */
 export const MNEMOCODE_FORMAT_HELP: Readonly<Record<MnemoCodeFormat, MnemoCodeHelp>> = {
-  english: {
-    title: "1 · English BIP39 words",
-    introduction: "The result is written with ordinary English BIP39 words.",
-    notes: [
-      "In Direct mode these are the words of your phrase. In a Seedshift mode they are other words, because the dates have shifted them.",
-      "The result of either Seedshift looks like a normal wallet phrase, but it opens a different wallet until it is decoded with the dates.",
-    ],
-  },
-  indexes: {
-    title: "2 · BIP39 word numbers",
-    introduction:
-      "Every BIP39 word has a fixed place in the list of 2048 words. The result shows these places.",
-    steps: [
-      "Each word is replaced by its place in the list, a number from 1 to 2048.",
-      "The numbers are written in the order of the words, separated by spaces.",
-    ],
-    notes: ["Example: abandon is 1 and about is 4. Decoding takes the word at each place."],
-  },
+  english: { title: "1 · English BIP39 words" },
+  indexes: { title: "2 · BIP39 word numbers" },
   unicode: {
     title: "3 · Mapped Unicode code points",
     introduction: "Each word becomes a four-digit code, and all codes are joined into one line.",
@@ -160,9 +148,12 @@ export const MNEMOCODE_DECODE_MODE_HELP: Readonly<Record<MnemoCodeMode, MnemoCod
 export function renderMnemoCodeHelp(container: HTMLElement, help: MnemoCodeHelp): void {
   const heading = document.createElement("h3");
   heading.textContent = help.title;
-  const introduction = document.createElement("p");
-  introduction.textContent = help.introduction;
-  container.replaceChildren(heading, introduction);
+  container.replaceChildren(heading);
+  if (help.introduction !== undefined) {
+    const introduction = document.createElement("p");
+    introduction.textContent = help.introduction;
+    container.append(introduction);
+  }
   if (help.steps !== undefined) {
     const list = document.createElement("ol");
     for (const step of help.steps) {

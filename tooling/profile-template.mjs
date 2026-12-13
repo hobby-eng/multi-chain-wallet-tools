@@ -1,5 +1,7 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { applyHelpLinks, mhfeReadmeMore } from "./help-links.mjs";
+import { derivationTypeHelp } from "./derivation-type-help.mjs";
+import { moreDetailsHelp, noteWithHelp, optionHelp } from "./help-markup.mjs";
 import {
   BITCOIN_MAINNET_WIF,
   BITCOIN_TESTNET_WIF,
@@ -86,20 +88,6 @@ function coinMenuOptions(coins, selected) {
   return open === undefined ? markup : `${markup}</optgroup>`;
 }
 
-/**
- * A "?" beside a hard option (only where the meaning is not plain at once): one or two short
- * sentences, which the build ends with a "More" link to the section `anchor` of docs/HELP.md
- * (help-links.mjs), where the long explanation lives.
- */
-function optionHelp(anchor, name, title, paragraphs) {
-  return `<details class="recovery-help option-help" data-help="${anchor}"><summary class="help-mark" aria-label="${name}">?</summary><div class="recovery-help-popover"><h3>${title}</h3>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</div></details>`;
-}
-
-/** A "More details" popover beside a note, opened from those words instead of a "?". */
-function moreDetailsHelp(anchor, title, paragraphs) {
-  return `<details class="recovery-help option-help" data-help="${anchor}"><summary>More details</summary><div class="recovery-help-popover"><h3>${title}</h3>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</div></details>`;
-}
-
 const SILENT_PAYMENT_HELP = optionHelp(
   "feature-silent-payments",
   "What Silent Payments are",
@@ -113,16 +101,6 @@ const BIP85_HELP = optionHelp("feature-bip85", "What child seeds are", "Child se
   "Adds a tab that derives independent child secrets from this wallet: phrases, WIF keys, xprvs or hex. A child does not reveal its parent, but the parent phrase and passphrase recreate every child, so back up the parent.",
 ]);
 
-/** The "?" of the derivation tabs; docs/HELP.md explains the types of every coin. */
-const DERIVATION_TYPE_HELP = optionHelp(
-  "deriver-derivation-type",
-  "What the derivation types are",
-  "Derivation type",
-  [
-    "Each tab is one way wallets derive keys and addresses from the same phrase, with its own path and address format. Choose the one your wallet uses; the path below shows it.",
-  ],
-);
-
 /** Shared by every MHFE operation with a custom PIM; one text, no copies in the page. */
 const MHFE_PIM_HELP = optionHelp("deriver-mhfe-pim", "What the PIM is", "PIM", [
   "Multiplies the time of every encryption and recovery by PIM + 1. A container opens only with its own PIM, which it does not record: write the PIM down with the password.",
@@ -134,11 +112,12 @@ const MHFE_BROWSER_LEVEL_LIMIT =
   "a browser gives WebAssembly at most 4 GiB, and the Argon2 code allows at most 2 GiB in such 32-bit builds";
 
 /**
- * The note under a tab's MHFE settings: what the tab runs, why, and where the rest runs.
+ * The note under a tab's MHFE settings: what the tab runs and where the rest runs. Why a browser
+ * runs level 0 only is in the memory level's "?" (MHFE_MEMORY_LEVEL_HELP).
  * @help deriver-mhfe-memory-note
  */
 function mhfeMemoryNote(runs, elsewhere) {
-  return `<p class="field-note mhfe-memory-note">${runs}: ${MHFE_BROWSER_LEVEL_LIMIT}. ${elsewhere}</p>`;
+  return `<p class="field-note mhfe-memory-note">${runs}. ${elsewhere}</p>`;
 }
 
 /** Where every MHFE tab sends a level it does not run: one text for each memory note. */
@@ -167,6 +146,7 @@ const MHFE_MEMORY_LEVEL_HELP = optionHelp(
   "Memory level",
   [
     "The memory of every Argon2 call, which doubles every two levels. A container opens only at its own level, which it does not record: write the level down, and pick one the recovering computer can provide.",
+    `This page runs level 0 only: ${MHFE_BROWSER_LEVEL_LIMIT}.`,
     mhfeReadmeMore("settings-pim-and-memory-level", "Settings: PIM and memory level"),
   ],
 );
@@ -184,7 +164,25 @@ function mhfeMemoryLevel(prefix, label) {
 
 /** The end of every mhfe command's safety note: where mhfe recommends running it. */
 const MHFE_COMMAND_ADVICE =
-  "Run it as mhfe recommends: on a trusted, non-persistent live system started from a USB stick, with the network disconnected.";
+  "Run it as mhfe recommends: on a trusted live system started from a USB stick, offline.";
+
+/**
+ * The safety note of an mhfe command: `asked`, which mhfe asks for when the command runs and the
+ * terminal history therefore never holds, and behind its "?" the settings `kept` that the shell
+ * history does keep, which plain mhfe `command` asks for (`plainAsks`) at its prompts instead.
+ */
+function mhfeCommandSafety({ command, asked, kept, plainAsks = "them", more = [] }) {
+  return noteWithHelp(
+    "deriver-mhfe-command",
+    "What the shell history keeps",
+    "Shell history",
+    `${asked} are not in this command: mhfe asks for them when it runs, so the terminal history never holds them. ${MHFE_COMMAND_ADVICE}`,
+    [
+      ...more,
+      `The command itself, with ${kept}, does stay in the shell history; plain mhfe ${command} asks for ${plainAsks} at its prompts instead.`,
+    ],
+  );
+}
 
 /** The note beside a command whose new password mhfe makes. */
 const MHFE_COMMAND_MADE = "mhfe makes the password itself and shows it once.";
@@ -192,7 +190,8 @@ const MHFE_COMMAND_MADE = "mhfe makes the password itself and shows it once.";
 /**
  * The mhfe command block of an MHFE tab, `#mhfe-{prefix}-command`, which the page fills and shows
  * (recovery-mhfe-command.ts). `notes` are shown or hidden by the page, each named
- * `#mhfe-{prefix}-command-{name}`; `fixed` are always shown; `safety` says what is not copied.
+ * `#mhfe-{prefix}-command-{name}`; `fixed` are always shown, each a text or a short text with
+ * the rest behind a "?"; `safety` says what is not copied (mhfeCommandSafety).
  * @help deriver-mhfe-command
  */
 function mhfeCommandBlock(prefix, { notes = [], fixed = [], safety }) {
@@ -206,8 +205,12 @@ function mhfeCommandBlock(prefix, { notes = [], fixed = [], safety }) {
       ({ name, text, shown }) =>
         `<p id="${id}-${name}" class="field-note"${shown ? "" : " hidden"}>${text}</p>`,
     ),
-    ...fixed.map((text) => `<p class="field-note">${text}</p>`),
-    `<p class="field-note">${safety} ${MHFE_COMMAND_ADVICE}</p>`,
+    ...fixed.map((note) =>
+      typeof note === "string"
+        ? `<p class="field-note">${note}</p>`
+        : noteWithHelp(note.anchor, note.name, note.title, note.text, note.more),
+    ),
+    mhfeCommandSafety(safety),
     "</div>",
   ].join("");
 }
@@ -232,8 +235,11 @@ const MHFE_COMMAND_MARKUP = {
       },
       { name: "made", text: MHFE_COMMAND_MADE, shown: false },
     ],
-    safety:
-      "The seed phrase is not copied here. mhfe asks for it, and for the password, as soon as the command runs, so neither stays in the terminal history. The command itself, with its PIM and memory level, does stay in the shell history; plain mhfe encrypt asks for them at its prompts instead.",
+    safety: {
+      command: "encrypt",
+      asked: "The seed phrase and the password",
+      kept: "its PIM and memory level",
+    },
   }),
   __MHFE_DECRYPT_COMMAND__: mhfeCommandBlock("decrypt", {
     notes: [
@@ -248,8 +254,15 @@ const MHFE_COMMAND_MARKUP = {
         shown: false,
       },
     ],
-    safety:
-      "The container phrase and the password are not copied here: mhfe asks for them as soon as the command runs, and for a 24-word reading whether the original seed phrase has a BIP39 passphrase, so none of them stays in the terminal history. The command itself, with its PIM, memory level and word count, does stay in the shell history; plain mhfe decrypt asks for the PIM and memory level at its prompts instead.",
+    safety: {
+      command: "decrypt",
+      asked: "The container phrase and the password",
+      kept: "its PIM, memory level and word count",
+      plainAsks: "the PIM and memory level",
+      more: [
+        "For a 24-word reading mhfe also asks whether the original seed phrase has a BIP39 passphrase.",
+      ],
+    },
   }),
   __MHFE_CHECK_COMMAND__: mhfeCommandBlock("check", {
     notes: [
@@ -259,8 +272,13 @@ const MHFE_COMMAND_MARKUP = {
         shown: true,
       },
     ],
-    safety:
-      "The container phrase, the password, the BIP39 passphrase and the address or fingerprint are not copied here. mhfe asks for each as soon as the command runs, so none of them stays in the terminal history. The command itself, with its PIM, memory level, kind of reference, word count, coin and path, does stay in the shell history; plain mhfe check asks for the PIM, the memory level and what to compare with at its prompts instead.",
+    safety: {
+      command: "check",
+      asked:
+        "The container phrase, the password, the BIP39 passphrase and the address or fingerprint",
+      kept: "its PIM, memory level, kind of reference, word count, coin and path",
+      plainAsks: "the PIM, the memory level and what to compare with",
+    },
   }),
   __MHFE_REKEY_COMMAND__: mhfeCommandBlock("rekey", {
     notes: [
@@ -271,15 +289,31 @@ const MHFE_COMMAND_MARKUP = {
         shown: false,
       },
     ],
-    safety:
-      "The container phrase, both passwords, the BIP39 passphrase and the address or fingerprint are not copied here. mhfe asks for each as soon as the command runs, so none of them stays in the terminal history. The command itself, with both PIMs and memory levels and the word count, does stay in the shell history; plain mhfe rekey asks for them at its prompts instead.",
+    safety: {
+      command: "rekey",
+      asked:
+        "The container phrase, both passwords, the BIP39 passphrase and the address or fingerprint",
+      kept: "both PIMs and memory levels and the word count",
+    },
   }),
   __MHFE_WALLETS_COMMAND__: mhfeCommandBlock("wallets", {
     fixed: [
-      "mhfe 0.8.0 has no command of its own for hidden wallets: they are part of mhfe decrypt, and this is its command, the same as Decode's. Type a hidden wallet's password at its prompt, or choose Add another password for several, and answer its question about a BIP39 passphrase as for the main wallet. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
+      {
+        anchor: "deriver-mhfe-wallets",
+        name: "How mhfe opens hidden wallets",
+        title: "Hidden wallets in mhfe",
+        text: "mhfe 0.8.0 opens hidden wallets with mhfe decrypt, so this is Decode's command: type a hidden wallet's password at its prompt.",
+        more: [
+          "Choose Add another password for several, and answer the question about a BIP39 passphrase as for the main wallet. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
+        ],
+      },
     ],
-    safety:
-      "The container phrase and the passwords are not copied here. mhfe asks for them, and whether the main wallet has a BIP39 passphrase, as soon as the command runs, so none of them stays in the terminal history. The command itself, with its PIM and memory level, does stay in the shell history; plain mhfe decrypt asks for them at its prompts instead.",
+    safety: {
+      command: "decrypt",
+      asked: "The container phrase and the passwords",
+      kept: "its PIM and memory level",
+      more: ["mhfe also asks whether the main wallet has a BIP39 passphrase."],
+    },
   }),
 };
 
@@ -404,7 +438,7 @@ function bip85Markup(profile, derivationHelp) {
                 <span id="bip85-wallet-result-title">Child wallet results</span>
                 <div class="result-controls">
                   <button class="danger-outline compact" id="bip85-wallet-toggle-secrets" type="button" aria-pressed="false">Show private keys</button>
-                  <div class="mode-toggle"><button id="bip85-wallet-basic" class="active" type="button">Basic</button><button id="bip85-wallet-advanced" type="button">Advanced</button></div>
+                  <div class="mode-toggle" role="group" aria-label="Child wallet result detail mode" data-result-mode-switch><button id="bip85-wallet-basic" class="active" type="button" aria-pressed="true" data-result-mode="basic">Basic</button><button id="bip85-wallet-advanced" type="button" aria-pressed="false" data-result-mode="advanced">Advanced</button></div>
                 </div>
               </div>
               <div id="bip85-wallet-branch-tabs" class="result-branch-tabs" hidden></div>
@@ -520,8 +554,8 @@ function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
     ? "Base64 Dash Core compact signature"
     : "Base64 signature, prefixed with smp, ful, or pof when applicable";
   const psbtMessageVerifyScope = !bitcoinPsbt
-    ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain."
-    : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier and Bitcoin Script engine. Unprefixed pre-finalization simple signatures remain accepted for compatibility.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain." : ""}`;
+    ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain."
+    : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier; unprefixed simple signatures are accepted too.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain." : ""}`;
   // The chains the Inspector inspects, after its name in the top bar; the Dash Community Edition's
   // brand names its one chain already.
   const psbtChains = [bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean);
@@ -625,7 +659,8 @@ export class ProfileTemplate {
     const silentPaymentTab = silentPayment.tab;
     const silentPaymentToggle = silentPayment.toggle;
     const silentPaymentPanel = silentPayment.panel;
-    const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, DERIVATION_TYPE_HELP);
+    const derivationHelp = derivationTypeHelp(coins);
+    const { bip85Tab, bip85Toggle, bip85Panel } = bip85Markup(profile, derivationHelp);
     const secondaryMarkup = secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt);
     const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
     const replacements = {
@@ -651,7 +686,7 @@ export class ProfileTemplate {
       __MHFE_MEMORY_NOTE__: MHFE_MEMORY_NOTES.open,
       __MHFE_REKEY_MEMORY_NOTE__: MHFE_MEMORY_NOTES.rekey,
       ...MHFE_COMMAND_MARKUP,
-      __DERIVATION_TYPE_HELP__: DERIVATION_TYPE_HELP,
+      __DERIVATION_TYPE_HELP__: derivationHelp,
       __MHFE_REPAIR_WORDS_HELP__: MHFE_REPAIR_WORDS_HELP,
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,

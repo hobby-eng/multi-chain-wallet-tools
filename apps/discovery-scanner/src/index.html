@@ -203,9 +203,8 @@
               </fieldset>
               <p class="field-note">
                 The selected network and account apply to every coin. Address minimums apply per supported standard
-                branch; Dash component settings below apply only to Dash. Zero-balance activity is included. Custom
-                paths are disabled in this mode. Network concurrency is shared across all coins. An empty result covers
-                only the configured paths and ranges.
+                branch; Dash component settings below apply only to Dash. Network concurrency is shared across all
+                coins. An empty result covers only the configured paths and ranges.
               </p>
             </div>
             <div id="single-input" class="secret-source-panel">
@@ -337,8 +336,8 @@
             ></textarea>
             <p class="field-note">
               Dash Core public descriptors: select Dash and paste a checksummed pkh([fingerprint/path]xpub/0/*) or /1/*
-              descriptor, one per line. The dash-descriptor: prefix selects Dash explicitly. BIP44, legacy mobile and
-              mobile DIP9 CoinJoin account origins are supported. Private descriptors are not accepted here.
+              descriptor, or start it with dash-descriptor:. BIP44, legacy mobile and mobile DIP9 CoinJoin account
+              origins are supported; private descriptors are refused.
             </p>
             <p class="field-note public-key-scope">__RECOVERY_PUBLIC_KEY_SCOPE__</p>
             <p class="field-note">
@@ -478,15 +477,27 @@
                   Show
                 </button>
               </div>
-              <p id="cardano-provider-key-note" class="field-note">
-                This page sends the key only to cardano-mainnet.blockfrost-m1.dmtr.host, in the project_id header of its
-                Cardano requests. It stays in this field while the page is open and is never saved, exported or shown in
-                results; Clear or reloading the page removes it. Demeter then sees each stake address and address looked
-                up, your IP address, and that the lookups came from your Demeter account. A scan sends the stake
-                addresses of every checked account of this phrase and reads the addresses of the used ones, so Demeter
-                can link them to each other and to your account. Your use of the key is under your own agreement with
-                Demeter.
-              </p>
+              <div class="note-with-help">
+                <p id="cardano-provider-key-note" class="field-note">
+                  This page sends the key only to cardano-mainnet.blockfrost-m1.dmtr.host and never saves, exports or
+                  shows it. Demeter sees each address looked up, your IP address and your account, and can link them.
+                </p>
+                <details class="recovery-help option-help" data-help="scanner-cardano-key">
+                  <summary class="help-mark" aria-label="What Demeter receives">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Your Demeter key</h3>
+                    <p>
+                      The key travels only in the project_id header of the Cardano requests and stays in this field
+                      while the page is open; Clear or reloading the page removes it.
+                    </p>
+                    <p>
+                      A scan sends the stake addresses of every checked account of this phrase and reads the addresses
+                      of the used ones, so Demeter can link them to each other and to your account. Your use of the key
+                      is under your own agreement with Demeter.
+                    </p>
+                  </div>
+                </details>
+              </div>
             </div>
             <div id="custom-path-options" class="custom-path-options" hidden>
               <label class="custom-path-toggle"
@@ -602,21 +613,6 @@
                 <label for="identity-funding-count">Registration funding keys to compare</label
                 ><input id="identity-funding-count" type="number" value="100" min="1" step="1" inputmode="numeric" />
               </div>
-              <div hidden>
-                <label for="identity-topup-identity-count">Identity-bound top-up identities</label
-                ><input
-                  id="identity-topup-identity-count"
-                  type="number"
-                  value="0"
-                  min="0"
-                  step="1"
-                  inputmode="numeric"
-                />
-              </div>
-              <div hidden>
-                <label for="identity-topup-count">Top-ups per identity</label
-                ><input id="identity-topup-count" type="number" value="0" min="0" step="1" inputmode="numeric" />
-              </div>
               <div data-component-settings="provider-collateral">
                 <label for="provider-collateral-count">Masternode holdings minimum</label
                 ><input id="provider-collateral-count" type="number" value="100" min="0" step="1" inputmode="numeric" />
@@ -669,11 +665,9 @@
             ></label
           >
           <div id="dash-scale-warning" class="scale-warning" data-dash-coverage data-doc="scanner-gap-limit">
-            <strong>Large scans are allowed and the counts above are minimums.</strong> Every Core and Platform branch
-            continues until 20 addresses after the last used address, so a minimum of 100 can automatically become 120,
-            140, or more. For example, 100,000 Core addresses require about 1,000 public DashScan batches per selected
-            branch. Results appear progressively and cancellation is checked between batches; CPU, network traffic,
-            memory used by findings, and total time can still be substantial.
+            <strong>Large scans are allowed and the counts above are minimums.</strong> Each Core and Platform branch
+            continues until 20 addresses after the last used address, so 100 can become 120 or more. Results appear as
+            batches finish and Cancel works between them; a large scan still costs CPU, traffic, memory and time.
           </div>
           <div id="large-scan-warning" class="scale-warning" hidden data-doc="scanner-large-scan-warning">
             <strong>This scan needs <span id="large-scan-lookups">at least 0</span> provider lookups.</strong> Public
@@ -744,10 +738,9 @@
         <section class="recommended-recovery" data-doc="scanner-handoff">
           <strong>Recommended recovery path</strong>
           <p>
-            Verify the report, install a standard wallet for the selected network from its official source on a clean
-            device, use your original recovery phrase or wallet backup, confirm the listed derivation paths, and move
-            funds to a newly generated wallet. The export intentionally contains no mnemonic, passphrase, seed, private
-            key, spending key, or viewing key.
+            Verify the report, install a standard wallet from its official source on a clean device, use your original
+            recovery phrase or wallet backup, confirm the listed derivation paths, and move funds to a new wallet. The
+            export holds no mnemonic, passphrase, seed, private key, spending key, or viewing key.
           </p>
         </section>
         <nav id="recovery-result-tabs" class="recovery-result-tabs" aria-label="Scan results by source and coin"></nav>

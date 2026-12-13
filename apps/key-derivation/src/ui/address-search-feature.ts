@@ -1,40 +1,58 @@
-import { AddressTargetError, detectBitcoinAddressTargets } from "@ckd/recovery/address-targets.js";
-import { searchAcrossAddresses } from "@ckd/recovery/multi-address-search.js";
+// The search for one known address on the main page: it derives the rows of the selected coin and
+// derivation type, with the account and branches of the main derivation, over a range of indexes,
+// in the derivation worker, and says where the address is or that the range does not hold it.
+// Which types can be searched is the library's rule (addressSearchRefusal); which branches are
+// searched is the main derivation's own plan (DerivationRequest).
+import { DerivationRequest } from "@ckd/coins/derivation-request.js";
+import type { ResultBranchPlan } from "@ckd/coins/derivation-branches.js";
+import type { CoinAdapter } from "@ckd/coins/registry.js";
+import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
+import { addressSearchRefusal, type AddressSearchResult } from "@ckd/recovery/address-search.js";
 import {
   LocalSearchAdmission,
   LocalSearchAdmissionError,
 } from "@ckd/recovery/local-search-admission.js";
-import type { CoinAdapter } from "@ckd/coins/registry.js";
-import type { DerivationControls, DerivationControlValues } from "./inputs.js";
+import type {
+  DerivationControls,
+  DerivationControlValues,
+  DerivationFeatureTab,
+} from "./inputs.js";
 import type { KeyDerivationView } from "./view.js";
 import type { DerivationWorkerClient } from "../workers/derive-client.js";
 import { DerivationCancelledError } from "../workers/derive-client.js";
 import { DerivationErrorText } from "./derivation-error-text.js";
 
-/** Native page/worker edges of the optional known-address search. */
+/** The rows one worker request derives, in the adapter's batches: progress shows after each. */
+const BATCHES_PER_REQUEST = 4;
+
+/** Native page/worker edges of the known-address search. */
 export interface AddressSearchRunner {
   createViewElements(document: Document): AddressSearchViewElements;
   start(params: {
     adapter: CoinAdapter;
+    featureTab: DerivationFeatureTab;
     controls: DerivationControls;
     fields: AddressSearchViewElements;
     mnemonic: HTMLTextAreaElement;
     passphrase: HTMLInputElement;
     view: KeyDerivationView;
     readControls(adapter: CoinAdapter, controls: DerivationControls): DerivationControlValues;
-    mnemonicToSeed(mnemonic: string, passphrase: string): Uint8Array;
+    /** The seed of the phrase for `adapter`, from its own seed source, such as TON's or Cardano's. */
+    seedOf(mnemonic: string, passphrase: string): Uint8Array;
     createWorker(): DerivationWorkerClient;
   }): void;
   invalidate(): void;
 }
 
-/** Native controls for public target addresses and their bounded derivation range. */
+/** Native controls for the expected address and its bounded index range. */
 export interface AddressSearchViewElements {
   panel: HTMLElement;
   button: HTMLButtonElement;
-  expectedAddress: HTMLTextAreaElement;
+  expectedAddress: HTMLInputElement;
   searchStart: HTMLInputElement;
   searchCount: HTMLInputElement;
+  /** Says why the selected derivation type cannot be searched; hidden when it can. */
+  unavailable: HTMLElement;
   result: HTMLElement;
 }
 
@@ -47,8 +65,39 @@ interface AddressSearchOperation {
   seed: Uint8Array | null;
 }
 
+/** The words of a branch in the result line, as the result tabs name it. */
+const BRANCH_NAMES: Readonly<Record<ResultBranchPlan["kind"], string>> = {
+  receive: "receive",
+  change: "change",
+  "coinjoin-external": "CoinJoin external",
+  "coinjoin-internal": "CoinJoin internal",
+};
+
+/** A search the page refuses before any seed is made; its text never repeats typed text. */
+export class AddressSearchInputError extends Error {
+  readonly code: "address-search.empty" | "address-search.type";
+  constructor(code: AddressSearchInputError["code"], message: string) {
+    super(message);
+    this.name = "AddressSearchInputError";
+    this.code = code;
+  }
+}
+
+/** The address typed, refused when empty. */
+function expectedAddress(fields: AddressSearchViewElements): string {
+  const address = fields.expectedAddress.value.trim();
+  if (address.length === 0)
+    throw new AddressSearchInputError("address-search.empty", "Enter the address to look for.");
+  return address;
+}
+
+/** A whole number from a field; an empty field is no number, which the admission refuses. */
+function integerField(input: HTMLInputElement): number {
+  return input.value.trim() === "" ? Number.NaN : Number(input.value);
+}
+
 /** Owns the active search, mutable seed, queued jobs and revocable page publication together. */
-export class BitcoinAddressSearch implements AddressSearchRunner, Disposable {
+export class AddressSearch implements AddressSearchRunner, Disposable {
   #revision = 0;
   #active: AddressSearchOperation | null = null;
   #lastView: KeyDerivationView | null = null;
@@ -72,9 +121,10 @@ export class BitcoinAddressSearch implements AddressSearchRunner, Disposable {
     return {
       panel: required<HTMLElement>("#address-search"),
       button: required<HTMLButtonElement>("#search-address"),
-      expectedAddress: required<HTMLTextAreaElement>("#expected-address"),
+      expectedAddress: required<HTMLInputElement>("#expected-address"),
       searchStart: required<HTMLInputElement>("#search-start"),
       searchCount: required<HTMLInputElement>("#search-count"),
+      unavailable: required<HTMLElement>("#address-search-unavailable"),
       result: required<HTMLElement>("#search-result"),
     };
   }
@@ -113,69 +163,34 @@ export class BitcoinAddressSearch implements AddressSearchRunner, Disposable {
   };
 
   async #run(params: SearchParameters, search: AddressSearchOperation): Promise<void> {
-    const { view, adapter, controls, fields, mnemonic, passphrase } = params;
+    const { view, adapter, fields } = params;
     view.clearMessages();
     view.setSearchRunning(true);
     try {
-      const baseInput = params.readControls(adapter, controls);
-      const start =
-        fields.searchStart.value.trim() === "" ? Number.NaN : Number(fields.searchStart.value);
-      const count =
-        fields.searchCount.value.trim() === "" ? Number.NaN : Number(fields.searchCount.value);
-      LocalSearchAdmission.range(start, count);
-      const targets = detectBitcoinAddressTargets(fields.expectedAddress.value, baseInput.network);
-      const seed = params.mnemonicToSeed(mnemonic.value, passphrase.value);
-      search.seed = seed;
-      const worker = params.createWorker();
-      search.worker = worker;
-      const results = await searchAcrossAddresses({
-        targets,
-        start,
-        count,
-        signal: search.abort.signal,
-        search: (adapterId, target) =>
-          worker.search(
-            adapterId,
-            {
-              seed,
-              network: target.network,
-              account: baseInput.account,
-              branch: baseInput.branch,
-            },
-            target.normalized,
-            start,
-            count,
-          ),
-        onProgress: (completed, total) => {
-          if (search.revision === this.#revision)
-            view.showSearchResult(
-              `Searching ${completed}/${total} address${total === 1 ? "" : "es"}…`,
-              false,
-            );
-        },
-      });
+      const refusal = addressSearchRefusal(adapter);
+      if (refusal !== undefined) throw new AddressSearchInputError("address-search.type", refusal);
+      const values = params.readControls(adapter, params.controls);
+      const start = integerField(fields.searchStart);
+      const count = integerField(fields.searchCount);
+      LocalSearchAdmission.range(start, count, adapter.limits?.startMax);
+      const address = expectedAddress(fields);
+      const plans = new DerivationRequest(adapter, values, params.featureTab).branches;
+      search.seed = params.seedOf(params.mnemonic.value, params.passphrase.value);
+      search.worker = params.createWorker();
+      const found = await this.#search(params, search, values, plans, address, start, count);
       if (search.revision !== this.#revision) return;
-      const found = results.filter(({ match }) => match !== null);
-      const incomplete = results.filter(({ error }) => error !== undefined).length;
-      const details = results
-        .map(({ target, match, error }) => {
-          if (error !== undefined) return `${target.input}: search failed`;
-          if (match === null) return `${target.input}: not found`;
-          return `${target.input}: index ${match.index} (${match.path})`;
-        })
-        .join("\n");
-      const warning =
-        incomplete === 0
-          ? ""
-          : ` Incomplete: ${incomplete} address search${incomplete === 1 ? "" : "es"} failed.`;
+      const range = `indexes ${start.toLocaleString()}…${(start + count - 1).toLocaleString()}`;
+      const branches = plans.map(({ kind }) => BRANCH_NAMES[kind]).join(" and ");
       view.showSearchResult(
-        `${found.length}/${results.length} address${results.length === 1 ? "" : "es"} found in indices ${start}…${start + count - 1}.${warning}\n${details}`,
-        found.length > 0,
+        found === null
+          ? `Not found in ${range} of the ${branches} addresses. Check the derivation type, account and passphrase, or widen the range.`
+          : `Found at index ${found.match.index.toLocaleString()} of the ${BRANCH_NAMES[found.kind]} addresses: ${found.match.path}.`,
+        found !== null,
       );
     } catch (cause) {
       if (search.revision !== this.#revision) return;
       view.showError(
-        cause instanceof LocalSearchAdmissionError || cause instanceof AddressTargetError
+        cause instanceof LocalSearchAdmissionError || cause instanceof AddressSearchInputError
           ? cause.message
           : "Address search failed.",
       );
@@ -186,6 +201,54 @@ export class BitcoinAddressSearch implements AddressSearchRunner, Disposable {
         view.setSearchRunning(false);
       }
     }
+  }
+
+  /** Each branch in turn, a few batches per worker request, with the progress after each. */
+  async #search(
+    params: SearchParameters,
+    search: AddressSearchOperation,
+    values: DerivationControlValues,
+    plans: readonly ResultBranchPlan[],
+    address: string,
+    start: number,
+    count: number,
+  ): Promise<{ kind: ResultBranchPlan["kind"]; match: AddressSearchResult } | null> {
+    const step = (params.adapter.batchSize ?? MAX_BATCH_SIZE) * BATCHES_PER_REQUEST;
+    const total = count * plans.length;
+    let searched = 0;
+    for (const plan of plans) {
+      for (let offset = 0; offset < count; offset += step) {
+        const { seed, worker } = search;
+        if (search.revision !== this.#revision || seed === null || worker === null) return null;
+        const size = Math.min(step, count - offset);
+        const [match] = await worker.searchMany(
+          plan.workerAdapterId ?? params.adapter.id,
+          {
+            seed,
+            network: values.network,
+            account: values.account,
+            branch: plan.branch,
+            ...(values.text === undefined ? {} : { text: values.text }),
+          },
+          // A payment address by the coin's own comparison, and any other address the type names
+          // (CoinAdapter.fieldRoles), such as a masternode's owner and voting addresses.
+          [
+            { id: "payment", address },
+            { id: "named", address, fieldKeys: params.adapter.fieldRoles.addresses },
+          ],
+          start + offset,
+          size,
+        );
+        if (match !== undefined) return { kind: plan.kind, match };
+        searched += size;
+        if (search.revision === this.#revision)
+          params.view.showSearchResult(
+            `Searching: ${searched.toLocaleString()} of ${total.toLocaleString()} addresses checked…`,
+            false,
+          );
+      }
+    }
+    return null;
   }
 
   /** Stops queued and native work; every old reply is stale even if its worker ignores termination. */
@@ -204,13 +267,8 @@ export class BitcoinAddressSearch implements AddressSearchRunner, Disposable {
   wipe(): void {
     this.invalidate();
   }
-  /** Releases the optional operation when its host ends. */
+  /** Releases the operation when its host ends. */
   [Symbol.dispose](): void {
     this.wipe();
   }
-}
-
-/** Build composition keeps the established optional feature factory. */
-export function createBitcoinAddressSearchRunner(): AddressSearchRunner {
-  return new BitcoinAddressSearch();
 }

@@ -1,5 +1,8 @@
 import {
+  compactMessageDigest,
+  decodeCompactSignature,
   p2pkhCompactParameters,
+  recoverCompactPublicKey,
   signCompactMessage,
   verifyCompactMessage,
   type CompactMessageParameters,
@@ -39,4 +42,25 @@ export function verifyCompactP2pkhMessage(
   network: NetworkName,
 ): boolean {
   return verifyCompactMessage(address, message, signature, parameters(chain, network));
+}
+
+/**
+ * The public key that a compact P2PKH `signature` over `message` recovers, compressed or not as its
+ * header says. Shown beside a verification; it proves nothing on its own.
+ */
+export function recoverCompactP2pkhPublicKey(
+  message: string,
+  signature: string,
+  chain: CompactMessageChain,
+  network: NetworkName,
+): Uint8Array {
+  const { magic, headers } = parameters(chain, network);
+  const digest = compactMessageDigest(message, magic);
+  const signatureBytes = decodeCompactSignature(signature);
+  try {
+    return recoverCompactPublicKey(signatureBytes, digest, headers).publicKey;
+  } finally {
+    digest.fill(0);
+    signatureBytes.fill(0);
+  }
 }

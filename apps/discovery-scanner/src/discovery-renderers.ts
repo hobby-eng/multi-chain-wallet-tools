@@ -1,4 +1,5 @@
 import { RECOVERY_SECTION_GROUPS } from "./recovery-section-groups.js";
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { markTab } from "@ckd/ui/tabs.js";
 import { historyFields } from "./history.js";
 import type {
@@ -74,16 +75,9 @@ export function createDiscoveryRenderers(
     button.type = "button";
     button.textContent = label;
     button.addEventListener("click", () => {
-      void writeClipboard(value)
-        .then(() => {
-          button.textContent = "Copied";
-          setTimeout(() => {
-            button.textContent = label;
-          }, 1100);
-        })
-        .catch((cause: unknown) =>
-          showError(cause instanceof Error ? cause.message : String(cause)),
-        );
+      CopyFeedback.after(button, writeClipboard(value)).catch((cause: unknown) =>
+        showError(cause instanceof Error ? cause.message : String(cause)),
+      );
     });
     return button;
   }

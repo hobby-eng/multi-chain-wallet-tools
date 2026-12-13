@@ -94,8 +94,6 @@ export interface RecoveryInputSnapshot {
   coinJoinInternalCount: string;
   scanIdentityFunding: boolean;
   identityFundingCount: string;
-  identityTopUpIdentityCount: string;
-  identityTopUpCount: string;
   scanProviderCollateral: boolean;
   providerCollateralCount: string;
   scanPlatformAddresses: boolean;
@@ -292,10 +290,6 @@ export function createDiscoveryScannerView(
   const coinJoinPathPreview = required<HTMLElement>("#coinjoin-path-preview");
   const scanIdentityFundingInput = required<HTMLInputElement>("#scan-identity-funding");
   const identityFundingCountInput = required<HTMLInputElement>("#identity-funding-count");
-  const identityTopUpIdentityCountInput = required<HTMLInputElement>(
-    "#identity-topup-identity-count",
-  );
-  const identityTopUpCountInput = required<HTMLInputElement>("#identity-topup-count");
   const scanProviderCollateralInput = required<HTMLInputElement>("#scan-provider-collateral");
   const providerCollateralCountInput = required<HTMLInputElement>("#provider-collateral-count");
   const scanPlatformAddressesInput = required<HTMLInputElement>("#scan-platform-addresses");
@@ -366,8 +360,6 @@ export function createDiscoveryScannerView(
     coinJoinInternalCountInput,
     scanIdentityFundingInput,
     identityFundingCountInput,
-    identityTopUpIdentityCountInput,
-    identityTopUpCountInput,
     scanProviderCollateralInput,
     providerCollateralCountInput,
     scanPlatformAddressesInput,
@@ -680,8 +672,6 @@ export function createDiscoveryScannerView(
         customPathFormat: customPathFormatInput.value,
         customPathCount: customPathCountInput.value,
         identityFundingCount: identityFundingCountInput.value,
-        identityTopUpIdentityCount: identityTopUpIdentityCountInput.value,
-        identityTopUpCount: identityTopUpCountInput.value,
         identityStartIndex: identityStartInput.value,
         identityGapLimit: identityGapInput.value,
         ...lookupSettings(coinId),

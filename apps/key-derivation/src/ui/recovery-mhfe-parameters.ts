@@ -2,13 +2,17 @@
 import type { MhfeParameters } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import { defined } from "@ckd/core/defined.js";
+import { timeRange } from "./recovery-mhfe-status.js";
 
 /** Renders the producer's numerical bounds and repair choices without a second host policy. */
 export class MhfePanelParameters {
   readonly #panel: HTMLElement;
+  /** Seconds of one recovery at PIM 0 in this page's mode (MhfeEngine.recoverySeconds). */
+  readonly #recoverySeconds: readonly [number, number];
 
   constructor(panel: HTMLElement, engine: MhfeEngine) {
     this.#panel = panel;
+    this.#recoverySeconds = engine.recoverySeconds;
     engine.whenPassed(() => void this.#load(engine));
   }
 
@@ -27,6 +31,11 @@ export class MhfePanelParameters {
   apply(parameters: MhfeParameters): void {
     for (const input of this.#panel.querySelectorAll<HTMLInputElement>('input[id$="-pim"]'))
       input.max = String(parameters.maxPim);
+    // A PIM multiplies the time of a recovery by PIM + 1, as mhfe estimates it.
+    const [low, high] = this.#recoverySeconds;
+    const factor = parameters.maxPim + 1;
+    for (const note of this.#panel.querySelectorAll<HTMLElement>("[data-mhfe-pim-time]"))
+      note.textContent = `At PIM ${parameters.maxPim}, the highest, a recovery in this page takes about ${timeRange(low * factor, high * factor)}.`;
     for (const group of this.#panel.querySelectorAll<HTMLElement>("[data-mhfe-repair-choices]")) {
       const name = defined(group.dataset.mhfeRepairChoices);
       const counts: number[] = [...parameters.repairWordCounts].sort(

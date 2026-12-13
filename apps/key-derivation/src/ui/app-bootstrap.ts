@@ -11,6 +11,7 @@ import { downloadBlob, downloadText } from "@ckd/export/download.js";
 import { DerivationWorkerClient } from "../workers/derive-client.js";
 import { createKeyDerivationController } from "./controller.js";
 import { createKeyDerivationView } from "./view.js";
+import { AddressSearch } from "./address-search-feature.js";
 import { installChosenWordsFeature } from "./chosen-words-feature.js";
 import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js";
 import { installRecoveryWorkspace } from "./recovery-workspace.js";
@@ -32,11 +33,13 @@ export function startKeyDerivationApp(
   const getCoinFamily = registry.getCoinFamily.bind(registry);
   const getCoinAdapter = registry.getCoinAdapter.bind(registry);
   const getDefaultCoinAdapter = registry.getDefaultCoinAdapter.bind(registry);
-  const view = createKeyDerivationView(document, {
-    COIN_FAMILIES: registry.COIN_FAMILIES,
-    getAdapterFamilyId,
-    getCoinFamily,
-  });
+  // The search for one known address under the results, for every derivation type with addresses.
+  const addressSearch = new AddressSearch();
+  const view = createKeyDerivationView(
+    document,
+    { COIN_FAMILIES: registry.COIN_FAMILIES, getAdapterFamilyId, getCoinFamily },
+    addressSearch.createViewElements(document),
+  );
   // Every "?" of the page, in Generate & Derive too, also in a build without Recover & Back Up.
   new HelpPopovers().install(document);
   // "Use in Recover & Back Up" and the child phrase's menu close on a click or focus elsewhere.
@@ -98,6 +101,7 @@ export function startKeyDerivationApp(
     writeClipboard,
     downloadBlob,
     downloadText,
+    addressSearch,
     createWorker,
     ...derivationFeatures,
     openRecoverySource(reference, target) {

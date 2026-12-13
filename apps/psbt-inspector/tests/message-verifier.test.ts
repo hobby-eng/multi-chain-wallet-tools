@@ -48,9 +48,12 @@ describe("signed message verifier", () => {
       "bitcoin",
       "testnet",
     );
-    expect(
-      (await verifySignedMessage(address, message, signature, "bitcoin", "regtest")).valid,
-    ).toBe(true);
+    const verified = await verifySignedMessage(address, message, signature, "bitcoin", "regtest");
+    expect(verified.valid).toBe(true);
+    // The public key of private key 1 is the generator G, compressed (secp256k1, SEC 2).
+    expect(verified.recoveredPublicKey).toBe(
+      "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    );
     expect(
       (await verifySignedMessage(address, `${message}!`, signature, "bitcoin", "regtest")).valid,
     ).toBe(false);

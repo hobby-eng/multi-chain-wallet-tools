@@ -1,4 +1,8 @@
-import { verifyCompactP2pkhMessage } from "@ckd/core/compact-message.js";
+import { bytesToHex } from "@ckd/core/crypto.js";
+import {
+  recoverCompactP2pkhPublicKey,
+  verifyCompactP2pkhMessage,
+} from "@ckd/core/compact-message.js";
 import { isCompactSignature } from "@ckd/core/compact-message-internal.js";
 import { verifyBip322Message } from "@ckd/core/bip322-verifier.js";
 import type { MessageVerification } from "./dash-message-verifier.js";
@@ -11,17 +15,16 @@ export async function verifyBitcoinSignedMessage(
   network: PsbtNetwork,
 ): Promise<MessageVerification> {
   if (isCompactSignature(signature)) {
+    const compactNetwork = network === "regtest" ? "testnet" : network;
+    const valid = verifyCompactP2pkhMessage(address, message, signature, "bitcoin", compactNetwork);
     return {
-      valid: verifyCompactP2pkhMessage(
-        address,
-        message,
-        signature,
-        "bitcoin",
-        network === "regtest" ? "testnet" : network,
-      ),
+      valid,
       format: "Bitcoin compact P2PKH (BIP137)",
       recoveredAddress: address.trim(),
-      recoveredPublicKey: null,
+      // The verification above has refused a signature that recovers no key.
+      recoveredPublicKey: bytesToHex(
+        recoverCompactP2pkhPublicKey(message, signature, "bitcoin", compactNetwork),
+      ),
       messageMagic: "Bitcoin signed-message domain",
       timeConstraints: "Not applicable",
     };

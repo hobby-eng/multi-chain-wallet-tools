@@ -57,8 +57,11 @@ export function controllerHarness(
     start: new TestControl(),
     count: new TestControl(),
   };
-  const modeBasic = new TestControl();
-  const modeAdvanced = new TestControl();
+  // The page's Basic/Advanced switches reach the results through view.onModeChange.
+  const modeListeners: ((mode: "basic" | "advanced") => void)[] = [];
+  const chooseMode = (mode: "basic" | "advanced"): void => {
+    for (const listener of modeListeners) listener(mode);
+  };
   const views = generationViews();
   let resolveWorkerSelfTest!: (value: {
     passed: boolean;
@@ -81,8 +84,6 @@ export function controllerHarness(
     mnemonic: new TestControl(),
     passphrase: new TestControl(),
     exportFormat: new TestControl(),
-    modeBasic,
-    modeAdvanced,
     resultBranchTabs: new TestControl(),
     resultReceiveTab: new TestControl(),
     resultChangeTab: new TestControl(),
@@ -125,6 +126,9 @@ export function controllerHarness(
     updateWordCount: vi.fn(),
     updateSeedDiagnostic: vi.fn(),
     updateMode: vi.fn(),
+    onModeChange: vi.fn((listener: (mode: "basic" | "advanced") => void) => {
+      modeListeners.push(listener);
+    }),
     updateBulkActions: vi.fn(),
     populateBuildPassport: vi.fn(),
     setCryptoControlsEnabled: vi.fn(),
@@ -183,8 +187,7 @@ export function controllerHarness(
     dependencyMocks,
     form,
     createWorker,
-    modeBasic,
-    modeAdvanced,
+    chooseMode,
     resolveWorkerSelfTest,
     generation: views.progress,
   };

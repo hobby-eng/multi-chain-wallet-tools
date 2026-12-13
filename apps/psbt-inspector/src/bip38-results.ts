@@ -1,6 +1,7 @@
 import { UiEventScope } from "@ckd/ui/ui-event-scope.js";
 import type { Bip38Decryption } from "./bip38-decryptor.js";
 import { Bip38Input, Bip38InputError } from "./bip38-input.js";
+import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { copyPlainText, textElement } from "./ui-common.js";
 
 /** Owns the result controls and listener lifetime, without capturing immutable private keys. */
@@ -29,7 +30,7 @@ export class Bip38Results {
     this.#events.listen(copy, "click", () => {
       const generation = this.#generation;
       if (!copy.disabled)
-        void copyPlainText(read()).catch((cause: unknown) => {
+        CopyFeedback.after(copy, copyPlainText(read())).catch((cause: unknown) => {
           if (!this.#disposed && generation === this.#generation) this.#onError(cause);
         });
     });

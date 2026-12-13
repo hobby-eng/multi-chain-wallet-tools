@@ -3,7 +3,7 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
 import { elementById, removeElementById } from "./html-elements.mjs";
-import { SOURCE_REPOSITORY_URL } from "./project-metadata.mjs";
+import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { applyDeriverPassportCells } from "./deriver-passport-cells.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
@@ -38,8 +38,11 @@ export const TON_PHRASE_SECURITY_NOTE = Object.freeze({
   anchor: "a-phrase-the-telegram-wallet-accepts-protected-with-mhfe",
 });
 
-/** The note on GitHub, on the main branch. */
-export const TON_PHRASE_SECURITY_URL = `${SOURCE_REPOSITORY_URL}/blob/main/${TON_PHRASE_SECURITY_NOTE.path}#${TON_PHRASE_SECURITY_NOTE.anchor}`;
+/** The note on GitHub, at the tag of the release the page belongs to (releaseSourceUrl). */
+export const TON_PHRASE_SECURITY_URL = `${releaseSourceUrl(
+  readReleaseMetadata(PROJECT_ROOT).version,
+  TON_PHRASE_SECURITY_NOTE.path,
+)}#${TON_PHRASE_SECURITY_NOTE.anchor}`;
 
 /** The manifest of the multi-chain Deriver's MnemoCode file; every profile has the same version. */
 const MNEMOCODE_MANIFEST = `${MNEMOCODE_WASM_DIRECTORY}/generated/multi-chain/key-derivation/modules.json`;
@@ -150,7 +153,7 @@ const listed = (items) =>
 
 /**
  * The recovery notes that name a panel the build lacks, as the template words them, each with the
- * words that the build keeps (R66 L-3): the SSKR help's Seed Envelope advice comes with Gordian
+ * words that the build keeps (R66 L-3): the SSKR note's Seed Envelope advice comes with Gordian
  * Envelope, the hidden SeedQR's MHFE example with MHFE, MnemoCode's split with SSKR, and its cards
  * and sheet for heirs with mnemocode-cards.
  */
@@ -159,10 +162,7 @@ function notesOfBuild(features) {
   const cards = features.has("mnemocode-cards");
   const notes = [];
   if (split && !features.has("gordian-envelope"))
-    notes.push([
-      / To protect mnemonic entropy together with its BIP39\s+passphrase, use Seed Envelope with an SSKR permit\./u,
-      "",
-    ]);
+    notes.push([/; to protect the passphrase\s+too, use Seed Envelope with an SSKR\s+permit/u, ""]);
   if (features.has("seedqr") && features.has("mnemocode") && !features.has("mhfe"))
     notes.push([
       /: for example, encode the container\s+phrase of an MHFE backup here instead of the seed phrase\./u,
@@ -293,6 +293,9 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
       "matcher-dash-note",
     ])
       rendered = removeBalancedElement(rendered, id);
+  // The Matcher's "More details" holds only those coin notes: without any of them it goes too.
+  if (!["dash", "cardano", "zcash"].some((coin) => features.hasCoin(coin)))
+    rendered = removeBalancedElement(rendered, "matcher-coin-notes");
   // The passport names only what this build contains (R65 M-2).
   rendered = applyReleasePassport(rendered, "key-derivation", features);
   rendered = applyDeriverPassportCells(rendered, features);

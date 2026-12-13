@@ -44,7 +44,7 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
     };
   }
   const BATCH = (dash) =>
-    `The selected network and account apply to every coin. Address minimums apply per supported standard branch${dash ? "; Dash component settings below apply only to Dash" : ""}. Zero-balance activity is included. Custom paths are disabled in this mode. Network concurrency is shared across all coins. An empty result covers only the configured paths and ranges.`;
+    `The selected network and account apply to every coin. Address minimums apply per supported standard branch${dash ? "; Dash component settings below apply only to Dash" : ""}. Network concurrency is shared across all coins. An empty result covers only the configured paths and ranges.`;
 
   it("gives no Dash instruction in a build without Dash", () => {
     expect(inputText(vaultPage("--profile", "multi-chain", "--coins", "bitcoin"))).toEqual({

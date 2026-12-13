@@ -13,7 +13,6 @@ const COPY_FAILED = "Clipboard access failed.";
  */
 export class PanelCopyButtons implements Disposable {
   readonly #events: UiEventScope;
-  readonly #feedback = new CopyFeedback(window);
   readonly #showError: (message: string) => void;
 
   constructor(panelId: string, showError: (message: string) => void) {
@@ -27,10 +26,7 @@ export class PanelCopyButtons implements Disposable {
 
   /** Copies `text` for `button` with the panel's feedback and refusal (R63 L-4). */
   copy(button: HTMLButtonElement, text: string): void {
-    copyPlainText(text).then(
-      () => this.#feedback.flash(button),
-      () => this.#showError(COPY_FAILED),
-    );
+    CopyFeedback.after(button, copyPlainText(text)).catch(() => this.#showError(COPY_FAILED));
   }
 
   /** Removes the panel's copy listeners. */

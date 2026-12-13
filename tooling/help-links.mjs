@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { HELP_DOCUMENT_PATH, helpAnchors } from "./help-document.mjs";
-import { SOURCE_REPOSITORY_URL, readReleaseMetadata } from "./project-metadata.mjs";
+import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { HELP_CLASSES } from "../packages/shared-ui/src/help-popovers.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -130,13 +130,9 @@ export function mhfeReadmeMore(section, title) {
   return `More: ${MHFE_README.link(section, `“${title}”`)} in the mhfe README.`;
 }
 
-/**
- * The address of docs/HELP.md at the tag that releases `version`: the release workflow tags a
- * release `v<version>` (RELEASING.md), and the Dash Community release publishes the same tag of
- * this repository's source, so both editions link here.
- */
+/** The address of docs/HELP.md at the tag that releases `version` (releaseSourceUrl). */
 export function helpDocumentUrl(version) {
-  return `${SOURCE_REPOSITORY_URL}/blob/v${version}/${HELP_DOCUMENT_PATH}`;
+  return releaseSourceUrl(version, HELP_DOCUMENT_PATH);
 }
 
 let helpDocument;
