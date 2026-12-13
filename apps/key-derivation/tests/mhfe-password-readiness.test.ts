@@ -5,6 +5,41 @@ import { RecoveryTestPage, settlePromises } from "./fake-recovery-page.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** The Password tab's elements on a passive page, with its Make button and the job gate. */
+function passwordPage() {
+  const page = new RecoveryTestPage();
+  const panel = page.add("mhfe-password-panel");
+  for (const suffix of [
+    "kind",
+    "count",
+    "count-label",
+    "dice",
+    "rolls",
+    "result",
+    "make",
+    "count-field",
+    "rolls-field",
+  ])
+    page.add(
+      `mhfe-password-${suffix}`,
+      suffix === "make"
+        ? "button"
+        : suffix === "count"
+          ? "input"
+          : suffix === "kind"
+            ? "select"
+            : "div",
+      panel,
+    );
+  page.add("toggle-mhfe-password-rolls", "button", panel);
+  page.require("mhfe-password-count").value = "5";
+  const button = document.querySelector<HTMLButtonElement>("#mhfe-password-make")!;
+  const jobs = new RecoveryJobGate();
+  jobs.setReady(true);
+  bindJobGate(jobs, [button], document.createElement("p"));
+  return { page, button, jobs };
+}
+
 it.each([
   { stage: "package", lost: true, reopened: false },
   { stage: "make", lost: true, reopened: false },
@@ -13,36 +48,7 @@ it.each([
 ])(
   "keeps password publication current at $stage (lost=$lost, reopened=$reopened)",
   async ({ stage, lost, reopened }) => {
-    const page = new RecoveryTestPage();
-    const panel = page.add("mhfe-password-panel");
-    for (const suffix of [
-      "kind",
-      "count",
-      "count-label",
-      "dice",
-      "rolls",
-      "result",
-      "make",
-      "count-field",
-      "rolls-field",
-    ])
-      page.add(
-        `mhfe-password-${suffix}`,
-        suffix === "make"
-          ? "button"
-          : suffix === "count"
-            ? "input"
-            : suffix === "kind"
-              ? "select"
-              : "div",
-        panel,
-      );
-    page.add("toggle-mhfe-password-rolls", "button", panel);
-    page.require("mhfe-password-count").value = "5";
-    const button = document.querySelector<HTMLButtonElement>("#mhfe-password-make")!;
-    const jobs = new RecoveryJobGate();
-    jobs.setReady(true);
-    bindJobGate(jobs, [button], document.createElement("p"));
+    const { page, button, jobs } = passwordPage();
     let release: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
       release = resolve;
@@ -82,3 +88,49 @@ it.each([
     expect(passwords).toHaveBeenCalledOnce();
   },
 );
+
+it("keeps a password shown with Show shown when Make another replaces it", async () => {
+  const { page, jobs } = passwordPage();
+  let made = 0;
+  const make = vi.fn(async () => {
+    made += 1;
+    return {
+      password: `public synthetic password ${made}`,
+      bits: 64,
+      weak: false,
+      checkWord: false,
+    };
+  });
+  const engine: MhfePasswordEngine = {
+    whenPassed() {},
+    passwordParameters: async () => {
+      throw new Error("This fixture does not load startup parameters.");
+    },
+    passwords: async () => ({ make }),
+  };
+  new MhfePasswordTab({ jobs, writeClipboard: async () => undefined }, engine);
+  const result = page.require("mhfe-password-result");
+  const output = () => result.querySelectorAll("textarea")[0]!;
+  // Show acts only on a field on the page: the passive elements say so as native ones do.
+  const element = Object.getPrototypeOf(result) as object;
+  Object.defineProperty(element, "isConnected", {
+    configurable: true,
+    get(this: Parameters<typeof page.body.contains>[0]) {
+      return page.body.contains(this);
+    },
+  });
+  try {
+    page.require("mhfe-password-make").click();
+    await settlePromises();
+    expect(output().classList.contains("concealed")).toBe(true);
+    // The first button of the result is its Show.
+    result.querySelectorAll("button")[0]!.click();
+    expect(output().classList.contains("concealed")).toBe(false);
+    page.require("mhfe-password-make").click();
+    await settlePromises();
+    expect(output().value).toBe("public synthetic password 2");
+    expect(output().classList.contains("concealed")).toBe(false);
+  } finally {
+    Reflect.deleteProperty(element, "isConnected");
+  }
+});

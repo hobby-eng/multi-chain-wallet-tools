@@ -124,6 +124,10 @@ export class MhfePasswordTab {
     const current = (): boolean => inputsCurrent() && ready();
     this.#running = true;
     this.#make.disabled = true;
+    // A password shown with Show stays shown when another one replaces it.
+    const shown = [...this.#result.querySelectorAll(".share-secret")].some(
+      (output) => !output.classList.contains("concealed"),
+    );
     this.#result.replaceChildren();
     const kind = this.#kind();
     const count = Number(this.#count.value);
@@ -174,6 +178,8 @@ export class MhfePasswordTab {
               "field-note",
             ),
           );
+          // Show acts only on a field on the page.
+          if (shown) actions.querySelector("button")?.click();
           this.#make.textContent = "Make another";
         },
         (cause: unknown) => {
