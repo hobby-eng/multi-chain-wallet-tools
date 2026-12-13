@@ -3,7 +3,7 @@
 // the page is recovery-mnemocode-heir-route.ts'; the facts of the backup come from the pipeline's
 // choices by themselves (MnemoCodeBackupPlan): one encoded copy, Shamir shares, a cross-stitch
 // pattern or its share patterns, the Seedshift, the dates' count and the phrase's length. The sheet
-// holds no secret, and it is an extra of "Create backup", saved apart from the shares.
+// holds no secret, and it is an extra of the Encode button, saved apart from the shares.
 import { BUILD_INFO } from "@ckd/build-info";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { shareFormatHasCards } from "@ckd/recovery-backup/mnemocode-cards.js";

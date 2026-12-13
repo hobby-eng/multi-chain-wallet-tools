@@ -225,7 +225,7 @@ async function mnemocodeCards(context, profile, run) {
 
   await cardControls(page);
 
-  // Create backup prints the cards into the backup's ZIP, from which the cards' file is read.
+  // The Encode button prints the cards into the backup's ZIP, from which the cards' file is read.
   const save = () => MnemoCodePipeline.savedCards(page);
 
   await page.locator("#mnemocode-card-template").selectOption({ index: 1 });

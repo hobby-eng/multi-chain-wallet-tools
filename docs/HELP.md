@@ -964,7 +964,7 @@ Lists each part as passed, a warning, not available in a browser, or FAILED; **C
 
 ##### MnemoCode: Encode
 
-Encode is one pipeline in seven stages: the seed phrase, the Seedshift, the form (five kinds of codes or Embroidery), the split, the form's details (repair words, cards or the pattern's picture), the extras (the masked phrase, the sheet for heirs) and last the dates, as MnemoCode asks them, with one **Create backup**. Its result offers a check of the written copy and, for one copy of codes, a hidden-record QR code. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
+Encode is one pipeline in seven stages: the seed phrase, the Seedshift, the form (five kinds of codes or Embroidery), the split, the form's details (repair words, cards or the pattern's picture), the extras (the masked phrase, the sheet for heirs) and last the dates, as MnemoCode asks them, with one **Encode**. Its result offers a check of the written copy and, for one copy of codes, a hidden-record QR code. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
 
 <a id="deriver-mnemocode-source"></a>
 
@@ -1004,9 +1004,9 @@ Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also 
 
 <a id="deriver-mnemocode-encode-run"></a>
 
-###### Create backup and its result
+###### Encode and its result
 
-The summary line above it names what the choices make, such as `Phrase → MnemoCode Seedshift → #RRGGBB colors → cards (PDF) → + heirs sheet`. **Create backup** makes all of it in one go. A backup without a split is saved as one ZIP (`backup.zip`); the shares of a split, and the sheet for heirs beside them, each get their own Save button. One copy of codes shows the version, mode and representation, the codes concealed (**Show records**) with any repair words last, and Copy and **Save record** for the MNC1 or MNC2 record, which holds no dates. Beside the original fingerprint (empty BIP39 passphrase) it shows the encoded one, which Decode shows for typed codes; note it. They do not reveal the phrase. Colours come with a palette, the Original Seedshift with its word to remember.
+The summary line above it names what the choices make, such as `Phrase → MnemoCode Seedshift → #RRGGBB colors → cards (PDF) → + heirs sheet`. **Encode** makes all of it in one go. A backup without a split is saved as one ZIP (`backup.zip`); the shares of a split, and the sheet for heirs beside them, each get their own Save button. One copy of codes shows the version, mode and representation, the codes concealed (**Show records**) with any repair words last, and Copy and **Save record** for the MNC1 or MNC2 record, which holds no dates. Beside the original fingerprint (empty BIP39 passphrase) it shows the encoded one, which Decode shows for typed codes; note it. They do not reveal the phrase. Colours come with a palette, the Original Seedshift with its word to remember.
 
 <a id="deriver-mnemocode-backup-check"></a>
 
@@ -1042,7 +1042,7 @@ Bytewords and Compact UR (`ur:sskr/…`) are the standard forms other SSKR tools
 
 ###### The shares of a split
 
-With a share set chosen in **Shamir shares**, **Create backup** makes the shares and checks that they restore the phrase; **Show shares** reveals each with its number and contents. Each share has its own Save button and its own text file (`share-1.txt`, `share-2.txt` …), so that the shares are stored apart from the start, and the sheet for heirs, where it is asked for, is saved on its own too. Printed cards of shares are one file of every share's sheets, as MnemoCode draws them: keep that file apart from the shares as well.
+With a share set chosen in **Shamir shares**, **Encode** makes the shares and checks that they restore the phrase; **Show shares** reveals each with its number and contents. Each share has its own Save button and its own text file (`share-1.txt`, `share-2.txt` …), so that the shares are stored apart from the start, and the sheet for heirs, where it is asked for, is saved on its own too. Printed cards of shares are one file of every share's sheets, as MnemoCode draws them: keep that file apart from the shares as well.
 
 <a id="feature-mnemocode-cards"></a>
 
@@ -1056,7 +1056,7 @@ The `mnemocode-cards` feature has MnemoCode draw cards that look like design sam
 
 ###### Print as cards
 
-Offered where the backup prints as cards: one copy in Unicode codes or colours, or shares written in them. Choose PDF, PNG or JPEG, and **Create backup** prints the backup it makes: one copy's codes, or one sheet per share of the split, or with **One QR card for each share** each share as a QR code. The cards' file goes into the backup's ZIP, or gets its own Save button beside the shares.
+Offered where the backup prints as cards: one copy in Unicode codes or colours, or shares written in them. Choose PDF, PNG or JPEG, and **Encode** prints the backup it makes: one copy's codes, or one sheet per share of the split, or with **One QR card for each share** each share as a QR code. The cards' file goes into the backup's ZIP, or gets its own Save button beside the shares.
 
 <a id="deriver-mnemocode-card-layout"></a>
 
@@ -1092,7 +1092,7 @@ Choose **6 · Embroidery** as Encode's Representation: its picture, fabric and s
 
 ###### Instructions for heirs (PDF)
 
-A sheet telling heirs how to restore the backup with this page: what they need, the steps and wallet basics. It holds no codes, dates or fingerprint. Tick it and choose A5 (148 × 210 mm) or A6 (105 × 148 mm); it fills itself in from the choices above (one encoded copy, Shamir shares, a pattern, or patterns of shares, the Seedshift, how many dates, the phrase's length, also of a phrase linked from Generate & Derive), as its line under the size says, and **Create backup** makes it with the backup. Keep it apart from the backup. See [A guide for heirs](https://github.com/hobby-eng/mnemocode/blob/main/docs/HEIRS.md).
+A sheet telling heirs how to restore the backup with this page: what they need, the steps and wallet basics. It holds no codes, dates or fingerprint. Tick it and choose A5 (148 × 210 mm) or A6 (105 × 148 mm); it fills itself in from the choices above (one encoded copy, Shamir shares, a pattern, or patterns of shares, the Seedshift, how many dates, the phrase's length, also of a phrase linked from Generate & Derive), as its line under the size says, and **Encode** makes it with the backup. Keep it apart from the backup. See [A guide for heirs](https://github.com/hobby-eng/mnemocode/blob/main/docs/HEIRS.md).
 
 <a id="deriver-mnemocode-reencode"></a>
 

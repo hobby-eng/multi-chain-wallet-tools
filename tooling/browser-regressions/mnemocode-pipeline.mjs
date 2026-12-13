@@ -1,4 +1,4 @@
-// The steps a browser case takes through Encode's pipeline: press Create backup, wait until it says
+// The steps a browser case takes through Encode's pipeline: press the Encode button, wait until it says
 // what it made, and save its files from the Save buttons it offers, the ZIP of a backup without a
 // split among them.
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { unzipSync } from "fflate";
 
 const STATUS = "#mnemocode-backup-status";
 
-/** Presses Create backup and waits until it says what it made or why it made nothing. */
+/** Presses the Encode button and waits until it says what it made or why it made nothing. */
 async function createBackup(page) {
   await page.locator("#mnemocode-create-backup").click();
   await page.waitForFunction(

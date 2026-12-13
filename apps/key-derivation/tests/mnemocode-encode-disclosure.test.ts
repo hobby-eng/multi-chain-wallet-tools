@@ -59,7 +59,7 @@ function page(jobs = new RecoveryJobGate()) {
   ])
     page.add(id, "div", root);
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
-  // The fixture's own button for Create backup of one copy of codes.
+  // The fixture's own Encode button for one copy of codes.
   page.add("encode-mnemocode", "button", root);
   page.add("toggle-mnemocode-created", "button", root);
   // The record's hidden QR under the result, which a new result takes away.
@@ -86,7 +86,7 @@ function page(jobs = new RecoveryJobGate()) {
   page.require("mnemocode-encode-mode").dispatchEvent(new Event("change"));
   page.require("mnemocode-encode-format").value = "colors";
   page.require("mnemocode-encode-dates").value = "23-09-2026";
-  // Create backup of one copy runs Encode's registered step with the choices of the fields.
+  // The Encode button of one copy runs Encode's registered step with the choices of the fields.
   page.require("encode-mnemocode").addEventListener("click", () => {
     const format = page.require("mnemocode-encode-format").value;
     const mode = page.require("mnemocode-encode-mode").value;

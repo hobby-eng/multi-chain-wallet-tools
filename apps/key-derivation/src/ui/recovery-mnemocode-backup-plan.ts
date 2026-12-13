@@ -25,7 +25,7 @@ export interface ShareSet {
 /** Encode's form: one of MnemoCode's five forms of codes, or Embroidery. */
 export type BackupForm = EncodedFormat | typeof MNEMOCODE_EMBROIDERY.value;
 
-/** What the stages before Create backup chose. */
+/** What the stages before the Encode button chose. */
 export interface BackupChoices {
   readonly mode: MaskingMode;
   readonly form: BackupForm;

@@ -246,7 +246,7 @@ beforeEach(() => {
   page.add("mnemocode-split-form", "select", split).value = "words";
   page.add("mnemocode-split-copy", "input", split).type = "checkbox";
   page.add("mnemocode-show-original", "select", split).value = "none";
-  // The fixture's own button for Create backup of a split; the page has one for every form.
+  // The fixture's own Encode button for a split; the page has one for every form.
   page.add("mnemocode-split", "button", split);
   page.add("toggle-mnemocode-split-result", "button", splitOutput);
 

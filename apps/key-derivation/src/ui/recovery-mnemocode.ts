@@ -1,7 +1,7 @@
 // MnemoCode panel: converts a BIP39 phrase between words, word numbers, mapped Unicode and colors,
 // directly or shifted by dates (Seedshift), with MnemoCode's WebAssembly
 // (packages/recovery-mnemocode-wasm). Each tab of the panel is its own class: Encode, Decode,
-// Forgotten, Word table and Self-test; Encode's stages and its one "Create backup" are a pipeline
+// Forgotten, Word table and Self-test; Encode's stages and its one Encode button are a pipeline
 // (recovery-mnemocode-pipeline.ts) whose steps the codes, the cross-stitch pattern, the shares
 // (recovery-mnemocode-shares.ts), the cards and the sheet for heirs register.
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";

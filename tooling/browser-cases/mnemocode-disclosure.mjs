@@ -43,7 +43,7 @@ export class MnemoCodeDisclosureCase {
       );
     await original.selectOption("none");
     assert.equal(await result.locator("article").count(), 0);
-    // One backup without a split: Create backup writes the record.
+    // One backup without a split: the Encode button writes the record.
     await page.locator("#mnemocode-split-set").selectOption("");
     await page.locator("#mnemocode-create-backup").click();
     await page.locator("#mnemocode-encode-result article").first().waitFor();

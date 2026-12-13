@@ -1,5 +1,5 @@
 // Encode as one pipeline, as MnemoCode's menu asks a new backup: the seed phrase, the Seedshift,
-// the form, the split, the form's details, the extras, then the dates and one "Create backup",
+// the form, the split, the form's details, the extras, then the dates and one Encode button,
 // which makes everything the choices name. Each stage shows only what the earlier ones make
 // relevant, the summary line follows every choice, and the backup step and the extras that the
 // build registers (recovery-mnemocode-backup-steps.ts) make the files, saved as one ZIP for a
@@ -23,7 +23,7 @@ import {
 } from "./recovery-mnemocode-share-choice.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
-/** The fields of the stages before Create backup, whose edits retire the backup made. */
+/** The fields of the stages before the Encode button, whose edits retire the backup made. */
 const STAGE_FIELDS = [
   "#mnemocode-encode-mode",
   "#mnemocode-encode-format",

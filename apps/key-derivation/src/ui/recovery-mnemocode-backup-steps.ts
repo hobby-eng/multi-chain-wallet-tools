@@ -1,4 +1,4 @@
-// The steps of Encode's "Create backup", which each part of the MnemoCode panel registers when the
+// The steps of the Encode button, which each part of the MnemoCode panel registers when the
 // build has it: the backup itself (the codes, their split, or a cross-stitch pattern), then the
 // extras (the cards, the sheet for heirs). The pipeline runs the one backup step that applies and
 // then every extra that applies, and saves what they made (BackupFiles): one ZIP for a backup
@@ -7,7 +7,7 @@ import { ZipArchive } from "@ckd/export/zip-archive.js";
 import type { MnemoCodeBackupPlan } from "./recovery-mnemocode-backup-plan.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 
-/** One part of "Create backup". */
+/** One part of what the Encode button makes. */
 export interface BackupStep {
   /** The step's name; a step registered again under it takes the earlier one's place. */
   readonly name: string;
@@ -72,7 +72,7 @@ interface MadeFile {
 }
 
 /**
- * The files of one "Create backup", owned until the backup is forgotten, which wipes them; saving
+ * The files of one press of Encode, owned until the backup is forgotten, which wipes them; saving
  * one copies it. Saved as one ZIP, or each with its own button.
  */
 export class BackupFiles {

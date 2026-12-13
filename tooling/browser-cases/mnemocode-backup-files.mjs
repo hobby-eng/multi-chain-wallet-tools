@@ -30,7 +30,7 @@ function oversizedFile() {
 }
 
 /**
- * Cards, a QR code image, a pattern and share patterns, all made by Encode's Create backup: the
+ * Cards, a QR code image, a pattern and share patterns, all made by the Encode button: the
  * first two in the ZIP of a backup of colors, the pattern in the ZIP of an Embroidery, and the share
  * patterns each from its own Save button.
  */
