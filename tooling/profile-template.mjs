@@ -387,12 +387,14 @@ function bip85Markup(profile, derivationHelp) {
   const childSilentPayment = profile.capabilities.bitcoinSilentPayments
     ? silentPaymentMarkup(CHILD_WALLET_ID_PREFIX)
     : { tab: "", toggle: "", panel: "" };
-  const bip85Toggle = `<div id="bip85-option" class="panel option-panel"><div class="field-heading-row"><label class="feature-tab-toggle" for="include-bip85">
-        <input id="include-bip85" type="checkbox" aria-controls="bip85-panel">
-        <span>Show Child seeds · BIP85</span>
-      </label>${BIP85_HELP}</div></div>`;
-  const bip85Panel = `<section class="panel" id="bip85-panel" aria-labelledby="bip85-title" hidden data-doc="deriver-bip85-fields">
-        <div class="section-head"><div><span class="step">85</span><h2 id="bip85-title">Child seeds · BIP85</h2></div></div>
+  // One framed group: its head folds the Child seeds open with "+" and shut with "−", and the child
+  // phrase and child wallet open inside the same frame, so they never read as the phrase's own.
+  const bip85Toggle = `<section id="bip85-option" class="panel bip85-group" aria-labelledby="bip85-title"><div class="bip85-group-head"><label class="fold-toggle" for="include-bip85">
+        <span class="fold-control"><input id="include-bip85" type="checkbox" aria-controls="bip85-panel"><span class="fold-mark" aria-hidden="true"></span></span>
+        <span id="bip85-title" class="fold-title">Child seeds · BIP85</span>
+      </label>${BIP85_HELP}<span class="fold-subtitle">New, separate wallets made from this phrase</span></div>`;
+  const bip85Panel = `<div id="bip85-panel" class="bip85-group-body" hidden data-doc="deriver-bip85-fields">
+        <p class="warning-callout">Child secrets are new, separate wallets. Nothing in this section belongs to the recovery phrase above, and its addresses are not those of step 03.</p>
         <p class="feature-intro">First level: the original mnemonic and its BIP39 passphrase above form the parent seed; BIP85 derives the child mnemonic or secret from it. Changing either parent field or the BIP85 index changes this result.</p>
         <div class="form-grid">
           <div><label for="bip85-application">Application</label><select id="bip85-application" data-doc="deriver-bip85-application"><option value="bip39">BIP39 mnemonic</option>${profile.id === "dash-community" ? '<option value="wif">WIF private key · Dash</option>' : '<option value="wif">WIF private key · Bitcoin / Dash</option>'}<option value="xprv">Root XPRV</option><option value="hex">Hex entropy</option></select></div>
@@ -410,7 +412,8 @@ function bip85Markup(profile, derivationHelp) {
           <p class="field-note">This result is a new wallet secret. Reveal it only when needed. For a BIP39 result, “Show derived wallet” creates a separate workspace below without replacing the original recovery phrase above.</p>
           <div class="actions"><button id="open-bip85-wallet" class="secondary" type="button" aria-expanded="false" hidden data-doc="deriver-bip85-open-wallet">Show derived wallet</button></div>
           <section id="bip85-wallet-workspace" class="nested-wallet-workspace" hidden>
-            <div class="supplemental-heading"><span class="step">↳</span><h3>Derived wallet workspace</h3></div>
+            <div class="supplemental-heading"><span class="step">↳</span><h3>Child wallet</h3></div>
+            <p class="warning-callout">These addresses belong to the child phrase above, not to your recovery phrase. Funds sent here are found only with the child phrase, or with the parent phrase and this BIP85 index.</p>
             <p class="feature-intro">Uses the child mnemonic above without replacing the original recovery phrase. All derivation stays in memory in this tab.</p>
             <div class="child-wallet-passphrase">
               <label for="bip85-child-passphrase">Child-wallet BIP39 passphrase <span class="optional">optional, <span class="nowrap">case-sensitive</span></span></label>
@@ -481,7 +484,7 @@ function bip85Markup(profile, derivationHelp) {
             </section>
           </section>
         </div>
-      </section>`;
+      </div></section>`;
   return `${bip85Toggle}\n        ${bip85Panel}`;
 }
 

@@ -276,8 +276,72 @@ main {
 }
 /* A panel that holds one option, such as the Child seeds switch between steps 01 and 02: as wide
    and as far in as the panels around it, with less height. */
-.panel.option-panel {
+/* Child seeds · BIP85: one framed group whose head folds it, so the child wallet stays inside it. */
+.panel.bip85-group {
+  border-style: dashed;
+  border-color: var(--rule-accent-4);
   padding-block: 12px;
+}
+.bip85-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 700;
+}
+.fold-control {
+  position: relative;
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+}
+/* The real checkbox stays on top, transparent, so it keeps its keyboard focus and its clicks. */
+.fold-control input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.fold-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  border: 1px solid var(--rule-accent-4);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.fold-mark::before {
+  content: "+";
+}
+.fold-control input:checked + .fold-mark::before {
+  content: "−";
+}
+.fold-control input:focus-visible + .fold-mark {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fold-subtitle {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.bip85-group-body {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 .section-head,
 .results-title {
