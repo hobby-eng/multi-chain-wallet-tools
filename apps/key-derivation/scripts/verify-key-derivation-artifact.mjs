@@ -516,9 +516,9 @@ const allowedOpenSourceLinks = [
 ];
 let securityScanSource = html.replaceAll("http://www.w3.org/2000/svg", "");
 // Every help mark has one link, "More", to its section of docs/HELP.md at this release's tag or to
-// the section of MHFE's README it names, and the MHFE help links sections of MHFE's README, each
-// listed and opened apart; in a build with MHFE every listed section is linked at least once
-// (MHFE's "Help links").
+// the section it names of MHFE's README, MHFE's HOW-IT-WORKS or MnemoCode's README. The MHFE help
+// links sections of MHFE's README, each listed and opened apart; in a build with MHFE every listed
+// section is linked at least once (MHFE's "Help links").
 const helpLinks = scanHelpLinks(securityScanSource, {
   replacement: "#reviewed-help-section",
   context: "Standalone artifact",
