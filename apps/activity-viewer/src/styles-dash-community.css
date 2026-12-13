@@ -1,24 +1,5 @@
-.viewer-hero {
-  position: relative;
-  padding-bottom: 38px;
-}
-.viewer-hero::before {
-  display: none;
-}
 .viewer-topbar {
   border-bottom-color: var(--dash-rule-4);
-}
-.viewer-brand {
-  color: var(--dash-fg-2);
-  letter-spacing: 0.025em;
-}
-.viewer-brand-mark {
-  filter: var(--dash-glow-shadow);
-}
-.viewer-brand-mark svg circle {
-  fill: var(--dash-brand-fill);
-  stroke: var(--dash-brand-ring);
-  stroke-width: 10px;
 }
 .online-badge {
   min-height: 32px;
@@ -32,57 +13,8 @@
 .online-badge > span {
   box-shadow: var(--dash-shadow-6);
 }
-.viewer-hero-grid {
-  gap: 52px;
-  padding-top: 44px;
-}
-.eyebrow,
-.capability-kicker,
 .step {
   color: var(--dash-brand-fg);
-}
-.viewer-hero-copy > p {
-  color: var(--dash-fg-4);
-}
-.viewer-trust-row span {
-  color: var(--dash-fg-5);
-  border-color: var(--dash-rule);
-  background: var(--dash-surface-well-2);
-  backdrop-filter: blur(12px);
-}
-.viewer-capability-card {
-  border-color: var(--dash-rule-panel);
-  background: var(--dash-surface-panel-2);
-  box-shadow: var(--dash-shadow-2);
-  backdrop-filter: blur(18px);
-}
-.viewer-capability-card::before {
-  background: var(--dash-glow-5);
-}
-.capability-orbit {
-  border-color: var(--dash-rule-13);
-}
-.capability-orbit::before,
-.capability-orbit::after {
-  border-color: var(--dash-rule-14);
-}
-.capability-orbit::after {
-  background: var(--dash-surface-well-6);
-}
-.capability-orbit span {
-  background: var(--dash-fill-accent-2);
-  box-shadow: var(--dash-shadow-7);
-}
-.capability-list > div {
-  color: var(--dash-fg-6);
-}
-.capability-kicker {
-  color: var(--dash-brand-fg-2);
-}
-.capability-check {
-  color: var(--fg-good-strong-2);
-  border-color: var(--rule-good);
-  background: var(--surface-good);
 }
 .panel {
   border-color: var(--dash-rule-panel-2);
@@ -316,11 +248,6 @@ footer {
   }
   .viewer-network-field {
     border-bottom-color: var(--dash-rule-2);
-  }
-}
-@media (max-width: 560px) {
-  .viewer-hero::before {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

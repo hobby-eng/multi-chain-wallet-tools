@@ -2,6 +2,7 @@ import {
   assertNoUnsafeInline,
   assertRecordedChecksum,
   assertReviewedDynamicCode,
+  assertTopBarTitle,
   assertTransportsRemoved,
   currentArtifact,
   occurrences,
@@ -114,7 +115,7 @@ for (const marker of [
   "Supplied order · multi()",
   "BIP67 sorted · sortedmulti()",
   "Compressed child public keys or account xpubs",
-  "Dash Core PSBT v0",
+  "Dash Core BIP-174-compatible",
   "Runtime network access blocked by this file",
   "connect-src 'none'",
   "worker-src 'none'",
@@ -136,6 +137,15 @@ for (const marker of [
 ])
   if (!containsMarker(marker))
     throw new Error(`PSBT & Multisig Inspector artifact is missing required marker: ${marker}`);
+// The canonical Multi-Chain page inspects both chains and names them after the tool; the Dash
+// Community Edition's brand names its one chain.
+assertTopBarTitle(
+  html,
+  profile,
+  tool,
+  "PSBT & Multisig Inspector artifact",
+  profile.id === "dash-community" ? "" : " · Bitcoin & Dash",
+);
 const profileMarkers =
   profile.id === "dash-community"
     ? [
@@ -146,7 +156,6 @@ const profileMarkers =
         "--dash-brand-fill:",
       ]
     : [
-        "Bitcoin PSBT v0 / v2",
         "Bitcoin descriptor coverage",
         "MuSig2 scope",
         "interactive partial-signature rounds",

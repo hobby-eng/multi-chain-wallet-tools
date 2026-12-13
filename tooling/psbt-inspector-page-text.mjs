@@ -12,17 +12,6 @@ export function keepPsbtBlocks(template, name, kept) {
   return template.replace(new RegExp(pattern, "gu"), "");
 }
 
-/** The Inspector's workflows, one tab each, by the features that build them (R66 L-3). */
-const WORKFLOWS = [
-  ["psbt-decoder"],
-  ["script-decoder", "descriptor-decoder"],
-  ["policy-builder"],
-  ["multisig-wallet"],
-  ["message-verification"],
-  ["bip38-decrypt"],
-];
-const COUNT_WORDS = ["ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX"];
-
 /**
  * The decoder note's sentence on each input kind, which a build without that kind's decoder drops
  * (R66 L-3, the rest of R65 L-2).
@@ -32,71 +21,8 @@ const DECODER_NOTE = {
   descriptor: /Descriptor input is shown as a policy tree[^.]*\. /u,
 };
 
-/**
- * The hero's trust item that only the PSBT decoder makes true: it alone keeps unknown records and
- * shows them (psbt-decoder-feature.ts). It is removed where the decoder is not built and left as
- * the template spells it where it is, so that the canonical pages keep their bytes.
- */
-const UNKNOWN_FIELDS_TRUST = /<span>Unknown fields preserved visibly<\/span\s*>/u;
-
 /** `text` with its first letter in upper case, as a sentence begins. */
 const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
-
-/**
- * The introduction of the Inspector: what its decoders decode and its builders build, or else its
- * other workflows, without a workflow that the build lacks (R67 L-3).
- */
-function introduction(has, bitcoinPsbt) {
-  const decoded = (
-    !bitcoinPsbt
-      ? [
-          has("psbt-decoder") && "Dash Core PSBT v0",
-          has("script-decoder")
-            ? "legacy Script"
-            : has("descriptor-decoder") && "legacy output descriptors",
-        ]
-      : [
-          has("psbt-decoder") && "PSBT",
-          has("script-decoder") ? "Script hex" : has("descriptor-decoder") && "output descriptors",
-        ]
-  )
-    .filter(Boolean)
-    .join(" and ");
-  const policies = !bitcoinPsbt
-    ? "Dash P2SH multisig, hashlock, and timelocked recovery policies"
-    : "auditable multisig or timelocked output policies";
-  const wallets = !bitcoinPsbt
-    ? "Dash P2SH watch-only multisig wallets"
-    : "auditable watch-only multisig wallets";
-  const built = has("policy-builder") ? policies : has("multisig-wallet") && wallets;
-  if (decoded && built)
-    return `Decode ${decoded} locally, then build ${built} without a network connection.`;
-  const others = [
-    has("message-verification") && "verify signed messages",
-    has("bip38-decrypt") && "decrypt BIP38 private keys",
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  const workflows = decoded ? `decode ${decoded}` : built ? `build ${built}` : others;
-  // Another tool's selection has none of the Inspector's workflows; its page has no such marker.
-  return workflows === "" ? "" : `${sentence(workflows)} locally without a network connection.`;
-}
-
-/**
- * The hero heading's lines: inspection with a decoder, construction with a builder, and the closing
- * "Verify." (R67 L-3). The second line is the highlighted one.
- */
-function heading(has) {
-  const decoder = has("script-decoder") || has("descriptor-decoder");
-  const builder = has("policy-builder") || has("multisig-wallet");
-  const lines = [
-    decoder ? "Inspect scripts." : has("psbt-decoder") && "Inspect PSBTs.",
-    builder && "Build multisig safely.",
-    !decoder && !builder && !has("psbt-decoder") && has("bip38-decrypt") && "Decrypt BIP38 keys.",
-  ].filter(Boolean);
-  lines.push(lines.length === 0 ? "Verify signed messages." : "Verify.");
-  return lines.map((line, index) => (index === 1 ? `<span>${line}</span>` : line)).join("<br />");
-}
 
 /**
  * The notes under the Inspector's Scope, each with the workflows it is about (R67 L-3): the policy
@@ -145,8 +71,7 @@ function scopeNotes(has, bitcoinPsbt, dashPsbt) {
  * The Inspector's text for the features of `selection`: `markers` to fill, and `keep(template)`,
  * which keeps or removes the blocks of the features (R66 L-3). The decoder names raw Script,
  * descriptors or both as the build decodes (R65 L-2); with neither decoder, it has no panel. The
- * introduction, the heading, the trust row and the notes under the Scope follow the features too
- * (R67 L-3).
+ * notes under the Scope follow the features too (R67 L-3).
  */
 export function psbtFeatureText(selection, bitcoinPsbt, dashPsbt) {
   const has = (feature) => selection?.has?.(feature) ?? true;
@@ -178,23 +103,9 @@ export function psbtFeatureText(selection, bitcoinPsbt, dashPsbt) {
   )
     .filter(Boolean)
     .join("; ");
-  const capability = (text) =>
-    `<div><span class="capability-check">✓</span><span>${text}</span></div>`;
-  const workflows = WORKFLOWS.filter((features) => features.some(has)).length;
   return {
     markers: {
-      __PSBT_INTRODUCTION__: introduction(has, bitcoinPsbt),
-      __PSBT_HEADING__: heading(has),
-      __PSBT_VERIFICATION_TRUST__: has("message-verification")
-        ? "<span>Message verification</span>"
-        : "",
       ...scopeNotes(has, bitcoinPsbt, dashPsbt),
-      __PSBT_WORKFLOWS__: `${COUNT_WORDS[workflows - 1]} WORKFLOW${workflows === 1 ? "" : "S"}`,
-      __PSBT_CAPABILITIES__: !psbt
-        ? ""
-        : !bitcoinPsbt
-          ? capability("Dash Core PSBT v0")
-          : `${capability("Bitcoin PSBT v0 / v2")}${dashPsbt ? capability("Dash Core PSBT v0") : ""}`,
       __PSBT_PROTOCOL_SCOPE__:
         scope === ""
           ? ""
@@ -205,19 +116,12 @@ export function psbtFeatureText(selection, bitcoinPsbt, dashPsbt) {
       __PSBT_SCRIPT_PLACEHOLDER__: `${either("522102...53ae", !bitcoinPsbt ? "sh(sortedmulti(...))#checksum" : "tr(xpub.../0/*,{multi_a(...)})#checksum")}`,
     },
     keep(template) {
-      let kept = keepPsbtBlocks(template, "LOCK_POLICIES", has("policy-builder"));
-      kept = keepPsbtBlocks(kept, "SCOPE", scope !== "");
+      let kept = keepPsbtBlocks(template, "SCOPE", scope !== "");
       // script-decoder-feature.ts reads each field only where its decoder is built.
       kept = keepPsbtBlocks(kept, "SCRIPT_ROLE", script);
       kept = keepPsbtBlocks(kept, "DESCRIPTOR_FIELDS", descriptor);
       for (const [kind, sentence] of Object.entries(DECODER_NOTE))
         if (!(kind === "script" ? script : descriptor)) kept = kept.replace(sentence, "");
-      // Only in the Inspector's template, which every render passes through here (R68 build-text).
-      if (!psbt && kept.includes('<div class="psbt-trust-row">')) {
-        if (!UNKNOWN_FIELDS_TRUST.test(kept))
-          throw new Error("The Inspector template no longer holds its unknown-fields trust item.");
-        kept = kept.replace(UNKNOWN_FIELDS_TRUST, "");
-      }
       return kept;
     },
   };

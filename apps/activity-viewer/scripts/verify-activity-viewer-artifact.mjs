@@ -3,6 +3,7 @@ import {
   assertRecordedChecksum,
   assertReviewedDynamicCode,
   assertSingleDocument,
+  assertTopBarTitle,
   assertTransportsRemoved,
   assertViewerDashPage,
   currentArtifact,
@@ -82,8 +83,8 @@ if (inlineStyle.length < 10_000)
 for (const marker of [
   "color-scheme:dark",
   /--bg:\s*#080b10/u,
-  ".viewer-hero-grid",
-  ".viewer-capability-card",
+  ".viewer-topbar",
+  ".topbar-title",
   ".viewer-flow",
   ".viewer-detection-tabs",
   ".viewer-mode-tabs",
@@ -249,6 +250,7 @@ if (profile.id === "dash-community" && !html.includes('class="profile-brand-mark
 if (profile.id === "multi-chain" && html.includes('class="profile-brand-mark"')) {
   throw new Error("Multi-Chain viewer must not display the Dash-only brand mark.");
 }
+assertTopBarTitle(html, profile, tool, "Viewer artifact");
 for (const marker of [profile.editionName, profile.id, tool.documentTitle]) {
   if (!html.includes(marker))
     throw new Error(`Viewer artifact is missing profile marker: ${marker}`);

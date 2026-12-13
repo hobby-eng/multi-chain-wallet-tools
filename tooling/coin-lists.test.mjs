@@ -111,23 +111,12 @@ describe("coin lists", () => {
     expect(scanner(["dash"])).not.toContain("coin-order");
   });
 
-  it("orders the Viewer's footer and capability card as its coin menu: Bitcoin, Dash, EVM networks, Other networks", () => {
+  it("orders the Viewer's footer as its coin menu: Bitcoin, Dash, EVM networks, Other networks", () => {
     const footer = render("__ACTIVITY_FOOTER_PROTOCOLS__", "activity-viewer");
     const at = (text) => footer.indexOf(text);
     expect(at("Bitcoin public history")).toBe(0);
     expect(at("Dash Evo SDK")).toBeLessThan(at("Ethereum and EVM network"));
     expect(at("Ethereum and EVM network")).toBeLessThan(at("account balances of other networks"));
-    const card = [
-      ...render("__ACTIVITY_CAPABILITY_CARD__", "activity-viewer").matchAll(
-        /<span class="capability-check">✓<\/span><span>([^<]+)<\/span>/gu,
-      ),
-    ].map(([, text]) => text);
-    expect(card).toEqual([
-      "Bitcoin address history",
-      "Dash Core, Platform, Identity and Orchard",
-      "Ethereum and EVM network accounts",
-      "Account balances on other networks",
-    ]);
   });
 
   it("orders the coins of every protocol footer, with fewer coins too", () => {

@@ -278,6 +278,24 @@ export function assertNoUnsafeInline(csp, label) {
     throw new Error(`${label} CSP must authorize its inline script and style by hash.`);
 }
 
+/**
+ * Refuses a page whose top bar title is not its one heading or does not read as the edition's brand
+ * followed by the tool's name and `suffix` (the Inspector's chains).
+ */
+export function assertTopBarTitle(html, profile, tool, label, suffix = "") {
+  const titles = [...html.matchAll(/<h1 class="topbar-title">([\s\S]*?)<\/h1>/gu)];
+  if (titles.length !== 1 || occurrences(html, "<h1") !== 1)
+    throw new Error(`${label} must have one heading, its top bar title.`);
+  const text = titles[0][1]
+    .replaceAll(/<[^>]*>/gu, "")
+    .replaceAll("&amp;", "&")
+    .replaceAll(/\s+/gu, " ")
+    .trim();
+  const expected = `${profile.brandName}/ ${tool.name}${suffix}`;
+  if (text !== expected)
+    throw new Error(`${label} top bar reads "${text}" instead of "${expected}".`);
+}
+
 /** The ids of `markup`, refused when one is used twice. */
 export function uniqueIds(markup, label) {
   const ids = [...markup.matchAll(/\sid="([^"]+)"/gu)].map((match) => match[1]);

@@ -275,17 +275,6 @@ export function applyActivityCoinTemplate(template, options) {
   // (R66 M-3).
   rendered = applyReleasePassport(rendered, "activity-viewer", options);
   if (!options.hasCoin("dash")) {
-    const evm = selectedEvmNetworks(options);
-    const accounts = selectedAccountCoins(options);
-    // The build's coins in the coin lists' order (coin-order.ts).
-    const labels = orderCoins(
-      [
-        ...(options.hasCoin("bitcoin") ? ["Bitcoin"] : []),
-        ...(options.hasCoin("cardano") ? ["Cardano"] : []),
-        ...[...evm, ...accounts].map(({ label }) => label),
-      ],
-      (label) => label,
-    );
     const providerSummary = activityProviderSummary(options);
     rendered = replaceBalancedElement(
       rendered,
@@ -325,18 +314,6 @@ export function applyActivityCoinTemplate(template, options) {
         "script-src __INLINE_SCRIPT_CSP__",
       )
       .replace("worker-src blob:", "worker-src 'none'")
-      .replace(
-        "FOUR RESOURCE TYPES",
-        `${labels.length} PUBLIC ${labels.length === 1 ? "NETWORK" : "NETWORKS"}`,
-      )
-      .replace("Verify with confidence", "Inspect public activity")
-      .replace(
-        /<div class="capability-list">[\s\S]*?<\/div>\s*<\/aside>/u,
-        `<div class="capability-list">${labels.map((label) => `<div><span class="capability-check">✓</span><span>${label} address activity</span></div>`).join("")}<div class="capability-safe"><span>✓</span><span>Public-address input only</span></div></div></aside>`,
-      )
-      .replace("Proof-verified Platform DAPI", "Validated public providers")
-      .replace("Local note recovery", "Local address validation")
-      .replace("Public L1 history", "Confirmed public history")
       .replace(
         /<strong>Viewing keys and public lookups are privacy-sensitive\.<\/strong>[\s\S]*?private-key-like input is erased before any request\./u,
         "<strong>Public addresses remain privacy-sensitive.</strong> This viewer sends each locally validated public address only to the fixed provider for its selected network. Mnemonics, passphrases, private keys, WIF, xprv, descriptors, and extended public keys are rejected.",

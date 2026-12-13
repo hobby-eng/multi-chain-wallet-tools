@@ -45,36 +45,6 @@
         justify-content: space-between;
         align-items: center;
       }
-      .psbt-brand {
-        font-weight: 850;
-      }
-      .psbt-brand-mark {
-        display: inline-grid;
-        place-items: center;
-        width: 32px;
-        height: 32px;
-        margin-right: 10px;
-      }
-      .psbt-hero-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
-        gap: 40px;
-        align-items: end;
-        padding: 70px 0 28px;
-      }
-      h1 {
-        font-size: clamp(38px, 7vw, 72px);
-        line-height: 0.98;
-        letter-spacing: -0.055em;
-        margin: 0;
-      }
-      .eyebrow {
-        color: var(--accent);
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        margin-bottom: 12px;
-      }
       .panel {
         background: var(--panel);
         border: 1px solid var(--line);
@@ -91,35 +61,15 @@
   </head>
   <body spellcheck="false">
     <noscript>This offline inspector requires JavaScript.</noscript>
-    <header class="hero psbt-hero">
+    <header class="hero">
       <div class="psbt-topbar">
-        <div class="psbt-brand">__PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span></div>
+        <h1 class="topbar-title">
+          __PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span
+          ><span class="topbar-tool">/ __TOOL_NAME____PSBT_CHAIN_SCOPE__</span>
+        </h1>
         <div class="topbar-actions">
           <div class="offline-badge"><span></span> Runtime network access blocked by this file</div>
         </div>
-      </div>
-      <div class="psbt-hero-grid">
-        <div class="psbt-hero-copy">
-          <div class="eyebrow">__EDITION_EYEBROW____PSBT_CHAIN_SCOPE__</div>
-          <h1>__PSBT_HEADING__</h1>
-          <p>__PSBT_INTRODUCTION__</p>
-          <div class="psbt-trust-row">
-            <span>Offline parsing</span>__PSBT_VERIFICATION_TRUST__<span>Unknown fields preserved visibly</span
-            ><span>No transaction broadcast</span>
-          </div>
-        </div>
-        <aside class="psbt-capability-card">
-          <div class="capability-orbit" aria-hidden="true"><span></span></div>
-          <div class="capability-kicker">__PSBT_WORKFLOWS__</div>
-          <h2>Inspect and construct</h2>
-          <div class="capability-list">
-            __PSBT_CAPABILITIES__
-            <!--__PSBT_LOCK_POLICIES_START__-->
-            <div><span class="capability-check">✓</span><span>Multisig + lock policies</span></div>
-            <!--__PSBT_LOCK_POLICIES_END__-->
-            <div class="capability-caution"><span>!</span><span>Private keys never leave this page</span></div>
-          </div>
-        </aside>
       </div>
     </header>
     <main>

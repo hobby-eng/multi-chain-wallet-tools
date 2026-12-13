@@ -33,7 +33,6 @@
   --dash-surface-page: #102f63;
   --dash-surface-page-advanced: #133775;
   --dash-surface-panel: linear-gradient(105deg, rgba(96, 64, 12, 0.72), rgba(35, 37, 47, 0.74));
-  --dash-surface-panel-2: linear-gradient(145deg, rgba(35, 67, 112, 0.88), rgba(14, 37, 70, 0.86));
   --dash-surface-panel-3: linear-gradient(155deg, rgba(16, 34, 61, 0.9), rgba(7, 22, 43, 0.88));
   --dash-surface-panel-4: linear-gradient(145deg, rgba(15, 34, 61, 0.88), rgba(6, 21, 42, 0.86));
   --dash-surface-panel-5: linear-gradient(145deg, rgba(25, 45, 75, 0.88), rgba(7, 23, 44, 0.86));
@@ -41,7 +40,6 @@
   --dash-surface-panel-7: linear-gradient(90deg, rgba(31, 55, 91, 0.9), rgba(15, 36, 65, 0.88));
   --dash-surface-panel-8: linear-gradient(110deg, #182d49, #0b1d35);
   --dash-surface-panel-9: linear-gradient(145deg, var(--dash-deep-blue), #081624);
-  --dash-surface-panel-10: linear-gradient(145deg, rgba(23, 43, 74, 0.9), rgba(8, 23, 45, 0.88));
   --dash-surface-panel-11: linear-gradient(120deg, rgba(25, 53, 91, 0.94), rgba(11, 29, 54, 0.94));
   --dash-surface-selected: linear-gradient(135deg, #315fbf, #234b9a);
   --dash-surface-selected-2: #244d9a;
@@ -50,11 +48,9 @@
   --dash-surface-selected-5: linear-gradient(180deg, #315fbf, #101923);
   --dash-surface-selected-6: linear-gradient(135deg, #315fbf, #214b9d);
   --dash-surface-well: rgba(14, 43, 88, 0.58);
-  --dash-surface-well-2: rgba(7, 25, 49, 0.78);
   --dash-surface-well-3: rgba(7, 22, 43, 0.84);
   --dash-surface-well-4: #17366c;
   --dash-surface-well-5: #142c55;
-  --dash-surface-well-6: rgba(76, 124, 255, 0.07);
   --dash-surface-well-7: #174584;
   --dash-surface-well-8: rgba(3, 14, 30, 0.56);
   --dash-surface-well-9: rgba(2, 14, 29, 0.48);
@@ -66,11 +62,7 @@
   --dash-surface-well-15: #294679;
   --dash-surface-well-16: #101f33;
   --dash-surface-well-17: #09182a;
-  --dash-surface-well-18: rgba(0, 141, 228, 0.1);
-  --dash-surface-well-19: #008de4;
-  --dash-surface-well-20: rgba(12, 43, 89, 0.5);
   --dash-surface-well-21: rgba(25, 45, 72, 0.76);
-  --dash-surface-well-22: #142d57;
   --dash-surface-well-23: #122a49;
   --dash-surface-well-24: #173567;
   --dash-surface-well-25: #101d31;
@@ -80,7 +72,6 @@
 
   /* Fills: bars, dots and icons */
   --dash-fill-accent: #7db0ff;
-  --dash-fill-accent-2: #7f9eff;
   --dash-fill-accent-3: #6389ff;
   --dash-fill-accent-4: #008de4;
   --dash-fill-accent-5: #8eabff;
@@ -91,9 +82,6 @@
   --dash-fg: #dce8ff;
   --dash-fg-2: #f8faff;
   --dash-fg-3: #e6efff;
-  --dash-fg-4: #e4ecf8;
-  --dash-fg-5: #dce6f5;
-  --dash-fg-6: #d0d8e5;
   --dash-fg-7: #f5f8ff;
   --dash-fg-8: #dbe3ef;
   --dash-fg-9: #cbd9ff;
@@ -101,10 +89,6 @@
   --dash-fg-11: #c7d6ff;
   --dash-fg-12: #cad8ff;
   --dash-fg-13: #00182b;
-  --dash-fg-14: #d0dbec;
-  --dash-fg-15: #e0e8f6;
-  --dash-fg-16: #dce7fb;
-  --dash-fg-17: #cfe0ff;
   --dash-fg-18: #edf4ff;
   --dash-fg-19: #c9d6e8;
   --dash-fg-20: #bcd1ff;
@@ -139,8 +123,6 @@
   --dash-rule-10: #4666a5;
   --dash-rule-11: rgba(196, 215, 255, 0.23);
   --dash-rule-12: #426798;
-  --dash-rule-13: rgba(116, 150, 255, 0.24);
-  --dash-rule-14: rgba(116, 150, 255, 0.15);
   --dash-rule-15: #415b80;
   --dash-rule-16: #5776a2;
   --dash-rule-17: rgba(190, 211, 255, 0.18);
@@ -152,12 +134,8 @@
   --dash-rule-23: #263f5e;
   --dash-rule-24: #1f3651;
   --dash-rule-25: rgba(197, 215, 255, 0.2);
-  --dash-rule-26: rgba(0, 141, 228, 0.28);
-  --dash-rule-27: rgba(0, 141, 228, 0.2);
-  --dash-rule-28: rgba(207, 221, 255, 0.26);
   --dash-rule-29: rgba(145, 177, 245, 0.38);
   --dash-rule-30: rgba(188, 210, 255, 0.58);
-  --dash-rule-31: #4667a6;
   --dash-rule-32: #4d75ba;
   --dash-rule-33: #7da8ff;
   --dash-rule-34: #456aa8;
@@ -167,7 +145,6 @@
   --dash-rule-focus-3: rgba(121, 206, 255, 0.58);
   --dash-rule-focus-4: #008de4;
   --dash-rule-good: #35614c;
-  --dash-rule-panel: rgba(219, 230, 255, 0.3);
   --dash-rule-panel-2: rgba(207, 223, 255, 0.24);
   --dash-rule-panel-3: rgba(202, 219, 255, 0.28);
   --dash-rule-panel-4: rgba(97, 136, 255, 0.14);
@@ -184,9 +161,6 @@
   --dash-rule-warn: rgba(255, 205, 104, 0.42);
 
   /* Shadows, rings and glows */
-  --dash-glow-5:
-    linear-gradient(120deg, rgba(255, 255, 255, 0.055), transparent 34%),
-    repeating-linear-gradient(112deg, transparent 0 17px, rgba(115, 149, 255, 0.045) 18px 19px);
   --dash-glow-6: linear-gradient(90deg, transparent, rgba(173, 198, 255, 0.42), transparent);
   --dash-glow-shadow: drop-shadow(0 8px 18px rgba(35, 91, 255, 0.3));
   --dash-ring-button: 0 8px 24px rgba(38, 91, 235, 0.2);
@@ -195,21 +169,17 @@
   --dash-ring-focus-2: 0 0 0 3px rgba(0, 141, 228, 0.2);
   --dash-ring-inset: inset 0 1px rgba(255, 255, 255, 0.08);
   --dash-shadow: 0 0 0 4px rgba(255, 209, 102, 0.1);
-  --dash-shadow-2: 0 26px 70px rgba(2, 16, 42, 0.22), inset 0 1px rgba(255, 255, 255, 0.1);
   --dash-shadow-3:
     0 20px 52px rgba(2, 16, 42, 0.22), inset 0 1px rgba(255, 255, 255, 0.075),
     0 0 0 1px rgba(52, 106, 228, 0.06);
   --dash-shadow-4: 0 0 0 4px rgba(125, 176, 255, 0.12), 0 0 12px rgba(125, 176, 255, 0.5);
   --dash-shadow-5: 0 18px 46px rgba(2, 16, 42, 0.2), inset 0 1px rgba(255, 255, 255, 0.065);
   --dash-shadow-6: 0 0 0 3px rgba(255, 107, 107, 0.1);
-  --dash-shadow-7: 0 0 14px rgba(127, 158, 255, 0.72);
   --dash-shadow-8: 0 12px 36px rgba(0, 6, 18, 0.14);
   --dash-shadow-9: 0 12px 34px rgba(2, 20, 52, 0.13), inset 0 1px rgba(255, 255, 255, 0.055);
   --dash-shadow-10: 0 0 80px rgba(62, 108, 255, 0.045);
   --dash-shadow-11: 0 14px 36px rgba(2, 16, 42, 0.18);
   --dash-shadow-12: 0 0 0 1px rgba(91, 130, 255, 0.12), 0 15px 38px rgba(0, 7, 20, 0.18);
-  --dash-shadow-13: 0 0 14px #008de4;
-  --dash-shadow-14: 0 26px 70px rgba(2, 16, 42, 0.25), inset 0 1px rgba(255, 255, 255, 0.1);
   --dash-shadow-15: 0 14px 36px rgba(2, 16, 42, 0.16);
   --dash-shadow-16: 0 12px 36px rgba(2, 16, 42, 0.14), inset 0 1px rgba(255, 244, 204, 0.06);
   --dash-shadow-selected: inset 0 1px rgba(229, 237, 255, 0.16), 0 7px 18px rgba(16, 55, 141, 0.18);
@@ -219,7 +189,6 @@
 
   /* Dash brand */
   --dash-brand-fg: #79ceff;
-  --dash-brand-fg-2: #9fc0ff;
   --dash-brand-fill: #4c7cff;
   --dash-brand-on: #fff;
   --dash-brand-ring: rgba(225, 234, 255, 0.42);

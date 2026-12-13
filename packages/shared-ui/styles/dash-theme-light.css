@@ -1,18 +1,16 @@
 /*
  * Light theme of the Dash Community Edition: the shared neutrals of theme-light.css, with Dash
- * blue only on the brand mark and the eyebrow (--dash-brand-*), darkened to 4.5:1 on white. What
- * Dark and Light share is in dash-theme-dark-light.css.
+ * blue only on the brand mark and the step numbers (--dash-brand-*), darkened to 4.5:1 on white.
+ * What Dark and Light share is in dash-theme-dark-light.css.
  */
 :root[data-theme="light"] {
   /* Shadows, rings and glows */
-  --dash-shadow-2: var(--shadow-2);
   --dash-shadow-3: var(--shadow-2);
   --dash-shadow-5: var(--shadow-2);
   --dash-shadow-8: var(--shadow-2);
   --dash-shadow-9: var(--shadow-2);
   --dash-shadow-11: var(--shadow-2);
   --dash-shadow-12: var(--shadow-2);
-  --dash-shadow-14: var(--shadow-2);
   --dash-shadow-15: var(--shadow-2);
   --dash-shadow-16: var(--shadow-2);
   --dash-shadow-selected: 0 1px 2px rgba(20, 24, 31, 0.08);

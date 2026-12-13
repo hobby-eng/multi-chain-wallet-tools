@@ -3,6 +3,7 @@ import {
   assertRecordedChecksum,
   assertReviewedDynamicCode,
   assertScannerDashPage,
+  assertTopBarTitle,
   currentArtifact,
   transportNamePatterns,
   occurrences,
@@ -348,7 +349,6 @@ const escapeLatin1 = (text, slash) =>
 for (const marker of [
   "Wallet Discovery Scanner",
   "Opaque-origin Secret Vault",
-  "Vault network disabled by CSP",
   "Use a trusted computer.",
   "Select the Dash components and address ranges you want to check.",
   "Core receive minimum",
@@ -439,6 +439,7 @@ if (profile.id === "multi-chain" && html.includes('class="profile-brand-mark"'))
     "Multi-Chain Discovery Scanner artifact must not display the Dash-only brand mark.",
   );
 }
+assertTopBarTitle(html, profile, tool, "Discovery Scanner artifact");
 for (const marker of [profile.editionName, profile.id, tool.documentTitle]) {
   if (!html.includes(marker))
     throw new Error(`Discovery Scanner artifact is missing profile marker: ${marker}`);

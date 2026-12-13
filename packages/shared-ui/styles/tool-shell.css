@@ -3,16 +3,35 @@
 .recovery-topbar,
 .psbt-topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 12px 20px;
   min-height: 57px;
   margin: 0;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--rule-34);
 }
 .hero {
-  padding: 28px 0 32px;
+  padding: 28px 0 20px;
+}
+/* The page's one heading: the edition's brand, then the tool's name in the muted colour. */
+.topbar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+  color: var(--fg-3);
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+.topbar-tool {
+  margin-left: 0.4em;
+  color: var(--muted);
+  font-weight: 600;
 }
 .profile-brand-mark {
   display: inline-grid;
@@ -57,152 +76,6 @@
   font-weight: 850;
   letter-spacing: 0.02em;
 }
-.deriver-topbar > div:first-child,
-.viewer-brand,
-.recovery-brand,
-.psbt-brand {
-  display: flex;
-  align-items: center;
-  min-height: 34px;
-  color: var(--fg-3);
-  font-size: 13px;
-  font-weight: 850;
-  letter-spacing: 0.02em;
-}
-.viewer-brand-mark,
-.recovery-brand-mark,
-.psbt-brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-right: 11px;
-}
-.viewer-brand-mark svg,
-.recovery-brand-mark svg,
-.psbt-brand-mark svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.deriver-hero-grid,
-.viewer-hero-grid,
-.recovery-hero-grid,
-.psbt-hero-grid {
-  align-items: start;
-  padding-top: 44px;
-}
-.deriver-hero-grid .eyebrow,
-.viewer-hero-copy .eyebrow,
-.recovery-hero-copy .eyebrow,
-.psbt-hero-copy .eyebrow {
-  margin-bottom: 14px;
-  color: var(--accent);
-  font-size: clamp(28px, 3vw, 36px);
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-}
-.deriver-hero-grid h1,
-.viewer-hero-copy h1,
-.recovery-hero-copy h1,
-.psbt-hero-copy h1 {
-  max-width: none;
-  color: var(--fg-20);
-  font-size: clamp(22px, 2.3vw, 28px);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-}
-.deriver-hero-grid p,
-.viewer-hero-copy > p,
-.recovery-hero-copy > p,
-.psbt-hero-copy > p {
-  color: var(--fg-soft-20);
-  font-size: 17px;
-  line-height: 1.6;
-}
-.deriver-trust-row span,
-.viewer-trust-row span,
-.recovery-trust-row span,
-.psbt-trust-row span {
-  color: var(--fg-soft-21);
-  border-color: var(--rule-35);
-  background: var(--surface-well-23);
-}
-.deriver-capability-card,
-.viewer-capability-card,
-.recovery-capability-card,
-.psbt-capability-card {
-  position: relative;
-  min-height: 286px;
-  overflow: hidden;
-  padding: 25px;
-  border-color: var(--rule-panel-8);
-  background: var(--surface-panel-15);
-  box-shadow: var(--shadow-15);
-}
-.capability-orbit {
-  position: absolute;
-  width: 170px;
-  height: 170px;
-  right: -72px;
-  top: -73px;
-  border: 1px solid var(--rule-soft);
-  border-radius: 50%;
-}
-.capability-orbit::before,
-.capability-orbit::after {
-  content: "";
-  position: absolute;
-  inset: 19px;
-  border: 1px solid var(--rule-soft-2);
-  border-radius: 50%;
-}
-.capability-orbit::after {
-  inset: 42px;
-  background: var(--surface-well-6);
-}
-.capability-orbit span {
-  position: absolute;
-  left: 18px;
-  bottom: 27px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: var(--glow-shadow);
-}
-.deriver-capability-card .capability-kicker,
-.viewer-capability-card .capability-kicker,
-.recovery-capability-card .capability-kicker,
-.psbt-capability-card .capability-kicker {
-  margin-bottom: 9px;
-  color: var(--accent);
-  font: 750 10px/1.4 var(--mono);
-  letter-spacing: 0.14em;
-}
-.deriver-capability-card h2,
-.viewer-capability-card h2,
-.recovery-capability-card h2,
-.psbt-capability-card h2 {
-  margin: 0 0 23px;
-  font-size: 24px;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-}
-.deriver-capability-list,
-.viewer-capability-card .capability-list,
-.recovery-capability-card .capability-list,
-.psbt-capability-card .capability-list {
-  gap: 12px;
-}
-.deriver-capability-list > div,
-.viewer-capability-card .capability-list > div,
-.recovery-capability-card .capability-list > div,
-.psbt-capability-card .capability-list > div {
-  font-size: 12px;
-  line-height: 1.35;
-}
 .primary,
 .secondary,
 .danger-outline,
@@ -240,20 +113,6 @@
 }
 .danger-warning::after {
   color: var(--fg-decor-2);
-}
-@media (max-width: 560px) {
-  .deriver-topbar,
-  .viewer-topbar,
-  .recovery-topbar,
-  .psbt-topbar {
-    align-items: flex-start;
-  }
-  .deriver-hero-grid h1,
-  .viewer-hero-copy h1,
-  .recovery-hero-copy h1,
-  .psbt-hero-copy h1 {
-    white-space: normal;
-  }
 }
 /* The top bar's badge and its theme switch (theme-switch.ts), at the bar's right end. */
 .topbar-actions {

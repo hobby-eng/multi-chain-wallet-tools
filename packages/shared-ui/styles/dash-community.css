@@ -40,22 +40,6 @@ select:focus {
 .finding-head strong {
   color: var(--dash-fg-soft-3);
 }
-.capability-orbit {
-  border-color: var(--dash-rule-26);
-}
-.capability-orbit::before,
-.capability-orbit::after {
-  border-color: var(--dash-rule-27);
-}
-.capability-orbit::after {
-  background: var(--dash-surface-well-18);
-}
-.capability-orbit span {
-  background: var(--dash-surface-well-19);
-  box-shadow: var(--dash-shadow-13);
-}
-.capability-kicker,
-.eyebrow,
 .step {
   color: var(--dash-brand-fg);
 }
@@ -68,11 +52,6 @@ body.result-mode-basic {
 }
 body.result-mode-advanced {
   background-color: var(--dash-surface-page-advanced);
-}
-/* Contain the hero's decoration without widening the page. */
-.hero {
-  padding: 28px 0 32px;
-  overflow: clip;
 }
 .deriver-topbar,
 .viewer-topbar,
@@ -96,26 +75,16 @@ body.result-mode-advanced {
   font-weight: 700;
   line-height: 1.2;
 }
-.hero > * {
-  position: relative;
-  z-index: 1;
+.topbar-title {
+  color: var(--dash-fg-2);
+}
+.topbar-title .profile-brand-mark {
+  filter: var(--dash-glow-shadow);
 }
 .dash-header-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
-  color: var(--dash-fg-2);
-  font-size: 13px;
-  font-weight: 850;
-  letter-spacing: 0.02em;
-}
-.deriver-topbar > div:first-child {
-  display: flex;
-  align-items: center;
-}
-.dash-header-brand {
-  margin-top: 0;
 }
 .dash-header-mark {
   display: inline-grid;
@@ -137,121 +106,6 @@ body.result-mode-advanced {
 .dash-header-mark path {
   fill: var(--dash-brand-on);
 }
-.deriver-hero-grid p {
-  color: var(--dash-fg-14);
-}
-.deriver-hero-grid,
-.viewer-hero-grid,
-.recovery-hero-grid,
-.psbt-hero-grid {
-  align-items: start;
-  padding-top: 44px;
-}
-.deriver-capability-card {
-  border: 1px solid var(--dash-rule-panel);
-  background: var(--dash-surface-panel-10);
-  box-shadow: var(--dash-shadow-14);
-  backdrop-filter: blur(18px);
-}
-.deriver-trust-row span {
-  color: var(--dash-fg-15);
-  border-color: var(--dash-rule-28);
-  background: var(--dash-surface-well-20);
-  backdrop-filter: blur(12px);
-}
-.deriver-capability-list > div {
-  color: var(--dash-fg-6);
-}
-.deriver-capability-list > div > span:first-child {
-  border: 1px solid var(--rule-13);
-  color: var(--fg-9);
-  background: var(--surface-well-9);
-}
-.deriver-capability-card,
-.viewer-capability-card,
-.recovery-capability-card,
-.psbt-capability-card {
-  min-height: 286px;
-  padding: 25px;
-  border-color: var(--dash-rule-panel);
-  background: var(--dash-surface-panel-2);
-  box-shadow: var(--dash-shadow-2);
-  backdrop-filter: blur(18px);
-}
-.deriver-capability-card .capability-kicker,
-.viewer-capability-card .capability-kicker,
-.recovery-capability-card .capability-kicker,
-.psbt-capability-card .capability-kicker {
-  font: 750 10px/1.4 var(--mono);
-  color: var(--dash-brand-fg-2);
-  letter-spacing: 0.14em;
-  margin-bottom: 9px;
-}
-.deriver-capability-card h2,
-.viewer-capability-card h2,
-.recovery-capability-card h2,
-.psbt-capability-card h2 {
-  margin: 0 0 23px;
-  font-size: 24px;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-}
-.deriver-capability-list,
-.viewer-capability-card .capability-list,
-.recovery-capability-card .capability-list,
-.psbt-capability-card .capability-list {
-  gap: 12px;
-}
-.deriver-capability-list > div,
-.viewer-capability-card .capability-list > div,
-.recovery-capability-card .capability-list > div,
-.psbt-capability-card .capability-list > div {
-  font-size: 12px;
-  line-height: 1.35;
-}
-.deriver-capability-list > div > span:first-child,
-.viewer-capability-card .capability-check,
-.recovery-capability-card .capability-check,
-.psbt-capability-card .capability-check {
-  color: var(--fg-good-strong-2);
-  border-color: var(--rule-good);
-  background: var(--surface-good);
-}
-.deriver-hero-grid h1,
-.viewer-hero-copy h1,
-.recovery-hero-copy h1,
-.psbt-hero-copy h1 {
-  max-width: none;
-  color: var(--dash-fg-16);
-  font-size: clamp(22px, 2.3vw, 28px);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  white-space: nowrap;
-}
-.deriver-hero-grid p,
-.viewer-hero-copy > p,
-.recovery-hero-copy > p,
-.psbt-hero-copy > p {
-  color: var(--dash-fg-4);
-}
-.deriver-hero-grid .eyebrow,
-.viewer-hero-copy .eyebrow,
-.recovery-hero-copy .eyebrow,
-.psbt-hero-copy .eyebrow {
-  color: var(--dash-brand-fg);
-  font-size: clamp(28px, 3vw, 36px);
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  margin-bottom: 14px;
-}
-.deriver-trust-row span,
-.viewer-trust-row span,
-.recovery-trust-row span,
-.psbt-trust-row span {
-  color: var(--dash-fg-5);
-  border-color: var(--dash-rule);
-  background: var(--dash-surface-well-2);
-}
 .deriver-flow,
 .viewer-flow,
 .recovery-flow {
@@ -271,8 +125,6 @@ body.result-mode-advanced {
   border-color: var(--dash-rule-5);
   background: var(--dash-surface-well-4);
 }
-.viewer-brand-mark svg circle,
-.recovery-brand-mark svg circle,
 .profile-brand-mark svg circle {
   fill: var(--dash-brand-fill);
   stroke: var(--dash-brand-ring);
@@ -423,11 +275,6 @@ button:focus-visible {
   background: var(--dash-fill-accent);
   box-shadow: var(--dash-shadow-4);
 }
-.capability-caution > span:first-child {
-  color: var(--dash-fg-17);
-  border-color: var(--dash-rule-31);
-  background: var(--dash-surface-well-22);
-}
 .recommended-recovery {
   color: var(--dash-fg-18);
   border-color: var(--dash-rule-32);
@@ -491,13 +338,6 @@ button:focus-visible {
 footer {
   border-top-color: var(--dash-rule-35);
 }
-.psbt-brand {
-  color: var(--dash-fg-2);
-  letter-spacing: 0.02em;
-}
-.psbt-brand .profile-brand-mark {
-  filter: var(--dash-glow-shadow);
-}
 .psbt-stat,
 .psbt-entry-card,
 .psbt-map-table .psbt-detail-list,
@@ -524,12 +364,6 @@ footer {
   /* Rows of about three tabs on a phone, as in the shared style. */
   .form-grid .protocol-tab {
     flex: 1 1 100px;
-  }
-  .deriver-hero-grid h1,
-  .viewer-hero-copy h1,
-  .recovery-hero-copy h1,
-  .psbt-hero-copy h1 {
-    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

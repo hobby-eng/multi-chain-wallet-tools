@@ -30,6 +30,7 @@ export function getToolBuild(profile, toolId) {
     );
   return {
     ...tool,
+    name: definitions.name,
     buildScript: definitions.buildScript,
     artifactRelativePath: `${tool.artifactDirectory}/${tool.artifactName}`,
   };

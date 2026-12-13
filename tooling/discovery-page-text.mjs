@@ -19,20 +19,13 @@ function rewritten(template, [text, kept]) {
 
 /**
  * The Scanner's Dash text, as the template words it, each with what a build without Dash keeps of
- * it: the instructions (R66 L-4), the Platform trust item, the Dash capabilities and the Evo SDK of
- * the workflow (R67 L-4). The footer's sentence is footerPrivacy's.
+ * it: the instructions (R66 L-4) and the Evo SDK of the workflow (R67 L-4). The footer's sentence
+ * is footerPrivacy's.
  */
 const DASH_TEXT = [
   [/; Dash component settings below apply only to Dash\./u, "."],
   [/\s*<p class="field-note">\s*Dash Core public descriptors:[\s\S]*?<\/p>/u, ""],
   [/\s*<p class="field-note">\s*For Dash legacy mobile keys,[\s\S]*?<\/p>/u, ""],
-  [/<\/span\s*><span>Proof-verified Platform state<\/span>/u, "</span>"],
-  ["<span>Core receive + change</span>", "<span>Standard wallet paths and address formats</span>"],
-  ["<span>Platform addresses + identities</span>", "<span>Balances by address or account</span>"],
-  [
-    /\s*<div><span class="capability-check">✓<\/span><span>Orchard account pool<\/span><\/div>/u,
-    "",
-  ],
   [
     flowing("Evo SDK receives public query data only"),
     "Network Worker receives public query data only",
@@ -54,36 +47,6 @@ function footerPrivacy(options) {
   if (!options.hasCoin("dash"))
     return "No persistence, analytics, cookies, external scripts, or secret-bearing network requests. Mnemonic and seed remain inside a CSP network-denied Secret Vault; only derived public requests cross into the Network Worker.";
   return undefined;
-}
-
-/**
- * The Scanner's introduction in each edition (tool.introduction, build-profile-definitions.mjs):
- * that of a build that takes phrases, and that of a watch-only build, which takes none. The Dash
- * Community wording follows its watch-only scans (apps/discovery-scanner/src/coins/dash/
- * watch-only.ts): Core chains from account xpubs, Platform addresses from Platform xpubs,
- * identities from public keys, and the Orchard pool from Orchard viewing keys (R68 build-text).
- */
-export const DISCOVERY_INTRODUCTIONS = Object.freeze({
-  multiChain: Object.freeze({
-    seed: "Search supported wallet account structures from one or several BIP39 recovery phrases, then review and export discovery findings.",
-    watchOnly:
-      "Search supported wallet account structures from public keys and account xpubs, without a recovery phrase, then review and export discovery findings.",
-  }),
-  dashCommunity: Object.freeze({
-    seed: "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the complete Orchard pool from one or several BIP39 phrases.",
-    watchOnly:
-      "Scan Dash Core receive and change chains, Platform payment addresses, identities, and the Orchard pool from public keys, account xpubs, and Orchard viewing keys.",
-  }),
-});
-
-/** The watch-only introduction in place of the seed one, in the edition whose page it is. */
-function watchOnlyIntroduction(template) {
-  const edition = Object.values(DISCOVERY_INTRODUCTIONS).find(({ seed }) =>
-    template.includes(`<p>${seed}</p>`),
-  );
-  if (edition === undefined)
-    throw new Error("Discovery template no longer holds an edition's introduction.");
-  return template.replace(`<p>${edition.seed}</p>`, `<p>${edition.watchOnly}</p>`);
 }
 
 /** The watch-only page's words and state in place of the seed page's, as the template has them. */
@@ -119,6 +82,5 @@ export function applyDiscoveryBuildText(template, options) {
   return privacy === undefined ? rendered : rewritten(rendered, [FOOTER_PRIVACY, privacy]);
 }
 
-/** The watch-only page's words and state in place of the seed page's (R67 L-2), its introduction too. */
-export const applyWatchOnlyText = (template) =>
-  watchOnlyIntroduction(WATCH_ONLY_TEXT.reduce(rewritten, template));
+/** The watch-only page's words and state in place of the seed page's (R67 L-2). */
+export const applyWatchOnlyText = (template) => WATCH_ONLY_TEXT.reduce(rewritten, template);

@@ -57,7 +57,7 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     // Signet and Regtest are Bitcoin's networks.
     for (const id of ["psbt-network", "builder-network", "wallet-network"])
       expect(optionValues(page, id), id).toEqual(["mainnet", "testnet"]);
-    expect(page).toContain("<span>Dash Core PSBT v0</span>");
+    expect(page).toContain('<span class="topbar-tool">/ PSBT inspector · Dash</span>');
     expect(page).toContain("<strong>Dash descriptor coverage:</strong>");
     // Bitcoin is named only in the name of the BitcoinerLab library.
     expect(page.replaceAll("BitcoinerLab", "")).not.toContain("Bitcoin");
@@ -72,7 +72,6 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     expect(optionValues(page, "policy-mode")).toEqual([...PRESETS, "custom-miniscript"]);
     expect(optionValues(page, "custom-miniscript-context")).toEqual(["p2wsh", "tapscript"]);
     expect(page).not.toContain("__PSBT_CUSTOM_MINISCRIPT_FIELDS");
-    expect(page).toContain("<span>Bitcoin PSBT v0 / v2</span>");
     expect(page).toContain("<strong>MuSig2 scope:</strong>");
   });
 });
@@ -87,7 +86,7 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
     const page = inspectorPage("--profile", "multi-chain", "--coins", "bitcoin");
     expect(page).toMatch(DASH_IMPORT_ROWS);
     expect(page.replace(DASH_IMPORT_ROWS, "")).not.toMatch(/dash/iu);
-    expect(page).toContain('<div class="eyebrow">PSBT & MULTISIG INSPECTOR · BITCOIN</div>');
+    expect(page).toContain('<span class="topbar-tool">/ PSBT inspector · Bitcoin</span>');
     expect(page).toContain('placeholder="Bitcoin address"');
     expect(page).toContain(
       "branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,",
@@ -98,10 +97,7 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
   it("keeps the Dash text of the builds with Dash", () => {
     const both = inspectorPage("--profile", "multi-chain");
     expect(both).toContain(
-      '<div class="eyebrow">PSBT & MULTISIG INSPECTOR · BITCOIN &amp; DASH</div>',
-    );
-    expect(both).toContain(
-      '<div><span class="capability-check">✓</span><span>Bitcoin PSBT v0 / v2</span></div><div><span class="capability-check">✓</span><span>Dash Core PSBT v0</span></div>',
+      '<span class="topbar-tool">/ PSBT inspector · Bitcoin &amp; Dash</span>',
     );
     expect(both).toContain('placeholder="Bitcoin or Dash address"');
     expect(both).toContain("Dash Core BIP-174-compatible v0 inspection;");
@@ -112,6 +108,8 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
     expect(both).not.toContain("branch/index, and preserve");
     expect(both).not.toContain("__PSBT_");
     const dash = inspectorPage("--profile", "dash-community");
+    // The edition's brand names its one chain.
+    expect(dash).toContain('<span class="topbar-tool">/ PSBT inspector</span>');
     expect(dash).toContain('placeholder="Dash address"');
     expect(dash).toContain("<strong>Dash Purpose48 option:</strong>");
     expect(dash).not.toContain("branch/index, and preserve");
@@ -160,43 +158,26 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
   });
 });
 
-describe("the Inspector's capability card and scope follow the build's features (R66 L-3)", () => {
-  /** The card's kicker and capabilities, and the Scope sentence, of a page. */
-  function featureText(page) {
-    const card = /<aside class="psbt-capability-card">[\s\S]*?<\/aside>/u.exec(page)[0];
-    return {
-      kicker: /<div class="capability-kicker">([^<]*)<\/div>/u.exec(card)[1],
-      capabilities: [
-        ...card.matchAll(/<span class="capability-check">✓<\/span><span>([^<]*)/gu),
-      ].map(([, capability]) => capability),
-      scope: /<strong>Scope:<\/strong> ([^<]*)<\/p>/u.exec(page)?.[1],
-    };
-  }
+describe("the Inspector's scope follows the build's features (R66 L-3)", () => {
+  /** The Scope sentence of a page. */
+  const scope = (page) => /<strong>Scope:<\/strong> ([^<]*)<\/p>/u.exec(page)?.[1];
 
   it("names the PSBT decoder alone in a build with the PSBT decoder alone", () => {
     const args = ["--coins", "bitcoin", "--features", "psbt-decoder"];
-    expect(featureText(inspectorPage("--profile", "multi-chain", ...args))).toEqual({
-      kicker: "ONE WORKFLOW",
-      capabilities: ["Bitcoin PSBT v0 / v2"],
-      scope: "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection.",
-    });
+    expect(scope(inspectorPage("--profile", "multi-chain", ...args))).toBe(
+      "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection.",
+    );
   });
 
   it("names neither PSBTs nor lock policies in a build without their workflows", () => {
     const args = ["--features", "descriptor-decoder,multisig-wallet"];
-    expect(featureText(inspectorPage("--profile", "dash-community", ...args))).toEqual({
-      kicker: "TWO WORKFLOWS",
-      capabilities: [],
-      scope:
-        "Legacy descriptor decoding; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
-    });
+    expect(scope(inspectorPage("--profile", "dash-community", ...args))).toBe(
+      "Legacy descriptor decoding; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
+    );
     const builder = ["--coins", "bitcoin,dash", "--features", "script-decoder,policy-builder"];
-    expect(featureText(inspectorPage("--profile", "multi-chain", ...builder))).toEqual({
-      kicker: "TWO WORKFLOWS",
-      capabilities: ["Multisig + lock policies"],
-      scope:
-        "Script decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction.",
-    });
+    expect(scope(inspectorPage("--profile", "multi-chain", ...builder))).toBe(
+      "Script decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction.",
+    );
   });
 
   it("has no Scope sentence in a build whose workflows it does not name", () => {
@@ -208,28 +189,18 @@ describe("the Inspector's capability card and scope follow the build's features 
       "--features",
       "message-verification",
     );
-    expect(featureText(page)).toEqual({
-      kicker: "ONE WORKFLOW",
-      capabilities: [],
-      scope: undefined,
-    });
+    expect(scope(page)).toBeUndefined();
     expect(page).not.toContain("<strong>Scope:</strong>");
     expect(page).not.toMatch(/__PSBT_|<!--__/u);
   });
 
-  it("keeps the canonical card and scope where every workflow is built", () => {
-    expect(featureText(inspectorPage("--profile", "multi-chain"))).toEqual({
-      kicker: "SIX WORKFLOWS",
-      capabilities: ["Bitcoin PSBT v0 / v2", "Dash Core PSBT v0", "Multisig + lock policies"],
-      scope:
-        "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection; Dash Core BIP-174-compatible v0 inspection; Script and descriptor decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction; deterministic watch-only multisig construction.",
-    });
-    expect(featureText(inspectorPage("--profile", "dash-community"))).toEqual({
-      kicker: "SIX WORKFLOWS",
-      capabilities: ["Dash Core PSBT v0", "Multisig + lock policies"],
-      scope:
-        "Dash Core BIP-174-compatible PSBT v0 inspection; legacy Script and descriptor decoding; P2SH multisig, hashlock, and CLTV/CSV recovery-policy construction; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
-    });
+  it("keeps the canonical scope where every workflow is built", () => {
+    expect(scope(inspectorPage("--profile", "multi-chain"))).toBe(
+      "Bitcoin BIP-174/BIP-370/BIP-371/BIP-373 field inspection; Dash Core BIP-174-compatible v0 inspection; Script and descriptor decoding; P2SH/P2WSH multisig, hashlock, Taproot/MuSig2 inspection, and CLTV/CSV recovery-policy construction; deterministic watch-only multisig construction.",
+    );
+    expect(scope(inspectorPage("--profile", "dash-community"))).toBe(
+      "Dash Core BIP-174-compatible PSBT v0 inspection; legacy Script and descriptor decoding; P2SH multisig, hashlock, and CLTV/CSV recovery-policy construction; deterministic watch-only P2SH multisig construction. SegWit, Taproot, Schnorr, and MuSig2 are excluded.",
+    );
   });
 });
 
@@ -282,34 +253,17 @@ describe("the Inspector's decoder shows only its build's fields and notes (R66 L
   });
 });
 
-describe("the Inspector's hero and notes follow the build's features (R67 L-3)", () => {
-  /** The hero's heading, introduction and trust items, and the labels of the notes under Scope. */
-  function heroText(page) {
-    const hero = /<div class="psbt-hero-copy">[\s\S]*?<\/div>\s*<\/div>/u.exec(page)[0];
+describe("the Inspector's notes follow the build's features (R67 L-3)", () => {
+  /** The labels of the notes under Scope. */
+  function notes(page) {
     const passport = page.slice(page.indexOf('class="passport-notes"'));
-    const notes = passport.slice(0, passport.indexOf('class="field-note passport-dependencies"'));
-    return {
-      heading: /<h1>([\s\S]*?)<\/h1>/u.exec(hero)[1],
-      introduction: /<\/h1>\s*<p>([^<]*)<\/p>/u.exec(hero)[1],
-      trust: [
-        .../<div class="psbt-trust-row">([\s\S]*?)<\/div>/u
-          .exec(hero)[1]
-          .matchAll(/<span>([^<]*)<\/span\s*>/gu),
-      ].map(([, item]) => item),
-      notes: [...notes.matchAll(/<p class="field-note"><strong>([^<]*):<\/strong>/gu)].map(
-        ([, label]) => label,
-      ),
-    };
+    const text = passport.slice(0, passport.indexOf('class="field-note passport-dependencies"'));
+    return [...text.matchAll(/<p class="field-note"><strong>([^<]*):<\/strong>/gu)].map(
+      ([, label]) => label,
+    );
   }
-  // Only the PSBT decoder keeps unknown fields and shows them (R68 build-text).
-  const TRUST = (verification, psbt) => [
-    "Offline parsing",
-    ...(verification ? ["Message verification"] : []),
-    ...(psbt ? ["Unknown fields preserved visibly"] : []),
-    "No transaction broadcast",
-  ];
 
-  it("claims no PSBT, builder, message verification or Scure BTC Signer in a Script-only build", () => {
+  it("claims no builder or Scure BTC Signer in a Script-only build", () => {
     const page = inspectorPage(
       "--profile",
       "multi-chain",
@@ -318,85 +272,45 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
       "--features",
       "script-decoder",
     );
-    expect(heroText(page)).toEqual({
-      heading: "Inspect scripts.<br /><span>Verify.</span>",
-      introduction: "Decode Script hex locally without a network connection.",
-      trust: TRUST(false, false),
-      notes: ["Scope"],
-    });
-    expect(page).toContain("<span>Offline parsing</span><span>No transaction broadcast</span>");
+    expect(notes(page)).toEqual(["Scope"]);
     expect(page).not.toContain("@scure/btc-signer");
   });
 
   it("keeps the MuSig2 note with the descriptor decoder, without the PSBT decoder's fields", () => {
     const args = ["--coins", "bitcoin", "--features", "descriptor-decoder,message-verification"];
     const page = inspectorPage("--profile", "multi-chain", ...args);
-    expect(heroText(page)).toEqual({
-      heading: "Inspect scripts.<br /><span>Verify.</span>",
-      introduction: "Decode output descriptors locally without a network connection.",
-      trust: TRUST(true, false),
-      notes: ["Scope", "Bitcoin descriptor coverage", "MuSig2 scope"],
-    });
+    expect(notes(page)).toEqual(["Scope", "Bitcoin descriptor coverage", "MuSig2 scope"]);
     expect(page).toContain("BIP-328 aggregate-key derivation. The dependency package name");
     expect(page).not.toContain("the PSBT inspector structurally recognizes");
   });
 
-  it("names the policy builder's notes and the other workflows where the build has them", () => {
+  it("names the policy builder's notes where the build has them", () => {
     const builder = ["--coins", "bitcoin", "--features", "psbt-decoder,policy-builder"];
-    expect(heroText(inspectorPage("--profile", "multi-chain", ...builder))).toEqual({
-      heading: "Inspect PSBTs.<br /><span>Build multisig safely.</span><br />Verify.",
-      introduction:
-        "Decode PSBT locally, then build auditable multisig or timelocked output policies without a network connection.",
-      trust: TRUST(false, true),
-      notes: ["Scope", "Policy scope", "Nunchuk-style templates", "MuSig2 scope"],
-    });
+    expect(notes(inspectorPage("--profile", "multi-chain", ...builder))).toEqual([
+      "Scope",
+      "Policy scope",
+      "Nunchuk-style templates",
+      "MuSig2 scope",
+    ]);
     const wallet = ["--features", "multisig-wallet,bip38-decrypt"];
-    expect(heroText(inspectorPage("--profile", "dash-community", ...wallet))).toMatchObject({
-      heading: "Build multisig safely.<br /><span>Verify.</span>",
-      introduction:
-        "Build Dash P2SH watch-only multisig wallets locally without a network connection.",
-      notes: ["Scope"],
-    });
+    expect(notes(inspectorPage("--profile", "dash-community", ...wallet))).toEqual(["Scope"]);
     const verifier = ["--features", "message-verification,bip38-decrypt"];
-    expect(heroText(inspectorPage("--profile", "dash-community", ...verifier))).toEqual({
-      heading: "Decrypt BIP38 keys.<br /><span>Verify.</span>",
-      introduction:
-        "Verify signed messages and decrypt BIP38 private keys locally without a network connection.",
-      trust: TRUST(true, false),
-      notes: [],
-    });
-    const messages = ["--features", "message-verification"];
-    expect(heroText(inspectorPage("--profile", "dash-community", ...messages))).toMatchObject({
-      heading: "Verify signed messages.",
-      introduction: "Verify signed messages locally without a network connection.",
-    });
+    expect(notes(inspectorPage("--profile", "dash-community", ...verifier))).toEqual([]);
   });
 
-  it("keeps the canonical hero and notes where every workflow is built", () => {
-    expect(heroText(inspectorPage("--profile", "multi-chain"))).toEqual({
-      heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
-      introduction:
-        "Decode PSBT and Script hex locally, then build auditable multisig or timelocked output policies without a network connection.",
-      trust: TRUST(true, true),
-      notes: [
-        "Scope",
-        "Policy scope",
-        "Nunchuk-style templates",
-        "Bitcoin descriptor coverage",
-        "MuSig2 scope",
-      ],
-    });
-    // The item keeps the template's bytes, its line break inside the closing tag too.
-    expect(inspectorPage("--profile", "multi-chain")).toContain(
-      "<span>Message verification</span><span>Unknown fields preserved visibly</span\n            ><span>No transaction broadcast</span>",
-    );
-    expect(heroText(inspectorPage("--profile", "dash-community"))).toEqual({
-      heading: "Inspect scripts.<br /><span>Build multisig safely.</span><br />Verify.",
-      introduction:
-        "Decode Dash Core PSBT v0 and legacy Script locally, then build Dash P2SH multisig, hashlock, and timelocked recovery policies without a network connection.",
-      trust: TRUST(true, true),
-      notes: ["Scope", "Policy scope", "Dash descriptor coverage"],
-    });
+  it("keeps the canonical notes where every workflow is built", () => {
+    expect(notes(inspectorPage("--profile", "multi-chain"))).toEqual([
+      "Scope",
+      "Policy scope",
+      "Nunchuk-style templates",
+      "Bitcoin descriptor coverage",
+      "MuSig2 scope",
+    ]);
+    expect(notes(inspectorPage("--profile", "dash-community"))).toEqual([
+      "Scope",
+      "Policy scope",
+      "Dash descriptor coverage",
+    ]);
   });
 });
 

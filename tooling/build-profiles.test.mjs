@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   assertDashOnlyGraph,
@@ -44,6 +45,36 @@ describe("build profiles", () => {
       artifactName: "Dash_Community_PSBT_Multisig_Inspector.html",
       buildScript: "apps/psbt-inspector/scripts/build-psbt-inspector-html.mjs",
     });
+  });
+
+  it.each([
+    ["multi-chain", "Multi-Chain Wallet Tools", " · Bitcoin & Dash"],
+    ["dash-community", "Dash Community Edition", ""],
+  ])("heads each %s page with its brand and the tool's name", (id, brand, chains) => {
+    const profile = BUILD_PROFILES[id];
+    const names = {
+      "key-derivation": "Key derivation",
+      "activity-viewer": "Activity viewer",
+      "discovery-scanner": "Discovery scanner",
+      "psbt-inspector": `PSBT inspector${chains}`,
+    };
+    for (const [toolId, name] of Object.entries(names)) {
+      const source = readFileSync(
+        new URL(`../apps/${toolId}/src/index.html`, import.meta.url),
+        "utf8",
+      );
+      const header = /<header class="hero">[\s\S]*?<\/header>/u.exec(source)[0];
+      const rendered = applyProfileTemplate(header, profile, getToolBuild(profile, toolId));
+      const title = /<h1 class="topbar-title">([\s\S]*?)<\/h1>/u.exec(rendered)[1];
+      const text = title
+        .replaceAll(/<[^>]*>/gu, "")
+        .replaceAll("&amp;", "&")
+        .replaceAll(/\s+/gu, " ")
+        .trim();
+      expect(text, toolId).toBe(`${brand}/ ${name}`);
+      // Only the Dash Community Edition shows the Dash mark.
+      expect(title.includes("<svg"), toolId).toBe(id === "dash-community");
+    }
   });
 
   it("omits the recovery coin selector only from Dash Community HTML", () => {

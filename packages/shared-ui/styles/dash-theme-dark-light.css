@@ -25,7 +25,6 @@
   --dash-surface-page: var(--surface-page);
   --dash-surface-page-advanced: var(--surface-page-advanced);
   --dash-surface-panel: var(--surface-panel);
-  --dash-surface-panel-2: var(--surface-panel);
   --dash-surface-panel-3: var(--surface-panel);
   --dash-surface-panel-4: var(--surface-panel);
   --dash-surface-panel-5: var(--surface-panel);
@@ -33,7 +32,6 @@
   --dash-surface-panel-7: var(--surface-panel);
   --dash-surface-panel-8: var(--surface-panel);
   --dash-surface-panel-9: var(--surface-panel);
-  --dash-surface-panel-10: var(--surface-panel);
   --dash-surface-panel-11: var(--surface-panel);
   --dash-surface-selected: var(--surface-selected);
   --dash-surface-selected-2: var(--surface-selected);
@@ -42,11 +40,9 @@
   --dash-surface-selected-5: var(--surface-selected);
   --dash-surface-selected-6: var(--surface-selected);
   --dash-surface-well: var(--surface-well);
-  --dash-surface-well-2: var(--surface-well);
   --dash-surface-well-3: var(--surface-well);
   --dash-surface-well-4: var(--surface-well);
   --dash-surface-well-5: var(--surface-well);
-  --dash-surface-well-6: var(--surface-well);
   --dash-surface-well-7: var(--surface-well);
   --dash-surface-well-8: var(--surface-well);
   --dash-surface-well-9: var(--surface-well);
@@ -58,11 +54,7 @@
   --dash-surface-well-15: var(--surface-well);
   --dash-surface-well-16: var(--surface-well);
   --dash-surface-well-17: var(--surface-well);
-  --dash-surface-well-18: var(--surface-well);
-  --dash-surface-well-19: var(--surface-well);
-  --dash-surface-well-20: var(--surface-well);
   --dash-surface-well-21: var(--surface-well);
-  --dash-surface-well-22: var(--surface-well);
   --dash-surface-well-23: var(--surface-well);
   --dash-surface-well-24: var(--surface-well);
   --dash-surface-well-25: var(--surface-well);
@@ -72,7 +64,6 @@
 
   /* Fills: bars, dots and icons */
   --dash-fill-accent: var(--fill-accent);
-  --dash-fill-accent-2: var(--fill-accent);
   --dash-fill-accent-3: var(--fill-accent);
   --dash-fill-accent-4: var(--fill-accent);
   --dash-fill-accent-5: var(--fill-accent);
@@ -83,9 +74,6 @@
   --dash-fg: var(--fg);
   --dash-fg-2: var(--fg);
   --dash-fg-3: var(--fg);
-  --dash-fg-4: var(--fg);
-  --dash-fg-5: var(--fg);
-  --dash-fg-6: var(--fg);
   --dash-fg-7: var(--fg);
   --dash-fg-8: var(--fg);
   --dash-fg-9: var(--fg);
@@ -93,10 +81,6 @@
   --dash-fg-11: var(--fg);
   --dash-fg-12: var(--fg);
   --dash-fg-13: var(--fg);
-  --dash-fg-14: var(--fg);
-  --dash-fg-15: var(--fg);
-  --dash-fg-16: var(--fg);
-  --dash-fg-17: var(--fg);
   --dash-fg-18: var(--fg);
   --dash-fg-19: var(--fg);
   --dash-fg-20: var(--fg);
@@ -131,8 +115,6 @@
   --dash-rule-10: var(--rule);
   --dash-rule-11: var(--rule);
   --dash-rule-12: var(--rule);
-  --dash-rule-13: var(--rule);
-  --dash-rule-14: var(--rule);
   --dash-rule-15: var(--rule);
   --dash-rule-16: var(--rule);
   --dash-rule-17: var(--rule);
@@ -144,12 +126,8 @@
   --dash-rule-23: var(--rule);
   --dash-rule-24: var(--rule);
   --dash-rule-25: var(--rule);
-  --dash-rule-26: var(--rule);
-  --dash-rule-27: var(--rule);
-  --dash-rule-28: var(--rule);
   --dash-rule-29: var(--rule);
   --dash-rule-30: var(--rule);
-  --dash-rule-31: var(--rule);
   --dash-rule-32: var(--rule);
   --dash-rule-33: var(--rule);
   --dash-rule-34: var(--rule);
@@ -159,7 +137,6 @@
   --dash-rule-focus-3: var(--rule-focus);
   --dash-rule-focus-4: var(--rule-focus);
   --dash-rule-good: var(--rule-good);
-  --dash-rule-panel: var(--rule-panel);
   --dash-rule-panel-2: var(--rule-panel);
   --dash-rule-panel-3: var(--rule-panel);
   --dash-rule-panel-4: var(--rule-panel);
@@ -176,7 +153,6 @@
   --dash-rule-warn: var(--rule-warn);
 
   /* Shadows, rings and glows */
-  --dash-glow-5: var(--glow);
   --dash-glow-6: var(--glow);
   --dash-glow-shadow: var(--glow-shadow);
   --dash-ring-button: var(--ring-button);
@@ -187,12 +163,9 @@
   --dash-shadow: var(--shadow);
   --dash-shadow-4: var(--shadow);
   --dash-shadow-6: var(--shadow);
-  --dash-shadow-7: var(--shadow);
   --dash-shadow-10: var(--shadow);
-  --dash-shadow-13: var(--shadow);
 
   /* Dash brand */
-  --dash-brand-fg-2: var(--dash-brand-fg);
   --dash-brand-on: #ffffff;
   --dash-brand-ring: rgba(225, 234, 255, 0.42);
 }

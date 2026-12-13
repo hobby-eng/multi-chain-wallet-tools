@@ -539,23 +539,6 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
   const psbtWalletWrapperOptions = !bitcoinPsbt
     ? '<option value="p2sh">Legacy P2SH</option>'
     : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Bitcoin Native P2WSH</option>';
-  const activityTrustItems =
-    profile.id === "dash-community"
-      ? "<span>Proof-verified Platform DAPI</span><span>Local Orchard note recovery</span><span>Public Dash L1 history</span>"
-      : "<span>Validated public inputs</span><span>Bounded provider requests</span><span>Local sensitive-key processing</span>";
-  // The Multi-Chain Viewer's workflows, a coin group by the name of its group in the coin menu.
-  const viewerWorkflowItems = inCoinListOrder([
-    { name: "Bitcoin", text: "Bitcoin address history" },
-    { name: "Dash", text: "Dash Core, Platform, Identity and Orchard" },
-    { name: EVM_NETWORK_GROUP, text: "Ethereum and EVM network accounts" },
-    { name: ACCOUNT_COIN_GROUP, text: "Account balances on other networks" },
-  ])
-    .map((text) => `<div><span class="capability-check">✓</span><span>${text}</span></div>`)
-    .join("");
-  const activityCapabilityCard =
-    profile.id === "dash-community"
-      ? '<aside class="viewer-capability-card" aria-label="Viewer capabilities"><div class="capability-orbit" aria-hidden="true"><span></span></div><div class="capability-kicker">DASH RESOURCE TYPES</div><h2>Verify with confidence</h2><div class="capability-list"><div><span class="capability-check">✓</span><span>Core address activity</span></div><div><span class="capability-check">✓</span><span>Platform and Identity state</span></div><div><span class="capability-check">✓</span><span>Local Orchard note recovery</span></div><div class="capability-safe"><span>✓</span><span>Read-only by design</span></div></div></aside>'
-      : `<aside class="viewer-capability-card" aria-label="Viewer capabilities"><div class="capability-orbit" aria-hidden="true"><span></span></div><div class="capability-kicker">SUPPORTED PUBLIC WORKFLOWS</div><h2>Inspect with confidence</h2><div class="capability-list">${viewerWorkflowItems}<div class="capability-safe"><span>✓</span><span>Read-only by design</span></div></div></aside>`;
   const activityRuntimeDescription =
     profile.id === "dash-community"
       ? "Dash Core, Platform, Identity and Orchard reads · Orchard processing local · Blob Worker check pending"
@@ -583,15 +566,19 @@ function secondaryToolMarkup(profile, footer, bitcoinPsbt, dashPsbt) {
     ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain."
     : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier and Bitcoin Script engine. Unprefixed pre-finalization simple signatures remain accepted for compatibility.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the protocol-compatible Dash signed-message domain." : ""}`;
   const psbtFooterProtocols = footer.render("psbt-inspector");
-  const psbtChainScope = !bitcoinPsbt ? "" : dashPsbt ? " · BITCOIN &amp; DASH" : " · BITCOIN";
+  // The chains the Inspector inspects, after its name in the top bar; the Dash Community Edition's
+  // brand names its one chain already.
+  const psbtChains = [bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean);
+  const psbtChainScope =
+    profile.id === "dash-community" || psbtChains.length === 0
+      ? ""
+      : ` · ${psbtChains.join(" &amp; ")}`;
   return {
     psbtBuilderWrapperOptions,
     psbtWrapperHelp,
     psbtRangedKeysHelp,
     psbtScriptRoleHelp,
     psbtWalletWrapperOptions,
-    activityTrustItems,
-    activityCapabilityCard,
     activityRuntimeDescription,
     activityFooterProtocols,
     psbtCustomMiniscriptOption,
@@ -691,8 +678,7 @@ export class ProfileTemplate {
       __EDITION_NAME__: profile.editionName,
       __BUILD_PROFILE__: profile.id,
       __BRAND_NAME__: profile.brandName,
-      __EDITION_EYEBROW__: tool.eyebrow,
-      __KEY_DERIVATION_INTRODUCTION__: tool.introduction,
+      __TOOL_NAME__: tool.name,
       __KEY_DERIVATION_FOOTER_PROTOCOLS__: footer.render("key-derivation"),
       __DISCOVERY_FOOTER_PROTOCOLS__: footer.render("discovery-scanner"),
       __DASH_HEADER_BRAND__: dashBrandMark,
@@ -701,11 +687,8 @@ export class ProfileTemplate {
       __RECOVERY_PUBLIC_KEY_PLACEHOLDER__: recoveryPublicKeyPlaceholder,
       __RECOVERY_PUBLIC_KEY_SCOPE__: recoveryPublicKeyScope,
       __ACTIVITY_COIN_CONTROL__: activityCoinControl,
-      __ACTIVITY_TRUST_ITEMS__: secondaryMarkup.activityTrustItems,
-      __ACTIVITY_CAPABILITY_CARD__: secondaryMarkup.activityCapabilityCard,
       __ACTIVITY_RUNTIME_DESCRIPTION__: secondaryMarkup.activityRuntimeDescription,
       __ACTIVITY_FOOTER_PROTOCOLS__: secondaryMarkup.activityFooterProtocols,
-      __TOOL_INTRODUCTION__: tool.introduction,
       __PSBT_CHAIN_OPTIONS__: psbtChainOptions,
       __PSBT_NETWORK_OPTIONS__: psbtNetworkOptions,
       __SILENT_PAYMENT_TAB__: silentPaymentTab,
@@ -762,7 +745,7 @@ export class ProfileTemplate {
     // The MHFE help's links to MHFE's README, those of the markup above included.
     rendered = applyMhfeReadmeLinks(rendered);
     const remaining = rendered.match(
-      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PASSPORT_NOTES_SUMMARY|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
+      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|TOOL_NAME|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PASSPORT_NOTES_SUMMARY|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );
     if (remaining !== null)
       throw new Error(`Unexpanded build-profile marker: ${remaining.join(", ")}`);

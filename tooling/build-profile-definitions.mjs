@@ -1,80 +1,64 @@
 import profileCapabilities from "../packages/edition-profiles/profile-capabilities.json" with { type: "json" };
-import { DISCOVERY_INTRODUCTIONS } from "./discovery-page-text.mjs";
 
+// The standalone tools: the name that each page's top bar shows after the edition's brand, the build
+// script, and each edition's artifact and document title.
 export const TOOL_DEFINITIONS = {
   "key-derivation": {
+    name: "Key derivation",
     buildScript: "apps/key-derivation/scripts/build-key-derivation-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/key-derivation",
       artifactName: "Wallet_Key_Derivation_Tool.html",
       documentTitle: "Offline Wallet Key Derivation Tool",
-      eyebrow: "KEY DERIVATION TOOL",
-      introduction:
-        "Derive wallet keys from a 12-, 15-, 18-, 21-, or 24-word English BIP39 recovery phrase using the protocols available in this build.",
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/key-derivation",
       artifactName: "Dash_Community_Key_Derivation_Tool.html",
       documentTitle: "Dash Community Edition — Wallet Key Derivation Tool",
-      eyebrow: "KEY DERIVATION TOOL",
-      introduction:
-        "Derive Dash Core, Platform, Identity, and Orchard wallet keys from a 12-, 15-, 18-, 21-, or 24-word English BIP39 recovery phrase.",
     },
   },
   "activity-viewer": {
+    name: "Activity viewer",
     buildScript: "apps/activity-viewer/scripts/build-activity-viewer-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/activity-viewer",
       artifactName: "Wallet_Activity_Viewer.html",
       documentTitle: "Wallet Activity Viewer",
-      eyebrow: "ACTIVITY VIEWER",
-      introduction:
-        "Inspect supported public addresses, identities, and privacy-preserving activity with local validation and proof-aware network queries.",
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/activity-viewer",
       artifactName: "Dash_Community_Activity_Viewer.html",
       documentTitle: "Dash Community Edition — Wallet Activity Viewer",
-      eyebrow: "ACTIVITY VIEWER",
-      introduction:
-        "Scan Orchard activity locally, inspect public Core and Platform addresses, or resolve a Dash Platform Identity with proof-verified keys and state.",
     },
   },
   "discovery-scanner": {
+    name: "Discovery scanner",
     buildScript: "apps/discovery-scanner/scripts/build-discovery-scanner-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/discovery-scanner",
       artifactName: "Wallet_Discovery_Scanner.html",
       documentTitle: "Wallet Discovery Scanner",
-      eyebrow: "DISCOVERY SCANNER",
-      // A watch-only build words it otherwise (discovery-page-text.mjs).
-      introduction: DISCOVERY_INTRODUCTIONS.multiChain.seed,
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/discovery-scanner",
       artifactName: "Dash_Community_Discovery_Scanner.html",
       documentTitle: "Dash Community Edition — Wallet Discovery Scanner",
-      eyebrow: "DISCOVERY SCANNER",
-      introduction: DISCOVERY_INTRODUCTIONS.dashCommunity.seed,
     },
   },
-  // The Inspector's introduction follows the features of its build: psbtFeatureText
-  // (tooling/psbt-inspector-page-text.mjs) words it (R67 L-3).
   "psbt-inspector": {
+    name: "PSBT inspector",
     buildScript: "apps/psbt-inspector/scripts/build-psbt-inspector-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/psbt-inspector",
       artifactName: "PSBT_Multisig_Inspector.html",
       documentTitle: "PSBT & Multisig Inspector",
       entryPoint: "apps/psbt-inspector/src/app.ts",
-      eyebrow: "PSBT & MULTISIG INSPECTOR",
     },
     dashCommunity: {
       artifactDirectory: "dash-community-edition/psbt-inspector",
       artifactName: "Dash_Community_PSBT_Multisig_Inspector.html",
       documentTitle: "Dash Community Edition — PSBT & Multisig Inspector",
       entryPoint: "apps/psbt-inspector/src/app.ts",
-      eyebrow: "DASH PSBT & MULTISIG INSPECTOR",
     },
   },
 };

@@ -45,41 +45,6 @@
         justify-content: space-between;
         align-items: center;
       }
-      .recovery-brand {
-        font-weight: 850;
-      }
-      .recovery-brand-mark {
-        display: inline-grid;
-        place-items: center;
-        width: 32px;
-        height: 32px;
-        margin-right: 10px;
-      }
-      .recovery-brand-mark svg {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      .recovery-hero-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
-        gap: 40px;
-        align-items: end;
-        padding: 70px 0 28px;
-      }
-      h1 {
-        font-size: clamp(38px, 7vw, 72px);
-        line-height: 0.98;
-        letter-spacing: -0.055em;
-        margin: 0;
-      }
-      .eyebrow {
-        color: var(--accent);
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        margin-bottom: 12px;
-      }
       .panel {
         background: var(--panel);
         border: 1px solid var(--line);
@@ -97,33 +62,14 @@
   <body spellcheck="false">
     <noscript>This discovery scanner requires JavaScript and network access.</noscript>
 
-    <header class="hero recovery-hero">
+    <header class="hero">
       <div class="recovery-topbar">
-        <div class="recovery-brand">__PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span></div>
+        <h1 class="topbar-title">
+          __PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span><span class="topbar-tool">/ __TOOL_NAME__</span>
+        </h1>
         <div class="topbar-actions">
           <div class="network-badge"><span></span> Isolated network worker</div>
         </div>
-      </div>
-      <div class="recovery-hero-grid">
-        <div class="recovery-hero-copy">
-          <div class="eyebrow">__EDITION_EYEBROW__</div>
-          <h1>Find every balance. Recover deliberately.</h1>
-          <p>__TOOL_INTRODUCTION__</p>
-          <div class="recovery-trust-row" aria-label="Security properties">
-            <span>Opaque-origin Secret Vault</span><span>Vault network disabled by CSP</span
-            ><span>Proof-verified Platform state</span>
-          </div>
-        </div>
-        <aside class="recovery-capability-card">
-          <div class="capability-orbit" aria-hidden="true"><span></span></div>
-          <div class="capability-kicker">MODULAR COIN ADAPTER</div>
-          <h2>Wallet discovery map</h2>
-          <div class="capability-list">
-            <div><span class="capability-check">✓</span><span>Core receive + change</span></div>
-            <div><span class="capability-check">✓</span><span>Platform addresses + identities</span></div>
-            <div><span class="capability-check">✓</span><span>Orchard account pool</span></div>
-          </div>
-        </aside>
       </div>
     </header>
 

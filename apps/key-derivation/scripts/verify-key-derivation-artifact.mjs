@@ -3,6 +3,7 @@ import {
   assertRecordedChecksum,
   assertReviewedDynamicCode,
   assertSingleDocument,
+  assertTopBarTitle,
   assertTransportsRemoved,
   currentArtifact,
   occurrences,
@@ -327,6 +328,7 @@ for (const marker of [profile.editionName, profile.id, tool.documentTitle]) {
   if (!html.includes(marker))
     throw new Error(`Standalone artifact is missing profile marker: ${marker}`);
 }
+assertTopBarTitle(html, profile, tool, "Standalone artifact");
 if (
   profile.id === "dash-community" &&
   !html.includes("Dash master/account extended-key integrity")
