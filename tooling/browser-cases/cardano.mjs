@@ -92,7 +92,7 @@ async function checkChildWallet(page) {
     ["cardano-ledger"],
   );
   await note.waitFor({ state: "visible" });
-  assert.match(await note.innerText(), /only its Ledger tab.*read a child phrase with Icarus/su);
+  assert.match(await note.innerText(), /Ledger tab is here.*read a child phrase with Icarus/su);
   // Silent Payments are Bitcoin's: the child offers them under Bitcoin only.
   const silentPayments = page.locator("#bip85-wallet-include-silent-payment");
   assert.equal(await silentPayments.isVisible(), false, "no Silent Payments under Cardano");

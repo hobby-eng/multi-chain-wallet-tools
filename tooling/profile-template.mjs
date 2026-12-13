@@ -66,7 +66,7 @@ export const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
  * (applyKeyDerivationFeatureTemplate): the child wallet derives from BIP39's seed of the child
  * phrase, so it offers Cardano's Ledger tab only.
  */
-const CHILD_WALLET_CARDANO_NOTE = `<p id="${CHILD_WALLET_ID_PREFIX}cardano-note" class="field-note span-three nested-standard-content" data-coin-family-note="cardano" hidden>Cardano has only its Ledger tab here: this workspace derives from the child phrase's BIP39 seed. Yoroi, Lace, Daedalus (Shelley wallets) and Trezor read a child phrase with Icarus; their addresses appear under Icarus when the child phrase is entered as the recovery phrase above.</p>`;
+const CHILD_WALLET_CARDANO_NOTE = `<p id="${CHILD_WALLET_ID_PREFIX}cardano-note" class="warning-callout span-three nested-standard-content" data-coin-family-note="cardano" hidden>Only Cardano's Ledger tab is here. Yoroi, Lace, Daedalus and Trezor read a child phrase with Icarus: enter it as the recovery phrase above to see their addresses.</p>`;
 
 /**
  * The coins of the Multi-Chain Activity Viewer's coin menu, each EVM network and account coin in its

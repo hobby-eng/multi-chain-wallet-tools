@@ -12,22 +12,8 @@ const TOOLS = ["key-derivation", "psbt-inspector", "discovery-scanner", "activit
 const KEPT_NOTICES = [
   // Where the Demeter key goes, which the person must see before typing it.
   "This page sends the key only to",
-  // That the message signer's private key never leaves its worker.
-  "The private key remains in the local derivation worker.",
   // Where the Scanner's key goes, shown with the key once the person asks for it.
   "Paste this key where MnemoCode or the Deriver asks",
-];
-
-/**
- * Temporary: notes of the Key Derivation tool, shown by the page when they apply, that still have
- * to move into a "?" (or be kept as notices above). Remove each entry when its note moves; the
- * list is to end empty.
- */
-const NOTES_TO_MOVE = [
-  // #mhfe-rekey-builtin-note
-  "Confirmed by its built-in check at this length",
-  // #bip85-wallet-cardano-note (tooling/profile-template.mjs)
-  "Cardano has only its Ledger tab here",
 ];
 
 /** Classes of an element whose notes are not explanations of a control. */
@@ -52,9 +38,10 @@ const LIVE_ROLES = new Set(["status", "alert", "log", "progressbar"]);
  * The static notes of `html` outside the kept areas: elements with a note class, or a <small> in a
  * label (such as a component card's subtitle), whose text is written in the page rather than
  * filled by its code. A note the page fills is empty in the page; a note that starts hidden still
- * counts when it holds text, as do the notes of a hidden panel.
+ * counts when it holds text, as do the notes of a hidden panel. Each kept notice found is added to
+ * `matched`.
  */
-function notesOf(html) {
+function notesOf(html, matched = new Set()) {
   const notes = [];
   const stack = [];
   for (const match of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b([^>]*)>/gu)) {
@@ -86,23 +73,35 @@ function notesOf(html) {
       .replace(/<[^>]*>/gu, "")
       .replace(/\s+/gu, " ")
       .trim();
-    const kept = [...KEPT_NOTICES, ...NOTES_TO_MOVE].some((notice) => text.startsWith(notice));
-    if (text !== "" && !kept) notes.push(text);
+    const notice = KEPT_NOTICES.find((kept) => text.startsWith(kept));
+    if (notice !== undefined) matched.add(notice);
+    else if (text !== "") notes.push(text);
   }
   return notes;
 }
 
+/** The page of `toolId` as the build `profileId` writes it. */
+function pageOf(profileId, toolId) {
+  const profile = BUILD_PROFILES[profileId];
+  const template = readFileSync(`apps/${toolId}/src/index.html`, "utf8");
+  return applyProfileTemplate(template, profile, getToolBuild(profile, toolId));
+}
+
+const PROFILES = ["multi-chain", "dash-community"];
+
 describe("the notes under the controls", () => {
-  for (const profileId of ["multi-chain", "dash-community"]) {
-    const profile = BUILD_PROFILES[profileId];
-    for (const toolId of TOOLS) {
+  for (const profileId of PROFILES)
+    for (const toolId of TOOLS)
       it(`are in the "?" beside each label, none on the page (${profileId}, ${toolId})`, () => {
-        const template = readFileSync(`apps/${toolId}/src/index.html`, "utf8");
-        const page = applyProfileTemplate(template, profile, getToolBuild(profile, toolId));
-        expect(notesOf(page)).toEqual([]);
+        expect(notesOf(pageOf(profileId, toolId))).toEqual([]);
       });
-    }
-  }
+
+  it("keep only notices that some page still shows", () => {
+    const matched = new Set();
+    for (const profileId of PROFILES)
+      for (const toolId of TOOLS) notesOf(pageOf(profileId, toolId), matched);
+    expect(KEPT_NOTICES.filter((notice) => !matched.has(notice))).toEqual([]);
+  });
 
   it("finds a note under a control, and none in a help mark or a status line (positive control)", () => {
     const help =
