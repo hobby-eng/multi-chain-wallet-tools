@@ -17,9 +17,7 @@ import {
   MNEMOCODE_FORMAT_TITLES,
   MNEMOCODE_MODE_TITLES,
 } from "./recovery-mnemocode-help.js";
-import { PHRASE_FILE_IMPORT, required } from "./recovery-workspace-shared.js";
-import { installTextFileImport } from "@ckd/ui/text-file-import.js";
-import { FieldImportRevision } from "@ckd/ui/field-import-revision.js";
+import { required } from "./recovery-workspace-shared.js";
 import {
   isMaskingMode,
   isEncodedFormat,
@@ -68,19 +66,11 @@ export function installModeAndFormatChoices(prefix: string, auto = false, datesO
 export class DatesField {
   readonly #input: HTMLTextAreaElement;
   readonly #field: HTMLElement;
-  readonly #imports: FieldImportRevision;
-  #mode: MnemoCodeMode | undefined;
 
   /** `prefix` names the tab, as in `#mnemocode-{prefix}-dates`. */
   constructor(prefix: string) {
     this.#input = required<HTMLTextAreaElement>(`#mnemocode-${prefix}-dates`);
     this.#field = required<HTMLElement>(`#mnemocode-${prefix}-dates-field`);
-    this.#imports = new FieldImportRevision(document, this.#input);
-    installTextFileImport(document, this.#input, {
-      label: "Open a dates text file",
-      accept: PHRASE_FILE_IMPORT.accept,
-      preserveWhitespace: false,
-    });
   }
 
   /** The editable native field; callers attach operation edits and read marked date patterns. */
@@ -88,16 +78,13 @@ export class DatesField {
     return this.#input;
   }
 
-  /** Ends pending imports when the operation stops accepting dates, even if it later reopens. */
+  /** Whether the operation takes dates now; a field it does not take is off. */
   set available(available: boolean) {
-    if (this.#input.disabled === available) this.#imports.revise();
     this.#input.disabled = !available;
   }
 
-  /** Hidden date controls reject pending file publication until a dates mode is selected. */
+  /** Shows the field for a mode that uses dates, and hides and turns it off for one that does not. */
   showFor(mode: MnemoCodeMode): void {
-    if (this.#mode !== mode) this.#imports.revise();
-    this.#mode = mode;
     const takesDates = mnemoCodeTakesDates(mode);
     this.#field.hidden = !takesDates;
     this.available = takesDates;

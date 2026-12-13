@@ -3,7 +3,7 @@ import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 
 const DATES = "23-09-2026\n01-01-2000";
 
-/** Native file ports: every date operation and a two-file quorum through the actual Restore UI. */
+/** Every date field typed only, with no file chooser, and a two-file quorum through Restore. */
 export class MnemoCodeFileInputsCase {
   static async run(context, profile, run, openWithLinkedPhrase, waitText) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
@@ -55,7 +55,7 @@ export class MnemoCodeFileInputsCase {
     assert.equal(await phrase.inputValue(), BrowserFixtures.sskrPhrase);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Six date file ports and a published two-of-three quorum assembled from two local files.",
+      "Six date fields typed only, with no file chooser, and a published two-of-three quorum assembled from two local files.",
     );
   }
 
@@ -63,26 +63,17 @@ export class MnemoCodeFileInputsCase {
     await page.locator(`[data-operation-tab][aria-controls="mnemocode-${panel}-panel"]`).click();
   }
 
+  /** The dates are typed, as MnemoCode's menu asks them: no file chooser beside the field. */
   static async #dates(page, prefix) {
     const field = page.locator(`#mnemocode-${prefix}-dates`);
     assert.equal(await field.isVisible(), true, prefix);
     assert.equal(await field.isDisabled(), false, prefix);
     assert.equal(
-      await page.locator(`#mnemocode-${prefix}-dates-field label label.file-choice`).count(),
+      await page.locator(`#mnemocode-${prefix}-dates-field .file-choice`).count(),
       0,
-      `The date control and the file chooser have separate labels: ${prefix}`,
+      `No dates file chooser: ${prefix}`,
     );
-    await page
-      .locator(`#mnemocode-${prefix}-dates + .file-choice input[type="file"]`)
-      .setInputFiles({
-        name: "public-dates.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from(`${DATES.replaceAll("\n", "\r\n")}\r\n`),
-      });
-    await page.waitForFunction(({ id, text }) => document.getElementById(id)?.value === text, {
-      id: `mnemocode-${prefix}-dates`,
-      text: DATES,
-    });
+    await field.fill(DATES);
     assert.equal(await field.inputValue(), DATES);
   }
 }
