@@ -30,6 +30,7 @@ import {
   RepairWordsChoice,
 } from "./recovery-mnemocode-repair-words.js";
 import { formatLabel } from "./recovery-mnemocode-results.js";
+import { likelyCodesForm } from "@ckd/recovery-backup/mnemocode-reading.js";
 import { required, RESERVED_NOTE_LINE } from "./recovery-workspace-shared.js";
 
 /** Typing pause before the codes' fingerprint is computed; a QR import counts as typing. */
@@ -164,7 +165,7 @@ export class DecodeInput {
     }
     try {
       const record = mnemoCodeRecord(backup.text);
-      if (record === undefined) return "";
+      if (record === undefined) return this.#codesText(backup.text);
       const named = `mode ${record.mode} · ${formatLabel(record.format)}`;
       return record.repaired
         ? `MNC2 record · ${named}, with repair words. The record names its mode, representation and repair words, so those choices are not used.`
@@ -172,6 +173,15 @@ export class DecodeInput {
     } catch (cause) {
       return cause instanceof Error ? cause.message : "";
     }
+  }
+
+  /** What raw codes look like while Auto-detect reads their form; nothing for a form chosen. */
+  #codesText(text: string): string {
+    if (this.format.value !== "auto") return "";
+    const form = likelyCodesForm(text);
+    return form === undefined
+      ? ""
+      : `Raw codes, most like ${formatLabel(form)}; Auto-detect takes that form if every code fits it. Codes do not name their Seedshift or dates: choose them below.`;
   }
 
   #showCodesFingerprint(): void {

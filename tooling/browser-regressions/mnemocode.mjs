@@ -278,8 +278,8 @@ async function mnemocodeShares(context, profile, run) {
   // a share typed in Restore before stays below it (AUD-023-UI001), and the two restore.
   await page.locator("#mnemocode-restore-shares").fill(shares[1]);
   await tab("decode");
+  // A complete share needs no press: Decode sends it to Restore by itself.
   await page.locator("#mnemocode-input").fill(shares[0]);
-  await page.locator("#decode-mnemocode").click();
   await waitText(page, "#mnemocode-restore-status", /share text was added/u);
   assert.match(await page.locator("#mnemocode-restore-status").innerText(), /stay below it/u);
   assert.equal(

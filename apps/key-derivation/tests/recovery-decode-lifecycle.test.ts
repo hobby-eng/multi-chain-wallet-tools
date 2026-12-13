@@ -269,11 +269,9 @@ describe("AUD-028-API006 Decode result ownership", () => {
 });
 
 function selectInterpretation(page: RecoveryTestPage, value: "share" | "codes"): void {
-  const radios = page.require("mnemocode-decode-input-kind").querySelectorAll("input");
-  for (const radio of radios) radio.checked = radio.value === value;
-  page
-    .require(`mnemocode-decode-input-kind-${value}`)
-    .dispatchEvent(new Event("change", { bubbles: true }));
+  const select = page.require("mnemocode-decode-input-kind-select");
+  select.value = value;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function ambiguousCodesHarness() {
@@ -304,8 +302,7 @@ function ambiguousCodesHarness() {
   expect(page.require("mnemocode-decode-input-kind").hidden).toBe(false);
   expect(trace.workerRuns).toHaveLength(0);
   selectInterpretation(page, "codes");
-  expect(page.require("mnemocode-decode-input-kind-codes").checked).toBe(true);
-  expect(page.require("mnemocode-decode-input-kind-share").checked).toBe(false);
+  expect(page.require("mnemocode-decode-input-kind-select").value).toBe("codes");
   page.require("decode-mnemocode").click();
   expect(page.require("mnemocode-decode-missing").hidden).toBe(false);
   return { ...harness, codes };
@@ -336,12 +333,11 @@ async function expectFreshAmbiguousRecovery(harness: ReturnType<typeof ambiguous
 }
 
 describe("AUD-028-API006 ambiguous codes/share interpretation ownership", () => {
-  it("revokes an offered search while preserving the selected share radio", async () => {
+  it("revokes an offered search while preserving the share answer", async () => {
     const harness = ambiguousCodesHarness();
     const search = harness.page.require("mnemocode-decode-missing-search");
     selectInterpretation(harness.page, "share");
-    expect(harness.page.require("mnemocode-decode-input-kind-share").checked).toBe(true);
-    expect(harness.page.require("mnemocode-decode-input-kind-codes").checked).toBe(false);
+    expect(harness.page.require("mnemocode-decode-input-kind-select").value).toBe("share");
     expect(harness.page.require("mnemocode-decode-input-kind").hidden).toBe(false);
     expect(harness.page.require("mnemocode-decode-missing").hidden).toBe(true);
     search.dispatchEvent(new Event("click"));
@@ -365,7 +361,7 @@ describe("AUD-028-API006 ambiguous codes/share interpretation ownership", () => 
         queueMicrotask(() => selectInterpretation(harness.page, "share"));
       }
       await settlePromises();
-      expect(harness.page.require("mnemocode-decode-input-kind-share").checked).toBe(true);
+      expect(harness.page.require("mnemocode-decode-input-kind-select").value).toBe("share");
       expect(harness.page.require("mnemocode-decode-missing").hidden).toBe(true);
       expect(trace.decode).not.toHaveBeenCalled();
       expect(action(harness.result, "Use in Generate & Derive")).toBeUndefined();
@@ -397,7 +393,7 @@ describe("AUD-028-API006 ambiguous codes/share interpretation ownership", () => 
     expect(harness.useMnemonicInDeriver).toHaveBeenCalledOnce();
     selectInterpretation(harness.page, "share");
     expect(harness.result.querySelector("textarea")).toBeNull();
-    expect(harness.page.require("mnemocode-decode-input-kind-share").checked).toBe(true);
+    expect(harness.page.require("mnemocode-decode-input-kind-select").value).toBe("share");
     for (const button of [...shows, ...copies, use]) button.dispatchEvent(new Event("click"));
     expect(outputs.every((output) => !output.classList.contains("concealed"))).toBe(true);
     expect(harness.context.writeClipboard).toHaveBeenCalledTimes(2);

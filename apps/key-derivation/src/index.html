@@ -4901,34 +4901,26 @@
               <p id="mnemocode-decode-files-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-decode-files-list" class="share-results"></div>
             </div>
-            <fieldset
-              id="mnemocode-decode-input-kind"
-              class="choice-group"
-              hidden
-              data-doc="deriver-mnemocode-decode-input-kind"
-            >
-              <legend>These may be the codes of a Shamir share, or of the encoded seed phrase.</legend>
-              <label class="checkbox-row" for="mnemocode-decode-input-kind-share">
-                <input
-                  id="mnemocode-decode-input-kind-share"
-                  type="radio"
-                  name="mnemocode-decode-input-kind"
-                  value="share"
-                  autocomplete="off"
-                />
-                Restore from shares <span class="answer-note">kept as the first share</span>
-              </label>
-              <label class="checkbox-row" for="mnemocode-decode-input-kind-codes">
-                <input
-                  id="mnemocode-decode-input-kind-codes"
-                  type="radio"
-                  name="mnemocode-decode-input-kind"
-                  value="codes"
-                  autocomplete="off"
-                />
-                The encoded seed phrase <span class="answer-note">its codes with ? are searched</span>
-              </label>
-            </fieldset>
+            <div id="mnemocode-decode-input-kind" hidden data-doc="deriver-mnemocode-decode-input-kind">
+              <div class="field-heading-row">
+                <label for="mnemocode-decode-input-kind-select">Are these the codes of a share?</label>
+                <details class="recovery-help option-help" data-help="deriver-mnemocode-decode-input-kind">
+                  <summary class="help-mark" aria-label="Why the input is asked about">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>A share or the encoded seed phrase</h3>
+                    <p>
+                      Some codes read both as a Shamir share and as an encoded seed phrase, and only you know which they
+                      are. A share goes to Restore as its first share; codes with ? are searched here.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="mnemocode-decode-input-kind-select">
+                <option value="" selected>Choose what they are</option>
+                <option value="share">A Shamir share · Restore reads it with the others</option>
+                <option value="codes">The encoded seed phrase · its codes with ? are searched</option>
+              </select>
+            </div>
             <h3 class="pipeline-stage">2 · Seedshift and what the input does not say</h3>
             <div class="backup-options-grid two-options">
               <div>
@@ -5079,6 +5071,7 @@
               autocapitalize="none"
               placeholder="One share per line: Bytewords, ur:sskr/…, word numbers, Unicode codes or colors · ? for each unreadable code or digit"
             ></textarea>
+            <p id="mnemocode-restore-count" class="field-note" role="status" aria-live="polite" hidden></p>
             <div id="mnemocode-restore-files" class="mnemocode-file-pick operation-block">
               <span class="legend-label">From files or a folder</span>
               <div class="actions">
@@ -5097,7 +5090,8 @@
                 <!-- MNEMOCODE_HELP: mode -->
               </div>
               <select id="mnemocode-restore-mode" data-doc="deriver-mnemocode-restore-mode">
-                <option value="direct" selected>No Seedshift</option>
+                <option value="" selected>Choose whether it was used</option>
+                <option value="direct">No Seedshift</option>
                 <option value="seedshift">MnemoCode Seedshift</option>
                 <option value="seedshift-legacy">Original Seedshift</option>
               </select>

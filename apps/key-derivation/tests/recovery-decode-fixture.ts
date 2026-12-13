@@ -140,12 +140,7 @@ export function decodeHarness(mode: "direct" | "seedshift" = "direct", install =
     page.add(id, "div", panel);
   const interpretation = page.require("mnemocode-decode-input-kind");
   interpretation.hidden = true;
-  for (const value of ["share", "codes"]) {
-    const radio = page.add(`mnemocode-decode-input-kind-${value}`, "input", interpretation);
-    radio.type = "radio";
-    radio.name = "mnemocode-decode-input-kind";
-    radio.value = value;
-  }
+  page.add("mnemocode-decode-input-kind-select", "select", interpretation).value = "";
   page.add("decode-mnemocode", "button", panel).className = "primary";
   const block = page.add("mnemocode-decode-missing", "div", panel);
   block.hidden = true;

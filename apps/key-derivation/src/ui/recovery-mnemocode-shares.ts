@@ -10,6 +10,7 @@ import {
   isShareFormat,
   Masking,
   isMaskingMode,
+  MNEMOCODE_MARKS,
   PHRASE_WORDS,
   phrasesWithoutLastWord,
   RESTORED_FORM,
@@ -47,6 +48,7 @@ import { takeHandedOverShares, type FirstShare } from "./recovery-mnemocode-shar
 import { DatesField, LastWordField } from "./recovery-mnemocode-fields.js";
 import { ShareActions } from "./recovery-mnemocode-share-actions.js";
 import { ShareResultView } from "./recovery-mnemocode-share-result-view.js";
+import { RestoreLiveLine } from "./recovery-mnemocode-restore-live.js";
 import { MnemoCodeSplitSection } from "./recovery-mnemocode-split.js";
 import { BackupFilePick } from "./recovery-mnemocode-file-pick.js";
 
@@ -109,6 +111,8 @@ function splitBackup(
     return undefined;
   }
 }
+
+const MARKS = MNEMOCODE_MARKS;
 
 function chosenRadio(name: string): string | undefined {
   return document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
@@ -182,9 +186,25 @@ class MnemoCodeRestoreTab {
       this.#input.value = chosen.shares.join("\n");
       this.#input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    required<HTMLButtonElement>("#mnemocode-restore").addEventListener("click", () =>
-      this.#start(),
-    );
+    // Complete shares of one set start the restore by themselves once enough are there.
+    const live = new RestoreLiveLine({
+      input: this.#input,
+      mode: required<HTMLSelectElement>("#mnemocode-restore-mode"),
+      left: [this.#dates.input],
+      answered: () => {
+        const dates = this.#dates.input.value.trim();
+        const masking = Masking.of(this.#mode());
+        // The Original Seedshift's last word, and dates to search, are the person's to press for.
+        if (masking.namesLastWord) return false;
+        return !masking.masked || (dates !== "" && !MARKS.test(dates));
+      },
+      free: () => ShareActions.available(context),
+      start: () => this.#start(),
+    });
+    required<HTMLButtonElement>("#mnemocode-restore").addEventListener("click", () => {
+      live.pressed();
+      this.#start();
+    });
     this.#changed();
   }
 
@@ -195,7 +215,7 @@ class MnemoCodeRestoreTab {
 
   /** A search of forgotten date digits needs the wallet to tell which phrase is yours. */
   #walletNeeded(): boolean {
-    return Masking.of(this.#mode()).dateSearchNeedsWallet && this.#dates.input.value.includes("?");
+    return Masking.of(this.#mode()).dateSearchNeedsWallet && MARKS.test(this.#dates.input.value);
   }
 
   #changed(): void {

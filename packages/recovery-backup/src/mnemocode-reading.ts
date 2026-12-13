@@ -207,3 +207,14 @@ export function entryCodes(
   using spelled = reading.decode(format, "direct", undefined, undefined);
   return { text: spelled.phrase(0) ?? "", format: "english" };
 }
+
+/**
+ * The form that typed raw codes most likely are, as MnemoCode guesses it from the codes alone;
+ * none where it names none of the five forms. A guess only: Auto-detect still reads them in the one
+ * form that reads every code.
+ */
+export function likelyCodesForm(text: string): EncodedFormat | undefined {
+  MnemoCodeInputAdmission.assertSize(text, "MnemoCode input");
+  const likely = mnemocode().likelyForm(text);
+  return isEncodedFormat(likely) ? likely : undefined;
+}

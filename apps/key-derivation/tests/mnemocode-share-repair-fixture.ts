@@ -253,6 +253,7 @@ beforeEach(() => {
   const restore = page.add(`${RESTORE}-panel`);
   restore.className = "backup-operation";
   page.add(`${RESTORE}-shares`, "textarea", restore);
+  page.add(`${RESTORE}-count`, "p", restore);
   page.add(`${RESTORE}-mode`, "select", restore).value = "direct";
   page.add(`${RESTORE}-dates`, "input", restore);
   // The Original Seedshift's last word, shown only for that mode.

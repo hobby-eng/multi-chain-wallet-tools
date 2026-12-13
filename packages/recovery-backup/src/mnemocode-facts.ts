@@ -402,3 +402,9 @@ export const MISSING_CODES_TEXTS = Object.freeze({
   correct: CORRECT_WRITTEN_COPY,
   list: "Each line: the codes, the seed phrase they give, and its fingerprint with an empty BIP39 passphrase. Compare the fingerprint with your wallet.",
 });
+
+/**
+ * What marks a part of a share, a code or a date that cannot be read, as MnemoCode reads its
+ * marks: ?, and in dates * and | too. Marked text is settled only by a search.
+ */
+export const MNEMOCODE_MARKS = /[?*|]/u;

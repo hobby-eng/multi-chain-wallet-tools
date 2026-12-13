@@ -645,6 +645,8 @@ const MNEMOCODE_SHARES_MARKERS = [
   "/recovery-mnemocode-shares-job.ts",
   "/recovery-mnemocode-reencode-shares.ts",
   "/recovery-mnemocode-repair-times.ts",
+  "/recovery-mnemocode-restore-live.ts",
+  "/recovery-backup/src/mnemocode-share-facts.ts",
 ];
 
 /** Sources that a pair of features needs: absent unless both are built. */

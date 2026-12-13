@@ -62,11 +62,17 @@ function checkSheet(run, bytes, words) {
 
 /** A phrase restored from `shares` in Restore, with MnemoCode Seedshift and its dates. */
 async function restored(page, waitText, shares) {
-  await tab(page, "restore");
+  // The first share goes into Decode, which hands it to Restore by itself.
+  await tab(page, "decode");
+  await page.locator("#mnemocode-input").fill(shares[0]);
+  await page.locator("#mnemocode-restore-panel").waitFor({ state: "visible" });
   await page.locator("#mnemocode-restore-mode").selectOption("seedshift");
-  await page.locator("#mnemocode-restore-shares").fill(shares.join("\n"));
   await page.locator("#mnemocode-restore-dates").fill(DATES);
-  await page.locator("#mnemocode-restore").click();
+  await waitText(page, "#mnemocode-restore-count", /^1 of the 2 shares needed are here\.$/u);
+  // The second share completes the set: the restore starts without a press.
+  const field = page.locator("#mnemocode-restore-shares");
+  await field.fill(`${(await field.inputValue()).trim()}\n${shares[1]}`);
+  await waitText(page, "#mnemocode-restore-count", /^2 of the 2 shares needed are here\.$/u);
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
   return page.locator("#mnemocode-restore-result textarea").last().inputValue();
 }
@@ -109,7 +115,7 @@ export class MnemoCodePipelineCase {
     assert.equal(await restored(page, waitText, shares), BrowserFixtures.mnemonic);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Encode's pipeline, Unicode codes split 2 of 3 with the sheet for heirs: the summary and the sheet's line follow stage 3, each share and the sheet are saved apart, and two saved shares restore the phrase.",
+      "Encode's pipeline, Unicode codes split 2 of 3 with the sheet for heirs: the summary and the sheet's line follow stage 3, each share and the sheet are saved apart; a share typed into Decode goes to Restore by itself, whose live line counts 1 then 2 of the 2 shares needed, and the second share restores the phrase without a press.",
     );
   }
 

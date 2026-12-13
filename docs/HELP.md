@@ -1170,13 +1170,13 @@ Decode reads a record, raw codes, a QR image, a cross-stitch legend or its PDF, 
 
 ###### Record or raw representation
 
-Paste a record or raw codes, or import a local QR image. A record names its mode and representation (MNC2 also its repair words), never the dates; enter them below for Seedshift. Raw codes take the choices below. Type `?` for each unreadable code. It also reads a cross-stitch legend line, typed, from the pattern's PDF or from its QR code, and a share's legend, which goes to Restore.
+Paste a record or raw codes, or import a local QR image. A record names its mode and representation (MNC2 also its repair words), never the dates; enter them below for Seedshift. Raw codes take the choices below, and the line under the field names the form they most look like. Type `?` for each unreadable code. It also reads a cross-stitch legend line, typed, from the pattern's PDF or from its QR code, and a share's legend, which goes to Restore.
 
 <a id="deriver-mnemocode-decode-input-kind"></a>
 
 ###### Share or encoded seed phrase?
 
-Asked when marked text could be either, as MnemoCode cannot tell from the text. **Restore from shares** opens Restore with it as the first share; **The encoded seed phrase** searches its `?` codes here.
+Asked when Decode is pressed for marked text that could be either, as MnemoCode cannot tell from the text, in the select **Are these the codes of a share?**. **A Shamir share** opens Restore with it as the first share; **The encoded seed phrase** keeps it in Decode, which searches its `?` codes. Text that is certainly a share goes to Restore by itself, without the question, and so does a share's QR image or a share pattern's legend.
 
 <a id="deriver-mnemocode-decode-run"></a>
 
@@ -1228,7 +1228,7 @@ Optional limits, as MnemoCode's command line takes them: the combinations tried 
 
 ###### Restore phrase (Restore) and its result
 
-**Restore phrase** combines the shares in a worker with progress, elapsed time and **Cancel**, and shows the phrase concealed with its original fingerprint, the repaired shares and, without a wallet reference, every fitting phrase. Shares and dates giving no checksum-valid phrase are refused, naming the fields to check.
+A live line under the shares says how many of the shares their set needs are there, as MnemoCode reads each share. Once complete shares of one set are enough, the Seedshift question is answered and, for MnemoCode Seedshift, the dates are typed and left, the restore starts by itself. **Restore phrase** starts it for the Original Seedshift, whose last word it asks for, and for shares or dates marked with `?`, `*` or `|`. It combines the shares in a worker with progress, elapsed time and **Cancel**, and shows the phrase concealed with its original fingerprint, the repaired shares and, without a wallet reference, every fitting phrase. Shares and dates giving no checksum-valid phrase are refused, naming the fields to check.
 
 <a id="deriver-mnemocode-forgotten"></a>
 

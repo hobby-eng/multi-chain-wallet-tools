@@ -187,8 +187,8 @@ async function sharePatterns(page, waitText) {
   // Decode: a share's legend goes to Restore, which keeps it as the first share.
   await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
   await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
+  // A share's legend needs no press: Decode sends it to Restore by itself.
   await page.locator("#mnemocode-input").fill(legends[1]);
-  await page.locator("#decode-mnemocode").click();
   await page.locator("#mnemocode-restore-panel").waitFor({ state: "visible" });
   // The share goes first, before those typed earlier.
   const kept = (await page.locator("#mnemocode-restore-shares").inputValue()).split("\n");

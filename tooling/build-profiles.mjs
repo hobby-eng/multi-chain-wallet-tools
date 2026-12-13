@@ -133,6 +133,7 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/recovery-backup/src/fingerprint.ts",
   "packages/recovery-backup/src/mnemocode-search.ts",
   "packages/recovery-backup/src/mnemocode-shares.ts",
+  "packages/recovery-backup/src/mnemocode-share-facts.ts",
   "packages/recovery-backup/src/mnemocode-stitch.ts",
   "packages/recovery-backup/src/mnemocode-share-set.ts",
   "packages/recovery-backup/src/mnemocode-reading.ts",

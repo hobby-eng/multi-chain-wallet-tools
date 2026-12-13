@@ -10,7 +10,7 @@ import { qrText } from "@ckd/ui/qr-text.js";
 // say whether or how the phrase was masked, so the mode chosen says it, as MnemoCode's decode asks.
 import { decodeMnemoCode, mnemoCodeTakesDates } from "@ckd/recovery-backup/mnemocode.js";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
-import { MISSING_CODES_TEXTS } from "@ckd/recovery-backup/mnemocode-facts.js";
+import { MISSING_CODES_TEXTS, MNEMOCODE_MARKS } from "@ckd/recovery-backup/mnemocode-facts.js";
 import {
   legendCorrectionWarning,
   readStitchShareLegendLine,
@@ -46,6 +46,9 @@ import { attachMnemoCodeWordHints } from "./recovery-mnemocode-word-hints.js";
 import { DecodeInput } from "./recovery-mnemocode-decode-input.js";
 import { DecodeResultView } from "./recovery-mnemocode-decode-result.js";
 
+/** The pause after typing before the text is read as a share, in milliseconds. */
+const KIND_PAUSE_MS = 400;
+
 export class MnemoCodeDecodeTab {
   readonly #context: RecoveryFeatureContext;
   readonly #input = new DecodeInput();
@@ -53,7 +56,11 @@ export class MnemoCodeDecodeTab {
   readonly #lastWord = new LastWordField("decode");
   readonly #result = required<HTMLElement>("#mnemocode-decode-result");
   readonly #view: DecodeResultView;
-  readonly #inputKind = required<HTMLFieldSetElement>("#mnemocode-decode-input-kind");
+  /** The wait after typing before the text is read as a share or not. */
+  #kindTimer: ReturnType<typeof setTimeout> | undefined;
+  /** What codes that read both as a share and as the encoded phrase are, as the person says. */
+  readonly #inputKind = required<HTMLElement>("#mnemocode-decode-input-kind");
+  readonly #kind = required<HTMLSelectElement>("#mnemocode-decode-input-kind-select");
   /** The search of codes marked with ?, which MnemoCode's decode offers. */
   readonly #missing: MnemoCodeMissingCodes;
   /** The text a QR image gave, to tell a share from a QR code from one typed. */
@@ -111,6 +118,15 @@ export class MnemoCodeDecodeTab {
       input.addEventListener("input", () => this.#inputChanged());
       input.addEventListener("change", () => this.#inputChanged());
     }
+    // After a pause in typing, a share goes to Restore by itself, as MnemoCode's decode sends it.
+    field.addEventListener("input", () => {
+      clearTimeout(this.#kindTimer);
+      this.#kindTimer = setTimeout(() => this.#readKind(), KIND_PAUSE_MS);
+    });
+    // Nothing is sent after Clear all or once the page is left.
+    const stop = (): void => clearTimeout(this.#kindTimer);
+    window.addEventListener("pagehide", stop);
+    document.querySelector("#clear-all")?.addEventListener("click", stop);
     this.#readHeader();
     required<HTMLButtonElement>("#decode-mnemocode").addEventListener("click", () =>
       this.#decode(),
@@ -151,8 +167,31 @@ export class MnemoCodeDecodeTab {
     this.#missing.hide();
     // What the text is is asked again for another text.
     this.#inputKind.hidden = true;
-    for (const radio of this.#kindRadios()) radio.checked = false;
+    this.#kind.value = "";
     this.#input.changed((mode) => this.#showFieldsFor(mode));
+  }
+
+  /**
+   * What the text is, as far as it tells: a share goes to Restore by itself, as MnemoCode's decode
+   * sends it. Marked text that may be either is asked about when Decode is pressed.
+   */
+  #readKind(): void {
+    this.#kindTimer = undefined;
+    const text = this.#input.field.value.trim();
+    // Marked text may be codes being typed, which MnemoCode can take for a share; a QR image's
+    // share is sent by its import; a share sent once is not sent again for another choice.
+    if (text === "" || MNEMOCODE_MARKS.test(text) || text === this.#qrText) return;
+    if (!this.#context.jobs.ready) return;
+    let kind: string | undefined;
+    try {
+      kind = readStitchShareLegendLine(text) === undefined ? mnemocode().shareKind(text) : "share";
+    } catch {
+      // Text that reads as nothing yet, as while it is typed: Decode names the trouble when pressed.
+      return;
+    }
+    if (kind !== "share") return;
+    RenderedSecrets.replace(this.#result);
+    this.#handedOver();
   }
 
   #readHeader(): void {
@@ -192,10 +231,6 @@ export class MnemoCodeDecodeTab {
     }
   }
 
-  #kindRadios(): HTMLInputElement[] {
-    return [...this.#inputKind.querySelectorAll<HTMLInputElement>("input[type=radio]")];
-  }
-
   /**
    * Whether the whole share text goes to Restore: a definite share part routes the whole input, one
    * that may also be the codes as the person answers; true when Restore took it.
@@ -206,7 +241,7 @@ export class MnemoCodeDecodeTab {
     const kind =
       readStitchShareLegendLine(text) === undefined ? mnemocode().shareKind(text) : "share";
     if (kind === undefined) return false;
-    const answer = this.#kindRadios().find((radio) => radio.checked)?.value;
+    const answer = this.#kind.value === "" ? undefined : this.#kind.value;
     if (kind === "either" && answer === undefined) {
       this.#inputKind.hidden = false;
       this.#result.append(
