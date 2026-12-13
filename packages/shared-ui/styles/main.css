@@ -1659,11 +1659,6 @@ button.copied {
 .table-empty {
   color: var(--fg-dim);
 }
-.address-search {
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
 .address-search > div:first-child {
   display: flex;
   align-items: baseline;
