@@ -2889,6 +2889,11 @@ footer p {
 /* An MHFE result card stacks a status callout, the words, the buttons and a note; give them room. */
 #mhfe-panel .share-results article {
   display: grid;
+/* Concealed, the code is not rendered at all: a blur could be undone from a screenshot, and a
+   visible canvas offers "Save image" and "Copy image" on a right-click. The frame keeps its size. */
+.qr-image.concealed {
+  background: var(--panel2);
+}
   gap: 0.75rem;
 }
 
@@ -2928,7 +2933,7 @@ footer p {
   image-rendering: pixelated;
 }
 .qr-image.concealed canvas {
-  filter: blur(14px);
+  visibility: hidden;
 }
 /* The QR images of a card export, each with its Save button under it. */
 .qr-image-list {

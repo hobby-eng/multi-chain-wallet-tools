@@ -239,7 +239,8 @@ class CardExport {
 /**
  * MnemoCode's PNG of a QR code the choice asks for, shown concealed until Show QR codes, with a
  * button under it that saves it as a file, as the command line saves qr-code.png beside the cards.
- * Once saved, the PNG and its image are wiped and the button says so.
+ * Once saved, the PNG bytes are wiped and the button says so; the image stays until the cards are
+ * retired.
  */
 class OfferedQr {
   readonly element = document.createElement("div");

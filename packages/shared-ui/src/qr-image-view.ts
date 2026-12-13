@@ -1,8 +1,8 @@
 // A QR code shown as an image in a result: the very pixels of a PNG made elsewhere (MnemoCode's
 // hidden QR, its cards' QR codes), or a QR code drawn as Save as PNG draws it (payment-qr.ts). The
 // pages allow no image from a URL (img-src 'none'), so a canvas shows it, in a light frame that
-// keeps a quiet zone in every theme. A QR code of a secret starts concealed, blurred until a Show
-// control takes "concealed" off its frame. wipe() zeroes the pixels and takes the frame off the
+// keeps a quiet zone in every theme. A QR code of a secret starts concealed, not rendered until a
+// Show control takes "concealed" off its frame. wipe() zeroes the pixels and takes the frame off the
 // page; so does taking it off the page or leaving the page (QrActionLifecycle).
 import { drawQrCode, type QrEcc, type QrPayload } from "./payment-qr.js";
 import { PNG_MIME_TYPE } from "./png-admission.js";
@@ -17,7 +17,7 @@ const NOT_SHOWN = "This browser could not show the QR image.";
 export interface QrImageOptions {
   /** What the image is, for screen readers, as "Standard SeedQR". */
   readonly label: string;
-  /** A QR code of a secret, blurred until its Show control reveals it. */
+  /** A QR code of a secret, not rendered until its Show control reveals it. */
   readonly concealed: boolean;
 }
 

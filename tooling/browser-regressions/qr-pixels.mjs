@@ -15,23 +15,24 @@ export function pngPixels(bytes) {
 }
 
 /**
- * "concealed" or "shown": the QR image `frame`'s class and the blur the page draws over it, which
- * must agree.
+ * "concealed" or "shown": the QR image `frame`'s class and whether the page renders its canvas,
+ * which must agree. A concealed code is not rendered at all, so a right-click on it offers no
+ * "Save image" and a screenshot holds nothing of it.
  */
 export async function qrImageState(frame) {
-  const [concealed, filter] = await frame.evaluate((element) => [
+  const [concealed, visibility] = await frame.evaluate((element) => [
     element.classList.contains("concealed"),
-    getComputedStyle(element.querySelector("canvas")).filter,
+    getComputedStyle(element.querySelector("canvas")).visibility,
   ]);
   assert.equal(
-    filter.startsWith("blur("),
+    visibility === "hidden",
     concealed,
-    `filter ${filter} of a concealed=${concealed}`,
+    `visibility ${visibility} of a concealed=${concealed}`,
   );
   return concealed ? "concealed" : "shown";
 }
 
-/** The pixels on the QR image `frame`'s canvas, once drawn, which no CSS blur reaches. */
+/** The pixels on the QR image `frame`'s canvas, once drawn, rendered or not. */
 export async function qrImagePixels(frame) {
   const canvas = frame.locator("canvas");
   const handle = await canvas.elementHandle();

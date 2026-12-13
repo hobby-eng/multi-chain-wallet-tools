@@ -150,7 +150,8 @@ async function mnemocodeCardImages(page, save, pdfArchive) {
     assertSamePicture(pixels, expected, "The sheet");
   }
   // The PNG file of the QR code holds what the sheet's QR holds, as MnemoCode draws it. The page
-  // shows that very PNG, blurred until Show QR codes; once saved, the page keeps no copy.
+  // shows that very PNG, not rendered until Show QR codes; once saved, its PNG bytes are wiped and
+  // the image stays until the cards are retired.
   const saveQr = async () => {
     const item = page.locator("#mnemocode-cards-qr-images .qr-image-item").first();
     const image = item.locator(".qr-image");

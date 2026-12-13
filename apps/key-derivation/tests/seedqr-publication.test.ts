@@ -80,7 +80,7 @@ it.each(["standard", "compact"])("keeps a concealed %s SeedQR closed", (format) 
   const { page, result, trigger } = setup(format);
   trigger.click();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  // Only the card's own image is drawn, blurred until Show payload; no PNG export starts.
+  // Only the card's own image is drawn, not rendered until Show payload; no PNG export starts.
   const image = result.querySelector(".qr-image");
   expect(image?.classList.contains("concealed")).toBe(true);
   expect(page.canvases).toEqual([image?.querySelector("canvas")]);

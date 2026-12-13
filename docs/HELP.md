@@ -1011,7 +1011,7 @@ After a record or split, type the codes, record or shares again from paper, not 
 
 ###### QR code with the record hidden
 
-Hides the MNC1 or MNC2 record in a QR code whose visible text you choose: a contact card, website, plain text, Wi-Fi network, email, phone number or place. Ordinary scanners show that text; this page and MnemoCode read the record. The result shows MnemoCode's PNG itself, blurred until **Show record**, with **Save PNG** under it. Camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md).
+Hides the MNC1 or MNC2 record in a QR code whose visible text you choose: a contact card, website, plain text, Wi-Fi network, email, phone number or place. Ordinary scanners show that text; this page and MnemoCode read the record. The result shows MnemoCode's PNG itself, hidden until **Show record**, with **Save PNG** under it. Camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md).
 
 <a id="deriver-mnemocode-split"></a>
 
@@ -1073,7 +1073,7 @@ Unticked, the cards show an invented person and company, kept until the phrase c
 
 ###### Save cards and sample cards
 
-**Save cards** has MnemoCode draw and save the cards, naming the files, with a QR PNG where chosen. Each QR PNG appears below, blurred until **Show QR codes**, with a button under it that saves it; once saved, the image leaves the page. **Save sample cards** draws the designs, optionally all on sheets, with a random sample phrase of the chosen length masked with fixed public dates; samples are not backups.
+**Save cards** has MnemoCode draw and save the cards, naming the files, with a QR PNG where chosen. Each QR code appears below, hidden until **Show QR codes**, with a button under it that saves its PNG. The image stays on the page until the cards are cleared. **Save sample cards** draws the designs, optionally all on sheets, with a random sample phrase of the chosen length masked with fixed public dates; samples are not backups.
 
 <a id="deriver-mnemocode-stitch"></a>
 
@@ -1334,7 +1334,7 @@ The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi ne
 
 ##### Create SeedQR
 
-Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal), its QR code and a QR action, or for a hidden SeedQR the decoy QR with its decoy, hidden record, the PNG itself and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed, its QR code blurred; "Show payload" or "Hide payload" toggles the payload and the image together, and the QR action draws the code only while it is visible. Errors, such as an invalid checksum, appear here instead.
+Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal), its QR code and a QR action, or for a hidden SeedQR the decoy QR with its decoy, hidden record, the PNG itself and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed, its QR code hidden; "Show payload" or "Hide payload" toggles the payload and the image together, and the QR action draws the code only while it is visible. Errors, such as an invalid checksum, appear here instead.
 
 <a id="deriver-seedqr-restore-format"></a>
 

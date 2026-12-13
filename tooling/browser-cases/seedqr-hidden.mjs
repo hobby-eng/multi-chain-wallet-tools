@@ -127,7 +127,7 @@ export class SeedQrHiddenCase {
     assert.equal(await card.locator(".decoy-text").textContent(), VCARD);
     const record = card.locator(".share-secret");
     assert.match((await record.getAttribute("class")) ?? "", /\bconcealed\b/u);
-    // MnemoCode's PNG itself, blurred with its record and shown with it, Save PNG under it.
+    // MnemoCode's PNG itself, concealed with its record and shown with it, Save PNG under it.
     const image = card.locator(".qr-image");
     assert.equal(await qrImageState(image), "concealed");
     const save = card.locator("button", { hasText: "Save PNG" });
