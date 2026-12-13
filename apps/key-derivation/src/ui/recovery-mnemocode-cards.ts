@@ -145,11 +145,7 @@ class CardExport {
           files.add(qrImageName(code.reference), `${label} (PNG)`, "image/png", code.png);
         }
         this.#status.textContent = `Cards drawn: ${file.fileName}.`;
-        this.#offeredQr = (file.qrCodes ?? []).map((code) => new OfferedQr(code, current));
-        this.#qrImages.replaceChildren(...this.#offeredQr.map((offered) => offered.element));
-        this.#qrSection.hidden = this.#offeredQr.length === 0;
-        // New images start concealed, and Show QR codes says so.
-        this.#qrSection.dispatchEvent(new CustomEvent("secret-content-reset"));
+        this.#offerQr(file, current);
         return current();
       } finally {
         file.bytes.fill(0);
@@ -233,12 +229,17 @@ class CardExport {
       ? `Saved ${file.fileName}: sample cards with a random sample phrase.`
       : mnemoCodeCardSavedNote(file);
     if (sample) return false;
+    this.#offerQr(file, current);
+    return true;
+  }
+
+  /** Shows the QR images of `file`, each with its Save button, concealed until Show QR codes. */
+  #offerQr(file: MnemoCodeCardFile, current: () => boolean): void {
     this.#offeredQr = (file.qrCodes ?? []).map((code) => new OfferedQr(code, current));
     this.#qrImages.replaceChildren(...this.#offeredQr.map((offered) => offered.element));
     this.#qrSection.hidden = this.#offeredQr.length === 0;
     // New images start concealed, and Show QR codes says so.
     this.#qrSection.dispatchEvent(new CustomEvent("secret-content-reset"));
-    return true;
   }
 
   #start(sample: boolean): void {

@@ -170,7 +170,7 @@ export class MhfeContainerSourceCase {
     assert.equal(await menu.count(), 0);
     await page.locator('[data-recovery-tab][aria-controls="mnemocode-panel"]').click();
     await page.locator('[data-operation-tab][aria-controls="mnemocode-create-panel"]').click();
-    await page.locator("#encode-mnemocode").click();
+    await page.locator("#mnemocode-create-backup").click();
     await page
       .getByText("The linked source changed or was cleared. Choose the source again.")
       .first()
@@ -207,9 +207,9 @@ async function encodeSeedShift(page) {
   await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
   await page.locator("#mnemocode-encode-format").selectOption("english");
   await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
-  await page.locator("#encode-mnemocode").click();
+  await page.locator("#mnemocode-create-backup").click();
   const payload = page.locator("#mnemocode-encode-result article .share-secret").first();
-  await payload.waitFor();
+  await payload.waitFor({ state: "attached" });
   return (await payload.textContent()) ?? "";
 }
 
