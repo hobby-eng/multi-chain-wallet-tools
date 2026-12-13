@@ -25,5 +25,5 @@ it("asks Encode's Seedshift dates after every other choice and before Create rec
     "mnemocode-show-masked-words-field",
   ])
     expect(at(before), before).toBeLessThan(dates);
-  expect(dates).toBeLessThan(at("encode-mnemocode"));
+  expect(dates).toBeLessThan(at("mnemocode-create-backup"));
 });

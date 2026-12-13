@@ -10,6 +10,8 @@ import type {
   SplitRequest,
 } from "@ckd/recovery-backup/mnemocode-shares.js";
 import { recoveryFeature } from "../src/ui/recovery-mnemocode-shares.js";
+import { MnemoCodeBackupPlan } from "../src/ui/recovery-mnemocode-backup-plan.js";
+import { BackupFiles, backupSteps } from "../src/ui/recovery-mnemocode-backup-steps.js";
 import { latestShares } from "../src/ui/recovery-mnemocode-share-store.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { type RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
@@ -225,17 +227,17 @@ beforeEach(() => {
   page.require("mnemocode-source").value = PUBLIC_PHRASE;
   page.add("mnemocode-show-masked-words-field", "div", encode);
   page.add("mnemocode-show-masked-words", "input", encode).type = "checkbox";
-  const split = page.add("mnemocode-split-section");
-  split.dataset.secretScope = "";
+  const split = page.add("mnemocode-split-stage");
+  page.add("mnemocode-split-set", "select", split);
+  const splitOutput = page.add("mnemocode-split-output");
+  splitOutput.dataset.secretScope = "";
   for (const id of [
     "mnemocode-split-check-section",
-    "mnemocode-split-sets",
-    "mnemocode-split-other",
-    "mnemocode-split-copy-warning",
     "mnemocode-split-status",
     "mnemocode-split-result",
   ])
-    page.add(id, "div", split);
+    page.add(id, "div", splitOutput);
+  page.add("mnemocode-split-other", "div", split);
   for (const id of ["count", "threshold"]) {
     const field = page.add(`mnemocode-split-${id}`, "input", page.require("mnemocode-split-other"));
     field.type = "number";
@@ -244,12 +246,14 @@ beforeEach(() => {
   page.add("mnemocode-split-form", "select", split).value = "words";
   page.add("mnemocode-split-copy", "input", split).type = "checkbox";
   page.add("mnemocode-show-original", "select", split).value = "none";
-  for (const id of ["mnemocode-split", "mnemocode-split-save", "toggle-mnemocode-split-result"])
-    page.add(id, "button", split);
+  // The fixture's own button for Create backup of a split; the page has one for every form.
+  page.add("mnemocode-split", "button", split);
+  page.add("toggle-mnemocode-split-result", "button", splitOutput);
 
   const restore = page.add(`${RESTORE}-panel`);
   restore.className = "backup-operation";
   page.add(`${RESTORE}-shares`, "textarea", restore);
+  page.add(`${RESTORE}-mode`, "select", restore).value = "direct";
   page.add(`${RESTORE}-dates`, "input", restore);
   // The Original Seedshift's last word, shown only for that mode.
   const lastWord = page.add(`${RESTORE}-last-word-field`, "div", restore);
@@ -293,6 +297,25 @@ beforeEach(() => {
     useMnemonicInDeriver: handoff,
     readMnemonic: () => page.require("mnemocode-source").value,
   } as unknown as RecoveryFeatureContext);
+  // Shamir shares: the first of MnemoCode's usual sets, as the fixture's split always made.
+  page.require("mnemocode-split-set").value = "2 of 3";
+  page.require("mnemocode-split").addEventListener("click", () => {
+    const plan = new MnemoCodeBackupPlan({
+      mode: "direct",
+      form: "english",
+      split: { threshold: 2, count: 3 },
+      shareForm: "words",
+      repair: undefined,
+      words: 12,
+    });
+    void backupSteps
+      .backup(plan)
+      ?.run(plan, new BackupFiles())
+      .catch((cause: unknown) => {
+        page.require("mnemocode-split-status").textContent =
+          cause instanceof Error ? cause.message : String(cause);
+      });
+  });
 });
 
 afterEach(() => {

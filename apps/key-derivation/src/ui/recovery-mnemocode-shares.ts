@@ -9,6 +9,7 @@ import {
   EncodedForm,
   isShareFormat,
   Masking,
+  isMaskingMode,
   PHRASE_WORDS,
   phrasesWithoutLastWord,
   RESTORED_FORM,
@@ -188,7 +189,8 @@ class MnemoCodeRestoreTab {
   }
 
   #mode(): MaskingMode {
-    return (chosenRadio("mnemocode-restore-mode") ?? "direct") as MaskingMode;
+    const mode = required<HTMLSelectElement>("#mnemocode-restore-mode").value;
+    return isMaskingMode(mode) ? mode : "direct";
   }
 
   /** A search of forgotten date digits needs the wallet to tell which phrase is yours. */

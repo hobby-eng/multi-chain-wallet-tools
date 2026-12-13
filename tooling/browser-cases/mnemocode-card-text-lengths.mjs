@@ -5,7 +5,7 @@ export class MnemoCodeCardTextLengthsCase {
   static async run(context, profile, run, openWithLinkedPhrase) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     await page.locator("#mnemocode-encode-format").selectOption("colors");
-    await page.locator("#mnemocode-cards-section > summary").click();
+    await page.locator("#mnemocode-card-file-format").selectOption("pdf");
     await page.locator("#mnemocode-card-own-details").check();
     // This tests text admission, not whether a particular embedded font draws an emoji.
     // One supplementary scalar occupies two UTF-16 units in a browser's native input.
@@ -30,10 +30,10 @@ export class MnemoCodeCardTextLengthsCase {
       await input.press("Backspace");
       await page.keyboard.insertText(text);
       assert.equal(await input.inputValue(), text, "Refused input must not be truncated");
-      await page.locator("#export-mnemocode-cards").click();
+      await page.locator("#mnemocode-create-backup").click();
       await page.waitForFunction(() =>
         /maximum 100 characters/u.test(
-          document.querySelector("#mnemocode-cards-status")?.textContent ?? "",
+          document.querySelector("#mnemocode-backup-status")?.textContent ?? "",
         ),
       );
       assert.equal(await input.inputValue(), text);

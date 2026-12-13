@@ -3,6 +3,9 @@ import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { HiddenQr } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { MnemoCodeEncodeTab } from "../src/ui/recovery-mnemocode-encode.js";
+import { MnemoCodeBackupPlan } from "../src/ui/recovery-mnemocode-backup-plan.js";
+import { BackupFiles, backupSteps } from "../src/ui/recovery-mnemocode-backup-steps.js";
+import { isEncodedFormat, isMaskingMode } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { edit } from "./fake-recovery-page.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
@@ -56,6 +59,7 @@ function page(jobs = new RecoveryJobGate()) {
   ])
     page.add(id, "div", root);
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
+  // The fixture's own button for Create backup of one copy of codes.
   page.add("encode-mnemocode", "button", root);
   page.add("toggle-mnemocode-created", "button", root);
   // The record's hidden QR under the result, which a new result takes away.
@@ -82,6 +86,20 @@ function page(jobs = new RecoveryJobGate()) {
   page.require("mnemocode-encode-mode").dispatchEvent(new Event("change"));
   page.require("mnemocode-encode-format").value = "colors";
   page.require("mnemocode-encode-dates").value = "23-09-2026";
+  // Create backup of one copy runs Encode's registered step with the choices of the fields.
+  page.require("encode-mnemocode").addEventListener("click", () => {
+    const format = page.require("mnemocode-encode-format").value;
+    const mode = page.require("mnemocode-encode-mode").value;
+    const plan = new MnemoCodeBackupPlan({
+      mode: isMaskingMode(mode) ? mode : "direct",
+      form: isEncodedFormat(format) ? format : "colors",
+      split: undefined,
+      shareForm: undefined,
+      repair: undefined,
+      words: 12,
+    });
+    void backupSteps.backup(plan)?.run(plan, new BackupFiles());
+  });
   return page;
 }
 

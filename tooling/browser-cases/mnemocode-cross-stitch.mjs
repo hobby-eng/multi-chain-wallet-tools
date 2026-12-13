@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { flatPicture, smoothPicture } from "../../test/support/synthetic-png.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and synthetic
@@ -55,17 +55,19 @@ export class MnemoCodeCrossStitchCase {
       "mnemocode-stitch-output",
     ]);
     assert.ok(settings < dates && dates < made, "the dates come after the pattern's settings");
-    const make = page.locator("#mnemocode-stitch-make");
+    const make = page.locator("#mnemocode-create-backup");
     const status = "#mnemocode-stitch-status";
+    // What stops a backup is said on the pipeline's own line.
+    const refused = MnemoCodePipeline.STATUS;
     const picture = page.locator("#mnemocode-stitch-picture");
 
     await make.click();
-    await waitText(page, status, /^Choose a picture: a PNG, JPEG or WebP file\.$/u);
+    await waitText(page, refused, /^Choose a picture: a PNG, JPEG or WebP file\.$/u);
     // A flat picture cannot hold the phrase: another picture is asked for, and what was typed stays.
     await picture.setInputFiles({ name: "flat.png", mimeType: "image/png", buffer: FLAT });
     await page.locator("#mnemocode-stitch-size:not([disabled])").waitFor();
     await make.click();
-    await waitText(page, status, /Choose another picture or another size/u);
+    await waitText(page, refused, /Choose another picture or another size/u);
     assert.equal(await page.locator("#mnemocode-encode-dates").inputValue(), DATES);
     await picture.setInputFiles({ name: "smooth.png", mimeType: "image/png", buffer: SMOOTH });
     // MnemoCode's sizes for the picture on 14-count Aida: the sheets, then a width typed.
@@ -82,7 +84,7 @@ export class MnemoCodeCrossStitchCase {
     await size.selectOption("stitches");
     await page.locator("#mnemocode-stitch-width").fill("39");
     await make.click();
-    await waitText(page, status, /^Type a number from \d+ to \d+\.$/u);
+    await waitText(page, refused, /^Type a number from \d+ to \d+\.$/u);
     await page.locator("#mnemocode-stitch-width").fill("200");
     await make.click();
     await waitText(page, status, /^Pattern made in /u);
@@ -93,26 +95,20 @@ export class MnemoCodeCrossStitchCase {
       await page.locator("#mnemocode-stitch-result").innerText(),
       /\d+ rows · 200 by 150 stitches, \d+ moved to set the counts/u,
     );
-    const savePdf = page
-      .locator("#mnemocode-stitch-result button")
-      .filter({ hasText: "Save pattern (PDF)" });
-    assert.equal(await savePdf.isDisabled(), true);
     await page.locator("#toggle-mnemocode-stitch-result").click();
     const line = ((await legend.textContent()) ?? "").trim();
     assert.match(line, /^\d+:\d+(?: \d+:\d+)+$/u);
-    const [download] = await Promise.all([
-      page.waitForEvent("download", { timeout: 60_000 }),
-      savePdf.click(),
+    // A pattern without a split is saved as one ZIP: its PDF, its legend and the legend's QR code.
+    const zipped = await MnemoCodePipeline.backupZip(page);
+    assert.deepEqual(Object.keys(zipped).toSorted(), [
+      "cross-stitch-legend.png",
+      "cross-stitch-legend.txt",
+      "cross-stitch-pattern.pdf",
     ]);
-    assert.equal(download.suggestedFilename(), "cross-stitch-pattern.pdf");
-    const pdf = readFileSync(await download.path());
+    const pdf = MnemoCodePipeline.entry(zipped, /\.pdf$/u).bytes;
     assert.equal(pdf.subarray(0, 5).toString("latin1"), "%PDF-");
-    const [qrDownload] = await Promise.all([
-      page.waitForEvent("download", { timeout: 60_000 }),
-      page.locator("#mnemocode-stitch-result button", { hasText: "Save QR code (PNG)" }).click(),
-    ]);
-    assert.equal(qrDownload.suggestedFilename(), "cross-stitch-legend.png");
-    const qr = readFileSync(await qrDownload.path());
+    assert.equal(MnemoCodePipeline.entry(zipped, /\.txt$/u).bytes.toString("utf8"), `${line}\n`);
+    const qr = MnemoCodePipeline.entry(zipped, /\.png$/u).bytes;
     assert.equal(qr.subarray(1, 4).toString("latin1"), "PNG");
     // Other dates retire the pattern shown.
     await page.locator("#mnemocode-encode-dates").fill("24-09-2026");
@@ -156,10 +152,8 @@ async function sharePatterns(page, waitText) {
   await page.locator('[data-operation-tab][aria-controls="mnemocode-create-panel"]').click();
   await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
   await page.locator("#mnemocode-encode-dates").fill(DATES);
-  await page.locator("#mnemocode-stitch-split").check();
-  await page.locator("#mnemocode-stitch-threshold").fill("2");
-  await page.locator("#mnemocode-stitch-count").fill("3");
-  await page.locator("#mnemocode-stitch-make").click();
+  await page.locator("#mnemocode-split-set").selectOption("2 of 3");
+  await page.locator("#mnemocode-create-backup").click();
   await waitText(page, "#mnemocode-stitch-status", /^Share patterns made in /u);
   await page.locator("#toggle-mnemocode-stitch-result").click();
   const legends = [];
@@ -170,17 +164,17 @@ async function sharePatterns(page, waitText) {
     legends.push(((await card.locator(".share-secret").textContent()) ?? "").trim());
   }
   for (const legend of legends) assert.match(legend, /^\d+:\d+(?: \d+:\d+)+$/u);
-  const [qr] = await Promise.all([
-    page.waitForEvent("download", { timeout: 60_000 }),
-    page
-      .locator("#mnemocode-stitch-result button", { hasText: "Save share 2 QR code (PNG)" })
-      .click(),
-  ]);
-  assert.equal(qr.suggestedFilename(), "share-2-qr.png");
+  // Each share's files have their own Save buttons, so that the shares stay apart.
+  const qr = await MnemoCodePipeline.savedFile(page, "Save share 2 QR code (PNG)");
+  assert.equal(qr.name, "share-2-qr.png");
+  assert.deepEqual(
+    (await page.locator("#mnemocode-backup-files button").allTextContents()).slice(0, 2),
+    ["Save share 1 pattern (PDF)", "Save share 1 QR code (PNG)"],
+  );
 
   // Restore: the legends of shares 1 and 3, typed one per line.
   await page.locator('[data-operation-tab][aria-controls="mnemocode-restore-panel"]').click();
-  await page.locator("#mnemocode-restore-mode-seedshift").check();
+  await page.locator("#mnemocode-restore-mode").selectOption("seedshift");
   await page.locator("#mnemocode-restore-shares").fill(`${legends[0]}\n${legends[2]}`);
   await page.locator("#mnemocode-restore-dates").fill(DATES);
   await page.locator("#mnemocode-restore").click();

@@ -1,11 +1,13 @@
 // MnemoCode panel: converts a BIP39 phrase between words, word numbers, mapped Unicode and colors,
 // directly or shifted by dates (Seedshift), with MnemoCode's WebAssembly
 // (packages/recovery-mnemocode-wasm). Each tab of the panel is its own class: Encode, Decode,
-// Forgotten, Word table and Self-test; Encode's cross-stitch pattern is a class of its
-// own, and the shares are a module of their own (recovery-mnemocode-shares.ts).
+// Forgotten, Word table and Self-test; Encode's stages and its one "Create backup" are a pipeline
+// (recovery-mnemocode-pipeline.ts) whose steps the codes, the cross-stitch pattern, the shares
+// (recovery-mnemocode-shares.ts), the cards and the sheet for heirs register.
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
 import { MnemoCodeDecodeTab } from "./recovery-mnemocode-decode.js";
 import { MnemoCodeEncodeTab } from "./recovery-mnemocode-encode.js";
+import { MnemoCodeEncodePipeline } from "./recovery-mnemocode-pipeline.js";
 import { MnemoCodeReEncodeTab } from "./recovery-mnemocode-reencode.js";
 import { MnemoCodeForgottenTab } from "./recovery-mnemocode-forgotten.js";
 import { MnemoCodeSelfTestTab } from "./recovery-mnemocode-self-test.js";
@@ -56,6 +58,7 @@ function installMnemoCode(context: RecoveryFeatureContext): void {
   installSecretToggle("#toggle-mnemocode-input", "#mnemocode-input", "Show", "Hide", "input");
   new MnemoCodeEncodeTab(context);
   new MnemoCodeStitchSection(context);
+  new MnemoCodeEncodePipeline(context);
   new MnemoCodeReEncodeTab(context);
   new MnemoCodeDecodeTab(context);
   new MnemoCodeForgottenTab(context);

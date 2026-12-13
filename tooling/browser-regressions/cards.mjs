@@ -4,6 +4,7 @@ const LARGEST_AVERAGE_DIFFERENCE = 2;
 const STRONG_DIFFERENCE = 96;
 const LARGEST_SHARE_OF_STRONG_DIFFERENCES = 0.0005;
 import assert from "node:assert/strict";
+import { MnemoCodePipeline } from "./mnemocode-pipeline.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -224,15 +225,8 @@ async function mnemocodeCards(context, profile, run) {
 
   await cardControls(page);
 
-  const save = async () => {
-    const [download] = await Promise.all([
-      page.waitForEvent("download", { timeout: 120_000 }),
-      page.locator("#export-mnemocode-cards").click(),
-    ]);
-    const bytes = readFileSync(await download.path());
-    await waitText(page, "#mnemocode-cards-status", /^Saved /u);
-    return { name: download.suggestedFilename(), bytes };
-  };
+  // Create backup prints the cards into the backup's ZIP, from which the cards' file is read.
+  const save = () => MnemoCodePipeline.savedCards(page);
 
   await page.locator("#mnemocode-card-template").selectOption({ index: 1 });
   await page.locator("#mnemocode-card-page-size").selectOption("a4");
@@ -275,16 +269,15 @@ async function mnemocodeCards(context, profile, run) {
   await mnemocodeCardImages(page, save, archive.bytes);
 
   await page.locator("#mnemocode-card-name").fill("1234");
-  await page.locator("#export-mnemocode-cards").click();
-  await waitText(page, "#mnemocode-cards-status", /Latin letters/u);
-  assert.equal(await page.locator("#export-mnemocode-cards").isDisabled(), false);
+  await page.locator("#mnemocode-create-backup").click();
+  await waitText(page, MnemoCodePipeline.STATUS, /Latin letters/u);
+  assert.equal(await page.locator("#mnemocode-create-backup").isDisabled(), false);
   // Unticking the box ignores the fields and returns to the invented person.
   await page.locator("#mnemocode-card-own-details").uncheck();
   await save();
 
   await page.locator("#mnemocode-encode-format").selectOption("english");
   assert.equal(await page.locator("#mnemocode-cards-section").isVisible(), false);
-  assert.equal(await page.locator("#export-mnemocode-cards").isVisible(), false);
 
   // The Decode tab explains its options in the same way, each "?" leading to MnemoCode's README.
   await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
@@ -373,7 +366,7 @@ async function cardControls(page) {
     assert.equal(await page.locator("#mnemocode-cards-section").isVisible(), true);
   }
   await page.locator("#mnemocode-encode-format").selectOption("colors");
-  await page.locator("#mnemocode-cards-section > summary").click();
+  await page.locator("#mnemocode-card-file-format").selectOption("pdf");
 
   // The list comes from the embedded MnemoCode registry.
   assert.equal(await page.locator("#mnemocode-card-template option").count(), 13);
@@ -386,7 +379,9 @@ async function cardControls(page) {
   assert.deepEqual(
     await page
       .locator("#mnemocode-card-file-format option")
-      .evaluateAll((options) => options.map((o) => o.value)),
+      .evaluateAll((options) => options.map((o) => o.value))
+      // No cards comes first, as the pipeline prints cards only on request.
+      .then((values) => values.slice(1)),
     ["pdf", "png", "jpg"],
   );
 }

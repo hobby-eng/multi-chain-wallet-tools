@@ -102,7 +102,6 @@ export class MnemoCodeMarksAndFilesCase {
       buffer: Buffer.from(mnemocode.qrPng("WIFI:T:WPA;S:Cafe;P:public-example;;")),
     };
     await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
-    await page.locator("#mnemocode-decode-files > summary").click();
     const status = page.locator("#mnemocode-decode-files-status");
     const pick = page.locator("#mnemocode-decode-files-pick");
     await pick.setInputFiles(picked([backupQr, otherQr]));

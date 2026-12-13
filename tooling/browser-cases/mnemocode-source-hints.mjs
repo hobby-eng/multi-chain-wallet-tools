@@ -13,7 +13,7 @@ export class MnemoCodeSourceHintsCase {
       await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
     } else await page.locator("#mnemocode-encode-mode").selectOption("direct");
     await page.locator("#mnemocode-encode-format").selectOption(format);
-    await page.locator("#encode-mnemocode").click();
+    await page.locator("#mnemocode-create-backup").click();
     const result = page.locator("#mnemocode-encode-result .share-secret");
     await result.first().waitFor({ state: "attached" });
     const apart = page.locator("#mnemocode-encode-result .apart-codes");
@@ -41,7 +41,8 @@ export class MnemoCodeSourceHintsCase {
     const toggle = page.locator("#toggle-mnemocode-source");
     await toggle.click();
     assert.equal(await toggle.getAttribute("aria-pressed"), "true");
-    await page.locator("#toggle-mnemocode-created").click();
+    // The records' Show sits with a backup's results, hidden until one is made: pressed in place.
+    await page.locator("#toggle-mnemocode-created").evaluate((button) => button.click());
     assert.equal(await page.locator("#toggle-mnemocode-created").textContent(), "Hide records");
     await field.fill("aban");
     assert.equal(await toggle.getAttribute("aria-pressed"), "true", "Typing preserves Show");

@@ -9,22 +9,23 @@ const {
   storageSnapshot,
   openBackupPanel,
 } = BrowserHarness;
+import { MnemoCodePipeline } from "./mnemocode-pipeline.mjs";
 import { BrowserFixtures } from "./fixtures.mjs";
 const { mnemonic } = BrowserFixtures;
 
 async function mnemocodeLateCards(context, profile, run) {
   const { page } = await openSeedShiftEncoding(context, profile, run);
   await page.locator("#mnemocode-encode-format").selectOption("colors");
-  await page.locator("#mnemocode-cards-section > summary").click();
+  await page.locator("#mnemocode-card-file-format").selectOption("pdf");
   await page.locator("#mnemocode-card-qr").selectOption("cards-png");
   let downloads = 0;
   page.on("download", () => (downloads += 1));
   const images = page.locator("#mnemocode-cards-qr-images");
-  // The control: an export whose phrase stays offers its QR code as a PNG file.
-  await page.locator("#export-mnemocode-cards").click();
-  await waitText(page, "#mnemocode-cards-status", /^Saved /u);
+  // The control: cards whose phrase stays offer their QR code as a PNG file.
+  await MnemoCodePipeline.createBackup(page);
+  await waitText(page, "#mnemocode-cards-status", /^Cards drawn: /u);
   assert.equal(await images.isVisible(), true);
-  assert.equal(downloads, 1);
+  assert.equal(downloads, 0);
   // The phrase of Generate & Derive changes after the next export has read it and before
   // MnemoCode draws the cards, in the frame the page leaves after the press. MnemoCode draws every
   // card in one call, which keeps the page busy until the file is made, so nothing can change
@@ -40,11 +41,12 @@ async function mnemocodeLateCards(context, profile, run) {
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }).observe(status, { childList: true, characterData: true, subtree: true });
   });
-  await page.locator("#export-mnemocode-cards").click();
+  await page.locator("#mnemocode-create-backup").click();
   await waitText(page, "#mnemocode-cards-status", /nothing was saved/u);
   assert.equal(await images.isHidden(), true);
   assert.equal(await images.locator("button").count(), 0);
-  assert.equal(downloads, 1);
+  assert.equal(await page.locator("#mnemocode-backup-files button").count(), 0);
+  assert.equal(downloads, 0);
   run.checks.push(
     "Cards of a phrase changed while they were drawn: no file and no QR image of the old phrase",
   );
@@ -182,14 +184,14 @@ async function mnemocodeRoundTrip(context, profile, run) {
   await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
   await page.locator("#mnemocode-encode-format").selectOption("english");
   await page.locator("#mnemocode-encode-dates").fill("23-13-1999");
-  await page.locator("#encode-mnemocode").click();
+  // A refused date is said on the pipeline's line, and the next edit takes it back.
   assert.match(
-    await page.locator("#mnemocode-encode-result").innerText(),
+    await MnemoCodePipeline.createBackup(page),
     /month must be an integer from 1 through 12/u,
   );
   await page.locator("#mnemocode-encode-dates").fill("23-12-1999");
-  assert.equal(await page.locator("#mnemocode-encode-result").innerText(), "");
-  await page.locator("#encode-mnemocode").click();
+  assert.equal(await page.locator(MnemoCodePipeline.STATUS).innerText(), "");
+  await page.locator("#mnemocode-create-backup").click();
   await page.locator("#mnemocode-encode-result article .share-secret").waitFor();
 
   // Forgotten: one word, every candidate listed; the words found stay concealed until shown, and no
@@ -238,9 +240,9 @@ async function mnemocodeShares(context, profile, run) {
   const tab = (name) =>
     page.locator(`[data-operation-tab][aria-controls="mnemocode-${name}-panel"]`).click();
   await page.locator("#mnemocode-source").fill(mnemonic);
-  await page.locator("#mnemocode-split-section > summary").click();
+  await page.locator("#mnemocode-split-set").selectOption("2 of 3");
   await page.locator("#mnemocode-split-form").selectOption("words");
-  await page.locator("#mnemocode-split").click();
+  await page.locator("#mnemocode-create-backup").click();
   const split = page.locator("#mnemocode-split-result");
   await split.locator(".share-secret").first().waitFor();
   const shares = await split.locator(".share-secret").allTextContents();
@@ -291,7 +293,7 @@ async function mnemocodeShares(context, profile, run) {
   // A ? inside a color stands for one hex digit: two unreadable digits of one color are settled.
   await tab("create");
   await page.locator("#mnemocode-split-form").selectOption("colors");
-  await page.locator("#mnemocode-split").click();
+  await page.locator("#mnemocode-create-backup").click();
   await page.waitForFunction(() =>
     document
       .querySelector("#mnemocode-split-result .share-secret")
@@ -323,7 +325,7 @@ async function mnemocodeShares(context, profile, run) {
   // button, and the restore shows the backup so too (MnemoCode, owner 2026-10-13).
   await tab("create");
   await page.locator("#mnemocode-split-form").selectOption("unicode");
-  await page.locator("#mnemocode-split").click();
+  await page.locator("#mnemocode-create-backup").click();
   await split.locator(".apart-codes").first().waitFor();
   const unicode = await split.locator(".share-secret").allTextContents();
   const apartShares = await split.locator(".apart-codes").allTextContents();
@@ -386,7 +388,7 @@ async function originalSeedshiftShares(page, tab, split, restored) {
   await page.locator("#mnemocode-encode-mode").selectOption("seedshift-legacy");
   await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
   await page.locator("#mnemocode-split-form").selectOption("words");
-  await page.locator("#mnemocode-split").click();
+  await page.locator("#mnemocode-create-backup").click();
   const remembered = split.locator("article", {
     has: page.locator("strong", { hasText: "Word to remember" }),
   });
@@ -394,7 +396,7 @@ async function originalSeedshiftShares(page, tab, split, restored) {
   assert.equal(await remembered.locator(".share-secret").textContent(), "addict");
   const original = (await split.locator(".share-secret").allTextContents()).slice(0, 2);
   await tab("restore");
-  await page.locator("#mnemocode-restore-mode-seedshift-legacy").check();
+  await page.locator("#mnemocode-restore-mode").selectOption("seedshift-legacy");
   assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), true);
   await page.locator("#mnemocode-restore-dates").fill("23-09-2026");
   await page.locator("#mnemocode-restore-shares").fill(original.join("\n"));
@@ -402,7 +404,7 @@ async function originalSeedshiftShares(page, tab, split, restored) {
   await page.locator("#mnemocode-restore").click();
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
   assert.equal(await restored.locator("textarea").last().inputValue(), mnemonic);
-  await page.locator("#mnemocode-restore-mode-direct").check();
+  await page.locator("#mnemocode-restore-mode").selectOption("direct");
   assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), false);
 }
 
@@ -476,7 +478,7 @@ async function encodeRecord(page, mode, format) {
   } else {
     await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
   }
-  await page.locator("#encode-mnemocode").click();
+  await page.locator("#mnemocode-create-backup").click();
   const payload = page.locator("#mnemocode-encode-result article .share-secret").first();
   await payload.waitFor();
   const value = (await payload.textContent()) ?? "";

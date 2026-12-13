@@ -4,6 +4,7 @@
 // recovery-mnemocode-card-settings.ts once a press.
 import { QR_IMAGE_CLASS, QrImageView } from "@ckd/ui/qr-image-view.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
+import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
 import {
   MnemoCodeCardExporter,
   MNEMOCODE_SAMPLE_WORD_COUNTS,
@@ -74,7 +75,6 @@ class CardExport {
   // Sample cards: public test data only, so they are drawn without the phrase above.
   readonly #sampleWords = required<HTMLSelectElement>("#mnemocode-card-sample-words");
   readonly #sampleButton = required<HTMLButtonElement>("#mnemocode-card-sample");
-  readonly #button = required<HTMLButtonElement>("#export-mnemocode-cards");
   readonly #inputs: InputRevision;
   /** The QR images offered to save, each wiped once saved or forgotten. */
   #offeredQr: readonly OfferedQr[] = [];
@@ -82,7 +82,7 @@ class CardExport {
 
   constructor(
     context: RecoveryFeatureContext,
-    section: HTMLDetailsElement,
+    section: HTMLElement,
     source: CardSource,
     output: CardOutput,
   ) {
@@ -105,7 +105,57 @@ class CardExport {
     });
     this.#refreshButtons();
     this.#sampleButton.addEventListener("click", () => this.#start(true));
-    this.#button.addEventListener("click", () => this.#start(false));
+    // Printed cards are an extra of the pipeline where a file format is chosen.
+    backupSteps.register({
+      name: "cards",
+      role: "extra",
+      applies: () => source.fileFormat !== undefined,
+      summary: () => `cards (${(source.fileFormat ?? "").toUpperCase()})`,
+      run: (_plan, files) => this.#export(files),
+      forget: () => this.#inputs.revise(),
+    });
+  }
+
+  /** Draws the cards of the backup just made and gives their file and QR images to `files`. */
+  async #export(files: BackupFiles): Promise<boolean> {
+    const jobs = this.#context.jobs;
+    if (!jobs.ready || jobs.runningJob !== null) return false;
+    const current = this.#inputs.capture();
+    this.#forgetQrImages();
+    required<HTMLElement>("#mnemocode-cards-output").hidden = false;
+    this.#status.classList.remove("warning");
+    this.#status.textContent = "Rendering cards…";
+    return jobs.runHeavy("A MnemoCode card export", async () => {
+      // An edit while the cards are drawn says that nothing was saved (STALE_EXPORT).
+      this.#activeCurrent = current;
+      const render = this.#captureRender(false);
+      await nextFrame();
+      if (!current()) return false;
+      const file = render();
+      try {
+        // MnemoCode draws the cards of every share into one file, which the label says.
+        files.add(
+          file.fileName,
+          file.shares ? "cards of every share" : "cards",
+          file.mimeType,
+          file.bytes,
+        );
+        for (const code of file.qrCodes ?? []) {
+          const label = code.reference === "cards" ? "QR code" : `share ${code.reference} QR code`;
+          files.add(qrImageName(code.reference), `${label} (PNG)`, "image/png", code.png);
+        }
+        this.#status.textContent = `Cards drawn: ${file.fileName}.`;
+        this.#offeredQr = (file.qrCodes ?? []).map((code) => new OfferedQr(code, current));
+        this.#qrImages.replaceChildren(...this.#offeredQr.map((offered) => offered.element));
+        this.#qrSection.hidden = this.#offeredQr.length === 0;
+        // New images start concealed, and Show QR codes says so.
+        this.#qrSection.dispatchEvent(new CustomEvent("secret-content-reset"));
+        return current();
+      } finally {
+        file.bytes.fill(0);
+        this.#activeCurrent = undefined;
+      }
+    });
   }
 
   /** A settings edit invalidates output; a changed backup source forgets the invented identity. */
@@ -142,9 +192,8 @@ class CardExport {
   }
 
   #refreshButtons(): void {
-    const disabled = !this.#context.jobs.ready || this.#context.jobs.runningJob !== null;
-    this.#button.disabled = disabled;
-    this.#sampleButton.disabled = disabled;
+    this.#sampleButton.disabled =
+      !this.#context.jobs.ready || this.#context.jobs.runningJob !== null;
   }
 
   /** Read every setting and the selected source before the first asynchronous turn. */
@@ -291,7 +340,7 @@ export class MnemoCodeCardsFeature implements RecoveryFeature {
     for (const field of cardTextFields()) field.removeAttribute("maxlength");
     // The cards' known answers, the heir sheet's and the share cards' among them.
     mnemoCodeSelfTest.addCards();
-    const section = required<HTMLDetailsElement>("#mnemocode-cards-section");
+    const section = required<HTMLElement>("#mnemocode-cards-section");
     installSecretToggle(
       "#toggle-mnemocode-cards-qr",
       `#mnemocode-cards-qr-images .${QR_IMAGE_CLASS}`,

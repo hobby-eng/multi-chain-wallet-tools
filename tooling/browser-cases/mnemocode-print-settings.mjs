@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { readFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import { MnemoCodeCapabilityCatalogsCase } from "./mnemocode-capability-catalogs.mjs";
@@ -36,12 +37,7 @@ export class MnemoCodePrintSettingsCase {
       await page.locator("#mnemocode-card-page-size").selectOption(size);
       for (const orientation of ["portrait", "landscape"]) {
         await page.locator("#mnemocode-card-orientation").selectOption(orientation);
-        const bytes = await this.#download(
-          page,
-          "#export-mnemocode-cards",
-          "#mnemocode-cards-status",
-          waitText,
-        );
+        const bytes = await this.#cards(page);
         await this.#pdf(
           bytes,
           orientation === "portrait" ? dimensions : dimensions.toReversed(),
@@ -51,12 +47,7 @@ export class MnemoCodePrintSettingsCase {
     }
     // Automatic orientation is a separate supported answer; the plan chooses its dimensions.
     await page.locator("#mnemocode-card-orientation").selectOption("");
-    const automatic = await this.#download(
-      page,
-      "#export-mnemocode-cards",
-      "#mnemocode-cards-status",
-      waitText,
-    );
+    const automatic = await this.#cards(page);
     const auto = await PDFDocument.load(automatic);
     const dimensions = auto.getPage(0).getSize();
     assert.deepEqual(
@@ -70,25 +61,19 @@ export class MnemoCodePrintSettingsCase {
     await page.locator("#mnemocode-card-orientation").selectOption("portrait");
     for (const format of ["png", "jpg"]) {
       await page.locator("#mnemocode-card-file-format").selectOption(format);
-      const bytes = await this.#download(
-        page,
-        "#export-mnemocode-cards",
-        "#mnemocode-cards-status",
-        waitText,
-      );
+      const bytes = await this.#cards(page);
       assert.deepEqual(await CardImageReadback.size(page, bytes, format), SHEET_PIXELS.a6, format);
     }
 
-    await page.locator("#mnemocode-heirs-section > summary").click();
-    // Instruction sheets take public facts and do not read the linked private source.
-    await page.locator("#mnemocode-heirs-words").selectOption("12");
+    // Instruction sheets take public facts: of the linked phrase, only how many words it has.
+    await page.locator("#mnemocode-card-file-format").selectOption("");
+    await page.locator("#mnemocode-heirs").check();
     for (const size of ["a5", "a6"]) {
       await page.locator("#mnemocode-heirs-size").selectOption(size);
-      const bytes = await this.#download(
-        page,
-        "#mnemocode-heirs-save",
-        "#mnemocode-heirs-status",
-        waitText,
+      await MnemoCodePipeline.createBackup(page);
+      const { bytes } = MnemoCodePipeline.entry(
+        await MnemoCodePipeline.backupZip(page),
+        /heirs.*\.pdf$/u,
       );
       const pdf = await PDFDocument.load(bytes);
       assert.equal(pdf.getPageCount(), 2, `Heirs ${size}`);
@@ -101,7 +86,7 @@ export class MnemoCodePrintSettingsCase {
   }
 
   /** Check every sheet size/orientation in both raster formats and every design as PNG. */
-  static async rasterSettings(context, profile, run, openWithLinkedPhrase, waitText) {
+  static async rasterSettings(context, profile, run, openWithLinkedPhrase) {
     const jobs = [];
     for (const size of Object.keys(SHEETS))
       for (const orientation of ["portrait", "landscape"])
@@ -118,12 +103,7 @@ export class MnemoCodePrintSettingsCase {
         await page.locator("#mnemocode-card-page-size").selectOption(size);
         await page.locator("#mnemocode-card-orientation").selectOption(orientation);
         await page.locator("#mnemocode-card-file-format").selectOption(format);
-        const bytes = await this.#download(
-          page,
-          "#export-mnemocode-cards",
-          "#mnemocode-cards-status",
-          waitText,
-        );
+        const bytes = await this.#cards(page);
         const expected = SHEET_PIXELS[size];
         const label = `${template}/${size}/${orientation}/${format}`;
         assert.deepEqual(
@@ -145,8 +125,13 @@ export class MnemoCodePrintSettingsCase {
   static async #open(context, profile, run, openWithLinkedPhrase) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     await page.locator("#mnemocode-encode-format").selectOption("colors");
-    await page.locator("#mnemocode-cards-section > summary").click();
+    await page.locator("#mnemocode-card-file-format").selectOption("pdf");
     return page;
+  }
+
+  /** The file of the cards a backup without a split prints, from its ZIP. */
+  static async #cards(page) {
+    return (await MnemoCodePipeline.savedCards(page)).bytes;
   }
 
   static async #download(page, button, status, waitText) {

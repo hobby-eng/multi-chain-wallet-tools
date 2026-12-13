@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { readFileSync } from "node:fs";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
@@ -20,7 +21,7 @@ async function encoded(page, { mode, format, repair }) {
   await page.locator("#mnemocode-encode-format").selectOption(format);
   if (mode !== "direct") await page.locator("#mnemocode-encode-dates").fill(DATES);
   await page.locator("#mnemocode-encode-repair").selectOption(repair);
-  await page.locator("#encode-mnemocode").click();
+  await page.locator("#mnemocode-create-backup").click();
   const card = page.locator("#mnemocode-encode-result article").first();
   await card.locator(".share-secret").waitFor();
   // Save record, as Copy, waits until the record is shown.
@@ -80,20 +81,14 @@ export class MnemoCodeRepairWordsCase {
       await page.locator("#mnemocode-encode-result").innerText(),
       /The last 3 codes are repair words: write them after the codes, in this order\./u,
     );
-    // The sheet for heirs names the repair words of the encoded copy.
-    await page.locator("#mnemocode-heirs-section > summary").click();
-    await page.locator("#mnemocode-heirs-backup-encoded").check();
-    await page.locator("#mnemocode-heirs-words").selectOption("12");
-    const [sheet] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator("#mnemocode-heirs-save").click(),
-    ]);
-    assert.equal(
-      readFileSync(await sheet.path())
-        .subarray(0, 5)
-        .toString("latin1"),
-      "%PDF-",
+    // The sheet for heirs names the repair words of the encoded copy, from the choices above.
+    await page.locator("#mnemocode-heirs").check();
+    await MnemoCodePipeline.createBackup(page);
+    const { bytes } = MnemoCodePipeline.entry(
+      await MnemoCodePipeline.backupZip(page),
+      /heirs.*\.pdf$/u,
     );
+    assert.equal(bytes.subarray(0, 5).toString("latin1"), "%PDF-");
     // A ? filled and a wrong code put right, with no word count: the count of the codes tells it.
     const read = await decoded(page, damaged(made.codes, { unread: 1, wrong: 7 }), {
       mode: "seedshift",

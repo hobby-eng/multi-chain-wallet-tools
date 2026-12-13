@@ -36,7 +36,7 @@ function typed(mode: Parameters<HeirRoute["decode"]>[0], backup: string): string
 
 /** The Restore tab's answer to whether and which Seedshift was used, as its choices read. */
 function restoreModeAnswer(mode: Parameters<HeirRoute["restore"]>[0]): string {
-  return mode === "direct" ? "No" : MNEMOCODE_MODE_TITLES[mode];
+  return MNEMOCODE_MODE_TITLES[mode];
 }
 
 /**

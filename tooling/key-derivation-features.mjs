@@ -165,8 +165,8 @@ function notesOfBuild(features) {
   const options = ["Encode", split && "share", cards && "card", "backup-check"].filter(Boolean);
   notes.push(
     [
-      /The split, the cards, the pattern and the sheet for heirs below use these dates too\./u,
-      `T${listed(uses).slice(1)} below ${uses.length > 1 ? "use" : "uses"} these dates too.`,
+      /The split, the cards, the pattern and the sheet for heirs above use these dates too\./u,
+      `T${listed(uses).slice(1)} above ${uses.length > 1 ? "use" : "uses"} these dates too.`,
     ],
     [
       /the same Encode, share, card and backup-check options/u,
@@ -250,18 +250,15 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
       rendered = removeBalancedElement(rendered, `${prefix}-wallet-${part}`);
   // MnemoCode's shares come with the sskr feature: without it, MnemoCode has no share tabs.
   if (features.has("mnemocode") && !features.has("sskr")) {
-    rendered = removeBalancedElement(rendered, "mnemocode-split-section");
+    rendered = removeBalancedElement(rendered, "mnemocode-split-stage");
+    rendered = removeBalancedElement(rendered, "mnemocode-split-output");
     rendered = removeBalancedElement(rendered, "mnemocode-restore-panel");
     rendered = removeButtons(rendered, "aria-controls", "mnemocode-restore-panel");
     rendered = removeBalancedElement(rendered, "mnemocode-forgotten-kind-share-row");
-    rendered = removeBalancedElement(rendered, "mnemocode-heirs-backup-shares-row");
-    rendered = removeBalancedElement(rendered, "mnemocode-card-source-field");
     rendered = removeBalancedElement(rendered, "mnemocode-card-share-qr-row");
     rendered = removeBalancedElement(rendered, "mnemocode-forgotten-share");
     rendered = removeBalancedElement(rendered, "mnemocode-reencode-shares-note");
     rendered = removeBalancedElement(rendered, "mnemocode-reencode-stop");
-    // Share patterns are restored in Restore, which the build lacks.
-    rendered = removeBalancedElement(rendered, "mnemocode-stitch-split-row");
   }
   // A SeedQR hidden in a decoy QR keeps its record with MnemoCode's hidden QR: without MnemoCode,
   // the SeedQR tab makes and reads ordinary SeedQRs only.
@@ -305,6 +302,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   rendered = applyDeriverPassportCells(rendered, features);
   if (!features.has("mnemocode-cards")) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-section");
+    rendered = removeBalancedElement(rendered, "mnemocode-cards-output");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");
   }
   if (!features.has("bip38-encrypt"))

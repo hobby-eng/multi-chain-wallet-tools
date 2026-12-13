@@ -20,7 +20,7 @@ export class MnemoCodeFileInputsCase {
     await page.locator("#mnemocode-forgotten-kind-date").check();
     await this.#dates(page, "forgotten");
     await this.#tab(page, "restore");
-    await page.locator("#mnemocode-restore-mode-seedshift").check();
+    await page.locator("#mnemocode-restore-mode").selectOption("seedshift");
     await this.#dates(page, "restore");
     await this.#tab(page, "forgotten");
     await page.locator("#mnemocode-forgotten-kind-share").check();
@@ -29,7 +29,7 @@ export class MnemoCodeFileInputsCase {
     await this.#dates(page, "forgotten-shares");
 
     await this.#tab(page, "restore");
-    await page.locator("#mnemocode-restore-mode-direct").check();
+    await page.locator("#mnemocode-restore-mode").selectOption("direct");
     const shares = page.locator("#mnemocode-restore-shares");
     await shares.fill("");
     const chooser = page

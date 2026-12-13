@@ -2611,6 +2611,31 @@ footer p {
   margin-top: 1rem;
 }
 
+/* A numbered stage of MnemoCode's backup pipeline: a small heading above its fields, with a rule
+   that parts it from the stage before. */
+.pipeline-stage {
+  margin: 0.5rem 0 -0.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.backup-operation > .pipeline-stage:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* The live line of what Create backup makes, read as one route. */
+.pipeline-summary {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* Closed sections that follow one another in a form read as one list: each title keeps its summary's
    13px above and below, without the grid gap and the section margin in between. The list goes on
    across one hidden section; the first section shown, and one after an open section, keep their

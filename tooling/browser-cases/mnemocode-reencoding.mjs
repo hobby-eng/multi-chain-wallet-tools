@@ -29,7 +29,7 @@ export class MnemoCodeReEncodingCase {
     await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
     await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
     await page.locator("#mnemocode-encode-format").selectOption("colors-unicode");
-    await page.locator("#encode-mnemocode").click();
+    await page.locator("#mnemocode-create-backup").click();
     const encoded = page.locator("#mnemocode-encode-result article .share-secret").first();
     await encoded.waitFor({ state: "attached" });
     const text = await encoded.textContent();

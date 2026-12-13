@@ -15,9 +15,9 @@ export class MnemoCodeReEncodeSharesCase {
     await tab(page, "create");
     await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
     await page.locator("#mnemocode-encode-dates").fill(DATES);
-    await page.locator("#mnemocode-split-section > summary").click();
+    await page.locator("#mnemocode-split-set").selectOption("2 of 3");
     await page.locator("#mnemocode-split-form").selectOption("words");
-    await page.locator("#mnemocode-split").click();
+    await page.locator("#mnemocode-create-backup").click();
     const split = page.locator("#mnemocode-split-result .share-secret");
     await split.first().waitFor({ state: "attached" });
     const shares = await split.allTextContents();

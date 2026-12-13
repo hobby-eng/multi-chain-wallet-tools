@@ -7,7 +7,7 @@ export const MNEMOCODE_FINGERPRINT_EXPLANATION = `The fingerprints are short com
 
 /** The name of each transformation mode in the page's selects. */
 export const MNEMOCODE_MODE_TITLES: Readonly<Record<MnemoCodeMode, string>> = {
-  direct: "Direct",
+  direct: "No Seedshift",
   seedshift: "MnemoCode Seedshift",
   "seedshift-legacy": "Original Seedshift",
 };
@@ -31,4 +31,4 @@ export const MNEMOCODE_AUTO_FORMAT_TITLE = "Auto-detect";
 export const MNEMOCODE_EMBROIDERY = Object.freeze({
   value: "embroidery",
   title: "6 · Embroidery: a cross-stitch pattern",
-});
+} as const);

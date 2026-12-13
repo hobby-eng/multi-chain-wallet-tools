@@ -4025,6 +4025,7 @@
             data-operation-panel
             data-doc="deriver-mnemocode-encode"
           >
+            <h3 class="pipeline-stage">1 · Seed phrase</h3>
             <div class="field-heading-row">
               <label for="mnemocode-source">BIP39 recovery phrase to encode</label>
               <button id="toggle-mnemocode-source" class="danger-outline compact" type="button" aria-pressed="false">
@@ -4040,23 +4041,101 @@
               placeholder="Enter 12, 15, 18, 21, or 24 English BIP39 words"
               data-doc="deriver-mnemocode-source"
             ></textarea>
-            <div class="backup-options-grid two-options">
-              <div>
-                <div class="field-heading-row">
-                  <label for="mnemocode-encode-mode">Transformation mode</label>
-                  <!-- MNEMOCODE_HELP: mode -->
-                </div>
-                <select id="mnemocode-encode-mode"></select>
+            <h3 class="pipeline-stage">2 · Seedshift</h3>
+            <div>
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-mode">Seedshift</label>
+                <!-- MNEMOCODE_HELP: mode -->
               </div>
-              <div>
-                <div class="field-heading-row">
-                  <label for="mnemocode-encode-format">Representation</label>
-                  <!-- MNEMOCODE_HELP: representation encode -->
-                </div>
-                <select id="mnemocode-encode-format"></select>
-              </div>
+              <select id="mnemocode-encode-mode"></select>
             </div>
             <p id="mnemocode-encode-mask-note" class="field-note" role="status" aria-live="polite" hidden></p>
+            <h3 class="pipeline-stage">3 · Form</h3>
+            <div>
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-format">Representation</label>
+                <!-- MNEMOCODE_HELP: representation encode -->
+              </div>
+              <select id="mnemocode-encode-format"></select>
+            </div>
+            <div id="mnemocode-split-stage" class="operation-block" data-doc="deriver-mnemocode-split">
+              <h3 class="pipeline-stage">4 · Split</h3>
+              <div>
+                <div class="field-heading-row">
+                  <label for="mnemocode-split-set">Shamir shares</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mnemocode-split"
+                    data-help-more="mnemocode:4-split-into-shares"
+                  >
+                    <summary class="help-mark" aria-label="What a split makes">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Split into Shamir shares</h3>
+                      <p>
+                        Splits the phrase into standard SSKR shares, with the Seedshift and the dates chosen here: any
+                        threshold of them restores it, here or in another SSKR tool for shares without Seedshift. Each
+                        share is saved as a file of its own.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <select id="mnemocode-split-set"></select>
+              </div>
+              <div id="mnemocode-split-other" class="backup-options-grid two-options" hidden>
+                <label for="mnemocode-split-count">
+                  Shares in all
+                  <input id="mnemocode-split-count" type="number" min="2" max="16" step="1" value="5" />
+                </label>
+                <label for="mnemocode-split-threshold">
+                  Shares that restore the phrase
+                  <input id="mnemocode-split-threshold" type="number" min="2" max="16" step="1" value="3" />
+                </label>
+              </div>
+              <div id="mnemocode-split-details" class="operation-block" hidden>
+                <div class="field-heading-row">
+                  <label for="mnemocode-split-form">How should each share be written?</label>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-shamir-shares">
+                    <summary class="help-mark" aria-label="What the share forms mean">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Shamir shares</h3>
+                      <p>
+                        Bytewords and Compact UR are the standard forms that other SSKR tools read. Fewer shares than
+                        the threshold cannot restore the phrase, but each still shows the set, the thresholds and the
+                        phrase's length: keep every share private, and the shares in different places.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <select id="mnemocode-split-form"></select>
+                <div class="field-heading-row">
+                  <label for="mnemocode-show-original"
+                    >Also show the original wallet seed phrase before Seedshift</label
+                  >
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-split-extras">
+                    <summary class="help-mark" aria-label="What the extra copies are">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Copies beside the shares</h3>
+                      <p>
+                        Showing an original copy is off by default. That complete copy needs no shares or Seedshift
+                        dates; any separate BIP39 passphrase is still needed. Keep it apart from the shares. It is never
+                        added to the share file.
+                      </p>
+                      <p>
+                        The complete backup is the one that was split: with Seedshift it is masked and still needs the
+                        dates. Keep it apart from the shares too.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <select id="mnemocode-show-original" data-doc="deriver-mnemocode-split-extras"></select>
+                <label class="checkbox-row" for="mnemocode-split-copy">
+                  <input id="mnemocode-split-copy" type="checkbox" />
+                  Also show the complete backup in the selected representation
+                  <span class="answer-note">in the representation chosen above, beside the shares</span>
+                </label>
+              </div>
+            </div>
+            <h3 class="pipeline-stage">5 · Form details</h3>
             <div id="mnemocode-encode-repair-field">
               <div class="field-heading-row">
                 <label id="mnemocode-encode-repair-label" for="mnemocode-encode-repair"></label>
@@ -4064,469 +4143,27 @@
               </div>
               <select id="mnemocode-encode-repair" data-doc="deriver-mnemocode-repair-select"></select>
             </div>
-            <div id="mnemocode-stitch-settings" class="operation-block" hidden data-doc="deriver-mnemocode-stitch">
-              <div class="field-heading-row">
-                <span class="legend-label">Picture</span>
-                <details
-                  class="recovery-help option-help"
-                  data-help="deriver-mnemocode-stitch"
-                  data-help-more="mnemocode:embroidery"
-                >
-                  <summary class="help-mark" aria-label="Which pictures hold a phrase">?</summary>
-                  <div class="recovery-help-popover">
-                    <h3>The picture</h3>
-                    <p>
-                      A PNG, JPEG or WebP file of up to 40 MiB and 60 megapixels, which the page does not keep. A
-                      photograph or a painting with smooth shades works best; a flat picture of a few colours cannot
-                      hold a phrase.
-                    </p>
-                    <p>
-                      The legend holds the phrase masked with the Seedshift and the dates below, or with Direct the
-                      phrase itself, and does not say which. Nothing on the chart names MnemoCode.
-                    </p>
-                  </div>
-                </details>
-              </div>
-              <div class="actions">
-                <input
-                  id="mnemocode-stitch-picture"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-                />
-              </div>
-              <div class="backup-options-grid two-options">
-                <div>
-                  <label for="mnemocode-stitch-fabric">Which fabric?</label>
-                  <select id="mnemocode-stitch-fabric"></select>
-                </div>
-                <div>
-                  <div class="field-heading-row">
-                    <label for="mnemocode-stitch-size"><span id="mnemocode-stitch-size-label">How large?</span></label>
-                    <details
-                      class="recovery-help option-help"
-                      data-help="deriver-mnemocode-stitch"
-                      data-help-more="mnemocode:embroidery"
-                    >
-                      <summary class="help-mark" aria-label="How the sizes are offered">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>The size</h3>
-                        <p>
-                          Each sheet from A6 to A2 shows the stitches the picture takes in it and their size in
-                          centimetres; a sheet that gives no more stitches than a smaller one is not offered. Or type a
-                          width, in centimetres or 40 to 500 stitches across. A pattern is at most 800 stitches high.
-                        </p>
-                        <p id="mnemocode-stitch-size-detail" hidden></p>
-                      </div>
-                    </details>
-                  </div>
-                  <select id="mnemocode-stitch-size" disabled></select>
-                </div>
-              </div>
-              <p id="mnemocode-stitch-size-note" class="field-note" role="status" aria-live="polite">
-                Choose a picture to see the sizes it allows.
-              </p>
-              <label id="mnemocode-stitch-width-row" for="mnemocode-stitch-width" hidden>
-                <span id="mnemocode-stitch-width-label">Width</span>
-                <input id="mnemocode-stitch-width" type="number" step="any" />
-              </label>
-              <label id="mnemocode-stitch-split-row" class="checkbox-row" for="mnemocode-stitch-split">
-                <input id="mnemocode-stitch-split" type="checkbox" />
-                Split into Shamir shares
-                <span class="answer-note">one pattern for each share, all of the same picture</span>
-              </label>
-              <div id="mnemocode-stitch-split-fields" class="backup-options-grid two-options" hidden>
-                <label for="mnemocode-stitch-threshold">
-                  Shares that restore the phrase
-                  <input id="mnemocode-stitch-threshold" type="number" min="2" max="16" step="1" value="2" />
-                </label>
-                <label for="mnemocode-stitch-count">
-                  Shares in all
-                  <input id="mnemocode-stitch-count" type="number" min="2" max="16" step="1" value="3" />
-                </label>
-              </div>
-            </div>
-            <div id="mnemocode-show-masked-words-field" class="option-heading" hidden>
-              <input id="mnemocode-show-masked-words" type="checkbox" data-doc="deriver-mnemocode-show-masked-words" />
-              <div class="field-heading-row">
-                <label for="mnemocode-show-masked-words">Also show the masked phrase after Seedshift as English</label>
-                <span class="option-title-end"
-                  ><label for="mnemocode-show-masked-words">words</label>
-                  <details class="recovery-help option-help" data-help="deriver-mnemocode-show-masked-words">
-                    <summary class="help-mark" aria-label="What the masked phrase is">?</summary>
-                    <div class="recovery-help-popover">
-                      <h3>The masked phrase</h3>
-                      <p>
-                        Off by default; it applies to Create record, Split and Embroidery. These words still need the
-                        same dates to recover the original wallet, and they are never added to a share file.
-                      </p>
-                    </div>
-                  </details></span
-                >
-              </div>
-            </div>
-            <div id="mnemocode-encode-dates-field">
-              <div class="field-heading-row">
-                <label for="mnemocode-encode-dates">Seedshift dates</label>
-                <details class="recovery-help option-help" data-help="deriver-mnemocode-dates">
-                  <summary class="help-mark" aria-label="Where the dates are used">?</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Seedshift dates</h3>
-                    <p>The split, the cards, the pattern and the sheet for heirs below use these dates too.</p>
-                  </div>
-                </details>
-              </div>
-              <textarea
-                id="mnemocode-encode-dates"
-                rows="2"
-                autocomplete="off"
-                placeholder="23-09-2026 · separate multiple dates with spaces or new lines"
-                data-doc="deriver-mnemocode-dates"
-              ></textarea>
-            </div>
-            <div id="mnemocode-codes-output" class="operation-block">
-              <div class="actions">
-                <button id="encode-mnemocode" class="primary" type="button" data-doc="deriver-mnemocode-encode-run">
-                  Create record
-                </button>
-                <button id="toggle-mnemocode-created" class="danger-outline" type="button" aria-pressed="false">
-                  Show records
-                </button>
-              </div>
-              <div id="mnemocode-encode-result" class="share-results" role="status" aria-live="polite"></div>
-              <section
-                id="mnemocode-encode-check-section"
-                class="mnemocode-backup-check operation-block"
-                data-secret-scope
-                hidden
-                data-doc="deriver-mnemocode-backup-check"
-              >
-                <h3>Check the written backup</h3>
+            <div id="mnemocode-cards-section" class="operation-block" hidden data-doc="deriver-mnemocode-card-source">
+              <div>
                 <div class="field-heading-row">
-                  <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
-                  <details
-                    class="recovery-help option-help"
-                    data-help="deriver-mnemocode-backup-check"
-                    data-help-more="mnemocode:check-what-you-saved"
-                  >
-                    <summary class="help-mark" aria-label="How the written backup is checked">?</summary>
+                  <label for="mnemocode-card-file-format">Print as cards</label>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-card-layout">
+                    <summary class="help-mark" aria-label="What printing as cards saves">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Checking the written backup</h3>
-                      <p>
-                        Type the codes or the record again from your paper, not from the screen. The check says whether
-                        they restore this seed phrase, and shows nothing of it.
-                      </p>
-                      <p id="mnemocode-encode-check-repair-note" hidden></p>
+                      <h3>File format and sheet</h3>
+                      <p id="mnemocode-card-output-note"></p>
                     </div>
                   </details>
-                  <button
-                    id="toggle-mnemocode-encode-check-backup"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
                 </div>
-                <textarea
-                  id="mnemocode-encode-check-backup"
-                  class="concealed"
-                  rows="3"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The codes or the record, typed from paper"
-                ></textarea>
-                <div id="mnemocode-encode-check-dates-field" hidden>
-                  <label for="mnemocode-encode-check-dates">
-                    Seedshift dates, as written
-                    <input
-                      id="mnemocode-encode-check-dates"
-                      type="text"
-                      autocomplete="off"
-                      placeholder="23-09-2026 · several dates separated by spaces"
-                    />
-                  </label>
-                </div>
-                <div class="actions">
-                  <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
-                </div>
-                <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
-              </section>
-              <details
-                id="mnemocode-hidden-section"
-                class="mnemocode-cards"
-                data-secret-scope
-                hidden
-                data-doc="deriver-mnemocode-hidden-qr"
-              >
-                <summary>QR code with the record hidden</summary>
-                <div class="operation-block">
-                  <div id="mnemocode-hidden-decoy">
-                    <div class="field-heading-row">
-                      <label for="mnemocode-hidden-decoy-kind">Visible text</label>
-                      <details
-                        class="recovery-help option-help"
-                        data-help="deriver-mnemocode-hidden-qr"
-                        data-help-more="mnemocode:qr-codes-with-hidden-records"
-                      >
-                        <summary class="help-mark" aria-label="What a QR code with a hidden record is">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>QR code with the record hidden</h3>
-                          <p>
-                            Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible
-                            text you choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the
-                            QR imports of this page and of MnemoCode read the record.
-                          </p>
-                          <p id="mnemocode-hidden-note"></p>
-                        </div>
-                      </details>
-                    </div>
-                    <select id="mnemocode-hidden-decoy-kind"></select>
-                    <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
-                  </div>
-                  <div class="actions">
-                    <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
-                    <button
-                      id="toggle-mnemocode-hidden-result"
-                      class="danger-outline"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show record
-                    </button>
-                  </div>
-                  <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
-                </div>
-              </details>
-              <details
-                id="mnemocode-split-section"
-                class="mnemocode-cards"
-                data-secret-scope
-                data-doc="deriver-mnemocode-split"
-              >
-                <summary>Split into Shamir shares</summary>
-                <div class="operation-block">
-                  <fieldset class="choice-group" aria-labelledby="mnemocode-split-sets-title">
-                    <div class="field-heading-row">
-                      <span id="mnemocode-split-sets-title" class="legend-label"
-                        >How many shares, and how many of them restore the seed phrase?</span
-                      >
-                      <details
-                        class="recovery-help option-help"
-                        data-help="deriver-mnemocode-split"
-                        data-help-more="mnemocode:4-split-into-shares"
-                      >
-                        <summary class="help-mark" aria-label="What a split makes">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>Split into Shamir shares</h3>
-                          <p>
-                            Splits the phrase above into standard SSKR shares, with the transformation mode and dates
-                            chosen above: any threshold of them restores it, here or in another SSKR tool for shares
-                            without Seedshift.
-                          </p>
-                        </div>
-                      </details>
-                    </div>
-                    <div id="mnemocode-split-sets"></div>
-                  </fieldset>
-                  <div id="mnemocode-split-other" class="backup-options-grid two-options" hidden>
-                    <label for="mnemocode-split-count">
-                      Shares in all
-                      <input id="mnemocode-split-count" type="number" min="2" max="16" step="1" value="5" />
-                    </label>
-                    <label for="mnemocode-split-threshold">
-                      Shares that restore the phrase
-                      <input id="mnemocode-split-threshold" type="number" min="2" max="16" step="1" value="3" />
-                    </label>
-                  </div>
-                  <div class="field-heading-row">
-                    <label for="mnemocode-split-form">How should each share be written?</label>
-                    <details class="recovery-help option-help" data-help="deriver-mnemocode-shamir-shares">
-                      <summary class="help-mark" aria-label="What the share forms mean">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>Shamir shares</h3>
-                        <p>
-                          Bytewords and Compact UR are the standard forms that other SSKR tools read. Fewer shares than
-                          the threshold cannot restore the phrase, but each still shows the set, the thresholds and the
-                          phrase's length: keep every share private, and the shares in different places.
-                        </p>
-                      </div>
-                    </details>
-                  </div>
-                  <select id="mnemocode-split-form"></select>
-                  <div class="field-heading-row">
-                    <label for="mnemocode-show-original"
-                      >Also show the original wallet seed phrase before Seedshift</label
-                    >
-                    <details class="recovery-help option-help" data-help="deriver-mnemocode-split-extras">
-                      <summary class="help-mark" aria-label="What the extra copies are">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>Copies beside the shares</h3>
-                        <p>
-                          Showing an original copy is off by default. That complete copy needs no shares or Seedshift
-                          dates; any separate BIP39 passphrase is still needed. Keep it apart from the shares. It is
-                          never added to the share file.
-                        </p>
-                        <p>
-                          The complete backup is the one that was split: with Seedshift it is masked and still needs the
-                          dates. Keep it apart from the shares too.
-                        </p>
-                      </div>
-                    </details>
-                  </div>
-                  <select id="mnemocode-show-original" data-doc="deriver-mnemocode-split-extras"></select>
-                  <label class="checkbox-row" for="mnemocode-split-copy">
-                    <input id="mnemocode-split-copy" type="checkbox" />
-                    Also show the complete backup in the selected representation
-                    <span class="answer-note">in the representation chosen above, beside the shares</span>
-                  </label>
-                  <div class="actions">
-                    <button id="mnemocode-split" class="primary" type="button" data-doc="deriver-mnemocode-split-run">
-                      Split
-                    </button>
-                    <button
-                      id="toggle-mnemocode-split-result"
-                      class="danger-outline"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show shares
-                    </button>
-                    <button id="mnemocode-split-save" class="secondary" type="button" hidden>
-                      Save as a text file
-                    </button>
-                  </div>
-                  <p id="mnemocode-split-status" class="status" role="status" aria-live="polite"></p>
-                  <div id="mnemocode-split-result" class="share-results" aria-live="polite"></div>
-                  <section
-                    id="mnemocode-split-check-section"
-                    class="mnemocode-backup-check operation-block"
-                    data-secret-scope
-                    hidden
-                  >
-                    <h3>Check the written backup</h3>
-                    <div class="field-heading-row">
-                      <label for="mnemocode-split-check-backup">Shares, as written</label>
-                      <details
-                        class="recovery-help option-help"
-                        data-help="deriver-mnemocode-backup-check"
-                        data-help-more="mnemocode:check-what-you-saved"
-                      >
-                        <summary class="help-mark" aria-label="How the written shares are checked">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>Checking the written shares</h3>
-                          <p>
-                            Type as many shares as restore the phrase again from your paper, not from the screen. The
-                            check says whether they restore this seed phrase, and shows nothing of it.
-                          </p>
-                          <p id="mnemocode-split-check-repair-note" hidden></p>
-                        </div>
-                      </details>
-                      <button
-                        id="toggle-mnemocode-split-check-backup"
-                        class="danger-outline compact"
-                        type="button"
-                        aria-pressed="false"
-                      >
-                        Show
-                      </button>
-                    </div>
-                    <textarea
-                      id="mnemocode-split-check-backup"
-                      class="concealed"
-                      rows="3"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
-                    ></textarea>
-                    <div id="mnemocode-split-check-dates-field" hidden>
-                      <label for="mnemocode-split-check-dates">
-                        Seedshift dates, as written
-                        <input
-                          id="mnemocode-split-check-dates"
-                          type="text"
-                          autocomplete="off"
-                          placeholder="23-09-2026 · several dates separated by spaces"
-                        />
-                      </label>
-                    </div>
-                    <div class="actions">
-                      <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
-                    </div>
-                    <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
-                  </section>
-                </div>
-              </details>
-              <details id="mnemocode-cards-section" class="mnemocode-cards" hidden>
-                <summary>Printable cards (PDF, PNG or JPEG)</summary>
-                <fieldset
-                  id="mnemocode-card-source-field"
-                  class="choice-group"
-                  aria-labelledby="mnemocode-card-source-title"
-                  data-doc="deriver-mnemocode-card-source"
-                >
-                  <div class="field-heading-row">
-                    <span id="mnemocode-card-source-title" class="legend-label">What should the cards show?</span>
-                    <details
-                      class="recovery-help option-help"
-                      data-help="feature-mnemocode-cards"
-                      data-help-more="mnemocode:cards-and-qr-codes"
-                    >
-                      <summary class="help-mark" aria-label="What the cards print">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>Printable cards</h3>
-                        <p>
-                          Prints the codes as cards that look like design samples: the colors of the phrase above, with
-                          the selected transformation mode and dates, or the shares last split or repaired, in the form
-                          they are written in. The printed codes are the recovery data; names, companies and pictures
-                          are decoration.
-                        </p>
-                      </div>
-                    </details>
-                  </div>
-                  <label class="checkbox-row" for="mnemocode-card-source-phrase">
-                    <input
-                      id="mnemocode-card-source-phrase"
-                      type="radio"
-                      name="mnemocode-card-source"
-                      value="phrase"
-                      autocomplete="off"
-                      checked
-                    />
-                    The encoded phrase <span class="answer-note">the color codes of the record above</span>
-                  </label>
-                  <label id="mnemocode-card-source-shares-row" class="checkbox-row" for="mnemocode-card-source-shares">
-                    <input
-                      id="mnemocode-card-source-shares"
-                      type="radio"
-                      name="mnemocode-card-source"
-                      value="shares"
-                      autocomplete="off"
-                    />
-                    The shares last split or repaired
-                    <span id="mnemocode-card-source-shares-note" class="answer-note"
-                      >split the phrase into shares, or repair shares in Forgotten, first</span
-                    >
-                  </label>
-                </fieldset>
+                <select id="mnemocode-card-file-format" data-doc="deriver-mnemocode-card-layout"></select>
+              </div>
+              <div id="mnemocode-card-settings" class="operation-block" hidden>
                 <label id="mnemocode-card-share-qr-row" class="checkbox-row" for="mnemocode-card-share-qr" hidden>
                   <input id="mnemocode-card-share-qr" type="checkbox" />
                   One QR card for each share instead of the design
                   <span class="answer-note">the QR code holds the share as written</span>
                 </label>
                 <div class="backup-options-grid two-options">
-                  <div>
-                    <div class="field-heading-row">
-                      <label for="mnemocode-card-file-format">File format</label>
-                      <details class="recovery-help option-help" data-help="deriver-mnemocode-card-layout">
-                        <summary class="help-mark" aria-label="What each file format saves">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>File format and sheet</h3>
-                          <p id="mnemocode-card-output-note"></p>
-                        </div>
-                      </details>
-                    </div>
-                    <select id="mnemocode-card-file-format" data-doc="deriver-mnemocode-card-layout"></select>
-                  </div>
                   <div>
                     <label for="mnemocode-card-page-size">Page size</label>
                     <select id="mnemocode-card-page-size"></select>
@@ -4642,74 +4279,127 @@
                     </div>
                   </div>
                 </div>
+              </div>
+              <div class="mnemocode-sample-cards">
+                <div class="backup-options-grid two-options">
+                  <div>
+                    <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
+                    <select id="mnemocode-card-sample-words"></select>
+                  </div>
+                  <label class="checkbox-row" for="mnemocode-card-sample-all">
+                    <input id="mnemocode-card-sample-all" type="checkbox" />
+                    Every design, on sheets
+                  </label>
+                </div>
                 <div class="actions">
-                  <button
-                    id="export-mnemocode-cards"
-                    class="primary"
-                    type="button"
-                    data-doc="deriver-mnemocode-card-save"
-                  >
-                    Save cards
-                  </button>
-                </div>
-                <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
-                <div id="mnemocode-cards-qr" data-secret-scope hidden>
-                  <div class="actions">
-                    <button id="toggle-mnemocode-cards-qr" class="danger-outline" type="button" aria-pressed="false">
-                      Show QR codes
-                    </button>
-                  </div>
-                  <div id="mnemocode-cards-qr-images" class="qr-image-list"></div>
-                </div>
-                <div class="mnemocode-sample-cards">
-                  <div class="backup-options-grid two-options">
-                    <div>
-                      <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
-                      <select id="mnemocode-card-sample-words"></select>
+                  <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
+                    <summary class="help-mark" aria-label="What sample cards are">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Sample cards</h3>
+                      <p>
+                        Sample cards show the designs with a sample phrase drawn at random for each file and masked with
+                        fixed public dates, in the size, orientation, file format, title, QR code and details chosen
+                        above. They need no phrase of yours.
+                      </p>
                     </div>
-                    <label class="checkbox-row" for="mnemocode-card-sample-all">
-                      <input id="mnemocode-card-sample-all" type="checkbox" />
-                      Every design, on sheets
-                    </label>
+                  </details>
+                </div>
+              </div>
+            </div>
+            <div id="mnemocode-stitch-settings" class="operation-block" hidden data-doc="deriver-mnemocode-stitch">
+              <div class="field-heading-row">
+                <span class="legend-label">Picture</span>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-stitch"
+                  data-help-more="mnemocode:embroidery"
+                >
+                  <summary class="help-mark" aria-label="Which pictures hold a phrase">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>The picture</h3>
+                    <p>
+                      A PNG, JPEG or WebP file of up to 40 MiB and 60 megapixels, which the page does not keep. A
+                      photograph or a painting with smooth shades works best; a flat picture of a few colours cannot
+                      hold a phrase.
+                    </p>
+                    <p>
+                      The legend holds the phrase masked with the Seedshift and the dates below, or without Seedshift
+                      the phrase itself, and does not say which. Nothing on the chart names MnemoCode.
+                    </p>
                   </div>
-                  <div class="actions">
-                    <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
-                    <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
-                      <summary class="help-mark" aria-label="What sample cards are">?</summary>
+                </details>
+              </div>
+              <div class="actions">
+                <input
+                  id="mnemocode-stitch-picture"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                />
+              </div>
+              <div class="backup-options-grid two-options">
+                <div>
+                  <label for="mnemocode-stitch-fabric">Which fabric?</label>
+                  <select id="mnemocode-stitch-fabric"></select>
+                </div>
+                <div>
+                  <div class="field-heading-row">
+                    <label for="mnemocode-stitch-size"><span id="mnemocode-stitch-size-label">How large?</span></label>
+                    <details
+                      class="recovery-help option-help"
+                      data-help="deriver-mnemocode-stitch"
+                      data-help-more="mnemocode:embroidery"
+                    >
+                      <summary class="help-mark" aria-label="How the sizes are offered">?</summary>
                       <div class="recovery-help-popover">
-                        <h3>Sample cards</h3>
+                        <h3>The size</h3>
                         <p>
-                          Sample cards show the designs with a sample phrase drawn at random for each file and masked
-                          with fixed public dates, in the size, orientation, file format, title, QR code and details
-                          chosen above. They need no phrase of yours.
+                          Each sheet from A6 to A2 shows the stitches the picture takes in it and their size in
+                          centimetres; a sheet that gives no more stitches than a smaller one is not offered. Or type a
+                          width, in centimetres or 40 to 500 stitches across. A pattern is at most 800 stitches high.
                         </p>
+                        <p id="mnemocode-stitch-size-detail" hidden></p>
                       </div>
                     </details>
                   </div>
+                  <select id="mnemocode-stitch-size" disabled></select>
                 </div>
-              </details>
-            </div>
-            <div id="mnemocode-stitch-output" class="operation-block" data-secret-scope hidden>
-              <div class="actions">
-                <button id="mnemocode-stitch-make" class="primary" type="button" data-heavy-job>Make pattern</button>
-                <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
-                <button id="toggle-mnemocode-stitch-result" class="danger-outline" type="button" aria-pressed="false">
-                  Show legend
-                </button>
               </div>
-              <p id="mnemocode-stitch-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mnemocode-stitch-result" class="share-results" aria-live="polite"></div>
+              <p id="mnemocode-stitch-size-note" class="field-note" role="status" aria-live="polite">
+                Choose a picture to see the sizes it allows.
+              </p>
+              <label id="mnemocode-stitch-width-row" for="mnemocode-stitch-width" hidden>
+                <span id="mnemocode-stitch-width-label">Width</span>
+                <input id="mnemocode-stitch-width" type="number" step="any" />
+              </label>
             </div>
-            <details id="mnemocode-heirs-section" class="mnemocode-cards" data-doc="deriver-mnemocode-heirs">
-              <summary>Instructions for heirs (PDF)</summary>
-              <div class="operation-block">
-                <fieldset
-                  id="mnemocode-heirs-backup-field"
-                  class="choice-group"
-                  aria-labelledby="mnemocode-heirs-title"
+            <h3 class="pipeline-stage">6 · Extras</h3>
+            <div id="mnemocode-show-masked-words-field" class="option-heading" hidden>
+              <input id="mnemocode-show-masked-words" type="checkbox" data-doc="deriver-mnemocode-show-masked-words" />
+              <div class="field-heading-row">
+                <label for="mnemocode-show-masked-words">Also show the masked phrase after Seedshift as English</label>
+                <span class="option-title-end"
+                  ><label for="mnemocode-show-masked-words">words</label>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-show-masked-words">
+                    <summary class="help-mark" aria-label="What the masked phrase is">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>The masked phrase</h3>
+                      <p>
+                        Off by default; it applies to Create record, Split and Embroidery. These words still need the
+                        same dates to recover the original wallet, and they are never added to a share file.
+                      </p>
+                    </div>
+                  </details></span
                 >
-                  <div class="field-heading-row">
-                    <span id="mnemocode-heirs-title" class="legend-label">What does the backup consist of?</span>
+              </div>
+            </div>
+            <div id="mnemocode-heirs-section" class="operation-block" data-doc="deriver-mnemocode-heirs">
+              <div class="option-heading">
+                <input id="mnemocode-heirs" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="mnemocode-heirs">Instructions for heirs</label>
+                  <span class="option-title-end"
+                    ><label for="mnemocode-heirs">(PDF)</label>
                     <details
                       class="recovery-help option-help"
                       data-help="deriver-mnemocode-heirs"
@@ -4720,45 +4410,15 @@
                         <h3>Instructions for heirs</h3>
                         <p>
                           A sheet that tells your heirs how to restore this backup with this page: what they need, the
-                          steps, and the basics of a wallet. It holds no secret: no codes, no dates and no fingerprint.
-                          Keep it apart from the backup. For Embroidery it describes the pattern made above, or its
-                          share patterns.
+                          steps, and the basics of a wallet. It fills itself in from the choices above and holds no
+                          secret: no codes, no dates and no fingerprint. Keep it apart from the backup.
                         </p>
                       </div>
-                    </details>
-                  </div>
-                  <label class="checkbox-row" for="mnemocode-heirs-backup-encoded">
-                    <input
-                      id="mnemocode-heirs-backup-encoded"
-                      type="radio"
-                      name="mnemocode-heirs-backup"
-                      value="encoded"
-                      autocomplete="off"
-                      checked
-                    />
-                    One encoded copy <span class="answer-note">in the representation, mode and dates chosen above</span>
-                  </label>
-                  <label
-                    id="mnemocode-heirs-backup-shares-row"
-                    class="checkbox-row"
-                    for="mnemocode-heirs-backup-shares"
+                    </details></span
                   >
-                    <input
-                      id="mnemocode-heirs-backup-shares"
-                      type="radio"
-                      name="mnemocode-heirs-backup"
-                      value="shares"
-                      autocomplete="off"
-                    />
-                    Shamir shares <span class="answer-note">the share set and form of Split into Shamir shares</span>
-                  </label>
-                </fieldset>
-                <label id="mnemocode-heirs-words-row" for="mnemocode-heirs-words">
-                  Words of the seed phrase
-                  <select id="mnemocode-heirs-words">
-                    <option value="">Use the length of the phrase typed into this tab</option>
-                  </select>
-                </label>
+                </div>
+              </div>
+              <div id="mnemocode-heirs-fields" class="operation-block" hidden>
                 <label for="mnemocode-heirs-size">
                   Size
                   <select id="mnemocode-heirs-size">
@@ -4766,12 +4426,249 @@
                     <option value="a6">A6 · postcard size, 105 x 148 mm, small print</option>
                   </select>
                 </label>
-                <div class="actions">
-                  <button id="mnemocode-heirs-save" class="secondary" type="button">Save instructions for heirs</button>
-                </div>
-                <p id="mnemocode-heirs-status" class="field-note" role="status" aria-live="polite"></p>
+                <p id="mnemocode-heirs-line" class="field-note" role="status" aria-live="polite"></p>
               </div>
-            </details>
+            </div>
+            <h3 class="pipeline-stage">7 · Dates and backup</h3>
+            <div id="mnemocode-encode-dates-field">
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-dates">Seedshift dates</label>
+                <details class="recovery-help option-help" data-help="deriver-mnemocode-dates">
+                  <summary class="help-mark" aria-label="Where the dates are used">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Seedshift dates</h3>
+                    <p>The split, the cards, the pattern and the sheet for heirs above use these dates too.</p>
+                  </div>
+                </details>
+              </div>
+              <textarea
+                id="mnemocode-encode-dates"
+                rows="2"
+                autocomplete="off"
+                placeholder="23-09-2026 · separate multiple dates with spaces or new lines"
+                data-doc="deriver-mnemocode-dates"
+              ></textarea>
+            </div>
+            <p id="mnemocode-pipeline-summary" class="pipeline-summary" role="status" aria-live="polite"></p>
+            <div class="actions">
+              <button
+                id="mnemocode-create-backup"
+                class="primary"
+                type="button"
+                data-heavy-job
+                data-doc="deriver-mnemocode-encode-run"
+              >
+                Create backup
+              </button>
+              <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
+            </div>
+            <p id="mnemocode-backup-status" class="status" role="status" aria-live="polite"></p>
+            <div id="mnemocode-backup-files" class="actions" data-secret-scope hidden></div>
+            <div id="mnemocode-codes-output" class="operation-block" data-pipeline-output hidden>
+              <div class="actions">
+                <button id="toggle-mnemocode-created" class="danger-outline" type="button" aria-pressed="false">
+                  Show records
+                </button>
+              </div>
+              <div id="mnemocode-encode-result" class="share-results" role="status" aria-live="polite"></div>
+              <section
+                id="mnemocode-encode-check-section"
+                class="mnemocode-backup-check operation-block"
+                data-secret-scope
+                hidden
+                data-doc="deriver-mnemocode-backup-check"
+              >
+                <h3>Check the written backup</h3>
+                <div class="field-heading-row">
+                  <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mnemocode-backup-check"
+                    data-help-more="mnemocode:check-what-you-saved"
+                  >
+                    <summary class="help-mark" aria-label="How the written backup is checked">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Checking the written backup</h3>
+                      <p>
+                        Type the codes or the record again from your paper, not from the screen. The check says whether
+                        they restore this seed phrase, and shows nothing of it.
+                      </p>
+                      <p id="mnemocode-encode-check-repair-note" hidden></p>
+                    </div>
+                  </details>
+                  <button
+                    id="toggle-mnemocode-encode-check-backup"
+                    class="danger-outline compact"
+                    type="button"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+                <textarea
+                  id="mnemocode-encode-check-backup"
+                  class="concealed"
+                  rows="3"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  placeholder="The codes or the record, typed from paper"
+                ></textarea>
+                <div id="mnemocode-encode-check-dates-field" hidden>
+                  <label for="mnemocode-encode-check-dates">
+                    Seedshift dates, as written
+                    <input
+                      id="mnemocode-encode-check-dates"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="23-09-2026 · several dates separated by spaces"
+                    />
+                  </label>
+                </div>
+                <div class="actions">
+                  <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
+                </div>
+                <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
+              </section>
+              <section
+                id="mnemocode-hidden-section"
+                class="mnemocode-backup-check operation-block"
+                data-secret-scope
+                hidden
+                data-doc="deriver-mnemocode-hidden-qr"
+              >
+                <h3>QR code with the record hidden</h3>
+                <div class="operation-block">
+                  <div id="mnemocode-hidden-decoy">
+                    <div class="field-heading-row">
+                      <label for="mnemocode-hidden-decoy-kind">Visible text</label>
+                      <details
+                        class="recovery-help option-help"
+                        data-help="deriver-mnemocode-hidden-qr"
+                        data-help-more="mnemocode:qr-codes-with-hidden-records"
+                      >
+                        <summary class="help-mark" aria-label="What a QR code with a hidden record is">?</summary>
+                        <div class="recovery-help-popover">
+                          <h3>QR code with the record hidden</h3>
+                          <p>
+                            Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible
+                            text you choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the
+                            QR imports of this page and of MnemoCode read the record.
+                          </p>
+                          <p id="mnemocode-hidden-note"></p>
+                        </div>
+                      </details>
+                    </div>
+                    <select id="mnemocode-hidden-decoy-kind"></select>
+                    <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
+                  </div>
+                  <div class="actions">
+                    <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
+                    <button
+                      id="toggle-mnemocode-hidden-result"
+                      class="danger-outline"
+                      type="button"
+                      aria-pressed="false"
+                    >
+                      Show record
+                    </button>
+                  </div>
+                  <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
+                </div>
+              </section>
+            </div>
+            <div
+              id="mnemocode-split-output"
+              class="operation-block"
+              data-secret-scope
+              data-pipeline-output
+              hidden
+              data-doc="deriver-mnemocode-split-run"
+            >
+              <div class="actions">
+                <button id="toggle-mnemocode-split-result" class="danger-outline" type="button" aria-pressed="false">
+                  Show shares
+                </button>
+              </div>
+              <p id="mnemocode-split-status" class="status" role="status" aria-live="polite"></p>
+              <div id="mnemocode-split-result" class="share-results" aria-live="polite"></div>
+              <section
+                id="mnemocode-split-check-section"
+                class="mnemocode-backup-check operation-block"
+                data-secret-scope
+                hidden
+              >
+                <h3>Check the written backup</h3>
+                <div class="field-heading-row">
+                  <label for="mnemocode-split-check-backup">Shares, as written</label>
+                  <details
+                    class="recovery-help option-help"
+                    data-help="deriver-mnemocode-backup-check"
+                    data-help-more="mnemocode:check-what-you-saved"
+                  >
+                    <summary class="help-mark" aria-label="How the written shares are checked">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Checking the written shares</h3>
+                      <p>
+                        Type as many shares as restore the phrase again from your paper, not from the screen. The check
+                        says whether they restore this seed phrase, and shows nothing of it.
+                      </p>
+                      <p id="mnemocode-split-check-repair-note" hidden></p>
+                    </div>
+                  </details>
+                  <button
+                    id="toggle-mnemocode-split-check-backup"
+                    class="danger-outline compact"
+                    type="button"
+                    aria-pressed="false"
+                  >
+                    Show
+                  </button>
+                </div>
+                <textarea
+                  id="mnemocode-split-check-backup"
+                  class="concealed"
+                  rows="3"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
+                ></textarea>
+                <div id="mnemocode-split-check-dates-field" hidden>
+                  <label for="mnemocode-split-check-dates">
+                    Seedshift dates, as written
+                    <input
+                      id="mnemocode-split-check-dates"
+                      type="text"
+                      autocomplete="off"
+                      placeholder="23-09-2026 · several dates separated by spaces"
+                    />
+                  </label>
+                </div>
+                <div class="actions">
+                  <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
+                </div>
+                <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
+              </section>
+            </div>
+            <div id="mnemocode-cards-output" class="operation-block" data-pipeline-output hidden>
+              <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
+              <div id="mnemocode-cards-qr" data-secret-scope hidden>
+                <div class="actions">
+                  <button id="toggle-mnemocode-cards-qr" class="danger-outline" type="button" aria-pressed="false">
+                    Show QR codes
+                  </button>
+                </div>
+                <div id="mnemocode-cards-qr-images" class="qr-image-list"></div>
+              </div>
+            </div>
+            <div id="mnemocode-stitch-output" class="operation-block" data-secret-scope data-pipeline-output hidden>
+              <div class="actions">
+                <button id="toggle-mnemocode-stitch-result" class="danger-outline" type="button" aria-pressed="false">
+                  Show legend
+                </button>
+              </div>
+              <p id="mnemocode-stitch-status" class="status" role="status" aria-live="polite"></p>
+              <div id="mnemocode-stitch-result" class="share-results" aria-live="polite"></div>
+            </div>
           </section>
           <section
             id="mnemocode-reencode-panel"
@@ -4781,6 +4678,7 @@
             hidden
             data-doc="deriver-mnemocode-reencode"
           >
+            <h3 class="pipeline-stage">1 · The old backup, read and confirmed</h3>
             <div id="mnemocode-reencode-inputs" class="operation-block">
               <div class="field-heading-row">
                 <label for="mnemocode-reencode-input">Old record or raw representation</label>
@@ -4824,8 +4722,12 @@
                 autocapitalize="none"
                 data-doc="deriver-mnemocode-reencode-input"
               ></textarea>
-              <details id="mnemocode-reencode-files" class="mnemocode-file-pick" data-doc="deriver-mnemocode-files">
-                <summary>From files or a folder</summary>
+              <div
+                id="mnemocode-reencode-files"
+                class="mnemocode-file-pick operation-block"
+                data-doc="deriver-mnemocode-files"
+              >
+                <span class="legend-label">From files or a folder</span>
                 <div class="actions">
                   <input id="mnemocode-reencode-files-pick" type="file" multiple />
                   <input id="mnemocode-reencode-folder-pick" type="file" webkitdirectory />
@@ -4834,7 +4736,7 @@
                 </div>
                 <p id="mnemocode-reencode-files-status" class="status" role="status" aria-live="polite"></p>
                 <div id="mnemocode-reencode-files-list" class="share-results"></div>
-              </details>
+              </div>
               <div class="backup-options-grid two-options">
                 <div>
                   <div class="field-heading-row">
@@ -4930,8 +4832,8 @@
                   >
                 </div>
               </div>
-              <details>
-                <summary>Or compare the phrase with the wallet</summary>
+              <div class="operation-block">
+                <h3>Or compare the phrase with the wallet</h3>
                 <div id="mnemocode-reencode-wallet-inputs">
                   <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-reencode -->
                 </div>
@@ -4941,9 +4843,9 @@
                   </button>
                   <button id="mnemocode-reencode-cancel" class="secondary" type="button" hidden>Cancel</button>
                 </div>
-              </details>
-              <button id="mnemocode-reencode-continue" class="secondary" type="button" disabled>
-                Continue to Encode with this phrase
+              </div>
+              <button id="mnemocode-reencode-continue" class="primary" type="button" disabled>
+                Continue with stages 2 to 7 in Encode
               </button>
             </div>
             <p id="mnemocode-reencode-status" class="field-note" role="status" aria-live="polite"></p>
@@ -4956,6 +4858,7 @@
             hidden
             data-doc="deriver-mnemocode-decode"
           >
+            <h3 class="pipeline-stage">1 · What you have</h3>
             <div class="field-heading-row">
               <label for="mnemocode-input">Record or raw representation</label>
               <details
@@ -4987,8 +4890,8 @@
               data-doc="deriver-mnemocode-decode-input"
             ></textarea>
             <p id="mnemocode-decode-record-note" class="field-note" role="status" aria-live="polite" hidden></p>
-            <details id="mnemocode-decode-files" class="mnemocode-file-pick">
-              <summary>From files or a folder</summary>
+            <div id="mnemocode-decode-files" class="mnemocode-file-pick operation-block">
+              <span class="legend-label">From files or a folder</span>
               <div class="actions">
                 <input id="mnemocode-decode-files-pick" type="file" multiple />
                 <input id="mnemocode-decode-folder-pick" type="file" webkitdirectory />
@@ -4997,7 +4900,7 @@
               </div>
               <p id="mnemocode-decode-files-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-decode-files-list" class="share-results"></div>
-            </details>
+            </div>
             <fieldset
               id="mnemocode-decode-input-kind"
               class="choice-group"
@@ -5026,6 +4929,7 @@
                 The encoded seed phrase <span class="answer-note">its codes with ? are searched</span>
               </label>
             </fieldset>
+            <h3 class="pipeline-stage">2 · Seedshift and what the input does not say</h3>
             <div class="backup-options-grid two-options">
               <div>
                 <div class="field-heading-row">
@@ -5089,6 +4993,7 @@
               aria-live="polite"
               hidden
             ></p>
+            <h3 class="pipeline-stage">3 · Result</h3>
             <button id="decode-mnemocode" class="primary" type="button" data-doc="deriver-mnemocode-decode-run">
               Restore phrase
             </button>
@@ -5142,41 +5047,7 @@
             hidden
             data-doc="deriver-mnemocode-restore"
           >
-            <fieldset class="choice-group">
-              <legend>Was Seedshift used before it was split?</legend>
-              <label class="checkbox-row" for="mnemocode-restore-mode-direct">
-                <input
-                  id="mnemocode-restore-mode-direct"
-                  type="radio"
-                  name="mnemocode-restore-mode"
-                  value="direct"
-                  autocomplete="off"
-                  checked
-                  data-doc="deriver-mnemocode-restore-mode"
-                />
-                No
-              </label>
-              <label class="checkbox-row" for="mnemocode-restore-mode-seedshift">
-                <input
-                  id="mnemocode-restore-mode-seedshift"
-                  type="radio"
-                  name="mnemocode-restore-mode"
-                  value="seedshift"
-                  autocomplete="off"
-                />
-                MnemoCode Seedshift <span class="answer-note">its dates are asked below</span>
-              </label>
-              <label class="checkbox-row" for="mnemocode-restore-mode-seedshift-legacy">
-                <input
-                  id="mnemocode-restore-mode-seedshift-legacy"
-                  type="radio"
-                  name="mnemocode-restore-mode"
-                  value="seedshift-legacy"
-                  autocomplete="off"
-                />
-                Original Seedshift <span class="answer-note">its dates and the word to remember are asked below</span>
-              </label>
-            </fieldset>
+            <h3 class="pipeline-stage">1 · What you have</h3>
             <div class="field-heading-row">
               <label for="mnemocode-restore-shares">Shamir shares</label>
               <details class="recovery-help option-help" data-help="deriver-mnemocode-restore-shares">
@@ -5208,8 +5079,8 @@
               autocapitalize="none"
               placeholder="One share per line: Bytewords, ur:sskr/…, word numbers, Unicode codes or colors · ? for each unreadable code or digit"
             ></textarea>
-            <details id="mnemocode-restore-files" class="mnemocode-file-pick">
-              <summary>From files or a folder</summary>
+            <div id="mnemocode-restore-files" class="mnemocode-file-pick operation-block">
+              <span class="legend-label">From files or a folder</span>
               <div class="actions">
                 <input id="mnemocode-restore-files-pick" type="file" multiple />
                 <input id="mnemocode-restore-folder-pick" type="file" webkitdirectory />
@@ -5218,7 +5089,19 @@
               </div>
               <p id="mnemocode-restore-files-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-restore-files-list" class="share-results"></div>
-            </details>
+            </div>
+            <h3 class="pipeline-stage">2 · Seedshift</h3>
+            <div>
+              <div class="field-heading-row">
+                <label for="mnemocode-restore-mode">Was Seedshift used before it was split?</label>
+                <!-- MNEMOCODE_HELP: mode -->
+              </div>
+              <select id="mnemocode-restore-mode" data-doc="deriver-mnemocode-restore-mode">
+                <option value="direct" selected>No Seedshift</option>
+                <option value="seedshift">MnemoCode Seedshift</option>
+                <option value="seedshift-legacy">Original Seedshift</option>
+              </select>
+            </div>
             <div id="mnemocode-restore-dates-field" hidden>
               <label for="mnemocode-restore-dates">Seedshift dates</label>
               <textarea
@@ -5335,6 +5218,7 @@
                 </div>
               </details>
             </div>
+            <h3 class="pipeline-stage">3 · Shares and result</h3>
             <div class="actions">
               <button
                 class="primary"

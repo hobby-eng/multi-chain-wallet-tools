@@ -252,7 +252,7 @@ const BACKUP_METHODS = [
   {
     panel: "mnemocode-panel",
     source: "#mnemocode-source",
-    create: "#encode-mnemocode",
+    create: "#mnemocode-create-backup",
     createResult: "#mnemocode-encode-result",
     revealCreated: "#toggle-mnemocode-created",
     createPanel: "mnemocode-create-panel",

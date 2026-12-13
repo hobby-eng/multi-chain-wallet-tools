@@ -37,7 +37,7 @@ export class MnemoCodeEncodeExtrasCase {
       "#mnemocode-show-masked-words",
     ])
       assert.ok((await top(before)) < dates, before);
-    assert.ok(dates < (await top("#encode-mnemocode")));
+    assert.ok(dates < (await top("#mnemocode-create-backup")));
     assert.equal(run.requests.length, 0);
     run.checks.push(
       "MnemoCode Encode asks the Seedshift dates last: below the mode, the representation, the repair words and the masked words, above Create record.",
@@ -54,9 +54,8 @@ export class MnemoCodeEncodeExtrasCase {
     await page.locator("#mnemocode-encode-format").selectOption("english");
     await page.locator("#mnemocode-encode-dates").fill(DATES);
     await page.locator("#mnemocode-encode-repair").selectOption("3");
-    await page.locator("#encode-mnemocode").click();
+    await page.locator("#mnemocode-create-backup").click();
     await page.locator("#mnemocode-encode-result article").first().waitFor();
-    await section.locator(":scope > summary").click();
     // Refused: an empty visible text.
     await page.locator("#mnemocode-hidden-decoy-kind").selectOption("text");
     await page.locator("#mnemocode-hidden-make").click();

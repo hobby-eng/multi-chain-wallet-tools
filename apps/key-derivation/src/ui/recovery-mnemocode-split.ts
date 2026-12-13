@@ -1,5 +1,4 @@
 import { RenderedSecrets } from "./secrets.js";
-import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
 import { splitShares } from "@ckd/recovery-backup/mnemocode-shares.js";
@@ -20,8 +19,8 @@ import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
 import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
-import { ShareSetChoice } from "@ckd/recovery-backup/mnemocode-share-set.js";
-import { OTHER_SET, chosenSetValue, chosenShareSet } from "./recovery-mnemocode-share-choice.js";
+import { chosenShareSet, installShareSets } from "./recovery-mnemocode-share-choice.js";
+import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import {
   installSecretToggle,
@@ -32,7 +31,6 @@ import {
 } from "./recovery-workspace-shared.js";
 import { ShareActions } from "./recovery-mnemocode-share-actions.js";
 import { ShareResultView } from "./recovery-mnemocode-share-result-view.js";
-import { SecretValue } from "@ckd/core/secret-value.js";
 /** The share forms offered, in the command line's display order. */
 const SHARE_FORMS: readonly ShareFormat[] = [
   "words",
@@ -48,22 +46,18 @@ export class MnemoCodeSplitSection {
   readonly #mode = required<HTMLSelectElement>("#mnemocode-encode-mode");
   readonly #dates = required<HTMLTextAreaElement>("#mnemocode-encode-dates");
   readonly #form = required<HTMLSelectElement>("#mnemocode-split-form");
-  readonly #save = required<HTMLButtonElement>("#mnemocode-split-save");
   readonly #status = required<HTMLElement>("#mnemocode-split-status");
   readonly #result = required<HTMLElement>("#mnemocode-split-result");
-  /** The shares shown, for the text file; gone when anything changes. */
-  #written: SecretValue<readonly string[]> | undefined;
   readonly #backupCheck = new BackupCheckSection("mnemocode-split", undefined);
   readonly #copy = required<HTMLInputElement>("#mnemocode-split-copy");
   readonly #disclosure = new MnemoCodeDisclosureFields();
   readonly #original = MnemoCodeDisclosureFields.installOriginal();
   readonly #inputs: InputRevision;
-  #current: () => boolean = () => false;
 
   /** Bind one split operation to the common context and source lifetime. */
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    this.#renderSets();
+    installShareSets(required<HTMLSelectElement>("#mnemocode-split-set"));
     this.#form.replaceChildren(
       ...SHARE_FORMS.map((form) => {
         const option = document.createElement("option");
@@ -74,7 +68,7 @@ export class MnemoCodeSplitSection {
     );
     // Shares shown for other inputs would be mistaken for the current ones.
     // What is typed into the backup check belongs to the shares shown, not to a new split.
-    const section = required<HTMLElement>("#mnemocode-split-section");
+    const section = required<HTMLElement>("#mnemocode-split-stage");
     const check = required<HTMLElement>("#mnemocode-split-check-section");
     check.dataset.resultInteraction = "";
     this.#result.dataset.resultInteraction = "";
@@ -96,185 +90,140 @@ export class MnemoCodeSplitSection {
       "Show split result",
       "Hide split result",
     );
-    required<HTMLButtonElement>("#mnemocode-split").addEventListener(
-      "click",
-      () => void this.#split(),
-    );
-    this.#save.addEventListener("click", () => {
-      if (!this.#current() || this.#written === undefined) return;
-      const written = this.#written.value;
-      if (written.length === 0) return;
-      MnemoCodeDownload.text(
-        this.#context,
-        `${written.join("\n")}\n`,
-        ShareResultView.FILE_NAME,
-        "text/plain",
-      );
+    // A split of codes is the backup step of a pipeline that splits them.
+    backupSteps.register({
+      name: "split",
+      role: "backup",
+      applies: (plan) => !plan.embroidery && plan.split !== undefined,
+      run: (_plan, files) => this.#split(files),
+      forget: () => this.#inputs.revise(),
     });
     this.#changed();
   }
 
-  /** The usual share sets come from MnemoCode, then Other for any set that SSKR allows. */
-  #renderSets(): void {
-    const choices = [
-      ...ShareSetChoice.PRESETS.map((set) => ({
-        value: set.label,
-        label: set.label,
-        note: set.note,
-      })),
-      { value: OTHER_SET, label: "Other", note: ShareSetChoice.OTHER_NOTE },
-    ];
-    required<HTMLElement>("#mnemocode-split-sets").replaceChildren(
-      ...choices.map((choice, index) => {
-        const radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = "mnemocode-split-set";
-        radio.id = `mnemocode-split-set-${index}`;
-        radio.value = choice.value;
-        radio.autocomplete = "off";
-        radio.checked = index === 0;
-        const label = document.createElement("label");
-        label.className = "checkbox-row";
-        label.htmlFor = radio.id;
-        const note = document.createElement("span");
-        note.className = "answer-note";
-        note.textContent = choice.note;
-        label.append(radio, ` ${choice.label} `, note);
-        return label;
-      }),
-    );
-  }
-
   #changed(): void {
-    this.#written?.wipe();
-    this.#written = undefined;
     latestShares.forget("split");
-    required<HTMLElement>("#mnemocode-split-other").hidden = chosenSetValue() !== OTHER_SET;
     RenderedSecrets.replace(this.#result);
     // Only this section's Show button: the records of Encode keep theirs.
-    required<HTMLElement>("#mnemocode-split-section").dispatchEvent(
+    required<HTMLElement>("#mnemocode-split-output").dispatchEvent(
       new CustomEvent("secret-content-reset"),
     );
     this.#status.textContent = "";
     this.#status.classList.remove("warning");
-    this.#save.hidden = true;
     this.#backupCheck.offer(undefined);
   }
 
-  async #split(): Promise<void> {
-    if (!ShareActions.available(this.#context)) return;
+  /** Splits the phrase as the stages chose, shows the shares and gives each its own file. */
+  async #split(files: BackupFiles): Promise<boolean> {
+    if (!ShareActions.available(this.#context)) return false;
     this.#inputs.revise();
     const current = ShareActions.capture(this.#inputs, this.#context);
-    this.#current = current;
-    try {
-      const mode = selectedMode(this.#mode);
-      const set = chosenShareSet();
-      const form = this.#form.value as ShareFormat;
-      const dates = this.#dates.value;
-      const wholeCopy = this.#copy.checked;
-      const originalCopy = MnemoCodeDisclosureFields.originalChoice(this.#original);
-      const maskedWords = this.#disclosure.masked.checked;
-      const wholeFormat = required<HTMLSelectElement>("#mnemocode-encode-format")
-        .value as MnemoCodeFormat;
-      // Snapshot every request and presentation choice before the first asynchronous turn.
-      const request = {
-        phrase: this.#context.readMnemonic("mnemocode", "#mnemocode-source"),
-        mode,
-        dates: mnemoCodeDatesFor(mode, dates),
-        threshold: set.threshold,
-        count: set.count,
-        form,
-      };
-      const outcome = await this.#context.jobs.runHeavy("A MnemoCode share split", () =>
-        Promise.resolve(splitShares(request)),
-      );
-      if (!current()) return;
-      // The phrase the shares hold, and both fingerprints, are MnemoCode's encode of it, in a form
-      // that every mode writes.
-      const held = encodeMnemoCode(outcome.original, mode, "unicode", request.dates);
-      const clipboard = ShareActions.clipboard(this.#context, current);
-      const masking = Masking.of(mode);
-      const holds = masking.holds;
+    const mode = selectedMode(this.#mode);
+    const set = chosenShareSet();
+    const form = this.#form.value as ShareFormat;
+    const dates = this.#dates.value;
+    const wholeCopy = this.#copy.checked;
+    const originalCopy = MnemoCodeDisclosureFields.originalChoice(this.#original);
+    const maskedWords = this.#disclosure.masked.checked;
+    const wholeFormat = required<HTMLSelectElement>("#mnemocode-encode-format")
+      .value as MnemoCodeFormat;
+    // Snapshot every request and presentation choice before the first asynchronous turn.
+    const request = {
+      phrase: this.#context.readMnemonic("mnemocode", "#mnemocode-source"),
+      mode,
+      dates: mnemoCodeDatesFor(mode, dates),
+      threshold: set.threshold,
+      count: set.count,
+      form,
+    };
+    const outcome = await this.#context.jobs.runHeavy("A MnemoCode share split", () =>
+      Promise.resolve(splitShares(request)),
+    );
+    if (!current()) return false;
+    required<HTMLElement>("#mnemocode-split-output").hidden = false;
+    // The phrase the shares hold, and both fingerprints, are MnemoCode's encode of it, in a form
+    // that every mode writes.
+    const held = encodeMnemoCode(outcome.original, mode, "unicode", request.dates);
+    const clipboard = ShareActions.clipboard(this.#context, current);
+    const masking = Masking.of(mode);
+    const holds = masking.holds;
+    renderSensitiveShares(
+      this.#result,
+      outcome.shares,
+      clipboard,
+      outcome.shares.map((_, index) => `Share ${index + 1} of ${set.count}, holds ${holds}`),
+      outcome.shares.map((share) => ShareResultView.apartCodes(share, form)),
+      current,
+    );
+    // MnemoCode's words for what the shares hold and for both fingerprints (PHRASE_WORDS).
+    const fingerprints =
+      `${PHRASE_WORDS.originalFingerprint} ${held.originalFingerprint}` +
+      (masking.masked
+        ? ` · ${PHRASE_WORDS.encodedFingerprint} ${held.encodedFingerprint ?? ""}. ${PHRASE_WORDS.fingerprintRoles}`
+        : ".");
+    this.#result.append(
+      ...ShareResultView.notes([
+        `The shares hold ${holds}. ${set.note}. ${SHARE_FORMAT_NAMES[form]}; each share was checked: together they restore it.`,
+        `${fingerprints} ${ShareResultView.FINGERPRINT_NOTE}`,
+      ]),
+      ...(masking.masked
+        ? ShareResultView.notes(
+            [
+              "Only the same dates turn the masked phrase back into the original seed phrase. Keep the dates: the shares do not store them.",
+            ],
+            "warning-callout",
+          )
+        : []),
+    );
+    // The Original Seedshift's last word, which the restore asks for.
+    appendRememberedWord(this.#result, outcome.originalLastWord, clipboard, current);
+    // The whole phrase in Encode's representation, as MnemoCode's encode --sskr --format shows it.
+    let alreadyShown: string | undefined;
+    if (wholeCopy) {
+      const copy = encodeMnemoCode(outcome.original, mode, wholeFormat, request.dates);
       renderSensitiveShares(
         this.#result,
-        outcome.shares,
+        [copy.payload],
         clipboard,
-        outcome.shares.map((_, index) => `Share ${index + 1} of ${set.count}, holds ${holds}`),
-        outcome.shares.map((share) => ShareResultView.apartCodes(share, form)),
-        current,
-      );
-      // MnemoCode's words for what the shares hold and for both fingerprints (PHRASE_WORDS).
-      const fingerprints =
-        `${PHRASE_WORDS.originalFingerprint} ${held.originalFingerprint}` +
-        (masking.masked
-          ? ` · ${PHRASE_WORDS.encodedFingerprint} ${held.encodedFingerprint ?? ""}. ${PHRASE_WORDS.fingerprintRoles}`
-          : ".");
-      this.#result.append(
-        ...ShareResultView.notes([
-          `The shares hold ${holds}. ${set.note}. ${SHARE_FORMAT_NAMES[form]}; each share was checked: together they restore it.`,
-          `${fingerprints} ${ShareResultView.FINGERPRINT_NOTE}`,
-        ]),
-        ...(masking.masked
-          ? ShareResultView.notes(
-              [
-                "Only the same dates turn the masked phrase back into the original seed phrase. Keep the dates: the shares do not store them.",
-              ],
-              "warning-callout",
-            )
-          : []),
-      );
-      // The Original Seedshift's last word, which the restore asks for.
-      appendRememberedWord(this.#result, outcome.originalLastWord, clipboard, current);
-      // The whole phrase in Encode's representation, as MnemoCode's encode --sskr --format shows it.
-      let alreadyShown: string | undefined;
-      if (wholeCopy) {
-        const copy = encodeMnemoCode(outcome.original, mode, wholeFormat, request.dates);
-        renderSensitiveShares(
-          this.#result,
-          [copy.payload],
-          clipboard,
-          [
-            masking.masked
-              ? "Complete masked/decoy backup after Seedshift"
-              : "Complete original wallet backup",
-          ],
-          [EncodedForm.of(copy.format).apartCodes(copy.payload)],
-          current,
-        );
-        if (copy.format === "english") alreadyShown = copy.payload;
-      }
-      MnemoCodeDisclosureFields.render(
-        this.#result,
         [
-          ...MnemoCodeDisclosure.original(outcome.original, wholeFormat, originalCopy),
-          ...MnemoCodeDisclosure.masked(held.shiftedEnglish, mode, maskedWords, alreadyShown),
+          masking.masked
+            ? "Complete masked/decoy backup after Seedshift"
+            : "Complete original wallet backup",
         ],
-        clipboard,
+        [EncodedForm.of(copy.format).apartCodes(copy.payload)],
         current,
       );
-      this.#written?.wipe();
-      this.#written = SecretValue.utf16Texts(outcome.shares);
-      this.#save.hidden = false;
-      latestShares.shares = {
-        records: outcome.records,
-        form,
-        masked: Masking.of(mode).masked,
-        origin: "split",
-      };
-      this.#backupCheck.offer(
-        new ShareBackupCheck({
-          mnemonic: outcome.original,
-          mode,
-          threshold: set.threshold,
-          dates: request.dates,
-        }),
-      );
-      ShareActions.guard(this.#result, current);
-      this.#status.textContent = `Split into ${set.count} shares.`;
-    } catch (cause) {
-      if (!current()) return;
-      this.#status.classList.add("warning");
-      this.#status.textContent = cause instanceof Error ? cause.message : "The split failed.";
+      if (copy.format === "english") alreadyShown = copy.payload;
     }
+    MnemoCodeDisclosureFields.render(
+      this.#result,
+      [
+        ...MnemoCodeDisclosure.original(outcome.original, wholeFormat, originalCopy),
+        ...MnemoCodeDisclosure.masked(held.shiftedEnglish, mode, maskedWords, alreadyShown),
+      ],
+      clipboard,
+      current,
+    );
+    // Each share is a file of its own, so that the shares can be kept apart.
+    outcome.shares.forEach((share, at) =>
+      files.addText(`share-${at + 1}.txt`, `share ${at + 1}`, `${share}\n`),
+    );
+    latestShares.shares = {
+      records: outcome.records,
+      form,
+      masked: Masking.of(mode).masked,
+      origin: "split",
+    };
+    this.#backupCheck.offer(
+      new ShareBackupCheck({
+        mnemonic: outcome.original,
+        mode,
+        threshold: set.threshold,
+        dates: request.dates,
+      }),
+    );
+    ShareActions.guard(this.#result, current);
+    this.#status.textContent = `Split into ${set.count} shares.`;
+    return true;
   }
 }

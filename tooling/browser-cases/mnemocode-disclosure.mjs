@@ -11,10 +11,10 @@ export class MnemoCodeDisclosureCase {
     await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
     await page.locator("#mnemocode-encode-format").selectOption("colors");
     await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
-    await page.locator("#mnemocode-split-section > summary").click();
+    await page.locator("#mnemocode-split-set").selectOption("2 of 3");
     await original.selectOption("both");
     await masked.check();
-    await page.locator("#mnemocode-split").click();
+    await page.locator("#mnemocode-create-backup").click();
     await waitText(page, "#mnemocode-split-status", /Split into/u);
     const result = page.locator("#mnemocode-split-result");
     assert.equal(
@@ -43,7 +43,10 @@ export class MnemoCodeDisclosureCase {
       );
     await original.selectOption("none");
     assert.equal(await result.locator("article").count(), 0);
-    await page.locator("#encode-mnemocode").click();
+    // One backup without a split: Create backup writes the record.
+    await page.locator("#mnemocode-split-set").selectOption("");
+    await page.locator("#mnemocode-create-backup").click();
+    await page.locator("#mnemocode-encode-result article").first().waitFor();
     assert.equal(
       await page
         .locator("#mnemocode-encode-result article strong")

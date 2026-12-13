@@ -17,11 +17,11 @@ const SPELLINGS = {
 export class MnemoCodeShareFormsCase {
   static async run(context, profile, run, openWithLinkedPhrase, waitText) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
-    await page.locator("#mnemocode-split-section > summary").click();
+    await page.locator("#mnemocode-split-set").selectOption("2 of 3");
     for (const [index, form] of FORMS.entries()) {
       await this.#tab(page, "create");
       await page.locator("#mnemocode-split-form").selectOption(form);
-      await page.locator("#mnemocode-split").click();
+      await page.locator("#mnemocode-create-backup").click();
       const split = page.locator("#mnemocode-split-result .share-secret");
       await split.first().waitFor({ state: "attached" });
       const shares = await split.allTextContents();
@@ -75,7 +75,7 @@ export class MnemoCodeShareFormsCase {
 
   static async #restore(page, shares, waitText) {
     await this.#tab(page, "restore");
-    await page.locator("#mnemocode-restore-mode-direct").check();
+    await page.locator("#mnemocode-restore-mode").selectOption("direct");
     await page.locator("#mnemocode-restore-shares").fill(shares.join("\n"));
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);

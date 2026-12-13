@@ -26,8 +26,10 @@ import {
   type MnemoCodeCardTemplate,
 } from "@ckd/recovery-backup/mnemocode-cards.js";
 import { whenMnemoCodeLoaded } from "@ckd/recovery-backup/mnemocode-engine.js";
-import { SHARE_FORMAT_NAMES } from "@ckd/recovery-backup/mnemocode-facts.js";
+import { isShareFormat } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { NO_SPLIT, chosenSetValue } from "./recovery-mnemocode-share-choice.js";
+import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
 import { required } from "./recovery-workspace-shared.js";
 
 /** The longest text of a card field, in UTF-16 units, before MnemoCode reads it. */
@@ -92,39 +94,48 @@ function profile(): MnemoCodeCardProfile {
   return Object.fromEntries(entries);
 }
 
+/** The file format answer that prints no cards. */
+export const NO_CARDS = "";
+
 /**
- * Which cards an export prints: the phrase above, in a representation that has cards, or the
- * shares of the latest split or repair. The card section shows only while one of them can print.
+ * What the cards print, as Encode's pipeline chose it: the codes of one backup in a form that has
+ * cards, or the shares of its split in such a form. The cards' section shows only while one of
+ * them can print, and their settings only once a file format is chosen.
  */
 export class CardSource {
-  readonly #section: HTMLDetailsElement;
+  readonly #section: HTMLElement;
+  readonly #settings = required<HTMLElement>("#mnemocode-card-settings");
   readonly #representation = required<HTMLSelectElement>("#mnemocode-encode-format");
-  // The shares of a split, as a choice of their own; absent from a build without SSKR.
-  readonly #shares = document.querySelector<HTMLInputElement>("#mnemocode-card-source-shares");
-  readonly #phrase = document.querySelector<HTMLInputElement>("#mnemocode-card-source-phrase");
+  readonly #fileFormat = required<HTMLSelectElement>("#mnemocode-card-file-format");
+  // The Split stage; absent from a build without SSKR.
+  readonly #set = document.querySelector<HTMLSelectElement>("#mnemocode-split-set");
+  readonly #shareForm = document.querySelector<HTMLSelectElement>("#mnemocode-split-form");
   // Shares in colors or in Unicode codes print as cards, one code to a card, or one QR card each
   // (MnemoCode's export/sskr-render.ts); word numbers, Bytewords and the UR have none.
   readonly #shareQr = document.querySelector<HTMLInputElement>("#mnemocode-card-share-qr");
 
-  constructor(section: HTMLDetailsElement) {
+  constructor(section: HTMLElement) {
     this.#section = section;
-    const synchronize = (): void => this.#synchronize();
-    for (const control of [this.#representation, this.#shares, this.#phrase])
-      control?.addEventListener("change", synchronize);
-    latestShares.onChange(synchronize);
-    synchronize();
+    this.watch(() => this.#synchronize());
+    this.#synchronize();
   }
 
-  /** Calls `listener` after every change of the source: its choice, its form or the shares. */
+  /** Calls `listener` after every change of what the cards print. */
   watch(listener: () => void): void {
-    for (const control of [this.#representation, this.#shares, this.#phrase, this.#shareQr])
+    for (const control of [
+      this.#representation,
+      this.#set,
+      this.#shareForm,
+      this.#shareQr,
+      this.#fileFormat,
+    ])
       control?.addEventListener("change", listener);
     latestShares.onChange(listener);
   }
 
-  /** Whether the shares are printed rather than the phrase. */
+  /** Whether the shares of the split are printed rather than the phrase's codes. */
   get printsShares(): boolean {
-    return this.#shares?.checked === true;
+    return chosenSetValue() !== NO_SPLIT;
   }
 
   /** Whether each share is printed whole as one QR card. */
@@ -132,26 +143,23 @@ export class CardSource {
     return this.#shareQr?.checked === true;
   }
 
+  /** Whether what the pipeline makes can print as cards: never a cross-stitch pattern. */
+  get available(): boolean {
+    const shareForm = this.#shareForm?.value;
+    if (this.#representation.value === MNEMOCODE_EMBROIDERY.value) return false;
+    return this.printsShares
+      ? isShareFormat(shareForm) && shareFormatHasCards(shareForm)
+      : mnemoCodeFormatHasCards(this.#representation.value);
+  }
+
+  /** The file format chosen; none where no cards are printed. */
+  get fileFormat(): string | undefined {
+    return this.available && this.#fileFormat.value !== NO_CARDS
+      ? this.#fileFormat.value
+      : undefined;
+  }
+
   #synchronize(): void {
-    const phraseCards = mnemoCodeFormatHasCards(this.#representation.value);
-    const shares = latestShares.shares;
-    const sharesChoice = this.#shares;
-    const phraseChoice = this.#phrase;
-    if (sharesChoice !== null && phraseChoice !== null) {
-      const shareCards = shares !== undefined && shareFormatHasCards(shares.form);
-      sharesChoice.disabled = !shareCards;
-      const which = shares?.origin === "repair" ? "repaired shares" : "shares";
-      required<HTMLElement>("#mnemocode-card-source-shares-note").textContent =
-        shares === undefined
-          ? "split the phrase into shares, or repair shares in Forgotten, first"
-          : shareCards
-            ? `${shares.records.length} ${which}, written as ${SHARE_FORMAT_NAMES[shares.form]}`
-            : `${shares.records.length} ${which}, written as ${SHARE_FORMAT_NAMES[shares.form]}: shares in this form have no cards`;
-      if (sharesChoice.disabled && sharesChoice.checked) phraseChoice.checked = true;
-      phraseChoice.disabled = !phraseCards;
-      if (phraseChoice.disabled && phraseChoice.checked && !sharesChoice.disabled)
-        sharesChoice.checked = true;
-    }
     // The QR alternative belongs to shares only.
     const printsShares = this.printsShares;
     const shareQrRow = document.querySelector<HTMLElement>("#mnemocode-card-share-qr-row");
@@ -163,9 +171,8 @@ export class CardSource {
       `${printsShares ? "Each sheet's QR code holds its own share" : `The QR code holds ${SHEET_QR_HOLDS}`}. ` +
       QR_PNG_AS_PRINTED;
     if (this.#shareQr !== null && !printsShares) this.#shareQr.checked = false;
-    this.#section.hidden = !phraseCards && shares === undefined;
-    // A hidden section is also closed, so it never reopens with stale choices.
-    if (this.#section.hidden) this.#section.open = false;
+    this.#section.hidden = !this.available;
+    this.#settings.hidden = this.fileFormat === undefined;
   }
 }
 
@@ -195,6 +202,9 @@ export class CardOutput {
     this.#source = source;
     fillSelect(this.#pageSize, MNEMOCODE_CARD_PAGE_SIZES);
     fillSelect(this.#fileFormat, MNEMOCODE_CARD_FILE_FORMATS);
+    // The pipeline prints cards only on request: no cards comes first.
+    this.#fileFormat.prepend(new Option("No cards", NO_CARDS));
+    this.#fileFormat.value = NO_CARDS;
     // As MnemoCode's QR question: none, an ordinary QR, or one whose visible text is the printed
     // contact and whose hidden bytes keep the record (MnemoCode docs/HIDDEN_QR.md), on the sheets,
     // on them and in a PNG file, or in a PNG file only.

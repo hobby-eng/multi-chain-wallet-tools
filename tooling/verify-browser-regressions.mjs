@@ -4,6 +4,7 @@ import { MnemoCodeReEncodingCase } from "./browser-cases/mnemocode-reencoding.mj
 import { MnemoCodeShareFormsCase } from "./browser-cases/mnemocode-share-forms.mjs";
 import { MnemoCodeSelfTestCase } from "./browser-cases/mnemocode-self-test.mjs";
 import { MnemoCodeCrossStitchCase } from "./browser-cases/mnemocode-cross-stitch.mjs";
+import { MnemoCodePipelineCase } from "./browser-cases/mnemocode-pipeline.mjs";
 import { MnemoCodeBackupFilesCase } from "./browser-cases/mnemocode-backup-files.mjs";
 import { MnemoCodeMarksAndFilesCase } from "./browser-cases/mnemocode-marks-and-files.mjs";
 import { MnemoCodeEncodeExtrasCase } from "./browser-cases/mnemocode-encode-extras.mjs";
@@ -552,6 +553,9 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         ["mnemocode-all-marked-shares", [MnemoCodeMarksAndFilesCase, "allMarkedShares"]],
         ["mnemocode-dates-last", [MnemoCodeEncodeExtrasCase, "datesLast"]],
         ["mnemocode-hidden-record", [MnemoCodeEncodeExtrasCase, "hiddenRecord"]],
+        ["mnemocode-pipeline-codes-shares", [MnemoCodePipelineCase, "codesShares"]],
+        ["mnemocode-pipeline-cards", [MnemoCodePipelineCase, "cards"]],
+        ["mnemocode-pipeline-embroidery-shares", [MnemoCodePipelineCase, "embroideryShares"]],
         ["mnemocode-reencode-shares", [MnemoCodeReEncodeSharesCase, "fromShares"]],
         ["sskr-panel", [SskrPanelCase, "run"]],
         ["mnemocode-repair-words", [MnemoCodeRepairWordsCase, "encodeAndDecode"]],

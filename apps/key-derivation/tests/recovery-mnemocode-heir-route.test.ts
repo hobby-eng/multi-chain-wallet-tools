@@ -131,7 +131,7 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
     const route = deriverHeirRoute(MULTI_CHAIN);
     const page = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
     for (const [mode, answer] of [
-      ["direct", "No"],
+      ["direct", "No Seedshift"],
       ["seedshift", "MnemoCode Seedshift"],
       ["seedshift-legacy", "Original Seedshift"],
     ] as const) {
@@ -140,7 +140,9 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
       );
       expect(page).toContain(`value="${mode}"`);
     }
-    expect(page).toContain("<legend>Was Seedshift used before it was split?</legend>");
+    expect(page.replace(/\s+/gu, " ")).toContain(
+      '<label for="mnemocode-restore-mode">Was Seedshift used before it was split?</label>',
+    );
     const original = [
       ...route.decode("seedshift-legacy", 12, undefined),
       ...route.restore("seedshift-legacy", 2),
@@ -157,7 +159,7 @@ describe("MnemoCode heir sheet route through the Deriver", () => {
     const page = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
     expect(route.pattern("seedshift").join("\n")).toContain('"Open a cross-stitch pattern (PDF)"');
     expect(route.patternShares("direct", 2).join("\n")).toContain('"From files or a folder"');
-    expect(page).toContain("<summary>From files or a folder</summary>");
+    expect(page).toContain('<span class="legend-label">From files or a folder</span>');
     const original = route.pattern("seedshift-legacy").join("\n");
     expect(original).toContain(LAST_WORD_TEXTS.question);
     const sheets = new MnemoCodeHeirSheets(deriverHeirRoute(DASH));

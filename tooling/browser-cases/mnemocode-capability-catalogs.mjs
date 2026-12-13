@@ -15,7 +15,8 @@ const CATALOGS = {
   "mnemocode-split-form": ["ur", "words", "indexes", "unicode", "colors", "colors-unicode"],
   "mnemocode-card-page-size": ["a6", "a5", "a4", "business"],
   "mnemocode-card-orientation": ["landscape", "portrait", ""],
-  "mnemocode-card-file-format": ["pdf", "png", "jpg"],
+  // No cards first: Encode's pipeline prints cards only on request.
+  "mnemocode-card-file-format": ["", "pdf", "png", "jpg"],
   "mnemocode-card-qr": [
     "none",
     "cards",

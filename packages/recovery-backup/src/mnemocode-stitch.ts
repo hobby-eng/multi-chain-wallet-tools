@@ -26,8 +26,8 @@ export const STITCH_FILES = Object.freeze({
   pattern: "cross-stitch-pattern.pdf",
   legend: "cross-stitch-legend.txt",
   legendQr: "cross-stitch-legend.png",
-  legends: "cross-stitch-legends.txt",
   sharePattern: (share: number): string => `share-${share}-pattern.pdf`,
+  shareLegend: (share: number): string => `share-${share}-legend.txt`,
   shareQr: (share: number): string => `share-${share}-qr.png`,
 });
 

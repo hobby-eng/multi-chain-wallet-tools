@@ -957,7 +957,7 @@ Lists each part as passed, a warning, not available in a browser, or FAILED; **C
 
 ##### MnemoCode: Encode
 
-Encode backs up a seed phrase, then offers a check of the written copy, a hidden-record QR code, Shamir shares, cards, a cross-stitch pattern and a sheet for heirs, with the same mode and dates. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
+Encode is one pipeline in seven stages: the seed phrase, the Seedshift, the form (five kinds of codes or Embroidery), the split, the form's details (repair words, cards or the pattern's picture), the extras (the masked phrase, the sheet for heirs) and last the dates, as MnemoCode asks them, with one **Create backup**. Its result offers a check of the written copy and, for one copy of codes, a hidden-record QR code. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
 
 <a id="deriver-mnemocode-source"></a>
 
@@ -997,9 +997,9 @@ Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also 
 
 <a id="deriver-mnemocode-encode-run"></a>
 
-###### Create record and its result
+###### Create backup and its result
 
-**Create record** shows the version, mode and representation, the codes concealed (**Show records**) with any repair words last, and Copy and **Save record** for the MNC1 or MNC2 record, which holds no dates. Beside the original fingerprint (empty BIP39 passphrase) it shows the encoded one, which Decode shows for typed codes; note it. They do not reveal the phrase. Colours come with a palette, the Original Seedshift with its word to remember.
+The summary line above it names what the choices make, such as `Phrase → MnemoCode Seedshift → #RRGGBB colors → cards (PDF) → + heirs sheet`. **Create backup** makes all of it in one go. A backup without a split is saved as one ZIP (`backup.zip`); the shares of a split, and the sheet for heirs beside them, each get their own Save button. One copy of codes shows the version, mode and representation, the codes concealed (**Show records**) with any repair words last, and Copy and **Save record** for the MNC1 or MNC2 record, which holds no dates. Beside the original fingerprint (empty BIP39 passphrase) it shows the encoded one, which Decode shows for typed codes; note it. They do not reveal the phrase. Colours come with a palette, the Original Seedshift with its word to remember.
 
 <a id="deriver-mnemocode-backup-check"></a>
 
@@ -1033,9 +1033,9 @@ Bytewords and Compact UR (`ur:sskr/…`) are the standard forms other SSKR tools
 
 <a id="deriver-mnemocode-split-run"></a>
 
-###### Split, Show shares and Save as a text file
+###### The shares of a split
 
-**Split** makes the shares and checks that they restore the phrase; **Show shares** reveals each with its number and contents. **Save as a text file** puts every share in one file, one per line, for checking: separate them before storage.
+With a share set chosen in **Shamir shares**, **Create backup** makes the shares and checks that they restore the phrase; **Show shares** reveals each with its number and contents. Each share has its own Save button and its own text file (`share-1.txt`, `share-2.txt` …), so that the shares are stored apart from the start, and the sheet for heirs, where it is asked for, is saved on its own too. Printed cards of shares are one file of every share's sheets, as MnemoCode draws them: keep that file apart from the shares as well.
 
 <a id="feature-mnemocode-cards"></a>
 
@@ -1047,9 +1047,9 @@ The `mnemocode-cards` feature has MnemoCode draw cards that look like design sam
 
 <a id="deriver-mnemocode-card-source"></a>
 
-###### What should the cards show?
+###### Print as cards
 
-**The encoded phrase** prints the record above. **The shares last split or repaired** prints one sheet per share in one PDF, and **One QR card for each share** each share as a QR code; both need the `sskr` feature and a split or share repair first.
+Offered where the backup prints as cards: one copy in Unicode codes or colours, or shares written in them. Choose PDF, PNG or JPEG, and **Create backup** prints the backup it makes: one copy's codes, or one sheet per share of the split, or with **One QR card for each share** each share as a QR code. The cards' file goes into the backup's ZIP, or gets its own Save button beside the shares.
 
 <a id="deriver-mnemocode-card-layout"></a>
 
@@ -1085,7 +1085,7 @@ Choose **6 · Embroidery** as Encode's Representation: its picture, fabric and s
 
 ###### Instructions for heirs (PDF)
 
-A sheet telling heirs how to restore the backup with this page: what they need, the steps and wallet basics. It holds no codes, dates or fingerprint. Choose the backup's kind (one encoded copy, Shamir shares, a pattern, or patterns of shares), the word count, and A5 (148 × 210 mm) or A6 (105 × 148 mm). Keep it apart from the backup. See [A guide for heirs](https://github.com/hobby-eng/mnemocode/blob/main/docs/HEIRS.md).
+A sheet telling heirs how to restore the backup with this page: what they need, the steps and wallet basics. It holds no codes, dates or fingerprint. Tick it and choose A5 (148 × 210 mm) or A6 (105 × 148 mm); it fills itself in from the choices above (one encoded copy, Shamir shares, a pattern, or patterns of shares, the Seedshift, how many dates, the phrase's length, also of a phrase linked from Generate & Derive), as its line under the size says, and **Create backup** makes it with the backup. Keep it apart from the backup. See [A guide for heirs](https://github.com/hobby-eng/mnemocode/blob/main/docs/HEIRS.md).
 
 <a id="deriver-mnemocode-reencode"></a>
 
@@ -1127,7 +1127,7 @@ Reads the old backup and shows the restored phrase's original fingerprint; share
 
 ###### Confirm the old phrase
 
-Tick **I recognise this seed phrase or its fingerprint** (fingerprint for an empty BIP39 passphrase), or open "Or compare the phrase with the wallet" and **Check the wallet** with a fingerprint, address or key. Only then is **Continue to Encode with this phrase** enabled; it fills Encode without showing the phrase. A valid checksum alone confirms nothing: wrong dates also give a valid phrase.
+Tick **I recognise this seed phrase or its fingerprint** (fingerprint for an empty BIP39 passphrase), or open "Or compare the phrase with the wallet" and **Check the wallet** with a fingerprint, address or key. Only then is **Continue with stages 2 to 7 in Encode** enabled; it fills Encode without showing the phrase and opens it. A valid checksum alone confirms nothing: wrong dates also give a valid phrase.
 
 <a id="deriver-mnemocode-recognise-wallet"></a>
 

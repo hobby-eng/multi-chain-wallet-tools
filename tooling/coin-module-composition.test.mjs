@@ -200,7 +200,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
   // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
   const sskrHelp = /Splits BIP39 entropy into Shamir shares[\s\S]*?<\/p>/u;
   const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/p>/u;
-  const encodeDates = /<p>\s*[^<]*below uses? these dates too\.\s*<\/p>/u;
+  const encodeDates = /<p>\s*[^<]*above uses? these dates too\.\s*<\/p>/u;
   const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
   const maskedWords = /Off by default; it applies to [^.]*/u;
   /** The five notes of `page`, as the person reads them. */
@@ -214,19 +214,19 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
     ).toEqual([
       "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it.",
       "Anyone who reads the record has the phrase, so protect it first.",
-      "The split and the pattern below use these dates too.",
+      "The split and the pattern above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
       "Off by default; it applies to Create record, Split and Embroidery",
     ]);
     const cards = ["--coins", "bitcoin", "--features", "derive,mnemocode,mnemocode-cards"];
     expect(recoveryNotes(page("multi-chain", cards)).slice(2)).toEqual([
-      "The cards, the pattern and the sheet for heirs below use these dates too.",
+      "The cards, the pattern and the sheet for heirs above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, card and backup-check options as a new backup.",
       "Off by default; it applies to Create record and Embroidery",
     ]);
     const alone = ["--coins", "bitcoin", "--features", "derive,mnemocode"];
     expect(recoveryNotes(page("multi-chain", alone)).slice(2, 4)).toEqual([
-      "The pattern below uses these dates too.",
+      "The pattern above uses these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode and backup-check options as a new backup.",
     ]);
   });
@@ -235,7 +235,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
     expect(recoveryNotes(page("multi-chain"))).toEqual([
       "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an SSKR permit.",
       "Anyone who reads the record has the phrase, so protect it first: for example, encode the container phrase of an MHFE backup here instead of the seed phrase.",
-      "The split, the cards, the pattern and the sheet for heirs below use these dates too.",
+      "The split, the cards, the pattern and the sheet for heirs above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",
       "Off by default; it applies to Create record, Split and Embroidery",
     ]);

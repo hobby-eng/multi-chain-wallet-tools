@@ -418,6 +418,12 @@ export class MnemoCodeReEncodeTab {
         },
         "mnemocode",
       );
+      // The confirmed phrase is the first stage of Encode's pipeline, which goes on from there.
+      document
+        .querySelector<HTMLButtonElement>(
+          '[data-operation-tab][aria-controls="mnemocode-create-panel"]',
+        )
+        ?.click();
     } catch (cause) {
       this.#status.textContent = reencodingErrorText(cause, "The phrase is not confirmed.");
     }

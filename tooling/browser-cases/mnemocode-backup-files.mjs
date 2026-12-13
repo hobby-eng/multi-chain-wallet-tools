@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { smoothPicture } from "../../test/support/synthetic-png.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and a synthetic
@@ -9,15 +10,6 @@ import { smoothPicture } from "../../test/support/synthetic-png.mjs";
 const DATES = "23-09-2026";
 const SMOOTH = Buffer.from(smoothPicture());
 const FOREIGN = Buffer.from("%PDF-1.7\n%%EOF\n");
-
-/** The bytes and name of the download that `press` starts. */
-async function saved(page, press) {
-  const [download] = await Promise.all([
-    page.waitForEvent("download", { timeout: 120_000 }),
-    press(),
-  ]);
-  return { name: download.suggestedFilename(), buffer: readFileSync(await download.path()) };
-}
 
 /** The folder of the files picked: the ignored results folder, since a pick mixes no buffers. */
 const FOLDER = resolve("test-results/mnemocode-backup-files");
@@ -37,18 +29,20 @@ function oversizedFile() {
   return { name: "large.pdf", buffer: Buffer.alloc(64 * 1024 * 1024 + 1) };
 }
 
-/** Cards, a QR code image, a pattern and share patterns, all saved by Encode. */
+/**
+ * Cards, a QR code image, a pattern and share patterns, all made by Encode's Create backup: the
+ * first two in the ZIP of a backup of colors, the pattern in the ZIP of an Embroidery, and the share
+ * patterns each from its own Save button.
+ */
 async function makeFiles(page, waitText) {
   await page.locator("#mnemocode-encode-format").selectOption("colors");
-  await page.locator("#mnemocode-cards-section > summary").click();
-  await page.locator("#mnemocode-card-page-size").selectOption("a6");
   await page.locator("#mnemocode-card-file-format").selectOption("pdf");
+  await page.locator("#mnemocode-card-page-size").selectOption("a6");
   await page.locator("#mnemocode-card-qr").selectOption("png");
-  const cards = await saved(page, () => page.locator("#export-mnemocode-cards").click());
-  await waitText(page, "#mnemocode-cards-status", /^Saved /u);
-  const qr = await saved(page, () =>
-    page.locator("#mnemocode-cards-qr-images button").first().click(),
-  );
+  await MnemoCodePipeline.createBackup(page);
+  const zipped = await MnemoCodePipeline.backupZip(page);
+  const cards = MnemoCodePipeline.entry(zipped, /^cards/u);
+  const qr = MnemoCodePipeline.entry(zipped, /^qr-code\.png$/u);
   await page.locator("#mnemocode-encode-format").selectOption("embroidery");
   await page.locator("#mnemocode-stitch-picture").setInputFiles({
     name: "smooth.png",
@@ -56,14 +50,14 @@ async function makeFiles(page, waitText) {
     buffer: SMOOTH,
   });
   await page.locator("#mnemocode-stitch-size:not([disabled])").waitFor();
-  await page.locator("#mnemocode-stitch-make").click();
+  await MnemoCodePipeline.createBackup(page);
   await waitText(page, "#mnemocode-stitch-status", /^Pattern made in /u);
-  await page.locator("#toggle-mnemocode-stitch-result").click();
-  const pattern = await saved(page, () =>
-    page.locator("#mnemocode-stitch-result button", { hasText: "Save pattern (PDF)" }).click(),
+  const pattern = MnemoCodePipeline.entry(
+    await MnemoCodePipeline.backupZip(page),
+    /^cross-stitch-pattern\.pdf$/u,
   );
-  await page.locator("#mnemocode-stitch-split").check();
-  await page.locator("#mnemocode-stitch-make").click();
+  await page.locator("#mnemocode-split-set").selectOption("2 of 3");
+  await MnemoCodePipeline.createBackup(page);
   await waitText(page, "#mnemocode-stitch-status", /^Share patterns made in /u);
   // Each share's pattern reports its rows and how far it looks from the picture.
   for (const share of [1, 2, 3])
@@ -74,26 +68,14 @@ async function makeFiles(page, waitText) {
         "u",
       ),
     );
-  await page.locator("#toggle-mnemocode-stitch-result").click();
   const shares = [];
   for (const share of [1, 2, 3])
-    shares.push(
-      await saved(page, () =>
-        page
-          .locator("#mnemocode-stitch-result button", {
-            hasText: `Save share ${share} pattern (PDF)`,
-          })
-          .click(),
-      ),
-    );
+    shares.push(await MnemoCodePipeline.savedFile(page, `Save share ${share} pattern (PDF)`));
   return { cards, qr, pattern, shares };
 }
 
 /** Picks `files` in the tab `prefix` and waits for the list. */
 async function pick(page, prefix, files, waitText) {
-  const section = page.locator(`#mnemocode-${prefix}-files`);
-  if (!(await section.evaluate((details) => details.open)))
-    await section.locator(":scope > summary").click();
   await page.locator(`#mnemocode-${prefix}-files-pick`).setInputFiles(picked(files));
   await waitText(page, `#mnemocode-${prefix}-files-status`, /found\./u);
   return page.locator(`#mnemocode-${prefix}-files-list article`);
@@ -173,7 +155,7 @@ export class MnemoCodeBackupFilesCase {
     const sets = await pick(page, "restore", [files.shares[0], files.shares[2]], waitText);
     assert.match(await sets.innerText(), /Shares found: 1, 3; 2 needed\./u);
     await sets.getByRole("button", { name: "Restore from these shares" }).click();
-    await page.locator("#mnemocode-restore-mode-seedshift").check();
+    await page.locator("#mnemocode-restore-mode").selectOption("seedshift");
     await page.locator("#mnemocode-restore-dates").fill(DATES);
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);

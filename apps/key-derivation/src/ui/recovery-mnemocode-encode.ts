@@ -25,6 +25,10 @@ import {
   RepairWordsChoice,
   repairWordsWritten,
 } from "./recovery-mnemocode-repair-words.js";
+import { REPAIR_WORD_TEXTS } from "@ckd/recovery-backup/mnemocode-repair.js";
+import type { MnemoCodeBackupPlan } from "./recovery-mnemocode-backup-plan.js";
+import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
+import { NO_SPLIT, chosenSetValue } from "./recovery-mnemocode-share-choice.js";
 import { MnemoCodeHiddenRecord } from "./recovery-mnemocode-hidden-record.js";
 import { clearWithSource } from "./recovery-mnemocode-section-run.js";
 import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
@@ -61,11 +65,8 @@ export class MnemoCodeEncodeTab {
   readonly #maskNote = required<HTMLElement>("#mnemocode-encode-mask-note");
   readonly #repair = new RepairWordsChoice("encode", "add");
   readonly #repairField = required<HTMLElement>("#mnemocode-encode-repair-field");
-  /** What the codes give: the record, its check, its hidden QR, the split and the cards. */
+  /** The record, its check and its hidden QR. */
   readonly #codesOutput = required<HTMLElement>("#mnemocode-codes-output");
-  /** What Embroidery asks and gives in their place. */
-  readonly #stitchSettings = required<HTMLElement>("#mnemocode-stitch-settings");
-  readonly #stitchOutput = required<HTMLElement>("#mnemocode-stitch-output");
   readonly #hidden = new MnemoCodeHiddenRecord();
   /** Counts the results shown: a hidden QR belongs to the one it was offered for. */
   #shown = 0;
@@ -87,8 +88,12 @@ export class MnemoCodeEncodeTab {
     );
     this.#mode.addEventListener("change", () => this.#dates.showFor(selectedMode(this.#mode)));
     this.#dates.showFor(selectedMode(this.#mode));
-    for (const control of [this.#mode, this.#format])
-      control.addEventListener("change", () => this.#showMasking());
+    for (const control of [
+      this.#mode,
+      this.#format,
+      document.querySelector("#mnemocode-split-set"),
+    ])
+      control?.addEventListener("change", () => this.#showMasking());
     this.#showMasking();
     this.#disclosure.masked.addEventListener("change", () => this.#clear());
     // A record shown for other inputs would be mistaken for the current one.
@@ -101,9 +106,14 @@ export class MnemoCodeEncodeTab {
     // The record and its hidden QR's PNG go with a new linked phrase, and on Clear all, on leaving
     // the page and when the workspace loses readiness, as the other backup outputs do (R65 L-2).
     clearWithSource(context.jobs, () => this.#clear());
-    required<HTMLButtonElement>("#encode-mnemocode").addEventListener("click", () =>
-      this.#encode(),
-    );
+    // One copy of codes is the backup step of a pipeline without a split.
+    backupSteps.register({
+      name: "codes",
+      role: "backup",
+      applies: (plan) => !plan.embroidery && plan.split === undefined,
+      run: (plan, files) => Promise.resolve(this.#create(plan, files)),
+      forget: () => this.#clear(),
+    });
   }
 
   /**
@@ -121,16 +131,16 @@ export class MnemoCodeEncodeTab {
     if (options.find((option) => option.value === this.#format.value)?.disabled === true)
       this.#format.value = options.find((option) => !option.disabled)?.value ?? "";
     const embroidery = this.#format.value === MNEMOCODE_EMBROIDERY.value;
-    // A pattern takes no repair words, and its result takes the place of the codes'.
+    // Repair words follow one copy of codes: a pattern and shares take none, as MnemoCode's menu
+    // asks them only where neither is chosen.
     if (embroidery) this.#repair.fitTo(selectedMode(this.#mode), "auto", LEGEND_REPAIR_WORDS);
+    else if (chosenSetValue() !== NO_SPLIT)
+      this.#repair.fitTo(selectedMode(this.#mode), "auto", REPAIR_WORD_TEXTS.notWith);
     else this.#repair.fitTo(selectedMode(this.#mode), selectedFormat(this.#format));
-    this.#repairField.hidden = embroidery;
-    this.#codesOutput.hidden = embroidery;
-    this.#stitchSettings.hidden = !embroidery;
-    this.#stitchOutput.hidden = !embroidery;
+    this.#repairField.hidden = embroidery || chosenSetValue() !== NO_SPLIT;
     this.#maskNote.hidden = !direct;
     this.#maskNote.className = "field-note";
-    this.#maskNote.textContent = `Direct: ${UNMASKED_NOTE}. ${ALWAYS_MASKED_NOTE.replace("this form shows", "English words and word numbers show")}`;
+    this.#maskNote.textContent = `No Seedshift: ${UNMASKED_NOTE}. ${ALWAYS_MASKED_NOTE.replace("this form shows", "English words and word numbers show")}`;
   }
 
   #clear(): void {
@@ -143,35 +153,34 @@ export class MnemoCodeEncodeTab {
     );
   }
 
-  #encode(): void {
+  /** Makes the record of `plan` and shows it, and gives its file to `files`. */
+  #create(plan: MnemoCodeBackupPlan, files: BackupFiles): boolean {
     this.#clear();
-    try {
-      const mode = selectedMode(this.#mode);
-      const dates = this.#dates.values(mode);
-      const repair = this.#repair.value;
-      const result = encodeMnemoCode(
-        this.#context.readMnemonic("mnemocode", "#mnemocode-source"),
-        mode,
-        selectedFormat(this.#format),
+    const mode = plan.mode;
+    const dates = this.#dates.values(mode);
+    const repair = plan.repair;
+    const result = encodeMnemoCode(
+      this.#context.readMnemonic("mnemocode", "#mnemocode-source"),
+      mode,
+      selectedFormat(this.#format),
+      dates,
+      repair,
+    );
+    this.#codesOutput.hidden = false;
+    this.#show(result);
+    files.addText(mncFileName(result.mode, result.format), "record", result.record);
+    const shown = this.#shown;
+    this.#hidden.offer(result.record, () => shown === this.#shown);
+    this.#backupCheck.offer(
+      new EncodedBackupCheck({
+        mnemonic: result.mnemonic,
+        format: result.format,
+        mode: result.mode,
         dates,
         repair,
-      );
-      this.#show(result);
-      const shown = this.#shown;
-      this.#hidden.offer(result.record, () => shown === this.#shown);
-      this.#backupCheck.offer(
-        new EncodedBackupCheck({
-          mnemonic: result.mnemonic,
-          format: result.format,
-          mode: result.mode,
-          dates,
-          repair,
-        }),
-      );
-    } catch (cause) {
-      this.#result.textContent =
-        cause instanceof Error ? cause.message : "MnemoCode encoding failed.";
-    }
+      }),
+    );
+    return true;
   }
 
   #show(result: MnemoCodeEncodeResult): void {
