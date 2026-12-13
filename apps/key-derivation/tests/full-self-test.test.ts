@@ -51,6 +51,7 @@ function install(
     "full-self-test": new FakeElement(),
     "full-self-test-status": new FakeElement(),
     "full-self-test-result": new FakeElement(),
+    "full-self-test-summary": new FakeElement(),
   };
   vi.stubGlobal("document", {
     querySelector: (selector: string) =>
@@ -63,6 +64,7 @@ function install(
     section,
     button: elements["full-self-test"],
     status: elements["full-self-test-status"],
+    summary: elements["full-self-test-summary"],
   };
 }
 
@@ -75,7 +77,7 @@ describe("the full self-test section", () => {
   });
 
   it("reports a failure to the page, which closes its controls (AUD-023-SEC001)", async () => {
-    const { section, button, status } = install(() =>
+    const { section, button, status, summary } = install(() =>
       Promise.reject(new Error("BIP85 WIF differs.")),
     );
     const failures: unknown[] = [];
@@ -84,12 +86,14 @@ describe("the full self-test section", () => {
     button.click();
     await settle();
     expect(status.textContent).toMatch(/^✗ Failed: BIP85 WIF differs\./u);
+    expect(summary.textContent).toBe("Full: failed");
+    expect(summary.classes.has("failed")).toBe(true);
     expect(failures).toHaveLength(1);
   });
 
   it("does not report a pass as a failure, and a double click runs it once", async () => {
     const startupChecks = vi.fn(() => Promise.resolve({ checks: ["BIP39"], durationMs: 1 }));
-    const { section, button, status } = install(startupChecks);
+    const { section, button, status, summary } = install(startupChecks);
     const failures: unknown[] = [];
     section.onFailure((cause) => failures.push(cause));
     section.enabled = true;
@@ -98,6 +102,7 @@ describe("the full self-test section", () => {
     await settle();
     expect(startupChecks).toHaveBeenCalledOnce();
     expect(status.textContent).toMatch(/^Every check passed: 1 checks/u);
+    expect(summary.textContent).toBe("Full: 1 passed · 0 ms");
     expect(failures).toHaveLength(0);
     expect(button.disabled).toBe(false);
   });

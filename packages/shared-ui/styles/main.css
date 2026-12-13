@@ -1956,6 +1956,20 @@ footer p {
 .build-passport-grid .build-fingerprint {
   grid-column: 1 / -1;
 }
+/* A passport cell's line of a check that passed or failed (packages/shared-ui/src/passport-self-test.ts). */
+.build-passport-grid code.passed {
+  color: var(--fg-good-strong);
+}
+.build-passport-grid code.failed {
+  color: var(--fg-bad-strong);
+}
+/* The passport's folded notes: the list of checks, the licences and the checksum. */
+.passport-notes {
+  margin-top: 14px;
+}
+.passport-notes > summary {
+  padding-bottom: 6px;
+}
 .self-test-badge {
   border: 1px solid var(--rule-33);
   border-radius: 999px;

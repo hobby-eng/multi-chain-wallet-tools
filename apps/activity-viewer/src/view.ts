@@ -1,5 +1,6 @@
 import { DashHistoryBudget } from "@ckd/dash-network/history-budget.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
+import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
@@ -79,6 +80,7 @@ function viewerElements(document: Document) {
     diagnosticDetail: required<HTMLElement>("diagnostic-detail"),
     selfTestStatus: required<HTMLElement>("viewer-crypto-self-test-status"),
     selfTestDetails: required<HTMLElement>("viewer-crypto-self-test-details"),
+    selfTestSummary: required<HTMLElement>("viewer-self-test-summary"),
     runtimeStatus: required<HTMLElement>("viewer-runtime"),
     modeButtons: all("[data-viewer-mode]"),
     queryModeButtons: all("[data-query-mode]"),
@@ -276,8 +278,15 @@ function createMessagesView(document: Document, elements: ViewerElements) {
 /** The startup self-test's result, as the page shows it. */
 function createSelfTestView(elements: ViewerElements) {
   const { selfTestStatus, selfTestDetails, runtimeStatus } = elements;
+  const summary = new PassportSelfTest(elements.selfTestSummary);
   return {
-    showSelfTestPassed(checks: readonly string[], blobWorkerDurationMs: number): void {
+    /** `durationMs` is the time of every startup check, the Blob Worker's `blobWorkerDurationMs` included. */
+    showSelfTestPassed(
+      checks: readonly string[],
+      blobWorkerDurationMs: number,
+      durationMs: number,
+    ): void {
+      summary.passed(checks.length + 1, durationMs);
       selfTestStatus.classList.remove("checking", "failed");
       selfTestStatus.classList.add("passed");
       selfTestStatus.textContent = "Cryptographic self-test passed";
@@ -290,6 +299,8 @@ function createSelfTestView(elements: ViewerElements) {
       selfTestStatus.classList.add("failed");
       selfTestStatus.textContent = "Cryptographic self-test failed";
       selfTestDetails.textContent = message;
+      summary.failed();
+      PassportSelfTest.reveal(selfTestDetails);
       runtimeStatus.textContent = "Blocked · self-test failure";
     },
   };

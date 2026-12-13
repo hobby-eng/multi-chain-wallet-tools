@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
 import { elementById, removeElementById } from "./html-elements.mjs";
 import { SOURCE_REPOSITORY_URL } from "./project-metadata.mjs";
+import { applyDeriverPassportCells } from "./deriver-passport-cells.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { commaOptionValues, requestedArtifact } from "./tool-feature-options.mjs";
@@ -294,6 +295,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
       rendered = removeBalancedElement(rendered, id);
   // The passport names only what this build contains (R65 M-2).
   rendered = applyReleasePassport(rendered, "key-derivation", features);
+  rendered = applyDeriverPassportCells(rendered, features);
   if (!features.has("mnemocode-cards")) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-section");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");

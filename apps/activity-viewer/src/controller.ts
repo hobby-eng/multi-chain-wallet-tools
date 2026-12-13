@@ -411,6 +411,7 @@ class ActivityViewerController {
   async #initializeRuntime(): Promise<void> {
     const view = this.#view;
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    const started = performance.now();
     try {
       const blobWorkerDurationMs = await this.#dependencies.runBlobWorkerSelfTest();
       // Secret material is refused before any lookup can be sent.
@@ -423,6 +424,7 @@ class ActivityViewerController {
       view.showSelfTestPassed(
         [...guard, ...activityChecks, ...report.checks],
         blobWorkerDurationMs,
+        Math.round(performance.now() - started),
       );
       this.#setRunning(false);
     } catch (cause) {

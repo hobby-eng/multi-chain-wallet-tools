@@ -2,6 +2,7 @@
 // the slower known answers of the features (BIP38's scrypt, the BIP-322 library), then the
 // self-tests that the installed features add here (MnemoCode's vectors). A feature whose own test
 // takes minutes, such as MHFE's, leaves a note that names its tab instead.
+import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
 
 /** One row of the result: what was checked, and how long it took where that is known. */
 export interface SelfTestRow {
@@ -63,6 +64,8 @@ export class FullSelfTestSection {
   readonly #button: HTMLButtonElement;
   readonly #status: HTMLElement;
   readonly #result: HTMLElement;
+  /** The full self-test's line in the passport's Self-test cell. */
+  readonly #summary: PassportSelfTest;
   readonly #startupChecks: StartupChecks;
   readonly #jobs: HeavyJobs | undefined;
   readonly #failureListeners: ((cause: unknown) => void)[] = [];
@@ -75,6 +78,10 @@ export class FullSelfTestSection {
     this.#button = required<HTMLButtonElement>("#full-self-test");
     this.#status = required<HTMLElement>("#full-self-test-status");
     this.#result = required<HTMLElement>("#full-self-test-result");
+    this.#summary = new PassportSelfTest(
+      required<HTMLElement>("#full-self-test-summary"),
+      "Full: ",
+    );
     this.#button.addEventListener("click", () => void this.#run());
     jobs?.onChange(() => this.#refreshButton());
   }
@@ -114,12 +121,15 @@ export class FullSelfTestSection {
       const checks = () => this.#runChecks(rows);
       await (this.#jobs === undefined ? checks() : this.#jobs.runHeavy(FULL_SELF_TEST_JOB, checks));
       this.#result.append(table(rows), ...fullSelfTestParts.notes.map(note));
-      this.#status.textContent = `Every check passed: ${rows.length} checks in ${Math.round(performance.now() - started).toLocaleString("en-US")} ms.`;
+      const milliseconds = Math.round(performance.now() - started);
+      this.#status.textContent = `Every check passed: ${rows.length} checks in ${milliseconds.toLocaleString("en-US")} ms.`;
+      this.#summary.passed(rows.length, milliseconds);
     } catch (cause) {
       // The rows that passed stay visible above the failure, so that it is clear where it stopped.
       this.#result.append(table(rows));
       this.#status.classList.add("warning");
       this.#status.textContent = `✗ Failed: ${cause instanceof Error ? cause.message : String(cause)} Do not use this copy of the tool.`;
+      this.#summary.failed();
       for (const listener of this.#failureListeners) listener(cause);
     } finally {
       this.#running = false;

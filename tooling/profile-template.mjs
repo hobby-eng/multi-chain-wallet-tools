@@ -625,6 +625,9 @@ export const DASH_MARK_CREDIT =
   "The Dash mark is © Dash (dash.org), an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0).";
 const DASH_MARK_ATTRIBUTION = `<p class="field-note"><strong>Dash mark:</strong> This independent tool is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Source: dash.org/brand-guidelines.</p>`;
 
+/** The line under each tool's passport grid that opens its folded licences and self-test details. */
+const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences and test details";
+
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
@@ -716,6 +719,7 @@ export class ProfileTemplate {
       __DERIVATION_TYPE_HELP__: derivationHelp,
       __BTCUTIL_NOTICE__: BTCUTIL_NOTICE,
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
+      __PASSPORT_NOTES_SUMMARY__: PASSPORT_NOTES_SUMMARY,
       __BIP85_TAB__: bip85Tab,
       __BIP85_TOGGLE__: bip85Toggle,
       __BIP85_PANEL__: bip85Panel,
@@ -758,7 +762,7 @@ export class ProfileTemplate {
     // The MHFE help's links to MHFE's README, those of the markup above included.
     rendered = applyMhfeReadmeLinks(rendered);
     const remaining = rendered.match(
-      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
+      /__(?:DOCUMENT_TITLE|EDITION_NAME|BUILD_PROFILE|BRAND_NAME|EDITION_EYEBROW|KEY_DERIVATION_[A-Z_]+|DISCOVERY_[A-Z_]+|DASH_HEADER_BRAND|DASH_MARK_ATTRIBUTION|DASH_MARK_CREDIT|PASSPORT_NOTES_SUMMARY|PROFILE_BRAND_MARK|RECOVERY_COIN_FIELD|RECOVERY_PUBLIC_KEY_PLACEHOLDER|RECOVERY_PUBLIC_KEY_SCOPE|ACTIVITY_[A-Z_]+|TOOL_INTRODUCTION|PSBT_[A-Z_]+|MHFE_[A-Z_]+|BTCUTIL_NOTICE)__/gu,
     );
     if (remaining !== null)
       throw new Error(`Unexpanded build-profile marker: ${remaining.join(", ")}`);

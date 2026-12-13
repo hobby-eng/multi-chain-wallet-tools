@@ -286,7 +286,7 @@ describe("the Inspector's hero and notes follow the build's features (R67 L-3)",
   /** The hero's heading, introduction and trust items, and the labels of the notes under Scope. */
   function heroText(page) {
     const hero = /<div class="psbt-hero-copy">[\s\S]*?<\/div>\s*<\/div>/u.exec(page)[0];
-    const passport = page.slice(page.indexOf("<strong>Edition:</strong>"));
+    const passport = page.slice(page.indexOf('class="passport-notes"'));
     const notes = passport.slice(0, passport.indexOf('class="field-note passport-dependencies"'));
     return {
       heading: /<h1>([\s\S]*?)<\/h1>/u.exec(hero)[1],
@@ -408,14 +408,14 @@ describe("the Dash Community Inspector credits the Dash mark it shows (R67 L-1)"
     const dash = inspectorPage("--profile", "dash-community");
     expect(dash).toContain('<span class="profile-brand-mark" aria-hidden="true"><svg');
     expect(dash).toContain(
-      `\n      ${CREDIT}\n      <p class="field-note">\n        ${PROJECT_LICENSE}`,
+      `\n        ${CREDIT}\n        <p class="field-note">\n          ${PROJECT_LICENSE}`,
     );
     // The Multi-Chain page shows no mark, and the credit's line goes with it.
     const multiChain = inspectorPage("--profile", "multi-chain");
     expect(multiChain).not.toContain("profile-brand-mark");
     expect(multiChain).not.toContain("<strong>Dash mark:</strong>");
     expect(multiChain).toContain(
-      `licence texts.</p>\n      \n      <p class="field-note">\n        ${PROJECT_LICENSE}`,
+      `licence texts.</p>\n        \n        <p class="field-note">\n          ${PROJECT_LICENSE}`,
     );
   });
 });

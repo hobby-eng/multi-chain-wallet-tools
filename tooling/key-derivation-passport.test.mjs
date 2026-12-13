@@ -159,7 +159,7 @@ describe("the Dash Community pages credit the Dash mark they show (R67 L-1)", ()
     const page = deriverPage("--profile", "dash-community");
     expect(page).toContain('<span class="dash-header-mark" aria-hidden="true"><svg');
     expect(page).toContain(
-      `ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.\n      </p>\n      ${CREDIT}\n      <p class="field-note">\n        <strong>Project license:</strong>`,
+      `THIRD_PARTY_NOTICES.md.\n        </p>\n        ${CREDIT}\n        <p class="field-note">\n          <strong>Project license:</strong>`,
     );
     // The Deriver's artifact verifier refuses any http(s) URL in the offline page (R69 build-text H-1).
     expect(CREDIT).not.toMatch(/https?:\/\//u);
@@ -171,7 +171,66 @@ describe("the Dash Community pages credit the Dash mark they show (R67 L-1)", ()
     expect(page).not.toContain("<strong>Dash mark:</strong>");
     expect(page).not.toContain("__DASH_MARK_ATTRIBUTION__");
     expect(page).toContain(
-      'ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.\n      </p>\n      <p class="field-note">\n        <strong>Project license:</strong>',
+      'THIRD_PARTY_NOTICES.md.\n        </p>\n        <p class="field-note">\n          <strong>Project license:</strong>',
     );
+  });
+});
+
+describe("the Deriver's passport cells name the key trees and libraries of the build", () => {
+  /** The lines of the passport cell `label`. */
+  const cell = (page, label) =>
+    [
+      ...new RegExp(`<div><span>${label}</span>((?:<code>[^<]*</code>)+)</div>`, "u")
+        .exec(page)[1]
+        .matchAll(/<code>([^<]*)<\/code>/gu),
+    ].map(([, line]) => line);
+
+  it.each([
+    [
+      "the Multi-Chain Edition",
+      ["--profile", "multi-chain"],
+      [
+        "BIP32 · secp256k1",
+        "SLIP-10 · Ed25519",
+        "ZIP-32 · Sapling (Jubjub)",
+        "ZIP-32 · Orchard (Pallas)",
+        "CIP-1852 · BIP32-Ed25519",
+      ],
+      [
+        "noble-curves 2.5.0 · noble-hashes 2.5.0",
+        "scure-bip32 / bip39 2.5.0",
+        "noble-ciphers 2.5.0",
+        "Dash Orchard 0.14.0 · WebAssembly",
+        "Zcash orchard 0.16.0 · WebAssembly",
+      ],
+    ],
+    [
+      "the Dash Community Edition",
+      ["--profile", "dash-community"],
+      ["BIP32 · secp256k1", "SLIP-10 · Ed25519", "ZIP-32 · Orchard (Pallas)"],
+      [
+        "noble-curves 2.5.0 · noble-hashes 2.5.0",
+        "scure-bip32 / bip39 2.5.0",
+        "noble-ciphers 2.5.0",
+        "Dash Orchard 0.14.0 · WebAssembly",
+      ],
+    ],
+    [
+      "Bitcoin derivation alone",
+      ["--coins", "bitcoin", "--features", "derive"],
+      ["BIP32 · secp256k1"],
+      ["noble-curves 2.5.0 · noble-hashes 2.5.0", "scure-bip32 / bip39 2.5.0"],
+    ],
+    [
+      "Cardano derivation alone",
+      ["--coins", "cardano", "--features", "derive"],
+      ["CIP-1852 · BIP32-Ed25519"],
+      ["noble-curves 2.5.0 · noble-hashes 2.5.0", "scure-bip32 / bip39 2.5.0"],
+    ],
+  ])("in %s", (_, args, trees, libraries) => {
+    const page = deriverPage(...args);
+    expect(cell(page, "Key trees")).toEqual(trees);
+    expect(cell(page, "Crypto libraries")).toEqual(libraries);
+    expect(page).not.toMatch(/__DERIVER_[A-Z_]+__/u);
   });
 });

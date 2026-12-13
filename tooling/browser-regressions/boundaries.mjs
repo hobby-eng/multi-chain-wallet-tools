@@ -13,12 +13,14 @@ async function selfTests(context, profile, run) {
   const deriver = await open(context, profile, "key-derivation", run);
   await deriver.locator("#full-self-test").click();
   await fullSelfTestPasses(deriver, "#full-self-test-status");
-  const fullResult = await deriver.locator("#full-self-test-result").innerText();
+  // The checks stand in the passport's folded notes, which a browser does not render while closed:
+  // their text is read, not their rendering.
+  const fullResult = await deriver.locator("#full-self-test-result").textContent();
   assert.match(fullResult, /BIP38/u);
   // TON's phrase key, 100,000 PBKDF2 rounds, is checked in the full self-test only.
   if (profile.id === "multi-chain") assert.match(fullResult, /TON phrase key/u);
   else assert.doesNotMatch(fullResult, /TON/u);
-  const startupChecks = await deriver.locator("#crypto-self-test-details").innerText();
+  const startupChecks = await deriver.locator("#crypto-self-test-details").textContent();
   assert.match(startupChecks, /BIP85/u);
   // Each signing coin has a startup known answer; Dash Community has Dash's only.
   for (const name of [
@@ -49,7 +51,7 @@ async function selfTests(context, profile, run) {
 
   const inspector = await open(context, profile, "psbt-inspector", run);
   assert.match(
-    await inspector.locator("#psbt-self-test-details").innerText(),
+    await inspector.locator("#psbt-self-test-details").textContent(),
     /known-answer checks passed/u,
   );
   await inspector.locator("#psbt-full-self-test").click();
@@ -59,19 +61,19 @@ async function selfTests(context, profile, run) {
   const scannerChecks = await scanner
     .frameLocator("#recovery-secret-vault")
     .locator("#recovery-crypto-self-test-details")
-    .innerText();
+    .textContent();
   assert.match(scannerChecks, /Candidate list import/u);
   // Watch-only discovery screens its inputs with the guard, so its known answers run too.
   assert.match(scannerChecks, /Public-input guard refuses/u);
 
   const viewer = await open(context, profile, "activity-viewer", run);
   assert.match(
-    await viewer.locator("#viewer-crypto-self-test-details").innerText(),
+    await viewer.locator("#viewer-crypto-self-test-details").textContent(),
     /Public-input guard/u,
   );
   if (profile.id === "multi-chain")
     assert.match(
-      await viewer.locator("#viewer-external-self-test").innerText(),
+      await viewer.locator("#viewer-external-self-test").textContent(),
       /^Address checks passed: Public-input guard refuses/u,
     );
   run.checks.push(

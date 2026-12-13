@@ -5,6 +5,11 @@ import { ENGLISH_BIP39_WORDS } from "@ckd/core/bip39-word-reader.js";
 import { AccountExportController } from "./account-export-controller.js";
 import { PasswordControl } from "./password-control.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
+import { PassportSelfTest } from "@ckd/ui/passport-self-test.js";
+import { RANDOMNESS_CHECK, RandomnessHealthError } from "./startup-self-test.js";
+
+/** The passport's Randomness cell once the randomness health check has passed. */
+const RANDOMNESS_PASSED = "health check passed";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationResult, DisplayMode } from "@ckd/core/types.js";
 import { ExportChoice, ExportChoiceError, inspectSelectedRows } from "@ckd/export/formatter.js";
@@ -85,6 +90,8 @@ export class KeyDerivationView {
   readonly selfTestStatus;
   readonly selfTestDetails;
   readonly #workerRuntime;
+  readonly #selfTestSummary;
+  readonly #randomnessHealth;
   readonly generate12Button;
   readonly generate15Button;
   readonly generate18Button;
@@ -219,6 +226,8 @@ export class KeyDerivationView {
     this.selfTestStatus = this.required<HTMLElement>("#crypto-self-test-status");
     this.selfTestDetails = this.required<HTMLElement>("#crypto-self-test-details");
     this.#workerRuntime = this.required<HTMLElement>("#worker-runtime");
+    this.#selfTestSummary = new PassportSelfTest(this.required<HTMLElement>("#self-test-summary"));
+    this.#randomnessHealth = new PassportSelfTest(this.required<HTMLElement>("#randomness-health"));
     this.generate12Button = this.required<HTMLButtonElement>("#generate-12");
     this.generate15Button = this.required<HTMLButtonElement>("#generate-15");
     this.generate18Button = this.required<HTMLButtonElement>("#generate-18");
@@ -576,6 +585,8 @@ export class KeyDerivationView {
     this.selfTestStatus.classList.add("passed");
     this.selfTestStatus.textContent = "Cryptographic self-test passed";
     this.selfTestDetails.textContent = `${checks.length} deterministic vectors passed in ${durationMs.toLocaleString()} ms: ${checks.join(" · ")}. Derivation is enabled.`;
+    this.#selfTestSummary.passed(checks.length, durationMs);
+    if (checks.includes(RANDOMNESS_CHECK)) this.#randomnessHealth.show(RANDOMNESS_PASSED, false);
     this.#workerRuntime.textContent = "Dedicated Web Worker · active";
   };
   readonly showCryptoSelfTestFailed = (cause: unknown): void => {
@@ -583,6 +594,12 @@ export class KeyDerivationView {
     this.selfTestStatus.classList.add("failed");
     this.selfTestStatus.textContent = "Cryptographic self-test failed";
     this.selfTestDetails.textContent = cause instanceof Error ? cause.message : String(cause);
+    this.#selfTestSummary.failed();
+    // The randomness check runs first (startup-self-test.ts): any other failure means it passed.
+    if (cause instanceof RandomnessHealthError)
+      this.#randomnessHealth.show("health check failed", true);
+    else this.#randomnessHealth.show(RANDOMNESS_PASSED, false);
+    PassportSelfTest.reveal(this.selfTestDetails);
     this.#workerRuntime.textContent = "Blocked · self-test failure";
   };
   readonly protocolAdapterIdFrom = (target: EventTarget | null): string | undefined => {

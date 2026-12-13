@@ -2,7 +2,15 @@ import { checkSecureRandom } from "@ckd/core/secure-random.js";
 import { DerivationCancelledError, type DerivationWorkerClient } from "../workers/derive-client.js";
 
 /** The check of the randomness source that new phrases and passwords are drawn from. */
-const RANDOMNESS_CHECK = "Web Crypto randomness health";
+export const RANDOMNESS_CHECK = "Web Crypto randomness health";
+
+/** The randomness health check's failure, which the passport's Randomness cell shows. */
+export class RandomnessHealthError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "RandomnessHealthError";
+  }
+}
 
 interface StartupSelfTestDependencies {
   readonly runBip39SelfTest: typeof import("@ckd/bip39-self-test").runBip39SelfTest;
@@ -24,11 +32,16 @@ export async function runStartupSelfTests(
   dependencies: StartupSelfTestDependencies,
   full = false,
 ): Promise<StartupSelfTestReport> {
+  // The randomness check comes first, before the worker: any later failure means it passed.
+  const started = performance.now();
+  try {
+    checkSecureRandom();
+  } catch (cause) {
+    throw new RandomnessHealthError(cause);
+  }
+  const randomnessMs = Math.round(performance.now() - started);
   const worker = dependencies.createWorker();
   try {
-    const started = performance.now();
-    checkSecureRandom();
-    const randomnessMs = Math.round(performance.now() - started);
     const bip39 = dependencies.runBip39SelfTest();
     const recovery = await dependencies.runRecoveryBackupSelfTest();
     const derivation = await worker.selfTest(full);
