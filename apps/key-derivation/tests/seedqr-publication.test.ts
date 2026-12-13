@@ -37,6 +37,7 @@ function setup(format: string) {
     "seedqr-restore-result",
     "seedqr-create-result",
     "create-seedqr",
+    "save-seedqr-png",
     "seedqr-format",
     "restore-seedqr",
     "clear-all",
@@ -71,15 +72,18 @@ function setup(format: string) {
   recoveryFeature.install(context);
   page.require("create-seedqr").click();
   const result = page.require("seedqr-create-result");
-  const trigger = result.querySelector(".qr-trigger");
-  if (trigger === null) throw new Error("The real SeedQR installer did not produce its card.");
-  return { page, jobs, result, trigger };
+  if (result.querySelector(".qr-image") === null)
+    throw new Error("The real SeedQR installer did not produce its card.");
+  const save = page.require("save-seedqr-png");
+  return { page, jobs, result, save };
 }
 
 it.each(["standard", "compact"])("keeps a concealed %s SeedQR closed", (format) => {
-  const { page, result, trigger } = setup(format);
-  trigger.click();
-  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  const { page, result, save } = setup(format);
+  // No QR action repeats the card's image, and Save as PNG waits for Show payload.
+  expect(result.querySelector(".qr-trigger")).toBeNull();
+  expect(save.hidden).toBe(true);
+  save.click();
   // Only the card's own image is drawn, not rendered until Show payload; no PNG export starts.
   const image = result.querySelector(".qr-image");
   expect(image?.classList.contains("concealed")).toBe(true);
@@ -105,10 +109,9 @@ it.each(["standard", "compact"])(
 );
 
 it.each(["standard", "compact"])("revokes a pending %s SeedQR PNG on gate loss", async (format) => {
-  const { page, jobs, result, trigger } = setup(format);
+  const { page, jobs, save } = setup(format);
   page.require("toggle-seedqr-created").click();
-  trigger.click();
-  result.querySelector(".payment-qr-save")!.click();
+  save.click();
   expect(page.pending).toHaveLength(1);
   jobs.setReady(false);
   page.pending[0]!(new Blob(["public synthetic PNG"], { type: "image/png" }));
@@ -118,36 +121,36 @@ it.each(["standard", "compact"])("revokes a pending %s SeedQR PNG on gate loss",
 });
 
 it("still downloads a current and revealed SeedQR", async () => {
-  const { page, result, trigger } = setup("standard");
+  const { page, save } = setup("standard");
   page.require("toggle-seedqr-created").click();
-  trigger.click();
-  result.querySelector(".payment-qr-save")!.click();
+  expect(save.hidden).toBe(false);
+  save.click();
   page.pending[0]!(new Blob(["public synthetic PNG"], { type: "image/png" }));
   await settlePromises();
   expect(page.downloads).toEqual(["standard-seedqr-qr.png"]);
 });
 
-it("closes an open SeedQR when Hide payload is activated without a pointer event", () => {
-  const { page, result, trigger } = setup("standard");
+it("offers Save as PNG only while the payload is shown, and not after Hide or a new SeedQR", () => {
+  const { page, save } = setup("standard");
   page.require("toggle-seedqr-created").click();
-  trigger.click();
-  expect(trigger.getAttribute("aria-expanded")).toBe("true");
-  const popover = result.querySelector(".payment-qr-popover")!;
-  expect(popover.matches(":popover-open")).toBe(true);
-  // Element.click represents keyboard activation too; no outside pointer event is dispatched.
+  expect(save.hidden).toBe(false);
+  // Element.click represents keyboard activation too.
   page.require("toggle-seedqr-created").click();
-  expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  expect(popover.matches(":popover-open")).toBe(false);
+  expect(save.hidden).toBe(true);
+  page.require("toggle-seedqr-created").click();
+  page.require("create-seedqr").click();
+  expect(save.hidden).toBe(true);
+  page.require("seedqr-source").dispatchEvent(new Event("input", { bubbles: true }));
+  expect(save.hidden).toBe(true);
 });
 
 it.each(["source", "format", "clear", "linked", "gate cycle"])(
   "revokes a pending SeedQR after %s changes",
   async (reason) => {
-    const { page, jobs, result, trigger } = setup("standard");
+    const { page, jobs, save } = setup("standard");
     page.require("seedqr-source").value = PHRASE;
     page.require("toggle-seedqr-created").click();
-    trigger.click();
-    result.querySelector(".payment-qr-save")!.click();
+    save.click();
     if (reason === "source") {
       page.require("seedqr-source").value = "";
       page.require("seedqr-source").dispatchEvent(new Event("input", { bubbles: true }));

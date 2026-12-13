@@ -8,7 +8,7 @@ import {
   isCompactSeedQr,
   isStandardSeedQr,
 } from "@ckd/recovery-backup/seedqr.js";
-import { createQrAction } from "@ckd/ui/payment-qr.js";
+import { QrPngExport, type QrPayload } from "@ckd/ui/payment-qr.js";
 import { QrImageView } from "@ckd/ui/qr-image-view.js";
 import {
   installFieldImports,
@@ -23,6 +23,7 @@ import { InputRevision } from "./recovery-input-revision.js";
 import { SectionOutput } from "./recovery-section-output.js";
 import { hiddenSeedQr } from "./recovery-seedqr-hidden-selection.js";
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
+import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 
 /** The error correction of an ordinary SeedQR, as SeedSigner makes one. */
 const SEEDQR_ECC = "L";
@@ -57,17 +58,27 @@ function installSeedQrImport(say: (message: string) => void): void {
   });
 }
 
+/** An ordinary SeedQR on the page: its image, and what Save as PNG draws again. */
+interface OrdinarySeedQr {
+  readonly image: QrImageView;
+  readonly payload: QrPayload;
+  /** The bytes of a CompactSeedQR's payload, zeroed when the result goes. */
+  readonly bytes: number[] | undefined;
+  readonly label: string;
+  /** Its payload text, concealed until Show payload. */
+  readonly text: HTMLElement;
+}
+
 /**
  * The card of an ordinary SeedQR of `mnemonic` in `format`: its payload and QR image, concealed
- * until shown, and its QR action while `current` holds. Returns the image, which the caller wipes
+ * until shown. Save as PNG sits in the panel's actions (installSeedQr); the caller wipes the image
  * when the result goes.
  */
 function renderOrdinarySeedQr(
   result: HTMLElement,
   mnemonic: string,
   format: string,
-  current: () => boolean,
-): QrImageView {
+): OrdinarySeedQr {
   let compact: Uint8Array | undefined;
   try {
     const payload =
@@ -86,17 +97,10 @@ function renderOrdinarySeedQr(
       label: title.textContent,
       concealed: true,
     });
-    const qr = createQrAction(document, encoded, title.textContent, displayed, {
-      heading: title.textContent,
-      description:
-        format === "compact" ? "Binary payload shown below as hexadecimal:" : "Numeric payload:",
-      ecc: SEEDQR_ECC,
-      current: () => current() && card.isConnected && !text.classList.contains("concealed"),
-    });
-    qr.classList.add("share-qr-action");
-    card.append(title, text, image.element, qr);
+    card.append(title, text, image.element);
     result.append(card);
-    return image;
+    const bytes = typeof encoded === "string" ? undefined : encoded;
+    return { image, payload: encoded, bytes, label: title.textContent, text };
   } finally {
     compact?.fill(0);
   }
@@ -113,13 +117,34 @@ function installSeedQr(context: RecoveryFeatureContext): void {
   );
   installSecretToggle("#toggle-seedqr-payload", "#seedqr-payload", "Show", "Hide", "payload");
   const seedQrCreateResult = required<HTMLElement>("#seedqr-create-result");
-  /** The image of the ordinary SeedQR shown; a hidden one's goes with its PNG. */
-  let image: QrImageView | undefined;
+  const savePng = required<HTMLButtonElement>("#save-seedqr-png");
+  /** The ordinary SeedQR shown; a hidden one's PNG has its own Save PNG on its card. */
+  let ordinary: OrdinarySeedQr | undefined;
+  let ordinaryCurrent: () => boolean = () => false;
+  // Save as PNG is offered only while an ordinary SeedQR's payload is shown.
+  const offerSave = (): void => {
+    savePng.hidden = ordinary === undefined || ordinary.text.classList.contains("concealed");
+  };
+  // Show payload and Hide payload change it; so do a new SeedQR, which starts concealed, and the
+  // page's concealment of every secret, on leaving the window or the page.
+  required<HTMLButtonElement>("#toggle-seedqr-created").addEventListener("click", offerSave);
+  RecoverySecretLifecycle.register(savePng, () => {
+    savePng.hidden = true;
+  });
+  savePng.addEventListener("click", () => {
+    const shown = ordinary;
+    if (shown === undefined) return;
+    const current = (): boolean =>
+      ordinaryCurrent() && ordinary === shown && !shown.text.classList.contains("concealed");
+    void new QrPngExport(document).save(shown.payload, SEEDQR_ECC, shown.label, current);
+  });
   // The payload text is emptied before its card is removed, as for created shares (R64 L-3), and
   // the image of either form is wiped.
   const retire = (): void => {
-    image?.wipe();
-    image = undefined;
+    ordinary?.image.wipe();
+    ordinary?.bytes?.fill(0);
+    ordinary = undefined;
+    offerSave();
     RenderedSecrets.replace(seedQrCreateResult);
     hidden?.wipe();
   };
@@ -140,17 +165,19 @@ function installSeedQr(context: RecoveryFeatureContext): void {
     try {
       const mnemonic = context.readMnemonic("seedqr", "#seedqr-source");
       if (hidden?.chosen === true) hidden.show(seedQrCreateResult, mnemonic, current);
-      else
-        image = renderOrdinarySeedQr(
+      else {
+        ordinary = renderOrdinarySeedQr(
           seedQrCreateResult,
           mnemonic,
           required<HTMLSelectElement>("#seedqr-format").value,
-          current,
         );
+        ordinaryCurrent = current;
+      }
       // A new SeedQR of either form starts concealed, with Show payload and its actions to match.
       seedQrCreateResult
         .closest<HTMLElement>(RecoverySecretToggle.SCOPE)
         ?.dispatchEvent(new CustomEvent("secret-content-reset"));
+      offerSave();
     } catch (cause) {
       RenderedSecrets.text(
         seedQrCreateResult,

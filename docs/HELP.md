@@ -1312,7 +1312,7 @@ The English BIP39 phrase to encode, 12, 15, 18, 21 or 24 words, or a [linked phr
 
 ##### QR form (SeedQR)
 
-"Ordinary SeedQR" makes a normal SeedQR. "Hidden in a decoy QR", only in builds with [MnemoCode](#mnemocode), keeps a Standard SeedQR as the hidden record of a MnemoCode QR showing a decoy. Scanners and wallets such as SeedSigner see the decoy; this Deriver, or MnemoCode's `qr-open` and then SeedQR decoding, reads the record. It is camouflage, not encryption.
+"Ordinary SeedQR" makes a normal SeedQR. "Hidden in a decoy QR", only in builds with [MnemoCode](#mnemocode), keeps a Standard SeedQR as the hidden record of a MnemoCode QR showing a decoy. Scanners and wallets such as SeedSigner see the decoy; this Deriver, or MnemoCode's `qr-open` and then SeedQR decoding, reads the record. It is camouflage, not encryption: anyone who knows the format reads the phrase, so protect it first, for example by encoding the container phrase of an MHFE backup instead of the seed phrase. Put nothing private in the decoy, and print the saved PNG at actual size.
 
 <a id="deriver-seedqr-format"></a>
 
@@ -1334,7 +1334,7 @@ The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi ne
 
 ##### Create SeedQR
 
-Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal), its QR code and a QR action, or for a hidden SeedQR the decoy QR with its decoy, hidden record, the PNG itself and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed, its QR code hidden; "Show payload" or "Hide payload" toggles the payload and the image together, and the QR action draws the code only while it is visible. Errors, such as an invalid checksum, appear here instead.
+Makes the SeedQR of the current phrase in the chosen form and format: a card "Standard SeedQR" or "CompactSeedQR" with the payload (the digits, or the bytes in hexadecimal) and its QR code, or for a hidden SeedQR the decoy QR with its decoy, hidden record, the PNG itself and "Save the decoy QR as PNG", since only that exact image carries the record. The result starts concealed, its QR code hidden; "Show payload" or "Hide payload" toggles the payload and the image together. **Save as PNG** appears beside them while an ordinary SeedQR is shown, and saves its QR code. Errors, such as an invalid checksum, appear here instead.
 
 <a id="deriver-seedqr-restore-format"></a>
 

@@ -92,14 +92,11 @@ export class SeedQrHiddenCase {
     await page.locator("#seedqr-decoy").waitFor();
     assert.equal(await page.locator("#seedqr-format").inputValue(), "standard");
     assert.equal(await page.locator('#seedqr-format option[value="compact"]').isDisabled(), true);
-    assert.equal(
-      await page.locator("#seedqr-hidden-note").innerText(),
-      "Camouflage, not encryption: anyone who knows the format reads the hidden phrase.",
-    );
-    // The rest is behind the note's "?", with its More link.
+    // What a hidden SeedQR is, and that it is camouflage, is in the option's "?", not on the page.
+    assert.equal(await page.locator("#seedqr-decoy .field-note").count(), 0);
     assert.match(
-      (await page.locator("#seedqr-decoy .recovery-help-popover").textContent()) ?? "",
-      /SeedSigner and other wallets show the decoy or\s+reject the code\./u,
+      (await page.locator("#seedqr-qr-form .recovery-help-popover").textContent()) ?? "",
+      /SeedSigner see only that decoy;[\s\S]*camouflage, not encryption/u,
     );
     assert.deepEqual(await page.locator("#seedqr-decoy-kind option").allTextContents(), KINDS);
     assert.match(
@@ -179,8 +176,14 @@ export class SeedQrHiddenCase {
         },
       });
       assert.deepEqual(format === "compact" ? bytes : text, expected, format);
-      // The QR action stays, with its own Save as PNG.
-      assert.equal(await page.locator(`${result} .qr-trigger`).count(), 1, format);
+      // No QR action repeats the image; Save as PNG sits in the panel's actions while shown.
+      assert.equal(await page.locator(`${result} .qr-trigger`).count(), 0, format);
+      assert.equal(await page.locator("#save-seedqr-png").isVisible(), true, format);
+      const download = page.waitForEvent("download");
+      await page.locator("#save-seedqr-png").click();
+      assert.match((await download).suggestedFilename(), /seedqr-qr\.png$/u, format);
+      await page.locator("#toggle-seedqr-created").click();
+      assert.equal(await page.locator("#save-seedqr-png").isVisible(), false, format);
     }
     await page.locator("#seedqr-format").selectOption("standard");
     assert.equal(await page.locator(`${result} .qr-image`).count(), 0);

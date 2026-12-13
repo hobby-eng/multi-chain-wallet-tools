@@ -34,9 +34,9 @@ function seedQrPage(): PassiveQrPage {
   for (const [id, tag] of [
     ["toggle-seedqr-source", "button"],
     ["seedqr-source", "textarea"],
-    ["seedqr-hidden-note", "p"],
     ["create-seedqr", "button"],
     ["toggle-seedqr-created", "button"],
+    ["save-seedqr-png", "button"],
     ["seedqr-create-result", "div"],
   ] as const)
     page.add(id, tag, encode);

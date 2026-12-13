@@ -28,9 +28,10 @@ async function recoveryBackupRoundTrips(context, profile, run) {
     const created = page.locator(`${method.createResult} .share-secret`);
     await created.nth(method.needed - 1).waitFor();
     const qrActions = page.locator(`${method.createResult} .share-qr-action`);
-    assert.ok((await qrActions.count()) >= method.needed);
+    if (method.qrAction === false) assert.equal(await qrActions.count(), 0);
+    else assert.ok((await qrActions.count()) >= method.needed);
     // Concealed records show neither a QR code nor an enabled copy action until they are revealed.
-    if (!checkedQrPopoverInteractions) {
+    if (method.qrAction !== false && !checkedQrPopoverInteractions) {
       await qrActions.first().locator(".qr-trigger").hover();
       assert.equal(await qrActions.first().locator(".payment-qr-popover").isVisible(), false);
       await page.mouse.move(1, 1);
@@ -52,7 +53,7 @@ async function recoveryBackupRoundTrips(context, profile, run) {
         ).every((disabled) => !disabled),
       );
     }
-    if (!checkedQrPopoverInteractions) {
+    if (method.qrAction !== false && !checkedQrPopoverInteractions) {
       const qrAction = qrActions.first();
       const qrTrigger = qrAction.locator(".qr-trigger");
       const qrPopover = qrAction.locator(".payment-qr-popover");
@@ -248,6 +249,8 @@ const BACKUP_METHODS = [
     restore: "#restore-seedqr",
     restoreResult: "#seedqr-restore-result",
     needed: 1,
+    // The card shows its QR image, and Save as PNG is in the panel's actions: no QR action.
+    qrAction: false,
   },
   {
     panel: "mnemocode-panel",

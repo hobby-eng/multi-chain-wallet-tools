@@ -1234,16 +1234,34 @@
               placeholder="Enter 12 or 24 English BIP39 words"
               data-doc="deriver-seedqr-source"
             ></textarea>
-            <fieldset id="seedqr-qr-form" class="choice-group" data-doc="deriver-seedqr-qr-form">
+            <fieldset id="seedqr-qr-form" class="choice-group">
               <legend>QR form</legend>
               <label class="checkbox-row" for="seedqr-qr-form-ordinary">
                 <input id="seedqr-qr-form-ordinary" type="radio" name="seedqr-qr-form" value="ordinary" checked />
                 Ordinary SeedQR
               </label>
-              <label class="checkbox-row" for="seedqr-qr-form-hidden">
-                <input id="seedqr-qr-form-hidden" type="radio" name="seedqr-qr-form" value="hidden" />
-                Hidden in a decoy QR
-              </label>
+              <div class="field-heading-row">
+                <label class="checkbox-row" for="seedqr-qr-form-hidden">
+                  <input id="seedqr-qr-form-hidden" type="radio" name="seedqr-qr-form" value="hidden" />
+                  Hidden in a decoy QR
+                </label>
+                <details class="recovery-help option-help" data-help="deriver-seedqr-qr-form">
+                  <summary class="help-mark" aria-label="What a SeedQR hidden in a decoy is">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Hidden in a decoy QR</h3>
+                    <p>
+                      The phrase goes into a QR code that shows something harmless, such as a contact card or a website.
+                      Phone cameras and wallets such as SeedSigner see only that decoy; this Deriver and MnemoCode read
+                      the phrase.
+                    </p>
+                    <p>
+                      It is camouflage, not encryption: anyone who knows the format reads the phrase. Protect the phrase
+                      first, for example by putting the container phrase of an MHFE backup here instead of the seed
+                      phrase. Put nothing private in the decoy, and print the saved PNG at actual size.
+                    </p>
+                  </div>
+                </details>
+              </div>
             </fieldset>
             <label for="seedqr-format">SeedQR format</label>
             <select id="seedqr-format" data-doc="deriver-seedqr-format">
@@ -1251,26 +1269,6 @@
               <option value="compact">CompactSeedQR · binary</option>
             </select>
             <div id="seedqr-decoy" class="operation-block" hidden data-doc="deriver-seedqr-decoy">
-              <div class="note-with-help">
-                <p id="seedqr-hidden-note" class="field-note warning">
-                  Camouflage, not encryption: anyone who knows the format reads the hidden phrase.
-                </p>
-                <details class="recovery-help option-help" data-help="deriver-seedqr-decoy">
-                  <summary class="help-mark" aria-label="What a hidden SeedQR protects">?</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Hidden SeedQR</h3>
-                    <p>
-                      The decoy only hides the SeedQR from ordinary scanners. Anyone who reads the record has the
-                      phrase, so protect it first: for example, encode the container phrase of an MHFE backup here
-                      instead of the seed phrase.
-                    </p>
-                    <p>
-                      Only this Deriver or MnemoCode reads the record; SeedSigner and other wallets show the decoy or
-                      reject the code. Put nothing private in the decoy, and print the saved PNG at actual size.
-                    </p>
-                  </div>
-                </details>
-              </div>
               <label for="seedqr-decoy-kind">Decoy</label>
               <select id="seedqr-decoy-kind"></select>
               <div id="seedqr-decoy-fields" class="operation-block"></div>
@@ -1288,6 +1286,7 @@
               >
                 Show payload
               </button>
+              <button id="save-seedqr-png" class="secondary" type="button" hidden>Save as PNG</button>
             </div>
             <div
               id="seedqr-create-result"

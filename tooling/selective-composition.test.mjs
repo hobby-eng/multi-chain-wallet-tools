@@ -156,7 +156,6 @@ describe("selective bundle graph guards", () => {
         "seedqr-qr-form-ordinary",
         "seedqr-qr-form-hidden",
         "seedqr-decoy",
-        "seedqr-hidden-note",
         "seedqr-decoy-kind",
         "seedqr-decoy-fields",
         "seedqr-hidden-decode-note",
