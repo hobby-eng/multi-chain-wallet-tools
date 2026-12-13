@@ -199,7 +199,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
 
   // The recovery notes that name another panel: SSKR's, the hidden SeedQR's and MnemoCode's.
   const sskrHelp = /Splits BIP39 entropy into Shamir shares[\s\S]*?<\/p>/u;
-  const hiddenSeedQr = /Anyone who reads the record[\s\S]*?<\/p>/u;
+  const hiddenSeedQr = /Protect\s+the\s+phrase\s+first[^.]*\./u;
   const encodeDates = /<p>\s*[^<]*above uses? these dates too\.\s*<\/p>/u;
   const reencode = /Make a new backup from an existing one[\s\S]*?<\/p>/u;
   const maskedWords = /Off by default; it applies to [^.]*/u;
@@ -213,7 +213,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       recoveryNotes(page("multi-chain", ["--coins", "bitcoin", "--features", features])),
     ).toEqual([
       "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it.",
-      "Anyone who reads the record has the phrase, so protect it first.",
+      "Protect the phrase first.",
       "The split and the pattern above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
       "Off by default; it applies to Create record, Split and Embroidery",
@@ -234,7 +234,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
   it("keeps the canonical recovery notes where every panel is built", () => {
     expect(recoveryNotes(page("multi-chain"))).toEqual([
       "Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39. Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an SSKR permit.",
-      "Anyone who reads the record has the phrase, so protect it first: for example, encode the container phrase of an MHFE backup here instead of the seed phrase.",
+      "Protect the phrase first, for example by putting the container phrase of an MHFE backup here instead of the seed phrase.",
       "The split, the cards, the pattern and the sheet for heirs above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",
       "Off by default; it applies to Create record, Split and Embroidery",

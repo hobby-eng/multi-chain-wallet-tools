@@ -151,7 +151,7 @@ function notesOfBuild(features) {
     ]);
   if (features.has("seedqr") && features.has("mnemocode") && !features.has("mhfe"))
     notes.push([
-      /: for\s+example,\s+encode\s+the\s+container\s+phrase\s+of\s+an\s+MHFE\s+backup\s+here\s+instead\s+of\s+the\s+seed\s+phrase\./u,
+      /,\s+for\s+example\s+by\s+putting\s+the\s+container\s+phrase\s+of\s+an\s+MHFE\s+backup\s+here\s+instead\s+of\s+the\s+seed\s+phrase\./u,
       ".",
     ]);
   if (!features.has("mnemocode") || (split && cards)) return notes;
