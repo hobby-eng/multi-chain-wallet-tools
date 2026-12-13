@@ -194,6 +194,23 @@ describe("a container password made by MHFE in Encode", () => {
     expect(page.element("#mhfe-encrypt-password-confirm").value).toBe("");
   });
 
+  it("lets a made password neither leave its field nor be pasted as the copy", async () => {
+    const page = setup();
+    const allowed = (selector: string, type: string): boolean =>
+      page.element(selector).dispatchEvent(new Event(type, { cancelable: true }));
+    // One's own password is the person's to copy and paste.
+    expect(allowed("#mhfe-encrypt-password-confirm", "paste")).toBe(true);
+    await page.choose("words");
+    await page.generate();
+    for (const type of ["copy", "cut", "dragstart"])
+      expect(allowed("#mhfe-encrypt-password", type)).toBe(false);
+    for (const type of ["paste", "drop"])
+      expect(allowed("#mhfe-encrypt-password-confirm", type)).toBe(false);
+    await page.choose("own");
+    expect(allowed("#mhfe-encrypt-password", "copy")).toBe(true);
+    expect(allowed("#mhfe-encrypt-password-confirm", "paste")).toBe(true);
+  });
+
   it("encrypts with an exact copy and names how it was made, not its words", async () => {
     const page = setup();
     await page.choose("words");

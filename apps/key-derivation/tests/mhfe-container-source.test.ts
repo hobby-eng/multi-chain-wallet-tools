@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The card's MHFE client is replaced by synthetic results, so the package's WebAssembly is never
@@ -6,6 +7,7 @@ vi.mock("@ckd/recovery-mhfe-wasm/runtime/mhfe.wasm", () => ({ default: new Uint8
 
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { MHFE_ZERO_12 } from "@ckd/test-support/mhfe-zero-12.js";
+import { CONTAINER_SOURCE_TARGETS } from "@ckd/recovery/recovery-source.js";
 import { NewContainerResult } from "../src/ui/recovery-mhfe-cards.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { LinkedSources } from "../src/ui/recovery-linked-sources.js";
@@ -39,6 +41,24 @@ const MENU = [
   ["gordian-envelope", "Seed Envelope"],
   ["codex32", "Codex32"],
 ] as const;
+
+/** The destinations of the menu as the page's template writes them, in order. */
+function templateTargets(): string[] {
+  const page = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
+  const template =
+    /<template id="mhfe-container-source-menu-template">([\s\S]*?)<\/template>/u.exec(page);
+  if (template === null) throw new Error("The page has no container menu template.");
+  return [...(template[1] ?? "").matchAll(/data-recovery-target="([^"]+)"/gu)].map(
+    (match) => match[1] ?? "",
+  );
+}
+
+describe("the container menu's destinations", () => {
+  it("are those of CONTAINER_SOURCE_TARGETS, in its order, in the page and in this test", () => {
+    expect(templateTargets()).toEqual([...CONTAINER_SOURCE_TARGETS]);
+    expect(MENU.map(([target]) => target)).toEqual([...CONTAINER_SOURCE_TARGETS]);
+  });
+});
 
 /** A synthetic engine and run: the card asks only for the same-length suite's name. */
 const ENGINE = {

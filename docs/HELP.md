@@ -662,7 +662,7 @@ One line of text in any language, 1 to 1,024 bytes after Unicode NFKD normalisat
 
 ###### Password made by MHFE
 
-**Generate** makes a password of the kind chosen and puts it into the password field, read-only and concealed until **Show**. The field's "?" says what was made, such as "5 words from the EFF list, about 64.6 bits", and that it is never stored: write it down apart from the container, then type it back from that copy into "Type the generated password back", as mhfe asks; the page uses the password only once the copy matches exactly, and empties a wrong copy. Generate again replaces it; another kind, Clear, or a memory level the page does not run drops it. Change password works the same way for its new password.
+**Generate** makes a password of the kind chosen and puts it into the password field, read-only and concealed until **Show**. The field's "?" says what was made, such as "5 words from the EFF list, about 64.6 bits", and that it is never stored: write it down apart from the container, then type it back from that copy into "Type the generated password back", as mhfe asks. The made password cannot be copied out of its field, and the second field takes no paste; the page uses the password only once the copy matches exactly, and empties a wrong copy. Generate again replaces it; another kind, Clear, or a memory level the page does not run drops it. Change password works the same way for its new password.
 
 <a id="deriver-mhfe-password-review"></a>
 

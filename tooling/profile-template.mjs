@@ -190,7 +190,7 @@ function mhfeNewPasswordHelp(prefix, anchor, lead = []) {
     },
     {
       id: `${made}-once`,
-      text: "Shown only once and not stored: write it down, apart from the container.",
+      text: "Not stored anywhere: write it down, apart from the container.",
       hidden: true,
     },
   ]);

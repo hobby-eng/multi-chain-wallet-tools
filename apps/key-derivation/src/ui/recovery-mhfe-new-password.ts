@@ -95,6 +95,10 @@ export class NewPasswordChoice implements Disposable {
     window.addEventListener("pagehide", () => this.wipe());
     this.#kindSelect.addEventListener("change", () => this.#choose());
     this.#generate.addEventListener("click", () => void this.#make());
+    // A made password is typed back from the written copy, never carried over: it does not leave
+    // its field, and the field for the copy takes no paste or drop.
+    this.#refuseWhileMade(own.password.input, ["copy", "cut", "dragstart"]);
+    this.#refuseWhileMade(own.repeat.input, ["paste", "drop"]);
     jobs.onChange((change) => {
       if (change === "ready" && !jobs.ready) this.wipe();
     });
@@ -221,6 +225,14 @@ export class NewPasswordChoice implements Disposable {
     } catch (cause) {
       if (revision === this.#revision) this.#refuse(cause);
     }
+  }
+
+  /** Cancels `types` on `input` while a made kind is chosen; one's own password is left alone. */
+  #refuseWhileMade(input: HTMLInputElement, types: readonly string[]): void {
+    for (const type of types)
+      input.addEventListener(type, (event) => {
+        if (this.#kindSelect.value !== "own") event.preventDefault();
+      });
   }
 
   #refuse(cause: unknown): void {
