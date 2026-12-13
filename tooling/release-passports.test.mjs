@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { applyActivityCoinTemplate } from "./activity-viewer-composition.mjs";
 import { applyProfileTemplate, getToolBuild, parseBuildProfile } from "./build-profiles.mjs";
 import { passportLines } from "./composition-test-helpers.mjs";
+import { DASH_MARK_CREDIT } from "./profile-template.mjs";
 import { applyDiscoveryFeatureTemplate } from "./discovery-composition.mjs";
 import { applyPsbtCompositionTemplate } from "./psbt-inspector-composition.mjs";
 import { RELEASE_PASSPORT_PARTS } from "./release-passports.mjs";
@@ -158,8 +159,7 @@ describe("the Viewer's release passport follows the build (R66 M-3)", () => {
 });
 
 describe("the Scanner and the Viewer credit the recoloured Dash mark with its licence (R68 build-text L-1)", () => {
-  const CREDIT =
-    "This independent %s is not an official Dash product and no endorsement is implied. The Dash mark is an official brand asset, shown recoloured in the Dash Community Edition and used under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Sources: github.com/dashpay/platform";
+  const CREDIT = `This independent %s is not an official Dash product and no endorsement is implied. ${DASH_MARK_CREDIT} Sources: github.com/dashpay/platform`;
   it.each([
     ["discovery-scanner", "scanner", ["--profile", "multi-chain"]],
     ["discovery-scanner", "scanner", ["--profile", "dash-community"]],

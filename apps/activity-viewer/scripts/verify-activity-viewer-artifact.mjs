@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { DASH_MARK_CREDIT } from "../../../tooling/profile-template.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
 import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
@@ -192,7 +193,7 @@ for (const marker of [
   "Cryptographic self-test running",
   "Dash Orchard ZIP-32 fixed vector",
   "Blob Worker execution",
-  "The Dash mark is an official brand asset",
+  DASH_MARK_CREDIT,
 ]) {
   if (!flowingHtml.includes(marker))
     throw new Error(`Viewer artifact is missing required marker: ${marker}`);

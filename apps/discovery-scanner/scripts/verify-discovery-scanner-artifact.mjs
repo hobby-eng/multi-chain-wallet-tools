@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyProfileTemplate, parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { DASH_MARK_CREDIT } from "../../../tooling/profile-template.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
 import { evoSdkCheckedSources } from "../../../tooling/evo-read-only-sources.mjs";
 import { accountArtifactMarkers } from "../../../tooling/account-coins.mjs";
@@ -337,6 +338,13 @@ for (const match of vaultTemplate.matchAll(/<label\b[^>]*\bfor="([^"]+)"/gu)) {
     throw new Error(`Recovery label references missing control #${match[1]}.`);
 }
 
+/** `text` with each Latin-1 character outside ASCII written as `${slash}xHH`, as a script string holds it. */
+const escapeLatin1 = (text, slash) =>
+  text.replace(
+    /[\u0080-ÿ]/gu,
+    (character) => `${slash}x${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
 for (const marker of [
   "Wallet Discovery Scanner",
   "Opaque-origin Secret Vault",
@@ -391,7 +399,7 @@ for (const marker of [
   "Spent at pool position",
   "section_lifetime_received_dash",
   "No funded Dash Core L1 address was found in this section and scanned range.",
-  "The Dash mark is an official brand asset",
+  DASH_MARK_CREDIT,
   "wallet-discovery-report",
   "Blocked ",
   "Dash Platform DAPI",
@@ -410,8 +418,9 @@ for (const marker of [
   "evm.accounts",
   "ckd-recovery-export-request-v1",
 ]) {
-  const escapedMarker = marker.replaceAll("·", String.raw`\xB7`);
-  const srcdocEscapedMarker = marker.replaceAll("·", String.raw`\\xB7`);
+  // The vault's page is a script string, where the bundler writes "·" and "©" as \xB7 and \xA9.
+  const escapedMarker = escapeLatin1(marker, "\\");
+  const srcdocEscapedMarker = escapeLatin1(marker, "\\\\");
   if (
     !html.includes(marker) &&
     !html.includes(escapedMarker) &&
