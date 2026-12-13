@@ -145,7 +145,8 @@ export function createDiscoveryScannerView(
   let publicCoinId = "";
   const coinAdapters = new Map<string, RecoveryCoinAdapter>();
   const networkInput = required<HTMLSelectElement>("#recovery-network");
-  const scanCoverageDescription = required<HTMLElement>("#scan-coverage-description");
+  // The "?" beside the Scan coverage heading holds the chosen coin's note.
+  const coinScanHelp = required<HTMLElement>("#coin-scan-help");
   const genericCoinScanNote = required<HTMLElement>("#generic-coin-scan-note");
   const receiveField = required<HTMLElement>("#recovery-receive-field");
   const receiveLabel = required<HTMLLabelElement>("#recovery-receive-label");
@@ -244,6 +245,7 @@ export function createDiscoveryScannerView(
   const candidatePicker = new CandidateCoinPicker(
     seedElement<HTMLElement>("#candidate-coins", "div"),
     seedElement<HTMLInputElement>("#candidate-all-coins", "input"),
+    seedElement<HTMLElement>("#candidate-network-privacy", "p"),
     () => view.updateEstimate(),
   );
   const candidateMode = (): boolean => sourceMode === "seed" && automaticCandidates.checked;
@@ -402,8 +404,11 @@ export function createDiscoveryScannerView(
       candidateMode() && candidatePicker.selectedIds().includes("dash")
         ? "dash"
         : (coinInput?.value ?? profileCoinId ?? "dash");
-    if (sourceMode === "public") return;
     const dash = coinId === "dash";
+    // The note of the one coin a seed scan checks; Dash's components, a scan across several coins
+    // and the public-key scan have none.
+    coinScanHelp.hidden = dash || candidateMode() || sourceMode === "public";
+    if (sourceMode === "public") return;
     const parseCustomRange = features.parseCustomAccountRange;
     const describeSelectedCustomPath = features.describeCustomPath;
     const customPath =
@@ -414,7 +419,6 @@ export function createDiscoveryScannerView(
         ? undefined
         : coinAdapters.get(coinId)?.customPath;
     for (const element of dashCoverage) element.hidden = !dash;
-    genericCoinScanNote.hidden = dash;
     customPathOptions.hidden = customPath === undefined;
     customPathField.hidden = customPath === undefined || !scanCustomPathInput.checked;
     for (const input of [customPathTemplateInput, customPathFormatInput, customPathCountInput]) {
@@ -500,7 +504,6 @@ export function createDiscoveryScannerView(
       changeField.hidden = standardScan.changeLabel === undefined;
       receiveLabel.textContent = standardScan.receiveLabel ?? "";
       changeLabel.textContent = standardScan.changeLabel ?? "";
-      scanCoverageDescription.textContent = standardScan.coverage;
       genericCoinScanNote.textContent = standardScan.note;
       defined(networkInput.options[0]).textContent = "Mainnet";
       defined(networkInput.options[1]).textContent = "Testnet";
@@ -508,8 +511,6 @@ export function createDiscoveryScannerView(
     }
     receiveLabel.textContent = "Core receive minimum";
     changeLabel.textContent = "Core change minimum";
-    scanCoverageDescription.textContent =
-      "Select the Dash components and address ranges you want to check.";
     defined(networkInput.options[0]).textContent = "Mainnet";
     defined(networkInput.options[1]).textContent = "Testnet";
     for (const [component, enabled] of [
@@ -794,8 +795,6 @@ export function createDiscoveryScannerView(
         startButtonLabel.textContent = "Scan public keys";
         defined(networkInput.options[0]).textContent = "Mainnet";
         defined(networkInput.options[1]).textContent = "Testnet";
-        scanCoverageDescription.textContent =
-          "Public-key discovery · detected coins and supported address types";
         try {
           const assertWatchOnlyBatchInput = features.assertWatchOnlyBatchInput;
           const parseWatchOnlyLines = features.parseWatchOnlyLines;
@@ -875,8 +874,6 @@ export function createDiscoveryScannerView(
           lookupText = "enter valid scan counts";
         }
         estimate.textContent = `${selected.map((id) => coinAdapters.get(id)?.label).join(" · ") || "Select at least one coin"} · ${lookupText} · selected coins in parallel · shared network concurrency${includeUsedZeroInput.checked ? " · zero-balance history enabled" : ""}`;
-        scanCoverageDescription.textContent =
-          "Multi-coin scan coverage · supported standard branches and selected components";
         return;
       }
       coinJoinPathPreview.textContent = coinJoinPathPattern(networkInput.value);

@@ -10,7 +10,7 @@ export const BITCOIN_COIN: RecoveryCoinFacts = {
   label: "Bitcoin",
   networks: ["mainnet", "testnet"],
   customPath: {
-    description: "Optional; four standard families stay enabled.",
+    description: "The four standard Bitcoin families are still scanned.",
     placeholder: "m/44'/0'/0'/0/{index}",
     defaultTemplate: (network) => `m/44'/${network === "mainnet" ? 0 : 1}'/0'/0/{index}`,
     formats: [
@@ -23,7 +23,6 @@ export const BITCOIN_COIN: RecoveryCoinFacts = {
   standardScan: {
     receiveLabel: "Receive addresses per Bitcoin family",
     changeLabel: "Change addresses per Bitcoin family",
-    coverage: "Scan the standard Bitcoin BIP44, BIP49, BIP84, and BIP86 receive/change families.",
     note: "Bitcoin discovery includes legacy, nested SegWit, native SegWit, and Taproot, extending every receive/change chain through a 20-address post-use gap.",
     startLabel: "Scan Bitcoin holdings",
     estimate: bitcoinScanEstimate,

@@ -28,8 +28,8 @@ function vaultPage(...args) {
 
 describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", () => {
   /**
-   * The public-key placeholder, the paragraphs of the public-key field's "?" and the batch note of
-   * a page.
+   * The public-key placeholder, the scope warning above the public-key field, the paragraphs of the
+   * field's "?" and the batch note of a page.
    */
   function inputText(page) {
     const panel = /<div\s+id="public-input"[\s\S]*?<p\s+id="watch-only-detection"/u.exec(page)?.[0];
@@ -40,6 +40,9 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
         .trim();
     return {
       placeholder: /id="watch-only-keys"[^>]*\splaceholder="([^"]*)"/u.exec(page)?.[1],
+      scope: flat(
+        /class="warning-callout public-key-scope">([\s\S]*?)<\/p>/u.exec(page)?.[1] ?? "",
+      ).slice(0, 40),
       notes: [...(panel ?? "").matchAll(/<p>([\s\S]*?)<\/p>/gu)].map(([, note]) =>
         flat(note).slice(0, 40),
       ),
@@ -49,23 +52,28 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
   const BATCH = (dash) =>
     `The selected network and account apply to every coin. Address minimums apply per supported standard branch${dash ? "; Dash component settings below apply only to Dash" : ""}. Network concurrency is shared across all coins. An empty result covers only the configured paths and ranges.`;
 
+  const SCOPE = "Limited search scope. Public keys only c";
+  const DETECTION = "One key per line. Each line is checked o";
+
   it("gives no Dash instruction in a build without Dash", () => {
     expect(inputText(vaultPage("--profile", "multi-chain", "--coins", "bitcoin"))).toEqual({
       placeholder: "Paste a public key, account xpub, or descriptor. One key per line.",
-      notes: ["Limited search scope. Public keys only c"],
+      scope: SCOPE,
+      notes: [DETECTION],
       batch: BATCH(false),
     });
     const ethereum = ["--coins", "ethereum", "--features", "watch-only-discovery"];
     expect(inputText(vaultPage("--profile", "multi-chain", ...ethereum))).toEqual({
       placeholder: "Paste a public key or account xpub. One key per line.",
-      notes: ["Limited search scope. Public keys only c"],
+      scope: SCOPE,
+      notes: [DETECTION],
       batch: "",
     });
   });
 
   it("keeps the Dash instructions of the builds with Dash", () => {
     const dashNotes = [
-      "Limited search scope. Public keys only c",
+      DETECTION,
       "Dash Core public descriptors: select Das",
       "For Dash legacy mobile keys, use dash-le",
     ];
@@ -73,12 +81,14 @@ describe("the Scanner's Dash instructions follow the build's coins (R66 L-4)", (
       expect(inputText(vaultPage("--profile", "multi-chain", ...args))).toEqual({
         placeholder:
           "Paste a public key, account xpub, descriptor, or Dash Orchard viewing key. One key per line.",
+        scope: SCOPE,
         notes: dashNotes,
         batch: BATCH(true),
       });
     expect(inputText(vaultPage("--profile", "dash-community"))).toEqual({
       placeholder:
         "Paste a public key, account xpub, or Dash Orchard viewing key. One key per line.",
+      scope: SCOPE,
       notes: dashNotes,
       batch: BATCH(true),
     });

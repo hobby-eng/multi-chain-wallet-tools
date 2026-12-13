@@ -133,6 +133,14 @@ export class EvmNetworkCandidatesCase {
         false,
       );
       await frame.locator("#automatic-candidates").check();
+      // One privacy warning above the coins, with the operator count of the build's EVM networks.
+      const privacy = frame.locator("#candidate-network-privacy");
+      assert.equal(await privacy.isVisible(), true);
+      assert.equal(
+        await privacy.textContent(),
+        "Each selected network's provider sees that network's addresses and your IP address, so choose only the networks the wallet used. PublicNode runs the endpoints of 8 of these 9 EVM networks and can link their addresses.",
+      );
+      assert.equal(await frame.locator("#candidate-coins .field-note").count(), 0);
       const group = frame.locator('input[data-candidate-group="EVM networks"]');
       assert.equal(await group.isChecked(), false, "All EVM networks starts unchecked");
       await frame.locator('#candidate-coins input[value="bitcoin"]').uncheck();

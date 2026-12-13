@@ -2414,13 +2414,13 @@ The second panel sets what is checked and how far: component boxes for Dash, the
 
 #### Dash Core (L1)
 
-The BIP44 receive and change chains of standard Dash wallets, `m/44'/5'/a'/0/i` and `…/1/i` (coin type 1 on testnet), as far as the [Core minimums](#receive-and-change-minimums) set. See [Core BIP44](#dash-core-bip44).
+The BIP44 receive and change chains of standard Dash wallets, `m/44'/5'/a'/0/i` and `…/1/i` (coin type 1 on testnet), as far as the [Core minimums](#receive-and-change-minimums) set. A standard HD Dash wallet keeps its coins here, so leave the box ticked unless the wallet is known to use other paths. The vault derives the addresses, and DashScan receives them in batches of up to 100. See [Core BIP44](#dash-core-bip44).
 
 <a id="scanner-platform-addresses"></a>
 
 #### Platform addresses
 
-[DIP17](#dip17-and-dip18-dash-platform-payment-keys-and-addresses) and [DIP18](#dip17-and-dip18-dash-platform-payment-keys-and-addresses) payment addresses on the receive chain `m/9'/5'/17'/a'/0'/i` and the change chain `…/1'/i`, with balances proved by DAPI evonodes and history from Platform Explorer. **Platform minimum per receive/change chain** (`platform-address-count`, default 100) sets each chain's minimum.
+[DIP17](#dip17-and-dip18-dash-platform-payment-keys-and-addresses) and [DIP18](#dip17-and-dip18-dash-platform-payment-keys-and-addresses) payment addresses on the receive chain `m/9'/5'/17'/a'/0'/i` and the change chain `…/1'/i`, with balances proved by DAPI evonodes and history from Platform Explorer. **Platform minimum per receive/change chain** (`platform-address-count`, default 100) sets each chain's minimum. A wallet that never used Dash Platform has nothing here; untick the box to save the proof requests.
 
 <a id="scanner-platform-identities"></a>
 
@@ -2432,37 +2432,37 @@ Identities registered with keys of this phrase ([DIP13](#dip13-identities-in-hd-
 
 #### Orchard pool
 
-Scans the whole Orchard shielded pool for notes of the account `m/32'/5'/a'` ([ZIP-32](#zip-32-shielded-hd-wallets)), 2,048 encrypted notes a page, which the vault decrypts with the account's viewing key. It stops after two empty answers in a row or at 4,096 pages. A full pool scan costs time and traffic however little the wallet holds.
+Scans the whole Orchard shielded pool for notes of the account `m/32'/5'/a'` ([ZIP-32](#zip-32-shielded-hd-wallets)), 2,048 encrypted notes a page, which the vault decrypts with the account's viewing key. It stops after two empty answers in a row or at 4,096 pages. A full pool scan costs time and traffic however little the wallet holds, so untick it for a wallet that never held shielded Dash.
 
 <a id="scanner-legacy-mobile"></a>
 
 #### Legacy mobile Core (Scanner)
 
-The chains `m/a'/0/i` and `m/a'/1/i` of older Dash Wallet for Android backups (DashSync legacy layout), each checked to **Legacy mobile per branch** (default 100). Wallets with non-HD random key pools are not covered and still need `wallet.dat` or exported private keys. See [legacy mobile](#dash-legacy-mobile-core).
+The chains `m/a'/0/i` and `m/a'/1/i` of older Dash Wallet for Android backups (DashSync legacy layout), each checked to **Legacy mobile per branch** (default 100). Wallets with non-HD random key pools are not covered and still need `wallet.dat` or exported private keys. Tick it only for a wallet restored from such a backup, since it adds two more chains of lookups. See [legacy mobile](#dash-legacy-mobile-core).
 
 <a id="scanner-coinjoin"></a>
 
 #### Dash Mobile CoinJoin (DIP9)
 
-The CoinJoin chains of Dash mobile wallets ([DIP9](#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and internal `…/1/i`, as the custom path preview shows. **CoinJoin external minimum** (default 100) and **CoinJoin internal minimum** (default 20) size them; at least one must be above 0.
+The CoinJoin chains of Dash mobile wallets ([DIP9](#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and internal `…/1/i`, as the path line under the boxes shows for the selected network. **CoinJoin external minimum** (default 100) and **CoinJoin internal minimum** (default 20) size them; at least one must be above 0. Tick it for a Dash mobile wallet that used CoinJoin mixing: the mixed coins sit on these chains, which the standard scan does not reach.
 
 <a id="scanner-masternode-holdings"></a>
 
 #### Masternode holdings
 
-The path `m/9'/5'/3'/0'/i`, where DashSync-based software (DashSync's "provider funds", dashj's `MASTERNODE_HOLDINGS`) keeps the 1,000 DASH collateral of a masternode it registered; other software keeps it elsewhere. Owner, voting, operator and platform-node keys are masternode credentials that hold no funds, so they are not scanned. **Masternode holdings minimum** (default 100) sets the range.
+The path `m/9'/5'/3'/0'/i`, where DashSync-based software (DashSync's "provider funds", dashj's `MASTERNODE_HOLDINGS`) keeps the 1,000 DASH collateral of a masternode it registered; other software keeps it elsewhere. Owner, voting, operator and platform-node keys are masternode credentials that hold no funds, so they are not scanned. **Masternode holdings minimum** (default 100) sets the range. Tick it only for a wallet that registered a masternode.
 
 <a id="scanner-identity-funding"></a>
 
 #### Discovered identity funding details
 
-For identities that the scan found, shows the Core asset-lock transaction that funded the registration and its inputs. **Registration funding keys to compare** (default 100) keys of `m/9'/5'/5'/1'/i` are compared with the lock's credit output to name the funding key.
+For identities that the scan found, shows the Core asset-lock transaction that funded the registration and its inputs. **Registration funding keys to compare** (default 100) keys of `m/9'/5'/5'/1'/i` are compared with the lock's credit output to name the funding key. It needs **Platform identities** and adds one transaction lookup for each identity found, so leave it off unless you need to trace where an identity's credits came from.
 
 <a id="scanner-coin-note"></a>
 
-#### Coin scan note
+#### What a coin's scan covers
 
-For a coin other than Dash, a note lists the path profiles (the BIP44, BIP49, BIP84 and BIP86 families for Bitcoin; the standard MetaMask path, Ledger Live accounts and the legacy Ledger/MEW path for EVM networks), the 20-address gap, what is left out (other tokens, contract wallets, staking, history where not read) and which providers receive the addresses.
+For a coin other than Dash, the "?" beside the **Scan coverage** heading says what a phrase scan of the chosen coin checks: its path profiles (the BIP44, BIP49, BIP84 and BIP86 families for Bitcoin; the standard MetaMask path, Ledger Live accounts and the legacy Ledger/MEW path for EVM networks), the 20-address gap, what is left out (other tokens, contract wallets, staking, history where not read) and which providers receive the addresses. Dash has its component boxes instead, each with its own "?".
 
 <a id="scanner-stablecoins"></a>
 
@@ -2528,7 +2528,7 @@ The **Seed phrase** tab ("Broad wallet search") is the widest search: a phrase r
 
 #### Search across selected coins
 
-**Search this phrase or batch across selected coins** checks each phrase in parallel on every coin ticked under **Coins to check**. "All supported coins" and the "All …" group boxes select only coins that need no provider key, so Cardano has only its own box. Phrases must be complete, since no missing words are filled in, and an invalid phrase or a failed coin stops nothing else. Custom paths are off; the network, account and minimums apply to every coin.
+**Search this phrase or batch across selected coins** checks each phrase in parallel on every coin ticked under **Coins to check**. "All supported coins" and the "All …" group boxes select only coins that need no provider key, so Cardano has only its own box. When the list has groups of networks (the EVM networks, the other networks), an orange line above it says that each chosen network's provider sees that network's addresses and your IP address. It also names any operator that runs the endpoints of several of the build's EVM networks, with their count, since that operator can link their addresses. Phrases must be complete, since no missing words are filled in, and an invalid phrase or a failed coin stops nothing else. Custom paths are off; the network, account and minimums apply to every coin.
 
 <a id="scanner-seed-phrase"></a>
 

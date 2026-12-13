@@ -209,6 +209,7 @@
             <div id="candidate-options" hidden>
               <fieldset class="candidate-coin-picker">
                 <legend>Coins to check</legend>
+                <p id="candidate-network-privacy" class="warning-callout" hidden></p>
                 <label class="candidate-choice"
                   ><input id="candidate-all-coins" type="checkbox" /> All supported coins</label
                 >
@@ -370,13 +371,17 @@
             class="secret-source-panel public-key-source"
             hidden
           >
+            <p class="warning-callout public-key-scope">__RECOVERY_PUBLIC_KEY_SCOPE__</p>
             <div class="field-heading-row">
               <label for="watch-only-keys">Public key or batch · one key per line</label>
               <details class="recovery-help option-help" data-help="scanner-public-keys">
                 <summary class="help-mark" aria-label="What a public-key search covers">?</summary>
                 <div class="recovery-help-popover">
                   <h3>Public keys</h3>
-                  <p>__RECOVERY_PUBLIC_KEY_SCOPE__</p>
+                  <p>
+                    One key per line. Each line is checked on this page before any request, and a phrase or private key
+                    is refused.
+                  </p>
                   <p>
                     Dash Core public descriptors: select Dash and paste a checksummed pkh([fingerprint/path]xpub/0/*) or
                     /1/* descriptor, or start it with dash-descriptor:. BIP44, legacy mobile and mobile DIP9 CoinJoin
@@ -426,47 +431,89 @@
           </div>
         </section>
 
-        <section class="panel recovery-control-panel">
+        <section class="panel recovery-control-panel" data-doc="scanner-scan-coverage">
           <div class="section-head recovery-section-head">
             <div>
               <span class="step">02</span>
-              <div>
+              <div class="field-heading-row">
                 <h2>Scan coverage</h2>
-                <p id="scan-coverage-description" data-doc="scanner-scan-coverage">
-                  Select the Dash components and address ranges you want to check.
-                </p>
+                <details id="coin-scan-help" class="recovery-help option-help" data-help="scanner-coin-note" hidden>
+                  <summary class="help-mark" aria-label="What the scan of this coin covers">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>What the scan covers</h3>
+                    <p id="generic-coin-scan-note"></p>
+                  </div>
+                </details>
               </div>
             </div>
             <span id="scan-estimate" class="scan-estimate">4 address batches + Orchard pool</span>
           </div>
           <div id="seed-coverage">
             <div class="component-selection" role="group" aria-label="Dash components to scan" data-dash-coverage>
-              <label class="component-option"
-                ><input id="scan-core" type="checkbox" checked data-doc="scanner-dash-core" /><span
-                  ><strong>Dash Core · L1</strong><small>BIP44 receive and change addresses</small></span
-                ></label
-              >
-              <label class="component-option"
-                ><input
-                  id="scan-platform-addresses"
-                  type="checkbox"
-                  checked
-                  data-doc="scanner-platform-addresses"
-                /><span><strong>Platform addresses</strong><small>DIP17 receive + internal/change</small></span></label
-              >
-              <label class="component-option"
-                ><input
-                  id="scan-platform-identities"
-                  type="checkbox"
-                  checked
-                  data-doc="scanner-platform-identities"
-                /><span><strong>Platform identities</strong><small>DIP13 identity discovery</small></span></label
-              >
-              <label class="component-option"
-                ><input id="scan-shielded" type="checkbox" checked data-doc="scanner-orchard-pool" /><span
-                  ><strong>Orchard pool</strong><small>Account-wide encrypted notes</small></span
-                ></label
-              >
+              <div class="component-option">
+                <input id="scan-core" type="checkbox" checked />
+                <div class="field-heading-row">
+                  <label for="scan-core"><strong>Dash Core · L1</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-dash-core">
+                    <summary class="help-mark" aria-label="What the Dash Core scan covers">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Dash Core · L1</h3>
+                      <p>
+                        The BIP44 receive and change chains of a standard Dash wallet, checked at least as far as the
+                        Core minimums below.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option">
+                <input id="scan-platform-addresses" type="checkbox" checked />
+                <div class="field-heading-row">
+                  <label for="scan-platform-addresses"><strong>Platform addresses</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-platform-addresses">
+                    <summary class="help-mark" aria-label="What the Platform address scan covers">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Platform addresses</h3>
+                      <p>
+                        Dash Platform payment addresses (DIP17) on their receive and change chains. Platform evonodes
+                        answer with proofs of each balance.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option">
+                <input id="scan-platform-identities" type="checkbox" checked />
+                <div class="field-heading-row">
+                  <label for="scan-platform-identities"><strong>Platform identities</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-platform-identities">
+                    <summary class="help-mark" aria-label="How identities are found">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Platform identities</h3>
+                      <p>
+                        Looks for Dash Platform identities registered with keys of this phrase (DIP13). Only the HASH160
+                        of each identity key is sent.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option">
+                <input id="scan-shielded" type="checkbox" checked />
+                <div class="field-heading-row">
+                  <label for="scan-shielded"><strong>Orchard pool</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-orchard-pool">
+                    <summary class="help-mark" aria-label="What the Orchard scan costs">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Orchard pool</h3>
+                      <p>
+                        Reads every encrypted note of the Orchard shielded pool and opens this account's notes inside
+                        the vault. It takes time and traffic however little the wallet holds.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
             </div>
             <div
               class="component-selection optional-coverage"
@@ -474,35 +521,70 @@
               aria-label="Additional Dash recovery coverage"
               data-dash-coverage
             >
-              <label class="component-option" data-component-settings="core"
-                ><input id="scan-legacy-core" type="checkbox" data-doc="scanner-legacy-mobile" /><span
-                  ><strong>Legacy mobile Core</strong><small>Older Dash Wallet for Android backups.</small></span
-                ></label
-              >
-              <label class="component-option" data-component-settings="core"
-                ><input id="scan-coinjoin" type="checkbox" data-doc="scanner-coinjoin" /><span
-                  ><strong>Dash Mobile CoinJoin · DIP9</strong
-                  ><small>Separate mobile receive and change chains.</small></span
-                ></label
-              >
-              <label class="component-option" data-component-settings="core"
-                ><input id="scan-provider-collateral" type="checkbox" data-doc="scanner-masternode-holdings" /><span
-                  ><strong>Masternode holdings</strong><small>Rare DashSync/dashj collateral addresses.</small></span
-                ></label
-              >
-              <label class="component-option" data-component-settings="identity"
-                ><input id="scan-identity-funding" type="checkbox" data-doc="scanner-identity-funding" /><span
-                  ><strong>Discovered Identity funding details</strong
-                  ><small>For identities found above, show the linked L1 asset-lock and funding inputs.</small></span
-                ></label
-              >
+              <div class="component-option" data-component-settings="core">
+                <input id="scan-legacy-core" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="scan-legacy-core"><strong>Legacy mobile Core</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-legacy-mobile">
+                    <summary class="help-mark" aria-label="Which wallets used these chains">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Legacy mobile Core</h3>
+                      <p>
+                        Older Dash Wallet for Android backups, which keep coins on the chains m/a'/0/i and m/a'/1/i.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option" data-component-settings="core">
+                <input id="scan-coinjoin" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="scan-coinjoin"><strong>Dash Mobile CoinJoin · DIP9</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-coinjoin">
+                    <summary class="help-mark" aria-label="What the CoinJoin chains are">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Dash Mobile CoinJoin · DIP9</h3>
+                      <p>
+                        The separate CoinJoin receive and change chains (DIP9) where Dash mobile wallets keep mixed
+                        coins.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option" data-component-settings="core">
+                <input id="scan-provider-collateral" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="scan-provider-collateral"><strong>Masternode holdings</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-masternode-holdings">
+                    <summary class="help-mark" aria-label="Where masternode collateral is kept">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Masternode holdings</h3>
+                      <p>
+                        Where DashSync and dashj keep the 1,000 DASH collateral of a masternode they registered. Other
+                        software keeps it elsewhere.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <div class="component-option" data-component-settings="identity">
+                <input id="scan-identity-funding" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="scan-identity-funding"><strong>Discovered Identity funding details</strong></label>
+                  <details class="recovery-help option-help" data-help="scanner-identity-funding">
+                    <summary class="help-mark" aria-label="What the funding details show">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Discovered Identity funding details</h3>
+                      <p>
+                        For identities found above, shows the Core asset-lock transaction that funded each registration
+                        and its inputs.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+              </div>
             </div>
-            <p
-              id="generic-coin-scan-note"
-              class="coinjoin-path-note path-preview"
-              hidden
-              data-doc="scanner-coin-note"
-            ></p>
             <div id="cardano-provider-key-block" class="provider-key-block" hidden>
               <p id="cardano-provider-key-notice" class="field-note"></p>
               <label for="cardano-provider-key">Your Demeter API key (Cardano mainnet)</label>
@@ -554,22 +636,40 @@
               </div>
             </div>
             <div id="custom-path-options" class="custom-path-options" hidden>
-              <label class="custom-path-toggle"
-                ><input id="scan-custom-path" type="checkbox" /><span
-                  ><strong>Custom derivation path</strong
-                  ><small id="custom-path-description">Optional wallet-specific path</small></span
-                ></label
-              >
+              <div class="custom-path-toggle">
+                <input id="scan-custom-path" type="checkbox" />
+                <div class="field-heading-row">
+                  <label for="scan-custom-path"><strong>Custom derivation path</strong></label>
+                  <details class="recovery-help option-help" data-help="feature-custom-paths">
+                    <summary class="help-mark" aria-label="What a custom path adds">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Custom derivation path</h3>
+                      <p>
+                        Checks one path of your own as well, for a wallet whose path no standard covers. A mistyped path
+                        finds nothing.
+                      </p>
+                      <p id="custom-path-description">The coin's standard scan still runs.</p>
+                    </div>
+                  </details>
+                </div>
+              </div>
               <div id="custom-path-field" class="custom-path-field" hidden>
-                <label class="custom-range-toggle"
-                  ><input
-                    id="custom-path-range"
-                    type="checkbox"
-                    aria-controls="custom-range-finish"
-                    data-doc="scanner-custom-path-range"
-                  />
-                  <strong>Scan range</strong><small>Accounts in this custom path only</small></label
-                >
+                <div class="custom-range-toggle">
+                  <input id="custom-path-range" type="checkbox" aria-controls="custom-range-finish" />
+                  <div class="field-heading-row">
+                    <label for="custom-path-range"><strong>Scan range</strong></label>
+                    <details class="recovery-help option-help" data-help="scanner-custom-path-range">
+                      <summary class="help-mark" aria-label="What Scan range repeats">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Scan range</h3>
+                        <p>
+                          Repeats the custom path for each account from the start path to the finish path. The standard
+                          scans are not repeated.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                </div>
                 <div id="custom-path-parts" class="custom-path-parts" hidden>
                   <div><label for="custom-part-purpose">Purpose</label><output id="custom-part-purpose"></output></div>
                   <div><label for="custom-part-coin">Coin type</label><output id="custom-part-coin"></output></div>

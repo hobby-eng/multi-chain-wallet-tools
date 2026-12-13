@@ -21,11 +21,11 @@ const WALLET_ADDRESSES: Readonly<Record<string, CoinAddressScheme>> = {
   "ethereum-classic": ETHEREUM_CLASSIC_ADDRESSES,
 };
 
-/** The privacy note of every EVM network of the table, as a full build shows it. */
+/** What every EVM network of the table reveals, as a full build says it (evmNetworkPrivacy). */
 const PRIVACY = evmNetworkPrivacy(EVM_NETWORKS);
 
 /**
- * What an adapter of the whole table adds to the row `facts`: the privacy note of the whole table,
+ * What an adapter of the whole table adds to the row `facts`: what the whole table reveals,
  * the history where the row names one, and the network's own wallets' layouts where it has them. A
  * composed build adds the same from its own selection.
  */

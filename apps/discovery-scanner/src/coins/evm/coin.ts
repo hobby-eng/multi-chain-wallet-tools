@@ -16,24 +16,51 @@ import { evmCustomPathTemplate, evmLayouts, evmOwnLayoutsNote } from "./layouts.
 /** The coin menus' group of every EVM network, Ethereum's included. */
 export const EVM_NETWORK_GROUP = "EVM networks";
 
-/**
- * What scanning several of a build's EVM networks (`networks`) reveals, said beside their box and in
- * each scan's note: every chosen network's provider receives the same derived addresses, and an
- * operator that runs the endpoints of several of them can link them.
- */
+/** What scanning several of a build's EVM networks reveals, from the operators of their endpoints. */
+export interface EvmNetworkPrivacy {
+  /**
+   * The end of each scan's note: every chosen network's provider receives the same derived
+   * addresses, and an operator that runs the endpoints of several of them can link them.
+   */
+  readonly note: string;
+  /**
+   * The EVM networks' line in the coin picker's privacy warning (the group's note): the operators
+   * that run the endpoints of several of the networks and can link their addresses; none when no
+   * operator runs two.
+   */
+  readonly linked?: string;
+}
+
+/** What scanning several of a build's EVM networks (`networks`) reveals (EvmNetworkPrivacy). */
 export function evmNetworkPrivacy(
   networks: readonly Pick<EvmNetworkFacts, "rpcOperator">[],
-): string {
+): EvmNetworkPrivacy {
   const counts = new Map<string, number>();
   for (const { rpcOperator } of networks)
     counts.set(rpcOperator, (counts.get(rpcOperator) ?? 0) + 1);
+  // The operators that can link networks, each with the share of the networks it runs.
   const linking = [...counts]
     .filter(([, count]) => count > 1)
-    .map(
-      ([operator, count]) =>
-        `; ${operator} runs the endpoints of ${count < networks.length ? `${count} of these ${networks.length} networks` : count === 2 ? "both networks" : `all ${count} networks`} and can link them`,
-    );
-  return `Each selected network's provider receives the same derived addresses with your IP address${linking.join("")}. Choose only the networks the wallet used.`;
+    .map(([operator, count]) => ({
+      operator,
+      share:
+        count < networks.length
+          ? `${count} of these ${networks.length}`
+          : count === 2
+            ? "both"
+            : `all ${count}`,
+    }));
+  const note = `Each selected network's provider receives the same derived addresses with your IP address${linking.map(({ operator, share }) => `; ${operator} runs the endpoints of ${share} networks and can link them`).join("")}. Choose only the networks the wallet used.`;
+  if (linking.length === 0) return { note };
+  return {
+    note,
+    linked: linking
+      .map(
+        ({ operator, share }) =>
+          `${operator} runs the endpoints of ${share} ${EVM_NETWORK_GROUP} and can link their addresses.`,
+      )
+      .join(" "),
+  };
 }
 
 /**
@@ -54,11 +81,8 @@ export interface EvmCoinOptions {
    * Ethereum's layouts; it runs no seed scan that could use them.
    */
   readonly addresses?: CoinAddressScheme;
-  /**
-   * The privacy note of the build's EVM networks (evmNetworkPrivacy); by default, that of the
-   * network alone.
-   */
-  readonly privacy?: string;
+  /** What the build's EVM networks reveal (evmNetworkPrivacy); by default, the network alone. */
+  readonly privacy?: EvmNetworkPrivacy;
   /** The scan of the stablecoins of the network, read for each address (tokenScan). */
   readonly tokens?: TokenScan;
 }
@@ -78,20 +102,19 @@ export function evmCoinFacts(
     label,
     networks: evmNetworkNames(facts),
     group: EVM_NETWORK_GROUP,
-    groupNote: privacy,
+    ...(privacy.linked === undefined ? {} : { groupNote: privacy.linked }),
     amountUnit: () => evmAmountUnit(facts),
     ...(options.getHistory === undefined ? {} : { getHistory: options.getHistory }),
     // A custom path starts from the network's own first layout: Ethereum's, or its wallets' own.
     customPath: {
-      description: `Optional; the ${layouts.length} standard profiles stay enabled.`,
+      description: `The ${layouts.length} standard path profiles are still scanned.`,
       placeholder: template,
       defaultTemplate: () => template,
       formats: [{ id: "eoa", label: `${label} EOA · EIP-55` }],
     },
     standardScan: {
       receiveLabel: `${label} EOA address minimum`,
-      coverage: `Scan ${layouts.length} common ${label} externally owned account path profiles.`,
-      note: `${label} discovery checks ${layouts.map((layout) => layout.label).join("; ")} by default, extending each through a ${ADDRESS_DISCOVERY_GAP}-address post-use gap.${ownNote === undefined ? "" : ` In these paths, a is the Account setting, and account indexes i' start at it; a path without a or i' ignores the Account setting. ${ownNote}`} Duplicate addresses are queried and counted once.${options.tokens === undefined ? "" : ` Each address's ${options.tokens.symbols} balances are read too, and an address that holds one counts as used.`} ${EVM_DERIVER_NOTE} ${options.tokens?.outside ?? "Tokens"} and contract wallets are outside this scan. ${privacy}`,
+      note: `${label} discovery checks ${layouts.map((layout) => layout.label).join("; ")} by default, extending each through a ${ADDRESS_DISCOVERY_GAP}-address post-use gap.${ownNote === undefined ? "" : ` In these paths, a is the Account setting, and account indexes i' start at it; a path without a or i' ignores the Account setting. ${ownNote}`} Duplicate addresses are queried and counted once.${options.tokens === undefined ? "" : ` Each address's ${options.tokens.symbols} balances are read too, and an address that holds one counts as used.`} ${EVM_DERIVER_NOTE} ${options.tokens?.outside ?? "Tokens"} and contract wallets are outside this scan. ${privacy.note}`,
       startLabel: `Scan ${label} holdings`,
       estimate: (receiveCount, _changeCount, estimate) =>
         evmScanEstimate(label, layouts.length, receiveCount, estimate),

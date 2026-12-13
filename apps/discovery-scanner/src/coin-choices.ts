@@ -1,6 +1,7 @@
 // How a person chooses coins and their network: the coin menu, grouped as the coins' facts group
 // them (the EVM networks, the other networks) and holding the coins the chosen source can scan, the
-// candidate scan's coin boxes with one box per group, and the networks a chosen coin offers.
+// candidate scan's coin boxes with one box per group and the privacy warning of the groups, and the
+// networks a chosen coin offers.
 import type { RecoveryCoinAdapter, RecoveryNetwork } from "./types.js";
 
 type CoinChoice = Pick<RecoveryCoinAdapter, "id" | "label" | "group" | "groupNote" | "providerKey">;
@@ -67,6 +68,27 @@ export function offerSourceCoins(
     select.value = offered.value;
 }
 
+/**
+ * The first sentence of the candidate picker's privacy warning: a group's "All" box chooses many
+ * networks at once, and each one's provider sees the addresses it is asked about.
+ */
+const GROUP_PRIVACY =
+  "Each selected network's provider sees that network's addresses and your IP address, so choose only the networks the wallet used.";
+
+/**
+ * The candidate picker's privacy warning for `coins`: the first sentence once, then each group's
+ * own note (such as an operator that runs the endpoints of several of its networks), in the order
+ * the groups come. Only the groups present say anything; without a group there is no warning.
+ */
+export function groupPrivacyWarning(coins: readonly CoinChoice[]): string | undefined {
+  // Each group's note is the first one its coins carry.
+  const notes = new Map<string, string | undefined>();
+  for (const { group, groupNote } of coins)
+    if (group !== undefined) notes.set(group, notes.get(group) ?? groupNote);
+  if (notes.size === 0) return undefined;
+  return [GROUP_PRIVACY, ...[...notes.values()].filter((note) => note !== undefined)].join(" ");
+}
+
 /** A box that stands for several: checked when all are, mixed when some are. */
 function mirror(box: HTMLInputElement, members: readonly HTMLInputElement[]): void {
   box.checked = members.every((input) => input.checked);
@@ -75,13 +97,14 @@ function mirror(box: HTMLInputElement, members: readonly HTMLInputElement[]): vo
 
 /**
  * The coins a candidate scan checks: a box per coin, an "All <group>" box per coin group (unchecked
- * at first) and the picker's "All supported coins" box. Only the first coin starts checked. A coin
- * read with the person's own provider key is never chosen by an "All" box or at first: its scan
- * cannot run without the key, so only its own box chooses it.
+ * at first), the picker's "All supported coins" box, and the groups' privacy warning. Only the
+ * first coin starts checked. A coin read with the person's own provider key is never chosen by an
+ * "All" box or at first: its scan cannot run without the key, so only its own box chooses it.
  */
 export class CandidateCoinPicker {
   readonly #list: HTMLElement;
   readonly #all: HTMLInputElement;
+  readonly #warning: HTMLElement;
   readonly #changed: () => void;
   readonly #inputs: HTMLInputElement[] = [];
   /** The boxes of the coins that an "All" box chooses: those that need no provider key. */
@@ -91,15 +114,22 @@ export class CandidateCoinPicker {
     { box: HTMLInputElement; members: HTMLInputElement[]; list: HTMLElement }
   >();
 
-  /** `changed` runs after every change of a box, whichever box the person used. */
-  constructor(list: HTMLElement, all: HTMLInputElement, changed: () => void) {
+  /**
+   * `warning` shows the groups' privacy warning (groupPrivacyWarning); `changed` runs after every
+   * change of a box, whichever box the person used.
+   */
+  constructor(list: HTMLElement, all: HTMLInputElement, warning: HTMLElement, changed: () => void) {
     this.#list = list;
     this.#all = all;
+    this.#warning = warning;
     this.#changed = changed;
     all.addEventListener("change", () => this.#set(this.#implicit, all.checked));
   }
 
-  /** Adds a box per coin, in the registry's order, each grouped coin inside its group. */
+  /**
+   * Adds a box per coin, in the registry's order, each grouped coin inside its group, and shows
+   * the groups' privacy warning where the coins have a group.
+   */
   populate(coins: readonly CoinChoice[]): void {
     for (const coin of coins) {
       const implicit = coin.providerKey === undefined;
@@ -109,8 +139,11 @@ export class CandidateCoinPicker {
       this.#inputs.push(checkbox);
       if (implicit) this.#implicit.push(checkbox);
       if (coin.group === undefined) this.#list.append(label);
-      else this.#group(coin.group, coin.groupNote, label, implicit ? checkbox : undefined);
+      else this.#group(coin.group, label, implicit ? checkbox : undefined);
     }
+    const warning = groupPrivacyWarning(coins);
+    this.#warning.textContent = warning ?? "";
+    this.#warning.hidden = warning === undefined;
     this.#sync();
   }
 
@@ -119,13 +152,8 @@ export class CandidateCoinPicker {
     return this.#inputs.filter((input) => input.checked).map((input) => input.value);
   }
 
-  /** Adds a coin to its group, made with its "All" box and `note` beside it on first use. */
-  #group(
-    name: string,
-    note: string | undefined,
-    label: HTMLElement,
-    checkbox: HTMLInputElement | undefined,
-  ): void {
+  /** Adds a coin to its group, made with its "All" box on first use. */
+  #group(name: string, label: HTMLElement, checkbox: HTMLInputElement | undefined): void {
     let group = this.#groups.get(name);
     if (group === undefined) {
       const document = this.#list.ownerDocument;
@@ -137,14 +165,7 @@ export class CandidateCoinPicker {
       element.className = "candidate-coin-group";
       const list = document.createElement("div");
       list.className = "candidate-group-coins";
-      element.append(boxLabel);
-      if (note !== undefined) {
-        const hint = document.createElement("small");
-        hint.className = "field-note candidate-group-note";
-        hint.textContent = note;
-        element.append(hint);
-      }
-      element.append(list);
+      element.append(boxLabel, list);
       this.#list.append(element);
       group = { box, members, list };
       this.#groups.set(name, group);

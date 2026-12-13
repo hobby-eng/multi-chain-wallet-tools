@@ -223,17 +223,27 @@ export class AccountCoinCandidatesCase {
         await frame.locator("#start-recovery-scan-label").textContent(),
         "Scan XRP holdings",
       );
+      // The "?" beside Scan coverage holds a seed scan's coin note; the public-key scan has none.
+      const coinNoteHelp = frame.locator("#coin-scan-help");
+      assert.equal(await coinNoteHelp.isVisible(), true);
       await frame.locator('[data-source-mode="public"]').click();
+      assert.equal(await coinNoteHelp.isVisible(), false);
       assert.equal(await frame.locator('#recovery-coin option[value="xrp"]').isDisabled(), true);
       assert.notEqual(await frame.locator("#recovery-coin").inputValue(), "xrp");
       await frame.locator('[data-source-mode="seed"]').click();
-      // TON's note says on the page that the Telegram wallet's TON phrase is not scanned.
+      // Dash has its component boxes, each with its own "?", in place of a coin note.
+      await frame.locator("#recovery-coin").selectOption("dash");
+      assert.equal(await coinNoteHelp.isVisible(), false);
+      // TON's note says in that "?" that the Telegram wallet's TON phrase is not scanned.
       await frame.locator("#recovery-coin").selectOption("ton");
+      assert.equal(await coinNoteHelp.isVisible(), true);
       assert.match(
         await frame.locator("#generic-coin-scan-note").textContent(),
         /A TON phrase's key is not scanned/u,
       );
       await frame.locator("#automatic-candidates").check();
+      // A scan across several coins has no one coin's note.
+      assert.equal(await coinNoteHelp.isVisible(), false);
       const group = frame.locator('input[data-candidate-group="Other networks"]');
       assert.equal(await group.isChecked(), false, "All other networks starts unchecked");
       await frame.locator('#candidate-coins input[value="bitcoin"]').uncheck();

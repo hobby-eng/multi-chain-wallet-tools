@@ -9,7 +9,7 @@ export const DASH_COIN: RecoveryCoinFacts = {
   label: "Dash",
   networks: ["mainnet", "testnet"],
   customPath: {
-    description: "Optional; standard Dash recovery stays enabled.",
+    description: "The standard Dash scan still runs.",
     placeholder: "m/44'/5'/0'/0/{index}",
     defaultTemplate: (network) => `m/44'/${network === "mainnet" ? 5 : 1}'/0'/0/{index}`,
     formats: [{ id: "p2pkh", label: "Dash Core · P2PKH" }],

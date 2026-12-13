@@ -42,7 +42,6 @@ export const CARDANO_COIN: Pick<
     open: readProviderKey,
   },
   standardScan: {
-    coverage: `Scan Cardano stake accounts under the ${ROOTS_TEXT}.`,
     note: `Cardano discovery reads, under the ${ROOTS_TEXT}, the stake address of each account m/1852'/1815'/i'/2/0 from the Account setting a on, through a ${ADDRESS_DISCOVERY_GAP}-account post-use gap, and under each used account the stake keys /2/1, /2/2, … until ${CARDANO_STAKE_KEY_LOOKAHEAD + 1} in a row are unused. For each stake key the chain has seen, it lists the addresses and unspent outputs under it: ADA at this phrase's payment keys (roles 0 and 1) and withdrawable rewards count in the total; ADA at script addresses and at other keys' addresses under the same stake key is shown apart. Enterprise addresses (addr1v…, no stake part), Byron addresses and transaction history are outside this scan. ${CARDANO_PRIVACY}`,
     startLabel: "Scan Cardano holdings",
     estimate: () =>

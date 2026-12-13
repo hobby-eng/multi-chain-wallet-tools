@@ -6,6 +6,7 @@ import { relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
+import { isStablecoin } from "./stablecoins.mjs";
 import { browserSuiteProfiles, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 import { readReleaseMetadata } from "./project-metadata.mjs";
 import { launchForReport, loadPlaywright } from "./playwright-loader.mjs";
@@ -191,11 +192,12 @@ for (const browserName of selectedBrowsers) {
             if (profile.id === "multi-chain") {
               await scope.locator("#automatic-candidates").check();
               assert.equal(await scope.locator("#candidate-options").isVisible(), true);
-              // A box per coin of the Scanner and an "All" box per group (EVM networks, other
-              // networks).
+              // A box per coin of the Scanner's menu and an "All" box per group (EVM networks, other
+              // networks); the stablecoins are read by their networks' scans and have no box.
               assert.equal(
                 await scope.locator("#candidate-coins input").count(),
-                TOOL_MANIFESTS["discovery-scanner"].coins.length + 2,
+                TOOL_MANIFESTS["discovery-scanner"].coins.filter((coin) => !isStablecoin(coin))
+                  .length + 2,
               );
               await scope.locator("#candidate-all-coins").check();
               assert.equal(await scope.locator("#custom-path-options").isVisible(), false);
@@ -379,13 +381,29 @@ for (const browserName of selectedBrowsers) {
               await scope.locator("#recovery-coin").selectOption("dash");
             await scope.locator('[data-input-mode="batch"]').click();
             await scope.locator("#batch-mnemonics").fill(`${phrase}\n${phrase}`);
+            // A component card ticks its box wherever it is clicked, and the box is named by the
+            // card's title alone; the "?" beside the title opens its help without ticking the box.
+            const orchard = scope.getByRole("checkbox", { name: "Orchard pool", exact: true });
+            const orchardCard = scope.locator(".component-option", { has: orchard });
+            const orchardBox = await orchardCard.boundingBox();
+            const orchardTicked = await orchard.isChecked();
+            await orchardCard.click({
+              position: { x: orchardBox.width - 6, y: orchardBox.height - 6 },
+            });
+            assert.equal(await orchard.isChecked(), !orchardTicked);
+            await orchardCard.locator("summary").click();
+            assert.equal(await orchardCard.locator(".recovery-help-popover").isVisible(), true);
+            assert.equal(await orchard.isChecked(), !orchardTicked);
+            await orchardCard.locator("summary").click();
+            run.checks.push(
+              "Component card: whole-card click, title-only name, help without ticking",
+            );
             for (const id of [
               "scan-platform-addresses",
               "scan-platform-identities",
               "scan-shielded",
-            ]) {
+            ])
               await scope.locator(`#${id}`).uncheck();
-            }
             await scope.locator("#core-receive-count").fill("1");
             await scope.locator("#core-change-count").fill("1");
             await scope.locator("#start-recovery-scan").click();

@@ -272,19 +272,38 @@ describe("Ethereum Classic's layouts", () => {
     }
   });
 
-  it("says in the coin picker which operator can link the networks' addresses", () => {
+  it("says in the coin picker and in each note which operator can link the networks' addresses", () => {
     expect(adapter("base").groupNote).toBe(
-      "Each selected network's provider receives the same derived addresses with your IP address; PublicNode runs the endpoints of 8 of these 9 networks and can link them. Choose only the networks the wallet used.",
+      "PublicNode runs the endpoints of 8 of these 9 EVM networks and can link their addresses.",
     );
-    expect(evmNetworkPrivacy([{ rpcOperator: "HebeBlock" }])).toBe(
-      "Each selected network's provider receives the same derived addresses with your IP address. Choose only the networks the wallet used.",
+    expect(adapter("base").standardScan?.note).toMatch(
+      / Each selected network's provider receives the same derived addresses with your IP address; PublicNode runs the endpoints of 8 of these 9 networks and can link them\. Choose only the networks the wallet used\.$/u,
     );
+    expect(evmNetworkPrivacy([{ rpcOperator: "HebeBlock" }])).toEqual({
+      note: "Each selected network's provider receives the same derived addresses with your IP address. Choose only the networks the wallet used.",
+    });
     expect(
       evmNetworkPrivacy([{ rpcOperator: "PublicNode" }, { rpcOperator: "PublicNode" }]),
-    ).toContain("PublicNode runs the endpoints of both networks and can link them");
+    ).toEqual({
+      note: "Each selected network's provider receives the same derived addresses with your IP address; PublicNode runs the endpoints of both networks and can link them. Choose only the networks the wallet used.",
+      linked: "PublicNode runs the endpoints of both EVM networks and can link their addresses.",
+    });
+    const three = evmNetworkPrivacy([
+      { rpcOperator: "A" },
+      { rpcOperator: "A" },
+      { rpcOperator: "A" },
+      { rpcOperator: "B" },
+      { rpcOperator: "B" },
+    ]);
+    expect(three.note).toContain(
+      "; A runs the endpoints of 3 of these 5 networks and can link them; B runs",
+    );
+    expect(three.linked).toBe(
+      "A runs the endpoints of 3 of these 5 EVM networks and can link their addresses. B runs the endpoints of 2 of these 5 EVM networks and can link their addresses.",
+    );
     expect(
-      evmNetworkPrivacy([{ rpcOperator: "A" }, { rpcOperator: "A" }, { rpcOperator: "A" }]),
-    ).toContain("A runs the endpoints of all 3 networks and can link them");
+      evmNetworkPrivacy([{ rpcOperator: "A" }, { rpcOperator: "A" }, { rpcOperator: "A" }]).linked,
+    ).toBe("A runs the endpoints of all 3 EVM networks and can link their addresses.");
   });
 
   it("takes its own wallets' layouts from the Deriver coin its row names, and no other row any", () => {

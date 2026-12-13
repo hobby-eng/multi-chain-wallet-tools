@@ -157,9 +157,10 @@ export interface RecoveryStandardScan {
   readonly receiveLabel?: string;
   /** The label of the change-address minimum, for a coin that scans change addresses. */
   readonly changeLabel?: string;
-  /** One line on what a scan covers. */
-  readonly coverage: string;
-  /** The note under the scan settings: paths, gaps and what stays outside the scan. */
+  /**
+   * What a scan of the coin covers, in the "?" beside the Scan coverage heading: paths, gaps and
+   * what stays outside the scan.
+   */
   readonly note: string;
   /** The label of the start button. */
   readonly startLabel: string;
@@ -189,7 +190,10 @@ export interface RecoveryCoinAdapter {
   readonly networks: readonly RecoveryNetwork[];
   /** The coin menus' group that holds the coin, such as "EVM networks"; none for a coin alone. */
   readonly group?: string;
-  /** One sentence beside the group's "All" box in the candidate picker, such as its privacy cost. */
+  /**
+   * What the candidate picker's privacy warning adds for the coin's group, such as an operator that
+   * runs the endpoints of several of its networks (groupPrivacyWarning).
+   */
   readonly groupNote?: string;
   /** The standard seed-scan form of the coin; absent for Dash, whose components have their own. */
   readonly standardScan?: RecoveryStandardScan;
@@ -207,6 +211,7 @@ export interface RecoveryCoinAdapter {
     context: RecoveryScanContext,
   ): Promise<RecoveryHistory>;
   readonly customPath?: {
+    /** What the coin's standard scan keeps besides the path, in the custom path's "?". */
     readonly description: string;
     readonly placeholder: string;
     readonly defaultTemplate?: (network: RecoveryNetwork) => string;
