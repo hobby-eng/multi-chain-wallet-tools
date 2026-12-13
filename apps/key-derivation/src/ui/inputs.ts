@@ -372,7 +372,14 @@ export class DerivationControlsView {
       }
       if (adapter.coinJoin !== undefined) {
         const { external, internal } = adapter.coinJoin.pathPreview(input);
-        controls.coinJoinHelp.textContent = `${external} · ${internal}`;
+        // The whole sentence, so that the invalid-input text below replaces it rather than
+        // ending it.
+        const paths = controls.coinJoinHelp.ownerDocument.createElement("code");
+        paths.textContent = `${external} · ${internal}`;
+        controls.coinJoinHelp.replaceChildren(
+          "Dash mobile wallets keep coins mixed with CoinJoin on these paths: ",
+          paths,
+        );
       }
     } catch {
       controls.preview.textContent = "Enter valid integer controls to preview the path.";

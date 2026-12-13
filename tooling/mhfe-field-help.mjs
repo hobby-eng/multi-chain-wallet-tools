@@ -1,6 +1,29 @@
-// The "?" marks that several MHFE tabs share beside the same kind of field: one text each, written
-// into every tab by its marker in the page. They hold what used to be notes under those fields.
+// The "?" marks beside the fields of the MHFE tabs, one text each, written into the page by its
+// marker; most of them are shared by several tabs. They hold what used to be notes under those
+// fields.
 import { optionHelp } from "./help-markup.mjs";
+
+/** The container length of Encode: what each choice gives. */
+const CONTAINER_LENGTH_HELP = optionHelp(
+  "deriver-mhfe-container-length",
+  "What the container lengths mean",
+  "Container length",
+  [
+    "The same length keeps the backup as short as the phrase, but shows its length, cannot tell a wrong password and lets a miscopied word through more often. 24 words hide the length, and for a 12- to 21-word phrase they report a wrong password. A 24-word phrase always gives 24 words.",
+  ],
+  "mhfe:24-words-or-the-same-length",
+);
+
+/** The repair words of the MHFE tabs that make a container: one text for Encode, Change password and Repair. */
+const REPAIR_WORDS_HELP = optionHelp(
+  "deriver-mhfe-repair-words",
+  "What repair words are",
+  "Repair words",
+  [
+    "They fix unreadable or miscopied container words without the password: each repair word mends one unreadable word, and two mend one wrong word. Keep their card apart from the container and guard it as well; a new container needs a new card.",
+  ],
+  "mhfe:mhfe-repair",
+);
 
 /** Beside the password of a tab that opens a container: a forgotten word of a check-word password. */
 const CHECK_WORD_HELP = optionHelp(
@@ -46,6 +69,8 @@ const WALLET_PASSPHRASE_HELP = optionHelp(
 
 /** The shared help marks of the MHFE tabs, by their markers in the page. */
 export const MHFE_FIELD_HELP_MARKUP = Object.freeze({
+  __MHFE_CONTAINER_LENGTH_HELP__: CONTAINER_LENGTH_HELP,
+  __MHFE_REPAIR_WORDS_HELP__: REPAIR_WORDS_HELP,
   __MHFE_CHECK_WORD_HELP__: CHECK_WORD_HELP,
   __MHFE_WALLET_PASSPHRASE_HELP__: WALLET_PASSPHRASE_HELP,
   ...Object.fromEntries(

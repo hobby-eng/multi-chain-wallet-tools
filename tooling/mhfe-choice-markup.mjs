@@ -4,28 +4,6 @@
 // recovery-mhfe-missing-words.ts and recovery-mhfe-search-reference.ts).
 import { optionHelp } from "./help-markup.mjs";
 
-/** The container length of Encode: what each choice gives. */
-export const MHFE_CONTAINER_LENGTH_HELP = optionHelp(
-  "deriver-mhfe-container-length",
-  "What the container lengths mean",
-  "Container length",
-  [
-    "The same length keeps the backup as short as the phrase, but shows its length, cannot tell a wrong password and lets a miscopied word through more often. 24 words hide the length, and for a 12- to 21-word phrase they report a wrong password. A 24-word phrase always gives 24 words.",
-  ],
-  "mhfe:24-words-or-the-same-length",
-);
-
-/** The repair words of the MHFE tabs that make a container: one text for Encode, Change password and Repair. */
-export const MHFE_REPAIR_WORDS_HELP = optionHelp(
-  "deriver-mhfe-repair-words",
-  "What repair words are",
-  "Repair words",
-  [
-    "They fix unreadable or miscopied container words without the password: each repair word mends one unreadable word, and two mend one wrong word. Keep their card apart from the container and guard it as well; a new container needs a new card.",
-  ],
-  "mhfe:mhfe-repair",
-);
-
 /**
  * One cell of a row of MHFE choices: a label with its "?" and a select, `id`. Its first option,
  * value "", is chosen until the person chooses (`placeholder`, or null for a list the page fills),

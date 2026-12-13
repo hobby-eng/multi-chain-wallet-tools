@@ -552,21 +552,7 @@
               <label>Standard derivation path · read-only</label>
               <code id="path-preview" data-doc="deriver-path-preview"></code>
             </div>
-            <div id="change-addresses-field" class="field-heading-row span-three standard-derivation-content" hidden>
-              <label class="feature-tab-toggle" for="include-change-addresses">
-                <input id="include-change-addresses" type="checkbox" />
-                <span>Also generate change addresses</span>
-              </label>
-              <details class="recovery-help option-help" data-help="deriver-change-addresses">
-                <summary class="help-mark" aria-label="Which branch the change addresses use">?</summary>
-                <div class="recovery-help-popover">
-                  <h3>Change addresses</h3>
-                  <p id="change-addresses-help">
-                    Uses the standard internal branch <code>/1</code> and shows it in a separate result tab.
-                  </p>
-                </div>
-              </details>
-            </div>
+            __CHANGE_ADDRESSES_TOGGLE__
           </div>
           <div class="actions standard-derivation-content">
             <button class="primary" id="derive-button" type="submit" data-doc="deriver-derive-actions">

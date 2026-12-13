@@ -49,6 +49,39 @@ export const CHILD_EXPORT_HELP = optionHelp("deriver-export", "What the exports 
 ]);
 
 /**
+ * A switch and its "?" on one row, hidden until the coin offers it; `content` is the class of the
+ * workspace the row belongs to.
+ */
+function branchToggle(field, input, content, text, help) {
+  return `<div id="${field}" class="field-heading-row span-three ${content}" hidden><label class="feature-tab-toggle" for="${input}"><input id="${input}" type="checkbox"><span>${text}</span></label>${help}</div>`;
+}
+
+/** The "?" of a change switch: the page writes the coin's change branch into `#{id}`. */
+function changeHelp(id, text = "") {
+  return optionHelp(
+    "deriver-change-addresses",
+    "Which branch the change addresses use",
+    "Change addresses",
+    [{ id, text }],
+  );
+}
+
+/**
+ * The change switch of the main workspace, `#include-change-addresses`, with its "?": the page
+ * writes the coin's change branch into `#change-addresses-help` (view.ts).
+ */
+export const CHANGE_ADDRESSES_TOGGLE = branchToggle(
+  "change-addresses-field",
+  "include-change-addresses",
+  "standard-derivation-content",
+  "Also generate change addresses",
+  changeHelp(
+    "change-addresses-help",
+    "Uses the standard internal branch <code>/1</code> and shows it in a separate result tab.",
+  ),
+);
+
+/**
  * The change and CoinJoin switches of the child wallet, `#{prefix}change-field` and
  * `#{prefix}coinjoin-field`, each with its "?": the page writes the coin's change branch into
  * `#{prefix}change-help` and the CoinJoin paths into `#{prefix}coinjoin-help`
@@ -56,20 +89,14 @@ export const CHILD_EXPORT_HELP = optionHelp("deriver-export", "What the exports 
  */
 export function childBranchToggles(prefix) {
   const toggle = (field, input, text, help) =>
-    `<div id="${prefix}${field}" class="field-heading-row span-three nested-standard-content" hidden><label class="feature-tab-toggle" for="${prefix}${input}"><input id="${prefix}${input}" type="checkbox"><span>${text}</span></label>${help}</div>`;
-  const change = optionHelp(
-    "deriver-change-addresses",
-    "Which branch the change addresses use",
-    "Change addresses",
-    [{ id: `${prefix}change-help`, text: "" }],
-  );
+    branchToggle(`${prefix}${field}`, `${prefix}${input}`, "nested-standard-content", text, help);
+  const change = changeHelp(`${prefix}change-help`);
   const coinJoin = optionHelp(
     "deriver-coinjoin",
     "Which paths CoinJoin uses",
     "CoinJoin addresses",
-    [
-      `Dash mobile wallets keep coins mixed with CoinJoin on these paths: <code id="${prefix}coinjoin-help"></code>`,
-    ],
+    // The page writes the sentence with the paths, or why it cannot show them (inputs.ts).
+    [{ id: `${prefix}coinjoin-help`, text: "" }],
   );
   return [
     toggle("change-field", "include-change", "Also generate change addresses", change),

@@ -8,16 +8,12 @@ import {
   BIP85_INDEX_HELP,
   BIP85_SECRET_HELP,
   BIP85_WIF_ENCODING_HELP,
+  CHANGE_ADDRESSES_TOGGLE,
   CHILD_EXPORT_HELP,
   childBranchToggles,
   silentPaymentLabelsHelp,
 } from "./derivation-help-markup.mjs";
-import {
-  MHFE_CHOICE_MARKUP,
-  MHFE_CONTAINER_LENGTH_HELP,
-  MHFE_REPAIR_WORDS_HELP,
-  mhfeCoinCommandNote,
-} from "./mhfe-choice-markup.mjs";
+import { MHFE_CHOICE_MARKUP, mhfeCoinCommandNote } from "./mhfe-choice-markup.mjs";
 import { MHFE_FIELD_HELP_MARKUP } from "./mhfe-field-help.mjs";
 import {
   BITCOIN_MAINNET_WIF,
@@ -285,8 +281,6 @@ const MHFE_COMMAND_MARKUP = {
     " of the new container",
   ),
   __MHFE_WALLETS_SETTINGS__: mhfeWorkSettings("wallets", MHFE_MEMORY_NOTES.open),
-  __MHFE_CONTAINER_LENGTH_HELP__: MHFE_CONTAINER_LENGTH_HELP,
-  __MHFE_REPAIR_WORDS_HELP__: MHFE_REPAIR_WORDS_HELP,
   __MHFE_ENCRYPT_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-encrypt-password-kind"),
   __MHFE_REKEY_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-rekey-new"),
   __MHFE_ENCRYPT_PASSWORD_HELP__: mhfeNewPasswordHelp("encrypt", "deriver-mhfe-encrypt-password"),
@@ -729,6 +723,7 @@ export class ProfileTemplate {
       __PSBT_CHAIN_OPTIONS__: psbtChainOptions,
       __PSBT_NETWORK_OPTIONS__: psbtNetworkOptions,
       __SILENT_PAYMENT_TAB__: silentPaymentTab,
+      __CHANGE_ADDRESSES_TOGGLE__: CHANGE_ADDRESSES_TOGGLE,
       __SILENT_PAYMENT_TOGGLE__: silentPaymentToggle,
       __SILENT_PAYMENT_PANEL__: silentPaymentPanel,
       ...MHFE_COMMAND_MARKUP,
