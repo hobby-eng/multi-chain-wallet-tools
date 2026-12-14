@@ -1957,10 +1957,8 @@ footer p {
 .build-passport-grid .build-fingerprint {
   grid-column: 1 / -1;
 }
-/* A passport cell's line of a check that passed or failed (packages/shared-ui/src/passport-self-test.ts). */
-.build-passport-grid code.passed {
-  color: var(--fg-good-strong);
-}
+/* A passport cell's line of a check that failed (packages/shared-ui/src/passport-self-test.ts) is
+   red; one that passed reads as plain text, and the badge at the top says that all passed. */
 .build-passport-grid code.failed {
   color: var(--fg-bad-strong);
 }
