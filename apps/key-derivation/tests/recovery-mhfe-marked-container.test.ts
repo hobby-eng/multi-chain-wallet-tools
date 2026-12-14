@@ -344,7 +344,7 @@ describe("a search for words marked ? without the repair words", () => {
       },
     });
     expect(page.status()).toMatch(
-      /^No candidate's own wallet has this address or fingerprint\. An address or the fingerprint of your original wallet is not the container's/u,
+      /^No candidate's own wallet has this address or fingerprint\. It must be one of the container phrase's own wallet; its fingerprint is on the container's card/u,
     );
   });
 

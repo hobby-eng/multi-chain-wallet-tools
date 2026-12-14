@@ -37,16 +37,14 @@ import { required, type RecoveryFeatureContext } from "./recovery-workspace-shar
 import { FieldEdits } from "./field-edits.js";
 
 // The texts of mhfe's search (src/bin/mhfe/container_search.rs). The one of no match in the
-// container's own wallet also says that an address of the original wallet is not that wallet's, a
-// mix-up the page has seen, and what to use instead.
+// container's own wallet says whose address or fingerprint it takes and where its fingerprint is.
 const TWO_MISSING_EXPLAINED =
   "Two words are missing: only a fingerprint or an address of the container's own wallet finds them, without the password.";
 const NO_OWN_CHECK_EXPLAINED = "A container as long as its seed phrase has no check of its own.";
 const NOT_FOUND_IN_CONTAINER_WALLET =
-  "No candidate's own wallet has this address or fingerprint. An address or the fingerprint of " +
-  "your original wallet is not the container's: use the fingerprint on the container's card, " +
-  "with no passphrase, or, with one word missing, an answer about your wallet (original seed " +
-  "phrase). A wrong passphrase, too few addresses or another miscopied word also give no match.";
+  "No candidate's own wallet has this address or fingerprint. It must be one of the container " +
+  "phrase's own wallet; its fingerprint is on the container's card, taken with no passphrase. A " +
+  "wrong passphrase, too few addresses or another miscopied word also give no match.";
 const NOT_FOUND_WITH_REFERENCE =
   "No candidate matches: the fingerprint or address, its passphrase, the password or a setting is wrong.";
 const NOT_FOUND_BY_OWN_CHECKS =
@@ -131,6 +129,8 @@ export class MissingWordsSearch {
   readonly #known: HTMLSelectElement;
   readonly #passphraseQuestion: HTMLElement;
   readonly #passphraseQuestionText: HTMLElement;
+  /** The label of the address's coin, which names the wallet chosen. */
+  readonly #coinLabel: HTMLElement;
   readonly #passphraseUsedAnswers: HTMLSelectElement;
   /** The answer "No", which names whose phrase alone opens the wallet. */
   readonly #passphraseAlone: HTMLElement;
@@ -192,6 +192,7 @@ export class MissingWordsSearch {
     this.#known = required<HTMLSelectElement>(id("-known"));
     this.#passphraseQuestion = required<HTMLElement>(id("-passphrase-question"));
     this.#passphraseQuestionText = required<HTMLElement>(id("-passphrase-question-text"));
+    this.#coinLabel = required<HTMLElement>(id("-coin-label"));
     this.#passphraseUsedAnswers = required<HTMLSelectElement>(id("-passphrase-used"));
     this.#passphraseAlone = required<HTMLElement>(id("-passphrase-used-no"));
     this.#passphraseField = required<HTMLElement>(id("-passphrase-field"));
@@ -371,6 +372,10 @@ export class MissingWordsSearch {
     const whose = compared?.wallet === "container" ? CONTAINER_PHRASE : ORIGINAL_SEED_PHRASE;
     this.#passphraseQuestion.hidden = compared === undefined;
     this.#passphraseQuestionText.textContent = `Is a BIP39 passphrase used with ${whose}?`;
+    this.#coinLabel.textContent =
+      compared?.wallet === "container"
+        ? "Coin of the container's address"
+        : "Coin of your wallet's address";
     this.#passphraseAlone.textContent = `No, ${whose} alone`;
     this.#passphraseLabel.textContent = `BIP39 passphrase of ${whose}`;
     this.#passphraseField.hidden = !(

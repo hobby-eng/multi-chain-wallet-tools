@@ -79,6 +79,8 @@ function mhfeCoinChoice(prefix, matcher) {
     hidden: true,
     id: `${prefix}-coin`,
     label: "Coin of the address",
+    // A search for missing words rewords it for the wallet chosen (MissingWordsSearch).
+    labelId: `${prefix}-coin-label`,
     help,
     placeholder: null,
   });
@@ -217,13 +219,18 @@ export function mhfeMissingChoices(prefix) {
  * field, `#{prefix}-gap`, which the page fills with its default and checks (SearchReference).
  */
 export function mhfeMissingCoinAndGap(prefix) {
-  const help = optionHelp("deriver-mhfe-missing-words", "What is counted", "Addresses to search", [
-    "The receiving addresses of the wallet's first account, and as many change addresses. A larger number takes longer: each candidate has its own addresses, and this page compares the candidates one after another, more slowly than the mhfe program.",
-  ]);
+  const help = optionHelp(
+    "deriver-mhfe-missing-words",
+    "What is counted",
+    "Container addresses to search",
+    [
+      "The receiving addresses of the first account of the container phrase's own wallet, and as many change addresses. A larger number takes longer: each candidate has its own addresses, and this page compares the candidates one after another, more slowly than the mhfe program.",
+    ],
+  );
   return [
     mhfeCoinChoice(prefix, false),
     `<div id="${prefix}-gap-field" hidden>`,
-    `<div class="field-heading-row"><label for="${prefix}-gap">Addresses to search</label>${help}</div>`,
+    `<div class="field-heading-row"><label for="${prefix}-gap">Container addresses to search</label>${help}</div>`,
     `<input id="${prefix}-gap" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" />`,
     "</div>",
   ].join("");
