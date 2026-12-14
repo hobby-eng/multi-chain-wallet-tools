@@ -100,6 +100,7 @@ MHFE compares an address only for its own coins (`src/wallet.rs` `Coin` in mhfe:
 - [ ] At the MHFE 0.9.0 intake, take MHFE's new coins and route the rest through the Wallet Matcher, in Decode, Check, Change password, Hidden wallets and Repair. Remove the refusal for every coin that then works, and add a browser case with a Hedera, Solana and Cardano address of a public vector.
 
 MHFE's plan for 0.9.0, subject to its API reference and release notes:
+
 - Its own comparison gains Avalanche X-Chain and P-Chain, Hedera (ECDSA and Ed25519), Solana (Phantom/Solflare and Ledger), NEAR (both paths), Stellar, and more Dash paths: CoinJoin, identity funding, legacy mobile, masternode owner and voting, and Platform key class 1'. Cardano and TON follow if they fit without heavy dependencies.
 - For Zcash and Dash shielded addresses, masternode operator and Evonode keys, DashPay, identity key hashes and multisig, it streams the container's own wallet's candidates through `searchDecoyCandidates({ container, onCandidates, onProgress })`. `onCandidates` receives batches of container phrases and returns the index of a match or null; the page compares them with the Matcher. Recovered original phrases are never streamed.
 
