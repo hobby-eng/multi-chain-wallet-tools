@@ -2881,7 +2881,8 @@ footer p {
   gap: 0.5rem 1rem;
 }
 
-#mhfe-panel .mhfe-character-classes > label {
+#mhfe-panel .mhfe-character-classes > label,
+#mhfe-panel .mhfe-character-options > .mhfe-look-alikes {
   align-items: center;
   margin: 0;
 }
