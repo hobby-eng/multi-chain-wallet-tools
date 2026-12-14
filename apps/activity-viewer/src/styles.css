@@ -579,9 +579,10 @@
   font-weight: 900;
 }
 .viewer-completeness-warning {
-  color: var(--fg-warn-strong-6);
-  border: 1px solid var(--rule-warn);
-  background: var(--surface-warn-2);
+  /* The look of every warning band of the tools (.warning-callout): a neutral surface, amber rule and text. */
+  color: var(--accent2);
+  border: 1px solid var(--rule-warn-3);
+  background: var(--panel2);
 }
 .viewer-completeness-warning::before {
   content: "!";
