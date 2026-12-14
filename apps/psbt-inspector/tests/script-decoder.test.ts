@@ -69,6 +69,23 @@ describe("the Script decoder admits exact external settings before its library c
     ).toThrow(new ScriptDecoderError("DESCRIPTOR_EXCLUDED"));
   });
 
+  it.each([
+    ["dogecoin", DESCRIPTOR, "Dogecoin has no output descriptors; decode its Script hex instead."],
+    [
+      "dash",
+      "wpkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)",
+      "SegWit, Taproot, and MuSig2 are unavailable on Dash.",
+    ],
+    [
+      "litecoin",
+      "tr(79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)",
+      "Taproot, multi_a(), MuSig2, and Silent Payments sp() descriptors are unavailable on Litecoin.",
+    ],
+  ])("says why a descriptor form does not exist on %s", (chain, text, reason) => {
+    const decoder = new ScriptDecoder({ script: true, descriptor: true });
+    expect(() => decoder.decode(text, { ...selection, chain, network: "mainnet" })).toThrow(reason);
+  });
+
   it("keeps arbitrary parser input out of its failure", () => {
     const decoder = new ScriptDecoder({ script: true, descriptor: true });
     expect(() => decoder.decode("Public fake phrase in a wrong field", selection)).toThrow(

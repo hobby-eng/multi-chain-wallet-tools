@@ -1,5 +1,5 @@
 import { IntegerInputError } from "@ckd/core/validation.js";
-import { DescriptorDecoder, type DecodedDescriptor } from "./descriptor.js";
+import { DescriptorDecoder, DescriptorError, type DecodedDescriptor } from "./descriptor.js";
 import { MAX_SCRIPT_TEXT_UNITS } from "./script-text-limit.js";
 import { decodeScript } from "./script.js";
 import { InspectorNetworkChoice, InspectorNetworkChoiceError } from "./network-choice.js";
@@ -15,6 +15,21 @@ const REFUSALS = {
   DECODE_FAILED:
     "The script or descriptor could not be decoded. Review its syntax and selected network.",
 } as const;
+
+/**
+ * The descriptor refusals that say why a form does not exist on the selected coin, kept as they
+ * are: they name the coin and the forms, never the input.
+ */
+const COIN_SCOPE_REFUSALS: ReadonlySet<string> = new Set([
+  "descriptor.none",
+  "descriptor.legacy",
+  "descriptor.segwit",
+]);
+
+/** Whether `cause` says why a descriptor form does not exist on the selected coin. */
+export function isCoinScopeRefusal(cause: unknown): cause is DescriptorError {
+  return cause instanceof DescriptorError && COIN_SCOPE_REFUSALS.has(cause.code);
+}
 
 /** A bounded input or unavailable operation, with no original text in the error. */
 export class ScriptDecoderError extends Error {
@@ -69,7 +84,8 @@ export class ScriptDecoder {
       if (
         cause instanceof ScriptDecoderError ||
         cause instanceof IntegerInputError ||
-        cause instanceof InspectorNetworkChoiceError
+        cause instanceof InspectorNetworkChoiceError ||
+        isCoinScopeRefusal(cause)
       )
         throw cause;
       throw new ScriptDecoderError("DECODE_FAILED");

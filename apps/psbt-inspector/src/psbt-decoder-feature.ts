@@ -15,7 +15,13 @@ import { decodeScript } from "./script.js";
 import { utxoBindingCheck } from "./psbt-verification.js";
 import { analyzeInputSigning } from "./signing-commitments.js";
 import { describeOpReturn, describePreviousScriptSig } from "./transaction-display.js";
-import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
+import {
+  detailRows,
+  required,
+  selectedNetwork,
+  syncNetworkChoice,
+  textElement,
+} from "./ui-common.js";
 import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 
@@ -39,15 +45,6 @@ export function installPsbtDecoderFeature(): void {
   }
   function network(): PsbtNetwork {
     return selectedNetwork(networkSelect, chain());
-  }
-
-  function detailRows(rows: readonly (readonly [string, string])[]): HTMLDListElement {
-    const list = document.createElement("dl");
-    list.className = "psbt-detail-list";
-    for (const [label, value] of rows) {
-      list.append(textElement("dt", "", label), textElement("dd", "", value));
-    }
-    return list;
   }
 
   function stat(label: string, value: string): HTMLElement {

@@ -3,16 +3,13 @@ import type { DecodedDescriptor } from "./descriptor.js";
 import { IntegerInputError } from "@ckd/core/validation.js";
 import { InspectorNetworkChoiceError } from "./network-choice.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
-import { ScriptDecoder, ScriptDecoderError, type ScriptDecoderFeatures } from "./script-decoder.js";
-import { required, syncNetworkChoice, textElement } from "./ui-common.js";
-
-function detailRows(rows: readonly (readonly [string, string])[]): HTMLDListElement {
-  const list = document.createElement("dl");
-  list.className = "detail-list";
-  for (const [label, value] of rows)
-    list.append(textElement("dt", "", label), textElement("dd", "", value));
-  return list;
-}
+import {
+  isCoinScopeRefusal,
+  ScriptDecoder,
+  ScriptDecoderError,
+  type ScriptDecoderFeatures,
+} from "./script-decoder.js";
+import { detailRows, required, syncNetworkChoice, textElement } from "./ui-common.js";
 
 function pathList(values: readonly string[] | null, empty: string, unknown: string): string {
   return values === null ? unknown : values.length === 0 ? empty : values.join("\n");
@@ -183,7 +180,8 @@ export class ScriptDecoderFeature implements Disposable {
     this.#ui.error.textContent =
       cause instanceof ScriptDecoderError ||
       cause instanceof InspectorNetworkChoiceError ||
-      cause instanceof IntegerInputError
+      cause instanceof IntegerInputError ||
+      isCoinScopeRefusal(cause)
         ? cause.message
         : "The decoded result could not be displayed.";
     this.#ui.error.hidden = false;

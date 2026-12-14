@@ -18,6 +18,18 @@ export function textElement(
   return element;
 }
 
+/**
+ * Rows of label and value as one styled list (`.psbt-detail-list`), as every decoded result of the
+ * Inspector shows its fields: the PSBT's maps and the Script and descriptor decoder alike.
+ */
+export function detailRows(rows: readonly (readonly [string, string])[]): HTMLDListElement {
+  const list = document.createElement("dl");
+  list.className = "psbt-detail-list";
+  for (const [label, value] of rows)
+    list.append(textElement("dt", "", label), textElement("dd", "", value));
+  return list;
+}
+
 export async function copyPlainText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value);
 }
