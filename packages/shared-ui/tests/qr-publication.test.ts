@@ -61,7 +61,7 @@ function control(root: HTMLElement, selector: string): HTMLButtonElement {
   return button;
 }
 
-/** MHFE's card of public synthetic repair words, the MHFE secret that still has a QR code. */
+/** MHFE's card of public synthetic repair words, concealed until shown; MHFE offers no QR code. */
 function repairWords(access: Parameters<typeof repairCard>[2]): {
   grid: HTMLElement;
   actions: HTMLElement;
@@ -86,7 +86,7 @@ function expectCleared(): void {
 }
 
 it.each(["blur", "hidden", "pagehide"] as const)(
-  "conceals a companion and an open pinned QR of MHFE repair words after %s",
+  "conceals MHFE repair words and their companion after %s, with no QR code to close",
   (event) => {
     const jobs = new RecoveryJobGate();
     jobs.setReady(true);
@@ -94,21 +94,34 @@ it.each(["blur", "hidden", "pagehide"] as const)(
       jobs,
       writeClipboard: async () => undefined,
     });
+    expect(actions.querySelector(".qr-trigger, .payment-qr-action")).toBeNull();
     const companion = page.createElement("p");
     companion.textContent = "public synthetic repaired words";
     concealedWith(companion as unknown as HTMLElement, output, actions);
     page.body.append(companion);
     control(actions, "button").click();
     expect(companion.classList.contains("concealed")).toBe(false);
-    control(actions, ".qr-trigger").click();
-    const popover = actions.querySelector<HTMLElement>(".payment-qr-popover")!;
-    expect(popover.hidden).toBe(false);
     if (event === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
     else page.hideOrBlur(event);
     expect(output.classList.contains("concealed")).toBe(true);
     expect(companion.classList.contains("concealed")).toBe(true);
+  },
+);
+
+it.each(["blur", "hidden", "pagehide"] as const)(
+  "closes an open QR code of a revealed share after %s",
+  (event) => {
+    const container = page.add("public-share-result");
+    renderSensitiveShares(container as unknown as HTMLElement, [PUBLIC_PAYLOAD], async () => {});
+    const root = container as unknown as HTMLElement;
+    root.querySelector<HTMLElement>(".share-secret")!.classList.remove("concealed");
+    control(root, ".qr-trigger").click();
+    const popover = root.querySelector<HTMLElement>(".payment-qr-popover")!;
+    expect(popover.hidden).toBe(false);
+    if (event === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
+    else page.hideOrBlur(event);
     expect(popover.hidden).toBe(true);
-    expect(control(actions, ".qr-trigger").getAttribute("aria-expanded")).toBe("false");
+    expect(control(root, ".qr-trigger").getAttribute("aria-expanded")).toBe("false");
   },
 );
 
@@ -147,27 +160,6 @@ it.each(["blur", "hidden"] as const)("conceals an MHFE card after %s", (event) =
   page.hideOrBlur(event);
   expect(output.classList.contains("concealed")).toBe(true);
   expect(control(actions, ".secret-action").disabled).toBe(true);
-});
-
-it.each([false, true])("guards MHFE QR after readiness loss (reopened=%s)", async (reopened) => {
-  const jobs = new RecoveryJobGate();
-  jobs.setReady(true);
-  const access = { jobs, writeClipboard: vi.fn(async () => undefined) };
-  const { actions } = repairWords(access);
-  control(actions, ".qr-trigger").click();
-  expect(trace.encode).not.toHaveBeenCalled();
-  control(actions, "button").click();
-  control(actions, ".qr-trigger").click();
-  const save = control(actions, ".payment-qr-save");
-  save.click();
-  expect(page.pending).toHaveLength(1);
-  jobs.setReady(false);
-  if (reopened) jobs.setReady(true);
-  page.pending[0]!(PUBLIC_BLOB);
-  await settlePromises();
-  expect(trace.download).not.toHaveBeenCalled();
-  expect(save.textContent).not.toBe("Saved PNG");
-  expectCleared();
 });
 
 it("refuses before encoding when its current predicate is false", async () => {
