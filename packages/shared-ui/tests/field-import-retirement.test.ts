@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { FieldImportRevision } from "../src/field-import-revision.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -8,7 +9,6 @@ it.each(["revise", "edit", "clear", "pagehide", "remove"])(
   "retires owned prior text immediately on %s without waiting for the file reader",
   (action) => {
     const page = new PassiveQrPage();
-    page.add("clear-all", "button");
     const field = page.add("captured-records", "textarea");
     field.value = "public synthetic prior phrase";
     const native = page.asDocument().querySelector<HTMLTextAreaElement>("#captured-records");
@@ -18,7 +18,7 @@ it.each(["revise", "edit", "clear", "pagehide", "remove"])(
     expect(capture.presentation).toBe(field.value);
     if (action === "revise") revisions.revise();
     else if (action === "edit") field.dispatchEvent(new Event("input"));
-    else if (action === "clear") page.require("clear-all").click();
+    else if (action === "clear") clearAll(page);
     else if (action === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
     else page.deliverRemoved(field);
     expect(capture.current()).toBe(false);
@@ -28,7 +28,6 @@ it.each(["revise", "edit", "clear", "pagehide", "remove"])(
 
 it("retires every field's owned capture when Clear revokes their shared page", () => {
   const page = new PassiveQrPage();
-  page.add("clear-all", "button");
   const captures = [];
   try {
     for (const id of ["public-first", "public-second"]) {
@@ -37,7 +36,7 @@ it("retires every field's owned capture when Clear revokes their shared page", (
       if (field === null) throw new Error("The native field is missing.");
       captures.push(new FieldImportRevision(page.asDocument(), field).capture());
     }
-    page.require("clear-all").click();
+    clearAll(page);
     for (const capture of captures) {
       expect(capture.current()).toBe(false);
       expect(() => capture.presentation).toThrow();

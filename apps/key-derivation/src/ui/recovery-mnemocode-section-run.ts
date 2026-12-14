@@ -1,6 +1,7 @@
 // The run of a MnemoCode section whose work is one heavy job at a time (a cross-stitch pattern):
 // the job gate runs it, a failure of a run that is still current is said on the section's status
 // line, and clearing takes back the result shown.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
@@ -59,29 +60,26 @@ export function failureText(cause: unknown, fallback: string): string {
   return cause instanceof Error ? cause.message : fallback;
 }
 
-/** Empties the listed fields and calls `clear` on Clear all and page departure. */
-export function clearWithPage(
-  clear: () => void,
-  fields: readonly (HTMLInputElement | HTMLTextAreaElement)[] = [],
-): void {
-  const reset = (): void => {
-    for (const field of fields) field.value = "";
-    clear();
-  };
-  document.querySelector("#clear-all")?.addEventListener("click", reset);
-  window.addEventListener("pagehide", reset);
+/** Calls `clear` on the Clear of `owner`'s tab and on page departure. */
+export function clearWithPage(owner: EventTarget, clear: () => void): void {
+  WipeRegistry.of(document).register(owner, clear);
+  window.addEventListener("pagehide", clear);
 }
 
 /**
  * Calls `clear` when what a section shows was made from a phrase no longer there or may no longer
- * be offered: the MnemoCode panel's linked phrase changes, Clear all, the page is left, or the
- * workspace loses readiness (R65 L-2, R66 L-1).
+ * be offered: the MnemoCode panel's linked phrase changes, the Clear of `owner`'s tab, the page is
+ * left, or the workspace loses readiness (R65 L-2, R66 L-1).
  */
-export function clearWithSource(jobs: RecoveryJobGate, clear: () => void): void {
+export function clearWithSource(
+  jobs: RecoveryJobGate,
+  owner: EventTarget,
+  clear: () => void,
+): void {
   document.addEventListener("recovery-source-change", (event) => {
     if (event instanceof CustomEvent && event.detail === "mnemocode") clear();
   });
-  clearWithPage(clear);
+  clearWithPage(owner, clear);
   clearWithReadiness(jobs, clear);
 }
 

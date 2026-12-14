@@ -7,6 +7,7 @@ import { BackupFiles, backupSteps } from "../src/ui/recovery-mnemocode-backup-st
 import { isEncodedFormat, isMaskingMode } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 vi.mock("@ckd/recovery-backup/fingerprint.js", () => ({
   fingerprintWithoutPassphrase: () => "00000000",
@@ -34,7 +35,6 @@ const DIRECT_COLORS = "#000064 #1EAB91 #3D0964 #5BB491 #7A1264 #98BD91 #B71B64 #
 /** Encode on a passive page whose QR popovers close on pagehide as a browser's do. */
 function page(jobs = new RecoveryJobGate()) {
   const page = new PassiveQrPage();
-  page.add("clear-all", "button");
   const root = page.add("operation");
   root.className = "backup-operation";
   root.dataset.secretScope = "";
@@ -192,7 +192,7 @@ describe("Encode's record lifetime", () => {
       const record = result.querySelector(".share-secret");
       expect(record?.textContent).toBe(DIRECT_COLORS);
       expect(p.require("mnemocode-encode-fingerprints").textContent).toMatch(/^Original /u);
-      if (reason === "Clear all") p.require("clear-all").click();
+      if (reason === "Clear all") clearAll(p);
       else if (reason === "pagehide") p.window.dispatchEvent(new Event("pagehide"));
       else jobs.setReady(false);
       expect(record?.textContent).toBe("");

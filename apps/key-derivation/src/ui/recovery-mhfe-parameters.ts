@@ -43,12 +43,14 @@ export class MhfePanelParameters {
     const counts = [...parameters.repairWordCounts].sort((a, b) => a - b);
     for (const select of this.#repairChoices()) {
       const allowNone = select.dataset.mhfeAllowNone !== undefined;
-      select.replaceChildren(
-        ...(allowNone ? [0, ...counts] : counts).map((count) =>
-          option(String(count), this.#text(count, parameters)),
-        ),
+      const start = String(allowNone ? 0 : parameters.recommendedRepairWords);
+      const choices = (allowNone ? [0, ...counts] : counts).map((count) =>
+        option(String(count), this.#text(count, parameters)),
       );
-      select.value = String(allowNone ? 0 : parameters.recommendedRepairWords);
+      // Marked as the markup marks a default, so that Clear chooses it again (field-defaults.ts).
+      for (const choice of choices) choice.defaultSelected = choice.value === start;
+      select.replaceChildren(...choices);
+      select.value = start;
     }
   }
 

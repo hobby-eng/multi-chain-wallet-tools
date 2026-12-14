@@ -251,6 +251,8 @@ export class Bip38EncryptionFeature implements Disposable {
       this.#password?.setVisible(false);
       if (this.#enabled !== null) this.#enabled.checked = false;
       if (this.#fields !== null) this.#fields.hidden = true;
+      // No result is left to encrypt; the next one offers the panel again (syncAvailability).
+      if (this.#panel !== null) this.#panel.hidden = true;
     }
   }
   /** Ends every owned buffer and the field's reference. */

@@ -28,6 +28,7 @@ import { runStartupSelfTests } from "./startup-self-test.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { FieldEdits } from "./field-edits.js";
 import { DerivationResults } from "@ckd/ui/derivation-results.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { DeriverSource } from "./deriver-source.js";
 import { GenerateButtons } from "./generation-option.js";
 import { PhraseGeneration } from "./phrase-generation.js";
@@ -106,7 +107,7 @@ export class KeyDerivationController {
   constructor(view: KeyDerivationView, dependencies: KeyDerivationDependencies) {
     this.#view = view;
     this.#dependencies = dependencies;
-    this.#adapter = dependencies.getDefaultCoinAdapter(defined(dependencies.coinFamilies[0]).id);
+    this.#adapter = this.#defaultAdapter();
     this.#results = new DerivationResults();
     this.#cryptoReady = false;
     // One object owns the Generate buttons, which each generation option limits while ticked.
@@ -531,7 +532,13 @@ export class KeyDerivationController {
     this.#deriveOpenWorkspace();
     this.#releaseOwnedPart(() => this.#bip85Feature?.scheduleRefresh());
   };
-  readonly #clearAll = (): void => {
+  /** The variant a fresh page shows: the first coin of the build with its default type. */
+  #defaultAdapter(): CoinAdapter {
+    const dependencies = this.#dependencies;
+    return dependencies.getDefaultCoinAdapter(defined(dependencies.coinFamilies[0]).id);
+  }
+  /** The Clear of Generate & Derive, also run when the page is left. */
+  readonly #clear = (): void => {
     this.#releaseOwnedPart(() => this.#source.wipe());
     this.#cancelAutomaticDerivation();
     this.#derivation.stop("Derivation cleared by the user.");
@@ -542,7 +549,11 @@ export class KeyDerivationController {
     this.#resultPanel.clear();
     this.#results.resetCoinJoin();
     this.#adapterSettings.clear();
+    // The page goes back to the coin and derivation type it opens with.
+    this.#adapter = this.#defaultAdapter();
+    this.#adapterSettings.selectVariant(this.#adapter);
     this.#view.configureControls(this.#adapter);
+    this.#workspaceTabs.sync();
     this.#resultPanel.setRevealed(false);
     this.#view.clearMessages();
     this.#releaseOwnedPart(() => this.#messageSigning?.invalidate());
@@ -737,8 +748,8 @@ export class KeyDerivationController {
         () => void this.#generatePhrase(words),
       );
     }
-    this.#view.clearAllButton.addEventListener("click", this.#clearAll);
-    window.addEventListener("pagehide", this.#clearAll);
+    WipeRegistry.of(this.#view.document).register(this.#view.form, this.#clear);
+    window.addEventListener("pagehide", this.#clear);
     this.#view.document.addEventListener("visibilitychange", () => {
       if (this.#view.document.visibilityState === "hidden") this.#concealSensitiveValues();
     });

@@ -61,7 +61,7 @@ export class CopyFeedbackCase {
         if (clock.clipboard === undefined) delete navigator.clipboard;
         else Object.defineProperty(navigator, "clipboard", clock.clipboard);
         delete window.__copyFeedbackNative;
-        document.getElementById("clear-all").click();
+        document.querySelector("#derive-form [data-clear-tab]").click();
       });
     }
   }

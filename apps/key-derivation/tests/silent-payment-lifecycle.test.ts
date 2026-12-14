@@ -25,7 +25,6 @@ function mount() {
   ])
     page.add(`silent-payment-${name}`);
   page.add("derive-silent-payment", "button");
-  page.add("clear-all", "button");
   page.require("silent-payment-network").value = "mainnet";
   page.require("silent-payment-account").value = "0";
   vi.stubGlobal("__DERIVATION_WORKER_SOURCE__", "Public passive derivation source");

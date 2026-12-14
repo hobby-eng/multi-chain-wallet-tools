@@ -7,6 +7,7 @@
 // coins (mnemocode-wallet.ts). The evidence is checked by MnemoCode's rules before the search
 // starts.
 // @help deriver-mnemocode-wallet-location
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   ADDRESS_SCAN,
   MAX_LIST_PASSPHRASE_BYTES,
@@ -127,6 +128,11 @@ export class WalletEvidenceField {
           ?.addEventListener(type, updateDefault);
       }
       updateDefault();
+      // Clear empties the count with the other fields; the default for the place comes back.
+      WipeRegistry.of(document).register(count, () => {
+        this.#defaultAddresses = true;
+        updateDefault();
+      });
     }
     const note = document.querySelector<HTMLElement>(`#${this.#prefix}-wallet-addresses-note`);
     if (note !== null)

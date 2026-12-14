@@ -84,9 +84,9 @@ export class MnemoCodeEncodeTab {
     for (const field of [required<HTMLTextAreaElement>("#mnemocode-source"), this.#dates.input]) {
       field.addEventListener("input", () => this.#clear());
     }
-    // The record goes with a new linked phrase, and on Clear all, on leaving the page and when the
+    // The record goes with a new linked phrase, and on Clear, on leaving the page and when the
     // workspace loses readiness, as the other backup outputs do (R65 L-2).
-    clearWithSource(context.jobs, () => this.#clear());
+    clearWithSource(context.jobs, this.#mode, () => this.#clear());
     // One copy of codes is the backup step of a pipeline without a split.
     backupSteps.register({
       name: "codes",

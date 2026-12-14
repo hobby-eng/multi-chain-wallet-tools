@@ -8,6 +8,7 @@ import { recoveryFeature } from "../src/ui/recovery-seedqr.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { settlePromises } from "./fake-recovery-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 // The SeedQR tab of a build without MnemoCode: the build's selection gives it no hidden form
 // (build-key-derivation-html.mjs). The hidden form has its browser case, seedqr-hidden.
@@ -40,7 +41,6 @@ function setup(format: string) {
     "save-seedqr-png",
     "seedqr-format",
     "restore-seedqr",
-    "clear-all",
   ])
     page.add(id, id.includes("source") || id === "seedqr-payload" ? "textarea" : "button");
   // Decode's result owner watches its section (R65 M-1); its fields' edits are pinned with the
@@ -157,7 +157,7 @@ it.each(["source", "format", "clear", "linked", "gate cycle"])(
     } else if (reason === "format") {
       page.require("seedqr-format").value = "compact";
       page.require("seedqr-format").dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (reason === "clear") page.require("clear-all").click();
+    } else if (reason === "clear") clearAll(page);
     else if (reason === "linked")
       page.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "seedqr" }));
     else {
@@ -194,7 +194,7 @@ it.each([false, true])(
     });
     chooser.dispatchEvent(new Event("change"));
     await settlePromises();
-    if (cleared) page.require("clear-all").click();
+    if (cleared) clearAll(page);
     pending[0]!.release("public imported standard text");
     await settlePromises();
     expect(target.value).toBe(cleared ? "existing public SeedQR" : "public imported standard text");

@@ -18,9 +18,10 @@ import { installRecoveryWorkspace } from "./recovery-workspace.js";
 import { runRecoveryBackupSelfTest } from "@ckd/recovery-backup/self-test.js";
 import * as derivationFeatures from "./derivation-feature-selection.js";
 import { installTopLevelModes } from "./top-level-modes.js";
-import { FullSelfTestSection } from "./full-self-test.js";
+import { installFullSelfTest } from "./full-self-test.js";
 import { runStartupSelfTests } from "./startup-self-test.js";
 import { RecoveryDeriverHandoff } from "./recovery-deriver-handoff.js";
+import { ClearButtons } from "./clear-buttons.js";
 
 export function startKeyDerivationApp(
   registry: CoinRegistry,
@@ -45,6 +46,8 @@ export function startKeyDerivationApp(
   // "Use in Recover & Back Up" and the child phrase's menu close on a click or focus elsewhere.
   new DropdownMenus().install(document);
   new ThemeSwitch().install(document);
+  // Clear all in the top bar and each tab's Clear.
+  ClearButtons.install(document);
   const modes = installTopLevelModes();
   const handoff = new RecoveryDeriverHandoff(document, () => modes.setMode("derive"));
   // The seeds other than BIP39's that the build's variants read (Cardano's), for the Matcher too.
@@ -71,7 +74,7 @@ export function startKeyDerivationApp(
   // The person's full self-test: the startup checks again with the slower vectors, then the
   // self-tests that the backup methods add. It is enabled with the other controls once the startup
   // checks pass, runs as a heavy job of Recover & Back Up, and a failure closes the controls.
-  const fullSelfTest = new FullSelfTestSection(
+  const fullSelfTest = installFullSelfTest(
     () =>
       runStartupSelfTests(
         { runBip39SelfTest, runRecoveryBackupSelfTest, createWorker, ...derivationFeatures },

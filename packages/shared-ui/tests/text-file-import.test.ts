@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FileChoice } from "../src/file-choice.js";
 import { LiteralSecretField } from "../src/literal-secret-field.js";
 import { installTextFileImport, TEXT_FILE_LIMIT_BYTES } from "../src/text-file-import.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
+import { WipeRegistry } from "../src/wipe-registry.js";
 
 type ImportOptions = Parameters<typeof installTextFileImport>[2];
 
@@ -19,10 +21,8 @@ class TextField extends EventTarget {
   readonly inputEvents: Event[] = [];
   readonly after = vi.fn();
   readonly reportValidity = vi.fn(() => true);
-  readonly clearAction = new EventTarget();
   readonly ownerDocument = {
     defaultView: new EventTarget(),
-    querySelector: (selector: string) => (selector === "#clear-all" ? this.clearAction : null),
     createElement: vi.fn(() => ({ id: "", className: "", textContent: "" })),
   } as unknown as Document;
   readonly classList = {
@@ -432,15 +432,15 @@ describe("literal imported secret lifetime", () => {
     expect(value.read()).toBe("");
   });
 
-  it("drops an imported factor on the host Clear action before any later read", () => {
+  it("drops an imported factor on Clear before any later read", () => {
     const target = new TextField("TEXTAREA");
-    // The existing host may clear its DOM without emitting an input event.
-    target.clearAction.addEventListener("click", () => {
+    // The page's Clear may put the field back before the import's owner hears of it.
+    WipeRegistry.of(target.ownerDocument).register(target, () => {
       target.value = "";
     });
     const value = new LiteralSecretField(target as unknown as HTMLTextAreaElement);
     value.assign("synthetic\r\npassword");
-    target.clearAction.dispatchEvent(new Event("click"));
+    clearAll(target.ownerDocument);
     expect(target.value).toBe("");
     // Restoring the old display before the first read must not revive its canonical CRLF.
     target.value = "synthetic\npassword";

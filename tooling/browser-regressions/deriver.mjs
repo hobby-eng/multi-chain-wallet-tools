@@ -89,7 +89,8 @@ async function workerReadiness(context, profile, run) {
     await page.locator("#mnemonic").fill(mnemonic);
     await page.evaluate((requestedAction) => {
       document.querySelector("#derive-button").click();
-      if (requestedAction === "clear") document.querySelector("#clear-all").click();
+      if (requestedAction === "clear")
+        document.querySelector("#derive-form [data-clear-tab]").click();
       else if (requestedAction === "cancel") document.querySelector("#cancel-derivation").click();
       else document.querySelectorAll("#protocol-tabs [data-adapter-id]")[1].click();
     }, action);

@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { DerivationWorkerClient } from "../workers/derive-client.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
@@ -87,7 +88,7 @@ export class SilentPaymentFeature implements Disposable {
     this.#network?.addEventListener("change", this.scheduleRefresh);
     this.#account?.addEventListener("input", this.scheduleRefresh);
     this.#labels?.addEventListener("input", this.scheduleRefresh);
-    options.document.querySelector("#clear-all")?.addEventListener("click", () => this.wipe());
+    WipeRegistry.of(options.document).register(this.#result ?? options.document, () => this.wipe());
     options.document.defaultView?.addEventListener("pagehide", () => this.wipe());
     if (this.#result !== null)
       RecoverySecretLifecycle.register(this.#result, () => this.setSecretsVisible(false));

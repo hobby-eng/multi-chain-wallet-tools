@@ -7,6 +7,7 @@
 // asks for it typed back from the person's written copy, as mhfe does, and only an exact copy is
 // used. The "?" of the field says what was made and that it is not stored. The result names how it
 // was made, never the words.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { MhfePasswords } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
@@ -101,7 +102,7 @@ export class NewPasswordChoice implements Disposable {
     this.#once = required<HTMLElement>(`#${id}-made-once`);
     // Another length or kind of character drops a password made: it no longer fits the choice.
     this.#characters = new CharacterPasswordOptions(`${id}-chars`, () => this.#drop());
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.wipe());
+    WipeRegistry.of(document).register(this.#kindSelect, () => this.wipe());
     window.addEventListener("pagehide", () => this.wipe());
     this.#kindSelect.addEventListener("change", () => this.#choose());
     this.#generate.addEventListener("click", () => void this.#make());

@@ -67,6 +67,8 @@ export class KeyDerivationView {
   readonly noticesRoot;
   readonly listRoot;
   readonly #passphraseInUse;
+  /** The results' heading as the page opens, before a result names its protocol. */
+  readonly #emptyResultTitle: string;
   readonly selectedCount;
   readonly resultBranchTabs;
   readonly resultReceiveTab;
@@ -116,7 +118,6 @@ export class KeyDerivationView {
   #addressSearchAvailable;
   readonly form;
   readonly exportFormat;
-  readonly clearAllButton;
   readonly selectAllButton;
   readonly selectNoneButton;
   readonly selectInvertButton;
@@ -180,6 +181,7 @@ export class KeyDerivationView {
     });
     this.resultsRoot = this.required<HTMLElement>("#results");
     this.resultTitle = this.required<HTMLElement>("#result-title");
+    this.#emptyResultTitle = this.resultTitle.textContent ?? "";
     this.summaryRoot = this.required<HTMLElement>("#summary");
     this.noticesRoot = this.required<HTMLElement>("#result-notices");
     this.listRoot = this.required<HTMLElement>("#address-list");
@@ -261,7 +263,6 @@ export class KeyDerivationView {
       this.searchAddressButton !== null && this.#addressSearchPanel !== null;
     this.form = this.required<HTMLFormElement>("#derive-form");
     this.exportFormat = this.required<HTMLSelectElement>("#export-format");
-    this.clearAllButton = this.required<HTMLButtonElement>("#clear-all");
     this.selectAllButton = this.required<HTMLButtonElement>("#select-all");
     this.selectNoneButton = this.required<HTMLButtonElement>("#select-none");
     this.selectInvertButton = this.required<HTMLButtonElement>("#select-invert");
@@ -398,6 +399,7 @@ export class KeyDerivationView {
     clearRenderedSecrets(this.summaryRoot);
     clearRenderedSecrets(this.listRoot);
     this.noticesRoot.replaceChildren();
+    this.resultTitle.textContent = this.#emptyResultTitle;
     this.resultBranchTabs.hidden = true;
     this.coinJoinBranchTabs.hidden = true;
     this.resultsRoot.classList.remove("revealed");

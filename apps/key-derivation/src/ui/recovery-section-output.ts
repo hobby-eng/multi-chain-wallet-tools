@@ -1,7 +1,7 @@
 // What one section of a Recover & Back Up panel shows from its inputs: the shares or records that
 // Create made, or the phrase that Restore found. It belongs to the inputs as they were when it was
 // made, so it is retired when they change: an edit in the section, a change of the panel's linked
-// phrase in Generate & Derive, the workspace losing readiness, Clear all, or leaving the page.
+// phrase in Generate & Derive, the workspace losing readiness, Clear, or leaving the page.
 // Nothing shown next to the current phrase or shares then belongs to other ones (R63 M-1).
 import { InputRevision } from "./recovery-input-revision.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
@@ -14,7 +14,7 @@ export interface SectionOutputOptions {
   readonly source?: RecoverySourceTarget;
   /** The section's Show control for the output, concealed again when the output is retired. */
   readonly toggle?: HTMLElement;
-  /** Empties the section's own fields on Clear all and when the page is left. */
+  /** Empties the section's own fields on Clear and when the page is left. */
   readonly clearFields?: () => void;
   /** Fields outside the section that the output is also made from; their edits retire it too. */
   readonly fields?: readonly HTMLElement[];

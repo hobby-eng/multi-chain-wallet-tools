@@ -5,6 +5,7 @@ import { PassiveQrPage } from "../../../test/support/qr-page.js";
 import { QrImageBoundary } from "../../../test/support/qr-image-boundary.js";
 import { syntheticQrPng } from "../../../test/support/synthetic-png.mjs";
 import { edit, settlePromises } from "../../../apps/key-derivation/tests/fake-recovery-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 const OLD = "existing public input";
 const IMPORTED = "public imported QR";
@@ -12,7 +13,6 @@ const IMPORTED = "public imported QR";
 function mount(multiple = false) {
   const page = new PassiveQrPage();
   const target = page.add("qr-input", "textarea");
-  const clear = page.add("clear-all", "button");
   target.value = OLD;
   target.after = (...nodes) => page.body.append(...nodes);
   const { pending } = new QrImageBoundary(page);
@@ -35,7 +35,6 @@ function mount(multiple = false) {
   return {
     page,
     target,
-    clear,
     pending,
     decoded,
     errors,
@@ -98,7 +97,7 @@ it.each(["newer typed input", ""])("keeps edited input %j after late decoding", 
 it.each(["clear", "pagehide", "removed"])("revokes imports on %s", async (event) => {
   const view = mount();
   await view.choose();
-  if (event === "clear") view.clear.click();
+  if (event === "clear") clearAll(view.page);
   if (event === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
   if (event === "removed") {
     view.target.remove();

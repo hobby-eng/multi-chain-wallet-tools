@@ -5,6 +5,7 @@ import { writeClipboard } from "@ckd/export/clipboard.js";
 import { ChosenWordPage } from "@ckd/test-support/chosen-word-page.js";
 import { installChosenWordsFeature } from "../src/ui/chosen-words-feature.js";
 import type { RecoverySourceReference } from "../src/ui/recovery-source-link.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 // This controller contract fixture stubs startup/derivation, which these clipboard cases never
 // assess. Only the injected native clipboard edge is delayed; the actual controller handles it.
@@ -83,7 +84,7 @@ it.each(["clear", "conceal", "edit", "pagehide", "generate"] as const)(
     const write = vi.mocked(f.dependencies.writeClipboard).mockReturnValueOnce(pending);
     f.viewElements.copyMnemonicButton!.click();
     expect(write).toHaveBeenCalledOnce();
-    if (kind === "clear") f.viewElements.clearAllButton!.click();
+    if (kind === "clear") clearAll(f.page);
     else if (kind === "conceal") f.viewElements.toggleSensitiveValues!.click();
     else if (kind === "edit") {
       f.viewElements.mnemonic!.value = "synthetic replacement";
@@ -133,7 +134,7 @@ it("does not start the native legacy fallback after source Clear", async () => {
   vi.mocked(f.dependencies.writeClipboard).mockImplementation(writeClipboard);
   const create = vi.spyOn(f.page, "createElement");
   f.viewElements.copyMnemonicButton!.click();
-  f.viewElements.clearAllButton!.click();
+  clearAll(f.page);
   create.mockClear();
   refuse();
   await settlePromises();

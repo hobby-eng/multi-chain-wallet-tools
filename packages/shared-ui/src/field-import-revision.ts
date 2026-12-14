@@ -1,4 +1,5 @@
 import { SecretValue } from "@ckd/core/secret-value.js";
+import { WipeRegistry } from "./wipe-registry.js";
 
 const IMPORT_FIELD = "[data-file-import]";
 type ImportField = HTMLInputElement | HTMLTextAreaElement;
@@ -30,6 +31,7 @@ class ImportLifetime {
 /** Page events own pending captures only until publication or revocation; field keys are weak. */
 class PageImports {
   static readonly #pages = new WeakMap<Document, PageImports>();
+  readonly #wipes: WipeRegistry;
   readonly #removed = new WeakMap<Element, Set<() => void>>();
   readonly #lifetime = new ImportLifetime();
   readonly #observer: MutationObserver | undefined;
@@ -39,10 +41,12 @@ class PageImports {
   }
 
   constructor(document: Document) {
+    this.#wipes = WipeRegistry.of(document);
     document.defaultView?.addEventListener("pagehide", () => {
       this.#lifetime.revise();
     });
-    document.querySelector("#clear-all")?.addEventListener("click", () => {
+    // Clear all revokes every import of the page; a tab's Clear, those of its fields (watch).
+    this.#wipes.register(document, () => {
       this.#lifetime.revise();
     });
     const Observer = document.defaultView?.MutationObserver;
@@ -97,6 +101,7 @@ class PageImports {
   }
 
   watch(field: ImportField, revoke: () => void): void {
+    this.#wipes.register(field, revoke);
     let callbacks = this.#removed.get(field);
     if (callbacks === undefined) {
       callbacks = new Set();

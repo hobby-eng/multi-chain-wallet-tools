@@ -152,8 +152,28 @@
   outline: 2px solid var(--accent2);
   outline-offset: 1px;
 }
+/* The Deriver's Clear all (clear-buttons.ts), beside the theme switch and in the size of its buttons. */
+.topbar-clear {
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.topbar-clear:hover {
+  color: var(--text);
+}
+.topbar-clear:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 1px;
+}
 @media print {
-  .theme-switch {
+  .theme-switch,
+  .topbar-clear {
     display: none;
   }
 }

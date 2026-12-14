@@ -1089,6 +1089,17 @@ button:disabled,
 .status:empty {
   display: none;
 }
+/* What the last Clear or Clear all emptied (clear-buttons.ts), under the mode tabs. Empty, it stays
+   rendered without size, so that screen readers already follow it when it speaks. */
+.status.clear-status {
+  margin: 0 0 18px;
+}
+.status.clear-status:empty {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .status.warning {
   border-color: var(--rule-warn-3);
   background: var(--surface-warn-4);

@@ -5,6 +5,7 @@ import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { encodeMnemoCode } from "@ckd/recovery-backup/mnemocode.js";
 import type { ChosenBackup } from "@ckd/recovery-backup/mnemocode-files.js";
 import { BackupFilePick, type PickTaking } from "../src/ui/recovery-mnemocode-file-pick.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 // A public BIP39 test phrase and MnemoCode's published date example only.
 const PHRASE =
@@ -163,7 +164,7 @@ it("forgets a reading and a list shown when the page goes away or everything is 
   expect(shown.list.children).toHaveLength(0);
   const cleared = await picked("reencode", "backups");
   expect(cleared.list.children).toHaveLength(1);
-  cleared.page.require("clear-all").click();
+  clearAll(cleared.page);
   expect(cleared.list.children).toHaveLength(0);
 });
 

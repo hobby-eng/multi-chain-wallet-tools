@@ -116,7 +116,6 @@ export function installControllerFixture(
       "generate18Button",
       "generate21Button",
       "generate24Button",
-      "clearAllButton",
       "selectAllButton",
       "selectNoneButton",
       "selectInvertButton",

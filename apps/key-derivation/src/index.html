@@ -20,6 +20,7 @@
         <h1 class="topbar-title">__DASH_HEADER_BRAND__<span class="topbar-tool">/ __TOOL_NAME__</span></h1>
         <div class="topbar-actions">
           <div class="offline-badge"><span></span> Runtime network access blocked by this file</div>
+          <button id="clear-all" class="topbar-clear" type="button" data-doc="deriver-clear-all">Clear all</button>
         </div>
       </div>
     </header>
@@ -72,8 +73,15 @@
           RECOVER &amp; BACK UP
         </button>
       </nav>
+      <p id="clear-status" class="status clear-status" role="status" aria-live="polite"></p>
 
-      <form id="derive-form" class="derive-only" autocomplete="off" spellcheck="false">
+      <form
+        id="derive-form"
+        class="derive-only"
+        autocomplete="off"
+        spellcheck="false"
+        data-clear-scope="Generate &amp; Derive"
+      >
         <section class="panel input-panel">
           <div class="section-head">
             <div>
@@ -115,6 +123,7 @@
               >
                 Show phrase
               </button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <label for="mnemonic">BIP39 recovery phrase</label>
@@ -559,7 +568,6 @@
               Derive selected results
             </button>
             <button class="secondary" id="cancel-derivation" type="button" hidden>Cancel</button>
-            <button class="secondary" id="clear-all" type="button">Clear</button>
             <details class="recovery-help option-help" data-help="deriver-derive-actions">
               <summary class="help-mark" aria-label="When the page derives on its own">?</summary>
               <div class="recovery-help-popover">
@@ -686,11 +694,20 @@
           data-doc="deriver-recovery-busy"
         ></p>
 
-        <section id="wallet-matcher-panel" class="panel recovery-panel" role="tabpanel" data-recovery-panel>
+        <section
+          id="wallet-matcher-panel"
+          class="panel recovery-panel"
+          role="tabpanel"
+          data-recovery-panel
+          data-clear-scope="Wallet Matcher"
+        >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>Wallet Matcher / Derivation Discovery</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-wallet-matcher">
@@ -920,11 +937,21 @@
           ></p>
           <div id="wallet-matcher-results" class="matcher-results" data-doc="deriver-matcher-results"></div>
         </section>
-        <section id="multisig-panel" class="panel recovery-panel" role="tabpanel" data-recovery-panel hidden>
+        <section
+          id="multisig-panel"
+          class="panel recovery-panel"
+          role="tabpanel"
+          data-recovery-panel
+          hidden
+          data-clear-scope="Multisig wallet"
+        >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>Multisig wallet</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-multisig">
@@ -1174,11 +1201,15 @@
           role="tabpanel"
           data-recovery-panel
           hidden
+          data-clear-scope="SeedQR"
         >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>SeedSigner SeedQR</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-seedqr">
@@ -1347,11 +1378,21 @@
           </section>
         </section>
 
-        <section id="mhfe-panel" class="panel recovery-panel backup-method" role="tabpanel" data-recovery-panel hidden>
+        <section
+          id="mhfe-panel"
+          class="panel recovery-panel backup-method"
+          role="tabpanel"
+          data-recovery-panel
+          hidden
+          data-clear-scope="MHFE"
+        >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>MHFE encrypted BIP39 backup</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <p
@@ -2578,11 +2619,15 @@
           role="tabpanel"
           data-recovery-panel
           hidden
+          data-clear-scope="SLIP-39 shares"
         >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>SLIP-39 mnemonic shares</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-slip39">
@@ -2773,11 +2818,21 @@
             ></div>
           </section>
         </section>
-        <section id="sskr-panel" class="panel recovery-panel backup-method" role="tabpanel" data-recovery-panel hidden>
+        <section
+          id="sskr-panel"
+          class="panel recovery-panel backup-method"
+          role="tabpanel"
+          data-recovery-panel
+          hidden
+          data-clear-scope="Shamir shares (SSKR)"
+        >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>Shamir shares · SSKR · Blockchain Commons</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-sskr">
@@ -2913,11 +2968,15 @@
           role="tabpanel"
           data-recovery-panel
           hidden
+          data-clear-scope="Seed Envelope"
         >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>Gordian Seed Envelope</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-gordian-envelope">
@@ -3185,11 +3244,15 @@
           role="tabpanel"
           data-recovery-panel
           hidden
+          data-clear-scope="Codex32"
         >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>Codex32 · BIP93</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-codex32">
@@ -3407,11 +3470,15 @@
           role="tabpanel"
           data-recovery-panel
           hidden
+          data-clear-scope="MnemoCode"
         >
           <div class="section-head">
             <div>
               <span class="step">02</span>
               <h2>MnemoCode __MNEMOCODE_VERSION__</h2>
+            </div>
+            <div class="section-head-actions">
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
             </div>
           </div>
           <details class="recovery-help" data-help="feature-mnemocode">
@@ -5270,7 +5337,13 @@
         </section>
       </section>
 
-      <section id="results" class="derive-only" hidden data-doc="deriver-results">
+      <section
+        id="results"
+        class="derive-only"
+        hidden
+        data-doc="deriver-results"
+        data-clear-scope="Generate &amp; Derive"
+      >
         <div class="results-title">
           <div>
             <span class="step">03</span>
@@ -5607,7 +5680,11 @@
         </div>
       </section>
 
-      <dialog id="message-signer-dialog" aria-labelledby="message-signer-title">
+      <dialog
+        id="message-signer-dialog"
+        aria-labelledby="message-signer-title"
+        data-clear-scope="Generate &amp; Derive"
+      >
         <div class="section-head">
           <div>
             <span class="step">SIGN</span>

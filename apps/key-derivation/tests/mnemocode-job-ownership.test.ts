@@ -5,6 +5,8 @@ import { MnemoCodeWorkerJob } from "../src/ui/recovery-mnemocode-worker-job.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { PassiveQrPage } from "../../../test/support/qr-page.js";
 import { settlePromises } from "./fake-recovery-page.js";
+import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
+import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 // The page loads MnemoCode at startup; each worker is given its compiled module with the job.
 beforeAll(async () => {
@@ -14,7 +16,6 @@ beforeAll(async () => {
 const workers: FakeRecoveryWorker[] = [];
 function mount() {
   const page = new PassiveQrPage();
-  page.add("clear-all", "button");
   vi.stubGlobal(
     "Worker",
     class extends FakeRecoveryWorker {
@@ -26,11 +27,14 @@ function mount() {
   );
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:public-job-owner");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-  const button = page.add("search", "button");
+  // The job's controls lie in its tab, as the page marks it, so that the tab's Clear reaches it.
+  const tab = page.add("mnemocode-panel", "section");
+  tab.setAttribute(CLEAR_SCOPE_ATTRIBUTE, "MnemoCode");
+  const button = page.add("search", "button", tab);
   button.textContent = "Search";
-  const cancel = page.add("stop", "button");
+  const cancel = page.add("stop", "button", tab);
   cancel.hidden = true;
-  const status = page.add("status");
+  const status = page.add("status", "div", tab);
   const job = new MnemoCodeWorkerJob<unknown, unknown>("Public passive source", {
     button: button as unknown as HTMLButtonElement,
     cancel: cancel as unknown as HTMLButtonElement,
@@ -134,20 +138,23 @@ it("preserves exact confirmation inputs until replacement or revision", () => {
   expect(button.textContent).toBe("Search");
 });
 
-it.each(["clear", "pagehide", "wipe"] as const)(
+it.each(["clear", "tab clear", "pagehide", "wipe"] as const)(
   "ends confirmation and pending work on %s",
   async (action) => {
-    const { job, page, cancel } = mount();
+    const { job, page, cancel, status } = mount();
     job.ask("Synthetic question", "public confirmation fixture");
     const pending = job.run({}, () => "Progress", "Starting");
     const worker = FakeRecoveryWorker.latest;
-    if (action === "clear") page.require("clear-all").click();
+    if (action === "clear") clearAll(page);
+    else if (action === "tab clear") clearTab(page, "MnemoCode");
     else if (action === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
     else job.wipe();
     await expect(pending).resolves.toBeUndefined();
     expect(job.confirmed("public confirmation fixture")).toBe(false);
     expect(worker.terminate).toHaveBeenCalledOnce();
     expect(cancel.hidden).toBe(true);
+    // The stopped job's late reply says nothing: the line is empty, as on a fresh page.
+    expect(status.textContent).toBe("");
   },
 );
 

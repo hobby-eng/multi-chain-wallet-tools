@@ -1,5 +1,6 @@
 import { BIP39_WORD_COUNTS } from "@ckd/core/bip39-word-counts.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { PasswordControl, PasswordDisclosure } from "./password-control.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 // Input fields that the MHFE operation tabs share: the PIM with its checkbox, a password with its
@@ -557,11 +558,14 @@ export class PhraseLengthChoice {
   }) => readonly number[];
   readonly #misses: string;
   readonly #detectFirst: boolean;
+  /** The lengths of the package's parameters, offered until a container is read. */
+  #start: (() => void) | undefined;
 
   /**
    * `lengths` picks the lengths offered: every length, or those with a built-in check;
    * `misses` says what detection may not find, beside its answer ("" says nothing); with
    * `detectFirst`, detection is chosen until the person chooses a length, as `mhfe decrypt` does.
+   * The tab's Clear offers the parameters' lengths again, with no length chosen.
    */
   constructor(
     engine: MhfeEngine,
@@ -574,10 +578,18 @@ export class PhraseLengthChoice {
     this.#detectFirst = options.detectFirst === true;
     engine.whenPassed(() => {
       void engine.coreParameters().then(({ wordCounts, builtInCheckWordCounts }) => {
+        const lengths = this.#lengths({ all: wordCounts, builtIn: builtInCheckWordCounts });
+        this.#start = () => this.#offer(lengths, true);
         // A container read meanwhile has offered its own lengths already.
-        if (this.#select.dataset["read"] === undefined)
-          this.#offer(this.#lengths({ all: wordCounts, builtIn: builtInCheckWordCounts }), true);
+        if (this.#select.dataset["read"] === undefined) this.#start();
       });
+    });
+    WipeRegistry.of(document).register(select, () => {
+      delete this.#select.dataset["read"];
+      this.reset();
+      this.#start?.();
+      // What follows the answer, such as Decode's several passwords, follows it back.
+      this.#select.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }
 

@@ -4,6 +4,7 @@
 // print follows Encode's QR choice, whose images the result's QR code block shows
 // (recovery-mnemocode-encode-qr.ts). Sample cards have a tab of their own
 // (recovery-mnemocode-preview.ts).
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
 import {
   MnemoCodeCardExporter,
@@ -139,7 +140,7 @@ class CardExport {
         this.#inputs.revise();
       }
     });
-    document.querySelector("#clear-all")?.addEventListener("click", forget);
+    WipeRegistry.of(document).register(required("#mnemocode-source"), forget);
     window.addEventListener("pagehide", forget);
   }
 

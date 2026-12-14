@@ -4,6 +4,7 @@ import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeTask } from "../src/ui/recovery-mhfe-task.js";
 import { installPage } from "./fake-mhfe-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 function task(onEdit?: () => void) {
   const element = installPage();
@@ -66,6 +67,58 @@ describe("MHFE tasks distinguish waiting from failure", () => {
     release();
     await running;
     expect(t.jobs.runningJob).toBeNull();
+  });
+});
+
+describe("MHFE tasks on Clear", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("stops a run that watches no fields, frees the job and keeps the status line empty", async () => {
+    // As MHFE's Check: its task watches no fields, and its own check says why a run stopped.
+    const t = task();
+    const started = vi.fn();
+    const shown = vi.fn();
+    const said = vi.fn(() => {
+      t.status.textContent = "The fields changed while the check ran.";
+      return false;
+    });
+    let finish = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let calls = 0;
+    const running = t.owner.run(
+      async (run) => {
+        started();
+        t.status.textContent = "Checking…";
+        await gate;
+        run.assertCurrent();
+        shown();
+      },
+      { current: () => (calls++ === 0 ? true : said()) },
+    );
+    await vi.waitFor(() => expect(started).toHaveBeenCalledOnce());
+    clearAll(document);
+    expect(t.owner.cleared).toBe(true);
+    expect(t.status.textContent).toBe("");
+    finish();
+    await running;
+    expect(shown).not.toHaveBeenCalled();
+    expect(said).not.toHaveBeenCalled();
+    expect(t.status.textContent).toBe("");
+    expect(t.jobs.runningJob).toBeNull();
+  });
+
+  it("empties what a finished run said, and speaks again for the next run", async () => {
+    const t = task();
+    await t.owner.run(async () => {
+      t.status.textContent = "Check complete in 1 s.";
+    });
+    clearAll(document);
+    expect(t.status.textContent).toBe("");
+    await t.owner.run(async () => ({ wait: "Choose a password repair." }));
+    expect(t.owner.cleared).toBe(false);
+    expect(t.status.textContent).toBe("Choose a password repair.");
   });
 });
 

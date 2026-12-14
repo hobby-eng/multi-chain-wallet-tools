@@ -36,6 +36,8 @@ import { recoveryFeature as slip39 } from "../src/ui/recovery-slip39.js";
 import { recoveryFeature as sskr } from "../src/ui/recovery-sskr.js";
 import { recoveryFeature as codex32 } from "../src/ui/recovery-codex32.js";
 import { recoveryFeature as envelope } from "../src/ui/recovery-gordian-envelope.js";
+import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
+import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 const OTHER = `${"zoo ".repeat(11)}wrong`;
@@ -182,6 +184,8 @@ function mount(panel: Panel, nest?: (page: CompleteIdPage) => void) {
   const fixture = new RecoveryFeatureFixture();
   const { page } = fixture;
   const root = page.add(panel.panel, "section");
+  // The panel is its tab, as the page marks it, so that its own Clear reaches its parts.
+  root.setAttribute(CLEAR_SCOPE_ATTRIBUTE, panel.name);
   for (const section of [panel.create, panel.restore]) {
     if (section === undefined) continue;
     const element = page.add(section.id, "section", root);
@@ -218,7 +222,7 @@ function mount(panel: Panel, nest?: (page: CompleteIdPage) => void) {
   };
 }
 
-const RETIREMENTS = ["edit", "source", "gate", "clear", "pagehide"] as const;
+const RETIREMENTS = ["edit", "source", "gate", "clear", "tab clear", "pagehide"] as const;
 
 it.each(PANELS.flatMap((panel) => RETIREMENTS.map((reason) => ({ ...panel, reason }))))(
   "$name drops what Create made from the phrase on $reason (R63 M-1)",
@@ -229,12 +233,20 @@ it.each(PANELS.flatMap((panel) => RETIREMENTS.map((reason) => ({ ...panel, reaso
     if (panel.reason === "source")
       view.page.dispatchEvent(new CustomEvent("recovery-source-change", { detail: panel.target }));
     if (panel.reason === "gate") view.jobs.setReady(false);
-    if (panel.reason === "clear") view.page.require("clear-all").click();
+    if (panel.reason === "clear") clearAll(view.page);
+    if (panel.reason === "tab clear") clearTab(view.page, panel.name);
     if (panel.reason === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
     expect(view.created()).toEqual([]);
     expect(view.page.require(panel.create.result).children).toHaveLength(0);
   },
 );
+
+it.each(PANELS)("$name keeps what Create made when another tab is cleared", (panel) => {
+  const view = mount(panel);
+  const made = view.create();
+  clearTab(view.page, "Generate & Derive");
+  expect(view.created()).toEqual(made);
+});
 
 it.each(PANELS)("$name keeps what Create made when another panel's source changes", (panel) => {
   const view = mount(panel);
@@ -284,7 +296,7 @@ it.each(["format", "clear", "pagehide"] as const)(
       .querySelectorAll("button")
       .find((button) => button.textContent === "Use in Generate & Derive");
     if (reason === "format") edit(page.require("seedqr-restore-format"), "compact", "change");
-    if (reason === "clear") page.require("clear-all").click();
+    if (reason === "clear") clearAll(page);
     if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
     expect(result.children).toHaveLength(0);
     expect(shown.value).toBe("");

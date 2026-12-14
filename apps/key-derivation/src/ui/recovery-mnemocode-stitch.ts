@@ -123,7 +123,7 @@ export class MnemoCodeStitchSection {
       field.addEventListener("change", () => void this.#readSizes());
     this.#size.addEventListener("change", () => this.#showWidth());
     // The pattern and its PDFs also go when the workspace loses readiness (R66 L-1).
-    clearWithSource(context.jobs, () => this.#clear());
+    clearWithSource(context.jobs, this.#picture, () => this.#clear());
     // Embroidery is the backup step of a pipeline whose form it is.
     backupSteps.register({
       name: "embroidery",

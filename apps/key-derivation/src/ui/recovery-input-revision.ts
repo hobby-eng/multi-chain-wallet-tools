@@ -3,6 +3,7 @@
 // is shown next to inputs that are no longer the ones it used. The host callback owns job
 // cancellation and result cleanup; this object revokes captures.
 
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { FieldEdits } from "./field-edits.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
 
@@ -25,6 +26,8 @@ function interactionTarget(target: EventTarget | null): AncestorTarget | undefin
 
 export class InputRevision {
   #revision = 0;
+  /** The block whose tab's Clear retires the captures (bindPageLifetime). */
+  readonly #root: EventTarget;
   readonly #onEdit: () => void;
   /** A text field's later `change` repeats an edit already counted (FieldEdits). */
   readonly #edits = new FieldEdits();
@@ -39,6 +42,7 @@ export class InputRevision {
    * the edit, so a file it refuses changes nothing (installFieldImports).
    */
   constructor(root: EventTarget, onEdit: () => void) {
+    this.#root = root;
     this.#onEdit = onEdit;
     this.watch(root);
   }
@@ -62,7 +66,7 @@ export class InputRevision {
     root.addEventListener("change", edited);
   }
 
-  /** Clear all and leaving the page invalidate the same captured inputs as a field edit. */
+  /** The Clear of the root's tab and leaving the page invalidate the captures as an edit does. */
   bindPageLifetime(retireInputs?: () => void): void {
     const retire = (): void => {
       try {
@@ -71,7 +75,7 @@ export class InputRevision {
         retireInputs?.();
       }
     };
-    document.querySelector("#clear-all")?.addEventListener("click", retire);
+    WipeRegistry.of(document).register(this.#root, retire);
     window.addEventListener("pagehide", retire);
   }
 

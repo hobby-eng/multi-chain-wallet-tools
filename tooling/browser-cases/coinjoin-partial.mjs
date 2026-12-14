@@ -66,7 +66,7 @@ export class CoinJoinPartialCase {
       };
     } finally {
       await page.evaluate(() => {
-        document.getElementById("clear-all").click();
+        document.querySelector("#derive-form [data-clear-tab]").click();
         window.Worker = window.__coinJoinPartialNative.NativeWorker;
         delete window.__coinJoinPartialNative;
       });

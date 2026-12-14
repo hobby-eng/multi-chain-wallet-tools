@@ -5,6 +5,7 @@ import { SecretValue } from "@ckd/core/secret-value.js";
 import { FileChoice } from "./file-choice.js";
 import { BrowserPngAdmission, PNG_MIME_TYPE } from "./png-admission.js";
 import { qrText } from "./qr-text.js";
+import { WipeRegistry } from "./wipe-registry.js";
 
 const MAX_IMAGE_BYTES = 20 * MEBIBYTE;
 const MAX_DECODE_DIMENSION = 4096;
@@ -183,7 +184,7 @@ class UnreadHiddenRecordNote {
     this.#element.setAttribute("role", "status");
     this.#element.hidden = true;
     for (const type of ["input", "change"]) target.addEventListener(type, () => this.clear());
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.clear());
+    WipeRegistry.of(document).register(target, () => this.clear());
   }
 
   get element(): HTMLParagraphElement {

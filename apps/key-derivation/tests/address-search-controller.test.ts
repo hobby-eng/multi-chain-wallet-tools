@@ -4,6 +4,7 @@ import type { KeyDerivationView } from "../src/ui/view.js";
 import { AddressSearch } from "../src/ui/address-search-feature.js";
 import { generationViews } from "./fake-generation-view.js";
 import { settlePromises } from "./fake-recovery-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 class Control extends EventTarget {
   value = "";
@@ -52,7 +53,6 @@ function fixture() {
     "generate18Button",
     "generate21Button",
     "generate24Button",
-    "clearAllButton",
     "selectAllButton",
     "selectNoneButton",
     "selectInvertButton",
@@ -193,7 +193,7 @@ describe("known-address search lifecycle", () => {
     f.worker.terminate.mockImplementationOnce(() => {
       throw new Error("Synthetic native teardown refusal");
     });
-    f.fields.clearAllButton!.click();
+    clearAll(f.fields.document!);
     const wiped = f.seed.every((byte) => byte === 0);
     f.resolve([]);
     await settlePromises();
@@ -217,7 +217,7 @@ describe("known-address search lifecycle", () => {
   });
 
   it.each([
-    "clearAllButton",
+    "Clear",
     "generate12Button",
     "generate15Button",
     "generate18Button",
@@ -238,9 +238,12 @@ describe("known-address search lifecycle", () => {
     await settlePromises();
     f.fields.searchAddressButton!.click();
     expect(f.worker.searchMany).toHaveBeenCalledOnce();
-    const control = f.fields[name] ?? f.controls[name]!;
-    if (name.endsWith("Button")) control.click();
-    else control.input();
+    if (name === "Clear") clearAll(f.fields.document!);
+    else {
+      const control = f.fields[name] ?? f.controls[name]!;
+      if (name.endsWith("Button")) control.click();
+      else control.input();
+    }
     expect(f.worker.terminate).toHaveBeenCalledOnce();
     expect(f.seed.every((byte) => byte === 0)).toBe(true);
     f.method("showSearchResult").mockClear();
@@ -257,7 +260,7 @@ describe("known-address search lifecycle", () => {
     // The startup self-tests finish before the search controls are enabled.
     await settlePromises();
     f.fields.searchAddressButton!.click();
-    f.fields.clearAllButton!.click();
+    clearAll(f.fields.document!);
     f.method("showError").mockClear();
     f.reject(new Error("late worker failure"));
     await settlePromises();

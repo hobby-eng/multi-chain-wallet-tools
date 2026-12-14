@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { RenderedSecrets } from "./secrets.js";
 import { DerivationErrorText } from "./derivation-error-text.js";
 // The Hidden wallets tab of the MHFE panel: on a 24-word container every password other than the
@@ -130,8 +131,8 @@ export class MhfeWalletsTab {
       () => void this.#close("Session closed. Its memory and the passwords used were discarded."),
     );
     window.addEventListener("pagehide", () => void this.#close(""));
-    document.querySelector("#clear-all")?.addEventListener("click", () => void this.#close(""));
-    // A failed known answer ends the session as Clear all does, cancelling an open that still runs:
+    WipeRegistry.of(document).register(this.#openButton, () => void this.#close(""));
+    // A failed known answer ends the session as Clear does, cancelling an open that still runs:
     // no wallet is shown after it, and the passwords and memory go (R67 L-1).
     context.jobs.onChange((change) => {
       if (change === "ready" && !context.jobs.ready)

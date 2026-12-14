@@ -12,6 +12,7 @@ import {
   streamResult,
   type ResultTestWorker,
 } from "./controller-harness.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -82,7 +83,7 @@ describe("Key Derivation controller", () => {
     });
     form.submit();
     await vi.waitFor(() => expect(derive).toHaveBeenCalledTimes(2));
-    view.clearAllButton.click();
+    clearAll(view.document);
     finish?.(streamResult(2));
     await settle();
     expect(view.clearAllInputs).toHaveBeenCalledOnce();
@@ -98,7 +99,7 @@ describe("Key Derivation controller", () => {
         },
       },
     });
-    view.clearAllButton.click();
+    clearAll(view.document);
     await settle();
     expect(view.clearAllInputs).toHaveBeenCalledOnce();
     expect(view.showError).toHaveBeenCalledWith(expect.stringContaining("released"));
@@ -137,7 +138,7 @@ describe("Key Derivation result ownership", () => {
     expect(view.showStatus).toHaveBeenLastCalledWith(
       expect.stringContaining("cancelled after 4 of 6"),
     );
-    view.clearAllButton.click();
+    clearAll(view.document);
     expect(first.rows).toEqual([]);
     expect(descriptors?.privateText).toBe("");
     expect(view.showError).not.toHaveBeenCalled();
@@ -186,7 +187,7 @@ describe("Key Derivation result ownership", () => {
       expect.any(Object),
       false,
     );
-    view.clearAllButton.click();
+    clearAll(view.document);
     expect(fresh.accountDescriptors?.privateText).toBe("");
     expect(view.showError).not.toHaveBeenCalled();
   });
@@ -755,7 +756,7 @@ describe("Key Derivation descendant revocation", () => {
     expect(bip85Feature.derive).not.toHaveBeenCalled();
 
     expect(bip85Feature.reset).not.toHaveBeenCalled();
-    (view.clearAllButton as unknown as TestControl).click();
+    clearAll(view.document);
     expect(bip85Feature.reset).toHaveBeenCalledOnce();
   });
 

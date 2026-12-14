@@ -3,6 +3,7 @@
 // losses come from a backup written wrongly. The rules and their lines are MnemoCode's
 // (checkBackup, checkShareBackup); one section serves both kinds of backup through its BackupCheck.
 // Codes written with repair words are typed with them, and the check reads them through them.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   BackupCheckSession,
   type BackupCheck,
@@ -51,7 +52,7 @@ export class BackupCheckSection {
       field.addEventListener("input", () => this.#invalidate());
     required<HTMLButtonElement>(`#${prefix}-check`).addEventListener("click", () => this.#run());
     this.offer(undefined);
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.offer(undefined));
+    WipeRegistry.of(document).register(this.#backup, () => this.offer(undefined));
     document.defaultView?.addEventListener("pagehide", () => this.offer(undefined));
   }
 

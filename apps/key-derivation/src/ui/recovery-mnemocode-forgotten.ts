@@ -113,14 +113,14 @@ export class MnemoCodeForgottenTab {
         if (edits.isNew(event)) this.#inputChanged();
       });
     this.#search.addEventListener("click", () => this.#start());
-    // The candidates, the phrases their Use shows and the list's bytes go on Clear all, on leaving
+    // The candidates, the phrases their Use shows and the list's bytes go on Clear, on leaving
     // the page and when the workspace loses readiness, as the other MnemoCode results do. The job
     // also stops then, so that a search still running shows nothing afterwards (R66 L-1).
     const retire = (): void => {
       this.#job.revise();
       this.#clearResult();
     };
-    clearWithPage(retire);
+    clearWithPage(searchFields, retire);
     clearWithReadiness(context.jobs, retire);
     this.#show();
   }

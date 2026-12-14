@@ -116,7 +116,7 @@ export class Bip85BlockCase {
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     assert.equal(await page.locator("#bip85-output").inputValue(), indexOne);
-    await page.locator("#clear-all").click();
+    await page.locator("#derive-form [data-clear-tab]").click();
     assert.equal(await page.locator("#include-bip85").isChecked(), false);
     assert.equal(await page.locator("#bip85-panel").isHidden(), true);
     return {

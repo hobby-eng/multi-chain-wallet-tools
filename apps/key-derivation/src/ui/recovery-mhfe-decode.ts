@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { RenderedSecrets } from "./secrets.js";
 // The Decode tab of the MHFE panel: a container and one or more passwords back into their BIP39
 // phrases, as mhfe decrypt recovers them. Every question comes before the work: the passwords and
@@ -150,6 +151,10 @@ export class MhfeDecodeTab {
       this.#command.refresh();
     });
     required<HTMLButtonElement>("#mhfe-decrypt").addEventListener("click", () => this.#start());
+    // Clear forgets the container read last: a fresh tab knows none.
+    WipeRegistry.of(document).register(this.#sourceWords, () =>
+      this.#adaptToContainer({ offersWalletCheck: false, builtInCheckLengths: [] }),
+    );
   }
 
   #adaptToContainer(

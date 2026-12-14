@@ -4,6 +4,7 @@ import { recoveryFeature } from "../src/ui/recovery-slip39.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { createCoinRegistry } from "@ckd/coins/registry-base.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
+import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 /** Actual SLIP-39 installer with passive browser edges and explicit native input elements. */
 export class Slip39Page {
@@ -12,8 +13,11 @@ export class Slip39Page {
   readonly context: RecoveryFeatureContext;
 
   constructor(shares: string) {
-    const create = this.page.add("slip39-create-panel", "section");
-    const restore = this.page.add("slip39-restore-panel", "section");
+    // Both operations lie in the SLIP-39 tab, as the page marks it.
+    const tab = this.page.add("slip39-panel", "section");
+    tab.setAttribute(CLEAR_SCOPE_ATTRIBUTE, "SLIP-39 shares");
+    const create = this.page.add("slip39-create-panel", "section", tab);
+    const restore = this.page.add("slip39-restore-panel", "section", tab);
     for (const [panel, fields] of [
       [create, ["slip39-source-mnemonic", "slip39-create-passphrase"]],
       [restore, ["slip39-shares", "slip39-restore-passphrase"]],
@@ -27,7 +31,6 @@ export class Slip39Page {
     this.page.require("restore-slip39-shares").textContent = "Restore phrase";
     this.page.add("slip39-create-result", "div", create);
     this.page.add("slip39-restore-result", "div", restore);
-    this.page.add("clear-all", "button");
     this.page.require("slip39-shares").value = shares;
     vi.stubGlobal("__SLIP39_WORKER_SOURCE__", "Public passive worker fixture");
     this.jobs.setReady(true);

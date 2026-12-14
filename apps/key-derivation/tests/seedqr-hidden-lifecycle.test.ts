@@ -10,6 +10,7 @@ import { recoveryFeature } from "../src/ui/recovery-seedqr.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { edit, settlePromises, type RecoveryTestElement } from "./fake-recovery-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 
@@ -25,7 +26,6 @@ afterEach(() => {
 /** The SeedQR tab's elements, the hidden form's among them, in Encode's and Decode's panels. */
 function seedQrPage(): PassiveQrPage {
   const page = new PassiveQrPage();
-  page.add("clear-all", "button");
   const encode = page.add("seedqr-create-panel", "section");
   const decode = page.add("seedqr-restore-panel", "section");
   // Show and Hide act on the secrets of their own operation, as on the page.
@@ -135,7 +135,7 @@ it.each([
   else if (reason === "form change") {
     page.require("seedqr-qr-form-hidden").checked = false;
     page.require("seedqr-qr-form-hidden").dispatchEvent(new Event("change", { bubbles: true }));
-  } else if (reason === "Clear all") page.require("clear-all").click();
+  } else if (reason === "Clear all") clearAll(page);
   else if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
   else jobs.setReady(false);
   expect(png.every((byte) => byte === 0)).toBe(true);

@@ -25,6 +25,7 @@ import { GenerationMatrixCase } from "./browser-cases/generation-matrix.mjs";
 import { CopyFeedbackCase } from "./browser-cases/copy-feedback.mjs";
 import { Bip85ManualStartCase } from "./browser-cases/bip85-manual-start.mjs";
 import { Bip85BlockCase } from "./browser-cases/bip85-block.mjs";
+import { ClearButtonsCase } from "./browser-cases/clear-buttons.mjs";
 import { SingleKeyCoinsCase } from "./browser-cases/single-key-coins.mjs";
 import { StablecoinNetworksCase } from "./browser-cases/stablecoin-networks.mjs";
 import { CardanoCase } from "./browser-cases/cardano.mjs";
@@ -220,6 +221,7 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         ["coinjoin-partial", CoinJoinPartialCase],
         ["recovery-source-routing", RecoverySourceRoutingCase],
         ["mnemonic-diagnostic-lifetime", MnemonicDiagnosticLifetimeCase],
+        ["clear-buttons", ClearButtonsCase],
       ]) {
         cases.push({
           name,

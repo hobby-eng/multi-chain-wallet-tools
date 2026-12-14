@@ -21,6 +21,7 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
     - [Shamir secret sharing](#shamir-secret-sharing)
     - [SLIP-39 shares](#slip-39-shares)
     - [SSKR shares](#sskr-shares)
+  - [Clear and Clear all](#clear-and-clear-all)
   - [Colour theme switch](#colour-theme-switch)
   - [Desktop version](#desktop-version)
   - [Generate & Derive](#generate--derive)
@@ -1514,6 +1515,15 @@ One share per line, in Compact UR, Bytewords or any other form MnemoCode writes,
 
 Combines the shares in MnemoCode's WebAssembly into the [restored phrase](#restored-phrase). If not every share confirms the phrase, or no digest does, MnemoCode's warning appears under it. Too few shares, shares of different sets or damaged shares are refused with MnemoCode's reason.
 
+<a id="deriver-clear-all"></a>
+<a id="deriver-clear-tab"></a>
+
+### Clear and Clear all
+
+**Clear all** in the top bar empties the whole page, in both modes and every tab, and leaves it as a fresh load shows it; only the colour theme stays. **Clear**, at the right of a tab's first heading, does the same for that tab alone: Generate & Derive, or one panel of Recover & Back Up, MHFE and MnemoCode with all of their operation tabs. Neither asks for confirmation.
+
+Clearing puts every field back to the value it starts with and removes the results, the files and QR images read, the passwords Generate made and every secret shown with Show. It stops the work that runs there: a derivation, a Wallet Matcher search, an MHFE Argon2 run or search, a MnemoCode search. MHFE's Self-test tab stops its run too and drops its report, but a wrong answer stays shown. The full self-test of the release passport belongs to no tab: Clear all leaves it running and keeps its result. A phrase linked into a panel from Generate & Derive is unlinked, as "Enter another phrase" does; the Clear of Generate & Derive leaves those links in place, but they can no longer be read and ask for the source again. Generate & Derive goes back to the coin and derivation settings it opens with. The mode and tab you are in stay open, and a line under the mode tabs says what was cleared. The browser cannot guarantee that the strings are erased from its memory, so close the page when you are done.
+
 <a id="deriver-theme-switch"></a>
 
 ### Colour theme switch
@@ -1805,9 +1815,9 @@ Shown for Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash transparent, and Dash
 
 <a id="deriver-derive-actions"></a>
 
-#### Derive, Cancel and Clear
+#### Derive and Cancel
 
-Derive selected results runs the derivation and confirms a large request; a complete pasted or generated phrase, or a new passphrase, coin or tab, derives automatically. Cancel stops a running derivation. Clear empties the phrase, passphrase, options and results, stops running work and resets the settings; the browser cannot guarantee that the strings are erased from its memory. Large selections ask for confirmation first.
+Derive selected results runs the derivation and confirms a large request; a complete pasted or generated phrase, or a new passphrase, coin or tab, derives automatically. Large selections ask for confirmation first. The results arrive in visible batches, and a long range can take much processor time and memory. Cancel stops a running derivation. The tab's [Clear](#clear-and-clear-all), beside Show phrase, empties the phrase, passphrase, options and results and stops running work.
 
 <a id="deriver-messages"></a>
 

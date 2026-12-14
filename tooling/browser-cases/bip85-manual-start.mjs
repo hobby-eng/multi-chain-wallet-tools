@@ -36,7 +36,7 @@ export class Bip85ManualStartCase {
       assert.equal(await page.evaluate(() => window.__bip85EditClock.held.size), 0);
       return { manualStartRevokesPendingEdit: true };
     } finally {
-      await page.evaluate(() => document.getElementById("clear-all").click());
+      await page.evaluate(() => document.querySelector("#derive-form [data-clear-tab]").click());
       await page.evaluate(() => {
         const clock = window.__bip85EditClock;
         window.setTimeout = clock.nativeSet;

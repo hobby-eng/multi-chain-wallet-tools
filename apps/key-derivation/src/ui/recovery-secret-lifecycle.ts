@@ -1,3 +1,5 @@
+import { WipeRegistry, clearScopeRoots } from "@ckd/ui/wipe-registry.js";
+
 /** Local recovery controls share one concealment lifecycle, independent of Deriver reveal flags. */
 export class RecoverySecretLifecycle {
   static readonly #instances = new WeakMap<Document, RecoverySecretLifecycle>();
@@ -20,8 +22,11 @@ export class RecoverySecretLifecycle {
     if (lifecycle === undefined) {
       const owner = new RecoverySecretLifecycle(document);
       this.#instances.set(document, owner);
-      // Editing preserves an explicit Show choice; Clear is a concealment boundary.
-      document.querySelector("#clear-all")?.addEventListener("click", () => owner.conceal());
+      // Editing preserves an explicit Show choice; Clear is a concealment boundary: a tab's Clear
+      // conceals what its tab shows, and Clear all what the whole page shows.
+      const wipes = WipeRegistry.of(document);
+      for (const root of clearScopeRoots(document)) wipes.register(root, () => owner.conceal(root));
+      wipes.register(document, () => owner.conceal());
       lifecycle = owner;
     }
     return lifecycle;

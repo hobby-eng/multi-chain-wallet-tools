@@ -8,6 +8,7 @@ import { PassiveQrPage } from "../../../test/support/qr-page.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { settlePromises } from "./fake-recovery-page.js";
 import * as registry from "@ckd/coins/registry.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 const MARKED = `${"abandon ".repeat(11)}?`;
 const PREFIX = "mnemocode-decode";
@@ -51,7 +52,6 @@ function mount() {
   for (const suffix of ["encoded-fingerprint", "wallet-fingerprint", "wallet-passphrase"])
     page.add(`${PREFIX}-${suffix}`, "input", block);
   page.add(`toggle-${PREFIX}-wallet-passphrase`, "button", block);
-  page.add("clear-all", "button");
   for (const value of ["fingerprint", "none"]) {
     const row = page.createElement("label");
     const radio = page.add(
@@ -150,7 +150,7 @@ it.each(["clear", "pagehide", "readiness"] as const)(
   async (event) => {
     const view = mount();
     view.choose("wallet");
-    if (event === "clear") view.page.require("clear-all").click();
+    if (event === "clear") clearAll(view.page);
     else if (event === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
     else view.jobs.setReady(false);
     expect(view.page.require(`${PREFIX}-missing`).hidden).toBe(true);

@@ -1,6 +1,7 @@
 // A text input repeats its last edit as change after losing focus. That repeat must not revoke a
 // job started by the intervening click. Snapshot bytes are owned; no entered string is retained.
 import { SecretValue } from "@ckd/core/secret-value.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 
 const CHANGE_REPORTING_TYPES = new Set(["checkbox", "radio", "file", "range", "color"]);
 // This bounds comparison storage, not input admission. Larger text conservatively counts as new.
@@ -50,8 +51,7 @@ export class FieldEdits implements Disposable {
       if (event.target !== null) this.#forget(event.target);
       return true;
     }
-    if (typeof Element !== "undefined" && field.key instanceof Element)
-      this.#watch(field.key.ownerDocument);
+    if (typeof Element !== "undefined" && field.key instanceof Element) this.#watch(field.key);
     const previous = this.#counted.get(field.key);
     if (event.type === "change" && previous?.value.value[0] === field.text) return false;
     this.#forget(field.key);
@@ -74,13 +74,15 @@ export class FieldEdits implements Disposable {
     previous.value.wipe();
   }
 
-  #watch(document: Document): void {
+  /** The first field seen names the page and the tab whose Clear wipes the comparisons. */
+  #watch(field: Element): void {
+    const document = field.ownerDocument;
     if (this.#pages.has(document)) return;
     this.#pages.add(document);
     // Page listeners must not keep a retired panel and all its comparison owners alive.
     const owner = new WeakRef(this);
     const retire = (): void => owner.deref()?.wipe();
-    document.querySelector("#clear-all")?.addEventListener("click", retire);
+    WipeRegistry.of(document).register(field, retire);
     document.defaultView?.addEventListener("pagehide", retire);
   }
 

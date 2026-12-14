@@ -114,7 +114,6 @@ export function controllerHarness(
     generate24Button: new TestControl(),
     generationProgress: views.generationProgress,
     generationOutlook: views.generationOutlook,
-    clearAllButton: new TestControl(),
     selectAllButton: new TestControl(),
     selectNoneButton: new TestControl(),
     selectInvertButton: new TestControl(),

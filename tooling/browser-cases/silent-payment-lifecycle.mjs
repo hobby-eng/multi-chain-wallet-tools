@@ -45,7 +45,7 @@ export class SilentPaymentLifecycleCase {
     );
     await page.evaluate(() => {
       document.getElementById("derive-silent-payment").click();
-      document.getElementById("clear-all").click();
+      document.querySelector("#derive-form [data-clear-tab]").click();
     });
     assert.equal(await page.locator("#silent-payment-result").isHidden(), true);
     assert.equal(await page.locator("#silent-payment-address").textContent(), "");

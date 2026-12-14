@@ -57,12 +57,15 @@ export class MhfePasswordTab {
     this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-password-panel"), () =>
       this.#result.replaceChildren(),
     );
-    this.#inputs.bindPageLifetime();
+    // Clear goes back to the kinds and length of characters the tab starts with.
+    this.#inputs.bindPageLifetime(() => this.#characters.reset());
     engine.whenPassed(() => {
       void engine
         .passwordParameters()
         .then((parameters) => {
           this.#parameters = parameters;
+          // The package's count is the field's default, to which Clear returns (field-defaults.ts).
+          this.#count.defaultValue = String(parameters.defaultWords);
           this.#showKind();
         })
         .catch((cause) =>

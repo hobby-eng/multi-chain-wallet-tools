@@ -93,7 +93,7 @@ export class MhfePendingInputCase {
       await this.#held();
       if (action === "edit") await page.locator("#mhfe-repair-card").fill(`${CARD} `);
       else if (action === "clear")
-        // Clear belongs to the source panel; dispatch its native handler while the backup panel is open.
+        // Clear all, while the backup panel is open.
         await page.evaluate(() => document.getElementById("clear-all").click());
       else await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
       assert.equal(await page.evaluate(() => window.__mhfeInputProbe.deliveries.length), 1);

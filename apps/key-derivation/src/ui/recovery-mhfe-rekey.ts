@@ -4,6 +4,7 @@
 // address of a coin MHFE does not compare confirms through the owner's step of the package, which
 // hands this page the recovered phrase: the Wallet Matcher's search compares it, and its answer is
 // the owner's (MatcherConfirmation).
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   MhfeError,
   type MhfeContainerFacts,
@@ -214,6 +215,12 @@ export class MhfeRekeyTab {
       this.#showConfirmation();
     });
     this.#length.onChange(() => this.#showConfirmation());
+    // Clear forgets the container read last: a fresh tab knows none.
+    WipeRegistry.of(document).register(this.#container.textarea, () => {
+      this.#confirmationFor = undefined;
+      this.#referenceRequired = false;
+      this.#showConfirmation();
+    });
     this.#reference.onKindChange(() => this.#showConfirmation());
     required<HTMLElement>("#mhfe-rekey-keep-old").textContent = KEEP_FOR_OTHER_WALLETS;
     // The answers that must be given every time are cleared when the page comes back, too.

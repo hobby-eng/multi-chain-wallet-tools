@@ -14,6 +14,7 @@ import { MhfeWalletsTab } from "../src/ui/recovery-mhfe-wallets.js";
 import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import { createCoinRegistry } from "@ckd/coins/registry-base.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 // The mhfe command and the memory level on Decode, Check, Change password and Hidden wallets,
 // driven through the real tabs with a synthetic package: each command exactly as mhfe 0.8.0 takes
@@ -67,8 +68,8 @@ const FACTS = {
  */
 async function page(facts: Record<string, unknown> = FACTS, registry = MULTI_CHAIN_COINS) {
   const element = installPage(ANSWERS);
-  // Four tabs on one page each listen to Clear and to pagehide, more than Node's warning expects.
-  setMaxListeners(40, element("#clear-all"), window);
+  // Four tabs on one page each listen to pagehide, more than Node's warning expects.
+  setMaxListeners(40, window);
   const gate = new RecoveryJobGate();
   gate.setReady(true);
   const engine = new MhfeEngine();
@@ -314,7 +315,7 @@ describe("the mhfe decrypt command of Decode", () => {
     tab.element("#mhfe-decrypt-add-password").click();
     settings(tab.element, "decrypt", "decrypt-2", { pim: "5" });
     expect(tab.element("#mhfe-decrypt-command").hidden).toBe(false);
-    tab.element("#clear-all").click();
+    clearAll(document);
     expect(tab.element("#mhfe-decrypt-command").hidden).toBe(true);
   });
 });

@@ -138,7 +138,9 @@ export class SearchReference {
       gapField === null
         ? undefined
         : { field: gapField, input: required<HTMLInputElement>(`#${prefix}-gap`) };
-    if (this.#gap !== undefined) this.#gap.input.value = String(DEFAULT_SCAN_GAP);
+    // Also the markup's default, to which Clear puts it back (field-defaults.ts).
+    if (this.#gap !== undefined)
+      this.#gap.input.value = this.#gap.input.defaultValue = String(DEFAULT_SCAN_GAP);
     // A text field's change on leaving it repeats its last input: followed, it would empty the
     // search line under the person's pointer on the way to Search, and move the button away.
     for (const field of [this.#input, this.#gap?.input])

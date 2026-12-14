@@ -38,7 +38,8 @@ export class MnemoCodeSearchSettingsFields {
       input.type = "number";
       input.step = "1";
       input.min = "1";
-      input.value = value;
+      // Also the markup's default, to which Clear puts it back (field-defaults.ts).
+      input.value = input.defaultValue = value;
       row.append(title, input);
       this.#container.append(row);
       return input;

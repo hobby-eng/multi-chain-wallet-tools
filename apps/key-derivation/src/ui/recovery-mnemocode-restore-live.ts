@@ -4,7 +4,8 @@
 // with its running status and Cancel. It waits for what the shares do not tell: the Seedshift
 // question answered, and with a Seedshift its dates typed and left. Shares or dates marked with
 // ?, * or |, and the last word, wait for Restore phrase: their search is the person's choice. The
-// same answers never start it twice, pressed or not; Clear all and leaving the page end the wait.
+// same answers never start it twice, pressed or not; Clear and leaving the page end the wait.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   shareCountLine,
   sharesComplete,
@@ -49,7 +50,7 @@ export class RestoreLiveLine {
       field.addEventListener("change", () => this.#edited(PAUSE_MS));
     const end = (): void => this.#end();
     window.addEventListener("pagehide", end);
-    document.querySelector("#clear-all")?.addEventListener("click", end);
+    WipeRegistry.of(document).register(tab.input, end);
   }
 
   /** Notes a restore that Restore phrase started, so that the same answers do not start it again. */

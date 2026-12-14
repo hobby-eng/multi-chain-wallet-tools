@@ -8,6 +8,7 @@ import * as registry from "@ckd/coins/registry.js";
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { detectMultiChainMatcherTargets } from "@ckd/recovery/matcher-targets-multichain.js";
 import { MHFE_ZERO_12 } from "@ckd/test-support/mhfe-zero-12.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { MhfeRepairTab } from "../src/ui/recovery-mhfe-repair.js";
@@ -346,7 +347,7 @@ describe("the Repair tab without repair words", () => {
       (page) => page.edit("#mhfe-repair-container", MARKED + " "),
     ],
     ["typed repair words", (page) => page.edit("#mhfe-repair-card", "shaft")],
-    ["Clear", (page) => page.element("#clear-all").click()],
+    ["Clear", () => clearAll(document)],
     ["leaving the page", () => window.dispatchEvent(new Event("pagehide"))],
   ] as const satisfies readonly (readonly [string, (page: ReturnType<typeof setup>) => void])[])
     it(`closes the search and drops its result on ${what}`, async () => {

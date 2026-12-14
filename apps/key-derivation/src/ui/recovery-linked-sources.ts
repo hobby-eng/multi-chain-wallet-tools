@@ -6,6 +6,7 @@ import type { RecoverySourceReference, RecoverySourceTarget } from "./recovery-s
 import { required } from "./recovery-workspace-shared.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { countWords } from "@ckd/core/text-lines.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 
 const SOURCE_CHANGED = "The linked source changed or was cleared. Choose the source again.";
 const ERRORS = new ErrorCatalog("recovery.linked-source", {
@@ -43,10 +44,17 @@ export class LinkedSources {
 
   /**
    * Adds the offer to every panel, and hides linked phrases again when the window loses focus or the
-   * user leaves Recover & Back Up, like the phrase field in Generate & Derive.
+   * user leaves Recover & Back Up, like the phrase field in Generate & Derive. A panel's Clear ends
+   * the link into it, as "Enter another phrase" does.
    */
   install(): void {
-    for (const slot of this.#slots.values()) this.#installOffer(slot);
+    const wipes = WipeRegistry.of(document);
+    for (const slot of this.#slots.values()) {
+      this.#installOffer(slot);
+      wipes.register(required(`#${slot.panelId}`), () => {
+        if (this.#linked.has(slot.target)) this.#unlink(slot);
+      });
+    }
     const concealAll = (): void => {
       // Concealment removes entries and dispatches events; this pass owns only its starting set.
       const visible = Array.from(this.#revealed.values());

@@ -8,6 +8,7 @@ import { edit, settlePromises } from "./fake-recovery-page.js";
 import { JOB_STOPPED } from "../src/workers/recovery-worker-client.js";
 import type { Slip39RestoreWire } from "@ckd/recovery-backup/slip39-restore-request.js";
 import { installQrImageImport } from "@ckd/ui/qr-image-import.js";
+import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
 
 // The import's own decoding is passive; the options the installer gives it are kept.
 vi.mock("@ckd/ui/qr-image-import.js", () => ({ installQrImageImport: vi.fn() }));
@@ -108,7 +109,7 @@ it("publishes a current synthetic worker result and releases its returned entrop
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it.each(["edit", "clear", "pagehide", "gate", "cancel"] as const)(
+it.each(["edit", "clear", "tab clear", "pagehide", "gate", "cancel"] as const)(
   "drops an already delivered result on %s before its await continuation",
   async (reason) => {
     const view = new Slip39Page(PassiveSlip39.share(1));
@@ -117,7 +118,8 @@ it.each(["edit", "clear", "pagehide", "gate", "cancel"] as const)(
     const entropy = new Uint8Array(16).fill(7);
     FakeRecoveryWorker.latest.reply({ type: "result", outcome: entropy });
     if (reason === "edit") edit(view.page.require("slip39-shares"), "invalid replacement");
-    else if (reason === "clear") view.page.require("clear-all").click();
+    else if (reason === "clear") clearAll(view.page);
+    else if (reason === "tab clear") clearTab(view.page, "SLIP-39 shares");
     else if (reason === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
     else if (reason === "gate") {
       view.jobs.setReady(false);

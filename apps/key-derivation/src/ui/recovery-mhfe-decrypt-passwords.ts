@@ -4,6 +4,7 @@
 // review; the memory level is 0 in a browser. A stated length with a built-in check refuses every
 // password but the container's own, so with one the tab offers no other password and leaves out
 // those added, as mhfe does.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import { ContainerPassword } from "./recovery-mhfe-fields.js";
 import { installMhfeWordHints } from "./recovery-mhfe-word-hints.js";
@@ -119,7 +120,7 @@ export class DecryptPasswords {
     this.#engine = engine;
     this.#first = first;
     this.#add.addEventListener("click", () => this.#addPassword());
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.#removeAll());
+    WipeRegistry.of(document).register(this.#list, () => this.#removeAll());
     window.addEventListener("pagehide", () => this.#removeAll());
     this.#show();
   }

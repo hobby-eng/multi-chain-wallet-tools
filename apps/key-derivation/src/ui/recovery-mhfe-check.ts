@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { MhfeCheckResult } from "@ckd/recovery-backup/mhfe-check-result.js";
 // The Check tab of the MHFE panel: rehearses a recovery and compares it with the wallet without
 // showing the phrase. It runs only when the user presses its button: a rehearsal takes as long as a
@@ -208,6 +209,13 @@ export class MhfeCheckTab {
       this.#foundBy = undefined;
     });
     required<HTMLButtonElement>("#mhfe-check").addEventListener("click", () => this.#start());
+    // Clear forgets the container read last and what found it: a fresh tab knows none.
+    WipeRegistry.of(document).register(this.#container.textarea, () => {
+      this.#foundBy = undefined;
+      this.#offersWalletCheck = false;
+      this.#reference.offer("builtInCheck", true);
+      this.#offerWalletCheck();
+    });
   }
 
   #offerWalletCheck(): void {
@@ -246,9 +254,11 @@ export class MhfeCheckTab {
    */
   #stillCurrent(current: () => boolean): boolean {
     if (current()) return true;
-    this.#status.textContent = this.#context.jobs.ready
-      ? INPUTS_CHANGED
-      : SELF_TEST_FAILED_DURING_RUN;
+    // After Clear the status line stays empty: the check was stopped, not outdated.
+    if (!this.#task.cleared)
+      this.#status.textContent = this.#context.jobs.ready
+        ? INPUTS_CHANGED
+        : SELF_TEST_FAILED_DURING_RUN;
     return false;
   }
 

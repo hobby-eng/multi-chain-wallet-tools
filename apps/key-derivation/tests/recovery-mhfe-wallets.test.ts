@@ -5,6 +5,7 @@ import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { MhfeWalletsTab } from "../src/ui/recovery-mhfe-wallets.js";
 import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 function setup(
   openError = new MhfeError("INVALID_CONTAINER", "Synthetic fatal refusal"),
@@ -59,7 +60,7 @@ describe("hidden-wallet sessions close independently of late metadata", () => {
     vi.spyOn(tab.element("#mhfe-wallets-result"), "replaceChildren").mockImplementation(() => {
       throw new Error("Synthetic private native cleanup detail");
     });
-    tab.element("#clear-all").click();
+    clearAll(document);
     await settle();
     expect(tab.close).toHaveBeenCalledOnce();
     expect(tab.cancel).toHaveBeenCalled();
@@ -133,7 +134,7 @@ describe("hidden-wallet sessions close independently of late metadata", () => {
     await settle();
     expect(tab.gate.runningJob).not.toBeNull();
     tab.element("#mhfe-wallets-status").textContent = "Opened in 0 s.";
-    tab.element("#clear-all").click();
+    clearAll(document);
     await settle();
     expect(tab.close).toHaveBeenCalledTimes(1);
     expect(tab.cancel).toHaveBeenCalled();
@@ -166,7 +167,7 @@ describe("hidden-wallet sessions close independently of late metadata", () => {
     expect(tab.element("#mhfe-wallets-session").hidden).toBe(false);
     expect(tab.element("#mhfe-wallets-status").textContent).toContain("Choose how");
     expect(tab.element("#mhfe-wallets-status").classList.contains("warning")).toBe(false);
-    tab.element("#clear-all").click();
+    clearAll(document);
     await settle();
     expect(tab.close).toHaveBeenCalledOnce();
     expect(tab.gate.runningJob).toBeNull();

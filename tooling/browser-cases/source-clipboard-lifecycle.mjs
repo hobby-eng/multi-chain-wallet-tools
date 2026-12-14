@@ -47,7 +47,9 @@ export class SourceClipboardLifecycleCase {
           publicPhrase,
         );
         await page
-          .locator(action === "conceal" ? "#toggle-sensitive-values" : "#clear-all")
+          .locator(
+            action === "conceal" ? "#toggle-sensitive-values" : "#derive-form [data-clear-tab]",
+          )
           .click();
         await SourceClipboardLifecycleCase.#complete(page, "resolve");
       }

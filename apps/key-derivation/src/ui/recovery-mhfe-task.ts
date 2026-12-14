@@ -2,6 +2,7 @@
 // job (the job gate), Cancel over every step (MhfeRun), and what the status line says at the end.
 // An operation that waits for the person, such as for an answer to a password review, ends quietly
 // with a waiting result; a refused operation is a warning in the package's words (describe).
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { InputRevision } from "./recovery-input-revision.js";
@@ -77,6 +78,8 @@ export class MhfeTask {
   readonly #options: MhfeTaskOptions;
   readonly #inputs: InputRevision | undefined;
   #active: MhfeRun | undefined;
+  /** Set by the tab's Clear until the next run starts: a stopped run says nothing more. */
+  #cleared = false;
 
   constructor(
     context: Pick<RecoveryFeatureContext, "jobs">,
@@ -107,6 +110,26 @@ export class MhfeTask {
       // A failed known answer retires the tab's result and cancels its run, as an edit does (R67 L-1).
       this.#inputs.bindReadiness(context.jobs);
     }
+    WipeRegistry.of(document).register(options.status, () => this.clear());
+  }
+
+  /**
+   * The tab's Clear: stops the run, also one that watches no fields, and empties the status line,
+   * which the stopped run leaves alone afterwards (cleared).
+   */
+  clear(): void {
+    this.#cleared = true;
+    try {
+      this.retire();
+    } finally {
+      this.#options.status.classList.remove("warning");
+      this.#options.status.textContent = "";
+    }
+  }
+
+  /** True from the tab's Clear until its next run starts: what ran before has nothing to say. */
+  get cleared(): boolean {
+    return this.#cleared;
   }
 
   /** A refused second start must not clear or replace the first run's state. */
@@ -129,10 +152,13 @@ export class MhfeTask {
     ends: MhfeTaskRun = {},
   ): Promise<void> {
     if (!this.available) return Promise.resolve();
+    this.#cleared = false;
     const { status, cancel, name, failure } = this.#options;
     const captured = this.#inputs?.capture();
     // A revision predicate has no UI effects: asking about an old run cannot replace newer status.
-    const current = (): boolean => captured?.() !== false && ends.current?.() !== false;
+    // After Clear, ends.current, which may say why a run stopped, is not asked at all.
+    const current = (): boolean =>
+      !this.#cleared && captured?.() !== false && ends.current?.() !== false;
     const stop = this.#options.stop ?? (() => this.#engine.cancelCore());
     status.classList.remove("warning");
     return this.#context.jobs

@@ -11,6 +11,7 @@ import {
 } from "../workers/mnemocode-worker-protocol.js";
 import { JobClock, formatDuration } from "./recovery-progress.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 
 /** What the status line says of an outcome, a result or an error, that was dropped. */
 const DROPPED = "The inputs changed while the job ran, so its result was dropped.";
@@ -28,6 +29,8 @@ export class MnemoCodeWorkerJob<Request, Outcome, Progress = SearchProgress> imp
   #revision = 0;
   #runRevision = 0;
   #cancelledRun: number | undefined;
+  /** The run that Clear ended: it leaves the status line empty. */
+  #clearedRun: number | undefined;
   #active: MnemoCodeWorker<Request, Outcome, Progress> | undefined;
 
   /** `source` is the text of the worker script that the build embeds. */
@@ -56,9 +59,7 @@ export class MnemoCodeWorkerJob<Request, Outcome, Progress = SearchProgress> imp
         this.#status.textContent = JOB_STOPPED;
       }
     });
-    this.#button.ownerDocument
-      .querySelector("#clear-all")
-      ?.addEventListener("click", () => this.wipe());
+    WipeRegistry.of(this.#button.ownerDocument).register(this.#button, () => this.wipe());
     this.#button.ownerDocument.defaultView?.addEventListener("pagehide", () => this.wipe());
   }
 
@@ -128,7 +129,7 @@ export class MnemoCodeWorkerJob<Request, Outcome, Progress = SearchProgress> imp
       runRevision === this.#runRevision &&
       this.#cancelledRun !== runRevision;
     const dropped = (): void => {
-      if (runRevision === this.#runRevision)
+      if (runRevision === this.#runRevision && this.#clearedRun !== runRevision)
         this.#status.textContent = this.#cancelledRun === runRevision ? JOB_STOPPED : DROPPED;
     };
     let worker: MnemoCodeWorker<Request, Outcome, Progress> | undefined;
@@ -174,9 +175,15 @@ export class MnemoCodeWorkerJob<Request, Outcome, Progress = SearchProgress> imp
       }
     }
   }
-  /** Ends confirmation and pending native work; a late result cannot be published. */
+  /**
+   * Ends confirmation and pending native work, and empties the status line; a late result cannot
+   * be published, and the stopped run says nothing of it.
+   */
   wipe(): void {
     this.revise();
+    this.#clearedRun = this.#runRevision;
+    this.#status.classList.remove("warning");
+    this.#status.textContent = "";
   }
   /** Ends this tab operation's lifetime. */
   [Symbol.dispose](): void {

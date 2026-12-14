@@ -3,6 +3,7 @@
 // not be typed from the key; the field gets the word numbers of the phrase, whose Seedshift the
 // mode names. A PDF that another program saved again keeps none: then the legend is typed from the
 // key, as MnemoCode's menu asks it.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { MEBIBYTE } from "@ckd/core/byte-units.js";
 import {
   EARLIER_LEGENDS_NOTE,
@@ -33,6 +34,10 @@ export function installStitchPdfImport(
   });
   field.after(...choice.elements);
   let revision = 0;
+  // A read that Clear overtakes fills nothing.
+  WipeRegistry.of(document).register(field, () => {
+    revision += 1;
+  });
   choice.onChoose(() => {
     const file = choice.file;
     choice.clear();

@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
 import { InputRevision } from "../src/ui/recovery-input-revision.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,16 +41,15 @@ it("retires source comparison bytes and native inputs even when an edit callback
   const snapshot: unknown = tracked.mock.results[0]?.value;
   if (!(snapshot instanceof SecretValue))
     throw new Error("The comparison needs an owned snapshot.");
-  const callbacks: EventListener[] = [];
-  const clear = page.require("clear-all");
-  vi.spyOn(clear, "addEventListener").mockImplementation((type, listener) => {
-    if (type === "click" && typeof listener === "function") callbacks.push(listener);
-  });
   revision.bindPageLifetime(() => {
     field.value = "";
   });
   fail = true;
-  expect(() => callbacks[0]!.call(clear, new Event("click"))).toThrow("Synthetic retirement fault");
+  expect(() => clearAll(page)).toThrow(
+    expect.objectContaining({
+      errors: [expect.objectContaining({ message: "Synthetic retirement fault" })],
+    }),
+  );
   expect(field.value).toBe("");
   expect(() => snapshot.assertLive()).toThrow(
     expect.objectContaining({ code: "core.secret-value.wiped" }),

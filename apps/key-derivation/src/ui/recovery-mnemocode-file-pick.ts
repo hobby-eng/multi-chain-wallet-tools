@@ -3,6 +3,7 @@
 // whole folder go through MnemoCode (mnemocode-files.ts), which lists every backup and set of
 // shares it found. The person chooses one; the tab is filled with its codes or shares as if they
 // were typed, and the list is forgotten. Reading runs a file at a time, with progress and Cancel.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { whenMnemoCodeLoaded } from "@ckd/recovery-backup/mnemocode-engine.js";
 import {
   admitPick,
@@ -97,7 +98,7 @@ export class BackupFilePick {
       note.textContent = `${PICK_NOTE} ${pickBoundsNote(pickBounds(binding))}`;
     });
     window.addEventListener("pagehide", () => this.forget());
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.forget());
+    WipeRegistry.of(document).register(note, () => this.forget());
   }
 
   /** Forgets the list and what MnemoCode keeps of it. */

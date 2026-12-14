@@ -32,7 +32,7 @@ export class RecoverySourceRoutingCase {
       assert.equal(await linked.isHidden(), true);
       return { unknownRoutesRefused: true, originalCapabilityLinkedWithoutPhraseCopy: true };
     } finally {
-      // Clear sits with the derivation controls, which the recovery workspace hides.
+      // Clear all, in the top bar, ends the link this case made.
       await page.locator("#clear-all").evaluate((button) => button.click());
     }
   }

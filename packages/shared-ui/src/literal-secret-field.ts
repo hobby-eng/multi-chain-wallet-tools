@@ -17,7 +17,7 @@ export class LiteralSecretField implements Disposable {
       });
     // Clearing both avoids using a normalized password after a page is restored from its cache.
     field.ownerDocument.defaultView?.addEventListener("pagehide", () => this.clear());
-    field.ownerDocument.querySelector("#clear-all")?.addEventListener("click", () => this.clear());
+    WipeRegistry.of(field.ownerDocument).register(field, () => this.clear());
     const note = field.ownerDocument.createElement("p");
     note.id = `${field.id}-import-note`;
     note.className = "field-note";
@@ -75,3 +75,4 @@ export class LiteralSecretField implements Disposable {
   }
 }
 import { SecretValue } from "@ckd/core/secret-value.js";
+import { WipeRegistry } from "./wipe-registry.js";

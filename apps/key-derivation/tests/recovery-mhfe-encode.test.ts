@@ -17,6 +17,7 @@ import {
   texts,
   withPackageValues,
 } from "./fake-mhfe-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 // The Encode tab asks nothing about a BIP39 passphrase, as mhfe encrypt asks nothing (MHFE 0.6.0):
 // it leaves walletHasPassphrase out, and the list of what to keep
@@ -203,7 +204,7 @@ describe("MHFE Encode without a question about the BIP39 passphrase", () => {
       expect(tab.requests).toHaveLength(1);
       expect(calls).toBe(2);
       if (action === "cancel") tab.element("#mhfe-encrypt-stop").onclick!();
-      else if (action === "clear") tab.element("#clear-all").click();
+      else if (action === "clear") clearAll(document);
       else document.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "mhfe" }));
       resolve(await parameters());
       await settle();

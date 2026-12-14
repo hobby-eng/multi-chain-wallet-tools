@@ -12,6 +12,8 @@ import { detectMultiChainMatcherTargets } from "@ckd/recovery/matcher-targets-mu
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import type { DerivationResult } from "@ckd/core/types.js";
+import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
+import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 const trace = { download: vi.fn() };
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -55,6 +57,7 @@ const nextTurn = () => BrowserTurn.yield();
 function mount(seedOf: RecoveryFeatureContext["mnemonicToSeed"] = mnemonicToSeed) {
   const page = new PassiveQrPage();
   const panel = page.add("wallet-matcher-panel", "section");
+  panel.setAttribute(CLEAR_SCOPE_ATTRIBUTE, "Wallet Matcher");
   panel.className = "backup-operation";
   for (const id of [
     "toggle-matcher-secrets",
@@ -86,7 +89,6 @@ function mount(seedOf: RecoveryFeatureContext["mnemonicToSeed"] = mnemonicToSeed
     );
   page.add("matcher-scope-note", "p", panel);
   page.add("matcher-dash-identity-label", "span", panel);
-  page.add("clear-all", "button");
   page.require("matcher-coin").value = "bitcoin";
   page.require("matcher-network").value = "mainnet";
   page.require("matcher-seeds").value = PHRASE;
@@ -222,21 +224,32 @@ it("names a Dash Identity in the addresses' label only while Dash is searched", 
   }
 });
 
-it.each(["clear", "pagehide", "linked", "gate"])("revokes pending search on %s", async (reason) => {
+it.each(["clear", "tab clear", "pagehide", "linked", "gate"])(
+  "revokes pending search on %s",
+  async (reason) => {
+    const view = mount();
+    const worker = await view.start();
+    if (reason === "clear") clearAll(view.page);
+    if (reason === "tab clear") clearTab(view.page, "Wallet Matcher");
+    if (reason === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
+    if (reason === "linked")
+      view.page.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "matcher" }));
+    if (reason === "gate") {
+      view.jobs.setReady(false);
+      view.jobs.setReady(true);
+    }
+    worker.reply();
+    await settlePromises();
+    expect(view.result.textContent).toBe("");
+    expect(worker.stopped).toBe(true);
+  },
+);
+
+it("keeps its search running when another tab is cleared", async () => {
   const view = mount();
   const worker = await view.start();
-  if (reason === "clear") view.page.require("clear-all").click();
-  if (reason === "pagehide") view.page.window.dispatchEvent(new Event("pagehide"));
-  if (reason === "linked")
-    view.page.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "matcher" }));
-  if (reason === "gate") {
-    view.jobs.setReady(false);
-    view.jobs.setReady(true);
-  }
-  worker.reply();
-  await settlePromises();
-  expect(view.result.textContent).toBe("");
-  expect(worker.stopped).toBe(true);
+  clearTab(view.page, "MHFE");
+  expect(worker.stopped).toBe(false);
 });
 
 it("shows the seeds' progress at once, and Cancel stops the search before any request", async () => {
@@ -340,7 +353,7 @@ it.each(["edit", "clear", "gate"])(
     const copy = view.action("Copy private matches");
     const save = view.action("Save private matches");
     if (reason === "edit") edit(view.page.require("matcher-passphrases"), "TREZOR");
-    if (reason === "clear") view.page.require("clear-all").click();
+    if (reason === "clear") clearAll(view.page);
     if (reason === "gate") {
       view.jobs.setReady(false);
       view.jobs.setReady(true);

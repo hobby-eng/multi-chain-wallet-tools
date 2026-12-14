@@ -12,6 +12,7 @@ import {
   settlePromises,
   type RecoveryTestElement,
 } from "./fake-recovery-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 const fixture = vi.hoisted(() => ({
   phrase:
@@ -82,7 +83,6 @@ afterEach(async () => {
 /** The tab on a page with Clear all, its word search chosen, a word of the phrase marked "?". */
 function mount() {
   const page = new RecoveryTestPage();
-  page.add("clear-all", "button");
   const panel = page.add("mnemocode-forgotten-panel", "section");
   const radio = (name: string, value: string, checked: boolean): void => {
     const input = page.add(`mnemocode-forgotten-${name}-${value}`, "input", panel);
@@ -155,7 +155,7 @@ it.each(["Clear all", "pagehide", "readiness loss"] as const)(
     // The candidate's phrase is shown with the button that loads it into Generate & Derive.
     f.button(/^Use$/u)?.click();
     expect(f.button(/^Use in Generate/u)).toBeDefined();
-    if (event === "Clear all") f.page.require("clear-all").click();
+    if (event === "Clear all") clearAll(f.page);
     else if (event === "pagehide") f.page.window.dispatchEvent(new Event("pagehide"));
     else f.jobs.setReady(false);
     expect(f.result.children).toEqual([]);

@@ -2,6 +2,7 @@
 // (BackupReading, MissingCodes), offers the ways of MissingCodesSearch with their words (the
 // encoded fingerprint, the wallet with the dates, every candidate listed where they are few), and
 // runs the chosen way in the search worker. The rules, sizes, questions and texts are MnemoCode's.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type {
   MissingCodesOutcome,
   MissingCodesWay,
@@ -83,7 +84,7 @@ export class MnemoCodeMissingCodes implements Disposable {
     context.jobs.onChange((change) => {
       if (change === "ready" && !context.jobs.ready) this.hide();
     });
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.wipe());
+    WipeRegistry.of(document).register(this.#block, () => this.wipe());
     window.addEventListener("pagehide", () => this.wipe());
     const edits = new FieldEdits();
     for (const type of ["input", "change"])

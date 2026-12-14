@@ -17,6 +17,7 @@ import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { type RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { RecoveryTestPage, addFilePick, edit, settlePromises } from "./fake-recovery-page.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 type QrImportOptions = NonNullable<Parameters<typeof installQrImageImport>[2]>;
 type FileImportOptions = NonNullable<Parameters<typeof installTextFileImport>[2]>;
@@ -284,7 +285,6 @@ beforeEach(() => {
     page.add(id, "button", repair);
   page.require(`${REPAIR}-repair`).textContent = "Repair the shares";
 
-  page.add("clear-all", "button");
   jobs = new RecoveryJobGate();
   jobs.setReady(true);
   download = vi.fn();
@@ -356,7 +356,7 @@ async function startSplit(): Promise<void> {
 }
 
 function invalidate(action: string): void {
-  if (action === "clear-all") page.require("clear-all").click();
+  if (action === "clear-all") clearAll(page);
   else if (action === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
   else if (action === "source-handoff")
     page.dispatchEvent(new CustomEvent("recovery-source-change", { detail: "mnemocode" }));

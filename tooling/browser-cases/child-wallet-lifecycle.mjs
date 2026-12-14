@@ -31,7 +31,7 @@ export class ChildWalletLifecycleCase {
         ...document.querySelectorAll("#bip85-wallet-results .secret-value"),
       ];
       document.getElementById("derive-bip85-wallet").click();
-      document.getElementById("clear-all").click();
+      document.querySelector("#derive-form [data-clear-tab]").click();
     });
     assert.equal(await page.locator("#bip85-wallet-results").isHidden(), true);
     assert.equal(await page.locator("#bip85-wallet-list").textContent(), "");

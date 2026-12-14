@@ -24,8 +24,8 @@ export class RecoveryDiagnosticRetirementCase {
         if (operation === "edit") await page.locator("#mnemocode-input").fill("");
         else if (operation === "replace") await page.locator("#decode-mnemocode").click();
         else {
-          // Clear is hidden in Recovery mode. Exercise its native handler without switching modes,
-          // since a mode switch could conceal the diagnostic and mask a broken Clear handler.
+          // Clear all, without switching modes: a mode switch could conceal the diagnostic and mask
+          // a Clear that left it.
           await page.locator("#clear-all").evaluate((button) => button.click());
         }
         for (const node of nodes) assert.equal(await node.textContent(), "");

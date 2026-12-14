@@ -6,6 +6,7 @@
 // repair them. A repaired or found container phrase is shown with every change and used only after
 // the person's Use it; the tab's operation then starts again with it. The block's markup is
 // tooling/mhfe-search-markup.mjs.
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { MhfeClient, MhfeContainerFacts } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeContainerReading } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
 import { containerHeading, foundContainer, repairedContainer } from "./recovery-mhfe-cards.js";
@@ -153,7 +154,7 @@ export class MarkedContainer {
       this.#inputLifetime.wipe();
       this.#result.replaceChildren();
     });
-    document.querySelector("#clear-all")?.addEventListener("click", () => this.hide());
+    WipeRegistry.of(document).register(host.field.textarea, () => this.hide());
     window.addEventListener("pagehide", () => this.hide());
     this.hide();
   }

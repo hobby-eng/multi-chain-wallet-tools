@@ -10,7 +10,6 @@ import {
   installSecretToggle,
   installMnemonicSourceDiagnostic,
   lines,
-  installThresholdGroupEditor,
   renderRecoveredMnemonicBundle,
   renderSensitiveShares,
   required,
@@ -18,6 +17,7 @@ import {
   installFieldImports,
   QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
+import { installThresholdGroupEditor } from "./recovery-threshold-groups.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { SectionOutput } from "./recovery-section-output.js";
 

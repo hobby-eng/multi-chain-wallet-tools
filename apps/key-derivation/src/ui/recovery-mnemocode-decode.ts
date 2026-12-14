@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { RenderedSecrets } from "./secrets.js";
 import { qrText } from "@ckd/ui/qr-text.js";
@@ -123,10 +124,10 @@ export class MnemoCodeDecodeTab {
       clearTimeout(this.#kindTimer);
       this.#kindTimer = setTimeout(() => this.#readKind(), KIND_PAUSE_MS);
     });
-    // Nothing is sent after Clear all or once the page is left.
+    // Nothing is sent after Clear or once the page is left.
     const stop = (): void => clearTimeout(this.#kindTimer);
     window.addEventListener("pagehide", stop);
-    document.querySelector("#clear-all")?.addEventListener("click", stop);
+    WipeRegistry.of(document).register(field, stop);
     this.#readHeader();
     required<HTMLButtonElement>("#decode-mnemocode").addEventListener("click", () =>
       this.#decode(),

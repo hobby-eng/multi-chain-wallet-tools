@@ -5,6 +5,8 @@ import { DeriverSource } from "../src/ui/deriver-source.js";
 import { LinkedSources } from "../src/ui/recovery-linked-sources.js";
 import type { RecoveryPhraseSlot } from "../src/ui/recovery-feature.js";
 import type { RecoverySourceTarget } from "../src/ui/recovery-source-link.js";
+import { clearTab } from "@ckd/test-support/clear-all.js";
+import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 const FIRST =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -25,6 +27,7 @@ function fixture() {
   }));
   for (const slot of slots) {
     const panel = host.page.add(slot.panelId, "section");
+    panel.setAttribute(CLEAR_SCOPE_ATTRIBUTE, slot.target);
     host.page.add(slot.phraseField.slice(1), "textarea", panel);
   }
   const links = new LinkedSources(slots);
@@ -66,6 +69,27 @@ afterEach(() => {
 });
 
 describe("linked source ownership across native DOM events", () => {
+  it("ends the link into a panel on that panel's Clear, and leaves another panel's link", () => {
+    const f = fixture();
+    const reference = f.source.reference();
+    f.links.use(reference, "seedqr");
+    f.links.use(reference, "mnemocode");
+    const shown = f.show("seedqr");
+    const changes: unknown[] = [];
+    f.view.document.addEventListener("recovery-source-change", (event) => {
+      if (event instanceof CustomEvent) changes.push(event.detail);
+    });
+    clearTab(f.page, "seedqr");
+    expect(shown.node.isConnected).toBe(false);
+    expect(shown.phrase.value).toBe("");
+    expect(f.links.linkedValue("seedqr")).toBeNull();
+    expect(changes).toEqual(["seedqr"]);
+    expect(f.links.linkedValue("mnemocode")?.mnemonic).toBe(FIRST);
+    // A panel without a link has nothing to end, and says nothing.
+    clearTab(f.page, "seedqr");
+    expect(changes).toEqual(["seedqr"]);
+  });
+
   it("keeps a reentrant replacement registered for the next concealment pass", () => {
     const f = fixture();
     const reference = f.source.reference();

@@ -12,6 +12,7 @@ import {
   RecoveryTestPage,
   settlePromises,
 } from "../apps/key-derivation/tests/fake-recovery-page.ts";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 vi.mock("@ckd/ui/text-file-import.js", () => ({ installTextFileImport: vi.fn() }));
 const WALLET_PREFIXES = [
@@ -89,7 +90,6 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     page = new RecoveryTestPage();
-    page.add("clear-all", "button");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -137,7 +137,7 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
       field.dispatchEvent(new Event("input"));
       expect(wallet.request().passphrase).toBe(edited);
       password.value.assign(literal);
-      page.require("clear-all").click();
+      clearAll(page);
       expect(field.value).toBe("");
       // No read between Clear and restoration: the old imported factor must already be gone.
       field.value = edited;
@@ -212,7 +212,7 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
       expect(() => list.request()).toThrow("The two list passphrases differ.");
       password.value.assign(exact);
       confirm.value.assign(exact);
-      page.require("clear-all").click();
+      clearAll(page);
       expect(passwordField.value).toBe("");
       expect(confirmField.value).toBe("");
       passwordField.value = "public synthetic\nlist password\nsecond line";

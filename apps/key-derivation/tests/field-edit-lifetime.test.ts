@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { FieldEdits } from "../src/ui/field-edits.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 function inputEvent(type: string, target: EventTarget): Event {
   const event = new Event(type);
@@ -35,7 +36,7 @@ it.each(["clear", "pagehide"] as const)(
     const edits = new FieldEdits();
     expect(edits.isNew(inputEvent("input", field))).toBe(true);
     expect(edits.isNew(inputEvent("change", field))).toBe(false);
-    if (kind === "clear") page.require("clear-all").click();
+    if (kind === "clear") clearAll(page);
     else page.window.dispatchEvent(new Event("pagehide"));
     expect(edits.isNew(inputEvent("change", field))).toBe(true);
     expect(owners).toHaveLength(2);

@@ -234,6 +234,8 @@ export class DerivationControlsView {
 
     const branch = adapter.branchControl;
     controls.branchField.hidden = branch === undefined;
+    // A variant without a list of branches keeps none of another's, as the page opens.
+    if (branch?.options === undefined) controls.branchSelect.replaceChildren();
     if (branch !== undefined) {
       controls.branchLabel.textContent = branch.label;
       if (branch.options === undefined) {

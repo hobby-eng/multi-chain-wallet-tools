@@ -5,6 +5,7 @@ import { BITCOIN_MESSAGE_SIGNING_POLICY } from "../src/ui/message-signing-policy
 import type { KeyDerivationView } from "../src/ui/view.js";
 import type { ResultsRenderOptions } from "../src/ui/results.js";
 import { generationViews } from "./fake-generation-view.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 class Control extends EventTarget {
   value = "";
@@ -64,7 +65,6 @@ const FIELD_NAMES = [
   "generate18Button",
   "generate21Button",
   "generate24Button",
-  "clearAllButton",
   "selectAllButton",
   "selectNoneButton",
   "selectInvertButton",
@@ -226,7 +226,7 @@ describe("message signing request lifecycle", () => {
       const f = await fixture();
       if (action === "close") f.fields.closeMessageSignerButton!.click();
       if (action === "cancel") f.fields.messageSignerDialog!.dispatchEvent(new Event("cancel"));
-      if (action === "clear") f.fields.clearAllButton!.click();
+      if (action === "clear") clearAll(f.fields.document!);
       if (action === "replace")
         f.options.onSignMessage(0, "another-public-test-address", "address");
       expect(f.worker.terminate).toHaveBeenCalled();

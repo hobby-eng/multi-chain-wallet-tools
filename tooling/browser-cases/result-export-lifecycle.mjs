@@ -43,7 +43,11 @@ export class ResultExportLifecycleCase {
         await page.locator("#toggle-result-secrets").click();
         await page.locator("#download-selection").click();
         await page.waitForFunction(() => window.__exportNative.release.length === 1);
-        await page.locator(action === "conceal" ? "#toggle-result-secrets" : "#clear-all").click();
+        await page
+          .locator(
+            action === "conceal" ? "#toggle-result-secrets" : "#derive-form [data-clear-tab]",
+          )
+          .click();
         await page.evaluate(async () => {
           await window.__exportNative.release.shift()();
           await new Promise((resolve) => setTimeout(resolve, 0));
