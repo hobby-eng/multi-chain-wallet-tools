@@ -87,6 +87,7 @@ describe("BIP38 result disclosure lifetime", () => {
       const owner = new Bip38Results(list, document.createElement("button"), notify);
       owner.success(1, {
         address: "synthetic",
+        otherForm: null,
         wif: "synthetic-private-WIF",
         privateKeyHex: "11".repeat(32),
         compressed: true,
@@ -120,6 +121,7 @@ describe("BIP38 result disclosure lifetime", () => {
     });
     results.success(1, {
       address: "synthetic-address",
+      otherForm: null,
       wif: "synthetic-private-WIF",
       privateKeyHex: "11".repeat(32),
       compressed: true,

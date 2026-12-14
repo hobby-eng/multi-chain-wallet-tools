@@ -1,6 +1,7 @@
 // Known answers of the Inspector's features for Litecoin, from public vectors: Litecoin Core's
 // rpc_psbt.json and rpc_signmessage.py, wallet-core's address of the key 0x46 × 32, and BIP67's
 // sortedmulti vector, whose Litecoin addresses test/oracles/inspector_coins_oracle.py computes.
+import { decryptBip38Key } from "./bip38-decryptor.js";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { decodeDescriptor } from "./descriptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
@@ -9,6 +10,8 @@ import { buildPolicy, policyHex } from "./policy.js";
 import { describeScript, parsePsbt } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import {
+  BIP38_KEY,
+  BIP38_PASSPHRASE,
   BIP67_KEYS,
   BIP67_SCRIPT,
   DESCRIPTOR_VECTOR,
@@ -18,6 +21,7 @@ import {
   type InspectorCheck,
 } from "./self-test-checks.js";
 import {
+  LITECOIN_BIP38,
   LITECOIN_BIP67,
   LITECOIN_CORE_MESSAGE,
   LITECOIN_CORE_PSBT,
@@ -116,5 +120,21 @@ export const litecoinMessageVerification: InspectorCheck = {
     expectSame("Litecoin compact signature", (await verify(message)).valid, true);
     // The check must also refuse: the same signature of another message is not valid.
     expectSame("Litecoin compact refusal", (await verify(`${message}!`)).valid, false);
+  },
+};
+
+/** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
+export const litecoinBip38Decrypt: InspectorCheck = {
+  name: "Litecoin BIP38 decryption",
+  async run() {
+    const decrypted = await decryptBip38Key(
+      LITECOIN_BIP38.encrypted,
+      BIP38_PASSPHRASE,
+      "litecoin",
+      "mainnet",
+    );
+    expectSame("Litecoin BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
+    expectSame("Litecoin BIP38 address", decrypted.address, LITECOIN_BIP38.address);
+    expectSame("Litecoin BIP38 WIF", decrypted.wif, LITECOIN_BIP38.wif);
   },
 };

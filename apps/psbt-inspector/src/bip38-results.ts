@@ -22,6 +22,18 @@ export class Bip38Results {
     this.#events = new UiEventScope(onError);
   }
 
+  /** A row with an address and its Copy button. */
+  #addressRow(label: string, address: string): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "policy-row";
+    row.append(
+      textElement("span", "", label),
+      textElement("code", "", address),
+      this.#copyButton("Copy", () => address),
+    );
+    return row;
+  }
+
   #copyButton(label: string, read: () => string): HTMLButtonElement {
     const copy = document.createElement("button");
     copy.textContent = label;
@@ -89,14 +101,6 @@ export class Bip38Results {
     this.#assertActive();
     const card = document.createElement("article");
     card.className = "bip38-result-card";
-    const address = value.address;
-    const addressRow = document.createElement("div");
-    addressRow.className = "policy-row";
-    addressRow.append(
-      textElement("span", "", "Verified P2PKH address"),
-      textElement("code", "", address),
-      this.#copyButton("Copy", () => address),
-    );
     const compression = document.createElement("div");
     compression.className = "policy-row";
     compression.append(
@@ -109,7 +113,11 @@ export class Bip38Results {
     );
     card.append(
       textElement("h3", "", `Recovered key #${position}`),
-      addressRow,
+      this.#addressRow("Verified P2PKH address", value.address),
+      // Bitcoin Cash's legacy form, which BIP38 hashed and its older paper wallets printed.
+      ...(value.otherForm === null
+        ? []
+        : [this.#addressRow(value.otherForm.label, value.otherForm.address)]),
       compression,
       this.#secret("Private key · WIF", value.wif, "Copy WIF"),
       this.#secret("Private key · hexadecimal", value.privateKeyHex, "Copy hex"),

@@ -85,7 +85,7 @@ export const BITCOIN_CASH: InspectorCoin = {
   // Bitcoin Cash Node has no descriptor wallet.
   multisigImport: null,
   descriptorScope: "legacy",
-  bip38: false,
+  bip38: true,
   // A CashAddr carries its own prefix.
   paymentUriScheme: undefined,
   tokenOutput: readTokenOutput,

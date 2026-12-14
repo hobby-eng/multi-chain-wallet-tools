@@ -20,7 +20,14 @@ describe("the page's coin table follows the coins' facts", () => {
   });
 
   it("names the coins each coin-specific feature serves", () => {
-    expect(psbtFeatureCoins("bip38-decrypt")).toEqual(["bitcoin", "dash"]);
+    // BIP38 hashes each coin's own P2PKH address, so every coin with one is served.
+    expect(psbtFeatureCoins("bip38-decrypt")).toEqual([
+      "bitcoin",
+      "bitcoin-cash",
+      "dash",
+      "dogecoin",
+      "litecoin",
+    ]);
     expect(psbtFeatureCoins("multisig-wallet")).toEqual([
       "bitcoin",
       "bitcoin-cash",

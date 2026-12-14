@@ -96,7 +96,7 @@ References: [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.media
 
 The Inspector reads Litecoin, Bitcoin Cash and Dogecoin as their nodes do. Two things they lack in it are used by their wallets:
 
-- [ ] BIP38 decryption for Litecoin, Dogecoin and Bitcoin Cash. BIP38 does not depend on the coin, but its address hash is the coin's own address (`L…`, `D…`, Bitcoin Cash's legacy form), as the paper wallets of those coins wrote it; the coins' `bip38` flag in `apps/psbt-inspector/src/coins/` is false today. Add public vectors of each coin's paper wallets.
+- [x] BIP38 decryption for Litecoin, Dogecoin and Bitcoin Cash, each with its own P2PKH address in the address hash (`L…`, `D…`, Bitcoin Cash's legacy form, shown beside its CashAddr) and its own WIF. No paper-wallet vectors of these coins were found published, so the vectors are computed: `test/oracles/bip38_oracle.py` reproduces BIP38's published vectors before it computes each coin's, and the PyPI package bip38 1.5.1 gave the same encrypted keys and addresses. Full self-test checks for each coin.
 - [ ] Litecoin descriptors beyond Litecoin Core v0.21: `tr()`, `rawtr()`, `multi_a()`, `sortedmulti_a()`, miniscript and multipath `<0;1>/*`. Litecoin Core reads `pk`, `pkh`, `wpkh`, `sh`, `wsh`, `combo`, `multi`, `sortedmulti`, `addr`, `raw` and its own `mweb(KEY)` (`src/script/descriptor.cpp`), so `mweb()` belongs here too. The Inspector refuses these forms today with the reason.
 
 ## MHFE address search for every Deriver coin

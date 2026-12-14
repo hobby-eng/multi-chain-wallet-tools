@@ -156,7 +156,10 @@ export interface InspectorCoin {
    * legacy forms, legacy forms only, or none, for a coin whose node has no descriptors.
    */
   readonly descriptorScope: "full" | "segwit-v0" | "legacy" | null;
-  /** Whether the BIP38 decryptor serves the coin. */
+  /**
+   * Whether the BIP38 decryptor serves the coin. Every coin of the Inspector has a P2PKH address for
+   * BIP38's address hash today; the flag stays per coin for a coin added without one.
+   */
   readonly bip38: boolean;
   /** The BIP21-style payment URI scheme of an address QR code; none where the address has one. */
   readonly paymentUriScheme: ResultField["paymentUriScheme"];

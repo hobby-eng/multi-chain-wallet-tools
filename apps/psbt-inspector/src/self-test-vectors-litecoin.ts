@@ -35,3 +35,14 @@ export const LITECOIN_CORE_MESSAGE = {
   signature:
     "IGve8AOjIcu+a/nYW1PABSfmp2oQlEqLIOwPgNW5/Y5teggr8S0vy4SMdjL2Viv3iuBZjJbhvyBo0tv5m3H63b8=",
 } as const;
+
+/**
+ * BIP38's compressed test 2 key (passphrase "Satoshi") encrypted for its Litecoin P2PKH address, which
+ * BIP38 hashes into the salt: test/oracles/bip38_oracle.py computes it after reproducing BIP38's
+ * own vectors, and the PyPI package bip38 1.5.1 gives the same encrypted key and address.
+ */
+export const LITECOIN_BIP38 = {
+  encrypted: "6PYNABbD98Y6wdjhrTXdVraZhhUAMuGPapUwzZvBxg6YatKHs4F5b15qfZ",
+  address: "LbzLsABkLk5MJ7zq98rrhaaToyPEHUJaj1",
+  wif: "T3NwwsyoN6yuH9AZw5qvUCVNcZTPckiwqyXodACc6oVGtCTs6wZC",
+} as const;

@@ -56,8 +56,12 @@ describe("the Inspector's self-test composition", () => {
       "litecoinMessageVerification",
       "bitcoinCashDescriptorDecoder",
     ]);
-    // BIP38 is Bitcoin's and Dash's.
-    expect(source.full).toEqual([]);
+    // BIP38's slow scrypt runs in the full self-test, one check for each coin.
+    expect(source.full).toEqual([
+      "bitcoinCashBip38Decrypt",
+      "dogecoinBip38Decrypt",
+      "litecoinBip38Decrypt",
+    ]);
     expect(source.imports.join("\n")).not.toMatch(/self-test-(?:bitcoin|dash)\.ts/u);
     const registry = selectedCoinRegistrySource("/workspace", options(["dogecoin"], ALL));
     expect(registry).toContain("export const INSPECTOR_COINS = [DOGECOIN];");

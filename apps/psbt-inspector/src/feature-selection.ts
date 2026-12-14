@@ -50,6 +50,13 @@ export function selectedSelfTests(): SelectedSelfTests {
       dogecoin.dogecoinMessageVerification,
       litecoin.litecoinMessageVerification,
     ],
-    full: [bitcoin.bitcoinBip322Verification, bitcoin.bitcoinBip38Decrypt, dash.dashBip38Decrypt],
+    full: [
+      bitcoin.bitcoinBip322Verification,
+      bitcoin.bitcoinBip38Decrypt,
+      bitcoinCash.bitcoinCashBip38Decrypt,
+      dash.dashBip38Decrypt,
+      dogecoin.dogecoinBip38Decrypt,
+      litecoin.litecoinBip38Decrypt,
+    ],
   };
 }

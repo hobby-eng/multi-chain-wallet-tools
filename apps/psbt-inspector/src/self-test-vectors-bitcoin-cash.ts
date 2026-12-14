@@ -48,3 +48,15 @@ export const ELECTRON_CASH_MESSAGE = {
   signature:
     "H/9jMOnj4MFbH3d7t4yCQ9i7DgZU/VZ278w3+ySv2F4yIsdqjsc5ng3kmN8OZAThgyfCZOQxZCWza9V5XzlVY0Y=",
 } as const;
+
+/**
+ * BIP38's compressed test 2 (passphrase "Satoshi") as a Bitcoin Cash key: its legacy address is
+ * Bitcoin's, so BIP38's own encrypted key serves, and the address is also shown in CashAddr.
+ * test/oracles/bip38_oracle.py reproduces it, and the PyPI package bip38 1.5.1 gives the same.
+ */
+export const BITCOIN_CASH_BIP38 = {
+  encrypted: "6PYLtMnXvfG3oJde97zRyLYFZCYizPU5T3LwgdYJz1fRhh16bU7u6PPmY7",
+  address: "bitcoincash:qzm7wt4hmgqcccs7x9ppx2zgjtpg435dzvjhl7zzgd",
+  legacy: "1HmPbwsvG5qJ3KJfxzsZRZWhbm1xBMuS8B",
+  wif: "KwYgW8gcxj1JWJXhPSu4Fqwzfhp5Yfi42mdYmMa4XqK7NJxXUSK7",
+} as const;

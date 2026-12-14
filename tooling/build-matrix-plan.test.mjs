@@ -31,8 +31,10 @@ describe("exhaustive standalone build matrix", () => {
     // Bitcoin Cash and Dogecoin in the Inspector, table coins, add 585 Multi-Chain Inspector builds:
     // Litecoin and Bitcoin Cash alone in 63 feature sets each, Dogecoin alone in 15 (without
     // descriptors, the wallet and BIP38), and the four sets with all three in 63 or 127 (134,466
-    // before).
-    expect(plan).toHaveLength(135051);
+    // before). BIP38 for these three coins doubles the feature sets of each alone and of one set
+    // with all three: Dogecoin alone 15 to 31, Litecoin and Bitcoin Cash alone 63 to 127 each, and
+    // that set 63 to 127, 208 builds more (135,051 before).
+    expect(plan).toHaveLength(135259);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 

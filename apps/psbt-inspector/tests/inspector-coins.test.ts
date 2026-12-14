@@ -336,10 +336,10 @@ describe("the tabs refuse what a coin cannot do", () => {
     );
   });
 
-  it("refuses BIP38 for the coins its menu does not offer", () => {
-    for (const chain of ["litecoin", "bitcoin-cash", "dogecoin"])
-      expect(() => Bip38Input.chain(chain)).toThrow(expect.objectContaining({ code: "chain" }));
-    expect(Bip38Input.chain("dash")).toBe("dash");
+  it("offers BIP38 for every coin and refuses a chain the Inspector does not read", () => {
+    for (const chain of ["bitcoin", "bitcoin-cash", "dash", "dogecoin", "litecoin"])
+      expect(Bip38Input.chain(chain)).toBe(chain);
+    expect(() => Bip38Input.chain("ethereum")).toThrow();
   });
 });
 

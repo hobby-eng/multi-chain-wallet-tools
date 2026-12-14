@@ -58,6 +58,6 @@ export const DOGECOIN: InspectorCoin = {
   multisigImport: null,
   // Dogecoin Core has no output descriptors.
   descriptorScope: null,
-  bip38: false,
+  bip38: true,
   paymentUriScheme: "dogecoin",
 };

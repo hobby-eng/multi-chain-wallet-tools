@@ -13,7 +13,10 @@ describe("the Inspector's known-answer checks", () => {
     expect(full.map((check) => check.name)).toEqual([
       "BIP-322 message verification vector",
       "BIP38 decryption vector",
+      "Bitcoin Cash BIP38 decryption",
       "Dash BIP38 decryption",
+      "Dogecoin BIP38 decryption",
+      "Litecoin BIP38 decryption",
     ]);
   }, 60_000);
 

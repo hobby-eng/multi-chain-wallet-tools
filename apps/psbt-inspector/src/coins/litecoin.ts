@@ -66,7 +66,7 @@ export const LITECOIN: InspectorCoin = {
   multisigImport: { kind: "descriptors", cli: "litecoin-cli" },
   // Litecoin Core v0.21 reads no tr() descriptor.
   descriptorScope: "segwit-v0",
-  bip38: false,
+  bip38: true,
   paymentUriScheme: "litecoin",
   mwebRefusal:
     "Litecoin transaction carries MWEB data (flag 0x08), which this decoder does not read; Litecoin Core writes none into a PSBT.",

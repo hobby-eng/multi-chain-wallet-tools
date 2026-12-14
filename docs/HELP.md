@@ -3055,13 +3055,13 @@ Recovers private keys from [BIP38](#bip38-passphrase-protected-private-key) encr
 
 #### Coin, network, keys and password
 
-**Coin** (Bitcoin or Dash Core) and **Address network** are the original ones, which set the address and WIF version. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear** empties the fields and results.
+**Coin** (Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin; Dash Core alone in the Dash Community Edition) and **Address network** are the original ones, which set the address and WIF version: BIP38 hashes the coin's own P2PKH address, so on mainnet a Litecoin or Dogecoin key fails as a Bitcoin one. Coins that share an address version decrypt each other's keys: Bitcoin Cash, whose legacy address is Bitcoin's, and the testnets of Bitcoin, Bitcoin Cash and Litecoin. A Bitcoin Cash key is taken to hash the legacy address, as BIP38's paper wallets wrote it; a key whose generator hashed the CashAddr text is refused as a wrong password. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear** empties the fields and results.
 
 <a id="inspector-bip38-results"></a>
 
 #### Recovered keys (BIP38)
 
-One card per key, with **Verified P2PKH address**, **Public-key encoding** (compressed or uncompressed), **Private key · WIF** ([format](#wif-wallet-import-format)) and **Private key · hexadecimal**, each with a copy button; the private keys stay hidden until **Show private keys**. A failed key shows "could not be decrypted with this password and network". Check the address against your backup before importing.
+One card per key, with **Verified P2PKH address** (for Bitcoin Cash its CashAddr, with the **Legacy address** that BIP38 hashed below it), **Public-key encoding** (compressed or uncompressed), **Private key · WIF** ([format](#wif-wallet-import-format)) and **Private key · hexadecimal**, each with a copy button; the private keys stay hidden until **Show private keys**. A failed key shows "could not be decrypted with this password and network". Check the address against your backup before importing.
 
 <a id="feature-psbt-decoder"></a>
 
@@ -3271,7 +3271,7 @@ TON's 24-word phrase has no proposal document; its reference implementation, [to
 
 [BIP38](https://github.com/bitcoin/bips/blob/master/bip-0038.mediawiki) encrypts one secp256k1 private key under a passphrase. The passphrase, normalised to Unicode NFC, goes through scrypt (N = 16384, r = 8, p = 8) to 64 bytes, salted with the address hash: the first 4 bytes of SHA-256(SHA-256) of the key's P2PKH address. The first 32 bytes mask the key, the other 32 encrypt it with AES-256, and decryption checks the address hash, which catches a wrong passphrase or network. The result is 58 characters of Base58Check beginning 6P: the type bytes 0x01 0x42, a flag (0xE0 compressed, 0xC0 uncompressed), the address hash and 32 bytes of ciphertext. The EC-multiplied form (0x01 0x43) of some paper-wallet generators is refused.
 
-The Deriver's [BIP38 encryption](#bip38-encryption-of-private-keys) writes compressed Bitcoin and Dash P2PKH keys and the Inspector's [BIP38 decryption](#decrypt-bip38) reads either flag, in both editions. The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be found despite scrypt. **⚠ Losing the passphrase loses the key: there is no recovery path.**
+The Deriver's [BIP38 encryption](#bip38-encryption-of-private-keys) writes compressed Bitcoin and Dash P2PKH keys and the Inspector's [BIP38 decryption](#decrypt-bip38) reads either flag, in both editions, for every coin it reads, each with its own address. The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be found despite scrypt. **⚠ Losing the passphrase loses the key: there is no recovery path.**
 
 <a id="standard-bip39"></a>
 

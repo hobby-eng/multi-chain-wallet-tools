@@ -1,11 +1,14 @@
 // Known answers of the Inspector's features for Dogecoin: a PSBT built from public data, wallet-
 // core's address of the key 0x46 × 32, BIP67's sortedmulti vector and bitcoinjs-message's Dogecoin
 // signature. test/oracles/inspector_coins_oracle.py computes the values no publication gives.
+import { decryptBip38Key } from "./bip38-decryptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { buildPolicy } from "./policy.js";
 import { describeScript, parsePsbt, transactionId } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import {
+  BIP38_KEY,
+  BIP38_PASSPHRASE,
   BIP67_KEYS,
   BIP67_SCRIPT,
   PSBT_V2_WITHOUT_MAPS,
@@ -15,6 +18,7 @@ import {
 } from "./self-test-checks.js";
 import {
   BITCOINJS_DOGECOIN_MESSAGE,
+  DOGECOIN_BIP38,
   DOGECOIN_BIP67,
   DOGECOIN_PSBT,
   DOGECOIN_WALLET_CORE_ADDRESS,
@@ -81,5 +85,21 @@ export const dogecoinMessageVerification: InspectorCheck = {
     expectSame("Dogecoin compact signature", (await verify(message)).valid, true);
     // The check must also refuse: the same signature of another message is not valid.
     expectSame("Dogecoin compact refusal", (await verify("Vires is numeris")).valid, false);
+  },
+};
+
+/** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
+export const dogecoinBip38Decrypt: InspectorCheck = {
+  name: "Dogecoin BIP38 decryption",
+  async run() {
+    const decrypted = await decryptBip38Key(
+      DOGECOIN_BIP38.encrypted,
+      BIP38_PASSPHRASE,
+      "dogecoin",
+      "mainnet",
+    );
+    expectSame("Dogecoin BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
+    expectSame("Dogecoin BIP38 address", decrypted.address, DOGECOIN_BIP38.address);
+    expectSame("Dogecoin BIP38 WIF", decrypted.wif, DOGECOIN_BIP38.wif);
   },
 };

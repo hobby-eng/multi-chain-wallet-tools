@@ -18,8 +18,14 @@ interface Bip38Network {
   p2pkh: number;
 }
 
-function addressFor(privateKey: Uint8Array, compressed: boolean, network: Bip38Network): string {
-  return encodeP2pkh(hash160(secp256k1.getPublicKey(privateKey, compressed)), network.p2pkh);
+/** The key's public-key hash and its P2PKH address with the coin's version byte. */
+function p2pkhOf(
+  privateKey: Uint8Array,
+  compressed: boolean,
+  network: Bip38Network,
+): { readonly publicKeyHash: Uint8Array; readonly address: string } {
+  const publicKeyHash = hash160(secp256k1.getPublicKey(privateKey, compressed));
+  return { publicKeyHash, address: encodeP2pkh(publicKeyHash, network.p2pkh) };
 }
 
 function addressHash(address: string): Uint8Array {
@@ -40,7 +46,7 @@ export async function encryptBip38(
   if (!secp256k1.utils.isValidSecretKey(privateKey))
     throw new Error("BIP38 requires a valid secp256k1 private key.");
   Bip38PasswordMaterial.assertPassphrase(passphrase);
-  const address = addressFor(privateKey, compressed, network);
+  const { address } = p2pkhOf(privateKey, compressed, network);
   const salt = addressHash(address);
   try {
     return await Bip38PasswordMaterial.with(passphrase, salt, (material) => {
@@ -63,7 +69,13 @@ export async function decryptBip38(
   encryptedKey: string,
   passphrase: string,
   network: Bip38Network,
-): Promise<{ privateKey: Uint8Array; compressed: boolean; address: string }> {
+): Promise<{
+  privateKey: Uint8Array;
+  compressed: boolean;
+  address: string;
+  /** The public HASH160 behind `address`, for a caller that writes the address in another form. */
+  publicKeyHash: Uint8Array;
+}> {
   Bip38PasswordMaterial.assertPassphrase(passphrase);
   let payload: Uint8Array;
   try {
@@ -89,11 +101,11 @@ export async function decryptBip38(
       try {
         if (!secp256k1.utils.isValidSecretKey(privateKey))
           throw new Error("Incorrect BIP38 passphrase or network.");
-        const address = addressFor(privateKey, compressed, network);
+        const { address, publicKeyHash } = p2pkhOf(privateKey, compressed, network);
         check = addressHash(address);
         if (!check.every((value, index) => value === salt[index]))
           throw new Error("Incorrect BIP38 passphrase or network.");
-        return { privateKey: privateKey.slice(), compressed, address };
+        return { privateKey: privateKey.slice(), compressed, address, publicKeyHash };
       } finally {
         wipe(privateKey, check);
       }

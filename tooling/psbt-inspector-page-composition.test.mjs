@@ -69,14 +69,14 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     const coins = ["bitcoin", "bitcoin-cash", "dash", "dogecoin", "litecoin"];
     for (const id of ["psbt-chain", "script-chain", "builder-chain", "verify-chain"])
       expect(optionValues(page, id), id).toEqual(coins);
-    // Dogecoin Core has no descriptor wallet, and BIP38 is Bitcoin's and Dash's.
+    // Dogecoin Core has no descriptor wallet; BIP38 serves every coin, each with its own address.
     expect(optionValues(page, "wallet-chain")).toEqual([
       "bitcoin",
       "bitcoin-cash",
       "dash",
       "litecoin",
     ]);
-    expect(optionValues(page, "bip38-chain")).toEqual(["bitcoin", "dash"]);
+    expect(optionValues(page, "bip38-chain")).toEqual(coins);
     expect(optionValues(page, "builder-network")).toEqual(["mainnet", "testnet", "regtest"]);
     expect(optionValues(page, "builder-wrapper")).toEqual(["p2wsh", "p2sh", "p2tr", "p2tr-musig2"]);
     expect(optionValues(page, "wallet-wrapper")).toEqual(["p2sh", "p2wsh"]);
@@ -100,7 +100,7 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     expect(optionValues(page, "wallet-wrapper")).toEqual(["p2sh", "p2wsh"]);
     expect(optionValues(page, "psbt-network")).toEqual(["mainnet", "testnet", "regtest"]);
     expect(page).not.toContain('id="custom-miniscript"');
-    expect(page).not.toContain('id="bip38-chain"');
+    expect(optionValues(page, "bip38-chain")).toEqual(["bitcoin-cash", "dogecoin", "litecoin"]);
     expect(page).toContain('placeholder="Bitcoin Cash, Dogecoin, or Litecoin address"');
     expect(page.replace(/Bitcoin(?:erLab| Cash|'s signed-message)/gu, "")).not.toMatch(
       /\bBitcoin\b/u,

@@ -29,3 +29,14 @@ export const BITCOINJS_DOGECOIN_MESSAGE = {
   signature:
     "H6k+dZwJ8oOei3PCSpdj603fDvhlhQ+sqaFNIDvo/bI+Xh6zyIKGzZpyud6YhZ1a5mcrwMVtTWL+VXq/hC5Zj7s=",
 } as const;
+
+/**
+ * BIP38's compressed test 2 key (passphrase "Satoshi") encrypted for its Dogecoin P2PKH address, which
+ * BIP38 hashes into the salt: test/oracles/bip38_oracle.py computes it after reproducing BIP38's
+ * own vectors, and the PyPI package bip38 1.5.1 gives the same encrypted key and address.
+ */
+export const DOGECOIN_BIP38 = {
+  encrypted: "6PYUoqMrNQVh8ygWbpX2jGNXndP2MBgN4E2XY9iCaaRdLAPBghH5vop7CK",
+  address: "DMuV9CpZZVjaaKVGhas7yKgJUtkFTBco7J",
+  wif: "QNwbeyVcDLVRjpvjyijr94nc8jqebDqrv2KTYyxuGBvTpEugfx8A",
+} as const;

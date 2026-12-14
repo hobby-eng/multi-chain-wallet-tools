@@ -188,6 +188,41 @@ export class InspectorCoinsCase {
     }
   }
 
+  /**
+   * BIP38 keys of Litecoin and Bitcoin Cash, from test/oracles/bip38_oracle.py: each decrypts with
+   * its coin's own address, Bitcoin Cash's in CashAddr beside its legacy form.
+   */
+  async #bip38() {
+    const page = this.#page;
+    await page.locator('[data-mode="bip38"]').click();
+    for (const [chain, key, addresses] of [
+      [
+        "litecoin",
+        "6PYNABbD98Y6wdjhrTXdVraZhhUAMuGPapUwzZvBxg6YatKHs4F5b15qfZ",
+        ["LbzLsABkLk5MJ7zq98rrhaaToyPEHUJaj1"],
+      ],
+      [
+        "bitcoin-cash",
+        "6PYLtMnXvfG3oJde97zRyLYFZCYizPU5T3LwgdYJz1fRhh16bU7u6PPmY7",
+        [
+          "bitcoincash:qzm7wt4hmgqcccs7x9ppx2zgjtpg435dzvjhl7zzgd",
+          "1HmPbwsvG5qJ3KJfxzsZRZWhbm1xBMuS8B",
+        ],
+      ],
+    ]) {
+      await page.locator("#bip38-chain").selectOption(chain);
+      await page.locator("#bip38-network").selectOption("mainnet");
+      await page.locator("#bip38-encrypted-key").fill(key);
+      await page.locator("#bip38-password").fill("Satoshi");
+      await page.locator("#decrypt-bip38").click();
+      await waitText(page, "#bip38-result-list", /Recovered key #1/u);
+      const text = await page.locator("#bip38-result-list").innerText();
+      for (const address of addresses) assert.match(text, new RegExp(address, "u"), chain);
+      assert.equal(text.includes("Legacy address"), chain === "bitcoin-cash", chain);
+      await page.locator("#clear-bip38").click();
+    }
+  }
+
   /** Every tab of the Multi-Chain page, or the Dash Community page's one coin; returns its check. */
   async run(profileId) {
     const page = this.#page;
@@ -205,7 +240,7 @@ export class InspectorCoinsCase {
       return "The Dash Community Inspector offers and names Dash alone";
     }
     assert.deepEqual((await options(page, "#psbt-chain")).values, COINS);
-    assert.deepEqual((await options(page, "#bip38-chain")).values, ["bitcoin", "dash"]);
+    assert.deepEqual((await options(page, "#bip38-chain")).values, COINS);
     assert.equal(
       await page.locator("#psbt-build-coins").textContent(),
       "Bitcoin, Bitcoin Cash, Dash, Dogecoin, Litecoin",
@@ -215,6 +250,7 @@ export class InspectorCoinsCase {
     await this.#builder();
     await this.#wallet();
     await this.#messages();
-    return "Litecoin, Bitcoin Cash and Dogecoin PSBTs, scripts, policies, wallets and messages decode with their own addresses, units and rules";
+    await this.#bip38();
+    return "Litecoin, Bitcoin Cash and Dogecoin PSBTs, scripts, policies, wallets, messages and BIP38 keys decode with their own addresses, units and rules";
   }
 }

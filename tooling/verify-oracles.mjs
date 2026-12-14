@@ -12,6 +12,7 @@ const ORACLES = resolve(fileURLToPath(new URL("..", import.meta.url)), "test/ora
 /** The oracles that must be there; a missing or renamed one fails instead of passing silently. */
 const EXPECTED = [
   "avalanche_oracle.py",
+  "bip38_oracle.py",
   "bip32_oracle.py",
   "cardano_oracle.py",
   "ed25519_oracle.py",

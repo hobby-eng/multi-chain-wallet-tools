@@ -2,6 +2,7 @@
 // Node's rpc_psbt.json, Electron Cash's message signature, wallet-core's address of the key 0x46 ×
 // 32, and BIP67's sortedmulti vector, whose Bitcoin Cash addresses
 // test/oracles/inspector_coins_oracle.py computes.
+import { decryptBip38Key } from "./bip38-decryptor.js";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { decodeDescriptor } from "./descriptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
@@ -11,6 +12,8 @@ import { describeScript, parsePsbt } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import { analyzeInputSigning } from "./signing-commitments.js";
 import {
+  BIP38_KEY,
+  BIP38_PASSPHRASE,
   BIP67_KEYS,
   BIP67_SCRIPT,
   DESCRIPTOR_VECTOR,
@@ -19,6 +22,7 @@ import {
   type InspectorCheck,
 } from "./self-test-checks.js";
 import {
+  BITCOIN_CASH_BIP38,
   BITCOIN_CASH_BIP67,
   BITCOIN_CASH_NODE_PSBTS,
   BITCOIN_CASH_WALLET_CORE,
@@ -130,5 +134,26 @@ export const bitcoinCashMessageVerification: InspectorCheck = {
       // The check must also refuse: the same signature of another message is not valid.
       expectSame("Bitcoin Cash compact refusal", (await verify(`${message}!`)).valid, false);
     }
+  },
+};
+
+/** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
+export const bitcoinCashBip38Decrypt: InspectorCheck = {
+  name: "Bitcoin Cash BIP38 decryption",
+  async run() {
+    const decrypted = await decryptBip38Key(
+      BITCOIN_CASH_BIP38.encrypted,
+      BIP38_PASSPHRASE,
+      "bitcoin-cash",
+      "mainnet",
+    );
+    expectSame("Bitcoin Cash BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
+    expectSame("Bitcoin Cash BIP38 address", decrypted.address, BITCOIN_CASH_BIP38.address);
+    expectSame(
+      "Bitcoin Cash BIP38 legacy address",
+      decrypted.otherForm?.address,
+      BITCOIN_CASH_BIP38.legacy,
+    );
+    expectSame("Bitcoin Cash BIP38 WIF", decrypted.wif, BITCOIN_CASH_BIP38.wif);
   },
 };

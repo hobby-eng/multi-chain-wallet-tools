@@ -22,6 +22,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
       ),
     ).resolves.toEqual({
       address: "mxHLtzxu57GYpRnHgZqwFUj2Tkcf5LPQg5",
+      otherForm: null,
       privateKeyHex: BIP38_PUBLIC_ANSWER.privateKeyHex,
       wif: "cMufy3gUPnhZfjzxmriBdAT4Hw7VD7ok6on1sn2a2wy7d41whF9n",
       compressed: true,
