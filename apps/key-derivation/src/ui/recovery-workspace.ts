@@ -6,6 +6,7 @@ import type { RecoverySourceReceiver } from "./recovery-source-link.js";
 import { selectedRecoveryFeatures } from "./recovery-feature-selection.js";
 import { RecoveryJobGate, bindJobGate } from "./recovery-job-gate.js";
 import { LinkedSources } from "./recovery-linked-sources.js";
+import { openTabsAtStart } from "./recovery-tab-start.js";
 import { installTabs, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { RecoveryUiSelfTest } from "./recovery-ui-self-test.js";
@@ -39,6 +40,7 @@ export function installRecoveryWorkspace(options: RecoveryWorkspaceOptions): Rec
     required<HTMLElement>("#recovery-busy"),
   );
   installTabs(document, "[data-recovery-tab]", "[data-recovery-panel]");
+  openTabsAtStart(required<HTMLElement>("#recovery-workspace"), "[data-recovery-tab]");
   for (const method of document.querySelectorAll<HTMLElement>(".backup-method")) {
     installTabs(method, "[data-operation-tab]", "[data-operation-panel]");
   }

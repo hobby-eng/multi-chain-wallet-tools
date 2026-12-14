@@ -30,6 +30,7 @@ import { CardanoCase } from "./browser-cases/cardano.mjs";
 import { ZcashShieldedCase } from "./browser-cases/zcash-shielded.mjs";
 import { CardanoConnectedCase } from "./browser-cases/cardano-connected.mjs";
 import { CardanoScannerCase } from "./browser-cases/cardano-scanner.mjs";
+import { RecoveryTabStartCase } from "./browser-cases/recovery-tab-start.mjs";
 import { WalletMatcherCase } from "./browser-cases/wallet-matcher.mjs";
 import { MessageSigningCoinsCase } from "./browser-cases/message-signing-coins.mjs";
 import { EvmNetworkCandidatesCase } from "./browser-cases/evm-network-candidates.mjs";
@@ -217,6 +218,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           },
         });
       }
+      cases.push({
+        name: "recovery-tab-start",
+        execute: async (context, run) => {
+          const page = await open(context, profile, "key-derivation", run);
+          run.checks.push(await RecoveryTabStartCase.run(page));
+        },
+      });
       cases.push({
         name: "wallet-matcher",
         execute: async (context, run) => {
