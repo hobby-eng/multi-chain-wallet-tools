@@ -150,6 +150,17 @@ const settle = async (): Promise<void> => {
 afterEach(() => vi.clearAllMocks());
 
 describe("shared Activity Viewer query ownership", () => {
+  it("keeps the selected coin's label when the Dash presentation is asked again", async () => {
+    const { element, view } = fixture();
+    await settle();
+    const label = element("viewer-input-label").textContent;
+    expect(label).toMatch(/^Bitcoin /u);
+    // Typing, a key choice and a network change ask the Dash presentation again; with Bitcoin
+    // selected it must leave Bitcoin's label as it is.
+    view.updateInputMode("core");
+    expect(element("viewer-input-label").textContent).toBe(label);
+  });
+
   it("locks Coin during Dash queries and lets Clear/Cancel reach the Dash owner even after a scripted coin change", async () => {
     const { element, view } = fixture();
     await settle();

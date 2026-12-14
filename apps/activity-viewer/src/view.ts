@@ -522,6 +522,10 @@ function createModeView(
   let detectionMode: ViewerDetectionMode = "auto";
   const concealment = createConcealment(elements, fields);
   const updateInputMode = (mode: ViewerMode): void => {
+    // With another coin selected, its own label and placeholder are shown (external-activity.ts);
+    // Dash's must not replace them when a field is typed in or the network changes.
+    const coin = document.querySelector<HTMLSelectElement>("#viewer-coin");
+    if (coin !== null && coin.value !== "dash") return;
     const auto = detectionMode === "auto";
     if (!auto && mode !== "shielded") concealment.resetBatchButton();
     const presentation = auto ? autoPresentation : ADVANCED_PRESENTATIONS[mode];
