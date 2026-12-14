@@ -189,12 +189,12 @@ describe("AUD-028-FUN004 Dash passthrough field isolation", () => {
           relationship: "Cryptographic signatures",
           status: "not-applicable",
         }),
-        expect.objectContaining({
-          relationship: "PSBT v2 locktime requirements",
-          status: "not-applicable",
-        }),
       ]),
     );
+    // Dash reads PSBT v0 only, and has no Taproot: neither check is listed for it.
+    const relationships = control.inputVerification[0]?.map(({ relationship }) => relationship);
+    expect(relationships).not.toContain("PSBT v2 locktime requirements");
+    expect(relationships).not.toContain("Taproot control-block internal key");
     expect(analyzeInputSigning(control, 0)).toMatchObject({
       signature: "No signature or final-script fields supplied",
       protocol: "Legacy Script",

@@ -27,6 +27,12 @@ import { InspectorNetworkChoice } from "./network-choice.js";
 
 /** Rows of a decoded transaction that only Dash special transactions fill. */
 const DASH_ONLY_ROWS: ReadonlySet<string> = new Set(["Dash transaction type", "Special payload"]);
+/** Rows that only a coin with SegWit has: a witness, and the weight and virtual size it brings. */
+const WITNESS_ONLY_ROWS: ReadonlySet<string> = new Set([
+  "Virtual size",
+  "Weight",
+  "Witness serialization",
+]);
 
 // One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
 // after the release.
@@ -73,7 +79,10 @@ export function installPsbtDecoderFeature(): void {
     if (parsed.transaction === null)
       return "Unavailable · PSBT v2 does not carry one complete unsigned transaction";
     const rate = Number(parsed.fee) / parsed.transaction.raw.length;
-    return `${rate.toFixed(2)} ${InspectorNetworkChoice.coin(parsed.chain).atomicUnit}/vB · not the final transaction fee rate; signatures increase serialized size`;
+    const coin = InspectorNetworkChoice.coin(parsed.chain);
+    // A coin without SegWit counts its fee per byte: it has no virtual size.
+    const unit = coin.witness === "none" ? "byte" : "vB";
+    return `${rate.toFixed(2)} ${coin.atomicUnit}/${unit} · not the final transaction fee rate; signatures increase serialized size`;
   }
 
   function transactionOutputRows(
@@ -136,11 +145,18 @@ export function installPsbtDecoderFeature(): void {
     return section;
   }
 
-  /** The rows of a Dash special transaction, kept only for a coin that has them. */
+  /**
+   * `rows` without those the selected coin cannot have: Dash's special transactions, a witness
+   * with its weight and virtual size, and relative locks (BIP68).
+   */
   function coinRows(rows: [string, string][], selected: PsbtChain): [string, string][] {
-    return InspectorNetworkChoice.coin(selected).specialTransactions
-      ? rows
-      : rows.filter(([label]) => !DASH_ONLY_ROWS.has(label));
+    const coin = InspectorNetworkChoice.coin(selected);
+    return rows.filter(
+      ([label]) =>
+        (coin.specialTransactions || !DASH_ONLY_ROWS.has(label)) &&
+        (coin.witness !== "none" || !WITNESS_ONLY_ROWS.has(label)) &&
+        (coin.relativeLocks || label !== "Relative locktime"),
+    );
   }
 
   function previousTransactionDetails(
@@ -485,19 +501,24 @@ export function installPsbtDecoderFeature(): void {
             textElement("p", "signing-policy-warning", "⚠ Unusual or inconsistent signing policy"),
           );
         card.append(
-          detailRows([
-            ["Signature", analysis.signature],
-            ["Signature protocol", analysis.protocol],
-            ["Sighash", analysis.sighash.label],
-            ["Current input", analysis.sighash.currentInput],
-            ["Other inputs", analysis.sighash.otherInputs],
-            ["Other input sequences", analysis.sighash.otherInputSequences],
-            ["Outputs", analysis.sighash.outputs],
-            ["Current input amount", analysis.sighash.currentInputAmount],
-            ["RBF", analysis.rbf],
-            ["Locktime", analysis.locktime],
-            ["Relative locktime", analysis.relativeLocktime],
-          ]),
+          detailRows(
+            coinRows(
+              [
+                ["Signature", analysis.signature],
+                ["Signature protocol", analysis.protocol],
+                ["Sighash", analysis.sighash.label],
+                ["Current input", analysis.sighash.currentInput],
+                ["Other inputs", analysis.sighash.otherInputs],
+                ["Other input sequences", analysis.sighash.otherInputSequences],
+                ["Outputs", analysis.sighash.outputs],
+                ["Current input amount", analysis.sighash.currentInputAmount],
+                ["RBF", analysis.rbf],
+                ["Locktime", analysis.locktime],
+                ["Relative locktime", analysis.relativeLocktime],
+              ],
+              parsed.chain,
+            ),
+          ),
         );
         return card;
       }),

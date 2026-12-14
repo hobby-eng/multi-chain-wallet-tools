@@ -112,7 +112,9 @@ export function inputVerification(
             },
     );
   }
-  checks.push(taprootControlCheck(map));
+  // A coin without Taproot outputs, or without PSBT v2, has no such field to check.
+  const coin = InspectorNetworkChoice.coin(chain);
+  if (coin.witness === "taproot") checks.push(taprootControlCheck(map));
   const signatures = map.filter(({ type }) => [2n, 19n, 20n, 28n].includes(type)).length;
   checks.push(
     signatures === 0
@@ -127,7 +129,7 @@ export function inputVerification(
           detail: `${signatures} signature field(s) are structurally valid; this inspector does not calculate sighashes or verify signatures.`,
         },
   );
-  checks.push(lockTimeCheck(map, mixedLockKinds));
+  if (coin.psbt.versions.includes(2)) checks.push(lockTimeCheck(map, mixedLockKinds));
   return checks;
 }
 
