@@ -1942,8 +1942,14 @@ footer p {
   font-size: 10px;
   font-weight: 750;
 }
+/* Plain values in every tool: a page's own look for inline code (the Scanner's has a tinted box)
+   does not reach the passport. */
 .build-passport-grid code {
   display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--fg-19);
   font: 11px/1.5 var(--mono);
   overflow-wrap: anywhere;
