@@ -78,8 +78,8 @@ class MultisigWallet {
     this.#mode.onChange(() => this.#render());
     this.#output.addEventListener("click", (event) => this.#copy(event));
     this.#reveal.addEventListener("click", () => this.#setRevealed(!this.#revealed));
-    // Hidden again when the window loses focus, the tab is hidden, on Clear all and on leaving the
-    // page, through the owner of every other reveal in the workspace (R65 L-1).
+    // Hidden again when the window loses focus, the tab is hidden, on the tab's Clear or Clear all
+    // and on leaving the page, through the owner of every other reveal in the workspace (R65 L-1).
     RecoverySecretLifecycle.register(this.#reveal, () => this.#setRevealed(false));
   }
 

@@ -119,7 +119,7 @@ export class DerivationWorkspaceTabs {
     this.#sync("coinjoin", this.#coinJoin);
   }
 
-  /** Clear optional workspace choices together with the host's Clear all action. */
+  /** Clear optional workspace choices on Generate & Derive's Clear, Clear all and page exit. */
   reset(): void {
     if (this.#silent.checkbox !== null) this.#silent.checkbox.checked = false;
     this.#sync("silent-payment", this.#silent);

@@ -21,7 +21,7 @@ import { failureText } from "./recovery-mnemocode-section-run.js";
 import { JobClock, formatDuration, nextFrame } from "./recovery-progress.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
-/** Said when a setting, Clear all or MnemoCode's readiness changes before the file is ready. */
+/** Said when a setting, a Clear or MnemoCode's readiness changes before the file is ready. */
 const STALE_PREVIEW =
   "Something changed while the preview was drawn, so nothing was saved. Save the preview again.";
 
@@ -50,7 +50,7 @@ class CardPreview {
       this.#status.classList.remove("warning");
       this.#status.textContent = this.#drawing ? STALE_PREVIEW : "";
     });
-    // Clear all and leaving the page forget the invented person and company too.
+    // Clear, Clear all and leaving the page forget the invented person and company too.
     this.#inputs.bindPageLifetime(() => this.#exporter.forgetDetails());
     this.#inputs.bindReadiness(context.jobs);
     context.jobs.onChange(() => this.#refresh());

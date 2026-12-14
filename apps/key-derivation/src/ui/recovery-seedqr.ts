@@ -188,7 +188,8 @@ function installSeedQr(context: RecoveryFeatureContext): void {
 
   const seedQrRestoreResult = required<HTMLElement>("#seedqr-restore-result");
   // The restored phrase belongs to the payload and format it came from, as in the other restore
-  // sections: an edit, an import, Clear all, leaving the page or readiness loss retires it (R65 M-1).
+  // sections: an edit, an import, Clear or Clear all, leaving the page or readiness loss retires
+  // it (R65 M-1).
   const restored = new SectionOutput(
     context.jobs,
     required("#seedqr-restore-panel"),

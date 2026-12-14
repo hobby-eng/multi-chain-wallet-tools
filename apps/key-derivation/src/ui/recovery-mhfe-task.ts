@@ -93,9 +93,12 @@ export class MhfeTask {
       this.#inputs = new InputRevision(options.inputs, () => {
         if (this.#active !== undefined) {
           this.#active.cancel();
-          options.status.textContent = this.#context.jobs.ready
-            ? "The fields changed while the operation ran. Its result was dropped; start again with the current fields."
-            : SELF_TEST_FAILED_DURING_RUN;
+          // A run the tab's Clear stopped says nothing more, also when a Clear that runs after
+          // this one, such as the unlink of a linked phrase, changes the fields.
+          if (!this.#cleared)
+            options.status.textContent = this.#context.jobs.ready
+              ? "The fields changed while the operation ran. Its result was dropped; start again with the current fields."
+              : SELF_TEST_FAILED_DURING_RUN;
         } else if (this.#context.jobs.runningJob === null) options.status.textContent = "";
         options.onEdit?.();
       });

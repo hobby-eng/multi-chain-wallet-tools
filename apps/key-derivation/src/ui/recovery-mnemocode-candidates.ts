@@ -157,8 +157,8 @@ export function renderCandidates(
   };
   show(false);
   reveal.addEventListener("click", () => show(reveal.getAttribute("aria-pressed") !== "true"));
-  // Hidden again when the window loses focus, the tab is hidden, on Clear all and on leaving the
-  // page, through the owner of every other reveal in the workspace (R66 L-2).
+  // Hidden again when the window loses focus, the tab is hidden, on the tab's Clear or Clear all
+  // and on leaving the page, through the owner of every other reveal in the workspace (R66 L-2).
   RecoverySecretLifecycle.register(reveal, () => show(false));
   const wrapper = document.createElement("div");
   wrapper.className = "candidate-table-wrapper";

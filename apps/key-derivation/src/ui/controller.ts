@@ -537,7 +537,22 @@ export class KeyDerivationController {
     const dependencies = this.#dependencies;
     return dependencies.getDefaultCoinAdapter(defined(dependencies.coinFamilies[0]).id);
   }
-  /** The Clear of Generate & Derive, also run when the page is left. */
+  /**
+   * The Clear of Generate & Derive: the wipe of a page that is left, then the coin and derivation
+   * type the page opens with.
+   */
+  readonly #clearTab = (): void => {
+    try {
+      this.#clear();
+    } finally {
+      // A step of the wipe that fails still leaves the page on the coin it opens with.
+      this.#adapter = this.#defaultAdapter();
+      this.#adapterSettings.selectVariant(this.#adapter);
+      this.#view.configureControls(this.#adapter);
+      this.#workspaceTabs.sync();
+    }
+  };
+  /** Wipes the phrase, the results and the work of Generate & Derive, also when the page is left. */
   readonly #clear = (): void => {
     this.#releaseOwnedPart(() => this.#source.wipe());
     this.#cancelAutomaticDerivation();
@@ -549,11 +564,7 @@ export class KeyDerivationController {
     this.#resultPanel.clear();
     this.#results.resetCoinJoin();
     this.#adapterSettings.clear();
-    // The page goes back to the coin and derivation type it opens with.
-    this.#adapter = this.#defaultAdapter();
-    this.#adapterSettings.selectVariant(this.#adapter);
     this.#view.configureControls(this.#adapter);
-    this.#workspaceTabs.sync();
     this.#resultPanel.setRevealed(false);
     this.#view.clearMessages();
     this.#releaseOwnedPart(() => this.#messageSigning?.invalidate());
@@ -748,7 +759,7 @@ export class KeyDerivationController {
         () => void this.#generatePhrase(words),
       );
     }
-    WipeRegistry.of(this.#view.document).register(this.#view.form, this.#clear);
+    WipeRegistry.of(this.#view.document).register(this.#view.form, this.#clearTab);
     window.addEventListener("pagehide", this.#clear);
     this.#view.document.addEventListener("visibilitychange", () => {
       if (this.#view.document.visibilityState === "hidden") this.#concealSensitiveValues();

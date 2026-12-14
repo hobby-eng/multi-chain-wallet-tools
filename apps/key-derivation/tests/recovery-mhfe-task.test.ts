@@ -6,7 +6,7 @@ import { MhfeTask } from "../src/ui/recovery-mhfe-task.js";
 import { installPage } from "./fake-mhfe-page.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
 
-function task(onEdit?: () => void) {
+function task(onEdit?: () => void, source?: string) {
   const element = installPage();
   const jobs = new RecoveryJobGate();
   jobs.setReady(true);
@@ -19,6 +19,7 @@ function task(onEdit?: () => void) {
     failure: "Synthetic failure.",
     // A tab's fields and the cleanup of its result, which their edits call.
     ...(onEdit === undefined ? {} : { inputs: element("#task-panel") as never, onEdit }),
+    ...(source === undefined ? {} : { source }),
   });
   return { owner, status, jobs };
 }
@@ -105,6 +106,38 @@ describe("MHFE tasks on Clear", () => {
     await running;
     expect(shown).not.toHaveBeenCalled();
     expect(said).not.toHaveBeenCalled();
+    expect(t.status.textContent).toBe("");
+    expect(t.jobs.runningJob).toBeNull();
+  });
+
+  it("says nothing when a later wipe changes the linked source of a cleared run", async () => {
+    // As Encode on a phrase linked from Generate & Derive: the panel's unlink is wiped after the
+    // task's Clear and changes the source while the cancelled run has not settled yet.
+    const onEdit = vi.fn();
+    const t = task(onEdit, "synthetic-source");
+    const started = vi.fn();
+    const shown = vi.fn();
+    let finish = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const running = t.owner.run(async (run) => {
+      started();
+      t.status.textContent = "Encrypting…";
+      await gate;
+      run.assertCurrent();
+      shown();
+    });
+    await vi.waitFor(() => expect(started).toHaveBeenCalledOnce());
+    clearAll(document);
+    document.dispatchEvent(
+      new CustomEvent("recovery-source-change", { detail: "synthetic-source" }),
+    );
+    expect(onEdit).toHaveBeenCalled();
+    expect(t.status.textContent).toBe("");
+    finish();
+    await running;
+    expect(shown).not.toHaveBeenCalled();
     expect(t.status.textContent).toBe("");
     expect(t.jobs.runningJob).toBeNull();
   });
