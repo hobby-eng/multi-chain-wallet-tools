@@ -8,6 +8,7 @@ import { DashPlatformIdentitySource } from "@ckd/dash-network/platform-identity-
 import { normalizeIdentityLookupInput } from "@ckd/dash-network/identity-lookup-input.js";
 import { assertPublicLookupInput } from "@ckd/secret-boundary/public-input-guard.js";
 import { queryCoreAddress } from "@ckd/dash-network/public-address.js";
+import { queryCoreTransaction } from "@ckd/dash-network/core-transaction-lookup.js";
 import { downloadBlob, downloadText } from "@ckd/export/download.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
@@ -42,6 +43,7 @@ export function startActivityViewer(): ActivityViewerView {
     downloadText,
     normalizeIdentityLookupInput,
     queryCoreAddress,
+    queryCoreTransaction,
     queryPlatformAddressHistory,
     queryPlatformIdentityHistory,
     runBlobWorkerSelfTest,

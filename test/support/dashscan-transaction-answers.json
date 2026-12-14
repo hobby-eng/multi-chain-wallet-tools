@@ -1,0 +1,683 @@
+{
+  "_source": "Recorded from https://dashscan.pshenmic.dev on 2026-12-14 (mainnet, public chain data).",
+  "tip": {
+    "resultSet": [
+      {
+        "height": 2588302,
+        "hash": "0000000000000014f4854484a54512c3d8364387c56ffd66ff29e0ee188d104d",
+        "version": 536879104,
+        "timestamp": "2026-12-14T00:05:31.000Z",
+        "txCount": 10,
+        "size": 10434,
+        "creditPoolBalance": 96614.36910092,
+        "difficulty": 106005181.32855086,
+        "merkleRoot": "65a733af7bc71cbc388a26bd741c5c58ff9cf21f9e9ad42382e19a56a5eb3551",
+        "previousBlockHash": "0000000000000012dbaa3a576a2d68f0f49b0ec2798662bb02d92592f4c35408",
+        "nonce": "3532423300",
+        "confirmations": 1,
+        "superblock": false,
+        "fees": 10000
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 1,
+      "total": 2460589
+    }
+  },
+  "transactions": {
+    "proRegTx": {
+      "hash": "088ffae1e31f2cb4ba4ef786959a742f33dacc2b4d06d41f52776a8db8c4c1cd",
+      "type": "PROVIDER_REGISTRATION",
+      "blockHeight": 1297962,
+      "blockHash": "0000000000000001ebf49a16bca33eb578b54955f00211178b4ce1eb0efe8291",
+      "timestamp": "2020-07-03T07:50:00.000Z",
+      "amount": "9042",
+      "version": 3,
+      "vIn": [
+        {
+          "sequence": null,
+          "scriptSigASM": null,
+          "prevTxHash": "f6208d4eb9c8460b1c25ebd36786a215c6ef6f5a5597669c890ab82f4338d838",
+          "vOutIndex": 0,
+          "address": "Xy4Vx4N3stfrp5xP3wScRy6jk2DHkBo8ak",
+          "amount": "9521"
+        }
+      ],
+      "vOut": [
+        {
+          "value": 9042,
+          "number": 0,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 f56b52396429a2a868cca2909678a2dc5dbe08ee OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a914f56b52396429a2a868cca2909678a2dc5dbe08ee88ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "Xy4Vx4N3stfrp5xP3wScRy6jk2DHkBo8ak",
+          "addresses": [
+            "Xy4Vx4N3stfrp5xP3wScRy6jk2DHkBo8ak"
+          ],
+          "spentTxId": "2c23dcabc61697d1e6e7d146dd7ef06e0f288efc702bf01b219c02eaa2c03176",
+          "spentIndex": 3,
+          "spentHeight": 1324903
+        }
+      ],
+      "confirmations": 1290342,
+      "instantLock": null,
+      "chainLocked": true,
+      "size": 467,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "collateralOutpoint": {
+          "txId": "5920640b0a5f73f5b74823bfb9ecf81093f9e73a7ba24d0d2f6b7ae3073260ea",
+          "vOut": 110
+        },
+        "inputsHash": "e1d044a44f8e86e1bc40c3b3d9e67a0abe109232472195c11bb6bbc12f90a9ef",
+        "ipAddress": "198.13.46.221",
+        "keyIdOwner": "ea03cdc8e84d34a944b4f973009a631bfa6bf9a9",
+        "keyIdVoting": "198c0080145e5549d22ff50496b7a48b7148d2e9",
+        "mode": 0,
+        "operatorReward": 800,
+        "port": 9999,
+        "pubKeyOperator": "127bed4b5182e165c5c0b85b509280171e70392782128681a1eaddfaf61c69c3ace9ab035138aef51ae5a1b420585ba8",
+        "scriptPayout": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 209fe97a434ac79688c1b581f23471be97328663 OP_EQUALVERIFY OP_CHECKSIG",
+        "type": 0,
+        "version": 1,
+        "payloadSig": "20d95b303e0f49c97f364e15dde0895cddcd2b574c3277d36dcd1cf2a9e2fcba937e3368451f3e143513fe3cab8de388d0ca6b745bc42e0a0d08b8bd4c5908949d"
+      }
+    },
+    "coinbase": {
+      "hash": "559711fe71aa510e1b668849f18a31b287ae72b6a4467e4a06d19e7a149ea4d6",
+      "type": "COINBASE",
+      "blockHeight": 2588302,
+      "blockHash": "0000000000000014f4854484a54512c3d8364387c56ffd66ff29e0ee188d104d",
+      "timestamp": "2026-12-14T00:05:31.000Z",
+      "amount": "164388041",
+      "version": 3,
+      "vIn": [
+        {
+          "sequence": null,
+          "scriptSigASM": null,
+          "prevTxHash": null,
+          "vOutIndex": null,
+          "address": null,
+          "amount": null
+        }
+      ],
+      "vOut": [
+        {
+          "value": 41097011,
+          "number": 0,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 c762a134542453faef37eb2b9ef3dceeb4629266 OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a914c762a134542453faef37eb2b9ef3dceeb462926688ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "Xts6TLf8gdjdxRon7L794WRC53Le7H7D9n",
+          "addresses": [
+            "Xts6TLf8gdjdxRon7L794WRC53Le7H7D9n"
+          ],
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        },
+        {
+          "value": 46231323,
+          "number": 1,
+          "scriptPubKeyASM": "OP_RETURN",
+          "scriptPubKeyHex": "6a",
+          "scriptPubKeyType": "nulldata",
+          "address": null,
+          "addresses": null,
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        },
+        {
+          "value": 70894931,
+          "number": 2,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 897c151a6aa235b7880fb7d34dacaca178ca0395 OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a914897c151a6aa235b7880fb7d34dacaca178ca039588ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC",
+          "addresses": [
+            "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC"
+          ],
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        },
+        {
+          "value": 6164776,
+          "number": 3,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 833cb9ad964555c78050ae92b685de5c32200fc9 OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a914833cb9ad964555c78050ae92b685de5c32200fc988ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7",
+          "addresses": [
+            "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7"
+          ],
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        }
+      ],
+      "confirmations": 1,
+      "instantLock": null,
+      "chainLocked": true,
+      "size": 422,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "version": 3,
+        "height": 2588302,
+        "merkleRootMNList": "7ae0d815f4aefdcdd6ecdd89023daa438978e7cb2c183990885003be9d8112f6",
+        "merkleRootQuorums": "d78078c18dc6c6a5e1188ee749042a4c3887926b02c66a2dbb8c2448e0cc883c",
+        "bestCLHeightDiff": "0",
+        "bestCLSignature": "b0ddfba7466b7b0ca380635f9fcfe40a33696d6d1854002a588cf91fb4194b9ae8d4062e928164ea3fc38c82f7dcb732167df5b09cf446ab03f45e3576923ca33327ef6b05058f7fd2ca6f369bd1a87af9377c2e0962f2dac7048713b3b8416f",
+        "creditPoolBalance": "9661436910092",
+        "merkleRootAssetUnlocks": null
+      }
+    },
+    "assetLock": {
+      "hash": "88f9424af02dcb1a515c2f7db3bc13c9a0b0609093a703e77e68b8cb2f99c24f",
+      "type": "ASSET_LOCK",
+      "blockHeight": 2588304,
+      "blockHash": "000000000000001770a7c9c319e307cc963fbc68ef9b713c535888940aa9a8b6",
+      "timestamp": "2026-12-14T00:15:25.000Z",
+      "amount": "21809999532",
+      "version": 3,
+      "vIn": [
+        {
+          "sequence": null,
+          "scriptSigASM": null,
+          "prevTxHash": "52acebfd93a5f993f2d0bfc81badbbdf598ebfd12a8a7580c810bd33f72d55ab",
+          "vOutIndex": 0,
+          "address": "Xs8TAvv6pFWdMd5HG5B4bkuhzAk4eLXqKY",
+          "amount": "21800000000"
+        },
+        {
+          "sequence": null,
+          "scriptSigASM": null,
+          "prevTxHash": "b357984bfe05be1577e27c15e7f774a13e0a234a7ca3fcfd3c232723a15cf8b4",
+          "vOutIndex": 0,
+          "address": "XeFpRT83cooQezF8epb5hVMy8m24AMVDL5",
+          "amount": "9999909"
+        }
+      ],
+      "vOut": [
+        {
+          "value": 21809999532,
+          "number": 0,
+          "scriptPubKeyASM": "OP_RETURN OP_0",
+          "scriptPubKeyHex": "6a00",
+          "scriptPubKeyType": "nulldata",
+          "address": null,
+          "addresses": null,
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        }
+      ],
+      "confirmations": 4,
+      "instantLock": "0102ab552df733bd10c880758a2ad1bf8e59dfbbad1bc8bfd0f293f9a593fdebac5200000000b4f85ca12327233cfdfca37c4a230a3ea174f7e7157ce27715be05fe4b9857b3000000004fc2992fcbb8687ee703a7939060b0a0c913bcb37d2f5c511acb2df04a42f98826568087b405291222854862693f7302d1a93a515c088dba1b00000000000000a448bfa0e9106c1c9ec02bc358ae74c2398ca9e88b5883f74c99d6152111ef6c7a2c83b989ec3d081b6c705c3eafa2f715a87ec318d4532ec24406b6a109d9182ce3c37ffd88a5f2f3d55f7a1e650c4708d8f172721830a6723546beea8d957c",
+      "chainLocked": true,
+      "size": 352,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "version": 1,
+        "count": 1,
+        "outputs": [
+          {
+            "satoshis": "21809999532",
+            "script": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 743b27ede389d7bcf5e809765438db5d7cf87d24 OP_EQUALVERIFY OP_CHECKSIG"
+          }
+        ]
+      }
+    },
+    "assetUnlock": {
+      "hash": "817f335d97d2583495263f5194be29d3967ce613b8b50b1708aecbe72648d80a",
+      "type": "ASSET_UNLOCK",
+      "blockHeight": 2588300,
+      "blockHash": "000000000000002825bd439f7985ca207cc9f317c550674eefb1854ac181fa18",
+      "timestamp": "2026-12-13T23:59:24.000Z",
+      "amount": "656772422",
+      "version": 3,
+      "vIn": null,
+      "vOut": [
+        {
+          "value": 656772422,
+          "number": 0,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 0403b1a73534abcb19166a1da90952ffeb9eee94 OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a9140403b1a73534abcb19166a1da90952ffeb9eee9488ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "Xb44xgUgWS7FJ3a6MHZ2V42eCV8pg4mdrn",
+          "addresses": [
+            "Xb44xgUgWS7FJ3a6MHZ2V42eCV8pg4mdrn"
+          ],
+          "spentTxId": null,
+          "spentIndex": null,
+          "spentHeight": null
+        }
+      ],
+      "confirmations": 8,
+      "instantLock": null,
+      "chainLocked": true,
+      "size": 190,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "version": 1,
+        "index": "16654",
+        "fee": 190,
+        "requestedHeight": 2588299,
+        "quorumHash": "00000000000000184dd813b84141f9627c7214750a070581c1e2f96c64ff84e2",
+        "quorumSig": "b3c595b0c061819f6074db0371d6f861f466d8a92a8f8f6a863d70e999d5a75629ce59d537e52591068490268d757464163bff3c91b38338446908b9fbb983f96767e9f7671e97cf67b0368b2b4334d4dffe009bbde1b7ec1102e82d33e814ff"
+      }
+    },
+    "proUpServTx": {
+      "hash": "562de359cccedff2ce2c6f2cc90c4220ea483cb48ef02ee69c839c7369dbf64f",
+      "type": "PROVIDER_UPDATE_SERVICE",
+      "blockHeight": 2588301,
+      "blockHash": "0000000000000012dbaa3a576a2d68f0f49b0ec2798662bb02d92592f4c35408",
+      "timestamp": "2026-12-14T00:01:57.000Z",
+      "amount": "77078902",
+      "version": 3,
+      "vIn": [
+        {
+          "sequence": null,
+          "scriptSigASM": null,
+          "prevTxHash": "ce4397bcb56e435dd3cd0e9d3f8d13ec9f5ac1835a92c1caa74669aaae557d5c",
+          "vOutIndex": 0,
+          "address": "XkpG1iVpr2upMV1UPzRfLTT8QDos9raxjU",
+          "amount": "77079287"
+        }
+      ],
+      "vOut": [
+        {
+          "value": 77078902,
+          "number": 0,
+          "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 6f185ab66fd17f33006da62f26730eafee7e5f5f OP_EQUALVERIFY OP_CHECKSIG",
+          "scriptPubKeyHex": "76a9146f185ab66fd17f33006da62f26730eafee7e5f5f88ac",
+          "scriptPubKeyType": "pubkeyhash",
+          "address": "XkpG1iVpr2upMV1UPzRfLTT8QDos9raxjU",
+          "addresses": [
+            "XkpG1iVpr2upMV1UPzRfLTT8QDos9raxjU"
+          ],
+          "spentTxId": "7b56462310d56f95a713baab6fa8a0ce4041d07182bb3dd528ae25ae97d1ae6e",
+          "spentIndex": 0,
+          "spentHeight": null
+        }
+      ],
+      "confirmations": 7,
+      "instantLock": null,
+      "chainLocked": true,
+      "size": 375,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "payloadSig": "93162a2494aa47454b93816fb23d6dcdc7380d4c694882ae53fe9b186349937adf039a54dfc3d7ee5d62a5dcfc6ffbfc050088ed1b19470d8ad303dd696940f1714f0e4bc3563a883d9a6236bef94aca22ddcfbbab03b5112d6aaa040da936a3",
+        "proTxHash": "15a8f2d2bd20f634eb9ef19f8fc9533116dbddbbd7064e02eecfd4aa4ef29378",
+        "scriptOperatorPayout": "",
+        "inputsHash": "57887bc045de1340535f8d82efb178abb1ce6d16fa78dde9a033690af6b5bb30",
+        "ipAddress": "153.68.81.218",
+        "port": 9999,
+        "type": 0,
+        "version": 2
+      }
+    },
+    "quorumCommitment": {
+      "hash": "e92c29ae586c8d68111586569810641ccfd0d00f735f01b3a252a081cf5e5fef",
+      "type": "QUORUM_COMMITMENT",
+      "blockHeight": 2588315,
+      "blockHash": "0000000000000029df0f948de2f3d8335a4c68d610781935a825e4dd5b7e6a61",
+      "timestamp": "2026-12-14T00:40:22.000Z",
+      "amount": "0",
+      "version": 3,
+      "vIn": null,
+      "vOut": null,
+      "confirmations": 10,
+      "instantLock": null,
+      "chainLocked": true,
+      "size": 354,
+      "coinjoin": false,
+      "multisig": false,
+      "extraPayload": {
+        "version": 1,
+        "height": 2588315,
+        "commitment": {
+          "version": 3,
+          "llmqType": 4,
+          "validMembers": "ffffffffffffffffffffffff0f",
+          "quorumHash": "000000000000001770a7c9c319e307cc963fbc68ef9b713c535888940aa9a8b6",
+          "quorumPublicKey": "85e0d93bbdffb5adae11d2bda672fd624e649fceb5d613809736730f4dcec0bb0033a58d27833cf24d59c56becf8c7c8",
+          "quorumSig": "a0f05abaefe373d23685d08c9ab59f49e62c2193e69b28efc09966d53a83f1ce8ed656eb79311232ce4c3668dcd1452a11464dc17127886abc05184c08d2ec9991f41c1b7f5dad4c45584763ba0c6a8ec8df10b7e8b61bff49b8fe1e3c3f6129",
+          "quorumVvecHash": "9c9759cc26109d7b4426c8663a921e9e36ebfebda3c4d3f5f4c0bd73939ace1e",
+          "sig": "a3c8335719aa6dc920a45bee40d54646a12619e2a6cc56a1f28c42e9fbf4fd8eb74e804dab6ccbe6296f333fa71dde200bf6234de1c26cf15f0e7e4632b49dbea42d890d47d11fe4ef8f16aa60d151f6e7e6a411e75bf69d43d1d97cebd9da0a",
+          "signers": "ffffffffffffffffffffffff0f",
+          "quorumIndex": null
+        }
+      }
+    }
+  },
+  "masternodeSearch": {
+    "block": null,
+    "transaction": {
+      "hash": "088ffae1e31f2cb4ba4ef786959a742f33dacc2b4d06d41f52776a8db8c4c1cd",
+      "type": "PROVIDER_REGISTRATION",
+      "blockHeight": 1297962,
+      "blockHash": "0000000000000001ebf49a16bca33eb578b54955f00211178b4ce1eb0efe8291",
+      "timestamp": "2020-07-03T07:50:00.000Z",
+      "amount": "9042",
+      "version": 3,
+      "vIn": null,
+      "vOut": null,
+      "confirmations": null,
+      "instantLock": null,
+      "chainLocked": null,
+      "size": 467,
+      "coinjoin": false,
+      "multisig": null,
+      "extraPayload": null
+    },
+    "masternode": {
+      "proTxHash": "088ffae1e31f2cb4ba4ef786959a742f33dacc2b4d06d41f52776a8db8c4c1cd",
+      "address": "8.219.108.248:9999",
+      "payee": "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC",
+      "status": "ENABLED",
+      "type": "Regular",
+      "posPenaltyScore": 0,
+      "consecutivePayments": 0,
+      "lastPaidTime": "2026-12-14T00:05:31.000Z",
+      "lastPaidBlock": 2588302,
+      "ownerAddress": "Xx2CWSLeeUAYoR2JV2ykKAVcJtsYM7Vy9d",
+      "votingAddress": "Xd1vSZB6uMgLEw9E5hGtvekH83xPBwgZhc",
+      "collateralAddress": "XuNwzK5X8BXTWuJ3DAGb67N5MyuU6EmBKu",
+      "pubKeyOperator": "127bed4b5182e165c5c0b85b509280171e70392782128681a1eaddfaf61c69c3ace9ab035138aef51ae5a1b420585ba8",
+      "createdAt": "2026-10-18T13:17:32.821Z",
+      "updatedAt": "2026-12-14T00:13:55.844Z",
+      "geoIpInfo": null,
+      "outpoint": "5920640b0a5f73f5b74823bfb9ecf81093f9e73a7ba24d0d2f6b7ae3073260ea-110",
+      "platformNodeId": null,
+      "platformP2PPort": null,
+      "platformHTTPPort": null
+    },
+    "address": null
+  },
+  "masternodeTransactions": {
+    "rows": [
+      {
+        "hash": "cf677cca990c8c06293c6933aafc1fd692ac2a9455319a945606df205c9e0915",
+        "type": "COINBASE",
+        "blockHeight": 2588303,
+        "blockHash": "0000000000000003795dfa8abf7883ef5b05f7bfd6f94318fdfdb478e05041c6",
+        "timestamp": "2026-12-14T00:13:50.000Z",
+        "amount": "164532088",
+        "version": 3,
+        "vIn": [
+          {
+            "sequence": null,
+            "scriptSigASM": null,
+            "prevTxHash": null,
+            "vOutIndex": null,
+            "address": null,
+            "amount": null
+          }
+        ],
+        "vOut": [
+          {
+            "value": 41133022,
+            "number": 0,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 64d4d4127bbce4b888bb4af080fa4de863b02b3f OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a91464d4d4127bbce4b888bb4af080fa4de863b02b3f88ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "XjszN1jZJthEoaQDhGthRkaHL9AqaG3Vzw",
+            "addresses": [
+              "XjszN1jZJthEoaQDhGthRkaHL9AqaG3Vzw"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 46231323,
+            "number": 1,
+            "scriptPubKeyASM": "OP_RETURN",
+            "scriptPubKeyHex": "6a",
+            "scriptPubKeyType": "nulldata",
+            "address": null,
+            "addresses": null,
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 70994324,
+            "number": 2,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 897c151a6aa235b7880fb7d34dacaca178ca0395 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914897c151a6aa235b7880fb7d34dacaca178ca039588ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC",
+            "addresses": [
+              "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 6173419,
+            "number": 3,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 833cb9ad964555c78050ae92b685de5c32200fc9 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914833cb9ad964555c78050ae92b685de5c32200fc988ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7",
+            "addresses": [
+              "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          }
+        ],
+        "confirmations": 1,
+        "instantLock": null,
+        "chainLocked": true,
+        "size": 378,
+        "coinjoin": false,
+        "multisig": false,
+        "extraPayload": {
+          "version": 3,
+          "height": 2588303,
+          "merkleRootMNList": "7ae0d815f4aefdcdd6ecdd89023daa438978e7cb2c183990885003be9d8112f6",
+          "merkleRootQuorums": "d78078c18dc6c6a5e1188ee749042a4c3887926b02c66a2dbb8c2448e0cc883c",
+          "bestCLHeightDiff": "0",
+          "bestCLSignature": "93b4213aa4e7b80899812cef933f6f11315e7cdf97e27c4e4137e119e3986c361bd8fdcfe9b6bc673b5df74e0499a3800ae72a2d2b428d1426224fcadb164a718ee6a8f3ede1fcee0d4c0a70d40c089f5409e5dc9ccf98b457833f9a37bdaa2a",
+          "creditPoolBalance": "9665013628193",
+          "merkleRootAssetUnlocks": null
+        }
+      },
+      {
+        "hash": "559711fe71aa510e1b668849f18a31b287ae72b6a4467e4a06d19e7a149ea4d6",
+        "type": "COINBASE",
+        "blockHeight": 2588302,
+        "blockHash": "0000000000000014f4854484a54512c3d8364387c56ffd66ff29e0ee188d104d",
+        "timestamp": "2026-12-14T00:05:31.000Z",
+        "amount": "164388041",
+        "version": 3,
+        "vIn": [
+          {
+            "sequence": null,
+            "scriptSigASM": null,
+            "prevTxHash": null,
+            "vOutIndex": null,
+            "address": null,
+            "amount": null
+          }
+        ],
+        "vOut": [
+          {
+            "value": 41097011,
+            "number": 0,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 c762a134542453faef37eb2b9ef3dceeb4629266 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914c762a134542453faef37eb2b9ef3dceeb462926688ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "Xts6TLf8gdjdxRon7L794WRC53Le7H7D9n",
+            "addresses": [
+              "Xts6TLf8gdjdxRon7L794WRC53Le7H7D9n"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 46231323,
+            "number": 1,
+            "scriptPubKeyASM": "OP_RETURN",
+            "scriptPubKeyHex": "6a",
+            "scriptPubKeyType": "nulldata",
+            "address": null,
+            "addresses": null,
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 70894931,
+            "number": 2,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 897c151a6aa235b7880fb7d34dacaca178ca0395 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914897c151a6aa235b7880fb7d34dacaca178ca039588ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC",
+            "addresses": [
+              "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 6164776,
+            "number": 3,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 833cb9ad964555c78050ae92b685de5c32200fc9 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914833cb9ad964555c78050ae92b685de5c32200fc988ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7",
+            "addresses": [
+              "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          }
+        ],
+        "confirmations": 2,
+        "instantLock": null,
+        "chainLocked": true,
+        "size": 422,
+        "coinjoin": false,
+        "multisig": false,
+        "extraPayload": {
+          "version": 3,
+          "height": 2588302,
+          "merkleRootMNList": "7ae0d815f4aefdcdd6ecdd89023daa438978e7cb2c183990885003be9d8112f6",
+          "merkleRootQuorums": "d78078c18dc6c6a5e1188ee749042a4c3887926b02c66a2dbb8c2448e0cc883c",
+          "bestCLHeightDiff": "0",
+          "bestCLSignature": "b0ddfba7466b7b0ca380635f9fcfe40a33696d6d1854002a588cf91fb4194b9ae8d4062e928164ea3fc38c82f7dcb732167df5b09cf446ab03f45e3576923ca33327ef6b05058f7fd2ca6f369bd1a87af9377c2e0962f2dac7048713b3b8416f",
+          "creditPoolBalance": "9661436910092",
+          "merkleRootAssetUnlocks": null
+        }
+      },
+      {
+        "hash": "6e37fe387cbee84d96f1a3f76da0985f9283813d4d8eddce25dad02636d1a47f",
+        "type": "COINBASE",
+        "blockHeight": 2588301,
+        "blockHash": "0000000000000012dbaa3a576a2d68f0f49b0ec2798662bb02d92592f4c35408",
+        "timestamp": "2026-12-14T00:01:57.000Z",
+        "amount": "164423403",
+        "version": 3,
+        "vIn": [
+          {
+            "sequence": null,
+            "scriptSigASM": null,
+            "prevTxHash": null,
+            "vOutIndex": null,
+            "address": null,
+            "amount": null
+          }
+        ],
+        "vOut": [
+          {
+            "value": 41105851,
+            "number": 0,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 bc89d6071dabc5b4494d303af761a052a5c70d57 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914bc89d6071dabc5b4494d303af761a052a5c70d5788ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "XssjzLKgsfATYGqTQmiJURQzeKdpL5K1k3",
+            "addresses": [
+              "XssjzLKgsfATYGqTQmiJURQzeKdpL5K1k3"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 46231323,
+            "number": 1,
+            "scriptPubKeyASM": "OP_RETURN",
+            "scriptPubKeyHex": "6a",
+            "scriptPubKeyType": "nulldata",
+            "address": null,
+            "addresses": null,
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 70919331,
+            "number": 2,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 897c151a6aa235b7880fb7d34dacaca178ca0395 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914897c151a6aa235b7880fb7d34dacaca178ca039588ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC",
+            "addresses": [
+              "XoDo3w4ZUqn93uL3FeRNb9fgfXvgg7BvDC"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          },
+          {
+            "value": 6166898,
+            "number": 3,
+            "scriptPubKeyASM": "OP_DUP OP_HASH160 OP_PUSHBYTES_20 833cb9ad964555c78050ae92b685de5c32200fc9 OP_EQUALVERIFY OP_CHECKSIG",
+            "scriptPubKeyHex": "76a914833cb9ad964555c78050ae92b685de5c32200fc988ac",
+            "scriptPubKeyType": "pubkeyhash",
+            "address": "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7",
+            "addresses": [
+              "Xnem6ejaXAfKDTh5PFGSa9ozMQNMY6bvs7"
+            ],
+            "spentTxId": null,
+            "spentIndex": null,
+            "spentHeight": null
+          }
+        ],
+        "confirmations": 3,
+        "instantLock": null,
+        "chainLocked": true,
+        "size": 388,
+        "coinjoin": false,
+        "multisig": false,
+        "extraPayload": {
+          "version": 3,
+          "height": 2588301,
+          "merkleRootMNList": "7ae0d815f4aefdcdd6ecdd89023daa438978e7cb2c183990885003be9d8112f6",
+          "merkleRootQuorums": "d78078c18dc6c6a5e1188ee749042a4c3887926b02c66a2dbb8c2448e0cc883c",
+          "bestCLHeightDiff": "0",
+          "bestCLSignature": "9909f3ba3e5e4fce2eb5f0263ffeda877c16eb7d0346b7123a8500aef73325c30fcd4f3cce9e66cdc2883b2213022b8c09f98b6f734f813e3f778ce5cda223556f8c14a4bbca9ffc68accf4f024f1a0ab42869f514151fc03ffff413f347a7ca",
+          "creditPoolBalance": "9661390678769",
+          "merkleRootAssetUnlocks": null
+        }
+      }
+    ],
+    "total": 89092
+  }
+}

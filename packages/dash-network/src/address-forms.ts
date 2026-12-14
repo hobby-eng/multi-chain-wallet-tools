@@ -1,6 +1,7 @@
 // The forms of Dash's public addresses: a Core address (Base58Check, P2PKH or P2SH) and a Platform
-// payment address (DIP18, Bech32m), each for one network. Only local decoding: no request, so that
-// the Activity Viewer's Orchard boundary, which connects nowhere, can check a typed value with it.
+// payment address (DIP18, Bech32m), each for one network. Only local decoding and encoding: no
+// request, so that the Activity Viewer's Orchard boundary, which connects nowhere, can check a
+// typed value with it.
 import { bech32m, createBase58check } from "@scure/base";
 import { sha256 } from "@ckd/core/crypto.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
@@ -40,6 +41,23 @@ function decodeCoreAddress(
 /** `addressInput` without its surrounding white space, when it is a Core address of `network`. */
 export function validateCoreAddress(addressInput: string, network: ViewerNetwork): string {
   return decodeCoreAddress(addressInput, network).address;
+}
+
+/** The kinds of Core address: pay to a key's HASH160 or to a script's. */
+export type CoreAddressKind = "p2pkh" | "p2sh";
+
+/** The Core address of `network` that pays the 20-byte `hash160` as `kind`. */
+export function encodeCoreAddress(
+  hash160: Uint8Array,
+  kind: CoreAddressKind,
+  network: ViewerNetwork,
+): string {
+  if (hash160.length !== PAYLOAD_BYTES - 1)
+    throw new Error("A Dash Core address pays a 20-byte hash.");
+  const payload = new Uint8Array(PAYLOAD_BYTES);
+  payload[0] = getDashNetwork(network)[kind];
+  payload.set(hash160, 1);
+  return base58check.encode(payload);
 }
 
 /** Recovery derives only BIP44 P2PKH children, so its broker rejects P2SH. */

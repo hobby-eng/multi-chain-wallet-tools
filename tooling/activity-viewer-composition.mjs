@@ -469,6 +469,7 @@ export function assertActivityViewerComposition(options, inputs) {
       "/activity-viewer/src/start.ts",
       "/activity-viewer/src/view.ts",
       "/dash-core-activity.ts",
+      "/dash-transaction-activity.ts",
       "/dash-platform-activity.ts",
       "/dash-identity-activity.ts",
       "/dash-orchard-activity.ts",
@@ -551,6 +552,7 @@ export function assertActivityViewerComposition(options, inputs) {
   if (options.hasCoin("dash")) {
     for (const marker of [
       "/dash-core-activity.ts",
+      "/dash-transaction-activity.ts",
       "/dash-platform-activity.ts",
       "/dash-identity-activity.ts",
       "/orchard-boundary-client.ts",
@@ -577,6 +579,10 @@ const NETWORK_MODULES = [
   "/dash-source.ts",
   "/provider-http.ts",
   "/public-address.ts",
+  "/dashscan-index.ts",
+  "/core-transaction-detail.ts",
+  "/dashscan-masternode.ts",
+  "/core-transaction-lookup.ts",
   "/platform-explorer.ts",
   "/platform-identity-source.ts",
   "/public-data-providers/",

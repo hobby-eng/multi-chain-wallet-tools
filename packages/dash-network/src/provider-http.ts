@@ -45,24 +45,56 @@ export function createProviderHttp(provider: string) {
     throw new Error(`${provider} returned an invalid ${context}.`);
   }
 
+  function send(fetcher: FetchLike, url: string, signal?: AbortSignal): Promise<Response> {
+    return fetcher(url, {
+      ...PROVIDER_REQUEST_POLICY,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  }
+
+  function failed(status: number): ProviderHttpError {
+    return new ProviderHttpError(status, `${provider} request failed with HTTP ${status}.`);
+  }
+
   async function fetchJson(
     fetcher: FetchLike,
     url: string,
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const response = await fetcher(url, {
-      ...PROVIDER_REQUEST_POLICY,
-      ...(signal === undefined ? {} : { signal }),
-    });
+    const response = await send(fetcher, url, signal);
     if (!response.ok) {
       void response.body?.cancel().catch(() => {});
-      throw new ProviderHttpError(
-        response.status,
-        `${provider} request failed with HTTP ${response.status}.`,
-      );
+      throw failed(response.status);
     }
     return readProviderJson(response, signal);
   }
 
-  return { object, optionalInteger, requiredInteger, exactInteger, fetchJson };
+  /**
+   * The JSON at `url`, or null where the provider answers 404 with a body that `missing` reads as
+   * its own answer for an unknown resource. A 404 with another body, such as a renamed route's or
+   * a proxy's, fails as ProviderHttpError, as every other failed status does.
+   */
+  async function fetchJsonOrMissing(
+    fetcher: FetchLike,
+    url: string,
+    signal: AbortSignal | undefined,
+    missing: (body: unknown) => boolean,
+  ): Promise<unknown> {
+    const response = await send(fetcher, url, signal);
+    if (response.status !== 404) {
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => {});
+        throw failed(response.status);
+      }
+      return readProviderJson(response, signal);
+    }
+    const body = await readProviderJson(response, signal).catch((cause: unknown) => {
+      if (signal?.aborted === true) throw cause;
+      return undefined;
+    });
+    if (missing(body)) return null;
+    throw failed(response.status);
+  }
+
+  return { object, optionalInteger, requiredInteger, exactInteger, fetchJson, fetchJsonOrMissing };
 }

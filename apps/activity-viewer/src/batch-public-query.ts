@@ -1,7 +1,8 @@
 import { describeUnknownError } from "@ckd/core/error-handling.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ActivityViewerDependencies } from "./dependencies.js";
-import type { ViewerSingleExportState } from "./export.js";
+import { coreHashState } from "./dash-transaction-activity.js";
+import type { CoreHashExportState, ViewerSingleExportState } from "./export.js";
 import type { ActivityViewerView } from "./view.js";
 
 interface CommonQueryOptions {
@@ -43,6 +44,24 @@ export function queryCoreBatchItem(
     );
     options.view.recordRequests(snapshot.requests);
     return { mode: "core", network: snapshot.network, snapshot };
+  });
+}
+
+/** Looks up one transaction (txid:) or masternode (protx:) of a batch at DashScan. */
+export function queryTransactionBatchItem(
+  value: string,
+  options: CommonQueryOptions,
+): Promise<CoreHashExportState> {
+  return measured(options, async () => {
+    cancelled(options, "Transaction");
+    const snapshot = await options.dependencies.queryCoreTransaction(
+      value,
+      options.network,
+      options.limit,
+      options.signal,
+    );
+    options.view.recordRequests(snapshot.requests);
+    return coreHashState(snapshot);
   });
 }
 

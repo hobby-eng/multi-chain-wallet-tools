@@ -10,6 +10,7 @@ import type {
   ViewerWorkbookExportFile,
 } from "./export-model.js";
 import { exportError, fileStamp, isBatchExportState } from "./export-common.js";
+import { isCoreHashState } from "./export-model.js";
 import {
   CSV_HEADER,
   singleRows,
@@ -18,6 +19,7 @@ import {
   type CsvValue,
 } from "./export-csv.js";
 import { CoreActivityState } from "./core-activity-state.js";
+import { CORE_HASH_PREFIXES } from "@ckd/dash-network/core-hash-lookup-input.js";
 import { IdentityHistoryCoverage } from "@ckd/dash-network/identity-history-coverage.js";
 
 type WorkbookValue = string | number | boolean | null;
@@ -75,11 +77,13 @@ function workbookItems(state: ViewerExportState): ViewerBatchExportItem[] {
   const label =
     state.mode === "core"
       ? state.snapshot.address
-      : state.mode === "platform"
-        ? state.snapshot.address
-        : state.mode === "identity"
-          ? (state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel)
-          : "ORCHARD · viewing key";
+      : isCoreHashState(state)
+        ? `${CORE_HASH_PREFIXES[state.snapshot.lookup]}:${state.snapshot.hash}`
+        : state.mode === "platform"
+          ? state.snapshot.address
+          : state.mode === "identity"
+            ? (state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel)
+            : "ORCHARD · viewing key";
   return [
     {
       id: "query-1",
@@ -107,6 +111,27 @@ function summaryRow(item: ViewerBatchExportItem, recordCount: number): CsvValue[
       state.snapshot.address,
       new CoreActivityState(state.snapshot).balance.reportedBalanceDuffs,
       "duffs",
+      recordCount,
+    ];
+  }
+  if (isCoreHashState(state)) {
+    const { transaction, masternode } = state.snapshot;
+    // A masternode lookup reports the masternode's state, a transaction lookup the transaction's.
+    const status =
+      transaction === null
+        ? "not_found"
+        : state.mode === "transaction"
+          ? CoreActivityState.confirmationStatus(transaction)
+          : (masternode?.state?.status ?? "not_listed");
+    return [
+      item.id,
+      item.label,
+      state.mode,
+      state.network,
+      status,
+      state.snapshot.hash,
+      "",
+      "",
       recordCount,
     ];
   }
@@ -248,6 +273,9 @@ export class ViewerWorkbook {
     const addresses = preparedItems
       .filter(({ item }) => item.state.mode === "core" || item.state.mode === "platform")
       .flatMap(({ rows }) => rows);
+    const transactions = preparedItems
+      .filter(({ item }) => isCoreHashState(item.state))
+      .flatMap(({ rows }) => rows);
     const identities = preparedItems
       .filter(({ item }) => item.state.mode === "identity")
       .flatMap(({ rows }) => rows);
@@ -258,6 +286,11 @@ export class ViewerWorkbook {
       sheets,
       "Addresses",
       addresses.length === 0 ? [] : compactDetailRows(addresses),
+    );
+    addWorkbookSheet(
+      sheets,
+      "Transactions",
+      transactions.length === 0 ? [] : compactDetailRows(transactions),
     );
     addWorkbookSheet(
       sheets,

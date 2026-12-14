@@ -84,8 +84,9 @@ export type OrchardKeyMode = "detected" | ViewingKeyInputMode;
  */
 export type InputGuard = "auto" | "public" | "none";
 
-/** The Dash lookup types of the Viewer: Auto detection, and the four advanced types. */
-export type DashLookupType = "auto" | "core" | "platform" | "identity" | "orchard";
+/** The Dash lookup types of the Viewer: Auto detection, and the six advanced types. */
+export type DashLookupType =
+  "auto" | "core" | "transaction" | "masternode" | "platform" | "identity" | "orchard";
 
 /**
  * What the boundary reads the fields as: a Dash type, or the public input of another coin of the
@@ -216,6 +217,8 @@ const MAX_TEXT = 512;
 const DASH_LOOKUP_TYPES: readonly DashLookupType[] = [
   "auto",
   "core",
+  "transaction",
+  "masternode",
   "platform",
   "identity",
   "orchard",

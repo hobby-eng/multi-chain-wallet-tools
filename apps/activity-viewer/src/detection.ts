@@ -1,11 +1,16 @@
-// The detection of a public Dash lookup: a Core address, a Platform address or an Identity lookup.
-// The Orchard boundary runs it on every typed value before the page may see it (field-values.ts),
-// and the page runs it again on the values it received; Orchard input never reaches the page.
+// The detection of a public Dash lookup: a Core address, a Core transaction (txid:), a masternode
+// (protx:), a Platform address or an Identity lookup. The Orchard boundary runs it on every typed
+// value before the page may see it (field-values.ts), and the page runs it again on the values it
+// received; Orchard input never reaches the page.
+import {
+  hasCoreHashPrefix,
+  normalizeCoreHashLookupInput,
+} from "@ckd/dash-network/core-hash-lookup-input.js";
 import { normalizeIdentityLookupInput } from "@ckd/dash-network/identity-lookup-input.js";
 import { assertPublicLookupInput } from "@ckd/secret-boundary/public-input-guard.js";
 import { validateCoreAddress, validatePlatformAddress } from "@ckd/dash-network/address-forms.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
-import type { ViewerMode } from "./view.js";
+import { isCoreHashMode, type ViewerMode } from "./view-types.js";
 
 export interface DetectedViewerInput {
   mode: Exclude<ViewerMode, "shielded">;
@@ -24,6 +29,10 @@ function explicitInput(prefix: string, value: string, network: ViewerNetwork): D
   if (prefix === "platform") {
     validatePlatformAddress(value, network);
     return { mode: "platform", value, explicit: true };
+  }
+  if (isCoreHashMode(prefix)) {
+    normalizeCoreHashLookupInput(value, prefix);
+    return { mode: prefix, value, explicit: true };
   }
   normalizeIdentityLookupInput(value);
   return { mode: "identity", value, explicit: true };
@@ -46,7 +55,9 @@ export function assertDashLookupInput(
 export function detectViewerInput(value: string, network: ViewerNetwork): DetectedViewerInput {
   const trimmed = value.trim();
   if (trimmed.length === 0)
-    throw new Error("Enter a public address, Identity lookup, or Orchard viewing key.");
+    throw new Error(
+      "Enter a public address, txid:, protx:, Identity lookup, or Orchard viewing key.",
+    );
 
   const explicit = EXPLICIT_PREFIX.exec(trimmed);
   if (explicit !== null) {
@@ -58,6 +69,10 @@ export function detectViewerInput(value: string, network: ViewerNetwork): Detect
   }
 
   assertPublicLookupInput(trimmed);
+  if (hasCoreHashPrefix(trimmed)) {
+    const { kind } = normalizeCoreHashLookupInput(trimmed);
+    return { mode: kind, value: trimmed, explicit: false };
+  }
   if (/^t?dash1/iu.test(trimmed)) {
     validatePlatformAddress(trimmed, network);
     return { mode: "platform", value: trimmed, explicit: false };

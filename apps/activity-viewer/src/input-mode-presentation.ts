@@ -72,8 +72,8 @@ export function autoPresentation(state: InputState): ModePresentation {
       batch: state.orchard && !state.revealed.batch,
     },
     placeholders: {
-      single: "Core, Platform, Identity, or Orchard viewing key",
-      batch: "One Core, Platform, Identity, or Orchard input per line",
+      single: "Address, txid:, protx:, Identity, DPNS name or viewing key",
+      batch: "One address, txid:, protx:, Identity or viewing key per line",
     },
     label: "Any supported Dash lookup",
     keyMode: batch
@@ -82,8 +82,8 @@ export function autoPresentation(state: InputState): ModePresentation {
         ? "Orchard viewing key · local scan"
         : "Auto detect",
     help: batch
-      ? "Enter one value per line. Core, Platform, Identity, and Orchard inputs may be mixed; write each DPNS name as name.dash. Detection happens locally before networking; Orchard pages are fetched once for every detected viewing key."
-      : "The type is detected locally before any request. Use Advanced to force a type, or prefixes such as core:, platform:, identity:, orchard-fvk:, orchard-ivk:, and orchard-ovk: for ambiguous values.",
+      ? "Enter one value per line. Addresses, txid: and protx: hashes, Identity lookups and Orchard keys may be mixed; write each DPNS name as name.dash. Detection happens locally before networking; Orchard pages are fetched once for every detected viewing key."
+      : "The type is detected locally before any request. Write a transaction as txid:<hash> and a masternode as protx:<ProTx hash>: a bare 64-hex value could be a private key and is refused. Use Advanced to force a type, or the prefixes core:, platform:, identity:, orchard-fvk:, orchard-ivk: and orchard-ovk: for ambiguous values.",
     scanLabel: batch ? "Detect & load mixed batch" : "Detect type & load activity",
   };
 }
@@ -147,15 +147,64 @@ function corePresentation(state: InputState): ModePresentation {
     reveal: NONE,
     concealed: NONE,
     placeholders: {
-      single: mainnet ? "Paste X… or 7… Dash Core address" : "Paste y… or 8… testnet address",
+      single: mainnet ? "Any X… or 7… Dash Core address" : "Any y… or 8… testnet address",
       batch: mainnet
         ? "One X… or 7… Dash Core address per line"
         : "One y… or 8… testnet address per line",
     },
     label: "Dash Core public address",
     keyMode: batch ? `${state.batchCount.toLocaleString()} public addresses` : "Public L1 lookup",
-    help: `Queries the Dash-specific DashScan index for Mainnet or Testnet. Its synchronization status and latest indexed block are checked first. ${batch ? "Enter one address per line. " : ""}Public addresses are sent to DashScan; no private or viewing key is used.`,
+    help: `Any Dash Core address works, whatever path made it: BIP44, CoinJoin (DIP9), a legacy mobile wallet, masternode collateral or Identity funding. The Viewer reads the address, not the path. DashScan's synchronization and latest indexed block are checked first. ${batch ? "Enter one address per line. " : ""}The address is sent to DashScan; no private or viewing key is used.`,
     scanLabel: batch ? "Load Core address batch" : "Load Core address activity",
+  };
+}
+
+/** The refusal of a bare hash, which the hash types' help repeats. */
+const BARE_HASH_NOTE = "a bare 64-hex value could be a private key and is refused.";
+
+/**
+ * The advanced transaction type: one Dash Core transaction, written txid:<hash>.
+ * @help viewer-input-dash-transaction
+ */
+function transactionPresentation(state: InputState): ModePresentation {
+  const batch = state.queryMode === "batch";
+  return {
+    privacy: " Public transaction lookup",
+    capability: false,
+    history: true,
+    reveal: NONE,
+    concealed: NONE,
+    placeholders: {
+      single: "txid:<64-hex transaction ID>",
+      batch: "One txid:<64-hex transaction ID> per line",
+    },
+    label: "Dash Core transaction",
+    keyMode: batch ? `${state.batchCount.toLocaleString()} transactions` : "txid: · DashScan",
+    help: `Shows one transaction from DashScan: inputs, outputs, amounts, fee, confirmations, time and the fields of a special transaction. A masternode registration (ProRegTx) also shows its masternode. Write the ID as txid:<hash>; ${BARE_HASH_NOTE} ${batch ? "Enter one transaction per line. " : ""}The ID is sent to DashScan.`,
+    scanLabel: batch ? "Load transaction batch" : "Load transaction",
+  };
+}
+
+/**
+ * The advanced masternode type: a masternode by its ProTx hash, written protx:<hash>.
+ * @help viewer-input-dash-masternode
+ */
+function masternodePresentation(state: InputState): ModePresentation {
+  const batch = state.queryMode === "batch";
+  return {
+    privacy: " Public masternode lookup",
+    capability: false,
+    history: true,
+    reveal: NONE,
+    concealed: NONE,
+    placeholders: {
+      single: "protx:<64-hex ProTx hash>",
+      batch: "One protx:<64-hex ProTx hash> per line",
+    },
+    label: "Dash masternode",
+    keyMode: batch ? `${state.batchCount.toLocaleString()} masternodes` : "protx: · DashScan",
+    help: `Shows a masternode from DashScan by its ProTx hash, the ID of its registration: status, service, collateral, payout, owner and voting addresses, last payment and the newest transactions of its addresses. Write the hash as protx:<hash>; ${BARE_HASH_NOTE} ${batch ? "Enter one masternode per line. " : ""}The hash is sent to DashScan; no key is needed.`,
+    scanLabel: batch ? "Load masternode batch" : "Load masternode",
   };
 }
 
@@ -215,6 +264,8 @@ function identityPresentation(state: InputState): ModePresentation {
 export const ADVANCED_PRESENTATIONS: Record<ViewerMode, (state: InputState) => ModePresentation> = {
   shielded: orchardPresentation,
   core: corePresentation,
+  transaction: transactionPresentation,
+  masternode: masternodePresentation,
   platform: platformPresentation,
   identity: identityPresentation,
 };

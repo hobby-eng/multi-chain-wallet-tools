@@ -11,7 +11,8 @@ import type { ActivitySnapshot } from "@ckd/dash-network/types.js";
 import { formatDate, type createActivityRenderers } from "./activity-renderers.js";
 import { CoreActivityState } from "./core-activity-state.js";
 
-interface ActivityResultsViewOptions {
+/** The page elements and renderers that present a lookup's result. */
+export interface ActivityResultsViewOptions {
   readonly document: Document;
   readonly results: HTMLElement;
   readonly resultsHeading: HTMLHeadingElement;

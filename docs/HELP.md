@@ -2634,13 +2634,25 @@ With **Proof-verified Platform DAPI**, Platform balances, nonces, identities and
 
 ### Lookup field
 
-One value, or one per line for a batch. The label, placeholder and help text follow the coin and type, and the badge beside the label shows what the value was detected as. Viewing keys, and batches that may hold them, show as dots until you press **Show**. The type is detected in the page before any request. A Dash batch may mix Dash Core and Platform addresses, Identity lookups and Orchard viewing keys, and a prefix settles an ambiguous value. Each coin and type accepts the following.
+One value, or one per line for a batch. The label, placeholder and help text follow the coin and type, and the badge beside the label shows what the value was detected as. Viewing keys, and batches that may hold them, show as dots until you press **Show**. The type is detected in the page before any request. A Dash batch may mix Dash Core and Platform addresses, transactions (`txid:`), masternodes (`protx:`), Identity lookups and Orchard viewing keys, and a prefix settles an ambiguous value. Each coin and type accepts the following.
 
 <a id="viewer-input-dash-core"></a>
 
 #### Dash Core address (Viewer)
 
-`X…` or `7…` on mainnet, `y…` or `8…` on testnet. After checking DashScan's synchronisation status and latest indexed block, the page reads the balance, totals and newest transactions there. See [Dash](#dash).
+`X…` or `7…` on mainnet, `y…` or `8…` on testnet. Any Core address works, whatever path made it: a BIP44 account, CoinJoin (DIP9), a legacy mobile wallet, a masternode's collateral or an identity's funding. The Viewer reads the address, not the path that derived it. After checking DashScan's synchronisation status and latest indexed block, the page reads the balance, totals and newest transactions there. See [Dash](#dash).
+
+<a id="viewer-input-dash-transaction"></a>
+
+#### Dash Core transaction (Viewer)
+
+`txid:` and the 64-hex transaction ID. The prefix is required, under the **Dash Core · transaction** type too: a bare 64-hex value has the form of a private key and is refused without a request. After checking DashScan's synchronisation, the page shows the inputs and outputs with their addresses and amounts, the confirmations, time, block, InstantSend and ChainLock state, and the fee when every input amount is reported. A special transaction (DIP2) also shows its payload: the credit outputs of an asset lock that funds a Platform identity or address, an asset unlock's withdrawal, the coinbase payload (CbTx), or the fields of a masternode transaction (ProRegTx, ProUpServTx, ProUpRegTx, ProUpRevTx). A masternode registration also shows [its masternode](#viewer-input-dash-masternode). DashScan's index carries no proof, and a transaction it does not hold is reported as not found.
+
+<a id="viewer-input-dash-masternode"></a>
+
+#### Dash masternode (Viewer)
+
+`protx:` and the masternode's 64-hex ProTx hash, the ID of its registration transaction (ProRegTx); the prefix is required as for a transaction ID. The page reads the registration from DashScan, then the masternode's entry in DashScan's copy of the current masternode list: status (enabled or PoSe-banned), type (regular or evonode), PoSe penalty score, service address, payout, owner, voting and collateral addresses, collateral outpoint, operator public key, and the last paid block and time. It also lists the newest transactions of those four addresses, up to the [history limit](#viewer-history-limit), with each one's net for the payout address: what it received less what it spent. A coinbase row is a masternode payment, but another masternode that shares the payout address may have received it. If a `txid:` lookup of a registration cannot read the masternode, the transaction is still shown with a warning. A registration missing from the list belongs to a masternode that was revoked, whose collateral was spent, or that DashScan has not indexed yet. No key is needed; everything shown is public chain data.
 
 <a id="viewer-input-platform-address"></a>
 
@@ -2652,7 +2664,7 @@ One value, or one per line for a batch. The label, placeholder and help text fol
 
 #### Dash Platform identity (Viewer)
 
-A Base58 identity ID, `idhex:<64-hex identity ID>`, `tx:<64-hex registration transition hash>`, the 40-hex HASH160 of a registered key, a compressed ECDSA or BLS public key (hashed locally), or a DPNS name with or without `.dash`. A bare hex value of 32 digits or more is refused as possible key material, so write a hex-digit DPNS name as `name.dash`. The identity, its keys and names are read with DAPI proofs; history comes from Platform Explorer.
+A Base58 identity ID, `idhex:<64-hex identity ID>`, `tx:<64-hex registration transition hash>` (a Platform state transition; a Dash Core transaction is [`txid:`](#viewer-input-dash-transaction)), the 40-hex HASH160 of a registered key, a compressed ECDSA or BLS public key (hashed locally), or a DPNS name with or without `.dash`. A bare hex value of 32 digits or more is refused as possible key material, so write a hex-digit DPNS name as `name.dash`. The identity, its keys and names are read with DAPI proofs; history comes from Platform Explorer.
 
 <a id="viewer-input-orchard"></a>
 
@@ -2742,7 +2754,7 @@ The settings at the top of the **Start an activity query** panel, above the [loo
 
 #### Query mode: Single lookup or Batch
 
-**Single lookup** reads one value. **Batch · mixed inputs** reads one value per line: up to 100 distinct lines, 200 lines in all and 65,536 characters, repeated lines read once. A Dash batch may mix Core and Platform addresses, identity lookups and Orchard viewing keys.
+**Single lookup** reads one value. **Batch · mixed inputs** reads one value per line: up to 100 distinct lines, 200 lines in all and 65,536 characters, repeated lines read once. A Dash batch may mix Core and Platform addresses, transactions, masternodes, identity lookups and Orchard viewing keys.
 
 <a id="viewer-input-type"></a>
 
@@ -2754,7 +2766,7 @@ For Dash, **Auto detect** works out locally what each value is before any reques
 
 #### Type override
 
-**Dash Core · L1 address**, **Dash Platform address**, **Dash Platform Identity** or **Dash Orchard · viewing key**; the field's label, placeholder and help text follow the choice. In Auto mode a prefix does the same: `core:`, `platform:`, `identity:`, `orchard-fvk:`, `orchard-ivk:` or `orchard-ovk:`. Use it when a value could be read as two types, or to restrict a batch to one type; Auto detect stays the default.
+**Dash Core · L1 address**, **Dash Core · transaction**, **Dash masternode · ProTx**, **Dash Platform address**, **Dash Platform Identity** or **Dash Orchard · viewing key**; the field's label, placeholder and help text follow the choice. In Auto mode a prefix does the same: `core:`, `platform:`, `identity:`, `orchard-fvk:`, `orchard-ivk:` or `orchard-ovk:`. A transaction is always written `txid:<hash>` and a masternode `protx:<hash>`. Use it when a value could be read as two types, or to restrict a batch to one type; Auto detect stays the default.
 
 <a id="viewer-coin"></a>
 
@@ -2808,7 +2820,7 @@ The heading names what was read, such as "Bitcoin address activity" or "Recovere
 
 #### Export (Viewer)
 
-**CSV**, **XLSX** and **JSON** save what is loaded, built locally. For Dash they hold each lookup's query, proofs, balances and history, with **Summary**, **Addresses**, **Identities**, **Orchard** and **Errors** sheets, the last for failed batch values. For other coins they hold one row per address with balance, nonce, history totals, first and last seen and source, plus a **Transactions** sheet for Cardano. JSON adds the proof details. Amounts stay exact integers in atomic units with their decimals; no private or viewing-key input is included.
+**CSV**, **XLSX** and **JSON** save what is loaded, built locally. For Dash they hold each lookup's query, proofs, balances and history, with **Summary**, **Addresses**, **Transactions** (transactions and masternodes, with every input and output), **Identities**, **Orchard** and **Errors** sheets, the last for failed batch values. For other coins they hold one row per address with balance, nonce, history totals, first and last seen and source, plus a **Transactions** sheet for Cardano. JSON adds the proof details. Amounts stay exact integers in atomic units with their decimals; no private or viewing-key input is included.
 
 <a id="viewer-orchard-results"></a>
 
@@ -2822,7 +2834,7 @@ Notes in order of their pool position. The current DAPI note query gives no stat
 
 The lookup field sits in a sandboxed frame, the Orchard boundary, whose Content Security Policy refuses every network connection, worker and frame. While you type, the page learns only each line's kind. A lookup starts with the boundary screening the whole text: private-key-like values are refused and erased, and only values that pass their type's check reach the page. Orchard viewing keys never leave the boundary; encrypted notes are fetched from evonodes by position only.
 
-Public lookups go to fixed providers: Bitcoin to Blockstream, Mempool.space, Blockchain.info or BlockCypher; Dash Core to DashScan (`dashscan.pshenmic.dev`); Platform values to DAPI evonodes and Platform Explorer (`platform-explorer.pshenmic.dev`); EVM addresses to the network's JSON-RPC and, for Ethereum and Ethereum Classic, Blockscout; account networks to their fixed endpoints; Cardano to Demeter; USDT and USDC to the [stablecoin providers](#stablecoin-address-viewer). Each sees the values, your IP address and the time, and can link addresses sent together. Exports hold no private or viewing-key input.
+Public lookups go to fixed providers: Bitcoin to Blockstream, Mempool.space, Blockchain.info or BlockCypher; Dash Core addresses, transaction IDs and ProTx hashes to DashScan (`dashscan.pshenmic.dev`); Platform values to DAPI evonodes and Platform Explorer (`platform-explorer.pshenmic.dev`); EVM addresses to the network's JSON-RPC and, for Ethereum and Ethereum Classic, Blockscout; account networks to their fixed endpoints; Cardano to Demeter; USDT and USDC to the [stablecoin providers](#stablecoin-address-viewer). Each sees the values, your IP address and the time, and can link addresses sent together. Exports hold no private or viewing-key input.
 
 <a id="inspector-overview"></a>
 

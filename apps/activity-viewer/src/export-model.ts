@@ -3,6 +3,8 @@ import type { PlatformAddressSnapshot } from "@ckd/dash-network/platform-address
 import type { PlatformIdentityHistoryResult } from "@ckd/dash-network/platform-identity-history.js";
 import type { PlatformIdentityLookupSnapshot } from "@ckd/dash-network/platform-identity-source.js";
 import type { CoreAddressSnapshot } from "@ckd/dash-network/public-address.js";
+import type { CoreTransactionLookupSnapshot } from "@ckd/dash-network/core-transaction-lookup.js";
+import { isCoreHashMode, type CoreHashMode } from "./view-types.js";
 import type { ActivitySnapshot, ViewerNetwork } from "@ckd/dash-network/types.js";
 import type {
   PublicTextReportFormat,
@@ -12,6 +14,8 @@ import type {
 /** One normalized public query with the snapshots needed to preserve proof and history semantics. */
 export type ViewerSingleExportState =
   | { mode: "core"; network: ViewerNetwork; snapshot: CoreAddressSnapshot }
+  | { mode: "transaction"; network: ViewerNetwork; snapshot: CoreTransactionLookupSnapshot }
+  | { mode: "masternode"; network: ViewerNetwork; snapshot: CoreTransactionLookupSnapshot }
   | {
       mode: "platform";
       network: ViewerNetwork;
@@ -25,6 +29,14 @@ export type ViewerSingleExportState =
       histories: PlatformIdentityHistoryResult[];
     }
   | { mode: "shielded"; network: ViewerNetwork; snapshot: ActivitySnapshot };
+
+/** A transaction or masternode lookup, which share one snapshot and one presentation. */
+export type CoreHashExportState = Extract<ViewerSingleExportState, { mode: CoreHashMode }>;
+
+/** Whether `state` is a transaction or masternode lookup's. */
+export function isCoreHashState(state: ViewerSingleExportState): state is CoreHashExportState {
+  return isCoreHashMode(state.mode);
+}
 
 /** Associates one completed query with its batch identity and display label. */
 export interface ViewerBatchExportItem {

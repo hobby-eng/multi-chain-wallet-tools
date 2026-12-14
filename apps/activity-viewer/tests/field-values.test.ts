@@ -43,6 +43,8 @@ const INEXACT_FORMS: ReadonlyArray<readonly [string, string]> = [
 const PUBLIC_ROUTES: ReadonlyArray<readonly [string, FieldRoute]> = [
   ["Auto detection", { kind: "dash", dashType: "auto" }],
   ["the Core type", { kind: "dash", dashType: "core" }],
+  ["the transaction type", { kind: "dash", dashType: "transaction" }],
+  ["the masternode type", { kind: "dash", dashType: "masternode" }],
   ["the Platform type", { kind: "dash", dashType: "platform" }],
   ["the Identity type", { kind: "dash", dashType: "identity" }],
   ["Bitcoin", { kind: "coin", coin: "bitcoin" }],

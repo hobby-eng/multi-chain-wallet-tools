@@ -280,17 +280,21 @@ if (occurrences(html, "Embedded dependency versions and licenses") !== 1) {
 }
 
 const coreTab = html.indexOf('data-viewer-mode="core"');
+const transactionTab = html.indexOf('data-viewer-mode="transaction"');
+const masternodeTab = html.indexOf('data-viewer-mode="masternode"');
 const platformTab = html.indexOf('data-viewer-mode="platform"');
 const identityTab = html.indexOf('data-viewer-mode="identity"');
 const orchardTab = html.indexOf('data-viewer-mode="shielded"');
 if (!(
   coreTab >= 0 &&
-  coreTab < platformTab &&
+  coreTab < transactionTab &&
+  transactionTab < masternodeTab &&
+  masternodeTab < platformTab &&
   platformTab < identityTab &&
   identityTab < orchardTab
 )) {
   throw new Error(
-    "Viewer tabs must be ordered Core, Platform address, Platform Identity, Orchard.",
+    "Viewer tabs must be ordered Core address, Core transaction, masternode, Platform address, Platform Identity, Orchard.",
   );
 }
 if (

@@ -10,6 +10,7 @@ export interface ActivityViewerDependencies {
   downloadText: typeof import("@ckd/export/download.js").downloadText;
   normalizeIdentityLookupInput: typeof import("@ckd/dash-network/identity-lookup-input.js").normalizeIdentityLookupInput;
   queryCoreAddress: typeof import("@ckd/dash-network/public-address.js").queryCoreAddress;
+  queryCoreTransaction: typeof import("@ckd/dash-network/core-transaction-lookup.js").queryCoreTransaction;
   queryPlatformAddressHistory: typeof import("@ckd/dash-network/platform-address-history.js").queryPlatformAddressHistory;
   queryPlatformIdentityHistory: typeof import("@ckd/dash-network/platform-identity-history.js").queryPlatformIdentityHistory;
   runBlobWorkerSelfTest: typeof import("@ckd/dash-network/blob-worker-self-test.js").runBlobWorkerSelfTest;

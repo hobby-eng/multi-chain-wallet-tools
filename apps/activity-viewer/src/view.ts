@@ -9,6 +9,7 @@ import type { BUILD_INFO } from "@ckd/build-info";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
 import { createActivityResultsView } from "./activity-results-view.js";
+import { createCoreTransactionResultsView } from "./core-transaction-results-view.js";
 import type { OrchardBoundaryFields } from "./orchard-boundary-client.js";
 import {
   ADVANCED_PRESENTATIONS,
@@ -616,7 +617,7 @@ export function createActivityViewerView(
   historyLimitInput.min = String(DashHistoryBudget.minimum);
   historyLimitInput.max = String(DashHistoryBudget.maximum);
   historyLimitInput.value = String(DashHistoryBudget.defaultLimit);
-  const activityResults = createActivityResultsView({
+  const resultElements = {
     document,
     results: elements.results,
     resultsHeading: elements.resultsHeading,
@@ -628,7 +629,9 @@ export function createActivityViewerView(
     ledgerTitle: elements.ledgerTitle,
     ledgerOrder: elements.ledgerOrder,
     renderers: createActivityRenderers(document),
-  });
+  };
+  const activityResults = createActivityResultsView(resultElements);
+  const transactionResults = createCoreTransactionResultsView(resultElements);
   showBuildInfo(document, buildInfo);
   const diagnostics = createDiagnostics(elements);
   return {
@@ -650,6 +653,7 @@ export function createActivityViewerView(
     queryModeButtons: elements.queryModeButtons,
     detectionModeButtons: elements.detectionModeButtons,
     ...activityResults,
+    ...transactionResults,
     ...createMessagesView(document, elements),
     ...diagnostics.methods,
     ...createModeView(document, elements, fields, diagnostics),

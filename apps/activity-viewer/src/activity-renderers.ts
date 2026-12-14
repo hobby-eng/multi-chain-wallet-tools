@@ -657,6 +657,7 @@ export function createActivityRenderers(document: Document) {
 
   return {
     stat,
+    detailsCard,
     renderShieldedActivity,
     renderCoreTransaction,
     renderPlatformTransition,

@@ -163,6 +163,12 @@
               <button class="viewer-mode-tab active" data-viewer-mode="core" type="button" aria-pressed="true">
                 Dash Core · L1 address
               </button>
+              <button class="viewer-mode-tab" data-viewer-mode="transaction" type="button" aria-pressed="false">
+                Dash Core · transaction
+              </button>
+              <button class="viewer-mode-tab" data-viewer-mode="masternode" type="button" aria-pressed="false">
+                Dash masternode · ProTx
+              </button>
               <button class="viewer-mode-tab" data-viewer-mode="platform" type="button" aria-pressed="false">
                 Dash Platform address
               </button>
@@ -297,9 +303,9 @@
                   <div class="recovery-help-popover">
                     <h3>Lookup</h3>
                     <p id="viewer-input-help">
-                      The type is detected locally before any request. Mixed batches may contain Core addresses,
-                      Platform addresses, Identity lookups, and Orchard viewing keys. Use explicit prefixes for
-                      ambiguous values.
+                      The type is detected locally before any request. Mixed batches may contain Core addresses, txid:
+                      and protx: hashes, Platform addresses, Identity lookups and Orchard viewing keys. Use explicit
+                      prefixes for ambiguous values.
                     </p>
                   </div>
                 </details>

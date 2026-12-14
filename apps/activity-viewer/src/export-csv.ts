@@ -2,145 +2,27 @@ import { PlatformProofIndexReconciliation } from "@ckd/dash-network/platform-pro
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import { encodeCsv, type CsvValue } from "@ckd/export/csv.js";
 export type { CsvValue } from "@ckd/export/csv.js";
-import { formatDashCredits, formatDashDuffs } from "@ckd/core/dash-units.js";
-import type { ViewerNetwork } from "@ckd/dash-network/types.js";
-import type {
-  ViewerBatchExportState,
-  ViewerExportState,
-  ViewerSingleExportState,
-} from "./export-model.js";
 import {
-  exactJson,
-  exportError,
-  isBatchExportState,
-  VIEWER_EXPORT_SCHEMA_VERSION,
-} from "./export-common.js";
+  isCoreHashState,
+  type ViewerExportState,
+  type ViewerSingleExportState,
+} from "./export-model.js";
+import { exactJson, exportError, isBatchExportState } from "./export-common.js";
+import {
+  CSV_HEADER,
+  csvRecord,
+  directionFromNet,
+  metadata,
+  timestamp,
+  type CsvRecord,
+} from "./export-csv-record.js";
+import { transactionCsvRows } from "./export-transaction.js";
+export { CSV_HEADER } from "./export-csv-record.js";
 import { CoreActivityState } from "./core-activity-state.js";
 import { IdentityHistoryCoverage } from "@ckd/dash-network/identity-history-coverage.js";
 
-function timestamp(value: number | bigint | null): string {
-  if (value === null) return "";
-  const numeric = typeof value === "bigint" ? Number(value) : value;
-  return Number.isFinite(numeric) && numeric > 0 ? new Date(numeric).toISOString() : "";
-}
-
 function csv(rows: ReadonlyArray<ReadonlyArray<CsvValue>>): string {
   return encodeCsv(rows);
-}
-
-function directionFromNet(value: bigint): string {
-  if (value > 0n) return "received";
-  if (value < 0n) return "sent";
-  return "related";
-}
-
-/** Column order shared by CSV serialization and XLSX detail projections. */
-export const CSV_HEADER: CsvValue[] = [
-  "schema_version",
-  "generated_at",
-  "mode",
-  "network",
-  "query_label",
-  "resource_id",
-  "resource_name",
-  "record_type",
-  "record_id",
-  "source",
-  "timestamp",
-  "status",
-  "type",
-  "subtype",
-  "direction",
-  "amount_atomic",
-  "amount_unit",
-  "amount_dash",
-  "transaction_hash",
-  "block_height",
-  "public_key_hash",
-  "public_key",
-  "metadata",
-];
-
-interface CsvRecord {
-  queryLabel: string;
-  resourceId?: CsvValue;
-  resourceName?: CsvValue;
-  recordType: string;
-  recordId?: CsvValue;
-  source?: CsvValue;
-  timestamp?: CsvValue;
-  status?: CsvValue;
-  type?: CsvValue;
-  subtype?: CsvValue;
-  direction?: CsvValue;
-  amountAtomic?: bigint | null;
-  amountUnit?: "credits" | "duffs";
-  transactionHash?: CsvValue;
-  blockHeight?: CsvValue;
-  publicKeyHash?: CsvValue;
-  publicKey?: CsvValue;
-  metadata?: CsvValue;
-}
-
-/**
- * A metadata value with a backslash before each `\`, `|` and `=`, the characters that separate
- * pairs and labels: text another party chose (an Orchard memo, a provider's message) then stays
- * inside its own value and cannot add a pair (0.1.5 Viewer review L-1).
- */
-function metadataValue(value: string): string {
-  return value.replace(/[\\|=]/gu, (character) => `\\${character}`);
-}
-
-function metadata(
-  entries: ReadonlyArray<readonly [string, CsvValue | readonly string[] | undefined]>,
-): string {
-  return entries
-    .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(
-      ([label, value]) =>
-        `${label}=${Array.isArray(value) ? value.map(metadataValue).join("; ") : metadataValue(String(value))}`,
-    )
-    .join(" | ");
-}
-
-function amountDash(value: bigint | null | undefined, unit: CsvRecord["amountUnit"]): string {
-  if (value === null || value === undefined || unit === undefined) return "";
-  const formatted =
-    unit === "duffs" ? formatDashDuffs(value, true) : formatDashCredits(value, true);
-  return formatted.replace(/ DASH$/u, "");
-}
-
-function csvRecord(
-  mode: ViewerBatchExportState["mode"],
-  network: ViewerNetwork,
-  generatedAt: string,
-  record: CsvRecord,
-): CsvValue[] {
-  return [
-    String(VIEWER_EXPORT_SCHEMA_VERSION),
-    generatedAt,
-    mode,
-    network,
-    record.queryLabel,
-    record.resourceId ?? null,
-    record.resourceName ?? null,
-    record.recordType,
-    record.recordId ?? null,
-    record.source ?? null,
-    record.timestamp ?? null,
-    record.status ?? null,
-    record.type ?? null,
-    record.subtype ?? null,
-    record.direction ?? null,
-    record.amountAtomic ?? null,
-    record.amountUnit ?? null,
-    amountDash(record.amountAtomic, record.amountUnit),
-    record.transactionHash ?? null,
-    record.blockHeight ?? null,
-    record.publicKeyHash ?? null,
-    record.publicKey ?? null,
-    record.metadata ?? null,
-  ];
 }
 
 function coreRows(
@@ -726,11 +608,13 @@ export class ViewerCsv {
   static rows(state: ViewerSingleExportState, generatedAt: string): CsvValue[][] {
     return state.mode === "core"
       ? coreRows(state, generatedAt)
-      : state.mode === "platform"
-        ? platformRows(state, generatedAt)
-        : state.mode === "identity"
-          ? identityRows(state, generatedAt)
-          : shieldedRows(state, generatedAt);
+      : isCoreHashState(state)
+        ? transactionCsvRows(state, generatedAt)
+        : state.mode === "platform"
+          ? platformRows(state, generatedAt)
+          : state.mode === "identity"
+            ? identityRows(state, generatedAt)
+            : shieldedRows(state, generatedAt);
   }
 
   /** Returns spreadsheet-safe CSV, including explicit batch failures. */

@@ -7,6 +7,7 @@ import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
 import { runDashCoreActivity } from "./dash-core-activity.js";
 import { runDashPlatformActivity } from "./dash-platform-activity.js";
 import { runDashIdentityActivity } from "./dash-identity-activity.js";
+import { runDashTransactionActivity } from "./dash-transaction-activity.js";
 import type { DashLookupType, OrchardKeyMode } from "./orchard-boundary-protocol.js";
 import { createActivityBatchController } from "./batch-controller.js";
 import { createViewerExportController } from "./export-controller.js";
@@ -18,6 +19,7 @@ import type {
   ViewerMode,
   ViewerQueryMode,
 } from "./view.js";
+import { isCoreHashMode } from "./view-types.js";
 
 import type { ActivityViewerDependencies } from "./dependencies.js";
 
@@ -31,6 +33,8 @@ interface SingleLookupHost {
 /** The source line the diagnostics show for a query of `mode` until the query names its own. */
 const DIAGNOSTIC_SOURCES: Record<ViewerMode, string> = {
   core: "DashScan Core API · synchronization checked",
+  transaction: "DashScan Core API · synchronization checked",
+  masternode: "DashScan Core API · synchronization checked",
   platform: "Dash Platform DAPI proof + Platform Explorer history",
   identity: "Dash Platform Identity proof + Platform Explorer history",
   shielded: "Dash Platform DAPI · trusted quorum discovery",
@@ -82,20 +86,51 @@ class SingleLookups {
     }
   }
 
-  async core(network: ViewerNetwork, typed?: string): Promise<void> {
+  /** Looks up one Core address at DashScan. */
+  core(network: ViewerNetwork, typed?: string): Promise<void> {
+    return this.#dashScan(network, typed, (value, signal) =>
+      runDashCoreActivity(
+        {
+          view: this.#view,
+          assertPublicLookupInput: this.#dependencies.assertPublicLookupInput,
+          queryCoreAddress: this.#dependencies.queryCoreAddress,
+          cancelled: () => this.#host.cancelled(),
+        },
+        network,
+        value,
+        signal,
+      ),
+    );
+  }
+
+  /** Looks up one transaction (txid:) or masternode (protx:) at DashScan. */
+  transaction(network: ViewerNetwork, typed?: string): Promise<void> {
+    return this.#dashScan(network, typed, (value, signal) =>
+      runDashTransactionActivity(
+        {
+          view: this.#view,
+          queryCoreTransaction: this.#dependencies.queryCoreTransaction,
+          cancelled: () => this.#host.cancelled(),
+        },
+        network,
+        value,
+        signal,
+      ),
+    );
+  }
+
+  /**
+   * Runs the DashScan lookup `run` with the typed value, or the single field's value once it
+   * crossed, and offers its result for export unless the lookup was cancelled.
+   */
+  async #dashScan(
+    network: ViewerNetwork,
+    typed: string | undefined,
+    run: (value: string, signal: AbortSignal) => Promise<ViewerExportState>,
+  ): Promise<void> {
     const value = typed ?? (await this.#publicValue(network));
     const signal = this.#start();
-    const state = await runDashCoreActivity(
-      {
-        view: this.#view,
-        assertPublicLookupInput: this.#dependencies.assertPublicLookupInput,
-        queryCoreAddress: this.#dependencies.queryCoreAddress,
-        cancelled: () => this.#host.cancelled(),
-      },
-      network,
-      value,
-      signal,
-    );
+    const state = await run(value, signal);
     if (!this.#host.cancelled()) this.#host.setExportState(state);
   }
 
@@ -153,6 +188,7 @@ class SingleLookups {
       );
       this.#view.setDiagnosticMode(detected.mode, network);
       if (detected.mode === "core") await this.core(network, detected.value);
+      else if (isCoreHashMode(detected.mode)) await this.transaction(network, detected.value);
       else if (detected.mode === "platform") await this.platform(network, detected.value);
       else await this.identity(network, detected.value);
     } finally {
@@ -330,6 +366,7 @@ class ActivityViewerController {
     else if (auto) await this.#single.auto(network);
     else if (this.#viewerMode === "shielded") await this.#single.shielded(network);
     else if (this.#viewerMode === "core") await this.#single.core(network);
+    else if (isCoreHashMode(this.#viewerMode)) await this.#single.transaction(network);
     else if (this.#viewerMode === "platform") await this.#single.platform(network);
     else await this.#single.identity(network);
   }

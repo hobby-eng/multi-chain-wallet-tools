@@ -95,4 +95,21 @@ describe("Core transaction amount admission", () => {
       feeDuffs: null,
     });
   });
+
+  it("reads a Platform withdrawal (asset unlock), which DashScan lists without inputs", async () => {
+    const fixture = new DashScanCoreFixture();
+    Object.assign(fixture.transaction, { type: "ASSET_UNLOCK", vIn: null });
+    expect((await query(fixture)).transactions[0]).toMatchObject({
+      receivedDuffs: 1000n,
+      spentInputDuffs: 0n,
+      feeDuffs: null,
+    });
+  });
+
+  it("refuses a transaction that pays more than its reported inputs", async () => {
+    const fixture = new DashScanCoreFixture();
+    // The inputs report 200 and 900 duffs; an output of 5,000 would create value.
+    fixture.outputs[0]!.value = 5000;
+    await expect(query(fixture)).rejects.toMatchObject({ code: "core.transaction.amount" });
+  });
 });

@@ -1,5 +1,5 @@
 import type { ViewerBatchInput } from "./batch.js";
-import type { ViewerSingleExportState } from "./export.js";
+import { isCoreHashState, type ViewerSingleExportState } from "./export.js";
 import type { ActivityViewerView } from "./view.js";
 
 export function renderActivityResult(
@@ -7,6 +7,7 @@ export function renderActivityResult(
   state: ViewerSingleExportState,
 ): void {
   if (state.mode === "core") view.renderCore(state.snapshot);
+  else if (isCoreHashState(state)) view.renderTransaction(state.snapshot);
   else if (state.mode === "platform") view.renderPlatform(state.snapshot, state.history);
   else if (state.mode === "identity") view.renderIdentity(state.snapshot, state.histories);
   else view.renderShielded(state.snapshot);
@@ -31,5 +32,7 @@ export function activityBatchResultLabel(
     const label = identity?.dpnsNames[0] ?? identity?.identifier ?? `No match · line ${input.line}`;
     return `${number} · IDENTITY · ${compactActivityLabel(label)}`;
   }
+  if (isCoreHashState(state))
+    return `${number} · ${state.mode.toUpperCase()} · ${compactActivityLabel(state.snapshot.hash)}`;
   return `${number} · ${state.mode.toUpperCase()} · ${compactActivityLabel(state.snapshot.address)}`;
 }

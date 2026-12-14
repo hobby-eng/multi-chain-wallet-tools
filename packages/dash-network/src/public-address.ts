@@ -1,7 +1,12 @@
 import { DashHistoryBudget } from "./history-budget.js";
-import { createProviderHttp, ProviderHttpError, type FetchLike } from "./provider-http.js";
+import { ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
-import DASH_ENDPOINTS from "./dash-endpoints.json";
+import {
+  DASHSCAN_ENDPOINTS,
+  DASHSCAN_HTTP,
+  readDashScanTip,
+  requireDashScanSynchronized,
+} from "./dashscan-index.js";
 import type { CoreAddressTransaction } from "./core-transaction.js";
 import { CoreAddressHistory } from "./core-address-history.js";
 import { validateCoreAddress } from "./address-forms.js";
@@ -39,15 +44,9 @@ interface CoreAddressProvider {
   ): Promise<CoreAddressSnapshot>;
 }
 
-/** The DashScan origin of each network, which every Core-chain lookup of the tools asks. */
-export const DASHSCAN_ENDPOINTS: Readonly<Record<ViewerNetwork, string>> = DASH_ENDPOINTS.dashScan;
+export { DASHSCAN_ENDPOINTS } from "./dashscan-index.js";
 
-const {
-  object,
-  requiredInteger,
-  exactInteger: exactDuffs,
-  fetchJson,
-} = createProviderHttp("DashScan");
+const { object, requiredInteger, exactInteger: exactDuffs, fetchJson } = DASHSCAN_HTTP;
 
 async function queryDashScan(
   address: string,
@@ -59,13 +58,11 @@ async function queryDashScan(
   const endpoint = DASHSCAN_ENDPOINTS[network];
   let requests = 0;
   requests += 1;
-  const status = object(await fetchJson(fetcher, `${endpoint}/status`, signal), "index status");
-  if (status.status !== "ok")
-    throw new Error("DashScan reports that its index is not synchronized with Dash Core.");
+  await requireDashScanSynchronized(fetcher, network, signal);
 
   requests += 2;
-  const [tipValue, summaryValue] = await Promise.all([
-    fetchJson(fetcher, `${endpoint}/blocks?page=1&limit=1&order=desc`, signal),
+  const [{ indexedHeight, indexedTimeMs }, summaryValue] = await Promise.all([
+    readDashScanTip(fetcher, network, signal),
     fetchJson(fetcher, `${endpoint}/address/${encodeURIComponent(address)}`, signal).catch(
       (cause: unknown) => {
         if (cause instanceof ProviderHttpError && cause.status === 404) return null;
@@ -73,14 +70,6 @@ async function queryDashScan(
       },
     ),
   ]);
-  const tipPage = object(tipValue, "latest-block page");
-  const tipItems = Array.isArray(tipPage.resultSet) ? tipPage.resultSet : [];
-  if (tipItems.length !== 1) throw new Error("DashScan did not return its latest indexed block.");
-  const tip = object(tipItems[0], "latest indexed block");
-  const indexedHeight = requiredInteger(tip.height, "latest indexed block height");
-  const indexedTimeMs = typeof tip.timestamp === "string" ? Date.parse(tip.timestamp) : Number.NaN;
-  if (!Number.isFinite(indexedTimeMs))
-    throw new Error("DashScan returned an invalid latest indexed block time.");
 
   if (summaryValue === null) {
     return {

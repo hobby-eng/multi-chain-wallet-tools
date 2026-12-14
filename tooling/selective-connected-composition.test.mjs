@@ -109,6 +109,7 @@ describe("connected tools' endpoints and Activity templates", () => {
   it("requires the complete Dash Activity suite and rejects it when Dash is excluded", () => {
     const dashInputs = [
       "apps/activity-viewer/src/dash-core-activity.ts",
+      "apps/activity-viewer/src/dash-transaction-activity.ts",
       "apps/activity-viewer/src/dash-platform-activity.ts",
       "apps/activity-viewer/src/dash-identity-activity.ts",
       "apps/activity-viewer/src/orchard-boundary-client.ts",

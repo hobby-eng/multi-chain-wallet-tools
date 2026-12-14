@@ -21,6 +21,8 @@ export interface CoreAddressTransaction {
 const ERRORS = {
   "core.transaction.shape": "DashScan returned malformed transaction input or output data.",
   "core.transaction.amount": "DashScan returned an invalid or missing transaction amount.",
+  "core.transaction.payload": "DashScan returned a malformed special transaction payload.",
+  "core.transaction.hash": "DashScan returned a different transaction than the one requested.",
 } as const;
 
 /** Stable refusal codes for untrusted transaction shape and exact-duff amounts. */
@@ -41,6 +43,77 @@ interface FlowItem {
 
 const { optionalInteger, exactInteger } = createProviderHttp("DashScan");
 
+/**
+ * A DashScan amount in duffs: null when the provider left it out, else an exact non-negative
+ * integer; any other value is refused as CoreTransactionError "core.transaction.amount".
+ */
+export function dashScanAmount(value: unknown): bigint | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && !PROVIDER_UNSIGNED_DECIMAL.test(value)) {
+    throw new CoreTransactionError("core.transaction.amount");
+  }
+  let amount: bigint;
+  try {
+    amount = exactInteger(value, "transaction amount");
+  } catch {
+    throw new CoreTransactionError("core.transaction.amount");
+  }
+  if (amount < 0n) throw new CoreTransactionError("core.transaction.amount");
+  return amount;
+}
+
+/** The special transactions without inputs, and those without outputs, which DashScan lists as null. */
+const WITHOUT_INPUTS = new Set([
+  "QUORUM_COMMITMENT",
+  "MASTERNODE_HARD_FORK_SIGNAL",
+  "ASSET_UNLOCK",
+]);
+const WITHOUT_OUTPUTS = new Set(["QUORUM_COMMITMENT", "MASTERNODE_HARD_FORK_SIGNAL"]);
+
+/**
+ * The `side` of a transaction of DashScan type `type`, at most `maximum` rows: null reads as none
+ * only where the type has none, and anything else but a list is refused as "core.transaction.shape".
+ */
+export function dashScanRows(
+  value: unknown,
+  type: unknown,
+  side: "inputs" | "outputs",
+  maximum = Number.MAX_SAFE_INTEGER,
+): unknown[] {
+  const none = side === "inputs" ? WITHOUT_INPUTS : WITHOUT_OUTPUTS;
+  if (value === null && typeof type === "string" && none.has(type)) return [];
+  if (!Array.isArray(value) || value.length > maximum)
+    throw new CoreTransactionError("core.transaction.shape");
+  return value;
+}
+
+/** The sum of `amounts` in duffs, or null when one of them is not reported. */
+export function dashScanTotal(amounts: readonly (bigint | null)[]): bigint | null {
+  let total = 0n;
+  for (const amount of amounts) {
+    if (amount === null) return null;
+    total += amount;
+  }
+  return total;
+}
+
+/**
+ * The fee of a transaction whose inputs spend `inputAmounts` and whose outputs pay
+ * `outputAmounts`: null when it has no spending input or an amount is not reported. Outputs above
+ * the inputs are refused as "core.transaction.amount", since no valid transaction creates value.
+ */
+export function dashScanFee(
+  inputAmounts: readonly (bigint | null)[],
+  outputAmounts: readonly (bigint | null)[],
+): bigint | null {
+  if (inputAmounts.length === 0) return null;
+  const inputs = dashScanTotal(inputAmounts);
+  const outputs = dashScanTotal(outputAmounts);
+  if (inputs === null || outputs === null) return null;
+  if (outputs > inputs) throw new CoreTransactionError("core.transaction.amount");
+  return inputs - outputs;
+}
+
 /** Admits a whole transaction before exposing any exact address flow. */
 export class CoreTransaction {
   readonly #view: CoreAddressTransaction;
@@ -48,16 +121,16 @@ export class CoreTransaction {
   /** Missing relevant amounts or malformed containers fail; absent unrelated amounts only hide the fee. */
   constructor(value: unknown, address: string) {
     const tx = CoreTransaction.#record(value);
-    const inputs = CoreTransaction.#rows(tx.vIn).map((value) => {
+    const inputs = dashScanRows(tx.vIn, tx.type, "inputs").map((value) => {
       const input = CoreTransaction.#record(value);
       const inputAddress = CoreTransaction.#address(input.address);
-      return { matches: inputAddress === address, amount: CoreTransaction.#amount(input.amount) };
+      return { matches: inputAddress === address, amount: dashScanAmount(input.amount) };
     });
-    const outputs = CoreTransaction.#rows(tx.vOut).map((value) => {
+    const outputs = dashScanRows(tx.vOut, tx.type, "outputs").map((value) => {
       const output = CoreTransaction.#record(value);
       return {
         matches: CoreTransaction.#addresses(output).includes(address),
-        amount: CoreTransaction.#amount(output.value),
+        amount: dashScanAmount(output.value),
       };
     });
     const spentInputDuffs = CoreTransaction.#flow(inputs);
@@ -75,7 +148,10 @@ export class CoreTransaction {
       receivedDuffs,
       spentInputDuffs,
       netDuffs: receivedDuffs - spentInputDuffs,
-      feeDuffs: CoreTransaction.#fee(inputs, outputs),
+      feeDuffs: dashScanFee(
+        inputs.map(({ amount }) => amount),
+        outputs.map(({ amount }) => amount),
+      ),
       blockHash: typeof tx.blockHash === "string" ? tx.blockHash : null,
     };
   }
@@ -121,20 +197,6 @@ export class CoreTransaction {
     return addresses;
   }
 
-  static #amount(value: unknown): bigint | null {
-    if (value === null || value === undefined) return null;
-    if (typeof value === "string" && !PROVIDER_UNSIGNED_DECIMAL.test(value)) {
-      throw new CoreTransactionError("core.transaction.amount");
-    }
-    try {
-      const amount = exactInteger(value, "transaction amount");
-      if (amount >= 0n) return amount;
-    } catch {
-      throw new CoreTransactionError("core.transaction.amount");
-    }
-    throw new CoreTransactionError("core.transaction.amount");
-  }
-
   static #flow(items: readonly FlowItem[]): bigint {
     let total = 0n;
     for (const item of items) {
@@ -143,23 +205,5 @@ export class CoreTransaction {
       total += item.amount;
     }
     return total;
-  }
-
-  static #total(items: readonly FlowItem[]): bigint | null {
-    let total = 0n;
-    for (const item of items) {
-      if (item.amount === null) return null;
-      total += item.amount;
-    }
-    return total;
-  }
-
-  static #fee(inputs: readonly FlowItem[], outputs: readonly FlowItem[]): bigint | null {
-    if (inputs.length === 0) return null;
-    const inputTotal = this.#total(inputs);
-    const outputTotal = this.#total(outputs);
-    if (inputTotal === null || outputTotal === null) return null;
-    const fee = inputTotal - outputTotal;
-    return fee >= 0n ? fee : null;
   }
 }

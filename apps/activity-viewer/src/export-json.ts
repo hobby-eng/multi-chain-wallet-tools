@@ -1,3 +1,5 @@
+import { transactionJsonData } from "./export-transaction.js";
+import { isCoreHashState } from "./export-model.js";
 import type { PlatformIdentityLookupSnapshot } from "@ckd/dash-network/platform-identity-source.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import { CoreActivityState } from "./core-activity-state.js";
@@ -116,6 +118,7 @@ export class ViewerJson {
   /** Returns a public data projection; BigInts remain exact for the shared serializer. */
   static data(state: ViewerSingleExportState): unknown {
     if (state.mode === "identity") return identityJsonData(state);
+    if (isCoreHashState(state)) return transactionJsonData(state);
     if (state.mode === "platform") {
       const { snapshot, history } = state;
       return {

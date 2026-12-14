@@ -12,10 +12,12 @@ import type { DetectedViewerInput } from "./detection.js";
 import type { ActivityViewerDependencies } from "./dependencies.js";
 import type { ViewerBatchExportItem, ViewerSingleExportState } from "./export.js";
 import type { ActivityViewerView, ViewerMode } from "./view.js";
+import { isCoreHashMode } from "./view-types.js";
 import {
   queryCoreBatchItem,
   queryIdentityBatchItem,
   queryPlatformBatchItem,
+  queryTransactionBatchItem,
 } from "./batch-public-query.js";
 import { compactActivityLabel } from "./batch-result-presentation.js";
 import {
@@ -80,10 +82,17 @@ function mixedBatchError(results: BatchResults): MixedBatchError {
   };
 }
 
+/** Whether `state` is a DashScan lookup: a Core address, a transaction or a masternode. */
+function readsDashScan(
+  state: ViewerSingleExportState,
+): state is Extract<ViewerSingleExportState, { mode: "core" | "transaction" | "masternode" }> {
+  return state.mode === "core" || isCoreHashMode(state.mode);
+}
+
 /** The proof heights of a mixed batch's results: Core's highest, and DAPI's highest. */
 function mixedProofParts(items: readonly ViewerBatchExportItem[]): string[] {
   const coreHeights = items.flatMap(({ state }) =>
-    state.mode === "core" ? [state.snapshot.indexedHeight] : [],
+    readsDashScan(state) ? [state.snapshot.indexedHeight] : [],
   );
   const dapiHeights = items.flatMap(({ state }) => {
     if (state.mode === "platform") return [state.snapshot.proofHeight];
@@ -107,7 +116,7 @@ function mixedProofParts(items: readonly ViewerBatchExportItem[]): string[] {
 function mixedRemoteTimes(items: readonly ViewerBatchExportItem[]): number[] {
   return items
     .flatMap(({ state }) => {
-      if (state.mode === "core") return [state.snapshot.indexedTimeMs];
+      if (readsDashScan(state)) return [state.snapshot.indexedTimeMs];
       if (state.mode === "platform") return [state.history.indexedTimeMs];
       if (state.mode === "identity") {
         return state.snapshot.proofs.map(({ responseTimeMs }) => Number(responseTimeMs));
@@ -120,6 +129,8 @@ function mixedRemoteTimes(items: readonly ViewerBatchExportItem[]): number[] {
 /** The source of each type of a mixed batch, as its diagnostics name it. */
 const MIXED_SOURCE_LABELS: Record<ViewerMode, string> = {
   core: "DashScan",
+  transaction: "DashScan transaction",
+  masternode: "DashScan masternode",
   platform: "Platform address proof/index",
   identity: "Identity proof/index",
   shielded: "Orchard proof/local scan",
@@ -153,8 +164,8 @@ function summarizeTypedProofs(
   viewerMode: ViewerMode,
 ): void {
   const states = items.map(({ state }) => state);
-  if (viewerMode === "core") {
-    const snapshots = states.flatMap((state) => (state.mode === "core" ? [state.snapshot] : []));
+  if (viewerMode === "core" || isCoreHashMode(viewerMode)) {
+    const snapshots = states.flatMap((state) => (readsDashScan(state) ? [state.snapshot] : []));
     view.setDiagnosticProof(
       `DashScan Core height ${Math.max(...snapshots.map(({ indexedHeight }) => indexedHeight)).toLocaleString()}`,
     );
@@ -318,6 +329,8 @@ class MixedBatchRun {
           progress(`${detected.mode} line ${input.line} finished`),
         );
         if (detected.mode === "core") return queryCoreBatchItem(detected.value, lineOptions);
+        if (isCoreHashMode(detected.mode))
+          return queryTransactionBatchItem(detected.value, lineOptions);
         if (detected.mode === "platform")
           return queryPlatformBatchItem(detected.value, platform(), lineOptions);
         if (lookup === undefined) throw new Error("Normalized Identity input is unavailable.");
@@ -450,11 +463,13 @@ class TypedBatchRun {
     const outcome =
       viewerMode === "core"
         ? await this.#core(inputs, step)
-        : viewerMode === "platform"
-          ? await this.#platform(inputs, step)
-          : viewerMode === "identity"
-            ? await this.#identity(inputs, step)
-            : await this.#orchard(allInputs, orchard, step);
+        : isCoreHashMode(viewerMode)
+          ? await this.#transaction(inputs, step)
+          : viewerMode === "platform"
+            ? await this.#platform(inputs, step)
+            : viewerMode === "identity"
+              ? await this.#identity(inputs, step)
+              : await this.#orchard(allInputs, orchard, step);
     if (this.#session.cancelled()) throw new DOMException("Batch query cancelled.", "AbortError");
     outcome.settled.forEach((result, index) => {
       const input = outcome.taskInputs[index];
@@ -473,20 +488,42 @@ class TypedBatchRun {
   }
 
   /** Looks up a batch of Core addresses at DashScan. */
-  async #core(
+  #core(inputs: readonly ViewerBatchInput[], step: TypedBatchStep): Promise<TypedBatchOutcome> {
+    return this.#dashScan(inputs, step, "public Core address", "Core", queryCoreBatchItem);
+  }
+
+  /** Looks up a batch of transactions (txid:) or masternodes (protx:) at DashScan. */
+  #transaction(
     inputs: readonly ViewerBatchInput[],
     step: TypedBatchStep,
+  ): Promise<TypedBatchOutcome> {
+    return this.#dashScan(inputs, step, "prefixed hash", "Transaction", queryTransactionBatchItem);
+  }
+
+  /**
+   * Looks up a batch of DashScan values with `query`, `step.concurrency` at a time, after every
+   * value passed the public-input guard here too; `kind` and `noun` name them in the diagnostics.
+   */
+  async #dashScan(
+    inputs: readonly ViewerBatchInput[],
+    step: TypedBatchStep,
+    kind: string,
+    noun: string,
+    query: (
+      value: string,
+      options: ReturnType<BatchSession["queryOptions"]>,
+    ) => Promise<ViewerSingleExportState>,
   ): Promise<TypedBatchOutcome> {
     const { view, dependencies } = this.#session;
     for (const input of inputs) dependencies.assertPublicLookupInput(input.value);
     view.setDiagnosticDetail(
-      `Validated ${inputs.length.toLocaleString()} public Core address input(s) locally before networking.`,
+      `Validated ${inputs.length.toLocaleString()} ${kind} input(s) locally before networking.`,
     );
     const settled = await mapViewerBatchTasks(inputs, step.concurrency, (input) =>
-      queryCoreBatchItem(
+      query(
         input.value,
         this.#session.queryOptions(step.network, step.limit, () =>
-          step.updateProgress(`Core line ${input.line} finished`),
+          step.updateProgress(`${noun} line ${input.line} finished`),
         ),
       ),
     );

@@ -3,6 +3,9 @@ import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state
 import type { ActivitySnapshot, ShieldedActivity } from "@ckd/dash-network/types.js";
 import type { CoreAddressSnapshot } from "@ckd/dash-network/public-address.js";
 import { bech32m } from "@scure/base";
+import { hexToBytes } from "@ckd/core/crypto.js";
+import { encodeCoreAddress } from "@ckd/dash-network/address-forms.js";
+import { readCoreTransactionDetail } from "@ckd/dash-network/core-transaction-detail.js";
 import { CoreActivityState } from "./core-activity-state.js";
 import { createViewerExport } from "./export-text.js";
 import { defined } from "@ckd/core/defined.js";
@@ -20,6 +23,52 @@ function requireRefusal(run: () => unknown, label: string): void {
     return;
   }
   throw new Error(`Activity state self-test failed: ${label} was admitted.`);
+}
+
+/** A synthetic hash of a transaction that spends 9,521 duffs from a synthetic outpoint. */
+const SYNTHETIC_TXID = "22".repeat(32);
+
+/** A synthetic DashScan answer for that transaction, with one output of `outputDuffs`. */
+function syntheticTransaction(outputDuffs: number): Record<string, unknown> {
+  return {
+    hash: SYNTHETIC_TXID,
+    type: "CLASSIC",
+    vIn: [{ prevTxHash: "11".repeat(32), vOutIndex: 0, address: null, amount: "9521" }],
+    vOut: [{ value: outputDuffs, number: 0, address: null }],
+  };
+}
+
+/**
+ * Known answers of the transaction and masternode lookups: the Core addresses that payload key IDs
+ * and payout scripts encode, and the fee with its refusal of outputs above the inputs.
+ */
+function checkCoreTransactions(): void {
+  // Independent answers from Dash Core, as DashScan reports them on mainnet: the owner address of
+  // masternode 088ffae1… for its ProRegTx's keyIdOwner, and the address of output 0 of transaction
+  // 5f64867a… for its P2SH script.
+  requireCheck(
+    encodeCoreAddress(
+      hexToBytes("ea03cdc8e84d34a944b4f973009a631bfa6bf9a9"),
+      "p2pkh",
+      "mainnet",
+    ) === "Xx2CWSLeeUAYoR2JV2ykKAVcJtsYM7Vy9d" &&
+      encodeCoreAddress(
+        hexToBytes("6bc9f5848dca4b57a37606af9600764bd96ba86b"),
+        "p2sh",
+        "mainnet",
+      ) === "7cEazdDDHzD5ZcpQtwWwBu3nQMkAC81kEK",
+    "Core address of a payload key or script",
+  );
+  // Independent arithmetic known answer: 9,521 duffs in, 9,042 out, so the fee is 479.
+  requireCheck(
+    readCoreTransactionDetail(syntheticTransaction(9_042), SYNTHETIC_TXID, "mainnet").feeDuffs ===
+      479n,
+    "Core transaction fee",
+  );
+  requireRefusal(
+    () => readCoreTransactionDetail(syntheticTransaction(9_600), SYNTHETIC_TXID, "mainnet"),
+    "a transaction paying more than it spends",
+  );
 }
 
 /** Fast local known answers for accounting, confirmation and auxiliary-history admission. */
@@ -155,8 +204,10 @@ export class ActivityStateSelfTest {
       () => new PlatformAddressHistoryAdmission(PLATFORM_ADDRESS, "testnet"),
       "wrong Platform network",
     );
+    checkCoreTransactions();
     return [
       "Core confirmation and export accounting",
+      "Core transaction addresses and fee",
       "Orchard completeness and spend state",
       "Platform history resource binding",
     ];
