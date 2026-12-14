@@ -32,6 +32,16 @@ export class HelpPopovers {
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") this.#closeAll(document);
     });
+    // Tab past an open popover's last link and it closes, so that it lies over nothing that the
+    // keyboard reaches next, such as a tab's Clear page under a narrow heading.
+    document.addEventListener("focusout", (event) => {
+      const help = helpFromEvent(event);
+      const next = event.relatedTarget;
+      if (help === null || !help.open || !(next instanceof Node) || help.contains(next)) return;
+      this.#pinned.delete(help);
+      this.#suppressedUntilPointerLeaves.delete(help);
+      help.open = false;
+    });
     // A narrower window or a turned phone moves a pinned popover's edges: fit it again.
     document.defaultView?.addEventListener("resize", () => {
       for (const help of document.querySelectorAll<HTMLDetailsElement>(OPEN_HELP_SELECTOR))

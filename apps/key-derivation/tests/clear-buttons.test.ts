@@ -45,7 +45,7 @@ afterEach(() => {
 describe("the Clear buttons", () => {
   it("name their tab for assistive technology", () => {
     const view = page();
-    expect(view.second.clear.getAttribute("aria-label")).toBe("Clear the Second tab");
+    expect(view.second.clear.getAttribute("aria-label")).toBe("Clear page: the Second tab");
   });
 
   it("put a tab's fields back before its parts are wiped, and leave the other tab alone", () => {

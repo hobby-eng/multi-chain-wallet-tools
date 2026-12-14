@@ -1,5 +1,5 @@
-// The Clear buttons of the Deriver: Clear all in the top bar, in every mode, and one Clear at the
-// right of each tab's first heading. A tab is every element that carries its name in
+// The Clear buttons of the Deriver: Clear all in the top bar, in every mode, and one Clear page at
+// the right end of each tab's heading line, which clears that tab alone. A tab is every element that carries its name in
 // data-clear-scope: the panel of a Recover & Back Up method, or the form, results and signing
 // dialog of Generate & Derive. A tab's Clear first puts the tab's fields back as the page's markup
 // writes them, then runs the wipes the tab's parts registered (WipeRegistry): results, linked
@@ -36,7 +36,7 @@ export class ClearButtons {
     for (const button of document.querySelectorAll<HTMLButtonElement>(TAB_CLEAR)) {
       const scope = clearScopeOf(button);
       if (scope === undefined) throw new Error("A tab's Clear button lies outside every tab.");
-      button.setAttribute("aria-label", `Clear the ${scope} tab`);
+      button.setAttribute("aria-label", `Clear page: the ${scope} tab`);
       button.addEventListener("click", () => buttons.#clear(`Cleared the ${scope} tab.`, scope));
     }
     // The line speaks of the last Clear only: the next edit or another tab makes it old news.

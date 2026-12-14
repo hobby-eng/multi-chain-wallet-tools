@@ -189,7 +189,7 @@ export class ClearButtonsCase {
       if (panelId === "mhfe-panel") await startDecryption(page);
       assert.notEqual(difference(fresh, await tabStates(page), scope), undefined, scope);
       const clear = page.locator(`#${panelId} [data-clear-tab]`);
-      assert.equal(await clear.getAttribute("aria-label"), `Clear the ${scope} tab`);
+      assert.equal(await clear.getAttribute("aria-label"), `Clear page: the ${scope} tab`);
       await clear.click();
       if (panelId === "mhfe-panel") await jobStopped(page);
       await page.waitForTimeout(500);

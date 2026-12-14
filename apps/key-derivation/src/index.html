@@ -123,7 +123,9 @@
               >
                 Show phrase
               </button>
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
           <label for="mnemonic">BIP39 recovery phrase</label>
@@ -705,21 +707,23 @@
             <div>
               <span class="step">02</span>
               <h2>Wallet Matcher / Derivation Discovery</h2>
+              <details class="recovery-help" data-help="feature-wallet-matcher">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Wallet Matcher / Derivation Discovery</h3>
+                  <p>
+                    Finds which candidate recovery phrase made a known public address and reports its coin, account,
+                    branch, index and path. Every candidate is tested locally in this file.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-wallet-matcher">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Wallet Matcher / Derivation Discovery</h3>
-              <p>
-                Finds which candidate recovery phrase made a known public address and reports its coin, account, branch,
-                index and path. Every candidate is tested locally in this file.
-              </p>
-            </div>
-          </details>
           <button
             id="toggle-matcher-secrets"
             class="danger-outline compact matcher-secret-toggle"
@@ -949,22 +953,24 @@
             <div>
               <span class="step">02</span>
               <h2>Multisig wallet</h2>
+              <details class="recovery-help" data-help="feature-multisig">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Multisig wallet</h3>
+                  <p>
+                    Builds the addresses, script and watch-only descriptor of a shared m-of-n wallet from its cosigners'
+                    phrases or account xpubs. Holding every cosigner's phrase in one place undoes what multisig protects
+                    against: use it offline, for recovery and checking.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-multisig">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Multisig wallet</h3>
-              <p>
-                Builds the addresses, script and watch-only descriptor of a shared m-of-n wallet from its cosigners'
-                phrases or account xpubs. Holding every cosigner's phrase in one place undoes what multisig protects
-                against: use it offline, for recovery and checking.
-              </p>
-            </div>
-          </details>
           <button
             id="toggle-multisig-secrets"
             class="danger-outline compact matcher-secret-toggle"
@@ -1207,22 +1213,24 @@
             <div>
               <span class="step">02</span>
               <h2>SeedSigner SeedQR</h2>
+              <details class="recovery-help" data-help="feature-seedqr">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>SeedQR</h3>
+                  <p>
+                    Turns a 12- to 24-word English BIP39 phrase into a SeedQR and back: Standard stores four digits per
+                    word, Compact the entropy bytes. SeedSigner documents 12 and 24 words; other lengths may not be read
+                    elsewhere.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-seedqr">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>SeedQR</h3>
-              <p>
-                Turns a 12- to 24-word English BIP39 phrase into a SeedQR and back: Standard stores four digits per
-                word, Compact the entropy bytes. SeedSigner documents 12 and 24 words; other lengths may not be read
-                elsewhere.
-              </p>
-            </div>
-          </details>
           <div class="warning-callout">
             <strong>Secret QR.</strong> Anyone who scans this QR can recover the wallet. Do not photograph, upload, or
             display it near cameras.
@@ -1390,9 +1398,46 @@
             <div>
               <span class="step">02</span>
               <h2>MHFE encrypted BIP39 backup</h2>
+              <details class="recovery-help" data-help="feature-mhfe" data-help-more="mhfe:getting-started">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Memory-Hard Feistel Encryption</h3>
+                  <p>
+                    An encryption that turns a BIP39 phrase into a password-protected container that is itself a valid
+                    BIP39 phrase. Every recovery takes minutes on purpose. In this HTML version the browser runs Argon2
+                    on one thread; the executable version opens the same page with four. __DESKTOP_VERSION_NOTE__
+                  </p>
+                  <h3>Not in this page</h3>
+                  <p>
+                    Memory levels above 0 need more than the 2 GiB that the browser's Argon2 build allows; Encode shows
+                    the mhfe command that encrypts with them. The check of free memory, the private terminal screen, the
+                    swap warning and the process protections of the mhfe program (no core dumps, locked memory, no
+                    network, no file writes) need the operating system: this page conceals secrets instead and ends each
+                    worker with its memory when its operation ends. Time estimates of settings, reading from standard
+                    input, exit codes and the long vector replays serve the command line and scripts. The executable
+                    version of this tool serves this page in fast mode, as mhfe serve does. More leads to MHFE's
+                    “Getting started”, on a trusted offline computer and swap.
+                  </p>
+                  <h3>What the browser cannot wipe</h3>
+                  <p>
+                    Passwords and passphrases you type, and the phrases, passwords, repaired containers and check-word
+                    answers this page shows, are JavaScript strings, which the browser cannot erase. MHFE's WebAssembly
+                    wipes each block of its memory before it frees it, and its worker wipes the secrets it was given
+                    before it replies, but the browser frees an ended worker's memory without overwriting it. The page
+                    empties password fields as soon as an operation starts, removes a compared phrase after your answer
+                    and stores nothing; close the tab when you are done.
+                  </p>
+                  <p>
+                    This page embeds the MHFE 0.8.0 browser package: suite MHFE-BIP39-256-EXPERIMENTAL-3 for 24-word
+                    containers and MHFE-BIP39-LP-EXPERIMENTAL-4 for containers of the phrase's own length.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
           <p
@@ -1403,41 +1448,6 @@
             hidden
             data-doc="deriver-mhfe-self-check-status"
           ></p>
-          <details class="recovery-help" data-help="feature-mhfe" data-help-more="mhfe:getting-started">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Memory-Hard Feistel Encryption</h3>
-              <p>
-                An encryption that turns a BIP39 phrase into a password-protected container that is itself a valid BIP39
-                phrase. Every recovery takes minutes on purpose. In this HTML version the browser runs Argon2 on one
-                thread; the executable version opens the same page with four. __DESKTOP_VERSION_NOTE__
-              </p>
-              <h3>Not in this page</h3>
-              <p>
-                Memory levels above 0 need more than the 2 GiB that the browser's Argon2 build allows; Encode shows the
-                mhfe command that encrypts with them. The check of free memory, the private terminal screen, the swap
-                warning and the process protections of the mhfe program (no core dumps, locked memory, no network, no
-                file writes) need the operating system: this page conceals secrets instead and ends each worker with its
-                memory when its operation ends. Time estimates of settings, reading from standard input, exit codes and
-                the long vector replays serve the command line and scripts. The executable version of this tool serves
-                this page in fast mode, as mhfe serve does. More leads to MHFE's “Getting started”, on a trusted offline
-                computer and swap.
-              </p>
-              <h3>What the browser cannot wipe</h3>
-              <p>
-                Passwords and passphrases you type, and the phrases, passwords, repaired containers and check-word
-                answers this page shows, are JavaScript strings, which the browser cannot erase. MHFE's WebAssembly
-                wipes each block of its memory before it frees it, and its worker wipes the secrets it was given before
-                it replies, but the browser frees an ended worker's memory without overwriting it. The page empties
-                password fields as soon as an operation starts, removes a compared phrase after your answer and stores
-                nothing; close the tab when you are done.
-              </p>
-              <p>
-                This page embeds the MHFE 0.8.0 browser package: suite MHFE-BIP39-256-EXPERIMENTAL-3 for 24-word
-                containers and MHFE-BIP39-LP-EXPERIMENTAL-4 for containers of the phrase's own length.
-              </p>
-            </div>
-          </details>
           <div
             id="mhfe-mode"
             class="warning-callout"
@@ -1780,10 +1790,12 @@
                   <div class="recovery-help-popover">
                     <h3>The 16-bit check</h3>
                     <p>
-                      Some 24-word phrases carry a 16-bit check tied to their BIP39 passphrase, so MHFE tests every
-                      24-word reading with the passphrase given here, or with none. A pass makes the right password very
-                      likely; a failure matters only if the wallet was made with the check. The passphrase is used for
-                      this test alone and is not kept: leave it empty for none.
+                      If the original seed phrase was generated with MHFE's 16-bit wallet check, as the option “Generate
+                      with the MHFE wallet check” makes it, the check needs that phrase's BIP39 passphrase: enter it
+                      here. MHFE then tests every 24-word reading with it, or with no passphrase when the field is
+                      empty. A pass makes the right password very likely; a failure matters only for a phrase made with
+                      the check. The passphrase is used for this test alone and is not kept. More explains how the check
+                      works.
                     </p>
                   </div>
                 </details>
@@ -2625,24 +2637,27 @@
             <div>
               <span class="step">02</span>
               <h2>SLIP-39 mnemonic shares</h2>
+              <details class="recovery-help" data-help="feature-slip39">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>SLIP-39 mnemonic shares</h3>
+                  <p>
+                    Splits a phrase's entropy into SLIP-39 shares on their own word list; any threshold of them restores
+                    it. A Trezor reads the same shares as a different wallet.
+                  </p>
+                  <p>
+                    SLIP-39 shares have their own 1024-word list, metadata and checksum. They are not BIP39 seed
+                    phrases.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-slip39">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>SLIP-39 mnemonic shares</h3>
-              <p>
-                Splits a phrase's entropy into SLIP-39 shares on their own word list; any threshold of them restores it.
-                A Trezor reads the same shares as a different wallet.
-              </p>
-              <p>
-                SLIP-39 shares have their own 1024-word list, metadata and checksum. They are not BIP39 seed phrases.
-              </p>
-            </div>
-          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="SLIP-39 operation">
             <button
               class="backup-mode-tab active"
@@ -2830,22 +2845,24 @@
             <div>
               <span class="step">02</span>
               <h2>Shamir shares · SSKR · Blockchain Commons</h2>
+              <details class="recovery-help" data-help="feature-sskr">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Shamir shares · SSKR</h3>
+                  <p>
+                    Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from
+                    SLIP-39. Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed
+                    Envelope with an SSKR permit.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-sskr">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Shamir shares · SSKR</h3>
-              <p>
-                Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from SLIP-39.
-                Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed Envelope with an
-                SSKR permit.
-              </p>
-            </div>
-          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="SSKR operation">
             <button
               class="backup-mode-tab active"
@@ -2974,25 +2991,27 @@
             <div>
               <span class="step">02</span>
               <h2>Gordian Seed Envelope</h2>
+              <details class="recovery-help" data-help="feature-gordian-envelope">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Gordian Seed Envelope</h3>
+                  <p>
+                    Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
+                    quorum can open. Password permits use Argon2id with 19 MiB of memory.
+                  </p>
+                  <p>
+                    Uses the Blockchain Commons Seed Envelope profile, deterministic CBOR and UR transport. Recipient
+                    keys use X25519.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-gordian-envelope">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Gordian Seed Envelope</h3>
-              <p>
-                Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
-                quorum can open. Password permits use Argon2id with 19 MiB of memory.
-              </p>
-              <p>
-                Uses the Blockchain Commons Seed Envelope profile, deterministic CBOR and UR transport. Recipient keys
-                use X25519.
-              </p>
-            </div>
-          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="Seed Envelope operation">
             <button
               class="backup-mode-tab active"
@@ -3250,21 +3269,23 @@
             <div>
               <span class="step">02</span>
               <h2>Codex32 · BIP93</h2>
+              <details class="recovery-help" data-help="feature-codex32">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Codex32 · BIP93</h3>
+                  <p>
+                    Writes BIP39 entropy or a passphrase-derived BIP32 master seed as a Codex32 string, with an
+                    error-correcting checksum you can check by hand and optional shares.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-codex32">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>Codex32 · BIP93</h3>
-              <p>
-                Writes BIP39 entropy or a passphrase-derived BIP32 master seed as a Codex32 string, with an
-                error-correcting checksum you can check by hand and optional shares.
-              </p>
-            </div>
-          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="Codex32 operation">
             <button
               class="backup-mode-tab active"
@@ -3476,26 +3497,28 @@
             <div>
               <span class="step">02</span>
               <h2>MnemoCode __MNEMOCODE_VERSION__</h2>
+              <details class="recovery-help" data-help="feature-mnemocode">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>MnemoCode</h3>
+                  <p>
+                    Writes a phrase in other reversible forms (numbers, codes, colours), optionally shifted by dates you
+                    keep. This is obfuscation, not encryption: keep every date apart, exactly as DD-MM-YYYY.
+                  </p>
+                  <p>
+                    Its output is recovery material: it can reveal or rebuild the wallet. Nothing authenticates it, so a
+                    wrong date in either Seedshift can give a different valid phrase.
+                  </p>
+                  <p>Compatible with MnemoCode __MNEMOCODE_VERSION__; it adds no network behaviour.</p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
-              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">Clear</button>
+              <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
+                Clear page
+              </button>
             </div>
           </div>
-          <details class="recovery-help" data-help="feature-mnemocode">
-            <summary>What is this?</summary>
-            <div class="recovery-help-popover">
-              <h3>MnemoCode</h3>
-              <p>
-                Writes a phrase in other reversible forms (numbers, codes, colours), optionally shifted by dates you
-                keep. This is obfuscation, not encryption: keep every date apart, exactly as DD-MM-YYYY.
-              </p>
-              <p>
-                Its output is recovery material: it can reveal or rebuild the wallet. Nothing authenticates it, so a
-                wrong date in either Seedshift can give a different valid phrase.
-              </p>
-              <p>Compatible with MnemoCode __MNEMOCODE_VERSION__; it adds no network behaviour.</p>
-            </div>
-          </details>
           <nav class="backup-mode-tabs" role="tablist" aria-label="MnemoCode operation">
             <button
               class="backup-mode-tab active"

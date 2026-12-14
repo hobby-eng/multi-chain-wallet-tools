@@ -2273,7 +2273,6 @@ footer p {
 
 .recovery-panel > .section-head {
   margin-bottom: 0;
-  padding-right: 6rem;
 }
 
 .recovery-panel > .field-note {
@@ -2347,6 +2346,24 @@ footer p {
 .recovery-help:hover .recovery-help-popover,
 .recovery-help[open] .recovery-help-popover {
   display: block;
+}
+
+/* A tab's "What is this?" stands right after its heading, so the tab's Clear page keeps the right
+   edge; its explanation opens from the button towards the panel's middle. */
+.section-head .recovery-help {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: 0 0 auto;
+}
+
+.section-head .recovery-help summary {
+  white-space: nowrap;
+}
+
+.section-head .recovery-help-popover {
+  right: auto;
+  left: 0;
 }
 
 /* An open explanation lies over the "?" marks that come after it on the page. */
@@ -3557,6 +3574,10 @@ details.result-block > summary {
   .section-head > .section-head-actions {
     flex: 1 1 100%;
     justify-content: flex-start;
+  }
+  /* A long title puts its "What is this?" on the next line instead of squeezing it. */
+  .section-head > div {
+    flex-wrap: wrap;
   }
 
   .linked-source-summary {

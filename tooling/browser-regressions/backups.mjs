@@ -191,6 +191,14 @@ async function recoveryHelp(page) {
   assert.doesNotMatch(await firstHelp.locator(".recovery-help-popover").innerText(), /Example:/);
   await page.mouse.click(1, 1);
   assert.equal(await firstHelp.getAttribute("open"), null);
+  // A help pinned open from the keyboard closes once Tab leaves it, so that it covers nothing the
+  // keyboard reaches next, such as the tab's Clear page.
+  await firstHelp.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  assert.notEqual(await firstHelp.getAttribute("open"), null, "Enter opens the help");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await firstHelp.getAttribute("open"), null, "Tab past the help closes it");
 }
 async function mhfeWorkerCycle(page) {
   await clickStep(page.locator('[data-recovery-tab][aria-controls="mhfe-panel"]'), "Open MHFE");
