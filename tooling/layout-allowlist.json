@@ -4,7 +4,7 @@
   "entries": [
     {
       "check": "buttons-touching",
-      "within": [".mode-toggle", "#seed-mode-tabs"],
+      "within": [".mode-toggle", "#seed-mode-tabs", ".theme-switch"],
       "reason": "Segmented controls: the two halves of one switch are drawn joined on purpose."
     },
     {
