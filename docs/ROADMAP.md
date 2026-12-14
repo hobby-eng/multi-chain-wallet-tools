@@ -92,6 +92,13 @@ Pay-to-Merkle-Root is a proposed segwit version 2 output (`bc1z…`) that commit
 
 References: [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki), [reference implementation and vectors](https://github.com/bitcoin/bips/tree/master/bip-0360/ref-impl).
 
+## PSBT & Multisig Inspector: more forms for its newer coins
+
+The Inspector reads Litecoin, Bitcoin Cash and Dogecoin as their nodes do. Two things they lack in it are used by their wallets:
+
+- [ ] BIP38 decryption for Litecoin, Dogecoin and Bitcoin Cash. BIP38 does not depend on the coin, but its address hash is the coin's own address (`L…`, `D…`, Bitcoin Cash's legacy form), as the paper wallets of those coins wrote it; the coins' `bip38` flag in `apps/psbt-inspector/src/coins/` is false today. Add public vectors of each coin's paper wallets.
+- [ ] Litecoin descriptors beyond Litecoin Core v0.21: `tr()`, `rawtr()`, `multi_a()`, `sortedmulti_a()`, miniscript and multipath `<0;1>/*`. Litecoin Core reads `pk`, `pkh`, `wpkh`, `sh`, `wsh`, `combo`, `multi`, `sortedmulti`, `addr`, `raw` and its own `mweb(KEY)` (`src/script/descriptor.cpp`), so `mweb()` belongs here too. The Inspector refuses these forms today with the reason.
+
 ## MHFE address search for every Deriver coin
 
 MHFE compares an address only for its own coins (`src/wallet.rs` `Coin` in mhfe: Bitcoin, Ethereum and the EVM networks, XRP, Tron, transparent Zcash, Dogecoin, Bitcoin Cash, Litecoin, Ethereum Classic, Cosmos, Injective, Dash). Check and Change password reach every Deriver coin anyway: MHFE recovers the phrase, and the page compares it with the Wallet Matcher. The search for missing container words (`searchDecoy`, `searchWallet`) cannot, since `searchCandidates` returns only the number of candidates, so an address of another coin, such as a Hedera alias, is refused there. MHFE has been asked to compare every coin and derivation type of the Deriver, or to return the candidate container phrases so that the page can compare them itself.
