@@ -108,15 +108,25 @@ export class CoreTransactionLookupCase {
     return true;
   }
 
-  /** A bare 64-hex value is refused and erased in the boundary before any request. */
+  /**
+   * A bare 64-hex value is refused and erased in the boundary before any request, under the
+   * transaction type and under Auto, with the reason and how to paste a hash again.
+   */
   async #bareHash() {
     const page = this.#page;
-    await page.locator('[data-viewer-mode="transaction"]').click();
-    const before = this.#requests.length;
-    await this.#lookup(Fixture.coinbase);
-    assert.match(await page.locator("#viewer-error").innerText(), /txid:<hash>/u);
-    assert.equal(this.#requests.length, before);
-    assert.equal(await (await viewerField(page)).inputValue(), "");
+    for (const choose of [
+      () => page.locator('[data-viewer-mode="transaction"]').click(),
+      () => page.locator('[data-detection-mode="auto"]').click(),
+    ]) {
+      await choose();
+      const before = this.#requests.length;
+      await this.#lookup(Fixture.coinbase);
+      const error = await page.locator("#viewer-error").innerText();
+      assert.match(error, /looks like a private key/u);
+      assert.match(error, /paste it again with its prefix: txid: for a transaction/u);
+      assert.equal(this.#requests.length, before);
+      assert.equal(await (await viewerField(page)).inputValue(), "");
+    }
     return true;
   }
 

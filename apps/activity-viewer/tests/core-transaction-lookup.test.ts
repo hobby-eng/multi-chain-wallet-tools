@@ -4,7 +4,7 @@ import { queryCoreTransaction } from "@ckd/dash-network/core-transaction-lookup.
 import { assertDashLookupInput, detectViewerInput } from "../src/detection.js";
 import { coreHashState, coreHashStatus } from "../src/dash-transaction-activity.js";
 import { createViewerExport } from "../src/export.js";
-import { screenLookupText } from "../src/field-values.js";
+import { BARE_HASH_MESSAGE, screenLookupText } from "../src/field-values.js";
 import type { FieldRoute } from "../src/orchard-boundary-protocol.js";
 
 const generatedAt = new Date("2026-12-14T00:00:00.000Z");
@@ -51,15 +51,25 @@ describe("transaction and masternode input in the Viewer", () => {
     );
   });
 
-  it("says in the hash types how a hash is written when it refuses a bare one", () => {
-    const route: FieldRoute = { kind: "dash", dashType: "transaction" };
-    expect(() => screenLookupText(route, "ab".repeat(32))).toThrow(
-      "Write a transaction ID as txid:<hash>",
-    );
-    expect(() => screenLookupText({ kind: "dash", dashType: "core" }, "ab".repeat(32))).toThrow(
-      expect.objectContaining({
-        message: expect.not.stringContaining("txid:") as unknown as string,
-      }),
+  it.each(["auto", "core", "identity", "transaction", "masternode"] as const)(
+    "says under the Dash type %s why a bare hash was erased and how to paste it again",
+    (dashType) => {
+      const route: FieldRoute = { kind: "dash", dashType };
+      expect(() => screenLookupText(route, "ab".repeat(32))).toThrow(BARE_HASH_MESSAGE);
+      expect(() => screenLookupText(route, `XsomeLine\n  ${"cd".repeat(32)}  `)).toThrow(
+        BARE_HASH_MESSAGE,
+      );
+    },
+  );
+
+  it("keeps the general refusal for other private material and for other coins", () => {
+    const wif = "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ";
+    const general = expect.objectContaining({
+      message: expect.not.stringContaining("txid:") as unknown as string,
+    });
+    expect(() => screenLookupText({ kind: "dash", dashType: "transaction" }, wif)).toThrow(general);
+    expect(() => screenLookupText({ kind: "coin", coin: "bitcoin" }, "ab".repeat(32))).toThrow(
+      general,
     );
   });
 });

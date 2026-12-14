@@ -4,6 +4,7 @@ import { encodeBase58Check, sha256 } from "@ckd/core/crypto.js";
 import {
   assertPublicBatchLookupInput,
   assertPublicLookupInput,
+  isRawPrivateKeyHex,
   PrivateMaterialError,
 } from "../src/public-input-guard.js";
 
@@ -28,6 +29,14 @@ describe("raw, extended, labelled and PEM private keys", () => {
   ])("rejects secret-looking public input and exposes the cleanup error", (value) => {
     expect(() => assertPublicLookupInput(value)).toThrow(PrivateMaterialError);
     expect(() => assertPublicLookupInput(value)).toThrow(/erased|No network request/iu);
+  });
+
+  it("names 64 hex digits, with or without 0x and spaces at the ends, as a raw key", () => {
+    expect(isRawPrivateKeyHex(KEY_ONE)).toBe(true);
+    expect(isRawPrivateKeyHex(` 0x${"AB".repeat(32)}\t`)).toBe(true);
+    expect(isRawPrivateKeyHex(`txid:${KEY_ONE}`)).toBe(false);
+    expect(isRawPrivateKeyHex(KEY_ONE.slice(1))).toBe(false);
+    expect(isRawPrivateKeyHex(`${KEY_ONE}0`)).toBe(false);
   });
 
   // The BIP32 master key of the public "abandon … about" phrase (BIP84's and BIP49's published root,

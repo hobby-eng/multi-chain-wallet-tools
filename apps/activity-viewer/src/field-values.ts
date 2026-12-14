@@ -20,6 +20,7 @@ import {
 } from "@ckd/secret-boundary/private-material-error.js";
 import {
   assertPublicBatchLookupInput,
+  isRawPrivateKeyHex,
   SPLIT_KEY_MESSAGE,
 } from "@ckd/secret-boundary/public-input-guard.js";
 import { assertDashLookupInput, detectViewerInput } from "./detection.js";
@@ -36,14 +37,16 @@ import {
   orchardInputShape,
 } from "./orchard-input.js";
 import type { QueryScope } from "./query-fields.js";
-import { isCoreHashMode } from "./view-types.js";
 
 /**
- * How the hash types write a hash, added to a refusal of private material: a bare 64-hex value is
- * refused as a possible private key, and a transaction ID or ProTx hash has that form.
+ * The refusal of a bare 64-hex value under a Dash type. It is erased as a possible private key
+ * before any request, and a transaction ID or a ProTx hash has the same form, so the page says how
+ * to paste one again.
  */
-const HASH_LOOKUP_ADVICE =
-  "Write a transaction ID as txid:<hash> and a ProTx hash as protx:<hash>.";
+export const BARE_HASH_MESSAGE =
+  "This looks like a private key (64 hex characters), so it was erased. No network request was " +
+  "made. A transaction ID or a ProTx hash looks the same. If you pasted one, paste it again with " +
+  "its prefix: txid: for a transaction or protx: for a masternode, as in txid:e0028eb9…a662c7.";
 /** The refusal of every value before the page names a route: nothing crosses until then. */
 const NO_ROUTE = "The lookup type of the field is not set yet.";
 /** The refusal of every value of a coin that this build has no lookup of. */
@@ -62,19 +65,14 @@ function readsIdentityLookups(route: FieldRoute | null): boolean {
   return route?.kind === "dash" && (route.dashType === "auto" || route.dashType === "identity");
 }
 
-/** Whether `route` is the advanced transaction or masternode type, which reads prefixed hashes. */
-function readsHashLookups(route: FieldRoute | null): boolean {
-  return route?.kind === "dash" && isCoreHashMode(route.dashType);
-}
-
 /**
  * Screens a lookup's whole `text` for private material as the type the fields are read as needs,
  * before any of its values may cross: Auto detection's screen, which reads the text again without
  * its routing prefixes, under Auto and the Identity type, so that the lines of a prefixed viewing
  * key wrapped over the batch join with its first line; a public type's screen; or none in the
  * Advanced Orchard type, whose values are all kept. The page cannot name a weaker one. Where DPNS
- * names are read, the refusal of lines of hex also says how a batch writes one; in the hash types,
- * a refusal says how a hash is written.
+ * names are read, the refusal of lines of hex also says how a batch writes one; under a Dash type,
+ * the refusal of a bare 64-hex value says how a transaction ID or a ProTx hash is written.
  */
 export function screenLookupText(route: FieldRoute | null, text: string): void {
   if (keepsEveryValue(route)) return;
@@ -83,13 +81,17 @@ export function screenLookupText(route: FieldRoute | null, text: string): void {
     else assertPublicBatchLookupInput(text);
   } catch (cause) {
     if (
+      route?.kind === "dash" &&
+      isPrivateMaterialError(cause) &&
+      text.split(/\r?\n/u).some(isRawPrivateKeyHex)
+    )
+      throw new PrivateMaterialError(BARE_HASH_MESSAGE);
+    if (
       readsIdentityLookups(route) &&
       cause instanceof Error &&
       cause.message === SPLIT_KEY_MESSAGE
     )
       throw new PrivateMaterialError(`${SPLIT_KEY_MESSAGE} ${BATCH_DPNS_NAME_ADVICE}`);
-    if (readsHashLookups(route) && cause instanceof Error && isPrivateMaterialError(cause))
-      throw new PrivateMaterialError(`${cause.message} ${HASH_LOOKUP_ADVICE}`);
     throw cause;
   }
 }

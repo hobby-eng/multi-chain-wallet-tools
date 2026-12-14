@@ -37,6 +37,15 @@ import {
 } from "./split-secrets.js";
 
 const RAW_SECRET_PATTERN = /^(?:0x)?[0-9a-f]{64}$/iu;
+
+/**
+ * Whether `value`, without white space at its ends, is written as a raw 32-byte private key: 64 hex
+ * digits, with or without 0x. A transaction ID or a hash has the same form, so a page that refuses
+ * one may say how to write a hash instead.
+ */
+export function isRawPrivateKeyHex(value: string): boolean {
+  return RAW_SECRET_PATTERN.test(value.trim());
+}
 /**
  * An extended private key, alone or inside text: a private prefix of BIP32 and SLIP-132 in its exact
  * letter case (xprv, yprv, zprv, tprv, uprv, vprv and the multisig Yprv, Zprv, Uprv, Vprv), then at
