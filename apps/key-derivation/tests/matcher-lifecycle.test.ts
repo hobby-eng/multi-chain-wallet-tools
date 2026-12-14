@@ -85,6 +85,7 @@ function mount(seedOf: RecoveryFeatureContext["mnemonicToSeed"] = mnemonicToSeed
       panel,
     );
   page.add("matcher-scope-note", "p", panel);
+  page.add("matcher-dash-identity-label", "span", panel);
   page.add("clear-all", "button");
   page.require("matcher-coin").value = "bitcoin";
   page.require("matcher-network").value = "mainnet";
@@ -206,6 +207,19 @@ it.each([
   expect(view.result.textContent).toBe("");
   expect(view.result.children).toHaveLength(0);
   expect(worker.stopped).toBe(true);
+});
+
+// The registry here has Bitcoin alone; the browser case chooses Dash itself.
+it("names a Dash Identity in the addresses' label only while Dash is searched", () => {
+  const view = mount();
+  const label = view.page.require("matcher-dash-identity-label");
+  const forceAll = view.page.require("matcher-force-all");
+  expect(label.hidden).toBe(true);
+  for (const every of [true, false]) {
+    forceAll.checked = every;
+    forceAll.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(label.hidden).toBe(!every);
+  }
 });
 
 it.each(["clear", "pagehide", "linked", "gate"])("revokes pending search on %s", async (reason) => {

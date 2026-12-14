@@ -61,8 +61,8 @@ export class WalletMatcher {
     installSecretToggle(
       "#toggle-matcher-secrets",
       "#matcher-seeds, #matcher-passphrases",
-      "Show lists",
-      "Hide lists",
+      "Show seed phrases",
+      "Hide seed phrases",
     );
     const coin = required<HTMLSelectElement>("#matcher-coin");
     const families = this.#context.registry.COIN_FAMILIES;
@@ -78,6 +78,9 @@ export class WalletMatcher {
     // The note under the fields says what a token's search compares while a token is chosen; what
     // the search covers otherwise is in the "?" of the addresses.
     const scopeNote = required<HTMLElement>("#matcher-scope-note");
+    // The addresses' label names a Dash Identity's HASH160 only while Dash is searched; a build
+    // without Dash has no such part.
+    const dashIdentity = document.querySelector<HTMLElement>("#matcher-dash-identity-label");
     const synchronize = (): void => {
       coin.disabled = forceAll.checked || families.length < 2;
       change.checked = forceAll.checked || preference;
@@ -87,6 +90,7 @@ export class WalletMatcher {
         : MatcherScope.tokenNote(this.#context.registry, coin.value);
       scopeNote.textContent = tokenNote ?? "";
       scopeNote.hidden = tokenNote === undefined;
+      if (dashIdentity !== null) dashIdentity.hidden = !forceAll.checked && coin.value !== "dash";
     };
     forceAll.addEventListener("change", synchronize);
     coin.addEventListener("change", synchronize);

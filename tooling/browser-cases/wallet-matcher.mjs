@@ -203,12 +203,37 @@ async function zcashSearch(page) {
   );
 }
 
+/**
+ * The reveal button names the seed phrases, and the addresses' label names a Dash Identity's
+ * HASH160 only while Dash is the coin.
+ */
+async function labels(page, multiChain) {
+  assert.equal(
+    (await page.locator("#toggle-matcher-secrets").innerText()).trim(),
+    "Show seed phrases",
+  );
+  const dashIdentity = page.locator("#matcher-dash-identity-label");
+  if (!multiChain) {
+    assert.equal(await dashIdentity.isVisible(), true, "Dash is the only coin");
+    return;
+  }
+  for (const [coin, shown] of [
+    ["bitcoin", false],
+    ["dash", true],
+    ["bitcoin", false],
+  ]) {
+    await page.locator("#matcher-coin").selectOption(coin);
+    assert.equal(await dashIdentity.isVisible(), shown, `the label under ${coin}`);
+  }
+}
+
 /** The Wallet Matcher searches each coin of its edition: Cardano's three variants in Multi-Chain. */
 export class WalletMatcherCase {
   static async run(page, multiChain) {
     await page.locator("#crypto-self-test-status.passed").waitFor();
     await page.locator("#recovery-backup-mode").click();
     await page.locator("#wallet-matcher-panel").waitFor({ state: "visible" });
+    await labels(page, multiChain);
     if (!multiChain) {
       assert.equal(await page.locator("#matcher-coin").isDisabled(), true, "Dash is the only coin");
       assert.equal(await page.locator("#matcher-coin").inputValue(), "dash");

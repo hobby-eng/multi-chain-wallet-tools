@@ -55,8 +55,8 @@ class MultisigWallet {
     installSecretToggle(
       "#toggle-multisig-secrets",
       "#multisig-cosigners, #multisig-passphrases",
-      "Show lists",
-      "Hide lists",
+      "Show seed phrases",
+      "Hide seed phrases",
     );
     installNumberedInput(
       required<HTMLTextAreaElement>("#multisig-cosigners"),
