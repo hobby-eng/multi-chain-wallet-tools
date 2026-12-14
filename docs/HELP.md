@@ -1670,7 +1670,7 @@ Checks the phrase locally as you type: word count, every word on the English lis
 
 #### BIP39 passphrase
 
-**⚠ A forgotten passphrase means permanent loss of access. Nobody can recover it, not this tool, not a wallet maker.**
+**⚠ If you forget the passphrase, you lose access to the coins. Nobody can recover it, not this tool, not a wallet maker.**
 
 The BIP39 passphrase, sometimes called the 25th word, is an optional second secret that selects a wallet together with the phrase ([how it enters the seed](#from-words-to-the-seed)); it is not an application password, a PIN or an extra recovery word. Every passphrase gives a different, valid wallet, and a wrong one gives no error, only a wallet with no funds. The field is case-sensitive and hidden until Show; read it before you rely on it. A permanent warning under it says that a typing mistake, another letter case or Caps Lock gives a different wallet, and that a forgotten passphrase cannot be restored from the phrase. The MHFE wallet check makes the field required and adds a warning when MHFE's password module rates the passphrase weak.
 
@@ -2935,7 +2935,7 @@ For staged and escalating recovery: the lock of the last fallback path, of the s
 
 #### Hashlock commitment
 
-The HTLC-like immediate path also needs a 32-byte secret, the preimage, whose hash equals this digest; spending publishes it, which is how a swap's other party learns it. **Hashlock commitment** picks the hash their contract expects: `sha256` or `hash256` (double SHA-256) for 32-byte digests (64 hex digits), `ripemd160` or `hash160` (SHA-256, then RIPEMD-160) for 20-byte ones (40 hex digits). **Commitment digest hex** takes the digest. Miniscript requires a preimage of exactly 32 bytes; the [preimage calculator](#preimage-and-htlc-commitment-calculator) makes one. A hashlock is no backup: a lost preimage closes that path for good.
+The HTLC-like immediate path also needs a 32-byte secret, the preimage, whose hash equals this digest; spending publishes it, which is how a swap's other party learns it. **Hashlock commitment** picks the hash their contract expects: `sha256` or `hash256` (double SHA-256) for 32-byte digests (64 hex digits), `ripemd160` or `hash160` (SHA-256, then RIPEMD-160) for 20-byte ones (40 hex digits). **Commitment digest hex** takes the digest. Miniscript requires a preimage of exactly 32 bytes; the [preimage calculator](#preimage-and-htlc-commitment-calculator) makes one. A hashlock is no backup: if the preimage is lost, that path can never be used again.
 
 <a id="inspector-ranged-keys"></a>
 
