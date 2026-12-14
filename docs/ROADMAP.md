@@ -97,7 +97,11 @@ References: [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.media
 MHFE compares an address only for its own coins (`src/wallet.rs` `Coin` in mhfe: Bitcoin, Ethereum and the EVM networks, XRP, Tron, transparent Zcash, Dogecoin, Bitcoin Cash, Litecoin, Ethereum Classic, Cosmos, Injective, Dash). Check and Change password reach every Deriver coin anyway: MHFE recovers the phrase, and the page compares it with the Wallet Matcher. The search for missing container words (`searchDecoy`, `searchWallet`) cannot, since `searchCandidates` returns only the number of candidates, so an address of another coin, such as a Hedera alias, is refused there. MHFE has been asked to compare every coin and derivation type of the Deriver, or to return the candidate container phrases so that the page can compare them itself.
 
 - [ ] Until then, refuse an address of a coin that MHFE's search does not compare in plain words, name the coins it does, and point to the container's master key fingerprint, which serves any coin.
-- [ ] At the next MHFE release intake, take MHFE's new coins, or route the search's candidates through the Wallet Matcher, in Decode, Check, Change password, Hidden wallets and Repair. Remove the refusal for every coin that then works, and add a browser case with a Hedera, Solana and Cardano address of a public vector.
+- [ ] At the MHFE 0.9.0 intake, take MHFE's new coins and route the rest through the Wallet Matcher, in Decode, Check, Change password, Hidden wallets and Repair. Remove the refusal for every coin that then works, and add a browser case with a Hedera, Solana and Cardano address of a public vector.
+
+MHFE's plan for 0.9.0, subject to its API reference and release notes:
+- Its own comparison gains Avalanche X-Chain and P-Chain, Hedera (ECDSA and Ed25519), Solana (Phantom/Solflare and Ledger), NEAR (both paths), Stellar, and more Dash paths: CoinJoin, identity funding, legacy mobile, masternode owner and voting, and Platform key class 1'. Cardano and TON follow if they fit without heavy dependencies.
+- For Zcash and Dash shielded addresses, masternode operator and Evonode keys, DashPay, identity key hashes and multisig, it streams the container's own wallet's candidates through `searchDecoyCandidates({ container, onCandidates, onProgress })`. `onCandidates` receives batches of container phrases and returns the index of a match or null; the page compares them with the Matcher. Recovered original phrases are never streamed.
 
 ## September 2026 audit follow-up
 
