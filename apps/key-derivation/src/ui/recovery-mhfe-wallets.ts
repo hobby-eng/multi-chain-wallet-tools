@@ -116,10 +116,10 @@ export class MhfeWalletsTab {
     new MhfeCommandView(context, engine, this.#commandSource, {
       prefix: "wallets",
       panel: required<HTMLElement>("#mhfe-wallets-panel"),
-      gated: [
-        required<HTMLButtonElement>("#mhfe-wallets-start"),
-        required<HTMLButtonElement>("#mhfe-wallets-missing-run"),
-      ],
+      // The search for missing words is not closed at a level the browser cannot run: its
+      // search by the container's own wallet takes none, and one that recovers candidates is
+      // refused when it starts (MarkedContainerHost.guard).
+      gated: [required<HTMLButtonElement>("#mhfe-wallets-start")],
     });
     required<HTMLButtonElement>("#mhfe-wallets-start").addEventListener("click", () =>
       this.#start(),

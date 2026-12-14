@@ -20,7 +20,7 @@ import {
   timeRange,
   walletCheckOdds,
 } from "../src/ui/recovery-mhfe-status.js";
-import { JobClock } from "../src/ui/recovery-progress.js";
+import { JobClock, TickingLine } from "../src/ui/recovery-progress.js";
 import { MhfeRunStopped } from "../src/ui/recovery-mhfe-run.js";
 
 const FULL_SUITE_ID = "MHFE-BIP39-256-EXPERIMENTAL-3";
@@ -185,6 +185,39 @@ group("MHFE panel texts", () => {
       now = 9_000;
       vi.advanceTimersByTime(3_000);
       expect(status.textContent).toBe("Encryption complete in 3 s.");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("estimates a count job's time left from its rate once there is a measure, and keeps it running", () => {
+    vi.useFakeTimers();
+    try {
+      let now = 0;
+      const clock = new JobClock(() => now);
+      // Before a step is done, and before 3 seconds have given the rate a measure: estimating.
+      expect(clock.times(0, 16_191)).toBe("0 s elapsed · estimating…");
+      now = 2_000;
+      expect(clock.times(256, 16_191)).toBe("2 s elapsed · estimating…");
+      now = 12_000;
+      // 256 in 12 s: the 15,935 left take about 12 minutes 26 seconds.
+      expect(clock.times(256, 16_191)).toBe("12 s elapsed · about 12 min 26 s left");
+      // The same line redrawn each second between reports, as a slow batch gives none.
+      const line = new TickingLine();
+      const status = { textContent: "", isConnected: true } as unknown as HTMLElement;
+      line.show(status, () => `Compared 256 of 16,191 · ${clock.times(256, 16_191)}`);
+      expect(status.textContent).toBe(
+        "Compared 256 of 16,191 · 12 s elapsed · about 12 min 26 s left",
+      );
+      now = 13_000;
+      vi.advanceTimersByTime(1_000);
+      expect(status.textContent).toBe(
+        "Compared 256 of 16,191 · 13 s elapsed · about 13 min 29 s left",
+      );
+      status.textContent = "Found.";
+      vi.advanceTimersByTime(1_000);
+      expect(status.textContent).toBe("Found.");
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();

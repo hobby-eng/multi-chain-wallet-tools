@@ -1,8 +1,11 @@
 // The markup of a new container password in the MHFE tabs that the build writes: the "?" of the
 // kind of password, the "?" of the password field with what Generate made, and the length and
 // kinds of characters of random characters (recovery-mhfe-character-options.ts), in Encode, Change
-// password and the Password tab, with the note of the mhfe command on them.
+// password and the Password tab, with the note of the mhfe command on them; and the password of a
+// container to open, with its check word review (ContainerPassword), in Decode, Check, Change
+// password and the Repair tab's search.
 import { escapeHtml, optionHelp } from "./help-markup.mjs";
+import { CHECK_WORD_HELP } from "./mhfe-field-help.mjs";
 import {
   CHARACTER_CLASSES,
   LEAST_PASSWORD_BITS,
@@ -101,6 +104,45 @@ export const MHFE_COMMAND_CHARS_NOTE = Object.freeze({
   shown: false,
 });
 
+/**
+ * A password field of the MHFE panel, `#{id}`: its label with `help`, its Show button and the
+ * input, which takes the EFF word hints. `doc` names the field's help section, and `searched` marks
+ * it as a field that a search for missing words recovering candidates takes from its tab
+ * (mhfe-search-markup.mjs).
+ */
+export function mhfePasswordField(id, label, help, { doc, searched = false } = {}) {
+  return [
+    `<div class="mhfe-password-field"${searchedBy(searched)}>`,
+    `<div class="field-heading-row"><label for="${id}">${label}</label>${help}`,
+    `<button id="toggle-${id}" class="secondary compact" type="button" aria-pressed="false">Show</button></div>`,
+    `<input id="${id}" data-word-list="eff" type="password" autocomplete="off"${doc === undefined ? "" : ` data-doc="${doc}"`} />`,
+    "</div>",
+  ].join("");
+}
+
+/** The mark of a field that a search for missing words takes, or none. */
+function searchedBy(searched) {
+  return searched ? ' data-search-shows="slow"' : "";
+}
+
+/**
+ * The password of a container to open, `#mhfe-{prefix}-password`, with its check word review,
+ * `#mhfe-{prefix}-password-review`: the fields of ContainerPassword. `doc` and `searched` are the
+ * field's (mhfePasswordField); the review is searched with it.
+ */
+export function mhfeContainerPassword(prefix, label, { doc, searched = false } = {}) {
+  const id = `mhfe-${prefix}-password`;
+  return [
+    mhfePasswordField(id, label, CHECK_WORD_HELP, { doc, searched }),
+    `<fieldset id="${id}-review" class="choice-group mhfe-password-review" hidden${searchedBy(searched)}>`,
+    "<legend>Repair the password with its check word?</legend>",
+    '<p class="field-note mhfe-review-explanation"></p>',
+    '<div class="mhfe-review-answers concealed"></div>',
+    `<button id="toggle-${id}-review" class="danger-outline compact" type="button" aria-pressed="false">Show words</button>`,
+    "</fieldset>",
+  ].join("");
+}
+
 /** The markup of new passwords in the MHFE tabs, by their markers in the page. */
 export const MHFE_PASSWORD_MARKUP = Object.freeze({
   __MHFE_ENCRYPT_PASSWORD_KIND_HELP__: mhfePasswordKindHelp("deriver-mhfe-encrypt-password-kind"),
@@ -112,4 +154,15 @@ export const MHFE_PASSWORD_MARKUP = Object.freeze({
   __MHFE_ENCRYPT_CHARACTERS__: mhfeCharacterOptions("mhfe-encrypt-chars"),
   __MHFE_REKEY_CHARACTERS__: mhfeCharacterOptions("mhfe-rekey-new-chars"),
   __MHFE_PASSWORD_CHARACTERS__: mhfeCharacterOptions("mhfe-password-chars"),
+  /** @help deriver-mhfe-decrypt-password */
+  __MHFE_DECRYPT_CONTAINER_PASSWORD__: mhfeContainerPassword("decrypt", "MHFE password", {
+    doc: "deriver-mhfe-decrypt-password",
+    searched: true,
+  }),
+  __MHFE_CHECK_CONTAINER_PASSWORD__: mhfeContainerPassword("check", "MHFE password", {
+    searched: true,
+  }),
+  __MHFE_REKEY_CONTAINER_PASSWORD__: mhfeContainerPassword("rekey", "Old container password", {
+    searched: true,
+  }),
 });

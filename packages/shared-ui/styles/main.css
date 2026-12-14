@@ -2502,6 +2502,31 @@ footer p {
   margin-bottom: 0;
 }
 
+/* A search for missing words in an MHFE tab (tooling/mhfe-search-markup.mjs): while it is open,
+   the tab shows none of its own form below the search. A search that recovers candidates takes
+   the tab's fields marked "slow" into its block, above Search (MissingWordsSearch); what serves
+   every search, such as Repair's result, is marked "always". */
+#mhfe-panel [data-missing-search] > [data-search-block] ~ :not([data-search-shows="always"]) {
+  display: none;
+}
+
+/* An empty note or result of an MHFE block takes no row of its column, as an empty status line
+   takes none (.status:empty); its first content brings it back. */
+#mhfe-panel .operation-block > :is(.field-note, .share-results):empty {
+  display: none;
+}
+
+/* In the MHFE panel's form grids a band or a status line keeps the grid's gap alone, as a field
+   does, and a note that opens a block belongs to no field above it. */
+#mhfe-panel
+  :is(.backup-operation, .operation-block)
+  > :is(p.warning-callout, p.success-callout, .status) {
+  margin: 0;
+}
+#mhfe-panel .operation-block > .field-note:first-child {
+  margin-top: 0;
+}
+
 .matcher-input-grid,
 .backup-options-grid {
   display: grid;

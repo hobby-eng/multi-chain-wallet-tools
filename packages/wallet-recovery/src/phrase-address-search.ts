@@ -77,6 +77,16 @@ export class PhraseAddressSearch {
     throw ERRORS.create("address", [registry.getCoinFamily(chosen).label]);
   }
 
+  /** Whether `cause` is the constructor's refusal of an address that no coin, or not `coin`, reads. */
+  static refused(cause: unknown): boolean {
+    return ERRORS.matches(cause, ["address", "unread"]);
+  }
+
+  /** The coin searched, as the Coin menu's value names it, such as "solana". */
+  get coinId(): string {
+    return this.#coin;
+  }
+
   /** The coin searched, as the Coin menu names it. */
   get coin(): string {
     return this.#services.registry.getCoinFamily(this.#coin).label;

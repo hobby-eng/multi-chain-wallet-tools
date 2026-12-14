@@ -51,12 +51,13 @@ it("retires every comparison owner when the missing-words panel closes", () => {
   const page = new CompleteIdPage();
   const area = page.add("mhfe-decrypt-missing");
   const field = page.add("mhfe-decrypt-missing-passphrase", "input", area);
+  // The Wallet Matcher's services read only an address MHFE refuses, which this test types none of.
   const panel = new MissingWordsSearch(
-    { jobs: new RecoveryJobGate() },
+    { jobs: new RecoveryJobGate() } as never,
     new MhfeEngine(),
     "decrypt",
     page.asDocument().createElement("p"),
-    { pim: () => 0, found: () => {}, back: () => {} },
+    { pim: () => 0, found: () => {} },
   );
   const snapshots = vi.spyOn(SecretValue, "utf16Texts");
   field.value = "synthetic private BIP39 passphrase";

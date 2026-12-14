@@ -160,10 +160,10 @@ export class MhfeRekeyTab {
     this.#command = new MhfeCommandView(context, engine, this.#commandSource, {
       prefix: "rekey",
       panel: required<HTMLElement>("#mhfe-rekey-panel"),
-      gated: [
-        required<HTMLButtonElement>("#mhfe-rekey"),
-        required<HTMLButtonElement>("#mhfe-rekey-missing-run"),
-      ],
+      // The search for missing words is not closed at a level the browser cannot run: its
+      // search by the container's own wallet takes none, and one that recovers candidates is
+      // refused when it starts (MarkedContainerHost.guard).
+      gated: [required<HTMLButtonElement>("#mhfe-rekey")],
     });
     this.#confirmAgain = new ConfirmAgainPrompt({
       host: required<HTMLElement>("#mhfe-rekey-owner"),

@@ -144,7 +144,7 @@ export class MhfeCheckTab {
       },
     );
     this.#reference = new WalletReferenceField(engine, "check", undefined, this.#matcher);
-    this.#noLength = new NoLengthQuestion(engine, "check", this.#status);
+    this.#noLength = new NoLengthQuestion(engine, "check", this.#status, context);
     this.#commandSource = new CheckCommandSource(
       new MemoryLevelField("check"),
       this.#password.pim,
@@ -154,10 +154,10 @@ export class MhfeCheckTab {
     this.#command = new MhfeCommandView(context, engine, this.#commandSource, {
       prefix: "check",
       panel: required<HTMLElement>("#mhfe-check-panel"),
-      gated: [
-        required<HTMLButtonElement>("#mhfe-check"),
-        required<HTMLButtonElement>("#mhfe-check-missing-run"),
-      ],
+      // The search for missing words is not closed at a level the browser cannot run: its
+      // search by the container's own wallet takes none, and one that recovers candidates is
+      // refused when it starts (MarkedContainerHost.guard).
+      gated: [required<HTMLButtonElement>("#mhfe-check")],
     });
     // The coin chosen once the list loads, Dash at once in the Dash edition, goes into --coin.
     this.#reference.onCoinsLoaded(() => this.#command.refresh());

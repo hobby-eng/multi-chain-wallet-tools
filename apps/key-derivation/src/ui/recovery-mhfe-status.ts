@@ -13,7 +13,7 @@ import type { MhfePasswordReview } from "@ckd/recovery-mhfe-wasm/passwords/passw
 import { MhfeError, type MhfePasswordRepair } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { englishList } from "@ckd/core/listing.js";
 import { MhfeRunStopped, type MhfeRun } from "./recovery-mhfe-run.js";
-import { formatDuration, JobClock } from "./recovery-progress.js";
+import { formatDuration, JobClock, TickingLine } from "./recovery-progress.js";
 
 /** What each stage of an operation is called on the status line. */
 export type StageLabels = Partial<Record<MhfeProgress["stage"], string>>;
@@ -59,8 +59,7 @@ export class StageProgress {
   /** Seconds a stage is expected to take before any round has finished (expectStage). */
   #expected: number | undefined;
   /** The last line shown by show(), redrawn each second so that its elapsed time runs. */
-  #shown: { status: HTMLElement; report: MhfeProgress; suffix: string; text: string } | undefined;
-  #ticker: ReturnType<typeof setInterval> | undefined;
+  readonly #shown = new TickingLine();
 
   constructor(stages: StageLabels, stageRounds: number, clock: JobClock = new JobClock()) {
     this.#stages = stages;
@@ -113,31 +112,9 @@ export class StageProgress {
    * completion or an error, or once `status` leaves the page.
    */
   show(status: HTMLElement, report: MhfeProgress, suffix = ""): void {
-    const text = this.line(report) + suffix;
-    status.textContent = text;
-    this.#shown = { status, report, suffix, text };
-    this.#ticker ??= setInterval(() => this.#tick(), TICK_MS);
-  }
-
-  #tick(): void {
-    const shown = this.#shown;
-    if (
-      shown === undefined ||
-      !shown.status.isConnected ||
-      shown.status.textContent !== shown.text
-    ) {
-      clearInterval(this.#ticker);
-      this.#ticker = undefined;
-      this.#shown = undefined;
-      return;
-    }
-    shown.text = this.line(shown.report) + shown.suffix;
-    shown.status.textContent = shown.text;
+    this.#shown.show(status, () => this.line(report) + suffix);
   }
 }
-
-/** How often a running operation's status line is redrawn. */
-const TICK_MS = 1000;
 
 /** "1 to 2 minutes": one readable unit, as mhfe's time_range (src/bin/mhfe/settings.rs). */
 export function timeRange(lowSeconds: number, highSeconds: number): string {

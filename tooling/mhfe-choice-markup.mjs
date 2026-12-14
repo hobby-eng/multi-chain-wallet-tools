@@ -1,7 +1,9 @@
 // The questions of the MHFE tabs that the build writes as lists of answers: a label with its "?"
-// and a select per question, side by side in rows, with no notes under them. What a question's
+// and a select per question, side by side in rows or, in a search for missing words, one under
+// another, with no notes under them. What a question's
 // answers mean is in its "?". The page fills, shows and hides them (recovery-mhfe-reference.ts,
-// recovery-mhfe-missing-words.ts and recovery-mhfe-search-reference.ts).
+// recovery-mhfe-missing-words.ts and recovery-mhfe-search-reference.ts); the questions of a search
+// for missing words go into its block (mhfe-search-markup.mjs).
 import { optionHelp } from "./help-markup.mjs";
 
 /**
@@ -9,8 +11,8 @@ import { optionHelp } from "./help-markup.mjs";
  * value "", is chosen until the person chooses (`placeholder`, or null for a list the page fills),
  * since none of these questions has an answer preselected. `answers` are [value, text, id]: an id
  * lets the page hide an answer that does not apply. `cell` is the id of a cell the page shows or
- * hides, `labelId` that of a label the page rewords, `attributes` more attributes of the select,
- * and `after` what follows the select in its cell.
+ * hides, `labelId` that of a label the page rewords, and `attributes` more attributes of the
+ * select.
  */
 function mhfeChoice({
   cell,
@@ -22,7 +24,6 @@ function mhfeChoice({
   answers = [],
   placeholder = "Choose…",
   attributes = "",
-  after = "",
 }) {
   const cellAttributes = `${cell === undefined ? "" : ` id="${cell}"`}${hidden ? " hidden" : ""}`;
   const labelAttributes = `${labelId === undefined ? "" : ` id="${labelId}"`} for="${id}"`;
@@ -37,7 +38,7 @@ function mhfeChoice({
     `<div${cellAttributes}>`,
     `<div class="field-heading-row"><label${labelAttributes}>${label}</label>${help}</div>`,
     // No answer restored on reload, as the radio buttons these lists replace had none.
-    `<select id="${id}" autocomplete="off"${attributes}>${options.join("")}</select>${after}`,
+    `<select id="${id}" autocomplete="off"${attributes}>${options.join("")}</select>`,
     "</div>",
   ].join("");
 }
@@ -162,25 +163,36 @@ const MHFE_REKEY_REFERENCE = mhfeChoiceRow([
 ]);
 
 /**
- * The first questions of a search for missing words, `{prefix}` such as `mhfe-check-missing`: what
- * the person knows, and whether a BIP39 passphrase is used with the wallet named, whose label and
- * first answer the page rewords for the container phrase or the original seed phrase.
+ * What a person without repair words may know, as mhfe's answers (src/bin/mhfe/container_search.rs),
+ * with an address and a fingerprint of a wallet as answers of their own: [value, text]. The page
+ * reads the value (recovery-mhfe-missing-words.ts) and hides an answer the container does not offer.
  */
-function mhfeMissingChoices(prefix) {
-  return mhfeChoiceRow([
+const MHFE_KNOWN_ANSWERS = [
+  ["container-address", "An address of the container's own wallet"],
+  ["container-fingerprint", "The fingerprint of the container's own wallet"],
+  ["original-address", "An address of your wallet (original seed phrase)"],
+  ["original-fingerprint", "The fingerprint of your wallet (original seed phrase)"],
+  ["passphrase", "The original seed phrase's passphrase"],
+  ["nothing", "Nothing"],
+];
+
+/**
+ * The first questions of a search for missing words, `{prefix}` such as `mhfe-check-missing`, one
+ * under the other in the block's column: what the person knows, and whether a BIP39 passphrase is
+ * used with the wallet named, whose label and first answer the page rewords for the container
+ * phrase or the original seed phrase.
+ */
+export function mhfeMissingChoices(prefix) {
+  return [
     mhfeChoice({
       id: `${prefix}-known`,
       label: "No repair words: what do you know?",
       help: optionHelp("deriver-mhfe-missing-words", "What each answer searches", "What you know", [
-        "A wallet is known by one of its addresses or its master key fingerprint. The container's own wallet is searched fast, without the password; your wallet of the original seed phrase slowly.",
+        "The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted. Its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encode; an address is one you derived from the container phrase earlier. It is searched fast, without the password.",
+        "Your wallet is the original seed phrase's, the one you encrypted. Its address or fingerprint is searched slowly: every candidate is recovered with the password.",
         "The original seed phrase's passphrase is checked by the phrase itself, and Nothing uses the built-in check of a 12- to 21-word phrase; both are slow.",
       ]),
-      answers: [
-        ["container", "The container's own wallet", `${prefix}-known-container`],
-        ["original", "Your wallet (original seed phrase)", `${prefix}-known-original`],
-        ["passphrase", "The original seed phrase's passphrase", `${prefix}-known-passphrase`],
-        ["nothing", "Nothing", `${prefix}-known-nothing`],
-      ],
+      answers: MHFE_KNOWN_ANSWERS.map(([value, text]) => [value, text, `${prefix}-known-${value}`]),
     }),
     mhfeChoice({
       cell: `${prefix}-passphrase-question`,
@@ -196,46 +208,29 @@ function mhfeMissingChoices(prefix) {
         ["yes", "Yes, type it next", `${prefix}-passphrase-used-yes`],
       ],
     }),
-  ]);
+  ].join("");
 }
 
 /**
  * The coin of a missing-word search's address and, for two missing words in the container's own
- * wallet, how far its first account goes: the page fills the gaps from the package's
- * parameters().decoyScanGap before "Another number" (SearchReference).
+ * wallet, how many addresses of its first account are searched, one under the other: a number
+ * field, `#{prefix}-gap`, which the page fills with its default and checks (SearchReference).
  */
-function mhfeMissingCoinAndGap(prefix) {
-  return mhfeChoiceRow([
-    mhfeCoinChoice(prefix, false),
-    mhfeChoice({
-      cell: `${prefix}-gap-field`,
-      hidden: true,
-      id: `${prefix}-gap`,
-      label: "How far does the wallet go?",
-      help: optionHelp("deriver-mhfe-missing-words", "What the gap is", "How far the wallet goes", [
-        "Receiving and change addresses of the first account. Each candidate has its own, so a wider search takes longer. This page compares the candidates one after another, so it takes longer than the mhfe program.",
-      ]),
-      placeholder: "Loading…",
-      answers: [["other", "Another number · type how many", `${prefix}-gap-other`]],
-      after: `<label id="${prefix}-gap-own-field" for="${prefix}-gap-own" hidden>Addresses of each chain <input id="${prefix}-gap-own" type="number" step="1" value="1000" /></label>`,
-    }),
+export function mhfeMissingCoinAndGap(prefix) {
+  const help = optionHelp("deriver-mhfe-missing-words", "What is counted", "Addresses to search", [
+    "The receiving addresses of the wallet's first account, and as many change addresses. A larger number takes longer: each candidate has its own addresses, and this page compares the candidates one after another, more slowly than the mhfe program.",
   ]);
+  return [
+    mhfeCoinChoice(prefix, false),
+    `<div id="${prefix}-gap-field" hidden>`,
+    `<div class="field-heading-row"><label for="${prefix}-gap">Addresses to search</label>${help}</div>`,
+    `<input id="${prefix}-gap" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" />`,
+    "</div>",
+  ].join("");
 }
 
-/** The questions of every search for missing words, by their markers in the page. */
-const MHFE_MISSING_MARKUP = Object.fromEntries(
-  ["DECRYPT", "CHECK", "REKEY", "WALLETS"].flatMap((tab) => {
-    const prefix = `mhfe-${tab.toLowerCase()}-missing`;
-    return [
-      [`__MHFE_${tab}_MISSING_CHOICES__`, mhfeMissingChoices(prefix)],
-      [`__MHFE_${tab}_MISSING_COIN_GAP__`, mhfeMissingCoinAndGap(prefix)],
-    ];
-  }),
-);
-
-/** Every list of answers of the MHFE tabs, by its marker in the page. */
+/** Every list of answers of the MHFE tabs outside a search for missing words, by its marker. */
 export const MHFE_CHOICE_MARKUP = Object.freeze({
-  ...MHFE_MISSING_MARKUP,
   __MHFE_CHECK_REFERENCE__: MHFE_CHECK_REFERENCE,
   __MHFE_REKEY_REFERENCE__: MHFE_REKEY_REFERENCE,
 });

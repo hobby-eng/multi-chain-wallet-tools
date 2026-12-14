@@ -235,7 +235,7 @@ async function mhfeMissingWords(context, profile, run) {
   await page.locator("#mhfe-decrypt-marked-no-card").click();
   await waitText(page, "#mhfe-decrypt-missing-candidates", /: 8 candidates\.$/u);
   // A passphrase the container phrase is not used with finds nothing, and the question stays.
-  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-fingerprint");
   await page.locator("#mhfe-decrypt-missing-reference").fill("487a156e");
   assert.equal(await page.locator("#mhfe-decrypt-missing-coin-field").isVisible(), false);
   await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("yes");
@@ -244,7 +244,7 @@ async function mhfeMissingWords(context, profile, run) {
   await waitText(
     page,
     "#mhfe-decrypt-marked-status",
-    /^The container's own wallet does not match/u,
+    /^No candidate's own wallet has this address or fingerprint\./u,
   );
   assert.equal(await page.locator("#mhfe-decrypt-missing").isVisible(), true);
   await page.locator("#mhfe-decrypt-missing-passphrase-used").selectOption("no");
@@ -276,20 +276,20 @@ async function mhfeMissingWords(context, profile, run) {
     await page.locator("#mhfe-decrypt-missing-limits").innerText(),
     /^Two words are missing: only a fingerprint or an address of the container's own wallet/u,
   );
-  for (const known of ["original", "passphrase", "nothing"])
+  for (const known of ["original-address", "original-fingerprint", "passphrase", "nothing"])
     assert.equal(
       await page
         .locator(`#mhfe-decrypt-missing-known-${known}`)
         .evaluate((answer) => answer.hidden),
       true,
     );
-  // By an address, the coin and how far the wallet goes are asked, the usual 20 addresses chosen,
-  // and the scope is stated before any work.
-  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
+  // By an address, the coin and how many addresses are searched are asked, 50 until another
+  // number is typed, and the scope is stated before any work.
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-address");
   await page.locator("#mhfe-decrypt-missing-reference").fill("3FWJwUxDaXoGrxZQHT4EHBDZCZw7iHUaRn");
   await page.locator("#mhfe-decrypt-missing-coin-field").waitFor();
   assert.equal(await page.locator("#mhfe-decrypt-missing-gap-field").isVisible(), true);
-  assert.equal(await page.locator("#mhfe-decrypt-missing-gap").inputValue(), "20");
+  assert.equal(await page.locator("#mhfe-decrypt-missing-gap").inputValue(), "50");
   if (profile.id === "dash-community") {
     // The Dash edition offers Dash alone, so a Bitcoin address of the container is not searched.
     await page.waitForFunction(
@@ -312,10 +312,9 @@ async function mhfeMissingWords(context, profile, run) {
     await waitText(
       page,
       "#mhfe-decrypt-missing-search",
-      /^Coin: Bitcoin · .*Search: .*, 40 addresses$/u,
+      /^Coin: Bitcoin · .*Search: .*, 100 addresses$/u,
     );
   }
-  await page.locator("#mhfe-decrypt-missing-back").click();
 
   // Another valid word in place of the first fails the checksum: said, then repaired.
   await page.locator("#mhfe-container").fill(["abandon", ...words.slice(1)].join(" "));
@@ -332,7 +331,7 @@ async function mhfeMissingWords(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE Decode: word 24 marked ? not found with a passphrase the container phrase lacks, found by its own fingerprint without one and used only after Use it; two missing words offered only the container's own wallet, its address searched in the first 20 of each chain; a wrong first word said and repaired with four repair words; storage/no HTTP",
+    "MHFE Decode: word 24 marked ? not found with a passphrase the container phrase lacks, found by its own fingerprint without one and used only after Use it; two missing words offered only the container's own wallet, its address searched in the first 50 of each chain; a wrong first word said and repaired with four repair words; storage/no HTTP",
   );
 }
 
@@ -344,7 +343,7 @@ async function openMarkedMhfeWithoutCard(page, container) {
 }
 
 async function chooseMissingMhfeAddressPath(page, coin, address, path = "") {
-  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-address");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   await page.locator("#mhfe-decrypt-missing-coin").selectOption(coin);
   await page.locator("#mhfe-decrypt-missing-use-path").check();
@@ -403,7 +402,7 @@ async function mhfeCustomPath(context, profile, run) {
   await waitText(
     page,
     "#mhfe-decrypt-marked-status",
-    /^The container's own wallet does not match/u,
+    /^No candidate's own wallet has this address or fingerprint\./u,
   );
   assert.equal(await page.locator("#mhfe-container").inputValue(), marked);
 
@@ -424,23 +423,24 @@ async function mhfeCustomPath(context, profile, run) {
   await openMarkedMhfeWithoutCard(page, marked);
   await chooseMissingMhfeAddressPath(page, coin, address, enteredPath);
   // A fingerprint is a different reference; the previous exact path cannot follow it.
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-fingerprint");
   await page.locator("#mhfe-decrypt-missing-reference").fill("487a156e");
   assert.equal(await page.locator("#mhfe-decrypt-missing-path-field").isVisible(), false);
   assert.equal(await page.locator("#mhfe-decrypt-missing-use-path").isChecked(), false);
   assert.equal(await page.locator("#mhfe-decrypt-missing-path").inputValue(), "");
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-address");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   assert.equal(await page.locator("#mhfe-decrypt-missing-use-path").isChecked(), false);
 
-  // With two missing words the exact path replaces the gap, including a stale invalid own gap.
+  // With two missing words the exact path replaces the number of addresses, a stale invalid one too.
   await openMarkedMhfeWithoutCard(
     page,
     [...words.slice(0, 2), "?", ...words.slice(3, 23), "?"].join(" "),
   );
-  await page.locator("#mhfe-decrypt-missing-known").selectOption("container");
+  await page.locator("#mhfe-decrypt-missing-known").selectOption("container-address");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   await page.locator("#mhfe-decrypt-missing-coin").selectOption(coin);
-  await page.locator("#mhfe-decrypt-missing-gap").selectOption("other");
-  await page.locator("#mhfe-decrypt-missing-gap-own").fill("-1");
+  await page.locator("#mhfe-decrypt-missing-gap").fill("-1");
   await page.locator("#mhfe-decrypt-missing-use-path").check();
   await page.locator("#mhfe-decrypt-missing-path").fill(enteredPath);
   assert.equal(await page.locator("#mhfe-decrypt-missing-gap-field").isVisible(), false);

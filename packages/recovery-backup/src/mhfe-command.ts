@@ -74,7 +74,7 @@ export interface MhfeRekeyChoices {
 }
 
 /** The operation a tab runs, which names it in a refusal of its memory level. */
-export type MhfeCommandOperation = "encrypt" | "decrypt" | "check" | "rekey" | "wallets";
+export type MhfeCommandOperation = "encrypt" | "decrypt" | "check" | "rekey" | "wallets" | "repair";
 
 /** One memory level a container takes, with its memory as mhfe writes it. */
 export interface MhfeMemoryLevel {
@@ -101,6 +101,7 @@ const OPERATION_TEXT = {
   check: "rehearse",
   rekey: "change the password",
   wallets: "open hidden wallets",
+  repair: "search for the missing words",
 } as const satisfies Record<MhfeCommandOperation, string>;
 
 const ERRORS = new ErrorCatalog("mhfe.command", {
@@ -234,6 +235,15 @@ export class MhfeCommand {
       ...this.#work("", choices.work),
       ...(choices.words === "auto" ? [] : [this.#words(choices.words, this.#limits.wordCounts)]),
     ]);
+  }
+
+  /**
+   * `mhfe repair`: the settings of a search that recovers candidates, which mhfe asks for only once
+   * such a search is chosen; the repair words, the container phrase and what is known of the
+   * wallet come at its prompts.
+   */
+  repair(work: MhfeWork): string {
+    return this.#line("repair", this.#work("", work));
   }
 
   /**

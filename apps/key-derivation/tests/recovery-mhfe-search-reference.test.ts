@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { MhfeAddressRefusal } from "../src/ui/recovery-mhfe-address-refusal.js";
 import type { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { WalletReferenceField } from "../src/ui/recovery-mhfe-reference.js";
 import { SearchReference } from "../src/ui/recovery-mhfe-search-reference.js";
@@ -32,8 +33,11 @@ const STANDARD_SCOPE = {
   addresses: 2000,
 };
 
+/** A refusal that says every cause as it is: the wording of MHFE's refusals is tested apart. */
+const AS_IT_IS = { explain: async (cause: unknown) => cause } as unknown as MhfeAddressRefusal;
+
 function setup(prefix = PREFIXES[0]!) {
-  const element = installPage({ [`${prefix}-gap`]: [[`${prefix}-gap-other`, "other"]] });
+  const element = installPage();
   element(`#${prefix}-coin`).value = "bitcoin";
   const describeAddress = vi.fn(async (request: AddressRequest) =>
     request.path === undefined
@@ -47,8 +51,8 @@ function setup(prefix = PREFIXES[0]!) {
       coins: [{ id: "bitcoin", name: "Bitcoin", addressForms: "1…, 3…, bc1q… or bc1p…" }],
     }),
   } as unknown as MhfeEngine;
-  const reference = new SearchReference(engine, prefix);
-  reference.show(false);
+  const reference = new SearchReference(engine, prefix, AS_IT_IS);
+  reference.show();
   const edit = (name: string, value: string | boolean): void => {
     const field = element(`#${prefix}-${name}`);
     if (typeof value === "boolean") field.checked = value;
@@ -143,20 +147,20 @@ describe("MHFE address references in missing-word and recovery questions", () =>
     expect(page.scope()).toBe(said);
   });
 
-  it("ignores a retained path while unchecked and restores the standard scan gap", async () => {
+  it("ignores a retained path while unchecked and restores the typed number of addresses", async () => {
     const page = setup();
-    page.reference.show(true);
+    page.reference.show({ gapAsked: true, form: "address", wallet: "container" });
+    expect(page.element(`#${page.prefix}-gap`).value).toBe("50");
     page.edit("reference", ADDRESS);
-    page.edit("gap", "other");
-    page.edit("gap-own", "60");
+    page.edit("gap", "60");
     page.edit("path", PATH);
     page.edit("use-path", true);
     expect(page.element(`#${page.prefix}-gap-field`).hidden).toBe(true);
     expect(page.reference.scanGap()).toBeUndefined();
-    // A hidden, invalid custom gap cannot invalidate the selected single-path search.
-    page.edit("gap-own", "not a number");
+    // A hidden, invalid number cannot invalidate the selected single-path search.
+    page.edit("gap", "not a number");
     expect(page.reference.scanGap()).toBeUndefined();
-    page.edit("gap-own", "60");
+    page.edit("gap", "60");
     page.edit("use-path", false);
     expect(page.element(`#${page.prefix}-gap-field`).hidden).toBe(false);
     expect(page.reference.scanGap()).toBe(60);
@@ -221,6 +225,57 @@ describe("MHFE address references in missing-word and recovery questions", () =>
     await Promise.resolve();
     await Promise.resolve();
     expect(page.scope()).toBe("");
+  });
+
+  it("takes only the form the answer chose, with its label, and refuses the other naming the form", () => {
+    const page = setup();
+    page.reference.show({ form: "fingerprint", wallet: "original" });
+    expect(page.element(`#${page.prefix}-reference-label`).textContent).toBe(
+      "Master key fingerprint of your wallet (eight hex digits)",
+    );
+    expect(page.element(`#${page.prefix}-coin-field`).hidden).toBe(true);
+    expect(() => page.reference.reference()).toThrow(
+      "Type the master key fingerprint of the wallet.",
+    );
+    page.edit("reference", ADDRESS);
+    expect(() => page.reference.reference()).toThrow(
+      "Type the master key fingerprint as eight hex digits, 0 to 9 and a to f.",
+    );
+    page.edit("reference", "73C5DA0A");
+    expect(page.reference.reference()).toEqual({ fingerprint: "73c5da0a" });
+    page.reference.show({ form: "address", wallet: "original" });
+    expect(page.element(`#${page.prefix}-reference-label`).textContent).toBe(
+      "Address of your wallet (original seed phrase)",
+    );
+    // The coin is asked as soon as the address answer is chosen.
+    expect(page.element(`#${page.prefix}-coin-field`).hidden).toBe(false);
+    expect(() => page.reference.reference()).toThrow(
+      "This is a master key fingerprint, not an address: type an address, or choose the fingerprint answer.",
+    );
+    page.edit("reference", "");
+    expect(() => page.reference.reference()).toThrow("Type an address of the wallet.");
+    page.edit("reference", ADDRESS);
+    expect(page.reference.reference()).toEqual({ address: ADDRESS, coin: "bitcoin" });
+  });
+
+  it("asks a whole number of addresses in mhfe's range, 50 until another is typed", () => {
+    const page = setup();
+    page.reference.show({ gapAsked: true, form: "address", wallet: "container" });
+    page.edit("reference", ADDRESS);
+    expect(page.element(`#${page.prefix}-gap-field`).hidden).toBe(false);
+    expect(page.reference.scanGap()).toBe(50);
+    for (const typed of ["1", "2147483648"]) {
+      page.edit("gap", typed);
+      expect(page.reference.scanGap()).toBe(Number(typed));
+    }
+    for (const typed of ["", "0", "-1", "1.5", "2147483649"]) {
+      page.edit("gap", typed);
+      expect(() => page.reference.scanGap()).toThrow(
+        "Type a whole number of addresses from 1 to 2,147,483,648.",
+      );
+    }
+    page.reference.reset();
+    expect(page.element(`#${page.prefix}-gap`).value).toBe("50");
   });
 
   it("shares the exact-path choice and empty refusal with Check and Change password", () => {

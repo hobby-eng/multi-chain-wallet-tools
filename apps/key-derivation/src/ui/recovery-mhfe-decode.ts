@@ -119,10 +119,10 @@ export class MhfeDecodeTab {
     this.#command = new MhfeCommandView(context, engine, this.#commandSource, {
       prefix: "decrypt",
       panel: required<HTMLElement>("#mhfe-restore-panel"),
-      gated: [
-        required<HTMLButtonElement>("#mhfe-decrypt"),
-        required<HTMLButtonElement>("#mhfe-decrypt-missing-run"),
-      ],
+      // The search for missing words is not closed at a level the browser cannot run: its
+      // search by the container's own wallet takes none, and one that recovers candidates is
+      // refused when it starts (MarkedContainerHost.guard).
+      gated: [required<HTMLButtonElement>("#mhfe-decrypt")],
     });
     this.#marked = new MarkedContainer(context, engine, {
       prefix: "decrypt",
@@ -171,8 +171,9 @@ export class MhfeDecodeTab {
   }
 
   /**
-   * Puts `container` into this tab's field and opens the tab: the Repair tab's Use in Decode.
-   * Refused, with the field left as it is, while a long operation runs (DECODE_BUSY).
+   * Puts `container` into this tab's field and opens the tab: the Repair tab's Use in Decode, for a
+   * container phrase it repaired or found. Refused, with the field left as it is, while a long
+   * operation runs (DECODE_BUSY).
    */
   useContainer(container: string): void {
     if (!this.#task.available) throw new Error(DECODE_BUSY);
@@ -185,19 +186,6 @@ export class MhfeDecodeTab {
         '#mhfe-panel [data-operation-tab][aria-controls="mhfe-restore-panel"]',
       )
       ?.click();
-  }
-
-  /**
-   * Opens the search for the words of `container` marked ?, for a person without its repair words
-   * (the Repair tab): the container goes into this tab's field and the search opens at once, its
-   * slow kinds with this tab's password and settings, as mhfe repair offers it when its card is
-   * left empty. Refused like useContainer while a long operation runs, before the field is
-   * touched, so that a search under way keeps its container.
-   */
-  searchMissingWords(container: string): void {
-    this.useContainer(container);
-    this.#clearResults();
-    void this.#task.run((run) => this.#marked.searchMarked(run));
   }
 
   #start(): void {

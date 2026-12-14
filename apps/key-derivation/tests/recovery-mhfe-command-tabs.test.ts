@@ -575,7 +575,9 @@ describe("each tab's work above memory level 0", () => {
       typeSecrets(tab.element);
       settings(tab.element, prefix, field, { level: 2 });
       expect(tab.element(button).disabled).toBe(true);
-      expect(tab.element(`#mhfe-${prefix}-missing-run`).disabled).toBe(true);
+      // The search for missing words stays open: by the container's own wallet it takes no level,
+      // and one that recovers candidates is refused when it starts (MarkedContainerHost.guard).
+      expect(tab.element(`#mhfe-${prefix}-missing-run`).disabled).toBe(false);
       tab.gate.setReady(true);
       expect(tab.element(button).disabled).toBe(true);
       // The fake page delivers a click to a closed button too: the run refuses on its own.

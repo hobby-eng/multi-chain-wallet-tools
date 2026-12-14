@@ -34,10 +34,23 @@ const PATH_ERRORS = new ErrorCatalog("wallet.mhfe-path", {
 });
 
 /** "A or B", "A, B or C", as mhfe lists coins (style::or_list). */
-function orList(names: readonly string[]): string {
+export function orList(names: readonly string[]): string {
   return names.length < 2
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
+/**
+ * The coins of MHFE's own address comparison that this edition names, in the Coin menu's order:
+ * the Dash edition names Dash only.
+ */
+export function mhfeAddressCoins<Coin extends { readonly id: string; readonly name: string }>(
+  coins: readonly Coin[],
+): Coin[] {
+  return inCoinMenuOrder(
+    __DASH_COMMUNITY__ ? coins.filter((coin) => coin.id === "dash") : coins,
+    ({ name }) => name,
+  );
 }
 
 export type { MhfeRehearsalKind as ReferenceKind } from "@ckd/recovery-backup/mhfe-check-result.js";
@@ -89,10 +102,14 @@ export class AddressCoinChoice {
     this.#matcher = matcher;
   }
 
-  /** Request admission and package errors use one display path; the host owns late publication. */
+  /**
+   * Request admission and package errors use one display path; the host owns late publication.
+   * `explain` may say a refusal in other words before it is shown (MhfeAddressRefusal).
+   */
   async describe(
     request: () => Parameters<MhfeWallet["describeAddress"]>[0] | undefined,
     publish: (text: string) => void,
+    explain: (cause: unknown) => Promise<unknown> = async (cause) => cause,
   ): Promise<void> {
     try {
       const options = request();
@@ -103,7 +120,7 @@ export class AddressCoinChoice {
       const names = new Map(coins.map((coin) => [coin.id, coin.name]));
       publish(AddressCoinChoice.#description(search, names, options.coin === undefined));
     } catch (cause) {
-      publish(describe(cause, "This address cannot be used."));
+      publish(describe(await explain(cause), "This address cannot be used."));
     }
   }
 
@@ -178,12 +195,8 @@ export class AddressCoinChoice {
   }
 
   async #fill(): Promise<void> {
-    const { coins } = await this.#engine.walletParameters();
     // In the Coin menu's order, not in MHFE's.
-    const offered = inCoinMenuOrder(
-      __DASH_COMMUNITY__ ? coins.filter((coin) => coin.id === "dash") : coins,
-      ({ name }) => name,
-    );
+    const offered = mhfeAddressCoins((await this.#engine.walletParameters()).coins);
     this.#mhfeCoins = new Set(offered.map(({ id }) => id));
     // Without a coin, MHFE searches every coin whose form the address has, so "1…", "3…" and "0x…"
     // are searched as two coins each; the search described below says how far.

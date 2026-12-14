@@ -1,22 +1,30 @@
 // The Repair tab of the MHFE panel: repairs the words of a container phrase from its repair words
 // (`mhfe repair`), and makes repair words for an existing container (`mhfe repair-words`). Both are
-// quick: no Argon2 and no password. Without repair words, words marked ? are searched for as `mhfe
-// repair` offers when its card is left empty: by Decode's search (MarkedContainer), whose slow
-// kinds need the password and settings that Decode has.
+// quick: no Argon2 and no password. Without repair words, the words marked ? are searched for in
+// this tab, as `mhfe repair` searches when its card is left empty (mhfe
+// src/bin/mhfe/container_repair.rs and container_search.rs): what the person knows, then the
+// password and settings only where the chosen search recovers candidates. The result is the
+// container phrase found, never a seed phrase, with Use in Decode to restore it there. Decode,
+// Check, Change password and Hidden wallets search the same way in their marked container's block:
+// both host MissingWordsSearch, each with its own fields.
 import {
   containerHeading,
   factsList,
   fingerprintLine,
+  foundContainer,
   repairCard,
   repairedContainer,
   whatWasRepaired,
 } from "./recovery-mhfe-cards.js";
+import { assertRunsHere, MemoryLevelField, MhfeCommandView } from "./recovery-mhfe-command.js";
+import { RepairCommandSource } from "./recovery-mhfe-command-sources.js";
 import type { MhfeDecodeTab } from "./recovery-mhfe-decode.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRepair } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
 import { MhfeInputLifetime, MhfeInputText } from "@ckd/recovery-backup/mhfe-input-text.js";
 import { InputRevision } from "./recovery-input-revision.js";
-import { ContainerField, selectedRepairCount } from "./recovery-mhfe-fields.js";
+import { ContainerField, ContainerPassword, selectedRepairCount } from "./recovery-mhfe-fields.js";
+import { MissingWordsSearch, type FoundContainer } from "./recovery-mhfe-missing-words.js";
 import { describe, unreadableWords } from "./recovery-mhfe-status.js";
 import {
   installSecretToggle,
@@ -25,8 +33,8 @@ import {
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
 
-/** The Decode tab's hand-overs that the Repair tab uses. */
-export type DecodeHandover = Pick<MhfeDecodeTab, "useContainer" | "searchMissingWords">;
+/** The Decode tab's hand-over that the Repair tab uses. */
+export type DecodeHandover = Pick<MhfeDecodeTab, "useContainer">;
 
 export class MhfeRepairTab {
   readonly #context: RecoveryFeatureContext;
@@ -36,11 +44,16 @@ export class MhfeRepairTab {
   readonly #card = required<HTMLTextAreaElement>("#mhfe-repair-card");
   readonly #repairResult = required<HTMLElement>("#mhfe-repair-container-result");
   readonly #wordsResult = required<HTMLElement>("#mhfe-repair-words-result");
+  /** Which words cannot be read, above the search while it is open. */
+  readonly #reading = required<HTMLElement>("#mhfe-repair-reading");
   readonly #container: ContainerField;
   readonly #inputs: InputRevision;
   readonly #inputLifetime = new MhfeInputLifetime();
-  /** The offer's Search in Decode: closed while a long operation runs, as every heavy button is. */
-  #search: HTMLButtonElement | undefined;
+  readonly #search: MissingWordsSearch;
+  /** The password of a search that recovers candidates, with its check word review and PIM. */
+  readonly #password: ContainerPassword;
+  /** Whether the search for the words marked ? is open: Repair without repair words keeps it. */
+  #searching = false;
 
   constructor(context: RecoveryFeatureContext, engine: MhfeEngine, decode: DecodeHandover) {
     this.#context = context;
@@ -61,45 +74,95 @@ export class MhfeRepairTab {
       "repair words",
     );
     this.#container = new ContainerField("mhfe-repair-words-container");
-    this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-repair-panel"), () => {
-      this.#inputLifetime.wipe();
-      this.#repairResult.replaceChildren();
-      this.#wordsResult.replaceChildren();
-    });
+    this.#password = new ContainerPassword(engine, "repair", "MHFE password");
+    this.#search = this.#searchWithOwnFields(context, engine);
+    // The fields of the repair and of the repair words; the search's own questions are the
+    // search's (MissingWordsSearch), whose answers change no result here.
+    this.#inputs = new InputRevision(this.#written, () => this.#retire());
+    for (const field of [this.#card, this.#container.textarea, "#mhfe-repair-words-count"])
+      this.#inputs.watch(typeof field === "string" ? required<HTMLElement>(field) : field);
     this.#inputs.bindPageLifetime();
     const repairButton = required<HTMLButtonElement>("#mhfe-repair-container-run");
-    repairButton.addEventListener("click", () =>
-      this.#runQuick(repairButton, this.#repairResult, (current) => this.#repairContainer(current)),
-    );
+    repairButton.addEventListener("click", () => {
+      // The search is open for these very words: a press again would only ask everything anew.
+      if (this.#searching && this.#card.value.trim() === "") return;
+      this.#runQuick(repairButton, this.#repairResult, (current) => this.#repairContainer(current));
+    });
     const wordsButton = required<HTMLButtonElement>("#mhfe-repair-words-run");
     wordsButton.addEventListener("click", () =>
       this.#runQuick(wordsButton, this.#wordsResult, (current) => this.#makeRepairWords(current)),
     );
-    context.jobs.onChange(() => this.#gateSearch());
-  }
-
-  #gateSearch(): void {
-    if (this.#search !== undefined) this.#search.disabled = !this.#context.jobs.acceptsHeavyJob;
   }
 
   /**
-   * A button that hands the container phrase to Decode, and the line that says Decode's refusal
-   * while a long operation runs; the field there then stays as it is.
+   * The search for the words marked ?, with this tab's own password, PIM and memory level for a
+   * search that recovers candidates (`#mhfe-repair-missing-work`), and their mhfe command. A level
+   * the browser cannot run is refused before such a search, as Decode refuses it; a search with the
+   * container's own wallet needs none of them.
+   */
+  #searchWithOwnFields(context: RecoveryFeatureContext, engine: MhfeEngine): MissingWordsSearch {
+    const password = this.#password;
+    const source = new RepairCommandSource(new MemoryLevelField("repair"), password.pim);
+    new MhfeCommandView(context, engine, source, {
+      prefix: "repair",
+      panel: required<HTMLElement>("#mhfe-repair-panel"),
+      // Search serves the container's own wallet too, which takes no level: the search that
+      // recovers candidates refuses a level above the browser's instead.
+      gated: [],
+    });
+    return new MissingWordsSearch(context, engine, "repair", required("#mhfe-repair-status"), {
+      settings: async (run) => {
+        assertRunsHere(source);
+        return password.settings(run);
+      },
+      pim: (maxPim) => {
+        assertRunsHere(source);
+        return password.pim.settled(maxPim);
+      },
+      found: (found) => this.#showFound(found),
+    });
+  }
+
+  /**
+   * The fields changed, or the page is cleared or left: what they gave goes, the search and the
+   * password it took too.
+   */
+  #retire(): void {
+    this.#inputLifetime.wipe();
+    // Clearing the field sends no input, so the review that the password's edit would end is reset
+    // with it: its answers are variants of the password.
+    this.#password.password.clear();
+    this.#password.review.reset();
+    this.#closeSearch();
+    this.#repairResult.replaceChildren();
+    this.#wordsResult.replaceChildren();
+  }
+
+  #closeSearch(): void {
+    this.#searching = false;
+    this.#search.hide();
+    this.#reading.hidden = true;
+    this.#reading.textContent = "";
+  }
+
+  /**
+   * A button that hands the container phrase to Decode while the fields are those it came from
+   * (`current`), and the line that says Decode's refusal while a long operation runs; the field
+   * there then stays as it is.
    */
   #handOver(
-    text: string,
-    className: string,
-    action: () => void,
+    container: string,
+    current: () => boolean,
   ): { button: HTMLButtonElement; refused: HTMLElement } {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = className;
-    button.textContent = text;
+    button.className = "secondary compact";
+    button.textContent = "Use in Decode";
     const refused = paragraph("", "warning-callout");
     refused.hidden = true;
     button.addEventListener("click", () => {
       try {
-        action();
+        if (current()) this.#decode.useContainer(container);
         refused.hidden = true;
       } catch (cause) {
         refused.textContent = describe(cause, "Decode cannot take the container phrase now.");
@@ -131,9 +194,10 @@ export class MhfeRepairTab {
   }
 
   async #repairContainer(current: () => boolean): Promise<void> {
+    this.#closeSearch();
     const repair = await this.#engine.repair();
     if (!current()) return;
-    if (this.#card.value.trim() === "" && (await this.#offerSearch(repair, current))) return;
+    if (this.#card.value.trim() === "" && (await this.#openSearch(repair, current))) return;
     const repaired = await this.#inputLifetime.hold(
       new MhfeInputText(this.#written.value),
       (container) =>
@@ -151,9 +215,7 @@ export class MhfeRepairTab {
       return;
     }
     const { said, output, actions, changes } = repairedContainer(repaired, this.#context);
-    const useInDecode = this.#handOver("Use in Decode", "secondary compact", () => {
-      if (current()) this.#decode.useContainer(repaired.container);
-    });
+    const useInDecode = this.#handOver(repaired.container, current);
     actions.append(useInDecode.button);
     this.#repairResult.append(
       containerHeading("Repaired container", repaired.container),
@@ -173,38 +235,58 @@ export class MhfeRepairTab {
   }
 
   /**
-   * The repair words are left empty and the container phrase marks words as ?: offers the search
-   * for them in Decode instead of a refusal. True when it took over: the offer, or a run that is no
-   * longer current.
+   * The repair words are left empty and the container phrase marks words as ?: the search for
+   * them opens under a line that says which words cannot be read, as mhfe repair searches when
+   * its card is left empty. True when it took over: the search, or a run that is no longer
+   * current; false for words that mark none, which the repair then refuses without repair words.
    */
-  async #offerSearch(repair: MhfeRepair, current: () => boolean): Promise<boolean> {
+  async #openSearch(repair: MhfeRepair, current: () => boolean): Promise<boolean> {
     const reading = await this.#inputLifetime.hold(new MhfeInputText(this.#written.value), (text) =>
       text.use((container) => repair.inspectContainer({ container })),
     );
     if (!current()) return true;
     if (reading.reading !== "marked") return false;
-    const { said, them } = unreadableWords(reading.unreadable);
-    const { button, refused } = this.#handOver("Search in Decode", "primary", () => {
-      if (current()) this.#decode.searchMissingWords(this.#written.value);
-    });
-    // A heavy job: the gate's mark, and the gate's state followed while the offer is shown.
-    button.dataset.heavyJob = "";
-    this.#search = button;
-    this.#gateSearch();
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    actions.append(button);
-    this.#repairResult.append(
+    await this.#inputLifetime.hold(new MhfeInputText(this.#written.value), (text) =>
+      text.use((container) => this.#search.show(container)),
+    );
+    if (!current()) {
+      this.#closeSearch();
+      return true;
+    }
+    this.#reading.textContent = unreadableWords(reading.unreadable).said;
+    this.#reading.hidden = false;
+    this.#searching = true;
+    return true;
+  }
+
+  /**
+   * The container phrase found, as mhfe repair shows it: the phrase with each word found, and no
+   * seed phrase; Decode restores it. The search has closed itself; the tab's whole form returns,
+   * and the password the search took is dropped.
+   */
+  #showFound(found: FoundContainer): void {
+    this.#searching = false;
+    this.#search.release();
+    this.#password.password.clear();
+    this.#reading.hidden = true;
+    this.#reading.textContent = "";
+    const { output, actions, places } = foundContainer(found, this.#context);
+    // The search ran on the fields as they are now: any edit since would have dropped it.
+    const useInDecode = this.#handOver(found.container, this.#inputs.capture());
+    actions.append(useInDecode.button);
+    this.#repairResult.replaceChildren(
+      containerHeading("Found container phrase", found.container),
+      output,
+      actions,
+      useInDecode.refused,
+      places,
+      paragraph(fingerprintLine(found.containerFingerprint, "container"), "field-note"),
       paragraph(
-        `${said} No repair words are typed: without them, MHFE can search for ${them} in Decode, ` +
-          "which asks what you know of the wallet and takes your password and settings where a " +
-          "search needs them.",
+        "Write the found words on your copy of the container phrase, then restore it in Decode, or rehearse " +
+          "the recovery in Check, with the words typed from it.",
         "warning-callout",
       ),
-      actions,
-      refused,
     );
-    return true;
   }
 
   async #makeRepairWords(current: () => boolean): Promise<void> {

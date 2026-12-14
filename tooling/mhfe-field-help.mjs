@@ -27,9 +27,9 @@ const REPAIR_WORDS_HELP = optionHelp(
 
 /**
  * Beside the password of a tab that opens a container: which password it is, and a forgotten word
- * of a check-word password.
+ * of a check-word password (mhfe-password-markup.mjs, mhfeContainerPassword).
  */
-const CHECK_WORD_HELP = optionHelp(
+export const CHECK_WORD_HELP = optionHelp(
   "deriver-mhfe-password-review",
   "About the MHFE password",
   "MHFE password",
@@ -42,11 +42,11 @@ const CHECK_WORD_HELP = optionHelp(
 
 /**
  * Beside the repair words of a container whose words are marked ?, in the tab `tab` such as
- * "decrypt". The page shows its paragraph on the search without them,
+ * "decrypt" (mhfe-search-markup.mjs). The page shows its paragraph on the search without them,
  * `#mhfe-{tab}-marked-no-card-note`, with the No repair words button
  * (recovery-mhfe-marked-container.ts).
  */
-function repairCardHelp(tab) {
+export function repairCardHelp(tab) {
   return optionHelp(
     "deriver-mhfe-marked-container",
     "How to type the repair words",
@@ -74,7 +74,7 @@ const WALLET_PASSPHRASE_HELP = optionHelp(
 );
 
 /** Beside "I know the exact derivation path" of every address reference: when to tick it. */
-const PATH_HELP = optionHelp(
+export const PATH_HELP = optionHelp(
   "deriver-mhfe-address-reference",
   "When to give the path",
   "I know the exact derivation path",
@@ -88,13 +88,6 @@ const PATH_HELP = optionHelp(
 export const MHFE_FIELD_HELP_MARKUP = Object.freeze({
   __MHFE_CONTAINER_LENGTH_HELP__: CONTAINER_LENGTH_HELP,
   __MHFE_REPAIR_WORDS_HELP__: REPAIR_WORDS_HELP,
-  __MHFE_CHECK_WORD_HELP__: CHECK_WORD_HELP,
   __MHFE_PATH_HELP__: PATH_HELP,
   __MHFE_WALLET_PASSPHRASE_HELP__: WALLET_PASSPHRASE_HELP,
-  ...Object.fromEntries(
-    ["decrypt", "check", "rekey", "wallets"].map((tab) => [
-      `__MHFE_${tab.toUpperCase()}_REPAIR_CARD_HELP__`,
-      repairCardHelp(tab),
-    ]),
-  ),
 });

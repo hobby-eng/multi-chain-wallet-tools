@@ -6,6 +6,7 @@
 // every seed when it ends, and Cancel ends the worker at once. Composed only in builds with the
 // Wallet Matcher (recovery-mhfe-matcher-route-selection.ts).
 import { WalletMatcherPlan, type MatcherServices } from "@ckd/recovery/matcher-plan.js";
+import { MatcherScope } from "@ckd/recovery/matcher-scope.js";
 import {
   PhraseAddressSearch,
   type PhraseSearchOutcome,
@@ -14,6 +15,15 @@ import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import { DerivationWorkerClient } from "../workers/derive-client.js";
 import { matcherCoinOptions } from "./matcher-coin-options.js";
 import type { RecoveryFeatureContext } from "./recovery-workspace-shared.js";
+
+/**
+ * Which coin of the Wallet Matcher's list reads an address: one, with its id and its name as the
+ * Coin menu has them; several, which only a chosen coin tells apart; or none.
+ */
+export type MatcherCoinReading =
+  | { readonly kind: "coin"; readonly id: string; readonly coin: string }
+  | { readonly kind: "several" }
+  | { readonly kind: "none" };
 
 /** The services of the Matcher's search that the route uses. */
 export type MatcherRouteContext = Pick<
@@ -48,6 +58,18 @@ export class MhfeMatcherRoute {
    */
   admit(address: string, coin: string | undefined): PhraseAddressSearch {
     return new PhraseAddressSearch(this.#services, address, coin);
+  }
+
+  /** Which coin of the Matcher's list reads `address`, by the Matcher's target detection. */
+  coinOf(address: string): MatcherCoinReading {
+    try {
+      const { coinId, coin } = this.admit(address, undefined);
+      return { kind: "coin", id: coinId, coin };
+    } catch (cause) {
+      if (MatcherScope.refusedAsSeveral(cause)) return { kind: "several" };
+      if (PhraseAddressSearch.refused(cause)) return { kind: "none" };
+      throw cause;
+    }
   }
 
   /**

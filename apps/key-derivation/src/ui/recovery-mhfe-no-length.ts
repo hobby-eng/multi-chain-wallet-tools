@@ -4,7 +4,9 @@
 // left, compared with an address or the master key fingerprint of the wallet on the same recovery.
 // The check waits for the answer while its recovery is held; Cancel ends both.
 import type { MhfeNoLengthAnswer } from "@ckd/recovery-mhfe-wasm/core/client.js";
+import { MhfeAddressRefusal } from "./recovery-mhfe-address-refusal.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
+import type { MatcherRouteContext } from "./recovery-mhfe-matcher-route.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { SearchReference } from "./recovery-mhfe-search-reference.js";
 import { required } from "./recovery-workspace-shared.js";
@@ -16,11 +18,19 @@ export class NoLengthQuestion {
   readonly #fewer: HTMLButtonElement;
   readonly #status: HTMLElement;
 
-  /** `prefix` names the fields, as in `#mhfe-check-no-length`; `status` is the tab's line. */
-  constructor(engine: MhfeEngine, prefix: string, status: HTMLElement) {
+  /**
+   * `prefix` names the fields, as in `#mhfe-check-no-length`; `status` is the tab's line; `context`
+   * reads an address MHFE refuses (MhfeAddressRefusal).
+   */
+  constructor(
+    engine: MhfeEngine,
+    prefix: string,
+    status: HTMLElement,
+    context: MatcherRouteContext,
+  ) {
     const id = `mhfe-${prefix}-no-length`;
     this.#block = required<HTMLElement>(`#${id}`);
-    this.#reference = new SearchReference(engine, id);
+    this.#reference = new SearchReference(engine, id, new MhfeAddressRefusal(engine, context));
     this.#compare = required<HTMLButtonElement>(`#${id}-compare`);
     this.#fewer = required<HTMLButtonElement>(`#${id}-fewer`);
     this.#status = status;
@@ -33,7 +43,7 @@ export class NoLengthQuestion {
    */
   ask(run: MhfeRun, passphrase: string): Promise<MhfeNoLengthAnswer | null> {
     this.#reference.reset();
-    this.#reference.show(false);
+    this.#reference.show();
     this.#block.hidden = false;
     this.#status.textContent = "Detection found no length: answer below.";
     return new Promise<MhfeNoLengthAnswer | null>((resolve) => {

@@ -38,6 +38,27 @@ function statedLength(length: Pick<PhraseLengthChoice, "chosen">): MhfeLength | 
   return words === 0 ? "auto" : words;
 }
 
+/** The PIM and the memory level of a tab with one container's work, which its source holds. */
+class OneWork {
+  readonly level: MemoryLevelField;
+  readonly #pim: PimSetting;
+
+  constructor(level: MemoryLevelField, pim: PimSetting) {
+    this.level = level;
+    this.#pim = pim;
+  }
+
+  /** The work as typed, which decides whether the command is offered (MhfeCommandSource.works). */
+  typed(): readonly MhfeWork[] {
+    return [{ pim: this.#pim.value(), memoryLevel: this.level.value }];
+  }
+
+  /** The work the command carries: the PIM settled against the package's highest, or refused. */
+  settled(parameters: Pick<MhfeParameters, "maxPim">): MhfeWork {
+    return { pim: this.#pim.settled(parameters.maxPim), memoryLevel: this.level.value };
+  }
+}
+
 /** What the settings use of the new password's choice: its kind, and a change of runsHere(). */
 type NewPasswordKind = Pick<NewPasswordChoice, "kind" | "reconsider">;
 
@@ -49,9 +70,8 @@ type NewPasswordKind = Pick<NewPasswordChoice, "kind" | "reconsider">;
  */
 export class EncryptSettings implements MhfeCommandSource {
   readonly operation = "encrypt";
-  readonly #pim = new PimField("encrypt");
-  readonly #level = new MemoryLevelField("encrypt");
-  readonly levelFields = [this.#level];
+  readonly #work = new OneWork(new MemoryLevelField("encrypt"), new PimField("encrypt"));
+  readonly levelFields = [this.#work.level];
   readonly #length: Pick<ContainerLengthChoice, "sameLength">;
   readonly #newPassword: NewPasswordKind;
 
@@ -60,11 +80,11 @@ export class EncryptSettings implements MhfeCommandSource {
     this.#newPassword = newPassword;
     this.#length = length;
     // A level the browser cannot run puts a password made away, and level 0 brings it back.
-    this.#level.onChange(() => this.#newPassword.reconsider());
+    this.#work.level.onChange(() => this.#newPassword.reconsider());
   }
 
   works(): readonly MhfeWork[] {
-    return [{ pim: this.#pim.value(), memoryLevel: this.#level.value }];
+    return this.#work.typed();
   }
 
   /** Whether the browser runs the encryption at the level chosen. */
@@ -78,8 +98,7 @@ export class EncryptSettings implements MhfeCommandSource {
    */
   read(parameters: Pick<MhfeParameters, "repairWordCounts" | "maxPim">): MhfeEncryptChoices {
     return {
-      pim: this.#pim.settled(parameters.maxPim),
-      memoryLevel: this.#level.value,
+      ...this.#work.settled(parameters),
       sameLength: this.#length.sameLength,
       newPassword: this.#newPassword.kind,
       repairWords: selectedRepairCount("mhfe-repair-count", parameters),
@@ -171,6 +190,34 @@ export class DecryptCommandSource implements MhfeCommandSource {
   }
 }
 
+/**
+ * The settings of a search for missing words in the Repair tab, `mhfe repair`: the PIM and the
+ * memory level of a search that recovers candidates. mhfe asks for the repair words, the container
+ * phrase and what is known of the wallet at its prompts, so the command carries nothing else.
+ */
+export class RepairCommandSource implements MhfeCommandSource {
+  readonly operation = "repair";
+  readonly levelFields: readonly MemoryLevelField[];
+  readonly #work: OneWork;
+
+  constructor(level: MemoryLevelField, pim: PimSetting) {
+    this.#work = new OneWork(level, pim);
+    this.levelFields = [level];
+  }
+
+  works(): readonly MhfeWork[] {
+    return this.#work.typed();
+  }
+
+  line(command: MhfeCommand, parameters: MhfeParameters): string {
+    return command.repair(this.#work.settled(parameters));
+  }
+
+  notes(): Readonly<Record<string, boolean>> {
+    return {};
+  }
+}
+
 /** What a source reads of a reference: its kind, coin and path, and whether mhfe has its coin. */
 type CommandReferenceField = Pick<WalletReferenceField, "commandReference" | "outsideMhfe">;
 
@@ -194,8 +241,7 @@ function coinNote(
 export class CheckCommandSource implements MhfeCommandSource {
   readonly operation = "check";
   readonly levelFields: readonly MemoryLevelField[];
-  readonly #level: MemoryLevelField;
-  readonly #pim: PimSetting;
+  readonly #work: OneWork;
   readonly #length: Pick<PhraseLengthChoice, "chosen">;
   readonly #referenceField: CommandReferenceField;
 
@@ -205,21 +251,20 @@ export class CheckCommandSource implements MhfeCommandSource {
     length: Pick<PhraseLengthChoice, "chosen">,
     reference: CommandReferenceField,
   ) {
-    this.#level = level;
+    this.#work = new OneWork(level, pim);
     this.levelFields = [level];
-    this.#pim = pim;
     this.#length = length;
     this.#referenceField = reference;
   }
 
   works(): readonly MhfeWork[] {
-    return [{ pim: this.#pim.value(), memoryLevel: this.#level.value }];
+    return this.#work.typed();
   }
 
   line(command: MhfeCommand, parameters: MhfeParameters): string {
     const reference = this.#reference();
     return command.check({
-      work: { pim: this.#pim.settled(parameters.maxPim), memoryLevel: this.#level.value },
+      work: this.#work.settled(parameters),
       ...(reference === undefined ? {} : { reference }),
     });
   }

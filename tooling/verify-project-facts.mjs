@@ -456,7 +456,11 @@ const PAGES_WITH_SECRET_FIELDS = [
   "apps/psbt-inspector/src/index.html",
   "apps/activity-viewer/src/index.html",
 ];
-for (const path of [...PAGES_WITH_SECRET_FIELDS, "tooling/profile-template.mjs"]) {
+for (const path of [
+  ...PAGES_WITH_SECRET_FIELDS,
+  "tooling/profile-template.mjs",
+  "tooling/mhfe-search-markup.mjs",
+]) {
   const page = read(path);
   if (PAGES_WITH_SECRET_FIELDS.includes(path))
     requireText(page, '<body spellcheck="false">', `${path} spell checking`);

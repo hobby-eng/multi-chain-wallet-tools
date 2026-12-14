@@ -29,10 +29,12 @@ const FACTS = {
 
 /**
  * `recovery`, when given, is what the first decrypt gives back; without it the recovery stays
- * running.
+ * running. `answers` are the options of the page's lists (installPage).
  */
-function setup(recovery?: unknown) {
-  const element = installPage();
+function setup(recovery?: unknown, answers: Parameters<typeof installPage>[0] = {}) {
+  const element = installPage(answers);
+  // The search's block sits in the tab's panel, which shows only what the search needs.
+  element("#mhfe-decrypt-missing").label = element("#mhfe-restore-panel");
   const gate = new RecoveryJobGate();
   gate.setReady(true);
   const engine = new MhfeEngine();
@@ -140,29 +142,69 @@ describe("MHFE Decode settles every PIM before any recovery", () => {
   });
 });
 
-describe("MHFE Decode takes a container phrase from the Repair tab", () => {
+describe("MHFE Decode with a container phrase whose words are marked ?", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   const MARKED = "synthetic container with word 24 typed ?";
+  const M = "mhfe-decrypt-missing";
 
-  it("opens the search for its words marked ? at once, and recovers nothing", async () => {
-    const page = setup();
-    const opened = vi.fn();
-    page
-      .element('#mhfe-panel [data-operation-tab][aria-controls="mhfe-restore-panel"]')
-      .addEventListener("click", opened);
-    page.tab.searchMissingWords(MARKED);
-    await settle();
-    expect(page.element("#mhfe-container").value).toBe(MARKED);
-    expect(opened).toHaveBeenCalledOnce();
-    expect(page.element("#mhfe-decrypt-marked-card-field").hidden).toBe(true);
-    expect(page.element("#mhfe-decrypt-missing").hidden).toBe(false);
+  /** Decode with the search's answers, and its block inside the tab's panel, as the page has it. */
+  function marked() {
+    const page = setup(undefined, {
+      [`${M}-known`]: [
+        [`${M}-known-container-fingerprint`, "container-fingerprint"],
+        [`${M}-known-original-address`, "original-address"],
+      ],
+    });
+    page.element("#mhfe-container").value = MARKED;
+    // The fake list keeps no first option chosen, as a page's list does once it is filled.
+    page.element(`#${M}-coin`).value = "bitcoin";
+    const choose = (value: string): void => {
+      page.element(`#${M}-known`).value = value;
+      page.element(`#${M}`).dispatchEvent(new Event("change"));
+    };
+    return { ...page, choose, panel: page.element("#mhfe-restore-panel") };
+  }
+
+  it("names the repair words and the search, not a place, and recovers nothing", async () => {
+    const page = marked();
+    await page.press();
     expect(page.status().textContent).toBe(
-      "Some words of the container phrase are marked ?: search for them below.",
+      "Some words of the container phrase are marked ?: repair them with the repair words, or search for the missing words without them.",
+    );
+    expect(page.element("#mhfe-decrypt-marked-card-field").hidden).toBe(false);
+    expect(page.element("#mhfe-decrypt-marked-reading").textContent).toBe(
+      "Word 24 of the container phrase cannot be read. Type its repair words to repair it.",
     );
     expect(page.decrypted).toEqual([]);
+  });
+
+  it("shows only what the chosen search needs while the search is open", async () => {
+    const page = marked();
+    await page.press();
+    expect(page.panel.dataset.missingSearch).toBeUndefined();
+    page.element("#mhfe-decrypt-marked-no-card").click();
+    await settle();
+    // After No repair words, the line above the search says only which word cannot be read.
+    expect(page.element("#mhfe-decrypt-marked-reading").textContent).toBe(
+      "Word 24 of the container phrase cannot be read.",
+    );
+    // Before an answer and for the container's own wallet: none of the tab's form.
+    expect(page.panel.dataset.missingSearch).toBe("fast");
+    page.choose("container-fingerprint");
+    expect(page.panel.dataset.missingSearch).toBe("fast");
+    // Your wallet recovers every candidate: the tab's password and settings come back.
+    page.choose("original-address");
+    expect(page.panel.dataset.missingSearch).toBe("slow");
+    page.choose("");
+    expect(page.panel.dataset.missingSearch).toBe("fast");
+    // An edit of the container field leaves the search, and the whole form returns.
+    page.element("#mhfe-container").value = `${MARKED} `;
+    page.element("#mhfe-container").dispatchEvent(new Event("input"));
+    expect(page.panel.dataset.missingSearch).toBeUndefined();
+    expect(page.element(`#${M}`).hidden).toBe(true);
   });
 
   it("refuses a hand-over while a long operation runs, and leaves its field as it is", async () => {
@@ -172,22 +214,17 @@ describe("MHFE Decode takes a container phrase from the Repair tab", () => {
       "A synthetic long operation",
       () => new Promise<void>((done) => (end = done)),
     );
-    for (const handOver of [
-      () => page.tab.searchMissingWords(MARKED),
-      () => page.tab.useContainer(MARKED),
-    ])
-      expect(handOver).toThrow(
-        "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.",
-      );
+    expect(() => page.tab.useContainer(MARKED)).toThrow(
+      "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.",
+    );
     expect(page.element("#mhfe-container").value).toBe(FACTS.container);
     end();
     await running;
-    page.tab.searchMissingWords(MARKED);
-    await settle();
+    page.tab.useContainer(MARKED);
     expect(page.element("#mhfe-container").value).toBe(MARKED);
   });
 
-  it("takes a repaired container phrase into its field without starting", async () => {
+  it("takes a repaired or found container phrase into its field without starting", async () => {
     const page = setup();
     page.tab.useContainer("synthetic repaired container");
     await settle();

@@ -219,6 +219,23 @@ describe("the mhfe decrypt command of Decode and of Hidden wallets", () => {
   });
 });
 
+describe("the mhfe repair command of the Repair tab's search for missing words", () => {
+  it("states the settings of a search that recovers candidates, and nothing else", () => {
+    // mhfe docs/CLI.md, "Repair": "mhfe repair --pim 1 --mem 1".
+    expect(COMMAND.repair({ pim: 1, memoryLevel: 1 })).toBe("mhfe repair --pim 1 --mem 1");
+    expect(COMMAND.repair({ pim: 0, memoryLevel: 0 })).toBe("mhfe repair --pim 0 --mem 0");
+  });
+
+  it("refuses a PIM or level that mhfe refuses", () => {
+    expect(refusal(() => COMMAND.repair({ pim: 1024, memoryLevel: 0 }))).toMatchObject({
+      code: "mhfe.command.pim",
+    });
+    expect(refusal(() => COMMAND.repair({ pim: 0, memoryLevel: 22 }))).toMatchObject({
+      code: "mhfe.command.memory-level",
+    });
+  });
+});
+
 describe("the mhfe check command of Check", () => {
   it.each([
     // mhfe 0.8.0 docs/CLI.md, "3. Check", with the settings these examples state.
@@ -409,7 +426,7 @@ const ACCEPTED_PATHS = [
 ];
 
 describe("what every mhfe command carries", () => {
-  /** Every command of a broad set of choices of each operation, all four commands together. */
+  /** Every command of a broad set of choices of each operation, all five commands together. */
   function everyCommand(): string[] {
     const lines: string[] = [];
     const works = [0, 1, 1023].flatMap((pim) =>
@@ -421,6 +438,7 @@ describe("what every mhfe command carries", () => {
         for (const sameLength of [false, true])
           lines.push(COMMAND.encrypt({ ...work, sameLength, newPassword, repairWords: 2 }));
       for (const words of lengths) lines.push(COMMAND.decrypt({ work, words }));
+      lines.push(COMMAND.repair(work));
       for (const reference of [
         undefined,
         { kind: "address" },
@@ -458,7 +476,7 @@ describe("what every mhfe command carries", () => {
     expect(lines.length).toBeGreaterThan(400);
     for (const line of lines)
       expect(line).toMatch(
-        /^mhfe (?:encrypt|decrypt|check|rekey)(?: --[a-z-]+(?: [a-z0-9-]+| "m(?:\/\d{1,10}['h]?)*")?)+$/u,
+        /^mhfe (?:encrypt|decrypt|repair|check|rekey)(?: --[a-z-]+(?: [a-z0-9-]+| "m(?:\/\d{1,10}['h]?)*")?)+$/u,
       );
   });
 
@@ -528,6 +546,10 @@ describe("the browser's own runs, at level 0 only", () => {
     [
       "wallets",
       "A browser runs memory level 0 only: open hidden wallets at level 1 with the mhfe command.",
+    ],
+    [
+      "repair",
+      "A browser runs memory level 0 only: search for the missing words at level 1 with the mhfe command.",
     ],
   ] as const)(
     "refuses every level above 0 for %s, and a level mhfe refuses",

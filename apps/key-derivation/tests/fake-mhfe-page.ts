@@ -65,6 +65,8 @@ export class FakeElement extends EventTarget {
   /** Set by code that makes elements of its own, such as a word-count choice. */
   id = "";
   value = "";
+  /** A text field's hint, which a page words for what the field takes. */
+  placeholder = "";
   checked = false;
   hidden = false;
   disabled = false;

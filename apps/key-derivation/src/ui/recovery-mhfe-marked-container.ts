@@ -1,17 +1,14 @@
 // A container phrase as typed where it is decrypted, checked, rekeyed or opened, read first as
 // `mhfe` reads it (mhfe src/bin/mhfe/container_repair.rs, MhfeRepair.inspectContainer): words typed
-// as ? ask for the repair words at once, or for a search without them (MissingWordsSearch); words
-// that are not a container say why and offer to type them again or to repair them. A repaired or
-// found container phrase is shown with every change and used only after the person says so; the
-// tab's operation then starts again with it.
+// as ? ask for the repair words at once, or, after No repair words, for a search without them
+// (MissingWordsSearch), which keeps the person until a container phrase is found or the container
+// field is edited; words that are not a container say why and offer to type them again or to
+// repair them. A repaired or found container phrase is shown with every change and used only after
+// the person's Use it; the tab's operation then starts again with it. The block's markup is
+// tooling/mhfe-search-markup.mjs.
 import type { MhfeClient, MhfeContainerFacts } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeContainerReading } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
-import {
-  concealedContainer,
-  concealedWith,
-  containerHeading,
-  repairedContainer,
-} from "./recovery-mhfe-cards.js";
+import { containerHeading, foundContainer, repairedContainer } from "./recovery-mhfe-cards.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { ContainerField, PimField, RecoverySettings } from "./recovery-mhfe-fields.js";
 import { MissingWordsSearch, type FoundContainer } from "./recovery-mhfe-missing-words.js";
@@ -88,6 +85,11 @@ export class MarkedContainer {
   readonly #search: MissingWordsSearch;
   /** The container phrase as typed when the block opened: a repair applies to it only. */
   #written: MhfeInputText | undefined;
+  /**
+   * What the block says of the words marked ? while it asks for the repair words (`card`), and
+   * while the search without them is open (`search`): only which words cannot be read.
+   */
+  #readings = { card: "", search: "" };
   readonly #inputLifetime = new MhfeInputLifetime();
   #revision = 0;
 
@@ -128,10 +130,10 @@ export class MarkedContainer {
         return recovery.pim.settled(maxPim);
       },
       found: (found) => this.#offerFound(found),
-      back: () => this.#typeAgain(),
     });
-    for (const id of [`#${prefix}-again`, `#${prefix}-back`])
-      required<HTMLButtonElement>(id).addEventListener("click", () => this.#typeAgain());
+    required<HTMLButtonElement>(`#${prefix}-again`).addEventListener("click", () =>
+      this.#typeAgain(),
+    );
     required<HTMLButtonElement>(`#${prefix}-repair-it`).addEventListener("click", () =>
       this.#askCard(false),
     );
@@ -178,23 +180,6 @@ export class MarkedContainer {
     return this.#withInput(run, (written, repair) => this.#inspect(written, repair, run));
   }
 
-  /**
-   * Reads the container phrase in the field and goes straight to the search for its words marked ?,
-   * for a person who has said there are no repair words, as in the Repair tab. Refuses a container
-   * phrase that marks no word, or a length no container has: there is nothing to search for. Words
-   * that are no container open the block that says why, as ready() does.
-   */
-  async searchMarked(run: MhfeRun): Promise<void> {
-    const marked = await this.#withInput(
-      run,
-      async (written, repair) => !(await this.#inspect(written, repair, run, true)),
-    );
-    if (!marked)
-      throw new Error(
-        "No word of this container phrase is marked ?: there is nothing to search for.",
-      );
-  }
-
   async #withInput<Result>(
     run: MhfeRun,
     action: (written: MhfeInputText, repair: MhfeRepair) => Promise<Result>,
@@ -205,13 +190,8 @@ export class MarkedContainer {
     return await action(written, repair);
   }
 
-  /** As ready() says; `withoutCard` opens the search for words marked ? at once. */
-  async #inspect(
-    written: MhfeInputText,
-    repair: MhfeRepair,
-    run: MhfeRun,
-    withoutCard = false,
-  ): Promise<boolean> {
+  /** As ready() says. */
+  async #inspect(written: MhfeInputText, repair: MhfeRepair, run: MhfeRun): Promise<boolean> {
     const reading = await run.step(() =>
       written.use((text) => repair.inspectContainer({ container: text })),
     );
@@ -224,15 +204,14 @@ export class MarkedContainer {
     this.#written = staged;
     let opened = false;
     try {
-      await this.#open(reading, staged, run, withoutCard);
+      await this.#open(reading, staged, run);
       run.assertCurrent();
       this.#host.status.classList.remove("warning");
+      // Said by name, not by place: the block stands under the container field, above this line.
       this.#host.status.textContent =
         reading.reading !== "marked"
-          ? "These words are not a container: see below."
-          : withoutCard
-            ? "Some words of the container phrase are marked ?: search for them below."
-            : "Some words of the container phrase are marked ?: repair them below.";
+          ? "These words are not a container phrase: type them again, or repair them with the repair words."
+          : "Some words of the container phrase are marked ?: repair them with the repair words, or search for the missing words without them.";
       opened = true;
       return false;
     } finally {
@@ -251,30 +230,23 @@ export class MarkedContainer {
     this.#block.hidden = true;
     this.#written?.wipe();
     this.#written = undefined;
+    this.#readings = { card: "", search: "" };
     this.#card.value = "";
     this.#search.hide();
     this.#result.replaceChildren();
     this.#status.textContent = "";
   }
 
-  async #open(
-    reading: MhfeContainerReading,
-    written: MhfeInputText,
-    run: MhfeRun,
-    withoutCard: boolean,
-  ): Promise<void> {
+  async #open(reading: MhfeContainerReading, written: MhfeInputText, run: MhfeRun): Promise<void> {
     this.#result.replaceChildren();
     this.#status.textContent = "";
     this.#search.hide();
     if (reading.reading === "marked") {
       const { said, them } = unreadableWords(reading.unreadable);
-      // Asked for without repair words, the search opens instead of the card's field.
-      this.#reading.textContent = withoutCard
-        ? `${said} Without its repair words, MHFE searches for ${them} by what you know below.`
-        : `${said} Type its repair words to repair ${them}.`;
+      this.#readings = { card: `${said} Type its repair words to repair ${them}.`, search: said };
+      this.#reading.textContent = this.#readings.card;
       this.#againChoice.hidden = true;
       this.#askCard(true);
-      if (withoutCard) void this.#searchWithoutCard();
     } else {
       // A typing mistake, most often: said as reading the container would say it.
       const client = await run.step(() => this.#engine.client());
@@ -341,12 +313,18 @@ export class MarkedContainer {
     }
   }
 
+  /**
+   * No repair words: the search opens in place of the card's field, under a line that only says
+   * which words cannot be read. It stays open through refusals and failures; only an edit of the
+   * container field leaves it (hide()).
+   */
   async #searchWithoutCard(): Promise<void> {
     this.#inputLifetime.wipe();
     const revision = ++this.#revision;
     this.#status.classList.remove("warning");
     this.#result.replaceChildren();
     this.#cardField.hidden = true;
+    this.#reading.textContent = this.#readings.search;
     try {
       const written = this.#written;
       if (written === undefined) return;
@@ -355,20 +333,19 @@ export class MarkedContainer {
       );
     } catch (cause) {
       if (revision !== this.#revision) return;
+      // The search cannot open, as for more words marked ? than it takes: the card again.
       this.#cardField.hidden = false;
+      this.#reading.textContent = this.#readings.card;
       this.#say(describe(cause, "The search cannot run."), true);
     }
   }
 
+  /**
+   * The container phrase a search found, to use with Use it; the tab keeps showing only the search's
+   * part of its form until then (MissingWordsSearch).
+   */
   #offerFound(found: FoundContainer): void {
-    this.#search.hide();
-    const { output, actions } = concealedContainer(found.container, this.#context);
-    // The words found are words of the container: shown and hidden with it, never in a summary.
-    const places = paragraph(
-      `Found ${found.words.map(({ position, word }) => `word ${position}: ${word}`).join(", ")}, ${found.how}.`,
-      "success-callout",
-    );
-    concealedWith(places, output, actions);
+    const { output, actions, places } = foundContainer(found, this.#context);
     this.#offer(
       containerHeading("Found container phrase", found.container),
       found.container,
@@ -378,7 +355,7 @@ export class MarkedContainer {
     );
   }
 
-  /** Shows a container phrase to use, with Use it and Type the container phrase again. */
+  /** Shows a container phrase to use, with Use it; an edit of the container field drops it. */
   #offer(
     heading: HTMLElement,
     container: string,
@@ -391,14 +368,9 @@ export class MarkedContainer {
     use.className = "primary";
     use.textContent = "Use it";
     use.addEventListener("click", () => this.#use(container, foundBy));
-    const again = document.createElement("button");
-    again.type = "button";
-    again.className = "secondary";
-    again.textContent = "Type the container phrase again";
-    again.addEventListener("click", () => this.#typeAgain());
     const choice = document.createElement("div");
     choice.className = "actions";
-    choice.append(use, again);
+    choice.append(use);
     this.#result.replaceChildren(heading, ...parts, paragraph(useNote, "field-note"), choice);
     this.#say("", false);
   }

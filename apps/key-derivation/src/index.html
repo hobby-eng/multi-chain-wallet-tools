@@ -1684,142 +1684,7 @@
               placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
               data-doc="deriver-mhfe-container"
             ></textarea>
-            <div id="mhfe-decrypt-marked" class="mhfe-marked" hidden data-doc="deriver-mhfe-marked-container">
-              <p id="mhfe-decrypt-marked-reading" class="warning-callout"></p>
-              <div id="mhfe-decrypt-marked-again-choice" class="actions" hidden>
-                <button id="mhfe-decrypt-marked-again" class="secondary" type="button">Type it again</button>
-                <button id="mhfe-decrypt-marked-repair-it" class="secondary" type="button">
-                  Repair it with its repair words
-                </button>
-              </div>
-              <div id="mhfe-decrypt-marked-card-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-decrypt-marked-card">Repair words</label>
-                  __MHFE_DECRYPT_REPAIR_CARD_HELP__
-                  <button
-                    id="toggle-mhfe-decrypt-marked-card"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mhfe-decrypt-marked-card"
-                  data-word-list="bip39"
-                  class="concealed"
-                  rows="2"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
-                ></textarea>
-                <div class="actions">
-                  <button id="mhfe-decrypt-marked-repair" class="primary" type="button">
-                    Repair the container phrase
-                  </button>
-                  <button id="mhfe-decrypt-marked-no-card" class="secondary" type="button">No repair words</button>
-                  <button id="mhfe-decrypt-marked-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-              <div id="mhfe-decrypt-missing" hidden data-doc="deriver-mhfe-missing-words">
-                <p id="mhfe-decrypt-missing-candidates" class="field-note"></p>
-                <p id="mhfe-decrypt-missing-limits" class="field-note" hidden></p>
-                __MHFE_DECRYPT_MISSING_CHOICES__
-                <div id="mhfe-decrypt-missing-reference-field" hidden>
-                  <label for="mhfe-decrypt-missing-reference">
-                    Address, or master key fingerprint (eight hex digits)
-                    <input
-                      id="mhfe-decrypt-missing-reference"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                    />
-                  </label>
-                  __MHFE_DECRYPT_MISSING_COIN_GAP__
-                  <div id="mhfe-decrypt-missing-path-field" hidden>
-                    <div class="field-heading-row">
-                      <label class="checkbox-row" for="mhfe-decrypt-missing-use-path">
-                        <input id="mhfe-decrypt-missing-use-path" type="checkbox" autocomplete="off" />
-                        <span id="mhfe-decrypt-missing-path-label"></span>
-                      </label>
-                      __MHFE_PATH_HELP__
-                    </div>
-                    <input
-                      id="mhfe-decrypt-missing-path"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                      aria-label="Derivation path"
-                      hidden
-                    />
-                  </div>
-                  <p id="mhfe-decrypt-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-decrypt-missing-passphrase-field" class="mhfe-password-field" hidden>
-                  <div class="field-heading-row">
-                    <label id="mhfe-decrypt-missing-passphrase-label" for="mhfe-decrypt-missing-passphrase"
-                      >BIP39 passphrase of the container phrase</label
-                    >
-                    <button
-                      id="toggle-mhfe-decrypt-missing-passphrase"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <input id="mhfe-decrypt-missing-passphrase" type="password" autocomplete="off" />
-                </div>
-                <p id="mhfe-decrypt-missing-time" class="warning-callout" hidden></p>
-                <div class="actions">
-                  <button id="mhfe-decrypt-missing-run" class="primary" type="button" data-heavy-job>Search</button>
-                  <button id="mhfe-decrypt-missing-stop" class="secondary" type="button" hidden>Cancel</button>
-                  <button id="mhfe-decrypt-missing-not-now" class="secondary" type="button" hidden>Not now</button>
-                  <button id="mhfe-decrypt-missing-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-
-              <p id="mhfe-decrypt-marked-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mhfe-decrypt-marked-result" class="share-results" aria-live="polite"></div>
-            </div>
-            <div class="mhfe-password-field">
-              <div class="field-heading-row">
-                <label for="mhfe-decrypt-password">MHFE password</label>
-                __MHFE_CHECK_WORD_HELP__
-                <button id="toggle-mhfe-decrypt-password" class="secondary compact" type="button" aria-pressed="false">
-                  Show
-                </button>
-              </div>
-              <input
-                id="mhfe-decrypt-password"
-                data-word-list="eff"
-                type="password"
-                autocomplete="off"
-                data-doc="deriver-mhfe-decrypt-password"
-              />
-            </div>
-            <fieldset id="mhfe-decrypt-password-review" class="choice-group mhfe-password-review" hidden>
-              <legend>Repair the password with its check word?</legend>
-              <p class="field-note mhfe-review-explanation"></p>
-              <div class="mhfe-review-answers concealed"></div>
-              <button
-                id="toggle-mhfe-decrypt-password-review"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show words
-              </button>
-            </fieldset>
-            __MHFE_DECRYPT_SETTINGS__
+            __MHFE_DECRYPT_MARKED__ __MHFE_DECRYPT_CONTAINER_PASSWORD__ __MHFE_DECRYPT_SETTINGS__
             <div id="mhfe-decrypt-more-passwords" data-doc="deriver-mhfe-decrypt-more-passwords"></div>
             <div class="actions">
               <button id="mhfe-decrypt-add-password" class="secondary" type="button">Add another password</button>
@@ -1957,136 +1822,7 @@
               autocapitalize="none"
               placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
             ></textarea>
-            <div id="mhfe-check-marked" class="mhfe-marked" hidden>
-              <p id="mhfe-check-marked-reading" class="warning-callout"></p>
-              <div id="mhfe-check-marked-again-choice" class="actions" hidden>
-                <button id="mhfe-check-marked-again" class="secondary" type="button">Type it again</button>
-                <button id="mhfe-check-marked-repair-it" class="secondary" type="button">
-                  Repair it with its repair words
-                </button>
-              </div>
-              <div id="mhfe-check-marked-card-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-check-marked-card">Repair words</label>
-                  __MHFE_CHECK_REPAIR_CARD_HELP__
-                  <button
-                    id="toggle-mhfe-check-marked-card"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mhfe-check-marked-card"
-                  data-word-list="bip39"
-                  class="concealed"
-                  rows="2"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
-                ></textarea>
-                <div class="actions">
-                  <button id="mhfe-check-marked-repair" class="primary" type="button">
-                    Repair the container phrase
-                  </button>
-                  <button id="mhfe-check-marked-no-card" class="secondary" type="button">No repair words</button>
-                  <button id="mhfe-check-marked-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-              <div id="mhfe-check-missing" hidden>
-                <p id="mhfe-check-missing-candidates" class="field-note"></p>
-                <p id="mhfe-check-missing-limits" class="field-note" hidden></p>
-                __MHFE_CHECK_MISSING_CHOICES__
-                <div id="mhfe-check-missing-reference-field" hidden>
-                  <label for="mhfe-check-missing-reference">
-                    Address, or master key fingerprint (eight hex digits)
-                    <input
-                      id="mhfe-check-missing-reference"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                    />
-                  </label>
-                  __MHFE_CHECK_MISSING_COIN_GAP__
-                  <div id="mhfe-check-missing-path-field" hidden>
-                    <div class="field-heading-row">
-                      <label class="checkbox-row" for="mhfe-check-missing-use-path">
-                        <input id="mhfe-check-missing-use-path" type="checkbox" autocomplete="off" />
-                        <span id="mhfe-check-missing-path-label"></span>
-                      </label>
-                      __MHFE_PATH_HELP__
-                    </div>
-                    <input
-                      id="mhfe-check-missing-path"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                      aria-label="Derivation path"
-                      hidden
-                    />
-                  </div>
-                  <p id="mhfe-check-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-check-missing-passphrase-field" class="mhfe-password-field" hidden>
-                  <div class="field-heading-row">
-                    <label id="mhfe-check-missing-passphrase-label" for="mhfe-check-missing-passphrase"
-                      >BIP39 passphrase of the container phrase</label
-                    >
-                    <button
-                      id="toggle-mhfe-check-missing-passphrase"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <input id="mhfe-check-missing-passphrase" type="password" autocomplete="off" />
-                </div>
-                <p id="mhfe-check-missing-time" class="warning-callout" hidden></p>
-                <div class="actions">
-                  <button id="mhfe-check-missing-run" class="primary" type="button" data-heavy-job>Search</button>
-                  <button id="mhfe-check-missing-stop" class="secondary" type="button" hidden>Cancel</button>
-                  <button id="mhfe-check-missing-not-now" class="secondary" type="button" hidden>Not now</button>
-                  <button id="mhfe-check-missing-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-
-              <p id="mhfe-check-marked-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mhfe-check-marked-result" class="share-results" aria-live="polite"></div>
-            </div>
-            <div class="mhfe-password-field">
-              <div class="field-heading-row">
-                <label for="mhfe-check-password">MHFE password</label>
-                __MHFE_CHECK_WORD_HELP__
-                <button id="toggle-mhfe-check-password" class="secondary compact" type="button" aria-pressed="false">
-                  Show
-                </button>
-              </div>
-              <input id="mhfe-check-password" data-word-list="eff" type="password" autocomplete="off" />
-            </div>
-            <fieldset id="mhfe-check-password-review" class="choice-group mhfe-password-review" hidden>
-              <legend>Repair the password with its check word?</legend>
-              <p class="field-note mhfe-review-explanation"></p>
-              <div class="mhfe-review-answers concealed"></div>
-              <button
-                id="toggle-mhfe-check-password-review"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show words
-              </button>
-            </fieldset>
-            __MHFE_CHECK_SETTINGS__
+            __MHFE_CHECK_MARKED__ __MHFE_CHECK_CONTAINER_PASSWORD__ __MHFE_CHECK_SETTINGS__
             <div id="mhfe-check-passphrase-field">
               <div class="field-heading-row">
                 <label for="mhfe-check-passphrase">BIP39 passphrase of the wallet, or empty if it has none</label>
@@ -2242,142 +1978,14 @@
               placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
               data-doc="deriver-mhfe-rekey-old"
             ></textarea>
-            <div id="mhfe-rekey-marked" class="mhfe-marked" hidden>
-              <p id="mhfe-rekey-marked-reading" class="warning-callout"></p>
-              <div id="mhfe-rekey-marked-again-choice" class="actions" hidden>
-                <button id="mhfe-rekey-marked-again" class="secondary" type="button">Type it again</button>
-                <button id="mhfe-rekey-marked-repair-it" class="secondary" type="button">
-                  Repair it with its repair words
-                </button>
-              </div>
-              <div id="mhfe-rekey-marked-card-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-rekey-marked-card">Repair words</label>
-                  __MHFE_REKEY_REPAIR_CARD_HELP__
-                  <button
-                    id="toggle-mhfe-rekey-marked-card"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mhfe-rekey-marked-card"
-                  data-word-list="bip39"
-                  class="concealed"
-                  rows="2"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
-                ></textarea>
-                <div class="actions">
-                  <button id="mhfe-rekey-marked-repair" class="primary" type="button">
-                    Repair the container phrase
-                  </button>
-                  <button id="mhfe-rekey-marked-no-card" class="secondary" type="button">No repair words</button>
-                  <button id="mhfe-rekey-marked-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-              <div id="mhfe-rekey-missing" hidden>
-                <p id="mhfe-rekey-missing-candidates" class="field-note"></p>
-                <p id="mhfe-rekey-missing-limits" class="field-note" hidden></p>
-                __MHFE_REKEY_MISSING_CHOICES__
-                <div id="mhfe-rekey-missing-reference-field" hidden>
-                  <label for="mhfe-rekey-missing-reference">
-                    Address, or master key fingerprint (eight hex digits)
-                    <input
-                      id="mhfe-rekey-missing-reference"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                    />
-                  </label>
-                  __MHFE_REKEY_MISSING_COIN_GAP__
-                  <div id="mhfe-rekey-missing-path-field" hidden>
-                    <div class="field-heading-row">
-                      <label class="checkbox-row" for="mhfe-rekey-missing-use-path">
-                        <input id="mhfe-rekey-missing-use-path" type="checkbox" autocomplete="off" />
-                        <span id="mhfe-rekey-missing-path-label"></span>
-                      </label>
-                      __MHFE_PATH_HELP__
-                    </div>
-                    <input
-                      id="mhfe-rekey-missing-path"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                      aria-label="Derivation path"
-                      hidden
-                    />
-                  </div>
-                  <p id="mhfe-rekey-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-rekey-missing-passphrase-field" class="mhfe-password-field" hidden>
-                  <div class="field-heading-row">
-                    <label id="mhfe-rekey-missing-passphrase-label" for="mhfe-rekey-missing-passphrase"
-                      >BIP39 passphrase of the container phrase</label
-                    >
-                    <button
-                      id="toggle-mhfe-rekey-missing-passphrase"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <input id="mhfe-rekey-missing-passphrase" type="password" autocomplete="off" />
-                </div>
-                <p id="mhfe-rekey-missing-time" class="warning-callout" hidden></p>
-                <div class="actions">
-                  <button id="mhfe-rekey-missing-run" class="primary" type="button" data-heavy-job>Search</button>
-                  <button id="mhfe-rekey-missing-stop" class="secondary" type="button" hidden>Cancel</button>
-                  <button id="mhfe-rekey-missing-not-now" class="secondary" type="button" hidden>Not now</button>
-                  <button id="mhfe-rekey-missing-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-
-              <p id="mhfe-rekey-marked-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mhfe-rekey-marked-result" class="share-results" aria-live="polite"></div>
-            </div>
+            __MHFE_REKEY_MARKED__
             <label for="mhfe-rekey-words">
               How many words does your original seed phrase have?
               <select id="mhfe-rekey-words">
                 <option value="">Choose…</option>
               </select>
             </label>
-            <div class="mhfe-password-field">
-              <div class="field-heading-row">
-                <label for="mhfe-rekey-password">Old container password</label>
-                __MHFE_CHECK_WORD_HELP__
-                <button id="toggle-mhfe-rekey-password" class="secondary compact" type="button" aria-pressed="false">
-                  Show
-                </button>
-              </div>
-              <input id="mhfe-rekey-password" data-word-list="eff" type="password" autocomplete="off" />
-            </div>
-            <fieldset id="mhfe-rekey-password-review" class="choice-group mhfe-password-review" hidden>
-              <legend>Repair the password with its check word?</legend>
-              <p class="field-note mhfe-review-explanation"></p>
-              <div class="mhfe-review-answers concealed"></div>
-              <button
-                id="toggle-mhfe-rekey-password-review"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
-                Show words
-              </button>
-            </fieldset>
-            __MHFE_REKEY_SETTINGS__
+            __MHFE_REKEY_CONTAINER_PASSWORD__ __MHFE_REKEY_SETTINGS__
             <p class="field-note" id="mhfe-rekey-builtin-note" role="status" hidden>
               Confirmed by its built-in check at this length: it confirms the password and settings, not the wallet.
             </p>
@@ -2568,134 +2176,7 @@
               autocapitalize="none"
               placeholder="Paste or scan the container: 12 to 24 BIP39 words, ? for a word you cannot read"
             ></textarea>
-            <div id="mhfe-wallets-marked" class="mhfe-marked" hidden>
-              <p id="mhfe-wallets-marked-reading" class="warning-callout"></p>
-              <div id="mhfe-wallets-marked-again-choice" class="actions" hidden>
-                <button id="mhfe-wallets-marked-again" class="secondary" type="button">Type it again</button>
-                <button id="mhfe-wallets-marked-repair-it" class="secondary" type="button">
-                  Repair it with its repair words
-                </button>
-              </div>
-              <div id="mhfe-wallets-marked-card-field" hidden>
-                <div class="field-heading-row">
-                  <label for="mhfe-wallets-marked-card">Repair words</label>
-                  __MHFE_WALLETS_REPAIR_CARD_HELP__
-                  <button
-                    id="toggle-mhfe-wallets-marked-card"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mhfe-wallets-marked-card"
-                  data-word-list="bip39"
-                  class="concealed"
-                  rows="2"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"
-                ></textarea>
-                <div class="actions">
-                  <button id="mhfe-wallets-marked-repair" class="primary" type="button">
-                    Repair the container phrase
-                  </button>
-                  <button id="mhfe-wallets-marked-no-card" class="secondary" type="button">No repair words</button>
-                  <button id="mhfe-wallets-marked-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-              <div id="mhfe-wallets-missing" hidden>
-                <p id="mhfe-wallets-missing-candidates" class="field-note"></p>
-                <p id="mhfe-wallets-missing-limits" class="field-note" hidden></p>
-                __MHFE_WALLETS_MISSING_CHOICES__
-                <div id="mhfe-wallets-missing-reference-field" hidden>
-                  <label for="mhfe-wallets-missing-reference">
-                    Address, or master key fingerprint (eight hex digits)
-                    <input
-                      id="mhfe-wallets-missing-reference"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                    />
-                  </label>
-                  __MHFE_WALLETS_MISSING_COIN_GAP__
-                  <div id="mhfe-wallets-missing-path-field" hidden>
-                    <div class="field-heading-row">
-                      <label class="checkbox-row" for="mhfe-wallets-missing-use-path">
-                        <input id="mhfe-wallets-missing-use-path" type="checkbox" autocomplete="off" />
-                        <span id="mhfe-wallets-missing-path-label"></span>
-                      </label>
-                      __MHFE_PATH_HELP__
-                    </div>
-                    <input
-                      id="mhfe-wallets-missing-path"
-                      type="text"
-                      autocomplete="off"
-                      autocapitalize="none"
-                      spellcheck="false"
-                      aria-label="Derivation path"
-                      hidden
-                    />
-                  </div>
-                  <p id="mhfe-wallets-missing-search" class="field-note" role="status" aria-live="polite"></p>
-                </div>
-                <div id="mhfe-wallets-missing-passphrase-field" class="mhfe-password-field" hidden>
-                  <div class="field-heading-row">
-                    <label id="mhfe-wallets-missing-passphrase-label" for="mhfe-wallets-missing-passphrase"
-                      >BIP39 passphrase of the container phrase</label
-                    >
-                    <button
-                      id="toggle-mhfe-wallets-missing-passphrase"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <input id="mhfe-wallets-missing-passphrase" type="password" autocomplete="off" />
-                </div>
-                <div id="mhfe-wallets-missing-password-field" class="mhfe-password-field" hidden>
-                  <div class="field-heading-row">
-                    <label for="mhfe-wallets-missing-password">MHFE password of the wallet you look for</label>
-                    <details class="recovery-help option-help" data-help="deriver-mhfe-missing-words">
-                      <summary class="help-mark" aria-label="What the search recovers">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>The password of the wallet</h3>
-                        <p>A search with your wallet recovers every candidate with this password.</p>
-                      </div>
-                    </details>
-                    <button
-                      id="toggle-mhfe-wallets-missing-password"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show
-                    </button>
-                  </div>
-                  <input id="mhfe-wallets-missing-password" data-word-list="eff" type="password" autocomplete="off" />
-                </div>
-                <p id="mhfe-wallets-missing-time" class="warning-callout" hidden></p>
-                <div class="actions">
-                  <button id="mhfe-wallets-missing-run" class="primary" type="button" data-heavy-job>Search</button>
-                  <button id="mhfe-wallets-missing-stop" class="secondary" type="button" hidden>Cancel</button>
-                  <button id="mhfe-wallets-missing-not-now" class="secondary" type="button" hidden>Not now</button>
-                  <button id="mhfe-wallets-missing-back" class="secondary" type="button">
-                    Type the container phrase again
-                  </button>
-                </div>
-              </div>
-
-              <p id="mhfe-wallets-marked-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mhfe-wallets-marked-result" class="share-results" aria-live="polite"></div>
-            </div>
-            __MHFE_WALLETS_SETTINGS__
+            __MHFE_WALLETS_MARKED__ __MHFE_WALLETS_SETTINGS__
             <div class="mhfe-password-field">
               <div class="field-heading-row">
                 <label for="mhfe-wallets-main-passphrase"
@@ -2811,8 +2292,8 @@
                     without the password. Each repair word repairs one unreadable word; two repair one wrong word.
                   </p>
                   <p>
-                    Without repair words, leave their field empty: MHFE then offers to search for the words marked ? in
-                    Decode.
+                    Without repair words, leave their field empty: MHFE then searches for the words marked ? by what you
+                    know of the wallet, and shows the container phrase it finds for Decode to restore.
                   </p>
                 </div>
               </details>
@@ -2856,7 +2337,15 @@
             <div class="actions">
               <button class="primary" id="mhfe-repair-container-run" type="button">Repair the container phrase</button>
             </div>
-            <div id="mhfe-repair-container-result" class="share-results" aria-live="polite"></div>
+            <p id="mhfe-repair-reading" class="warning-callout" hidden></p>
+            __MHFE_REPAIR_MISSING__
+            <p id="mhfe-repair-status" class="status" role="status" aria-live="polite" data-search-shows="always"></p>
+            <div
+              id="mhfe-repair-container-result"
+              class="share-results"
+              aria-live="polite"
+              data-search-shows="always"
+            ></div>
             <hr />
             <div class="field-heading-row">
               <h3>Make repair words</h3>

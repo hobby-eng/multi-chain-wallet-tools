@@ -14,6 +14,7 @@ import { MnemoCodeRepairWordsCase } from "./browser-cases/mnemocode-repair-words
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
 import { MhfeCheckCoinsCase } from "./browser-cases/mhfe-check-coins.mjs";
 import { MhfePageDutiesCase } from "./browser-cases/mhfe-page-duties.mjs";
+import { MhfeMissingSearchCase } from "./browser-cases/mhfe-missing-search.mjs";
 import { MhfeContainerSourceCase } from "./browser-cases/mhfe-container-source.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
 import { MnemoCodeShareHintsCase } from "./browser-cases/mnemocode-share-hints.mjs";
@@ -428,10 +429,15 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           execute: (context, run) =>
             MhfeCheckCoinsCase.run(context, profile, run, BrowserHarness, name),
         });
-      // The weak-passphrase warning, the README links and the Repair tab's search, without Argon2.
+      // The weak-passphrase warning and the README links, without Argon2.
       cases.push({
         name: "mhfe-page-duties",
         execute: (context, run) => MhfePageDutiesCase.run(context, profile, run, BrowserHarness),
+      });
+      // The search for missing container words in every tab, the Repair tab's own, without Argon2.
+      cases.push({
+        name: "mhfe-missing-search",
+        execute: (context, run) => MhfeMissingSearchCase.run(context, profile, run, BrowserHarness),
       });
       cases.push({
         name: "mhfe-container-previews",

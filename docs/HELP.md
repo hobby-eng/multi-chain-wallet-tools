@@ -736,13 +736,15 @@ The container as written, 12 to 24 words, pasted or typed; no tab of the panel r
 
 ###### Words marked ? in a container
 
-The tab offers three ways on: **Type it again**; **Repair it with its repair words**, from the card as written and without the password; or **No repair words**, which opens the search below. Repaired words are used only after you accept them. Type the repair words as written on the card, with `?` for a word you cannot read. If you have none, or lost or forgot them, **No repair words** lets MHFE search for the words marked `?`.
+For words marked `?` the tab asks for the repair words: type them as written on the card, with `?` for a word you cannot read, and press **Use the words above**. They repair the container phrase without the password. If you have none, or lost or forgot them, **No repair words** opens [the search for the missing words](#no-repair-words-searching-for-the-missing-words) in their place. For words that are not a container phrase the tab offers **Type it again** or **Repair it with its repair words**. A repaired or found container phrase is used only after **Use it**. To go back to the repair words, edit the container phrase.
 
 <a id="deriver-mhfe-missing-words"></a>
 
 ###### No repair words: searching for the missing words
 
-MHFE tries each word the checksum allows at each `?` and asks what you know to pick the candidate; eight hex digits are read as a fingerprint, anything else as an address. A reference of the container's own wallet is compared without the password, fast, for one or two missing words. A reference of your original wallet, its BIP39 passphrase, or nothing (the built-in check) costs a full recovery per candidate and finds one word, and the tab states the candidates and time first. Two words are sought in the first account's first 20 receiving and change addresses, then 100, 500 or your number. **Not now** returns to the first question without retyping the container. More: [without the repair words](https://github.com/hobby-eng/mhfe#without-the-repair-words).
+MHFE tries each word the checksum allows at each `?` and asks what you know to pick the candidate: an address or the master key fingerprint of the container's own wallet, an address or the fingerprint of your wallet (the original seed phrase's), the original seed phrase's passphrase, or nothing. The field after it takes only the form you chose. The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted: its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encode, and an address of it is one you derived from the container phrase earlier. An address or the fingerprint of your original wallet never matches it. It is compared without the password, fast, for one or two missing words. The other answers cost a full recovery per candidate and find one word: the tab asks for the password, PIM and memory level, and states the candidates and the time first. For two missing words an address is searched in the first account's first 50 receiving and change addresses, or as many as you type. MHFE compares addresses of its own coins only; for any other coin, such as Hedera or Solana, the tab names the coins it compares, and the master key fingerprint works for every coin. While the search runs, its line shows the candidates tried, the time elapsed and an estimate of the time left.
+
+While the search is open the tab shows only what the chosen answer needs, and nothing of the restore. A refusal, a search that finds nothing, **Cancel** or **Not now**, which withdraws the time stated for a long search, keeps your answers. Editing the container phrase closes the search. Decode, Check, Change password, Hidden wallets and [Repair](#mhfe-repair) offer the same search. More: [without the repair words](https://github.com/hobby-eng/mhfe#without-the-repair-words).
 
 <a id="deriver-mhfe-decrypt-password"></a>
 
@@ -891,13 +893,13 @@ A password typed twice, with its strength note and check word review; one **Show
 
 ##### MHFE: Repair
 
-The Repair tab has two quick parts that need no Argon2 and no password, as [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair) and `mhfe repair-words` do. The first repairs the words of a container phrase from its repair words; the second makes repair words for a container you already have. Without a card, words marked `?` are found by [the missing-word search](#no-repair-words-searching-for-the-missing-words) in Decode, which asks what you know of the wallet.
+The Repair tab repairs the words of a container phrase from its repair words, and makes repair words for a container you already have, as [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair) and `mhfe repair-words` do. Both are quick and need no Argon2 and no password. Without repair words, the tab searches for the words marked `?` itself, as `mhfe repair` does, by what you know of the wallet: see [the missing-word search](#no-repair-words-searching-for-the-missing-words), which Decode offers too. Its result is the container phrase found, never the seed phrase.
 
 <a id="deriver-mhfe-repair-container"></a>
 
 ###### Repair a container phrase
 
-Type the container with `?` for unreadable words, and the card as written (`MHFE-REPAIR-1 1/4 …` or the words alone, `?` where needed). **Repair the container phrase** shows the result, every change and its fingerprint, with **Use in Decode**, or **Search in Decode** without a card. A repair does not confirm the wallet: correct the written copy, then rehearse.
+Type the container with `?` for unreadable words, and the card as written (`MHFE-REPAIR-1 1/4 …` or the words alone, `?` where needed). **Repair the container phrase** shows the result, every change and its fingerprint, with **Use in Decode**. With the repair words left empty, it opens the search for the words marked `?` instead. The search shows the container phrase it finds, each word found and the container's fingerprint, with **Use in Decode** to restore it there; typing repair words closes the search. Neither a repair nor a search confirms the wallet: correct the written copy, then rehearse.
 
 <a id="deriver-mhfe-repair-make"></a>
 

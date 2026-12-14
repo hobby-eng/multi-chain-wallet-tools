@@ -8,6 +8,7 @@ import type { MhfeRepaired } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { ContainerSourceMenu } from "./recovery-mhfe-container-source.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
+import type { FoundContainer } from "./recovery-mhfe-missing-words.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
 import { keepLine, listed, sealedNotes } from "./recovery-mhfe-status.js";
 import {
@@ -434,6 +435,25 @@ export function repairedContainer(
     actions,
     changes,
   };
+}
+
+/**
+ * A container phrase that a search for missing words found, as a marked container and the Repair
+ * tab show it: the container concealed with Show and Copy, and each word found with how it was
+ * told, concealed with it, as mhfe shows them on its private screen: the words found are words of
+ * the container, never shown in a summary.
+ */
+export function foundContainer(
+  found: Pick<FoundContainer, "container" | "words" | "how">,
+  access: SecretAccess,
+): { output: HTMLTextAreaElement; actions: HTMLElement; places: HTMLElement } {
+  const { output, actions } = concealedContainer(found.container, access);
+  const places = paragraph(
+    `Found ${found.words.map(({ position, word }) => `word ${position}: ${word}`).join(", ")}, ${found.how}.`,
+    "success-callout",
+  );
+  concealedWith(places, output, actions);
+  return { output, actions, places };
 }
 
 /** The heading of a container phrase shown as a result: "Repaired container phrase, 24 words". */
