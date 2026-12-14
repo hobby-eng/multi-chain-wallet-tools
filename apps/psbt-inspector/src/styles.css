@@ -45,9 +45,9 @@
   background: linear-gradient(180deg, var(--selection-bg-start), var(--selection-bg-end));
   box-shadow: var(--ring-inset-4);
 }
+/* No overflow clipping: a "?" popover near the panel's edge must show whole. */
 .psbt-control-panel {
   position: relative;
-  overflow: hidden;
   padding: 27px;
   border-color: var(--rule-panel-3);
 }
