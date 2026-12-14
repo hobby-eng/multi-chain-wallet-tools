@@ -115,10 +115,18 @@ function inspectPage({ allowlist, buttonFontSizes }) {
   };
   const ownText = (el) =>
     [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+  /** A mark drawn by CSS, such as the "+" of a fold, is content too. */
+  const drawnText = (el) =>
+    ["::before", "::after"].some((pseudo) => {
+      const content = getComputedStyle(el, pseudo).content;
+      return content !== "none" && content !== "normal" && content !== '""';
+    });
   const isContent = (el) =>
     el.matches(
       "input:not([type=hidden]), select, textarea, button, img, canvas, svg, video, iframe, hr, code, pre, progress, meter",
-    ) || ownText(el);
+    ) ||
+    ownText(el) ||
+    drawnText(el);
   const hasVisibleContent = (el) =>
     isContent(el) ||
     [...el.querySelectorAll("*")].some((child) => visible(child) && isContent(child));
@@ -502,8 +510,9 @@ const SELF_TEST_PAGE = `<!doctype html><html><head><style>
   .box { width: 80px; white-space: nowrap; }
   .stack { position: relative; height: 40px; }
   .stack button { position: absolute; left: 0; top: 0; }
+  .mark::before { content: "+"; }
 </style></head><body>
-  <div class="grid" id="grid"><div id="empty-cell"></div><div>text</div><input id="input-cell"></div>
+  <div class="grid" id="grid"><div id="empty-cell"></div><div>text</div><input id="input-cell"><span class="mark"></span></div>
   <div id="too-wide" style="width: 1400px">wide</div>
   <div class="row"><button>Fine</button><button>Fine</button></div>
   <div class="tight"><button id="touching">One</button><button>Two</button></div>
