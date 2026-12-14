@@ -10,8 +10,9 @@
 // Without page arguments it checks every built tool of the chosen profiles in dist/ (build them
 // first with `pnpm build:html`). It opens each page at every width, walks through its tabs and
 // modes two levels deep and, in the Key Derivation Tool, also opens the chosen-words panel, ticks
-// the MHFE wallet check with the Telegram option, generates a phrase, switches coins and opens a
-// BIP85 child wallet for every coin. In every state it reports:
+// the MHFE wallet check with the Telegram option, generates a phrase, switches coins, opens a
+// BIP85 child wallet for every coin, and opens MHFE's search for missing container words in Decode
+// and Repair with each of its answers. In every state it reports:
 //
 //   empty-grid-cell    a shown grid cell with nothing visible in it, which shifts the cells after it
 //   page-sideways      the whole page is wider than the window, so it scrolls sideways
@@ -22,6 +23,8 @@
 //   controls-overlap   two controls drawn on top of each other
 //   caption-touching   a label or heading less than 4px above the field it names, so that the
 //                      text sits on the field's border
+//   rows-touching      two stacked rows of a form (a field, a label, a heading row, a checkbox
+//                      row or a row of buttons) less than 6px apart, so that one sits on the other
 //   uneven-row         buttons of one kind side by side in one row with different heights
 //   native-file-input  a file input that the browser draws itself, with a "Choose File" look of
 //                      its own in every browser, instead of a FileChoice button (shown or not)
@@ -39,6 +42,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { MHFE_ZERO_12 } from "../test/support/mhfe-zero-12.ts";
 import { LayoutOptions } from "./layout-options.mjs";
 import { loadPlaywright } from "./playwright-loader.mjs";
 
@@ -240,6 +244,39 @@ function inspectPage({ allowlist, buttonFontSizes }) {
         nearest.caption,
         `${Math.round(box.top - nearest.rect.bottom)}px above ${describe(field)}`,
       );
+  }
+  // Two stacked rows of a form keep air between them: the nearest row straight above a field, a
+  // label, a heading row, a checkbox row or a row of buttons, within 24px and neither holding the
+  // other, ends at least 6px above it, below the 8px between a label and its field that is the
+  // form's smallest gap. A caption over the field it names is caption-touching's, and two parts of
+  // one heading row, such as a title and the note that wraps under it, are one row.
+  const rows = [
+    ...document.querySelectorAll(
+      "label, legend, .field-heading-row, .actions, input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea",
+    ),
+  ]
+    .filter(visible)
+    .map((el) => ({ el, rect: el.getBoundingClientRect() }));
+  const isCaption = (el) =>
+    el.matches("label, legend, .field-heading-row") &&
+    el.querySelector("input, select, textarea") === null;
+  for (const row of rows) {
+    let nearest;
+    for (const above of rows) {
+      if (above.el.contains(row.el) || row.el.contains(above.el)) continue;
+      const heading = row.el.closest(".field-heading-row");
+      if (heading !== null && heading === above.el.closest(".field-heading-row")) continue;
+      const across =
+        Math.min(above.rect.right, row.rect.right) - Math.max(above.rect.left, row.rect.left);
+      if (across <= 0 || above.rect.bottom > row.rect.top + 1) continue;
+      if (row.rect.top - above.rect.bottom > 24) continue;
+      if (nearest === undefined || above.rect.bottom > nearest.rect.bottom) nearest = above;
+    }
+    if (nearest === undefined) continue;
+    const gap = row.rect.top - nearest.rect.bottom;
+    const captionOverField = isCaption(nearest.el) && row.el.matches("input, select, textarea");
+    if (gap < 6 && !captionOverField)
+      report("rows-touching", row.el, `${Math.round(gap)}px below ${describe(nearest.el)}`);
   }
   // Every file chooser is a FileChoice (packages/shared-ui/src/file-choice.ts): a button-styled
   // label that holds the input unseen. Checked shown or not, so that a closed panel is covered too.
@@ -454,6 +491,63 @@ async function deriverStates(page, recorder, state) {
   await eachCoin(page, "#bip85-wallet-coin", recorder, `${state} child`);
 }
 
+/** The answers of MHFE's search for missing words, which name its states. */
+const MHFE_KNOWN = [
+  "container-address",
+  "container-fingerprint",
+  "original-address",
+  "original-fingerprint",
+  "passphrase",
+  "nothing",
+];
+
+/**
+ * MHFE's search for missing container words, which shows only once a container phrase with words
+ * marked ? is read without repair words: in Decode and in Repair, with two missing words (both of
+ * its notes, the number of addresses) and with one, before an answer and with each answer it
+ * offers. Public data: MHFE's zero-12 container and its own wallet's address and fingerprint.
+ */
+async function mhfeSearchStates(page, recorder, state) {
+  if ((await page.locator("#mhfe-panel").count()) === 0) return;
+  const words = MHFE_ZERO_12.container.split(" ");
+  const marked = { one: [...words.slice(0, 23), "?"], two: [...words.slice(0, 22), "?", "?"] };
+  await page.locator("#recovery-backup-mode").click();
+  await page.locator('[data-recovery-tab][aria-controls="mhfe-panel"]').click();
+  await page.waitForFunction(() => !document.getElementById("mhfe-panel").inert);
+  const tabs = [
+    ["decrypt", "mhfe-restore-panel", "#mhfe-container", "#mhfe-decrypt"],
+    ["repair", "mhfe-repair-panel", "#mhfe-repair-container", "#mhfe-repair-container-run"],
+  ];
+  for (const [prefix, panel, field, start] of tabs) {
+    const id = `#mhfe-${prefix}-missing`;
+    await page.locator(`#mhfe-panel [data-operation-tab][aria-controls="${panel}"]`).click();
+    for (const [count, container] of Object.entries(marked)) {
+      await page.locator(field).fill(container.join(" "));
+      await page.locator(start).click();
+      if (prefix === "decrypt") await page.locator("#mhfe-decrypt-marked-no-card").click();
+      await page.locator(id).waitFor();
+      await settle(page);
+      await recorder.record(page, `${state} MHFE ${prefix} search, ${count} missing`);
+      for (const known of MHFE_KNOWN) {
+        if (!(await page.locator(`${id}-known-${known}`).isEnabled())) continue;
+        await page.locator(`${id}-known`).selectOption(known);
+        if (known.startsWith("container") || known.startsWith("original"))
+          await page
+            .locator(`${id}-reference`)
+            .fill(
+              known.endsWith("fingerprint")
+                ? MHFE_ZERO_12.containerFingerprint
+                : "bc1qpph2gpw6eyuhl0gm6w5hcml80rvy3th3l0l9qu",
+            );
+        await settle(page);
+        await recorder.record(page, `${state} MHFE ${prefix} search, ${count} missing, ${known}`);
+      }
+    }
+    // An edit of the container field closes the search, as the page leaves it for the next state.
+    await page.locator(field).fill("");
+  }
+}
+
 async function checkPage(browser, path, width, recorder) {
   recorder.width = width;
   const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -468,6 +562,7 @@ async function checkPage(browser, path, width, recorder) {
   const state = `${path.split("/").pop()} @${width}`;
   await recorder.record(page, state);
   await deriverStates(page, recorder, state);
+  await mhfeSearchStates(page, recorder, state);
   await walkTabs(page, page, recorder, state, TAB_DEPTH);
   for (const frame of page.frames().slice(1)) {
     await recorder.record(frame, `${state} frame`);
@@ -528,7 +623,9 @@ const SELF_TEST_PAGE = `<!doctype html><html><head><style>
   <details class="recovery-help" id="help-off" style="position: relative; width: 40px"><summary>?</summary><div style="position: absolute; right: 0; width: 200px">help</div></details>
   <details class="recovery-help" style="position: relative; width: 40px"><summary>?</summary><div style="position: absolute; left: 0; width: 200px">help</div></details>
   <label for="tight-field" id="tight-label" style="display: block; margin: 0">Tight</label><input id="tight-field" style="display: block; margin: 0">
-  <label for="fine-field" style="display: block; margin: 0 0 8px">Fine</label><input id="fine-field" style="display: block">
+  <label for="fine-field" style="display: block; margin: 16px 0 8px">Fine</label><input id="fine-field" style="display: block">
+  <input id="row-above" style="display: block; margin: 16px 0 0"><label id="glued-row" style="display: block; margin: 0">Glued</label>
+  <select style="display: block; margin: 16px 0 0"></select><label style="display: block; margin: 16px 0 8px">Spaced</label><input style="display: block; margin: 0 0 16px">
   <div aria-hidden="true" style="position: absolute; left: 1300px; top: 0; width: 300px">decoration</div>
 </body></html>`;
 
@@ -545,6 +642,7 @@ const SELF_TEST_EXPECTED = [
   ["native-file-input", "#raw-file"],
   ["help-off-screen", "#help-off"],
   ["caption-touching", "#tight-label"],
+  ["rows-touching", "#glued-row"],
 ];
 
 async function selfTest() {
