@@ -51,7 +51,7 @@ function bip85WifOptions(profile) {
     .join("");
 }
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
-import { keepPsbtBlocks, psbtFeatureText } from "./psbt-inspector-page-text.mjs";
+import { keepPsbtBlocks, psbtChainNames, psbtFeatureText } from "./psbt-inspector-page-text.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 
 /**
@@ -554,16 +554,16 @@ function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
   const psbtCustomMiniscriptOption = !bitcoinPsbt
     ? ""
     : '<option value="custom-miniscript">Custom Bitcoin Miniscript · P2WSH or Tapscript</option>';
-  const psbtVerifyAddressPlaceholder = `${[bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean).join(" or ")} address`;
+  // The chains the Inspector inspects, in its placeholders and after its name in the top bar.
+  const psbtChains = psbtChainNames(bitcoinPsbt, dashPsbt);
+  const psbtVerifyAddressPlaceholder = `${psbtChains.join(" or ")} address`;
   const psbtVerifySignaturePlaceholder = !bitcoinPsbt
     ? "Base64 Dash Core compact signature"
     : "Base64 signature, prefixed with smp, ful, or pof when applicable";
   const psbtMessageVerifyScope = !bitcoinPsbt
     ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain."
     : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier; unprefixed simple signatures are accepted too.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain." : ""}`;
-  // The chains the Inspector inspects, after its name in the top bar; the Dash Community Edition's
-  // brand names its one chain already.
-  const psbtChains = [bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean);
+  // The Dash Community Edition's brand names its one chain already.
   const psbtChainScope =
     profile.id === "dash-community" || psbtChains.length === 0
       ? ""

@@ -534,8 +534,19 @@
                       flexible, decaying, expanding, recovery multisig, backup committee, and staged or escalating
                       timelocked recovery. Wallet auto-signing support varies. Staged recovery also accepts ranged xpub
                       expressions: Scure BIP32 derives the selected branch and index while the exported descriptor stays
-                      ranged. OP_RETURN and vault or cancel covenant-style flows are not offered.
+                      ranged.
                     </p>
+                    <p>
+                      A hashlock script is a contract between parties, such as a swap, not ordinary multisig recovery.
+                      OP_RETURN outputs cannot be spent, and vault or cancel covenant-style flows are not offered.
+                    </p>
+                    <!--__PSBT_DASH_START__-->
+                    <p>
+                      <strong>Dash:</strong> Dash Core runs timelocks and hashlocks in P2SH scripts, but wallets may not
+                      sign or recover a custom branch on their own. Rehearse each path's signing and recovery before
+                      funding.
+                    </p>
+                    <!--__PSBT_DASH_END__-->
                   </div>
                 </details>
               </div>
@@ -1231,13 +1242,18 @@
         <summary id="psbt-full-self-test-results-title">Full self-test results</summary>
         <div id="psbt-full-self-test-result"></div>
       </details>
-      <!--__PSBT_SCOPE_START__-->
-      <details class="passport-notes" data-doc="inspector-passport-scope">
-        <summary>What this build reads</summary>
-        <p class="field-note"><strong>Scope:</strong> __PSBT_PROTOCOL_SCOPE__</p>
-        __PSBT_POLICY_SCOPE__ __PSBT_NUNCHUK_SCOPE__ __PSBT_DESCRIPTOR_SCOPE__ __PSBT_MUSIG_SCOPE__
-      </details>
-      <!--__PSBT_SCOPE_END__-->
+      <!--__PSBT_BUILD_READS_START__-->
+      <div class="field-heading-row passport-line">
+        <span>What this build reads</span>
+        <details class="recovery-help option-help" data-help="inspector-scope">
+          <summary class="help-mark" aria-label="What this build reads">?</summary>
+          <div class="recovery-help-popover">
+            <h3>What this build reads</h3>
+            <p>__PSBT_BUILD_READS__</p>
+          </div>
+        </details>
+      </div>
+      <!--__PSBT_BUILD_READS_END__-->
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
         <p class="field-note passport-dependencies">

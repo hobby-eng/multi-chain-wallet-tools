@@ -55,6 +55,7 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
   - [Multisig wallet from public keys](#multisig-wallet-from-public-keys)
   - [Release passport (Inspector)](#release-passport-inspector)
   - [Verify message](#verify-message)
+  - [What the Inspector reads](#what-the-inspector-reads)
 - [Standards](#standards)
   - [ADR-036: Cosmos arbitrary message signing](#adr-036-cosmos-arbitrary-message-signing)
   - [BIP16: Pay to script hash](#bip16-pay-to-script-hash)
@@ -2875,6 +2876,8 @@ Each shape is a set of spending paths, named in its label. A "now" path is open 
 
 Any timelock or hashlock, even on plain multisig, needs wallets and signers that support the exact Miniscript policy.
 
+A hashlock makes the policy a contract between parties, such as a swap, not ordinary multisig recovery. OP_RETURN outputs cannot be spent, and vault or cancel covenants are not offered. Dash runs timelocks and hashlocks in P2SH scripts, but Dash Core's wallet does not sign a custom branch on its own, and other wallets may not sign or recover one either: rehearse the signing and recovery of each path before funding.
+
 <a id="inspector-key-order"></a>
 
 #### Key order (Inspector)
@@ -3114,7 +3117,7 @@ Advanced mode shows the receive and change descriptors, an **Import command** th
 
 ### Release passport (Inspector)
 
-Identifies the build; the [Deriver's passport](#release-passport-deriver) explains its rows. The Inspector's runtime row reads "offline main thread", and every workflow stays blocked until the build's features pass their known-answer tests; [SELF_TESTS.md](SELF_TESTS.md) lists the checks. Folded lines below the grid hold the full self-test's results, what this build reads, and the embedded libraries with their licences.
+Identifies the build; the [Deriver's passport](#release-passport-deriver) explains its rows. The Inspector's runtime row reads "offline main thread", and every workflow stays blocked until the build's features pass their known-answer tests; [SELF_TESTS.md](SELF_TESTS.md) lists the checks. Below the grid, folded lines hold the full self-test's results and the embedded libraries with their licences, and the line "What this build reads" sums up in its "?" what the build inspects and makes ([What the Inspector reads](#what-the-inspector-reads)).
 
 <a id="inspector-passport-full-self-test"></a>
 
@@ -3127,12 +3130,6 @@ Repeats the startup checks with the slower vectors, such as BIP-322 and BIP38, o
 #### Full self-test results (Inspector)
 
 The folded line "Full self-test results (n)", which appears once the full self-test has run and reads "(n passed, 1 failed)" after a failure. Its table lists every check with its time; a failed check is the last row, in red, and the table then opens by itself.
-
-<a id="inspector-passport-scope"></a>
-
-#### What this build reads (Inspector)
-
-A folded line with the scope of this build's Inspector: the PSBT versions, scripts, policies, descriptors and MuSig2 fields it decodes and checks, and what it leaves out, such as signing and broadcasting. A custom build lists only the features it contains.
 
 <a id="feature-message-verification"></a>
 
@@ -3151,6 +3148,20 @@ Checks that whoever controls an address signed this exact text ([message signing
 #### Verification result (Inspector)
 
 **Result** reads VALID or INVALID for the claimed address and exact message. **Format** names the format, such as BIP-322 simple, full or proof of funds, Bitcoin compact P2PKH (BIP137), or Dash Core compact P2PKH with a compressed or uncompressed key. **Message domain** gives the BIP322 tagged hash or the signed-message prefix. **Address checked** and **Recovered public key** show the key that a compact signature recovers; a BIP322 proof is checked by running its scripts, so no key is recovered from it. **Time constraints** lists a BIP322 proof's timelocks, or "Not applicable".
+
+<a id="inspector-scope"></a>
+
+### What the Inspector reads
+
+The passport's line "What this build reads" sums this section up in its "?". A custom build names only the reading and building workflows it contains, and a build with only Verify message or Decrypt BIP38 has no such line. The Dash Community Edition names only the Dash part described in the [chapter's introduction](#psbt--multisig-inspector), without Custom Bitcoin Miniscript or Scure BTC Signer.
+
+[Inspect PSBT](#inspect-psbt) reads Bitcoin PSBTs of version 0 ([BIP174](#bip174-and-bip370-partially-signed-transactions)) and version 2 (BIP370), naming the Taproot fields of BIP371 and the MuSig2 fields of BIP373, and Dash Core PSBTs of version 0, the BIP174 format as Dash Core writes it. [Decode script or descriptor](#decode-script-or-descriptor) reads raw Script in hex, operation by operation, and output descriptors with Miniscript: for Bitcoin the usual wallet descriptors, Taproot, MuSig2 `musig(…)` keys and Miniscript trees with hashlocks and timelocks, for Dash the legacy descriptors and Miniscript fragments. BitcoinerLab Miniscript adds a safety analysis of the Miniscript it recognises. [Verify message](#verify-message) and [Decrypt BIP38](#decrypt-bip38) read signed messages and BIP38-encrypted keys.
+
+The Inspector makes two things from public keys. [Build multisig policy](#build-multisig-policy) makes one spending script: plain M-of-N, or paths that open after a CLTV or CSV timelock or with a hashlock preimage. Its presets follow the templates of wallets such as Nunchuk: Plain / HODL multisig with a lock is Nunchuk's Zen HODL, M-of-N after the lock, and the flexible, decaying, expanding, staged and escalating presets cover the usual recovery shapes. In the Multi-Chain Edition, Custom Bitcoin Miniscript takes any other exact policy tree. Check that your wallets import the descriptor and can sign every path before funding; [Policy shape](#policy-shape) says why hashlocks and custom Dash branches need more care. [Multisig wallet from public keys](#multisig-wallet-from-public-keys) makes watch-only wallets, with the same addresses, descriptors and import commands every time for the same cosigners and settings.
+
+The Inspector never signs or broadcasts a transaction and sends nothing over the network. It makes no MuSig2 secret nonce and no partial signature, so it cannot take part in a MuSig2 signing round. It does not expand a descriptor into arbitrary addresses: it decodes the one branch and index you choose. Descriptors with private keys are not supported.
+
+The passport lists Scure BTC Signer (`@scure/btc-signer`) among its libraries. Despite the name, the Inspector uses only its public-key routines: MuSig2 key sorting and aggregation ([BIP327](#bip327-musig2)) and Taproot output keys with their tweaks. With them it computes and cross-checks the addresses of `musig(…)` descriptors, their [BIP328](https://github.com/bitcoin/bips/blob/master/bip-0328.mediawiki) aggregate keys and the Taproot outputs of its policies. It calls none of the library's signing code.
 
 ## Standards
 

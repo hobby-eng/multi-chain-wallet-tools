@@ -124,14 +124,20 @@ for (const marker of [
   "Supplied order · multi()",
   "BIP67 sorted · sortedmulti()",
   "Compressed child public keys or account xpubs",
-  "Dash Core BIP-174-compatible",
+  // The passport's line on what the build reads; its "?" says the rest, docs/HELP.md the details.
+  "What this build reads",
+  "It never signs or broadcasts a transaction.",
   "Runtime network access blocked by this file",
   "connect-src 'none'",
   "worker-src 'none'",
   "Release passport",
   "70736274ff",
+  // The Policy shape's "?": a hashlock is a contract, an OP_RETURN output is spent by nobody, and
+  // on Dash, whose canonical pages both have it, wallets may not sign a custom branch.
   "HTLC-like hashlock",
-  "BitcoinerLab Miniscript safety analysis",
+  "not ordinary multisig recovery",
+  "OP_RETURN outputs cannot be spent",
+  "wallets may not sign or recover a custom branch",
   "Descriptor wildcard index",
   "HTLC-like",
   "Miniscript hashlocks require exactly 32 preimage bytes",
@@ -158,19 +164,14 @@ assertTopBarTitle(
 const profileMarkers =
   profile.id === "dash-community"
     ? [
-        "Dash descriptor coverage",
-        "SegWit, Taproot, Schnorr, and MuSig2 are excluded",
+        "This build inspects Dash PSBTs, scripts, and descriptors",
         'class="profile-brand-mark"',
         // The Dash theme files define the mark's colour (dash-theme-*.css).
         "--dash-brand-fill:",
       ]
     : [
-        "Bitcoin descriptor coverage",
-        "MuSig2 scope",
-        "interactive partial-signature rounds",
+        "This build inspects Bitcoin and Dash PSBTs, scripts, and descriptors",
         "Scure BTC Signer 2.5.0",
-        "BIP-373 fields",
-        "Nunchuk-style templates",
         "Custom Bitcoin Miniscript",
         "Taproot P2TR · Tapscript policy",
         "Taproot P2TR · MuSig2 key path",

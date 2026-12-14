@@ -205,10 +205,7 @@ export function findDashInspectorArtifactViolations(html) {
   if (scriptStart < 0 || scriptEnd <= scriptStart)
     return ["missing Inspector inline script boundary"];
   const markup = html.slice(0, scriptStart) + html.slice(scriptEnd + "</script>".length);
-  const allowedScopeCopy = markup
-    .replaceAll("SegWit, Taproot, Schnorr, and MuSig2 are excluded", "")
-    .replaceAll("SegWit, Taproot, Schnorr, MuSig2, and their PSBT fields are rejected", "");
-  const violations = findDashArtifactViolations(allowedScopeCopy);
+  const violations = findDashArtifactViolations(markup);
   for (const [pattern, maximum, label] of DASH_INSPECTOR_SHARED_DECODER_ALLOWLIST) {
     const count = [...html.matchAll(pattern)].length;
     if (count > maximum)

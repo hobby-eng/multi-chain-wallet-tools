@@ -542,6 +542,18 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+/* The passport's line "What this build reads", ruled and spaced as the folded lines around it; its
+   label takes their summaries' type, and its "?" popover keeps its own. */
+.passport-line {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--rule-8);
+}
+.passport-line > span {
+  color: var(--fg-soft-16);
+  font-size: 12px;
+  font-weight: 700;
+}
 .result-branch-tabs {
   display: flex;
   flex-wrap: wrap;
