@@ -152,15 +152,9 @@ for (const marker of [
 ])
   if (!containsMarker(marker))
     throw new Error(`PSBT & Multisig Inspector artifact is missing required marker: ${marker}`);
-// The canonical Multi-Chain page inspects both chains and names them after the tool; the Dash
-// Community Edition's brand names its one chain.
-assertTopBarTitle(
-  html,
-  profile,
-  tool,
-  "PSBT & Multisig Inspector artifact",
-  profile.id === "dash-community" ? "" : " · Bitcoin & Dash",
-);
+// The canonical Multi-Chain page inspects five chains, too many for its top bar, and names them in
+// its passport; the Dash Community Edition's brand names its one chain.
+assertTopBarTitle(html, profile, tool, "PSBT & Multisig Inspector artifact", "");
 const profileMarkers =
   profile.id === "dash-community"
     ? [
@@ -170,7 +164,7 @@ const profileMarkers =
         "--dash-brand-fill:",
       ]
     : [
-        "This build inspects Bitcoin and Dash PSBTs, scripts, and descriptors",
+        "This build inspects Bitcoin, Bitcoin Cash, Dash, Dogecoin, and Litecoin PSBTs, scripts, and descriptors",
         "Scure BTC Signer 2.5.0",
         "Custom Bitcoin Miniscript",
         "Taproot P2TR · Tapscript policy",
@@ -250,6 +244,13 @@ if (profile.id === "dash-community") {
   if (html.includes("btcutil-js") || html.includes("BIP0322-signed-message")) {
     throw new Error("Dash Community PSBT Inspector bundles the Bitcoin-only BIP-322 verifier.");
   }
+  // The Multi-Chain Inspector's other coins, by name, id or address prefix, in code or markup.
+  const otherCoin =
+    /\b(?:litecoin|dogecoin|bitcoin[-\s]cash|bitcoincash|bchtest|CashTokens|MWEB|FORKID|SIGHASH_UTXOS|P2SH32)\b/iu.exec(
+      html,
+    );
+  if (otherCoin !== null)
+    throw new Error(`Dash Community PSBT Inspector names another coin: ${otherCoin[0]}.`);
 }
 const ids = [...markupWithoutScript.matchAll(/<[^>]+\sid="([^"]+)"/gu)].map((match) => match[1]);
 if (new Set(ids).size !== ids.length)

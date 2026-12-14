@@ -61,6 +61,8 @@ describe("Bitcoin regtest address rendering", () => {
     ).toEqual({
       type: "P2WPKH",
       address: "bcrt1qmpwzkuwsqc9snjvgdt4czhjsnywa5yjdqpxskv",
+      otherForm: null,
+      tokens: null,
     });
   });
 });

@@ -136,13 +136,24 @@ function assertConcreteRequest(request: ConcreteMultisigRequest): void {
   if (request.index !== undefined) MultisigInput.range(request.index, request.index);
 }
 
+/** What to keep instead of an import command, on a coin whose node has no descriptor wallet. */
+function noImport(chain: PsbtChain): { text: string; json: string } {
+  const { node } = InspectorNetworkChoice.coin(chain);
+  return {
+    text: `# ${node} has no descriptor wallet, so no import command is given.\n# Keep the descriptors, the redeem scripts and every key origin, and confirm the addresses with every cosigner before funding.`,
+    json: "",
+  };
+}
+
 function concreteImportPayload(
   request: ConcreteMultisigRequest,
   address: string,
   redeemScript: string,
   descriptor: string,
 ): { text: string; json: string } {
-  if (request.chain === "dash") {
+  const method = InspectorNetworkChoice.coin(request.chain).multisigImport;
+  if (method === null) return noImport(request.chain);
+  if (method === "dash-core") {
     const dashImport = buildDashCoreImport(address, redeemScript, descriptor, request.network);
     return {
       text:
@@ -156,7 +167,7 @@ function concreteImportPayload(
   const json = `${JSON.stringify(payload, null, 2)}\n`;
   return {
     json,
-    text: `bitcoin-cli${InspectorNetworkChoice.cliFlag(request.network)} importdescriptors '${JSON.stringify(payload)}'`,
+    text: `${method.cli}${InspectorNetworkChoice.cliFlag(request.network)} importdescriptors '${JSON.stringify(payload)}'`,
   };
 }
 
@@ -250,7 +261,7 @@ export function buildConcreteMultisigWallet(
     importJson: importData.json,
     derivationDetails: [
       `${request.required}-of-${request.publicKeys.length} ${request.keyOrder === "bip67" ? "BIP67 sortedmulti" : "supplied-order multi"} ${wrapper.toUpperCase()}`,
-      `Network: ${request.chain === "dash" ? "Dash Core" : "Bitcoin"} ${request.network}`,
+      `Network: ${InspectorNetworkChoice.coin(request.chain).name} ${request.network}`,
       `Concrete inputs resolved at xpub suffix /${request.branch ?? 0}/${request.index ?? 0} when an input is an account xpub`,
       `Public keys (${request.keyOrder === "bip67" ? "BIP67 lexicographic order" : "exactly as supplied"}):`,
       ...orderedPublicKeys.map((key, index) => `${index + 1}. ${key}`),
@@ -382,7 +393,9 @@ function importPayload(
   request: RangedWalletRequest,
   descriptors: readonly DescriptorRecord[],
 ): { text: string; json: string } {
-  // The importdescriptors request of both nodes: one active entry per branch, change internal.
+  const method = InspectorNetworkChoice.coin(request.chain).multisigImport;
+  if (method === null) return noImport(request.chain);
+  // The importdescriptors request of every such node: one active entry per branch, change internal.
   const payload = descriptors.map((descriptor) => ({
     desc: descriptor.descriptor,
     timestamp: "now",
@@ -391,11 +404,13 @@ function importPayload(
     range: [request.startIndex, request.endIndex],
     next_index: request.startIndex,
   }));
+  // Dash Core's import is shown as the JSON-RPC request its console takes; descriptor wallets of
+  // the other nodes take the plain list.
   const json =
-    request.chain === "bitcoin"
+    method !== "dash-core"
       ? `${JSON.stringify(payload, null, 2)}\n`
       : `${JSON.stringify({ jsonrpc: "1.0", id: "multisig-wallet", method: "importdescriptors", params: [payload] }, null, 2)}\n`;
-  const cli = `${request.chain === "bitcoin" ? "bitcoin-cli" : "dash-cli"}${InspectorNetworkChoice.cliFlag(request.network)}`;
+  const cli = `${method === "dash-core" ? "dash-cli" : method.cli}${InspectorNetworkChoice.cliFlag(request.network)}`;
   return {
     json,
     text: `# Create a separate blank watch-only descriptor wallet; choose a unique wallet name.\n${cli} -named createwallet wallet_name=multisig-watch-only disable_private_keys=true blank=true descriptors=true load_on_startup=true\n${cli} -rpcwallet=multisig-watch-only importdescriptors '${JSON.stringify(payload)}'\n# Verify the same receive/change addresses with every cosigner before funding.\n# For an existing wallet, replace timestamp now with its earliest possible use time and rescan.`,
@@ -427,7 +442,7 @@ export function buildRangedWallet(request: RangedWalletRequest): RangedWallet {
     importJson: importData.json,
     derivationDetails: [
       `${request.required}-of-${accounts.length} ${request.keyOrder === "bip67" ? "BIP67 sortedmulti" : "supplied-order multi"} ${normalizedWrapper(request.chain, request.wrapper).toUpperCase()}`,
-      `Network: ${request.chain === "dash" ? "Dash Core" : "Bitcoin"} ${request.network}`,
+      `Network: ${InspectorNetworkChoice.coin(request.chain).name} ${request.network}`,
       `Branches: ${request.branches.map((branch) => `${branchLabel(branch)} /${branch}`).join(", ")}`,
       `Index range: ${request.startIndex}-${request.endIndex}`,
       "Each origin path identifies that cosigner key independently. Preserve every origin and have all cosigners verify the final descriptors and addresses before funding.",

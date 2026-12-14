@@ -2,6 +2,7 @@ import { LOCK_NUMBER_BYTES, scriptNumberOf } from "./script-number.js";
 import { bytesToHex, hash160, hexToBytes, sha256 } from "@ckd/core/crypto.js";
 import { describeScript, type PsbtChain, type PsbtNetwork } from "./psbt.js";
 import { CONSENSUS_LIMITS, RelativeSequence } from "./consensus-limits.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { defined } from "@ckd/core/defined.js";
 
 interface ScriptOperation {
@@ -289,6 +290,7 @@ export function decodeScript(
   role: "spending" | "script-pubkey",
 ): DecodedScript {
   const { bytes, operations } = parse(hexText);
+  const coin = InspectorNetworkChoice.coin(chain);
   const direct = describeScript(bytes, chain, network);
   const wrappers: ScriptWrapper[] = [];
   if (role === "spending") {
@@ -297,18 +299,26 @@ export function decodeScript(
     if (
       bytes.length <= CONSENSUS_LIMITS.maximumScriptElementBytes &&
       p2shDescription.address !== null
-    )
+    ) {
       wrappers.push({
-        label: `${chain === "dash" ? "Dash" : "Bitcoin"} P2SH`,
+        label: `${coin.name} P2SH`,
         address: p2shDescription.address,
         scriptPubKey: bytesToHex(p2sh),
       });
-    if (chain === "bitcoin" && bytes.length <= CONSENSUS_LIMITS.maximumScriptBytes) {
+      // Bitcoin Cash's legacy form, or Litecoin's old 3… form, of the same output.
+      if (p2shDescription.otherForm !== null)
+        wrappers.push({
+          label: `${coin.name} P2SH · ${p2shDescription.otherForm.label.toLowerCase()}`,
+          address: p2shDescription.otherForm.address,
+          scriptPubKey: bytesToHex(p2sh),
+        });
+    }
+    if (coin.witness !== "none" && bytes.length <= CONSENSUS_LIMITS.maximumScriptBytes) {
       const p2wsh = Uint8Array.of(0x00, 0x20, ...sha256(bytes));
       const description = describeScript(p2wsh, chain, network);
       if (description.address !== null)
         wrappers.push({
-          label: "Bitcoin P2WSH",
+          label: `${coin.name} P2WSH`,
           address: description.address,
           scriptPubKey: bytesToHex(p2wsh),
         });

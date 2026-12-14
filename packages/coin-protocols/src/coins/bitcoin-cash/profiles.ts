@@ -28,10 +28,4 @@ export const BITCOIN_CASH_PROFILES: readonly Bip44CoinProfile[] = Object.freeze(
   }),
 ]);
 
-/** Bitcoin Cash kept Bitcoin's base58 versions (P2PKH 0, P2SH 5) and WIF 0x80; CashAddr's prefix. */
-export const BITCOIN_CASH_ADDRESS = Object.freeze({
-  prefix: "bitcoincash",
-  p2pkh: 0x00,
-  p2sh: 0x05,
-  wif: 0x80,
-});
+export { BITCOIN_CASH_ADDRESS } from "./public-facts.js";

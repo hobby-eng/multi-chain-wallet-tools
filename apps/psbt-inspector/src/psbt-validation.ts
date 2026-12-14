@@ -5,6 +5,7 @@ import { aggregateMusigParticipants } from "./musig-psbt.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { Reader, compactValue, type PsbtPair, pair } from "./psbt-binary.js";
 import { isUnsupportedField, type PsbtMapScope } from "./psbt-field-registry.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { PsbtV2Locktime } from "./psbt-locktime.js";
 import type { PsbtChain } from "./psbt-types.js";
 import { readTxOut } from "./transaction.js";
@@ -28,6 +29,9 @@ function derivationValue(value: Uint8Array, taproot = false): void {
   if ((reader.remaining - 4) / 4 > CONSENSUS_LIMITS.maximumBip32Depth)
     throw new Error("BIP32 key-origin path exceeds the 255-level depth limit.");
 }
+/** A 64-byte Schnorr signature and its sighash byte, which Bitcoin Cash allows in place of ECDSA. */
+const SCHNORR_PARTIAL_SIGNATURE_BYTES = 65;
+
 function validateDerSignature(value: Uint8Array): void {
   // PSBT_IN_PARTIAL_SIG includes the one-byte sighash type after a strict-DER ECDSA signature.
   if (value.length < 9 || value.length > 73)
@@ -61,6 +65,16 @@ function validateDerSignature(value: Uint8Array): void {
     (sLength > 1 && der[sStart] === 0 && (defined(der[sStart + 1]) & 0x80) === 0)
   )
     throw new Error("PSBT partial signature has a non-canonical S integer.");
+}
+
+/**
+ * Strict-DER ECDSA and its sighash byte, or, where the coin allows one, a Schnorr signature: on
+ * Bitcoin Cash (its 2019 upgrade) a 65-byte value is either, and both are signatures its nodes read.
+ */
+function validatePartialSignature(value: Uint8Array, chain: PsbtChain): void {
+  const schnorr = InspectorNetworkChoice.coin(chain).psbt.schnorrPartialSignatures;
+  if (schnorr && value.length === SCHNORR_PARTIAL_SIGNATURE_BYTES) return;
+  validateDerSignature(value);
 }
 
 function validateProprietaryKey(keyData: Uint8Array, scope: PsbtMapScope): void {
@@ -124,7 +138,7 @@ export function validateMap(
     }
     if ((input && [2, 6].includes(type)) || (!input && type === 2)) {
       validatePoint(key);
-      if (input && type === 2) validateDerSignature(value);
+      if (input && type === 2) validatePartialSignature(value, chain);
       if (type === 6 || !input) derivationValue(value);
     }
     if (input && [3, 15, 16, 17, 18].includes(type)) size(4);
@@ -195,7 +209,8 @@ export function validateVersionFields(
   version: number,
   chain: PsbtChain = "bitcoin",
 ): boolean {
-  if (chain === "dash") return false;
+  // A format without PSBT v2 leaves its fields unknown, so none of them can conflict.
+  if (!InspectorNetworkChoice.coin(chain).psbt.versions.includes(2)) return false;
   if (version === 0) {
     for (const [maps, types] of [
       [[global], [2, 3, 4, 5, 6]],

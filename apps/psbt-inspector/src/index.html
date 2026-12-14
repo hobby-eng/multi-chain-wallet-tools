@@ -426,7 +426,7 @@
                 </details>
               </div>
               <select id="bip38-chain">
-                __PSBT_CHAIN_OPTIONS__
+                __PSBT_BIP38_CHAIN_OPTIONS__
               </select>
             </div>
             <div>
@@ -1007,7 +1007,7 @@
             <div>
               <label for="wallet-chain">Chain</label
               ><select id="wallet-chain">
-                __PSBT_CHAIN_OPTIONS__
+                __PSBT_WALLET_CHAIN_OPTIONS__
               </select>
             </div>
             <div>
@@ -1212,6 +1212,7 @@
         <div><span>Runtime</span><code>Offline main thread</code></div>
         <div><span>Edition</span><code>__EDITION_NAME__</code></div>
         <div><span>Build profile</span><code>__BUILD_PROFILE__</code></div>
+        <div><span>Included coins</span><code id="psbt-build-coins" data-doc="inspector-passport-coins">—</code></div>
         <div aria-live="polite">
           <span>Self-test</span><code id="psbt-self-test-summary">Running…</code
           ><code id="psbt-full-self-test-summary"></code>

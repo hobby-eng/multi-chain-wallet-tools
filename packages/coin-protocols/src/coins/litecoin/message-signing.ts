@@ -3,6 +3,7 @@
 // only); verification also reads Electrum-LTC's untyped headers on SegWit addresses.
 import type { CompactScriptType } from "@ckd/core/compact-message-headers.js";
 import { compactCoinSigning } from "../message-signing-compact.js";
+import { LITECOIN_MESSAGE_MAGIC } from "./public-facts.js";
 import { litecoinKeys } from "./index.js";
 import { LITECOIN_PROFILES } from "./profiles.js";
 
@@ -15,7 +16,7 @@ const PURPOSES: Readonly<Record<CompactScriptType, number>> = Object.freeze({
 
 /** Litecoin's formats, one per address type of its variants. */
 export const LITECOIN_MESSAGE_SIGNING = compactCoinSigning({
-  magic: "Litecoin Signed Message:\n",
+  magic: LITECOIN_MESSAGE_MAGIC,
   headers: "bip137",
   keys: (type) => {
     const profile = LITECOIN_PROFILES.find((candidate) => candidate.purpose === PURPOSES[type]);

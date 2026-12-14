@@ -165,6 +165,10 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         execute: (context, run) => resultLifecycle(context, profile, run),
       });
       cases.push({
+        name: "inspector-coins",
+        execute: (context, run) => InspectorBrowserCases.coins(context, profile, run),
+      });
+      cases.push({
         name: "framed-pages",
         execute: async (context, run) => {
           run.checks.push(await FramedPagesCase.run(context, profile, run));

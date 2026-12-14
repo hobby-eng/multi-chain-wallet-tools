@@ -1,10 +1,13 @@
 import { bytesToHex, concatBytes, sha256 } from "@ckd/core/crypto.js";
+import type { PsbtChain } from "./inspector-coin.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { Reader, reverseHex } from "./psbt-binary.js";
-
-type TransactionChain = "bitcoin" | "dash";
 
 /** Dash Core's CTransaction::SPECIAL_VERSION: the first version with a DIP2 extra payload. */
 const DASH_SPECIAL_VERSION = 3;
+/** The witness flag bit, and Litecoin's MWEB flag bit (0x08) of its extension-block transactions. */
+const WITNESS_FLAG = 0x01;
+const MWEB_FLAG = 0x08;
 
 export interface TransactionInput {
   readonly txid: string;
@@ -32,13 +35,14 @@ export interface ParsedTransaction {
 /** @help standard-dip2 */
 export function readTransaction(
   bytes: Uint8Array,
-  chain: TransactionChain,
+  chain: PsbtChain,
   allowWitness = true,
 ): ParsedTransaction {
+  const coin = InspectorNetworkChoice.coin(chain);
   const reader = new Reader(bytes);
   let version: number;
   let dashType: number | null = null;
-  if (chain === "dash") {
+  if (coin.specialTransactions) {
     version = reader.u16();
     dashType = reader.u16();
   } else {
@@ -47,15 +51,17 @@ export function readTransaction(
   let hasWitness = false;
   if (
     allowWitness &&
-    chain === "bitcoin" &&
+    coin.witness !== "none" &&
     reader.peek() === 0 &&
     reader.peek(1) !== undefined &&
     reader.peek(1) !== 0
   ) {
     reader.read(1);
     const flags = reader.u8();
-    if ((flags & 1) === 0 || (flags & ~1) !== 0) {
-      throw new Error("Bitcoin transaction contains unsupported witness flags.");
+    if ((flags & MWEB_FLAG) !== 0 && coin.mwebRefusal !== undefined)
+      throw new Error(coin.mwebRefusal);
+    if ((flags & WITNESS_FLAG) === 0 || (flags & ~WITNESS_FLAG) !== 0) {
+      throw new Error(`${coin.name} transaction contains unsupported witness flags.`);
     }
     hasWitness = true;
   }
@@ -83,14 +89,14 @@ export function readTransaction(
         reader.varBytes("witness item length", 4_000_000);
     }
     if (!hasWitnessData)
-      throw new Error("Bitcoin transaction contains a superfluous empty witness record.");
+      throw new Error(`${coin.name} transaction contains a superfluous empty witness record.`);
   }
   const lockTime = reader.u32();
   let extraPayload: Uint8Array | null = null;
   // Dash Core reads vExtraPayload, CompactSize-prefixed, only when the signed 16-bit version is at
   // least 3 and the type is not 0 (v24.0.6 primitives/transaction.h). The PSBT global transaction
   // is serialised the same way, so every caller uses this one framing.
-  if (chain === "dash" && dashType !== 0 && signed16(version) >= DASH_SPECIAL_VERSION)
+  if (coin.specialTransactions && dashType !== 0 && signed16(version) >= DASH_SPECIAL_VERSION)
     extraPayload = reader.varBytes("Dash special payload length");
   if (reader.remaining !== 0)
     throw new Error("Unsigned transaction contains unsupported or trailing data.");
@@ -110,13 +116,14 @@ function signed16(value: number): number {
   return (value << 16) >> 16;
 }
 
-export function readTxOut(value: Uint8Array): TransactionOutput {
+/** One serialized output (amount and script), the record `label` names in messages. */
+export function readTxOut(value: Uint8Array, label = "Witness UTXO"): TransactionOutput {
   const reader = new Reader(value);
   const output = {
     value: reader.u64(),
-    script: reader.varBytes("witness UTXO script length", 100_000),
+    script: reader.varBytes(`${label} script length`, 100_000),
   };
-  if (reader.remaining !== 0) throw new Error("Witness UTXO contains trailing data.");
+  if (reader.remaining !== 0) throw new Error(`${label} contains trailing data.`);
   return output;
 }
 

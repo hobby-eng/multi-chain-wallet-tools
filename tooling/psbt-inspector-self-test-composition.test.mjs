@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertPsbtComposition,
   createPsbtCompositionPlugin,
+  selectedCoinRegistrySource,
   selectedSelfTestSource,
 } from "./psbt-inspector-composition.mjs";
 
@@ -32,6 +33,49 @@ describe("the Inspector's self-test composition", () => {
       "dashDescriptorDecoder",
     ]);
     expect(source.full).toEqual(["dashBip38Decrypt"]);
+  });
+
+  it("brings Litecoin, Bitcoin Cash and Dogecoin their own checks, as far as each coin has them", () => {
+    const coins = ["litecoin", "bitcoin-cash", "dogecoin"];
+    const source = selectedSelfTestSource("/workspace", options(coins, ALL));
+    expect(source.startup).toEqual([
+      "bitcoinCashPsbtDecoder",
+      "dogecoinPsbtDecoder",
+      "litecoinPsbtDecoder",
+      "bitcoinCashScriptDecoder",
+      "dogecoinScriptDecoder",
+      "litecoinScriptDecoder",
+      "bitcoinCashPolicyBuilder",
+      "dogecoinPolicyBuilder",
+      "litecoinPolicyBuilder",
+      // Dogecoin Core has no descriptor wallet, so the multisig wallet has no Dogecoin check.
+      "bitcoinCashMultisigWallet",
+      "litecoinMultisigWallet",
+      "bitcoinCashMessageVerification",
+      "dogecoinMessageVerification",
+      "litecoinMessageVerification",
+      "bitcoinCashDescriptorDecoder",
+    ]);
+    // BIP38 is Bitcoin's and Dash's.
+    expect(source.full).toEqual([]);
+    expect(source.imports.join("\n")).not.toMatch(/self-test-(?:bitcoin|dash)\.ts/u);
+    const registry = selectedCoinRegistrySource("/workspace", options(["dogecoin"], ALL));
+    expect(registry).toContain("export const INSPECTOR_COINS = [DOGECOIN];");
+    expect(registry).not.toMatch(/coins\/(?:bitcoin|dash|litecoin|bitcoin-cash)\.ts/u);
+  });
+
+  it("refuses a build without a coin that holds that coin's modules", () => {
+    const inputs = [
+      "apps/psbt-inspector/src/psbt-decoder-feature.ts",
+      "apps/psbt-inspector/src/psbt.ts",
+      "apps/psbt-inspector/src/signing-commitments.ts",
+      "apps/psbt-inspector/src/transaction-display.ts",
+      "apps/psbt-inspector/src/coins/dash.ts",
+      "packages/crypto-core/src/cashaddr.ts",
+    ];
+    expect(() => assertPsbtComposition(options(["dash"], ["psbt-decoder"]), inputs)).toThrow(
+      /without bitcoin-cash contains its modules/u,
+    );
   });
 
   it("brings each feature's checks with the feature only", () => {

@@ -20,6 +20,7 @@ import {
   stablecoinNetworks,
 } from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
+import { psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
 
 class InvalidBuildSelection extends Error {}
 
@@ -91,6 +92,9 @@ export class ToolBuildPolicy {
       // Public-key scans need a coin that has them; an account coin and Cardano have none.
       if (this.#toolId === "discovery-scanner" && feature === "watch-only-discovery")
         return !scanTargets(coins).every(scannedFromSeedOnly);
+      // An Inspector feature that serves some coins only comes with one of them.
+      if (this.#toolId === "psbt-inspector")
+        return psbtFeatureCoins(feature).some((coin) => coins.includes(coin));
       if (this.#toolId !== "key-derivation") return true;
       if (feature === "silent-payments")
         return this.#profile.capabilities.bitcoinSilentPayments && coins.includes("bitcoin");
@@ -216,6 +220,12 @@ export class ToolBuildPolicy {
     }
     if (this.#toolId === "psbt-inspector" && features.length === 0)
       refuse("PSBT Inspector requires at least one workflow feature.");
+    if (this.#toolId === "psbt-inspector")
+      for (const feature of features) {
+        const served = psbtFeatureCoins(feature);
+        if (!served.some((coin) => coins.includes(coin)))
+          refuse(`The PSBT Inspector's "${feature}" feature needs one of: ${served.join(", ")}.`);
+      }
   }
 
   isLegal(coins, features) {

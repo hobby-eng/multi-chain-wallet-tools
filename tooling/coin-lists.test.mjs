@@ -80,7 +80,7 @@ describe("coin lists", () => {
     const names = [
       ...render("__PSBT_CHAIN_OPTIONS__", "psbt-inspector").matchAll(/<option[^>]*>([^<]+)</gu),
     ].map(([, name]) => name);
-    expect(names).toEqual(["Bitcoin", "Dash Core"]);
+    expect(names).toEqual(["Bitcoin", "Bitcoin Cash", "Dash Core", "Dogecoin", "Litecoin"]);
     expect(names).toEqual(listOrder(names));
   });
 

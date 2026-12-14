@@ -27,8 +27,12 @@ describe("exhaustive standalone build matrix", () => {
     // wallet-matcher feature (R64 Scanner M-1), the Scanner has 6 feature sets of 10: 112
     // Multi-Chain and 4 Dash Community Scanner builds fewer (130,742 before). Avalanche, BNB Smart
     // Chain and Polygon, coins of the single-key table that sign as Ethereum Classic does, add
-    // 3,840 Deriver builds, 1,280 each in the sets of a coin alone (130,626 before).
-    expect(plan).toHaveLength(134466);
+    // 3,840 Deriver builds, 1,280 each in the sets of a coin alone (130,626 before). Litecoin,
+    // Bitcoin Cash and Dogecoin in the Inspector, table coins, add 585 Multi-Chain Inspector builds:
+    // Litecoin and Bitcoin Cash alone in 63 feature sets each, Dogecoin alone in 15 (without
+    // descriptors, the wallet and BIP38), and the four sets with all three in 63 or 127 (134,466
+    // before).
+    expect(plan).toHaveLength(135051);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 
@@ -85,8 +89,9 @@ describe("bounded standalone build smoke matrix", () => {
     // Viewer; Cardano alone in the Deriver (120 before), in the Viewer (121 before), and in the
     // Scanner (122 before). The Scanner's wallet-matcher feature, gone (R64 Scanner M-1), took one
     // minimal build in each edition (123 before). Avalanche, BNB Smart Chain and Polygon add their
-    // own Deriver builds (121 before).
-    expect(smoke).toHaveLength(124);
+    // own Deriver builds (121 before). Litecoin, Bitcoin Cash and Dogecoin each add an Inspector
+    // build of its own (124 before).
+    expect(smoke).toHaveLength(127);
     expect(new Set(smoke.map(({ relativePath }) => relativePath)).size).toBe(smoke.length);
     for (const job of smoke) {
       expect(

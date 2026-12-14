@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCustomMiniscriptPolicy } from "../src/custom-miniscript-disabled.js";
-import { verifySignedMessage } from "../src/message-verifier-dash.js";
+import { verifySignedMessage } from "../src/message-verifier-compact.js";
 import { analyzeMusigDescriptor } from "../src/musig-descriptor-disabled.js";
 import { aggregateMusigParticipants } from "../src/musig-psbt-disabled.js";
 
@@ -24,9 +24,9 @@ describe("the stubs of a build without Bitcoin name no edition (R64 L-1)", () =>
     );
   });
 
-  it("verifies Dash messages only, without naming an edition", () => {
-    expect(() =>
+  it("verifies compact message signatures only, without naming an edition or Bitcoin", async () => {
+    await expect(
       verifySignedMessage("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", "m", "", "bitcoin", "mainnet"),
-    ).toThrow(new Error("This build verifies Dash messages only."));
+    ).rejects.toThrow(new Error("This build has no verifier for this coin's messages."));
   });
 });

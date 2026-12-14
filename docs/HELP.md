@@ -2840,7 +2840,7 @@ Public lookups go to fixed providers: Bitcoin to Blockstream, Mempool.space, Blo
 
 ## PSBT & Multisig Inspector
 
-The PSBT & Multisig Inspector decodes and builds Bitcoin and Dash scripts inside the page; its policy blocks network requests. The tabs **Inspect PSBT**, **Decode script**, **Build multisig policy**, **Multisig wallet**, **Verify message** and **Decrypt BIP38** (a build may omit some) read PSBTs, scripts and descriptors, build multisig and timelocked policies and watch-only wallets, verify messages and decrypt BIP38 keys. It never signs or broadcasts. The Multi-Chain Edition handles [Bitcoin](#bitcoin) and [Dash](#dash); the Dash Community Edition only Dash, with PSBT version 0, legacy Script and P2SH on Mainnet and Testnet, without SegWit, Taproot, Schnorr or MuSig2.
+The PSBT & Multisig Inspector decodes and builds Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin scripts inside the page; its policy blocks network requests. The tabs **Inspect PSBT**, **Decode script**, **Build multisig policy**, **Multisig wallet**, **Verify message** and **Decrypt BIP38** (a build may omit some) read PSBTs, scripts and descriptors, build multisig and timelocked policies and watch-only wallets, verify messages and decrypt BIP38 keys. It never signs or broadcasts. The Multi-Chain Edition handles [Bitcoin](#bitcoin), [Bitcoin Cash](#bitcoin-cash), [Dash](#dash), [Dogecoin](#dogecoin) and [Litecoin](#litecoin); the Dash Community Edition only Dash, with PSBT version 0, legacy Script and P2SH on Mainnet and Testnet, without SegWit, Taproot, Schnorr or MuSig2. Each coin has the tabs its rules allow: Decrypt BIP38 is offered for Bitcoin and Dash only, and Multisig wallet for every coin but Dogecoin, whose node has no descriptor wallet.
 
 **⚠ Experimental. Test only with valueless examples or testnet funds until the scripts, descriptors, imports and recovery procedure have been checked independently. Decode a PSBT before signing it: it can hide a high fee, disguised change or misleading key paths.**
 
@@ -2856,16 +2856,16 @@ The address alone cannot rebuild the policy. Back up the script, the keys in the
 
 #### Chain and network (policy builder)
 
-**Chain** is Bitcoin or Dash Core (Dash only in the Dash Community Edition); Dash policies use Legacy P2SH. **Network** is Mainnet, Testnet / Signet or Regtest for Bitcoin, Mainnet or Testnet for Dash. It changes only the address prefix, not the script.
+**Chain** is Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin (Dash only in the Dash Community Edition). Bitcoin Cash, Dash and Dogecoin policies use Legacy P2SH, Litecoin's Native P2WSH or Legacy P2SH. Dogecoin has no relative locks, so its CSV choices are disabled. **Network** is Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share address prefixes) or Regtest; Dash and Dogecoin have no Regtest here. It changes only the address prefix, not the script.
 
 <a id="inspector-output-wrapper"></a>
 
 #### Output wrapper
 
-How the script becomes an address, and its limits; Dash has only **Legacy P2SH**.
+How the script becomes an address, and its limits. Bitcoin offers every form, Litecoin Native P2WSH and Legacy P2SH, and Bitcoin Cash, Dash and Dogecoin only **Legacy P2SH**.
 
-- **Native P2WSH** (`bc1q…`): the usual Bitcoin multisig choice, with a witness script of up to 10,000 bytes and plain multisig up to 20 keys.
-- **Legacy P2SH** (`3…`, Dash mainnet `7…`): a script of at most 520 bytes, about 15 keys in plain multisig at 34 bytes per compressed key.
+- **Native P2WSH** (`bc1q…`, Litecoin `ltc1q…`): the usual multisig choice on a coin with SegWit, with a witness script of up to 10,000 bytes and plain multisig up to 20 keys.
+- **Legacy P2SH** (`3…`; Dash mainnet `7…`, Litecoin `M…`, Dogecoin `9…` or `A…`, Bitcoin Cash `bitcoincash:p…` with its legacy `3…` form): a script of at most 520 bytes, about 15 keys in plain multisig at 34 bytes per compressed key. Bitcoin Cash's May 2025 upgrade raised its own limits; the page keeps 520 bytes on every coin.
 - **Taproot P2TR · Tapscript policy**: one script leaf behind an unspendable "nothing up my sleeve" internal key, so no key-path signature can bypass the policy ([BIP341](#bip341-taproot)); keys become x-only and multisig uses `multi_a`.
 - **Taproot P2TR · MuSig2 key path**: one aggregate key ([BIP327](#bip327-musig2)) that all participants sign together. With no script it is N-of-N only, without timelock, and every signer needs the MuSig2 nonce and partial-signature protocol.
 
@@ -2909,7 +2909,7 @@ The M in M-of-N: how many of the listed keys must sign on the immediate path, fr
 A timelock delays a spending path ([BIP65, BIP68 and BIP112](#bip65-bip68-and-bip112-timelocks)).
 
 - An **absolute** lock (`after(n)`) opens at a block height (**Spend after block height**, below 500,000,000) or a time (**Spend after Unix time**, 500,000,000 or more, in seconds), the same for every coin at the address. The spending transaction must not use a final sequence number. Unix time is compared with the median time of the last 11 blocks, which lags the clock ([BIP113](https://github.com/bitcoin/bips/blob/master/bip-0113.mediawiki)).
-- A **relative** lock (`older(n)`) counts from each coin's confirmation, so every payment waits the full delay: **Spend N blocks after confirmation** up to 65,535 blocks, or **Relative time after confirmation** in 512-second units, up to 65,535 (about 388 days), rounded up so it is never shorter than asked.
+- A **relative** lock (`older(n)`) counts from each coin's confirmation, so every payment waits the full delay: **Spend N blocks after confirmation** up to 65,535 blocks, or **Relative time after confirmation** in 512-second units, up to 65,535 (about 388 days), rounded up so it is never shorter than asked. Dogecoin has not activated these relative locks (BIP68 and BIP112), so the page refuses them for Dogecoin; Bitcoin, Bitcoin Cash, Dash and Litecoin enforce both kinds.
 
 **Lock value** takes 1 to 2,147,483,647; **Time unit** (seconds, minutes, hours, days or 30-day months) applies to relative time.
 
@@ -2965,7 +2965,7 @@ Type a phrase (kept in this page, masked until **Show**) and press **Calculate**
 
 #### Generated policy
 
-**Build address & scripts** shows each branch's **Funding address** and **Multisig threshold**; **Requirement**, every spending path in words with the key order; **Wallet compatibility**, what wallets and signers must support, with custom P2SH policies marked "ADVANCED CUSTOM"; the **Portable output descriptor** with checksum, `sh(…)`, `wsh(…)` or `tr(…)`; and **Miniscript fragment**, **Compiled Script ASM**, **Miniscript safety analysis**, **Policy expression**, **Policy script / Tapscript leaf** (the redeem or witness script) and **scriptPubKey**. A custom P2SH policy is exported as `raw(…)` of its scriptPubKey, which watches the address but does not carry the policy.
+**Build address & scripts** shows each branch's **Funding address** and **Multisig threshold**; **Requirement**, every spending path in words with the key order; **Wallet compatibility**, what wallets and signers must support, with custom P2SH policies marked "ADVANCED CUSTOM"; the **Portable output descriptor** with checksum, `sh(…)`, `wsh(…)` or `tr(…)`; and **Miniscript fragment**, **Compiled Script ASM**, **Miniscript safety analysis**, **Policy expression**, **Policy script / Tapscript leaf** (the redeem or witness script) and **scriptPubKey**. A custom P2SH policy, and any custom policy of a coin other than Bitcoin, is exported as `raw(…)` of its scriptPubKey, which watches the address but does not carry the policy.
 
 <a id="inspector-dash-import"></a>
 
@@ -2981,13 +2981,13 @@ For Dash policies the page writes **Full policy descriptor · Dash Core v21+**, 
 
 The **Decode script** tab decodes raw Script hex, such as a redeem script or an output script from a block explorer, operation by operation (byte offset, name or data push, meaning). It shows a policy only for templates it recognises with high confidence: multisig, single key, hash locks, timelocks.
 
-Output descriptors and Miniscript ([BIP380](#bip380-to-bip394-output-script-descriptors) and related BIPs), as Nunchuk or Bitcoin Core export them, show as a policy tree: each spending path's availability, requirement, keys, preimages and locks, the wrapper semantics, the checksum and whether it is ranged (`*`), plus the compiled script and address of the chosen branch and index when it compiles. Bitcoin support covers common wallet descriptors, Taproot, MuSig2 (`musig(…)`, [BIP390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)) and Miniscript hashlock and timelock trees with BitcoinerLab safety analysis; `rawtr()` follows [BIP394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki). Arbitrary address expansion and private-key descriptors are not supported. Every valid Silent Payments `sp()` descriptor ([BIP392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki), still a Draft) holds a private scan key (`sp(spscan…)`, `sp(spspend…)`, or `sp(scan, spend)` with a WIF or `xprv`), so each is refused with the reason, and `sp()` with two public keys gets its own refusal as invalid. Dash support covers legacy `pk()`, `pkh()`, `sh()`, `multi()`, `sortedmulti()`, `addr()`, `raw()` and supported legacy Miniscript, hashlock and timelock fragments; SegWit, Taproot, Schnorr, MuSig2 and their PSBT fields are refused. The Dash Community Edition decodes legacy Dash Script.
+Output descriptors and Miniscript ([BIP380](#bip380-to-bip394-output-script-descriptors) and related BIPs), as Nunchuk or Bitcoin Core export them, show as a policy tree: each spending path's availability, requirement, keys, preimages and locks, the wrapper semantics, the checksum and whether it is ranged (`*`), plus the compiled script and address of the chosen branch and index when it compiles. Bitcoin support covers common wallet descriptors, Taproot, MuSig2 (`musig(…)`, [BIP390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)) and Miniscript hashlock and timelock trees with BitcoinerLab safety analysis; `rawtr()` follows [BIP394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki). Arbitrary address expansion and private-key descriptors are not supported. Every valid Silent Payments `sp()` descriptor ([BIP392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki), still a Draft) holds a private scan key (`sp(spscan…)`, `sp(spspend…)`, or `sp(scan, spend)` with a WIF or `xprv`), so each is refused with the reason, and `sp()` with two public keys gets its own refusal as invalid. Dash and Bitcoin Cash support covers legacy `pk()`, `pkh()`, `sh()`, `multi()`, `sortedmulti()`, `addr()`, `raw()` and supported legacy Miniscript, hashlock and timelock fragments; SegWit, Taproot, Schnorr, MuSig2 and their PSBT fields are refused. Litecoin adds `wpkh()` and `wsh()`, but not Taproot or MuSig2, which Litecoin Core's descriptors lack. Dogecoin Core has no output descriptors, so for Dogecoin the tab decodes Script hex only. The Dash Community Edition decodes legacy Dash Script.
 
 <a id="inspector-script-chain"></a>
 
 #### Chain and network (script decoder)
 
-**Chain** chooses the script rules and address format: Bitcoin or Dash Core (Dash only in the Dash Community Edition). **Network** chooses the address prefixes: Mainnet, Testnet / Signet or Regtest for Bitcoin; Mainnet or Testnet for Dash.
+**Chain** chooses the script rules and address format: Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin (Dash only in the Dash Community Edition). A redeem script shows its P2SH address in the coin's form, with Bitcoin Cash's legacy form or Litecoin's old `3…` form beside it, and its P2WSH address on Bitcoin and Litecoin. **Network** chooses the address prefixes: Mainnet, Testnet or Regtest, without Regtest for Dash and Dogecoin.
 
 <a id="inspector-script-role"></a>
 
@@ -3023,7 +3023,7 @@ Recovers private keys from [BIP38](#bip38-passphrase-protected-private-key) encr
 
 #### Coin, network, keys and password
 
-**Coin** and **Address network** are the original ones, which set the address and WIF version. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear** empties the fields and results.
+**Coin** (Bitcoin or Dash Core) and **Address network** are the original ones, which set the address and WIF version. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear** empties the fields and results.
 
 <a id="inspector-bip38-results"></a>
 
@@ -3035,13 +3035,19 @@ One card per key, with **Verified P2PKH address**, **Public-key encoding** (comp
 
 ### Inspect PSBT
 
-Decodes a partially signed transaction ([BIP174](#bip174-and-bip370-partially-signed-transactions); version 2, [BIP370](#bip174-and-bip370-partially-signed-transactions), carries the transaction in separate fields) so you see what a signer is about to sign. Dash Core PSBTs are read in version 0 only. The page checks the `70736274ff` magic bytes and the key-value maps, names every known field (BIP174, BIP370, Taproot fields of [BIP371](https://github.com/bitcoin/bips/blob/master/bip-0371.mediawiki), MuSig2 fields of [BIP373](https://github.com/bitcoin/bips/blob/master/bip-0373.mediawiki)) and keeps unknown and proprietary records visible. It checks relationships inside the PSBT, such as a supplied previous transaction against the input it funds, but verifies no signatures and queries no blockchain. Before signing a PSBT someone else prepared, compare its outputs, amounts, fee and change paths with what you expect.
+Decodes a partially signed transaction ([BIP174](#bip174-and-bip370-partially-signed-transactions); version 2, [BIP370](#bip174-and-bip370-partially-signed-transactions), carries the transaction in separate fields) so you see what a signer is about to sign. PSBTs of Bitcoin Cash, Dash, Dogecoin and Litecoin are read in version 0 only, each with the fields its own implementation defines; any other field is kept and shown as unknown. The page checks the `70736274ff` magic bytes and the key-value maps, names every known field (BIP174, BIP370, Taproot fields of [BIP371](https://github.com/bitcoin/bips/blob/master/bip-0371.mediawiki), MuSig2 fields of [BIP373](https://github.com/bitcoin/bips/blob/master/bip-0373.mediawiki)) and keeps unknown and proprietary records visible. It checks relationships inside the PSBT, such as a supplied previous transaction against the input it funds, but verifies no signatures and queries no blockchain. Before signing a PSBT someone else prepared, compare its outputs, amounts, fee and change paths with what you expect.
 
 <a id="inspector-psbt-chain"></a>
 
 #### Transaction format and address network
 
-**Transaction format** chooses the parser and its chain rules, Bitcoin or Dash Core; you must choose it, because a PSBT does not say which chain it belongs to. **Address network** sets how output scripts show as addresses: Mainnet, Testnet / Signet (they share prefixes) or Regtest for Bitcoin; Mainnet or Testnet for Dash. The envelope gives no safe hint of the chain, so the page never guesses it.
+**Transaction format** chooses the parser and its chain rules; you must choose it, because a PSBT does not say which chain it belongs to. **Address network** sets how output scripts show as addresses: Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share prefixes) or Regtest, which Dash and Dogecoin do not have here. The envelope gives no safe hint of the chain, so the page never guesses it. What each coin's PSBT can hold:
+
+- **Bitcoin**: version 0 and 2 with every field of BIP174, BIP370, BIP371 (Taproot) and BIP373 (MuSig2). Amounts in BTC and sat.
+- **Bitcoin Cash**: [Bitcoin Cash Node](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node)'s format, whose input UTXO record (type `0x00`) is the previous output alone, its amount and script, not the whole previous transaction, so the page cannot bind it to the input it funds. No SegWit or Taproot. Addresses show in [CashAddr](#cashaddr) with the legacy form beside them, signatures must carry `SIGHASH_FORKID` (`0x40`), and a partial signature may be Schnorr. An output with CashTokens shows its token category, NFT and fungible amount on a **Tokens** row, and its address from the script after the token data. A 32-byte P2SH output (P2SH32) is named, but its CashAddr is not shown. Amounts in BCH and sat.
+- **Dash**: Dash Core's version 0, without SegWit or Taproot, with its special transactions. Amounts in DASH and duffs.
+- **Dogecoin**: Dogecoin Core has no PSBT commands; PSBTs come from libraries such as [libdogecoin](https://github.com/dogecoinfoundation/libdogecoin), whose format the page follows: version 0, the fields of BIP174 without the witness ones, legacy scripts only. Amounts in DOGE and koinu.
+- **Litecoin**: Litecoin Core's version 0 with BIP174's first fields, SegWit and Taproot outputs (`ltc1…`) and P2SH addresses in the `M…` form with the old `3…` form beside them. Litecoin Core writes no MWEB data into a PSBT and defines no MWEB field, so any such record shows as an unknown field and is not decoded. Amounts in LTC and litoshis.
 
 <a id="inspector-psbt-input"></a>
 
@@ -3059,7 +3065,7 @@ The chain parser, PSBT version, input and output counts, how many input values w
 
 #### Transaction accounting and fee
 
-**Supplied input total** and **Output total** sum the amounts. **Fee from supplied UTXOs (not chain-verified)**, inputs minus outputs, appears only when every input carries its previous output. **Fee / current unsigned size** gives it in sat/vB (duffs/vB for Dash) of the unsigned transaction, which signatures enlarge, so it is not the final rate. All amounts come from the PSBT, unchecked against the blockchain. If outputs exceed inputs, the fee reads "Negative" with the shortfall and the matrix row "Supplied inputs cover the outputs" **Failed**; BIP174 treats this as no decoding error, so the PSBT is still shown, but it cannot be valid until its inputs or outputs change.
+**Supplied input total** and **Output total** sum the amounts. **Fee from supplied UTXOs (not chain-verified)**, inputs minus outputs, appears only when every input carries its previous output. **Fee / current unsigned size** gives it per vbyte of the unsigned transaction, in the coin's smallest unit (sat, duffs, koinu or litoshis), which signatures enlarge, so it is not the final rate. All amounts come from the PSBT, unchecked against the blockchain. If outputs exceed inputs, the fee reads "Negative" with the shortfall and the matrix row "Supplied inputs cover the outputs" **Failed**; BIP174 treats this as no decoding error, so the PSBT is still shown, but it cannot be valid until its inputs or outputs change.
 
 <a id="inspector-psbt-verification-matrix"></a>
 
@@ -3072,6 +3078,8 @@ One table for the global map and one per input. Each row names a relationship an
 #### Signing commitments and transaction mutability
 
 Per input: whether it is signed, the protocol (ECDSA for legacy and SegWit v0, Schnorr for Taproot, [BIP341](#bip341-taproot)), the sighash type (`SIGHASH_DEFAULT`, `ALL`, `NONE`, `SINGLE`, with or without `ANYONECANPAY`) and what the signature commits to (this input, the other inputs and sequences, the outputs, the input amount), plus replace-by-fee signalling, locktime and relative locktime. An unusual sighash is flagged "⚠ Unusual or inconsistent signing policy": it lets others change parts of the transaction after you sign.
+
+On Bitcoin Cash every input uses BIP143's digest with `SIGHASH_FORKID`, which commits the input amount; a sighash without that flag is marked invalid, and `SIGHASH_UTXOS` also commits every spent output. Bitcoin Cash Node and Dash Core replace no transaction, so their RBF row says so; Dogecoin enforces no relative lock, which the relative locktime row says.
 
 Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output at the input's index and the earlier outputs only as blank placeholders, fixing their number but not their amounts and scripts. Pay to Anchor (P2A, version 1 with a two-byte program), a version 2 program or a version 1 program inside P2SH reads "Witness vN · no signature hash defined": BIP141 gives such versions no spending rules, and BIP341 covers only native version 1 with a 32-byte program.
 
@@ -3091,7 +3099,7 @@ The exact key-value records of the global, input and output maps, with field nam
 
 ### Multisig wallet from public keys
 
-Builds a watch-only multisig wallet from cosigners' public material ([multisig](#multisig-wallet-from-recovery-phrases) itself is explained with the Deriver). One compressed child public key per cosigner gives one address; account xpubs or Dash Core signer descriptors give receive and change ranges with descriptors and import commands. At each index, every cosigner's child key at that branch and index goes into one multisig script, hashed into a P2SH or P2WSH address; results rebuild on any change of keys, threshold, network, order, wrapper, branches or range.
+Builds a watch-only multisig wallet from cosigners' public material ([multisig](#multisig-wallet-from-recovery-phrases) itself is explained with the Deriver). One compressed child public key per cosigner gives one address; account xpubs or Dash Core signer descriptors give receive and change ranges with descriptors and import commands. It serves Bitcoin, Bitcoin Cash, Dash and Litecoin; Dogecoin Core has no descriptor wallet, so Dogecoin P2SH multisig is built in [Build multisig policy](#build-multisig-policy). At each index, every cosigner's child key at that branch and index goes into one multisig script, hashed into a P2SH or P2WSH address; results rebuild on any change of keys, threshold, network, order, wrapper, branches or range.
 
 All cosigners must use the same keys, order, wrapper and derivation family, or addresses differ: compare receive and change addresses with each before funding. Public keys do not contain or recover private keys. For Dash the page follows the [Purpose48](#dash-multisig-purpose48) P2SH paths `m/48'/5'/account'/0'` (testnet `m/48'/1'/account'/0'`), or combines [Dash Core signer](#dash-multisig-core-pkh-signer) `pkh(…/0/*)` descriptors from `listdescriptors` into `sh(sortedmulti(…))`. The Dash Community Edition builds P2SH only.
 
@@ -3099,7 +3107,7 @@ All cosigners must use the same keys, order, wrapper and derivation family, or a
 
 #### Multisig wallet settings
 
-**Chain** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin, Native P2WSH (1 to 20 keys). **Key order policy** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
+**Chain** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys). **Key order policy** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
 
 <a id="inspector-wallet-keys"></a>
 
@@ -3123,13 +3131,19 @@ A table of addresses with their use, path and address. **Simple** shows those co
 
 #### Descriptors and import commands
 
-Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan.
+Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan. It runs with `bitcoin-cli`, `litecoin-cli` or `dash-cli`; Bitcoin Cash Node has no descriptor wallet, so for Bitcoin Cash the page gives no import command and leaves **Import JSON** out: keep the descriptors, redeem scripts and key origins instead.
 
 <a id="inspector-release-passport"></a>
 
 ### Release passport (Inspector)
 
 Identifies the build; the [Deriver's passport](#release-passport-deriver) explains its rows. The Inspector's runtime row reads "offline main thread", and every workflow stays blocked until the build's features pass their known-answer tests; [SELF_TESTS.md](SELF_TESTS.md) lists the checks. Below the grid, folded lines hold the full self-test's results and the embedded libraries with their licences, and the line "What this build reads" sums up in its "?" what the build inspects and makes ([What the Inspector reads](#what-the-inspector-reads)).
+
+<a id="inspector-passport-coins"></a>
+
+#### Included coins (Inspector)
+
+The coins this build reads, by name: Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin in the Multi-Chain Edition, Dash alone in the Dash Community Edition. A custom build lists exactly the coins it was built with, which explains a coin missing from a tab's menu.
 
 <a id="inspector-passport-full-self-test"></a>
 
@@ -3147,13 +3161,13 @@ The folded line "Full self-test results (n)", which appears once the full self-t
 
 ### Verify message
 
-Checks that whoever controls an address signed this exact text ([message signing](#message-signing-and-verification)); no private key is asked for. For Bitcoin, the pinned btcutil verifier and its Script engine check [BIP322](#bip322-generic-signed-messages) legacy, simple, full and proof-of-funds signatures; a `smp`, `ful` or `pof` prefix names the format, and unprefixed simple signatures from before BIP322 was final are accepted. 65-byte compact signatures ([BIP137](#bip137-compact-message-signatures)) are checked for P2PKH only, as BIP322 allows; on a P2SH, SegWit or Taproot address a compact signature, Electrum's or Trezor's alike, gets "Compact signature format not accepted for this address type" instead of a VALID or INVALID result. For Dash, Dash Core compact P2PKH signatures are checked with the domain `DarkCoin Signed Message:\n`. VALID means only that the signature matches the address and the exact bytes of the message: it does not prove who you are talking to, and one extra space fails.
+Checks that whoever controls an address signed this exact text ([message signing](#message-signing-and-verification)); no private key is asked for. For Bitcoin, the pinned btcutil verifier and its Script engine check [BIP322](#bip322-generic-signed-messages) legacy, simple, full and proof-of-funds signatures; a `smp`, `ful` or `pof` prefix names the format, and unprefixed simple signatures from before BIP322 was final are accepted. 65-byte compact signatures ([BIP137](#bip137-compact-message-signatures)) are checked for P2PKH only, as BIP322 allows; on a P2SH, SegWit or Taproot address a compact signature, Electrum's or Trezor's alike, gets "Compact signature format not accepted for this address type" instead of a VALID or INVALID result. For Dash, Dash Core compact P2PKH signatures are checked with the domain `DarkCoin Signed Message:\n`. For Litecoin, compact signatures use `Litecoin Signed Message:\n`: Litecoin Core's for `L…` addresses, and BIP137's typed headers for its `M…` and `ltc1…` SegWit addresses. For Bitcoin Cash, compact P2PKH signatures use Bitcoin's domain, as Bitcoin Cash Node and Electron Cash write them, and one signature proves the CashAddr and its legacy form. For Dogecoin, Dogecoin Core compact P2PKH signatures use `Dogecoin Signed Message:\n`. VALID means only that the signature matches the address and the exact bytes of the message: it does not prove who you are talking to, and one extra space fails.
 
 <a id="inspector-verify-inputs"></a>
 
 #### Signature protocol, address, message and signature
 
-**Signature protocol** is Bitcoin or Dash Core, and **Address network** sets the address prefixes. **Claimed signer address** is the address the signer claims, and **Exact message** the text exactly as signed. **Signature** is Base64; for Dash it must decode to 65 bytes with a header byte from 27 to 34. **Verify signature** runs the check, **Clear** empties the fields, and any edit hides the previous result.
+**Signature protocol** is Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin, and **Address network** sets the address prefixes. **Claimed signer address** is the address the signer claims, and **Exact message** the text exactly as signed. **Signature** is Base64; a compact signature must decode to 65 bytes with a header byte from 27 to 34, or to 42 for Litecoin's BIP137 headers. **Verify signature** runs the check, **Clear** empties the fields, and any edit hides the previous result.
 
 <a id="inspector-verify-results"></a>
 
@@ -3167,9 +3181,9 @@ Checks that whoever controls an address signed this exact text ([message signing
 
 The passport's line "What this build reads" sums this section up in its "?". A custom build names only the reading and building workflows it contains, and a build with only Verify message or Decrypt BIP38 has no such line. The Dash Community Edition names only the Dash part described in the [chapter's introduction](#psbt--multisig-inspector), without Custom Bitcoin Miniscript or Scure BTC Signer.
 
-[Inspect PSBT](#inspect-psbt) reads Bitcoin PSBTs of version 0 ([BIP174](#bip174-and-bip370-partially-signed-transactions)) and version 2 (BIP370), naming the Taproot fields of BIP371 and the MuSig2 fields of BIP373, and Dash Core PSBTs of version 0, the BIP174 format as Dash Core writes it. [Decode script or descriptor](#decode-script-or-descriptor) reads raw Script in hex, operation by operation, and output descriptors with Miniscript: for Bitcoin the usual wallet descriptors, Taproot, MuSig2 `musig(…)` keys and Miniscript trees with hashlocks and timelocks, for Dash the legacy descriptors and Miniscript fragments. BitcoinerLab Miniscript adds a safety analysis of the Miniscript it recognises. [Verify message](#verify-message) and [Decrypt BIP38](#decrypt-bip38) read signed messages and BIP38-encrypted keys.
+[Inspect PSBT](#inspect-psbt) reads Bitcoin PSBTs of version 0 ([BIP174](#bip174-and-bip370-partially-signed-transactions)) and version 2 (BIP370), naming the Taproot fields of BIP371 and the MuSig2 fields of BIP373, and version 0 PSBTs of Bitcoin Cash, Dash, Dogecoin and Litecoin in the formats of Bitcoin Cash Node, Dash Core, libdogecoin and Litecoin Core ([what each holds](#transaction-format-and-address-network)). [Decode script or descriptor](#decode-script-or-descriptor) reads raw Script in hex, operation by operation, and output descriptors with Miniscript: for Bitcoin the usual wallet descriptors, Taproot, MuSig2 `musig(…)` keys and Miniscript trees with hashlocks and timelocks, for Bitcoin Cash and Dash the legacy descriptors and Miniscript fragments, and for Litecoin those with its SegWit descriptors; Dogecoin has no descriptors. BitcoinerLab Miniscript adds a safety analysis of the Miniscript it recognises. [Verify message](#verify-message) and [Decrypt BIP38](#decrypt-bip38) read signed messages and BIP38-encrypted keys.
 
-The Inspector makes two things from public keys. [Build multisig policy](#build-multisig-policy) makes one spending script: plain M-of-N, or paths that open after a CLTV or CSV timelock or with a hashlock preimage. Its presets follow the templates of wallets such as Nunchuk: Plain / HODL multisig with a lock is Nunchuk's Zen HODL, M-of-N after the lock, and the flexible, decaying, expanding, staged and escalating presets cover the usual recovery shapes. In the Multi-Chain Edition, Custom Bitcoin Miniscript takes any other exact policy tree. Check that your wallets import the descriptor and can sign every path before funding; [Policy shape](#policy-shape) says why hashlocks and custom Dash branches need more care. [Multisig wallet from public keys](#multisig-wallet-from-public-keys) makes watch-only wallets, with the same addresses, descriptors and import commands every time for the same cosigners and settings.
+The Inspector makes two things from public keys. [Build multisig policy](#build-multisig-policy) makes one spending script: plain M-of-N, or paths that open after a CLTV or CSV timelock (CLTV only on Dogecoin) or with a hashlock preimage. Its presets follow the templates of wallets such as Nunchuk: Plain / HODL multisig with a lock is Nunchuk's Zen HODL, M-of-N after the lock, and the flexible, decaying, expanding, staged and escalating presets cover the usual recovery shapes. In the Multi-Chain Edition, Custom Bitcoin Miniscript takes any other exact policy tree. Check that your wallets import the descriptor and can sign every path before funding; [Policy shape](#policy-shape) says why hashlocks and custom Dash branches need more care. [Multisig wallet from public keys](#multisig-wallet-from-public-keys) makes watch-only wallets, with the same addresses, descriptors and import commands every time for the same cosigners and settings.
 
 The Inspector never signs or broadcasts a transaction and sends nothing over the network. It makes no MuSig2 secret nonce and no partial signature, so it cannot take part in a MuSig2 signing round. It does not expand a descriptor into arbitrary addresses: it decodes the one branch and index you choose. Descriptors with private keys are not supported.
 

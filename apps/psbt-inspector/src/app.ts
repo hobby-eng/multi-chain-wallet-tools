@@ -6,6 +6,7 @@ import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { startsOnlyAtTopLevel } from "@ckd/ui/top-level-guard.js";
 import { installSelectedPsbtFeatures, selectedSelfTests } from "./feature-selection.js";
+import { INSPECTOR_COINS } from "./inspector-coins.js";
 import { InspectorSelfTest } from "./self-test.js";
 import { required } from "./ui-common.js";
 
@@ -50,6 +51,10 @@ function startPsbtInspector(): void {
   installSelectedPsbtFeatures();
   required<HTMLElement>("psbt-build-version").textContent = BUILD_INFO.version;
   required<HTMLElement>("psbt-build-date").textContent = BUILD_INFO.releaseDate;
+  // The coins the build composed (inspector-coins.ts), by name.
+  required<HTMLElement>("psbt-build-coins").textContent = INSPECTOR_COINS.map(
+    ({ name }) => name,
+  ).join(", ");
   required<HTMLElement>("psbt-build-fingerprint").textContent = BUILD_INFO.fingerprint;
   required<HTMLElement>("psbt-artifact-checksum-file").textContent = BUILD_INFO.checksumFile;
   required<HTMLElement>("psbt-build-footer").textContent = `Build ${BUILD_INFO.version}`;

@@ -6,6 +6,7 @@ import { validateMap, validateMusigPsbtFields, validateVersionFields } from "./p
 import { inputVerification } from "./psbt-verification.js";
 import type { ParsedPsbt, PsbtChain, PsbtVerificationCheck } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { defined } from "@ckd/core/defined.js";
 
 export type { PsbtPair } from "./psbt-binary.js";
@@ -35,7 +36,7 @@ function feeCheck(fee: bigint | null, chain: PsbtChain): PsbtVerificationCheck {
     ? {
         relationship,
         status: "failed",
-        detail: `The outputs exceed the supplied input values by ${-fee} ${chain === "dash" ? "duffs" : "sat"}, so this transaction cannot be valid as it stands.`,
+        detail: `The outputs exceed the supplied input values by ${-fee} ${InspectorNetworkChoice.coin(chain).atomicUnit}, so this transaction cannot be valid as it stands.`,
       }
     : {
         relationship,
@@ -46,16 +47,19 @@ function feeCheck(fee: bigint | null, chain: PsbtChain): PsbtVerificationCheck {
 
 /** @help standard-bip174 */
 export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
+  const coin = InspectorNetworkChoice.coin(chain);
+  const registry = new PsbtFieldRegistry(chain);
   const reader = new Reader(decodeText(text));
   const magic = reader.read(5);
   if (bytesToHex(magic) !== "70736274ff") throw new Error("Missing PSBT magic bytes 70736274ff.");
   const global = readMap(reader);
   validateMap(global, "global", chain);
-  const versionPair = pair(global, 0xfb);
+  // A format that leaves the version field unknown reads every PSBT as version 0.
+  const versionPair = pair(registry.interpreted(global, "global"), 0xfb);
   const version = versionPair === undefined ? 0 : littleU32(versionPair.value, "PSBT version");
   if (version !== 0 && version !== 2) throw new Error(`Unsupported PSBT version ${version}.`);
-  if (chain === "dash" && version !== 0)
-    throw new Error("Dash Core interoperability is currently limited to PSBT version 0.");
+  if (!coin.psbt.versions.includes(version))
+    throw new Error(`${coin.psbtFormat} interoperability is currently limited to PSBT version 0.`);
 
   const unsignedPair = pair(global, 0x00);
   let transaction: ParsedTransaction | null = null;
@@ -67,7 +71,7 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
     try {
       transaction = readTransaction(unsignedPair.value, chain, false);
     } catch (legacyError) {
-      if (chain === "bitcoin") {
+      if (coin.witness !== "none") {
         const witnessSerializationError = new Error(
           "A PSBT v0 global unsigned transaction must use legacy serialization without witness data.",
         );
@@ -108,13 +112,13 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
   const inputs = Array.from({ length: inputCount }, () => {
     const map = readMap(reader);
     validateMap(map, "input", chain);
-    if (chain === "bitcoin") validateMusigPsbtFields(map, "input");
+    if (coin.psbt.musig) validateMusigPsbtFields(map, "input");
     return map;
   });
   const outputs = Array.from({ length: outputCount }, () => {
     const map = readMap(reader);
     validateMap(map, "output", chain);
-    if (chain === "bitcoin") validateMusigPsbtFields(map, "output");
+    if (coin.psbt.musig) validateMusigPsbtFields(map, "output");
     return map;
   });
   if (reader.remaining !== 0) throw new Error("PSBT contains trailing data after its maps.");
@@ -145,8 +149,7 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
     ? inputValues.reduce((total, value) => total + value, 0n) -
       outputValues.reduce((total, value) => total + value, 0n)
     : null;
-  const modifiable = pair(new PsbtFieldRegistry(chain).interpreted(global, "global"), 0x06)
-    ?.value[0];
+  const modifiable = pair(registry.interpreted(global, "global"), 0x06)?.value[0];
   const globalVerification: PsbtVerificationCheck[] = [
     feeCheck(fee, chain),
     modifiable === undefined

@@ -52,6 +52,8 @@ function bip85WifOptions(profile) {
 }
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { keepPsbtBlocks, psbtChainNames, psbtFeatureText } from "./psbt-inspector-page-text.mjs";
+import { psbtChainOptions, psbtInspectorCoins } from "./psbt-inspector-coins.mjs";
+import { formatEnglishList } from "./project-metadata.mjs";
 import { applyReleasePassport } from "./release-passports.mjs";
 
 /**
@@ -512,19 +514,57 @@ function selectedCoins(profile, selection) {
   );
 }
 
-function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
-  const psbtBuilderWrapperOptions = !bitcoinPsbt
-    ? '<option value="p2sh">Legacy P2SH</option>'
-    : '<option value="p2wsh">Native P2WSH</option><option value="p2sh">Legacy P2SH</option><option value="p2tr">Taproot P2TR · Tapscript policy</option><option value="p2tr-musig2">Taproot P2TR · MuSig2 key path</option>';
+/** The policy builder's output forms, in menu order, with their labels. */
+const PSBT_WRAPPER_OPTIONS = [
+  ["p2wsh", "Native P2WSH"],
+  ["p2sh", "Legacy P2SH"],
+  ["p2tr", "Taproot P2TR · Tapscript policy"],
+  ["p2tr-musig2", "Taproot P2TR · MuSig2 key path"],
+];
+
+/**
+ * The output wrapper's "?": what each form does, for the forms the build's Inspector `coins`
+ * offer, and which coins have fewer forms than the others.
+ */
+function psbtWrapperHelpText(coins, segwit) {
+  const names = (list) => formatEnglishList(list.map(({ name }) => name));
+  if (!segwit)
+    return `${names(coins)} policies use Legacy P2SH: the address commits to the script's HASH160, and the script may be at most 520 bytes, about 15 keys in plain multisig.`;
+  const taproot = coins.some(({ wrappers }) => wrappers.includes("p2tr"));
+  const text = taproot
+    ? "How the policy's script becomes an address: Native P2WSH is the usual choice for multisig, Legacy P2SH limits the script to 520 bytes, and the two Taproot forms hide the policy in a script leaf or replace it by one MuSig2 key that all must sign."
+    : "How the policy's script becomes an address: Native P2WSH is the usual choice for multisig, and Legacy P2SH limits the script to 520 bytes.";
+  const witnessOnly = coins.filter(
+    ({ wrappers }) => wrappers.includes("p2wsh") && !wrappers.includes("p2tr"),
+  );
+  const legacyOnly = coins.filter(({ wrappers }) => !wrappers.includes("p2wsh"));
+  // One coin offers or uses; several offer or use.
+  const verb = (list, singular, plural) => (list.length === 1 ? singular : plural);
+  return [
+    text,
+    taproot &&
+      witnessOnly.length > 0 &&
+      `${names(witnessOnly)} ${verb(witnessOnly, "offers", "offer")} P2WSH and P2SH.`,
+    legacyOnly.length > 0 &&
+      `${names(legacyOnly)} ${verb(legacyOnly, "uses", "use")} Legacy P2SH only.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function secondaryToolMarkup(profile, psbtCoins) {
+  const bitcoinPsbt = psbtCoins.some(({ id }) => id === "bitcoin");
+  const dashOnly = psbtCoins.length === 1 && psbtCoins[0]?.id === "dash";
+  const wrappers = new Set(psbtCoins.flatMap((coin) => coin.wrappers));
+  const segwit = wrappers.has("p2wsh");
+  const psbtBuilderWrapperOptions = PSBT_WRAPPER_OPTIONS.filter(([value]) => wrappers.has(value))
+    .map(([value, label]) => `<option value="${value}">${label}</option>`)
+    .join("");
   const psbtWrapperHelp = optionHelp(
     "inspector-output-wrapper",
     "What the output wrapper does",
     "Output wrapper",
-    [
-      !bitcoinPsbt
-        ? "Dash policies use Legacy P2SH: the address commits to the script's HASH160, and the script may be at most 520 bytes, about 15 keys in plain multisig."
-        : "How the policy's script becomes an address: Native P2WSH is the usual choice for multisig, Legacy P2SH limits the script to 520 bytes, and the two Taproot forms hide the policy in a script leaf or replace it by one MuSig2 key that all must sign.",
-    ],
+    [psbtWrapperHelpText(psbtCoins, segwit)],
   );
   const psbtRangedKeysHelp = optionHelp(
     "inspector-ranged-keys",
@@ -539,14 +579,18 @@ function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
     "What the two kinds of script are",
     "What the script is",
     [
-      !bitcoinPsbt
+      !segwit
         ? "A redeem script is what a spender reveals, such as a multisig script; the page also shows its P2SH address. A scriptPubKey is an output's own locking script, as a block explorer shows it."
-        : "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and P2WSH addresses. A scriptPubKey is an output's own locking script, as a block explorer shows it.",
+        : "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and, on a coin with SegWit, its P2WSH address. A scriptPubKey is an output's own locking script, as a block explorer shows it.",
     ],
   );
-  const psbtWalletWrapperOptions = !bitcoinPsbt
+  // The multisig wallet's coins: those with descriptor wallets (Dogecoin has none).
+  const walletSegwit = psbtCoins.some(
+    ({ wallet, wrappers }) => wallet && wrappers.includes("p2wsh"),
+  );
+  const psbtWalletWrapperOptions = !walletSegwit
     ? '<option value="p2sh">Legacy P2SH</option>'
-    : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Bitcoin Native P2WSH</option>';
+    : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Native P2WSH</option>';
   const activityRuntimeDescription =
     profile.id === "dash-community"
       ? "Dash Core, Platform, Identity and Orchard reads · Orchard processing local · Blob Worker check pending"
@@ -555,17 +599,18 @@ function secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt) {
     ? ""
     : '<option value="custom-miniscript">Custom Bitcoin Miniscript · P2WSH or Tapscript</option>';
   // The chains the Inspector inspects, in its placeholders and after its name in the top bar.
-  const psbtChains = psbtChainNames(bitcoinPsbt, dashPsbt);
-  const psbtVerifyAddressPlaceholder = `${psbtChains.join(" or ")} address`;
-  const psbtVerifySignaturePlaceholder = !bitcoinPsbt
-    ? "Base64 Dash Core compact signature"
-    : "Base64 signature, prefixed with smp, ful, or pof when applicable";
-  const psbtMessageVerifyScope = !bitcoinPsbt
-    ? "<strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain."
-    : `<strong>Bitcoin:</strong> BIP-322 legacy, simple, full, and proof-of-funds formats are checked by the pinned btcutil verifier; unprefixed simple signatures are accepted too.${dashPsbt ? " <strong>Dash:</strong> Dash Core compact P2PKH signatures are checked with the Dash signed-message domain." : ""}`;
-  // The Dash Community Edition's brand names its one chain already.
+  const psbtChains = psbtChainNames(psbtCoins);
+  const psbtVerifyAddressPlaceholder = `${new Intl.ListFormat("en", { type: "disjunction" }).format(psbtChains)} address`;
+  const psbtVerifySignaturePlaceholder = bitcoinPsbt
+    ? "Base64 signature, prefixed with smp, ful, or pof when applicable"
+    : dashOnly
+      ? "Base64 Dash Core compact signature"
+      : "Base64 compact signature";
+  const psbtMessageVerifyScope = psbtCoins.map(({ verifyNote }) => verifyNote).join(" ");
+  // The Dash Community Edition's brand names its one chain already; a build of more than two
+  // chains names them in its passport, as the top bar would not hold them on a phone.
   const psbtChainScope =
-    profile.id === "dash-community" || psbtChains.length === 0
+    profile.id === "dash-community" || psbtChains.length === 0 || psbtChains.length > 2
       ? ""
       : ` · ${psbtChains.join(" &amp; ")}`;
   return {
@@ -652,14 +697,11 @@ export class ProfileTemplate {
       profile.id === "dash-community"
         ? ""
         : `<div class="viewer-coin-field"><label for="viewer-coin">Coin</label><select id="viewer-coin" data-doc="viewer-coin">${coinMenuOptions(ACTIVITY_VIEWER_COINS, "bitcoin")}</select></div>`;
-    const psbtChainOptions =
-      profile.id === "dash-community"
-        ? '<option value="dash">Dash Core</option>'
-        : '<option value="bitcoin">Bitcoin</option><option value="dash">Dash Core</option>';
-    // Signet and Regtest are Bitcoin's.
-    const psbtNetworkOptions = !bitcoinPsbt
-      ? '<option value="mainnet">Mainnet</option><option value="testnet">Testnet</option>'
-      : '<option value="mainnet">Mainnet</option><option value="testnet">Testnet / Signet</option><option value="regtest">Regtest</option>';
+    // The Inspector's coins of this build (tooling/psbt-inspector-coins.mjs), in menu order.
+    const psbtCoins = psbtInspectorCoins(profile, coins);
+    // Signet is Bitcoin's; the page renames testnet for the selected coin and disables regtest for
+    // a coin without it (apps/psbt-inspector/src/ui-common.ts).
+    const psbtNetworkOptions = `<option value="mainnet">Mainnet</option><option value="testnet">${bitcoinPsbt ? "Testnet / Signet" : "Testnet"}</option>${psbtCoins.some(({ regtest }) => regtest) ? '<option value="regtest">Regtest</option>' : ""}`;
     const silentPayment = profile.capabilities.bitcoinSilentPayments
       ? silentPaymentMarkup("")
       : { tab: "", toggle: "", panel: "" };
@@ -668,8 +710,8 @@ export class ProfileTemplate {
     const silentPaymentPanel = silentPayment.panel;
     const derivationHelp = derivationTypeHelp(coins);
     const bip85Block = bip85Markup(profile, derivationHelp);
-    const secondaryMarkup = secondaryToolMarkup(profile, bitcoinPsbt, dashPsbt);
-    const psbtText = psbtFeatureText(selection, bitcoinPsbt, dashPsbt);
+    const secondaryMarkup = secondaryToolMarkup(profile, psbtCoins);
+    const psbtText = psbtFeatureText(selection, psbtCoins);
     const replacements = {
       __DOCUMENT_TITLE__: tool.documentTitle,
       __EDITION_NAME__: profile.editionName,
@@ -683,7 +725,9 @@ export class ProfileTemplate {
       __RECOVERY_PUBLIC_KEY_SCOPE__: recoveryPublicKeyScope,
       __ACTIVITY_COIN_CONTROL__: activityCoinControl,
       __ACTIVITY_RUNTIME_DESCRIPTION__: secondaryMarkup.activityRuntimeDescription,
-      __PSBT_CHAIN_OPTIONS__: psbtChainOptions,
+      __PSBT_CHAIN_OPTIONS__: psbtChainOptions(psbtCoins),
+      __PSBT_WALLET_CHAIN_OPTIONS__: psbtChainOptions(psbtCoins, "wallet"),
+      __PSBT_BIP38_CHAIN_OPTIONS__: psbtChainOptions(psbtCoins, "bip38"),
       __PSBT_NETWORK_OPTIONS__: psbtNetworkOptions,
       __SILENT_PAYMENT_TAB__: silentPaymentTab,
       __CHANGE_ADDRESSES_TOGGLE__: CHANGE_ADDRESSES_TOGGLE,

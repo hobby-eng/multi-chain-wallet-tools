@@ -17,6 +17,7 @@ import { analyzeInputSigning } from "./signing-commitments.js";
 import { describeOpReturn, describePreviousScriptSig } from "./transaction-display.js";
 import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
 import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 
 // One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
 // after the release.
@@ -34,7 +35,7 @@ export function installPsbtDecoderFeature(): void {
   const mapDetails = required<HTMLDivElement>("map-details");
 
   function chain(): PsbtChain {
-    return chainSelect.value === "dash" ? "dash" : "bitcoin";
+    return InspectorNetworkChoice.chain(chainSelect.value);
   }
   function network(): PsbtNetwork {
     return selectedNetwork(networkSelect, chain());
@@ -60,9 +61,10 @@ export function installPsbtDecoderFeature(): void {
   }
 
   function amount(value: bigint, selectedChain: PsbtChain): string {
+    const { ticker, atomicUnit } = InspectorNetworkChoice.coin(selectedChain);
     const whole = value / 100_000_000n;
     const fraction = (value % 100_000_000n).toString().padStart(8, "0");
-    return `${whole}.${fraction} ${selectedChain === "dash" ? "DASH" : "BTC"} (${value} ${selectedChain === "dash" ? "duffs" : "sat"})`;
+    return `${whole}.${fraction} ${ticker} (${value} ${atomicUnit})`;
   }
 
   function unsignedFeeRateEstimate(parsed: ParsedPsbt): string {
@@ -71,7 +73,7 @@ export function installPsbtDecoderFeature(): void {
     if (parsed.transaction === null)
       return "Unavailable · PSBT v2 does not carry one complete unsigned transaction";
     const rate = Number(parsed.fee) / parsed.transaction.raw.length;
-    return `${rate.toFixed(2)} ${parsed.chain === "dash" ? "duffs" : "sat"}/vB · not the final transaction fee rate; signatures increase serialized size`;
+    return `${rate.toFixed(2)} ${InspectorNetworkChoice.coin(parsed.chain).atomicUnit}/vB · not the final transaction fee rate; signatures increase serialized size`;
   }
 
   function transactionOutputRows(
@@ -85,6 +87,9 @@ export function installPsbtDecoderFeature(): void {
       ["Type", description.type],
       ["Address", description.address ?? "—"],
     ];
+    if (description.otherForm !== null)
+      rows.push([description.otherForm.label, description.otherForm.address]);
+    if (description.tokens !== null) rows.push(["Tokens", description.tokens]);
     const opReturn = describeOpReturn(output.script, chain, selectedNetwork);
     if (opReturn !== null) {
       rows.push(
@@ -388,7 +393,7 @@ export function installPsbtDecoderFeature(): void {
     const passthroughFields = passthroughFieldCount(parsed);
     results.hidden = false;
     summary.replaceChildren(
-      stat("Chain parser", parsed.chain === "dash" ? "Dash Core" : "Bitcoin"),
+      stat("Chain parser", InspectorNetworkChoice.coin(parsed.chain).psbtFormat),
       stat("PSBT version", `v${parsed.version}`),
       stat("Inputs", parsed.inputs.length.toString()),
       stat("Outputs", parsed.outputs.length.toString()),

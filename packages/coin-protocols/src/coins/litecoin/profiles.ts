@@ -36,15 +36,4 @@ export const LITECOIN_PROFILES: readonly Bip44CoinProfile[] = Object.freeze(
   ),
 );
 
-/**
- * Litecoin Core's mainnet chainparams (master, read 2026-11-10): P2PKH 48 ("L…"), P2SH 50 ("M…"),
- * the old P2SH version 5 ("3…") that early wallets showed for the same scripts, WIF 176, Bitcoin's
- * xpub/xprv, bech32 "ltc".
- */
-export const LITECOIN_ADDRESS = Object.freeze({
-  p2pkh: 48,
-  p2sh: 50,
-  oldP2sh: 5,
-  bech32Hrp: "ltc",
-  wif: 176,
-});
+export { LITECOIN_ADDRESS } from "./public-facts.js";

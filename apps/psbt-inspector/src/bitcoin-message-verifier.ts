@@ -7,7 +7,7 @@ import { isCompactSignature } from "@ckd/core/compact-message-internal.js";
 import { verifyBip322Message } from "@ckd/core/bip322-verifier.js";
 import { decodeBase58CheckPayload } from "@ckd/core/base58check-payload.js";
 import { getBitcoinAddressFacts } from "@ckd/core/bitcoin-address-facts.js";
-import type { MessageVerification } from "./dash-message-verifier.js";
+import type { MessageVerification } from "./compact-message-verifier.js";
 import type { PsbtNetwork } from "./psbt.js";
 
 // BIP-322 keeps the legacy compact format for P2PKH addresses only; Electrum's 31-34 and BIP137's

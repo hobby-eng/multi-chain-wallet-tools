@@ -3,6 +3,7 @@ import { DescriptorPathKnowledgeCase } from "../browser-cases/descriptor-path-kn
 import { InspectorNetworkLifecycleCase } from "../browser-cases/inspector-network-lifecycle.mjs";
 import { Bip38LifecycleCase } from "../browser-cases/bip38-lifecycle.mjs";
 import { InspectorResultLifecycleCase } from "../browser-cases/inspector-result-lifecycle.mjs";
+import { InspectorCoinsCase } from "../browser-cases/inspector-coins.mjs";
 import { BrowserHarness } from "./host.mjs";
 const { open, waitText } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
@@ -96,6 +97,11 @@ export class InspectorBrowserCases {
   static resultLifecycle = async (context, profile, run) => {
     const page = await open(context, profile, "psbt-inspector", run);
     run.checks.push(await new InspectorResultLifecycleCase(page).run());
+  };
+  /** Litecoin, Bitcoin Cash and Dogecoin in every tab that serves them; Dash alone in its edition. */
+  static coins = async (context, profile, run) => {
+    const page = await open(context, profile, "psbt-inspector", run);
+    run.checks.push(await new InspectorCoinsCase(page).run(profile.id));
   };
   /** Shared descriptorFollowup boundary for the native browser cases. */
   static descriptorFollowup = descriptorFollowup;

@@ -8,6 +8,8 @@ const EMERGENCY = "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce
 
 class BuilderElement {
   readonly listeners = new Map<string, () => void>();
+  // A select's options; the in-memory form offers every value its test writes.
+  readonly options: readonly { value: string; disabled: boolean }[] = [];
   value = "";
   textContent = "";
   hidden = false;

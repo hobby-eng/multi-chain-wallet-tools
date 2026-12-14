@@ -48,7 +48,8 @@ describe("build profiles", () => {
   });
 
   it.each([
-    ["multi-chain", "Multi-Chain Wallet Tools", " · Bitcoin & Dash"],
+    // The canonical Inspector reads five chains, which its passport names, not its top bar.
+    ["multi-chain", "Multi-Chain Wallet Tools", ""],
     ["dash-community", "Dash Community Edition", ""],
   ])("heads each %s page with its brand and the tool's name", (id, brand, chains) => {
     const profile = BUILD_PROFILES[id];

@@ -1,6 +1,7 @@
 import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
-import { createPaymentQrAction } from "@ckd/ui/payment-qr.js";
+import { createPaymentQrAction, paymentQrPayload } from "@ckd/ui/payment-qr.js";
+import { paymentAddressField } from "@ckd/core/types.js";
 import {
   branchLabel,
   buildConcreteMultisigWallet,
@@ -10,6 +11,7 @@ import {
   type RangedWallet,
 } from "./multisig-wallet.js";
 import { MultisigInput } from "./multisig-input.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
@@ -70,11 +72,27 @@ export function installMultisigWalletFeature(): void {
   }
 
   function syncWalletControls(): void {
-    walletWrapper.disabled = walletChain.value === "dash";
-    if (walletChain.value === "dash") walletWrapper.value = "p2sh";
+    // A coin without P2WSH keeps its legacy P2SH wrapper (inspector-coin.ts).
+    const legacyOnly = !InspectorNetworkChoice.coin(walletChain.value).policyWrappers.includes(
+      "p2wsh",
+    );
+    walletWrapper.disabled = legacyOnly;
+    if (legacyOnly) walletWrapper.value = "p2sh";
     walletRequired.max = String(
       maximumMultisigKeys(walletWrapper.value === "p2sh" ? "p2sh" : "p2wsh"),
     );
+  }
+
+  /** The address's payment URI for its QR code, in the selected coin's scheme. */
+  function paymentUri(address: string): string {
+    const { paymentUriScheme } = InspectorNetworkChoice.coin(walletChain.value);
+    const field = paymentAddressField(
+      "multisigAddress",
+      "Multisig address",
+      address,
+      paymentUriScheme,
+    );
+    return paymentQrPayload(field) ?? address;
   }
 
   function showWalletError(message: string): void {
@@ -99,9 +117,10 @@ export function installMultisigWalletFeature(): void {
     walletError.hidden = true;
     walletResults.hidden = true;
     try {
+      const chain = InspectorNetworkChoice.chain(walletChain.value);
       const common = {
-        chain: walletChain.value === "dash" ? ("dash" as const) : ("bitcoin" as const),
-        network: selectedNetwork(walletNetwork, walletChain.value === "dash" ? "dash" : "bitcoin"),
+        chain,
+        network: selectedNetwork(walletNetwork, chain),
         required: Number(walletRequired.value),
         keyOrder: walletOrder.value === "bip67" ? ("bip67" as const) : ("supplied" as const),
         wrapper: walletWrapper.value === "p2sh" ? ("p2sh" as const) : ("p2wsh" as const),
@@ -310,6 +329,9 @@ export function installMultisigWalletFeature(): void {
     );
     walletImportText.textContent = wallet.importText;
     walletImportJson.textContent = wallet.importJson;
+    // A node without descriptor wallets has no import JSON (multisig-wallet.ts).
+    const importJsonRow = walletImportJson.closest<HTMLElement>(".policy-row");
+    if (importJsonRow !== null) importJsonRow.hidden = wallet.importJson === "";
     walletDerivationDetails.textContent = wallet.derivationDetails;
     walletAdvancedOutput.hidden = resultMode.mode !== "advanced";
     walletBranchTabs.hidden = !("rows" in wallet) || !wallet.rows.some((row) => row.branch === 1);
@@ -348,11 +370,7 @@ export function installMultisigWalletFeature(): void {
         addressLine.append(
           textElement("code", "wallet-inline-value", row.address),
           copyButton(row.address),
-          createPaymentQrAction(
-            document,
-            `${walletChain.value === "dash" ? "dash" : "bitcoin"}:${row.address}`,
-            "multisig address",
-          ),
+          createPaymentQrAction(document, paymentUri(row.address), "multisig address"),
         );
         address.append(addressLine);
         tr.append(use, path, address);

@@ -1,9 +1,7 @@
-import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
+import type { InspectorCoin, PsbtChain, PsbtNetwork } from "./inspector-coin.js";
+import { INSPECTOR_COINS } from "./inspector-coins.js";
 
-const CHOICES = {
-  bitcoin: ["mainnet", "testnet", "regtest"],
-  dash: ["mainnet", "testnet"],
-} as const;
+const NETWORKS: readonly PsbtNetwork[] = ["mainnet", "testnet", "regtest"];
 const REFUSALS = {
   INVALID_CHAIN: "Select a supported Inspector chain.",
   INVALID_NETWORK: "Select a network offered for the active Inspector chain.",
@@ -30,15 +28,26 @@ export class InspectorNetworkChoice {
     this.#network = selected;
   }
 
+  /** The facts of a coin of this build, by its exact id; undefined for any other value. */
+  static find(value: unknown): InspectorCoin | undefined {
+    return INSPECTOR_COINS.find(({ id }) => id === value);
+  }
+
+  /** The facts of a coin of this build, by its exact id, without coercion or a default. */
+  static coin(value: unknown): InspectorCoin {
+    const coin = InspectorNetworkChoice.find(value);
+    if (coin === undefined) throw new InspectorNetworkChoiceError("INVALID_CHAIN");
+    return coin;
+  }
+
   /** Validates an exact chain identifier without coercion or a default. */
   static chain(value: unknown): PsbtChain {
-    if (value !== "bitcoin" && value !== "dash")
-      throw new InspectorNetworkChoiceError("INVALID_CHAIN");
-    return value;
+    return InspectorNetworkChoice.coin(value).id;
   }
 
   static #choices(chain: unknown): readonly PsbtNetwork[] {
-    return CHOICES[InspectorNetworkChoice.chain(chain)];
+    const { networks } = InspectorNetworkChoice.coin(chain);
+    return NETWORKS.filter((network) => networks[network] !== undefined);
   }
 
   /** Whether the active chain offers a specific network control. */
@@ -46,12 +55,15 @@ export class InspectorNetworkChoice {
     return InspectorNetworkChoice.#choices(chain).some((candidate) => candidate === network);
   }
 
-  /** A supported chain change preserves the test environment instead of choosing mainnet. */
+  /**
+   * A supported chain change preserves the test environment instead of choosing mainnet: a known
+   * network the new chain lacks (regtest) becomes its testnet.
+   */
   static transition(chain: unknown, previous: unknown): PsbtNetwork {
-    return new InspectorNetworkChoice(
-      chain,
-      chain === "dash" && previous === "regtest" ? "testnet" : previous,
-    ).network;
+    const lacking =
+      NETWORKS.some((network) => network === previous) &&
+      !InspectorNetworkChoice.offers(chain, previous);
+    return new InspectorNetworkChoice(chain, lacking ? "testnet" : previous).network;
   }
 
   /** The exact admitted selection; no unsupported input falls back to mainnet. */
@@ -61,7 +73,7 @@ export class InspectorNetworkChoice {
 
   /**
    * The node command-line flag that selects `network`, with its leading space; mainnet has none.
-   * Every exported `bitcoin-cli` and `dash-cli` command takes it from here.
+   * Every exported node command takes it from here.
    */
   static cliFlag(network: PsbtNetwork): string {
     if (network === "mainnet") return "";

@@ -23,9 +23,12 @@ const DECODER_NOTE = {
   descriptor: /Descriptor\s+input\s+is\s+shown\s+as\s+a\s+policy\s+tree[^.]*\.\s+/u,
 };
 
-/** The chains the Inspector's build reads, by name, in order: Bitcoin, Dash or both. */
-export function psbtChainNames(bitcoinPsbt, dashPsbt) {
-  return [bitcoinPsbt && "Bitcoin", dashPsbt && "Dash"].filter(Boolean);
+/**
+ * The chains the Inspector's build reads, by name, in menu order: `coins` are the build's entries
+ * of tooling/psbt-inspector-coins.mjs.
+ */
+export function psbtChainNames(coins) {
+  return coins.map(({ name }) => name);
 }
 
 /**
@@ -33,8 +36,8 @@ export function psbtChainNames(bitcoinPsbt, dashPsbt) {
  * the build, what its workflows inspect and what they make (R66 L-3, R67 L-3); docs/HELP.md,
  * #inspector-scope, has the rest. Empty in a build without such a workflow, which has no line.
  */
-function buildReads(has, bitcoinPsbt, dashPsbt) {
-  const chains = formatEnglishList(psbtChainNames(bitcoinPsbt, dashPsbt));
+function buildReads(has, coins) {
+  const chains = formatEnglishList(psbtChainNames(coins));
   const inspects = [
     has("psbt-decoder") && "PSBTs",
     has("script-decoder") && "scripts",
@@ -67,19 +70,23 @@ function buildReads(has, bitcoinPsbt, dashPsbt) {
  * descriptors or both as the build decodes (R65 L-2); with neither decoder, it has no panel. The
  * passport's line "What this build reads" follows the features too (R67 L-3).
  */
-export function psbtFeatureText(selection, bitcoinPsbt, dashPsbt) {
+export function psbtFeatureText(selection, coins) {
   const has = (feature) => selection?.has?.(feature) ?? true;
+  const bitcoinPsbt = coins.some(({ id }) => id === "bitcoin");
+  const chains = formatEnglishList(psbtChainNames(coins));
+  // A build of legacy coins only, Dash among them, reads legacy descriptors.
+  const legacy = coins.every(({ wrappers }) => !wrappers.includes("p2wsh")) ? "legacy " : "";
   const script = has("script-decoder") || !has("descriptor-decoder");
   const descriptor = has("descriptor-decoder") || !has("script-decoder");
   const either = (scriptText, descriptorText) =>
     [script && scriptText, descriptor && descriptorText].filter(Boolean).join(" or ");
-  const reads = buildReads(has, bitcoinPsbt, dashPsbt);
+  const reads = buildReads(has, coins);
   return {
     markers: {
       __PSBT_BUILD_READS__: reads,
       __PSBT_DECODER_TITLE__: `Decode ${either("script", "descriptor")}`,
       __PSBT_DECODER_INPUT_LABEL__: `${script ? either("Script hex", "output descriptor") : "Output descriptor"}`,
-      __PSBT_DECODER_INTRODUCTION__: `Inspect ${!bitcoinPsbt ? either("raw Dash Script hex", "a supported legacy Dash output descriptor/Miniscript") : either("raw Script hex", "a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk")}.`,
+      __PSBT_DECODER_INTRODUCTION__: `Inspect ${!bitcoinPsbt ? either(`raw ${chains} Script hex`, `a supported ${legacy}${chains} output descriptor/Miniscript`) : either("raw Script hex", "a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk")}.`,
       __PSBT_SCRIPT_PLACEHOLDER__: `${either("522102...53ae", !bitcoinPsbt ? "sh(sortedmulti(...))#checksum" : "tr(xpub.../0/*,{multi_a(...)})#checksum")}`,
     },
     keep(template) {

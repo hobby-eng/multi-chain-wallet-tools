@@ -15,8 +15,6 @@ export const CONSENSUS_LIMITS = Object.freeze({
   maximumScriptBytes: 10_000,
   maximumTaprootTreeDepth: 128,
   maximumBip32Depth: MAX_BIP32_DEPTH,
-  maximumBitcoinMoney: 21_000_000n * 100_000_000n,
-  maximumDashMoney: 21_000_000n * 100_000_000n,
 });
 
 /** Seconds of one unit of a time-based BIP68 relative lock. */

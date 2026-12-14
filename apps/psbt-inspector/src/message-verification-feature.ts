@@ -1,4 +1,5 @@
 import { verifySignedMessage } from "./message-verifier.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
 
 export function installMessageVerificationFeature(): void {
@@ -32,13 +33,18 @@ export function installMessageVerificationFeature(): void {
     const current = ++revision;
     errorBox.hidden = true;
     results.hidden = true;
-    void verifySignedMessage(
-      address.value,
-      message.value,
-      signature.value,
-      chain.value === "dash" ? "dash" : "bitcoin",
-      selectedNetwork(network, chain.value === "dash" ? "dash" : "bitcoin"),
-    )
+    // An unknown chain is refused in the promise, as any verification failure is shown.
+    void Promise.resolve()
+      .then(() => {
+        const selected = InspectorNetworkChoice.chain(chain.value);
+        return verifySignedMessage(
+          address.value,
+          message.value,
+          signature.value,
+          selected,
+          selectedNetwork(network, selected),
+        );
+      })
       .then((verification) => {
         if (current !== revision) return;
         validity.textContent = verification.valid

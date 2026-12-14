@@ -1,5 +1,6 @@
 import { ACCOUNT_COIN_IDS } from "./account-coins.mjs";
 import { EVM_NETWORK_IDS } from "./evm-networks.mjs";
+import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { SINGLE_KEY_COIN_IDS } from "./single-key-coins.mjs";
 import { STABLECOIN_IDS } from "./stablecoins.mjs";
 
@@ -62,8 +63,9 @@ export const TOOL_MANIFESTS = Object.freeze({
     ],
     ["seed-discovery", "watch-only-discovery", "custom-paths"],
   ),
+  // The Inspector's coins come from its coin table (tooling/psbt-inspector-coins.mjs).
   "psbt-inspector": manifest(
-    ["bitcoin", "dash"],
+    [...PSBT_INSPECTOR_COIN_IDS],
     [
       "psbt-decoder",
       "script-decoder",

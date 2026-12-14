@@ -15,7 +15,7 @@ import {
   type ExpressionNode,
 } from "./descriptor-policy.js";
 import type { DescriptorCompiledOutput } from "./descriptor-types.js";
-import type { PsbtNetwork } from "./psbt-types.js";
+import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -121,7 +121,7 @@ function singleKeyScripts(type: string, concreteKey: string): CompiledScripts {
 /** The rows a compiled descriptor of `type` shows, its normalized form `concretePayload` first. */
 function compiledOutput(
   type: string,
-  chain: "bitcoin" | "dash",
+  chain: PsbtChain,
   network: PsbtNetwork,
   { spendingScript, scriptPubKey, asm, outputType }: CompiledScripts,
   concretePayload: string,
@@ -159,7 +159,7 @@ function compiledOutput(
 export function compiledDescriptorOutput(
   payload: string,
   type: string,
-  chain: "bitcoin" | "dash",
+  chain: PsbtChain,
   network: PsbtNetwork,
   multipathChoice: 0 | 1,
   wildcardIndex: number,
@@ -267,7 +267,7 @@ export function compiledDescriptorOutput(
         : materializeDescriptorKey(argument, network, multipathChoice, wildcardIndex);
     ({ spendingScript, scriptPubKey, asm, outputType } = singleKeyScripts(type, concreteKey));
     concretePayload = `${type}(${concreteKey})`;
-  } else if (type === "addr" && chain === "bitcoin") {
+  } else if (type === "addr") {
     scriptPubKey = new InspectorNetworkProfile(chain, network).addressScript(argument);
     spendingScript = scriptPubKey;
     asm = decodeScript(bytesToHex(scriptPubKey), chain, network, "script-pubkey").asm;
@@ -275,7 +275,7 @@ export function compiledDescriptorOutput(
     outputType = describeScript(scriptPubKey, chain, network).type;
   } else if (type === "raw" && /^(?:[0-9a-fA-F]{2})+$/u.test(argument)) {
     scriptPubKey = hexToBytes(argument);
-    const decoded = decodeScript(argument, "bitcoin", network, "script-pubkey");
+    const decoded = decodeScript(argument, chain, network, "script-pubkey");
     spendingScript = scriptPubKey;
     asm = decoded.asm;
     concretePayload = `raw(${argument.toLowerCase()})`;

@@ -9,6 +9,8 @@ import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { PolicyLock, type LockKind } from "./policy-lock.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
+import type { InspectorCoin, PolicyWrapper } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
 export type { LockKind } from "./policy-lock.js";
@@ -457,8 +459,6 @@ function musig2Policy(
   keyOrder: "supplied" | "bip67",
   mode: PolicyMode,
 ): BuiltPolicy {
-  if (request.chain !== "bitcoin")
-    throw new Error("MuSig2 Taproot construction is available for Bitcoin only.");
   if (mode !== "locked-multisig" || request.lockKind !== "none") {
     throw new Error(
       "MuSig2 key-path construction is a cooperative N-of-N spend and cannot represent the selected script policy or timelock.",
@@ -504,12 +504,13 @@ function policyOutput(
   let scriptPubKey: Uint8Array;
   let address: string;
   let taprootDescriptor: string | null = null;
-  if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2tr") {
+  // buildPolicy has admitted the wrapper for the coin.
+  if (request.bitcoinWrapper === "p2tr") {
     const taproot = buildCustomMiniscriptPolicy(miniscript, "tapscript", request.network);
     scriptPubKey = taproot.scriptPubKey;
     address = taproot.address;
     taprootDescriptor = taproot.descriptor;
-  } else if (request.chain === "bitcoin" && request.bitcoinWrapper === "p2wsh") {
+  } else if (request.bitcoinWrapper === "p2wsh") {
     const digest = sha256(redeemScript);
     scriptPubKey = new Uint8Array(34);
     scriptPubKey.set([0x00, 0x20]);
@@ -526,12 +527,28 @@ function policyOutput(
   return { scriptPubKey, address, taprootDescriptor };
 }
 
+/** The compatibility note of a coin other than Bitcoin and Dash, by its node's import support. */
+function otherCoinCompatibility(coin: InspectorCoin, standardMultisig: boolean): string {
+  const node = coin.node;
+  const importable = coin.multisigImport !== null;
+  if (standardMultisig)
+    return importable
+      ? `Standard ${coin.name} multisig script. Importing this public-key descriptor into ${node} is watch-only by itself; it signs only when the corresponding private keys are in that wallet.`
+      : `Standard ${coin.name} multisig script. ${node} has no descriptor wallet: keep the redeem script, the public keys in their order and every key origin, and confirm each signer supports this script before funding.`;
+  return `ADVANCED CUSTOM ${coin.name.toUpperCase()} SCRIPT: the exported raw() descriptor identifies the scriptPubKey for watch-only use but does not carry the script policy, and ${node}'s wallet does not satisfy custom conditional, hashlock, CLTV or CSV branches by itself. Preserve the displayed script and do not fund this address without a tested custom signer and recovery procedure.`;
+}
+
 /** What a wallet and signer must support to use the policy, and what the export leaves out. */
 function policyCompatibility(
   request: PolicyRequest,
   tapscript: boolean,
   standardMultisig: boolean,
 ): string {
+  const coin = InspectorNetworkChoice.coin(request.chain);
+  // Bitcoin's and Dash's notes name their own wallets, wrappers and import paths; every other
+  // coin's note is written from its facts.
+  if (coin.id !== "bitcoin" && coin.id !== "dash")
+    return otherCoinCompatibility(coin, standardMultisig);
   return request.chain === "dash"
     ? standardMultisig
       ? "Standard Dash P2SH multisig. Importing this public-key descriptor is watch-only by itself; Dash Core can sign only when the corresponding private keys are also present in that wallet."
@@ -545,11 +562,33 @@ function policyCompatibility(
           : "Advanced Bitcoin script policy. Confirm Miniscript/descriptor support in every intended wallet and signer before funding.";
 }
 
+// Only a coin without Taproot refuses a wrapper, so its message names its SegWit and legacy forms.
+const WRAPPER_NAMES: Readonly<Partial<Record<PolicyWrapper, string>>> = {
+  p2wsh: "Native P2WSH",
+  p2sh: "Legacy P2SH",
+};
+
+/** Refuses an output form or a relative lock the coin's consensus does not offer. */
+function admitCoinPolicy(coin: InspectorCoin, request: PolicyRequest): void {
+  if (!coin.policyWrappers.includes(request.bitcoinWrapper)) {
+    const names = coin.policyWrappers.map((wrapper) => WRAPPER_NAMES[wrapper] ?? wrapper);
+    throw new Error(
+      `${coin.name} policy construction supports ${new Intl.ListFormat("en").format(names)} only.`,
+    );
+  }
+  const locks = [request.lockKind, request.secondLockKind ?? "none"];
+  if (!coin.relativeLocks && locks.some((kind) => kind.startsWith("relative")))
+    throw new Error(
+      `${coin.name} enforces no relative locks (BIP68/BIP112); choose an absolute block height or time.`,
+    );
+}
+
 export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   const keyOrder = request.keyOrder ?? "supplied";
   const mode = request.mode ?? "locked-multisig";
+  const coin = InspectorNetworkChoice.coin(request.chain);
   if (mode === "custom-miniscript") {
-    if (request.chain !== "bitcoin")
+    if (coin.descriptorScope !== "full")
       throw new Error("Custom Miniscript creation is available for Bitcoin only.");
     const custom = buildCustomMiniscriptPolicy(
       request.customMiniscript ?? "",
@@ -571,9 +610,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
       thresholds: [],
     };
   }
-  if (request.chain === "dash" && request.bitcoinWrapper !== "p2sh") {
-    throw new Error("Dash policy construction supports Legacy P2SH only.");
-  }
+  admitCoinPolicy(coin, request);
   const musig2 = request.bitcoinWrapper === "p2tr-musig2";
   const tapscript = request.bitcoinWrapper === "p2tr";
   const sourceKeys = validatePublicKeys(request.publicKeys);
@@ -602,18 +639,18 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     tapscript,
     context: tapscript ? "tapscript" : request.bitcoinWrapper === "p2wsh" ? "p2wsh" : "p2sh",
   });
-  if (!compiled.sane && request.chain === "bitcoin" && request.bitcoinWrapper !== "p2sh") {
+  if (!compiled.sane && coin.descriptorScope === "full" && request.bitcoinWrapper !== "p2sh") {
     throw new Error(
       `The selected preset is not a sane Bitcoin Core Miniscript policy (${compiled.analysis}). Use distinct keys for every branch, or the advanced custom Miniscript mode only after independently reviewing the policy and signer support.`,
     );
   }
   const redeemScript = compiled.script;
   if (
-    (request.chain === "dash" || request.bitcoinWrapper === "p2sh") &&
+    request.bitcoinWrapper === "p2sh" &&
     redeemScript.length > CONSENSUS_LIMITS.maximumScriptElementBytes
   ) {
     throw new Error(
-      "This P2SH redeem script exceeds the 520-byte script element limit. Use fewer public keys or Bitcoin P2WSH.",
+      `This P2SH redeem script exceeds the 520-byte script element limit. Use fewer public keys${coin.policyWrappers.includes("p2wsh") ? ` or ${coin.name} P2WSH` : ""}.`,
     );
   }
 
@@ -628,18 +665,16 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     (standardMultisig
       ? `${keyOrder === "bip67" ? "sortedmulti" : "multi"}(${request.required},${keys.map(bytesToHex).join(",")})`
       : miniscript);
+  // Only Bitcoin's descriptors carry a custom policy; elsewhere, and in P2SH, a custom script is
+  // exported as its watch-only raw() scriptPubKey.
   const descriptor =
-    request.chain === "bitcoin" &&
-    request.bitcoinWrapper === "p2tr" &&
-    portableDescriptorBody !== null
+    request.bitcoinWrapper === "p2tr" && portableDescriptorBody !== null
       ? checksummedDescriptor(`tr(${bytesToHex(taprootNumsKey())},${portableDescriptorBody})`)
       : (taprootDescriptor ??
-        ((request.chain === "dash" ||
-          (request.chain === "bitcoin" && request.bitcoinWrapper === "p2sh")) &&
-        !standardMultisig
+        ((coin.descriptorScope !== "full" || request.bitcoinWrapper === "p2sh") && !standardMultisig
           ? checksummedDescriptor(`raw(${bytesToHex(scriptPubKey)})`)
           : checksummedDescriptor(
-              `${request.chain === "bitcoin" && request.bitcoinWrapper === "p2wsh" ? "wsh" : "sh"}(${descriptorBody})`,
+              `${request.bitcoinWrapper === "p2wsh" ? "wsh" : "sh"}(${descriptorBody})`,
             )));
   const keyOrderDescription = tapscript
     ? keyOrder === "bip67"

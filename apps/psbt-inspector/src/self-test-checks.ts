@@ -44,3 +44,8 @@ export const BIP38_KEY = "09c2686880095b1a4c249ee3ac4eea8a014f11e6f986d0b5025ac1
 export const BIP38_PASSPHRASE = "Satoshi";
 /** The message of the compact signatures, signed with the public test key 1. */
 export const SIGNED_MESSAGE = "Offline message signing self-test";
+/**
+ * A PSBT of version 2 without inputs or outputs (BIP370's global fields only), which a coin whose
+ * format defines version 0 alone must refuse.
+ */
+export const PSBT_V2_WITHOUT_MAPS = "70736274ff0102040200000001040100010501000101fb040200000000";

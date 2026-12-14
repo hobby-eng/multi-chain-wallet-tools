@@ -12,6 +12,7 @@ const REFUSALS = {
   failed: "The key could not be decrypted with this password and network.",
   released: "This BIP38 request has been released.",
   index: "Select a key index in the current BIP38 batch.",
+  chain: "BIP38 decryption is offered for the coins in its own coin menu only.",
 } as const;
 
 /** Input-free, stable refusals shared by the library and its page. */
@@ -69,9 +70,11 @@ export class Bip38Input {
     return key;
   }
 
-  /** Reuses the Inspector's exact supported-chain admission. */
+  /** Reuses the Inspector's exact supported-chain admission, for a coin BIP38 serves. */
   static chain(value: unknown): PsbtChain {
-    return InspectorNetworkChoice.chain(value);
+    const coin = InspectorNetworkChoice.coin(value);
+    if (!coin.bip38) throw new Bip38InputError("chain");
+    return coin.id;
   }
 
   /** Uses the same offered choices as the page, including Bitcoin's regtest address parameters. */

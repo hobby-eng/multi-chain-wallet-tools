@@ -29,7 +29,7 @@ import {
   type ExpressionNode,
 } from "./descriptor-policy.js";
 import type { DecodedDescriptor, DescriptorRow } from "./descriptor-types.js";
-import type { PsbtNetwork } from "./psbt-types.js";
+import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { IntegerInput } from "@ckd/core/validation.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
@@ -54,7 +54,12 @@ const REFUSALS = {
   raw: "Malformed Script hex in raw(): only non-empty hexadecimal bytes are allowed.",
   oddRaw: "Malformed Script hex in raw(): odd-length hex is missing one nibble.",
   // Both editions decode Dash descriptors, so the reason names the chain, not an edition (R63 L-3).
-  dash: "Dash descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on Dash.",
+  // {coin} is the selected coin's name (inspector-coin.ts), never supplied text.
+  legacy:
+    "{coin} descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on {coin}.",
+  segwit:
+    "{coin} descriptors are limited to SegWit v0 and legacy forms: Taproot, multi_a(), MuSig2, and Silent Payments sp() descriptors are unavailable on {coin}.",
+  none: "{coin} has no output descriptors; decode its Script hex instead.",
   policy: "Unsupported top-level Miniscript or malformed descriptor expression.",
   arity: "Invalid output descriptor arity.",
   combo: "combo() requires one public key expression.",
@@ -99,11 +104,14 @@ function refuseSilentPayments(
   throw new DescriptorError("silentPublicScan");
 }
 
-/** Stable descriptor refusals without supplied text, key expressions or lock operands. */
+/**
+ * Stable descriptor refusals without supplied text, key expressions or lock operands; `coin` names
+ * the selected coin where the reason is about it.
+ */
 export class DescriptorError extends Error {
   readonly code: `descriptor.${keyof typeof REFUSALS}`;
-  constructor(reason: keyof typeof REFUSALS) {
-    super(REFUSALS[reason]);
+  constructor(reason: keyof typeof REFUSALS, coin = "") {
+    super(REFUSALS[reason].replaceAll("{coin}", coin));
     this.name = "DescriptorError";
     this.code = `descriptor.${reason}`;
   }
@@ -119,7 +127,7 @@ export type {
 
 /** Network and derivation selection; indexes count unhardened BIP32 children. */
 export interface DescriptorOptions {
-  readonly chain?: "bitcoin" | "dash";
+  readonly chain?: PsbtChain;
   readonly network?: PsbtNetwork;
   readonly multipathChoice?: 0 | 1;
   readonly wildcardIndex?: number;
@@ -146,7 +154,7 @@ function selectedIndex(value: unknown, label: string, maximum: number): number {
     maximum,
   );
 }
-function admittedDescriptor(input: string, options: DescriptorOptions): DescriptorSource {
+function admittedDescriptor(input: string, options: Required<DescriptorOptions>): DescriptorSource {
   if (typeof input !== "string" || input.length === 0 || input.length > MAX_DESCRIPTOR_TEXT_UNITS)
     throw new DescriptorError("input");
   const normalized = input.trim().replaceAll("\\_", "_").replaceAll("\\*", "*");
@@ -175,17 +183,27 @@ function admittedDescriptor(input: string, options: DescriptorOptions): Descript
       throw new DescriptorError("raw");
     if (rawScript.length % 2 !== 0) throw new DescriptorError("oddRaw");
   }
-  if (options.chain === "dash") {
-    if (
-      !DESCRIPTOR_FRAGMENTS.has("legacyRoots", type) ||
-      /(?:^|[,(])(?:wpkh|wsh|tr|rawtr|sp|multi_a|sortedmulti_a|musig)\(/u.test(payload)
-    ) {
-      throw new DescriptorError("dash");
-    }
-  }
+  admitDescriptorScope(payload, type, options.chain);
 
   return { payload, type, supplied, expected };
 }
+/** Refuses a descriptor form outside the selected coin's descriptor scope (inspector-coin.ts). */
+function admitDescriptorScope(payload: string, type: string, chain: PsbtChain): void {
+  const coin = InspectorNetworkChoice.coin(chain);
+  if (coin.descriptorScope === null) throw new DescriptorError("none", coin.name);
+  if (
+    coin.descriptorScope === "legacy" &&
+    (!DESCRIPTOR_FRAGMENTS.has("legacyRoots", type) ||
+      /(?:^|[,(])(?:wpkh|wsh|tr|rawtr|sp|multi_a|sortedmulti_a|musig)\(/u.test(payload))
+  )
+    throw new DescriptorError("legacy", coin.name);
+  if (
+    coin.descriptorScope === "segwit-v0" &&
+    /(?:^|[,(])(?:tr|rawtr|sp|multi_a|sortedmulti_a|musig)\(/u.test(payload)
+  )
+    throw new DescriptorError("segwit", coin.name);
+}
+
 /** Owns one descriptor and composes validation, policy knowledge and concrete output. */
 export class DescriptorDecoder {
   readonly #source: DescriptorSource;

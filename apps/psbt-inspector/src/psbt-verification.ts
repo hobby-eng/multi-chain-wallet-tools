@@ -2,6 +2,7 @@ import { equalBytes } from "@ckd/core/bytes.js";
 import { pair, type PsbtPair } from "./psbt-binary.js";
 import type { PsbtChain, PsbtVerificationCheck, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 
 type InputFields = ReturnType<PsbtFieldRegistry["interpreted"]>;
 
@@ -26,8 +27,7 @@ export function utxoBindingCheck(utxo: SuppliedUtxo | null): PsbtVerificationChe
     : {
         relationship: "UTXO binding",
         status: "not-verified",
-        detail:
-          "A witness UTXO was supplied, but this offline file cannot prove it matches the referenced blockchain output.",
+        detail: `${utxo.binding === "witness-only" ? "A witness UTXO" : "A UTXO amount and script"} was supplied, but this offline file cannot prove it matches the referenced blockchain output.`,
       };
 }
 
@@ -88,7 +88,7 @@ export function inputVerification(
           detail: `${preimages} supplied preimage commitment(s) matched.`,
         },
   );
-  if (chain === "bitcoin") {
+  if (InspectorNetworkChoice.coin(chain).psbt.musig) {
     const participantFields = map.filter(({ type }) => type === 0x1an).length;
     const referenceFields = map.filter(({ type }) => type === 0x1bn || type === 0x1cn).length;
     checks.push(

@@ -1,4 +1,6 @@
 import { resolve } from "node:path";
+import { PSBT_INSPECTOR_COINS, PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
+
 const BIP38_INPUTS = [
   "/bip38-feature.ts",
   "/bip38-decryptor.ts",
@@ -64,52 +66,98 @@ function selectedAliases(root, options) {
   }
   if (!options.hasCoin("dash")) disable("./dash-import.js");
   if (options.has("message-verification")) {
+    // Bitcoin's BIP-322 verifier, the compact verifier of the other coins, or both.
+    const compact = PSBT_INSPECTOR_COIN_IDS.some((id) => id !== "bitcoin" && options.hasCoin(id));
     aliases.set(
       "./message-verifier.js",
-      options.hasCoin("bitcoin") && options.hasCoin("dash")
+      options.hasCoin("bitcoin") && compact
         ? resolve(root, "apps/psbt-inspector/src/message-verifier.ts")
         : options.hasCoin("bitcoin")
           ? resolve(root, "apps/psbt-inspector/src/message-verifier-bitcoin.ts")
-          : resolve(root, "apps/psbt-inspector/src/message-verifier-dash.ts"),
+          : resolve(root, "apps/psbt-inspector/src/message-verifier-compact.ts"),
     );
   }
   return aliases;
 }
 
+/** A coin's camelCase prefix of its self-test exports: bitcoinCash for "bitcoin-cash". */
+const checkPrefix = (id) => id.replace(/-([a-z])/gu, (_, letter) => letter.toUpperCase());
+/** A coin's facts export (apps/psbt-inspector/src/coins/<id>.ts): BITCOIN_CASH for "bitcoin-cash". */
+const factsExport = (id) => id.toUpperCase().replaceAll("-", "_");
+
+/** The Inspector coins of the build, in menu order. */
+function selectedPsbtCoins(options) {
+  return PSBT_INSPECTOR_COINS.filter(({ id }) => options.hasCoin(id));
+}
+
 /**
- * The known answers of the selected features for the selected coins (self-test-bitcoin.ts,
- * self-test-dash.ts): quick ones at every start, slower ones (scrypt, the BIP-322 library) in the
- * full self-test only. A build without a coin carries none of that coin's checks or vectors.
+ * The coin registry of the build (apps/psbt-inspector/src/inspector-coins.ts): the facts of its
+ * coins only, so that a build without a coin holds none of its facts or text.
+ */
+export function selectedCoinRegistrySource(root, options) {
+  const coins = selectedPsbtCoins(options);
+  return [
+    ...coins.map(
+      ({ id }) =>
+        `import { ${factsExport(id)} } from ${JSON.stringify(resolve(root, `apps/psbt-inspector/src/coins/${id}.ts`))};`,
+    ),
+    `export const INSPECTOR_COINS = [${coins.map(({ id }) => factsExport(id)).join(", ")}];`,
+  ].join("\n");
+}
+
+/** The graph markers of a coin's own Inspector modules, which no build without it may hold. */
+export function psbtCoinMarkers(id) {
+  return [
+    `/psbt-inspector/src/coins/${id}.ts`,
+    `/psbt-inspector/src/self-test-${id}.ts`,
+    `/psbt-inspector/src/self-test-vectors-${id}.ts`,
+    ...(id === "bitcoin" || id === "dash" ? [] : [`/coin-protocols/src/coins/${id}/`]),
+    ...(id === "bitcoin-cash"
+      ? [
+          "/psbt-inspector/src/coins/bitcoin-cash-sighash.ts",
+          "/psbt-inspector/src/cash-tokens.ts",
+          "/crypto-core/src/cashaddr.ts",
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The known answers of the selected features for the selected coins (self-test-<coin>.ts): quick
+ * ones at every start, slower ones (scrypt, the BIP-322 library) in the full self-test only. A
+ * build without a coin carries none of that coin's checks or vectors. Each check is the coin's
+ * export `<coin><Check>`, for the coins of tooling/psbt-inspector-coins.mjs that have it.
  */
 export function selectedSelfTestSource(root, options) {
+  const every = () => true;
+  const check = (feature, stage, name, has = every) => ({ feature, stage, name, has });
   const checks = [
-    ["psbt-decoder", "startup", "bitcoinPsbtDecoder", "dashPsbtDecoder"],
-    ["script-decoder", "startup", "bitcoinScriptDecoder", "dashScriptDecoder"],
-    ["policy-builder", "startup", "bitcoinPolicyBuilder", "dashPolicyBuilder"],
-    ["multisig-wallet", "startup", "bitcoinMultisigWallet", "dashMultisigWallet"],
-    ["message-verification", "startup", "bitcoinMessageVerification", "dashMessageVerification"],
-    ["message-verification", "full", "bitcoinBip322Verification", undefined],
-    ["bip38-decrypt", "full", "bitcoinBip38Decrypt", "dashBip38Decrypt"],
+    check("psbt-decoder", "startup", "PsbtDecoder"),
+    check("script-decoder", "startup", "ScriptDecoder"),
+    check("policy-builder", "startup", "PolicyBuilder"),
+    check("multisig-wallet", "startup", "MultisigWallet", ({ wallet }) => wallet),
+    check("message-verification", "startup", "MessageVerification"),
+    check("message-verification", "full", "Bip322Verification", ({ id }) => id === "bitcoin"),
+    check("bip38-decrypt", "full", "Bip38Decrypt", ({ bip38 }) => bip38),
   ];
-  const symbols = { bitcoin: [], dash: [] };
+  const coins = selectedPsbtCoins(options);
+  const symbols = Object.fromEntries(coins.map(({ id }) => [id, []]));
   const startup = [];
   const full = [];
-  for (const [feature, stage, bitcoin, dash] of checks) {
+  for (const { feature, stage, name, has } of checks) {
     if (!options.has(feature)) continue;
-    for (const [coin, symbol] of [
-      ["bitcoin", bitcoin],
-      ["dash", dash],
-    ]) {
-      if (symbol === undefined || !options.hasCoin(coin)) continue;
-      symbols[coin].push(symbol);
+    for (const coin of coins.filter(has)) {
+      const symbol = `${checkPrefix(coin.id)}${name}`;
+      symbols[coin.id].push(symbol);
       (stage === "startup" ? startup : full).push(symbol);
     }
   }
-  // The descriptor checksum vector is the same for every chain: one check is enough.
-  if (options.has("descriptor-decoder")) {
-    const coin = options.hasCoin("bitcoin") ? "bitcoin" : "dash";
-    const symbol = `${coin}DescriptorDecoder`;
-    symbols[coin].push(symbol);
+  // The descriptor checksum vector is the same for every chain: one check is enough, from the
+  // first coin that reads descriptors.
+  const descriptorCoin = coins.find(({ descriptors }) => descriptors);
+  if (options.has("descriptor-decoder") && descriptorCoin !== undefined) {
+    const symbol = `${checkPrefix(descriptorCoin.id)}DescriptorDecoder`;
+    symbols[descriptorCoin.id].push(symbol);
     startup.push(symbol);
   }
   const imports = Object.entries(symbols)
@@ -164,6 +212,7 @@ export function createPsbtCompositionPlugin(root, options, basePlugin) {
     installers.push("installBip38Feature()");
   }
   const selfTests = selectedSelfTestSource(root, options);
+  const coinRegistry = selectedCoinRegistrySource(root, options);
   const featureSelection = `${featureImports.join("\n")}\n${selfTests.imports.join("\n")}\nexport function installSelectedPsbtFeatures(){ ${installers.join("; ")}; }\nexport function selectedSelfTests(){ return { startup: [${selfTests.startup.join(", ")}], full: [${selfTests.full.join(", ")}] }; }`;
   return {
     name: "psbt-inspector-composition",
@@ -174,6 +223,16 @@ export function createPsbtCompositionPlugin(root, options, basePlugin) {
       }));
       build.onLoad({ filter: /.*/, namespace: "ckd-psbt-selection" }, () => ({
         contents: featureSelection,
+        loader: "ts",
+        resolveDir: root,
+      }));
+      build.onResolve({ filter: /^\.\/inspector-coins\.js$/ }, ({ importer }) =>
+        importer.replaceAll("\\", "/").includes("/apps/psbt-inspector/src/")
+          ? { path: "selected-coins", namespace: "ckd-psbt-coins" }
+          : undefined,
+      );
+      build.onLoad({ filter: /.*/, namespace: "ckd-psbt-coins" }, () => ({
+        contents: coinRegistry,
         loader: "ts",
         resolveDir: root,
       }));
@@ -203,7 +262,7 @@ export function createPsbtCompositionPlugin(root, options, basePlugin) {
 
 export function applyPsbtCompositionTemplate(template, options) {
   let rendered = template;
-  for (const coin of ["bitcoin", "dash"]) {
+  for (const coin of PSBT_INSPECTOR_COIN_IDS) {
     if (!options.hasCoin(coin))
       rendered = rendered.replace(
         new RegExp(`<option value=["']${coin}["'][^>]*>[^<]*<\\/option>`, "giu"),
@@ -262,8 +321,9 @@ export function assertPsbtComposition(options, inputs) {
     "multisig-wallet": ["/psbt-inspector/src/multisig-wallet.ts"],
     "message-verification": [
       "/message-verifier-bitcoin.ts",
-      "/message-verifier-dash.ts",
+      "/message-verifier-compact.ts",
       "/message-verifier.ts",
+      "/compact-message-verifier.ts",
     ],
   };
   for (const [feature, forbidden] of Object.entries(markers)) {
@@ -294,16 +354,12 @@ export function assertPsbtComposition(options, inputs) {
         `Dash-only PSBT Inspector contains Bitcoin verifier modules:\n${leaked.join("\n")}`,
       );
   }
-  if (!options.hasCoin("dash")) {
-    const leaked = normalized.filter(
-      (input) =>
-        input.includes("/dash-message-verifier.ts") ||
-        input.includes("/message-verifier-dash.ts") ||
-        input.includes("/self-test-dash.ts"),
-    );
+  // A build of Bitcoin alone verifies messages with BIP-322 only.
+  if (!PSBT_INSPECTOR_COIN_IDS.some((id) => id !== "bitcoin" && options.hasCoin(id))) {
+    const leaked = normalized.filter((input) => input.includes("/compact-message-verifier.ts"));
     if (leaked.length)
       throw new Error(
-        `Bitcoin-only PSBT Inspector contains Dash verifier modules:\n${leaked.join("\n")}`,
+        `Bitcoin-only PSBT Inspector contains the compact message verifier:\n${leaked.join("\n")}`,
       );
   }
   const requireInput = (feature, marker) => {
@@ -333,4 +389,11 @@ export function assertPsbtComposition(options, inputs) {
   }
   if (options.has("script-decoder")) requireInput("script-decoder", "/script.ts");
   if (options.has("descriptor-decoder")) requireInput("descriptor-decoder", "/descriptor.ts");
+  // Each coin's facts, checks and coin-only modules belong to builds with that coin.
+  for (const id of PSBT_INSPECTOR_COIN_IDS.filter((coin) => !options.hasCoin(coin))) {
+    const markers = psbtCoinMarkers(id);
+    const leaked = normalized.filter((input) => markers.some((marker) => input.includes(marker)));
+    if (leaked.length)
+      throw new Error(`PSBT Inspector without ${id} contains its modules:\n${leaked.join("\n")}`);
+  }
 }

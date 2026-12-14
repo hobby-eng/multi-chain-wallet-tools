@@ -49,7 +49,7 @@ describe("descriptor policy admission and reusable ownership", () => {
     const G = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
     expect(() => new DescriptorDecoder(`wpkh(${G})`, { chain: "dash" })).toThrow(
       expect.objectContaining({
-        code: "descriptor.dash",
+        code: "descriptor.legacy",
         message:
           "Dash descriptors are limited to legacy pk(), pkh(), sh(), multi(), sortedmulti(), addr(), raw(), and supported legacy Script/Miniscript fragments. SegWit, Taproot, and MuSig2 are unavailable on Dash.",
       }),

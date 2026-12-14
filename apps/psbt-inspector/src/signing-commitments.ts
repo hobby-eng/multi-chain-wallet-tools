@@ -4,6 +4,8 @@ import type { ParsedPsbt, PsbtPair } from "./psbt.js";
 import { redeemScriptMatches } from "./psbt-utxo.js";
 import { PsbtV2Locktime, type TransactionLocktime } from "./psbt-locktime.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
+import type { PsbtChain, SighashCommitments } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
 // "unencumbered-witness": a witness version with no signature hash defined (BIP141 leaves versions
@@ -37,17 +39,6 @@ const PROTOCOL_DEPENDENT =
 // BIP370 treats an omitted PSBT_IN_SEQUENCE as final, and consensus ignores nLockTime when every
 // input of the transaction is final.
 const FINAL_SEQUENCE = 0xffffffff;
-
-interface SighashCommitments {
-  readonly label: string;
-  readonly known: boolean;
-  readonly unusual: boolean;
-  readonly currentInput: string;
-  readonly otherInputs: string;
-  readonly otherInputSequences: string;
-  readonly outputs: string;
-  readonly currentInputAmount: string;
-}
 
 type CommitmentText = Exclude<keyof SighashCommitments, "label" | "known" | "unusual">;
 
@@ -111,8 +102,8 @@ function unencumberedWitness(script: Uint8Array): SpendingContext | null {
 // Only the supplied UTXO, and a redeemScript whose HASH160 that UTXO commits to, can establish the
 // protocol. Optional metadata (Taproot fields, an unbound redeemScript) never promotes an input.
 function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
-  // Dash Core has neither SegWit nor Taproot; their metadata is preserved as unknown fields.
-  if (parsed.chain === "dash") return established("legacy");
+  // Dash and Dogecoin have neither SegWit nor Taproot; their metadata stays as unknown fields.
+  if (InspectorNetworkChoice.coin(parsed.chain).witness === "none") return established("legacy");
   const utxo = parsed.inputUtxos[index] ?? null;
   if (utxo === null)
     return { candidates: ["legacy", "segwit-v0", "taproot"], label: NO_UTXO_PROTOCOL };
@@ -123,10 +114,18 @@ function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
   if (unencumbered !== null) return unencumbered;
   if (!P2SH_OUTPUT.test(script)) return established("legacy");
   const redeem = field(parsed.inputs[index] ?? [], 0x04n)?.value;
-  if (redeem === undefined || !redeemScriptMatches(utxo, redeem))
+  if (redeem === undefined || !redeemScriptMatches(utxo, redeem, parsed.chain))
     return { candidates: ["legacy", "segwit-v0"], label: UNBOUND_P2SH_PROTOCOL };
   if (WITNESS_V0_PROGRAM.test(bytesToHex(redeem))) return established("segwit-v0");
   return unencumberedWitness(redeem) ?? established("legacy");
+}
+
+/** The sighash label of a signature in a previous transaction's scriptSig, by the coin's rule. */
+export function scriptSigSighashLabel(chain: PsbtChain, value: number): string {
+  const rule = InspectorNetworkChoice.coin(chain).sighashRule;
+  return rule === undefined
+    ? analyzeSighash(value, "legacy").label
+    : rule.analyze(value, (base) => analyzeSighash(base, "segwit-v0")).label;
 }
 
 export function analyzeSighash(
@@ -334,10 +333,15 @@ function describeAbsoluteLocktime(parsed: ParsedPsbt): string {
     : text;
 }
 
-/** BIP68: a sequence is a relative lock only from transaction version 2 on, without its disable flag. */
+/**
+ * BIP68: a sequence is a relative lock only from transaction version 2 on, without its disable
+ * flag, and only on a coin whose consensus enforces BIP68.
+ */
 function describeRelativeLocktime(parsed: ParsedPsbt, inputSequence: number): string {
   const sequence = new RelativeSequence(inputSequence);
   if (transactionVersion(parsed) < 2 || sequence.disabled) return "None";
+  const coin = InspectorNetworkChoice.coin(parsed.chain);
+  if (!coin.relativeLocks) return `Not enforced · ${coin.name} has no BIP68 relative locks`;
   return `${sequence.delay} (BIP68)`;
 }
 
@@ -351,7 +355,13 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
     inputs: rawParsed.inputs.map((map) => registry.interpreted(map, "input")),
   };
   const map = parsed.inputs[index] ?? [];
-  const context = spendingContext(parsed, index);
+  const coin = InspectorNetworkChoice.coin(parsed.chain);
+  const rule = coin.sighashRule;
+  // A coin with its own signature hash signs every input with it (Bitcoin Cash's FORKID).
+  const context: SpendingContext =
+    rule === undefined
+      ? spendingContext(parsed, index)
+      : { candidates: ["segwit-v0"], label: rule.protocol };
   const requested = field(map, 0x03n)?.value;
   const explicit = requested === undefined ? null : u32(requested);
   const signatureValues = signatureSighashes(map);
@@ -361,9 +371,13 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
       : null;
   const correspondingOutput = index < parsed.outputValues.length;
   const analyze = (value: number | null): SighashCommitments =>
-    commonCommitments(
-      context.candidates.map((protocol) => analyzeSighash(value, protocol, correspondingOutput)),
-    );
+    rule === undefined
+      ? commonCommitments(
+          context.candidates.map((protocol) =>
+            analyzeSighash(value, protocol, correspondingOutput),
+          ),
+        )
+      : rule.analyze(value, (base) => analyzeSighash(base, "segwit-v0", correspondingOutput));
   let sighash = analyze(explicit ?? inferred);
   if (signatureValues.length > 1 && inferred === null) {
     sighash = {
@@ -390,12 +404,11 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
     signature: signatureState(map),
     protocol: context.label,
     sighash,
-    rbf:
-      parsed.chain === "dash"
-        ? `Not supported by Dash Core${rbfSignal ? " · this input has a non-final sequence" : ""}`
-        : rbfSignal
-          ? `Opt-in RBF signaled · sequence 0x${inputSequence.toString(16).padStart(8, "0")}`
-          : "Not signaled",
+    rbf: !coin.replaceByFee
+      ? `Not supported by ${coin.node}${rbfSignal ? " · this input has a non-final sequence" : ""}`
+      : rbfSignal
+        ? `Opt-in RBF signaled · sequence 0x${inputSequence.toString(16).padStart(8, "0")}`
+        : "Not signaled",
     locktime: describeAbsoluteLocktime(parsed),
     relativeLocktime: describeRelativeLocktime(parsed, inputSequence),
   };

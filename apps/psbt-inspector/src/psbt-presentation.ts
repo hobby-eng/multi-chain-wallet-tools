@@ -3,7 +3,9 @@ import { bytesToHex, sha256 } from "@ckd/core/crypto.js";
 import { reverseHex, type PsbtPair } from "./psbt-binary.js";
 import { isUnsupportedField, type PsbtMapScope } from "./psbt-field-registry.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
-import { InspectorNetworkProfile } from "./network-profile.js";
+import { InspectorNetworkProfile, type EncodedAddress } from "./network-profile.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
+import type { InspectorCoin } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
 export function pairName(scope: PsbtMapScope, type: bigint, chain: PsbtChain = "bitcoin"): string {
@@ -64,8 +66,13 @@ export function pairName(scope: PsbtMapScope, type: bigint, chain: PsbtChain = "
     },
   };
   if (isUnsupportedField(chain, scope, type)) {
-    return `Unknown / passthrough Dash field · type 0x${type.toString(16).padStart(2, "0")}`;
+    const coin = InspectorNetworkChoice.coin(chain).name;
+    return `Unknown / passthrough ${coin} field · type 0x${type.toString(16).padStart(2, "0")}`;
   }
+  // Bitcoin Cash Node's PSBT_IN_UTXO holds one output under the type of Bitcoin's previous
+  // transaction.
+  if (scope === "input" && type === 0n && InspectorNetworkChoice.coin(chain).psbt.utxo === "output")
+    return "UTXO (amount and script)";
   return names[scope]?.[type.toString()] ?? `Unknown type ${type}`;
 }
 
@@ -88,7 +95,7 @@ export function pairSummary(
       return "Taproot key origin uses an extended CompactSize leaf-hash count; inspect the raw value.";
     return derivationSummary(pair.value, 1 + leafHashCount * 32);
   }
-  if (chain === "dash") return null;
+  if (!InspectorNetworkChoice.coin(chain).psbt.musig) return null;
   if ((scope === "input" && pair.type === 0x1an) || (scope === "output" && pair.type === 0x08n)) {
     return `${pair.value.length / 33} compressed participant public key(s) for aggregate key ${bytesToHex(pair.keyData)}`;
   }
@@ -117,30 +124,55 @@ function derivationSummary(value: Uint8Array, offset: number): string {
   return `Master fingerprint ${fingerprint} · path m${path.length === 0 ? "" : `/${path.join("/")}`}`;
 }
 
+/** What an output script is, the address it pays to, and the token data before it on Bitcoin Cash. */
+export interface ScriptDescription {
+  readonly type: string;
+  readonly address: string | null;
+  /** The same output in another form the coin's wallets read, such as Bitcoin Cash's legacy one. */
+  readonly otherForm: EncodedAddress["otherForm"];
+  /** The CashTokens prefix of a Bitcoin Cash output, as one line; null without one. */
+  readonly tokens: string | null;
+}
+
+const NO_ADDRESS = { address: null, otherForm: null } as const;
+
+function lockingDescription(
+  script: Uint8Array,
+  coin: InspectorCoin,
+  profile: InspectorNetworkProfile,
+): Omit<ScriptDescription, "tokens"> {
+  const hex = bytesToHex(script);
+  if (/^76a914[0-9a-f]{40}88ac$/u.test(hex))
+    return { type: "P2PKH", ...profile.p2pkhForms(script.slice(3, 23)) };
+  if (/^a914[0-9a-f]{40}87$/u.test(hex))
+    return { type: "P2SH", ...profile.p2shForms(script.slice(2, 22)) };
+  const witness = coin.witness !== "none";
+  if (witness && (/^0014[0-9a-f]{40}$/u.test(hex) || /^0020[0-9a-f]{64}$/u.test(hex)))
+    return {
+      type: script.length === 22 ? "P2WPKH" : "P2WSH",
+      address: profile.witnessAddress(0, script.slice(2)),
+      otherForm: null,
+    };
+  if (coin.witness === "taproot" && /^5120[0-9a-f]{64}$/u.test(hex))
+    return { type: "P2TR", address: profile.witnessAddress(1, script.slice(2)), otherForm: null };
+  const ownType = coin.ownOutputType?.(script) ?? null;
+  if (ownType !== null) return { type: ownType, ...NO_ADDRESS };
+  if (script[0] === 0x6a) return { type: "OP_RETURN", ...NO_ADDRESS };
+  return { type: "Non-standard / unrecognized", ...NO_ADDRESS };
+}
+
 export function describeScript(
   script: Uint8Array,
   chain: PsbtChain,
   network: PsbtNetwork,
-): { type: string; address: string | null } {
+): ScriptDescription {
+  const coin = InspectorNetworkChoice.coin(chain);
   const profile = new InspectorNetworkProfile(chain, network);
-  const hex = bytesToHex(script);
-  if (/^76a914[0-9a-f]{40}88ac$/u.test(hex)) {
-    return { type: "P2PKH", address: profile.p2pkhAddress(script.slice(3, 23)) };
-  }
-  if (/^a914[0-9a-f]{40}87$/u.test(hex)) {
-    return { type: "P2SH", address: profile.p2shAddress(script.slice(2, 22)) };
-  }
-  if (chain === "bitcoin" && (/^0014[0-9a-f]{40}$/u.test(hex) || /^0020[0-9a-f]{64}$/u.test(hex))) {
-    return {
-      type: script.length === 22 ? "P2WPKH" : "P2WSH",
-      address: profile.witnessAddress(0, script.slice(2)),
-    };
-  }
-  if (chain === "bitcoin" && /^5120[0-9a-f]{64}$/u.test(hex)) {
-    return { type: "P2TR", address: profile.witnessAddress(1, script.slice(2)) };
-  }
-  if (script[0] === 0x6a) return { type: "OP_RETURN", address: null };
-  return { type: "Non-standard / unrecognized", address: null };
+  const token = coin.tokenOutput?.(script) ?? null;
+  return {
+    ...lockingDescription(token?.lockingBytecode ?? script, coin, profile),
+    tokens: token?.summary ?? null,
+  };
 }
 
 export function transactionId(bytes: Uint8Array): string {

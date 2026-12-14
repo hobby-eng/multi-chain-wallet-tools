@@ -1,13 +1,18 @@
+import type { PsbtChain } from "./inspector-coin.js";
 import type { PsbtPair } from "./psbt-binary.js";
 import type { ParsedTransaction } from "./transaction.js";
 
-export type PsbtChain = "bitcoin" | "dash";
-export type PsbtNetwork = "mainnet" | "testnet" | "regtest";
+export type { PsbtChain, PsbtNetwork } from "./inspector-coin.js";
 
+/**
+ * An input's UTXO as the PSBT supplies it: a previous transaction whose ID and output were checked
+ * ("non-witness"), a witness output alone ("witness-only"), or Bitcoin Cash Node's one output
+ * ("output-only"); the last two cannot be bound to the prevout offline.
+ */
 export interface SuppliedUtxo {
   readonly value: bigint;
   readonly script: Uint8Array;
-  readonly binding: "non-witness" | "witness-only";
+  readonly binding: "non-witness" | "witness-only" | "output-only";
   readonly previousTransaction: ParsedTransaction | null;
 }
 

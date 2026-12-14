@@ -9,6 +9,7 @@ import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
+import { defined } from "@ckd/core/defined.js";
 
 /** The presets the Mode menu offers besides the plain locked multisig. */
 const POLICY_MODES: readonly PolicyMode[] = [
@@ -33,6 +34,39 @@ function thresholdText(thresholds: readonly PolicyThreshold[]): string {
   const [only] = thresholds;
   if (thresholds.length === 1 && only !== undefined) return `${only.required} of ${only.keys}`;
   return thresholds.map((item) => `${item.branch}: ${item.required} of ${item.keys}`).join("\n");
+}
+
+/**
+ * Disables the options of `select` that `offered` refuses, and moves a refused selection to
+ * `fallback`.
+ */
+function offerOnly(
+  select: HTMLSelectElement,
+  offered: (value: string) => boolean,
+  fallback: string,
+): void {
+  for (const option of Array.from(select.options)) option.disabled = !offered(option.value);
+  if (!offered(select.value)) select.value = fallback;
+}
+
+/**
+ * Offers the selected coin's output forms and, where its consensus has them, relative locks
+ * (inspector-coin.ts). A chain the page does not offer is left to the Build button's refusal.
+ */
+function offerCoinChoices(
+  chain: string,
+  wrapper: HTMLSelectElement,
+  [lockKind, secondLockKind]: readonly [HTMLSelectElement, HTMLSelectElement],
+): void {
+  const coin = InspectorNetworkChoice.find(chain);
+  if (coin === undefined) return;
+  const wrappers: readonly string[] = coin.policyWrappers;
+  offerOnly(wrapper, (value) => wrappers.includes(value), defined(wrappers[0]));
+  wrapper.disabled = wrappers.length === 1;
+  const lockOffered = (value: string): boolean =>
+    coin.relativeLocks || !value.startsWith("relative");
+  offerOnly(lockKind, lockOffered, "none");
+  offerOnly(secondLockKind, lockOffered, "height");
 }
 
 /** The Bitcoin wrapper a Wrapper menu value names; any other value is P2WSH. */
@@ -183,8 +217,7 @@ export function installPolicyBuilderFeature(): void {
     const custom = policyMode.value === "custom-miniscript";
     if (custom) builderChain.value = "bitcoin";
     builderChain.disabled = custom;
-    builderWrapper.disabled = builderChain.value === "dash";
-    if (builderChain.value === "dash") builderWrapper.value = "p2sh";
+    offerCoinChoices(builderChain.value, builderWrapper, [lockKind, secondLockKind]);
     const primaryCount = nonEmptyLines(publicKeys.value).length;
     const musig2 = !custom && builderWrapper.value === "p2tr-musig2";
     if (musig2) {
@@ -444,17 +477,16 @@ export function installPolicyBuilderFeature(): void {
       policyExpression.textContent = policy.policyExpression;
       redeemScript.textContent = hex.redeemScript;
       policyScriptPubKey.textContent = hex.scriptPubKey;
-      dashImportRow.hidden = builderChain.value !== "dash";
-      dashImportArtifacts =
-        builderChain.value === "dash"
-          ? buildDashCoreImport(policy.address, hex.redeemScript, policy.descriptor, network)
-          : null;
-      dashGuiRow.hidden =
-        builderChain.value !== "dash" || dashImportArtifacts?.fullPolicyGuiCommand === null;
-      dashDescriptorRow.hidden = builderChain.value !== "dash";
+      const dashCore = InspectorNetworkChoice.coin(chain).multisigImport === "dash-core";
+      dashImportRow.hidden = !dashCore;
+      dashImportArtifacts = dashCore
+        ? buildDashCoreImport(policy.address, hex.redeemScript, policy.descriptor, network)
+        : null;
+      dashGuiRow.hidden = !dashCore || dashImportArtifacts?.fullPolicyGuiCommand === null;
+      dashDescriptorRow.hidden = !dashCore;
       // The RPC JSON exists for every Dash output, the raw() ones included (AUD-034-UI005).
-      dashRpcRow.hidden = builderChain.value !== "dash";
-      dashImportWarning.hidden = builderChain.value !== "dash";
+      dashRpcRow.hidden = !dashCore;
+      dashImportWarning.hidden = !dashCore;
       dashImportCommand.textContent = dashImportArtifacts?.legacyCommand ?? "";
       dashGuiCommand.textContent = dashImportArtifacts?.fullPolicyGuiCommand ?? "";
       dashDescriptorCommand.textContent = dashImportArtifacts?.addressFallbackGuiCommand ?? "";

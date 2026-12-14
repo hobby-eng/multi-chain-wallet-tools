@@ -1,5 +1,5 @@
 import { decodeScript } from "./script.js";
-import { analyzeSighash } from "./signing-commitments.js";
+import { scriptSigSighashLabel } from "./signing-commitments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -57,7 +57,7 @@ export function describePreviousScriptSig(
   const sighashByte = standardP2pkh ? Number.parseInt(signature.slice(-2), 16) : null;
   return {
     signature: standardP2pkh ? signature : null,
-    signatureHash: sighashByte === null ? null : analyzeSighash(sighashByte, "legacy").label,
+    signatureHash: sighashByte === null ? null : scriptSigSighashLabel(chain, sighashByte),
     publicKey: standardP2pkh ? publicKey : null,
     asm: decoded.asm,
     pushes,

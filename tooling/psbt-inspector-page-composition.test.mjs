@@ -66,14 +66,46 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
 
   it("keeps every Bitcoin control in the Multi-Chain build with Bitcoin", () => {
     const page = inspectorPage("--profile", "multi-chain");
-    expect(optionValues(page, "builder-chain")).toEqual(["bitcoin", "dash"]);
+    const coins = ["bitcoin", "bitcoin-cash", "dash", "dogecoin", "litecoin"];
+    for (const id of ["psbt-chain", "script-chain", "builder-chain", "verify-chain"])
+      expect(optionValues(page, id), id).toEqual(coins);
+    // Dogecoin Core has no descriptor wallet, and BIP38 is Bitcoin's and Dash's.
+    expect(optionValues(page, "wallet-chain")).toEqual([
+      "bitcoin",
+      "bitcoin-cash",
+      "dash",
+      "litecoin",
+    ]);
+    expect(optionValues(page, "bip38-chain")).toEqual(["bitcoin", "dash"]);
     expect(optionValues(page, "builder-network")).toEqual(["mainnet", "testnet", "regtest"]);
     expect(optionValues(page, "builder-wrapper")).toEqual(["p2wsh", "p2sh", "p2tr", "p2tr-musig2"]);
     expect(optionValues(page, "wallet-wrapper")).toEqual(["p2sh", "p2wsh"]);
     expect(optionValues(page, "policy-mode")).toEqual([...PRESETS, "custom-miniscript"]);
     expect(optionValues(page, "custom-miniscript-context")).toEqual(["p2wsh", "tapscript"]);
     expect(page).not.toContain("__PSBT_CUSTOM_MINISCRIPT_FIELDS");
-    expect(page).toContain("This build inspects Bitcoin and Dash PSBTs, scripts, and descriptors");
+    expect(page).toContain(
+      "This build inspects Bitcoin, Bitcoin Cash, Dash, Dogecoin, and Litecoin PSBTs, scripts, and descriptors",
+    );
+  });
+
+  it("offers a build of Litecoin, Bitcoin Cash and Dogecoin their own output forms and networks", () => {
+    const page = inspectorPage(
+      "--profile",
+      "multi-chain",
+      "--coins",
+      "litecoin,bitcoin-cash,dogecoin",
+    );
+    expect(optionValues(page, "psbt-chain")).toEqual(["bitcoin-cash", "dogecoin", "litecoin"]);
+    expect(optionValues(page, "builder-wrapper")).toEqual(["p2wsh", "p2sh"]);
+    expect(optionValues(page, "wallet-wrapper")).toEqual(["p2sh", "p2wsh"]);
+    expect(optionValues(page, "psbt-network")).toEqual(["mainnet", "testnet", "regtest"]);
+    expect(page).not.toContain('id="custom-miniscript"');
+    expect(page).not.toContain('id="bip38-chain"');
+    expect(page).toContain('placeholder="Bitcoin Cash, Dogecoin, or Litecoin address"');
+    expect(page.replace(/Bitcoin(?:erLab| Cash|'s signed-message)/gu, "")).not.toMatch(
+      /\bBitcoin\b/u,
+    );
+    expect(page).not.toContain("__PSBT_");
   });
 });
 
@@ -96,7 +128,7 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
   });
 
   it("keeps the Dash text of the builds with Dash", () => {
-    const both = inspectorPage("--profile", "multi-chain");
+    const both = inspectorPage("--profile", "multi-chain", "--coins", "bitcoin,dash");
     expect(both).toContain(
       '<span class="topbar-tool">/ PSBT inspector · Bitcoin &amp; Dash</span>',
     );
@@ -207,7 +239,7 @@ describe("the passport's line on what the build reads follows its features (R66 
     const both =
       "PSBTs, scripts, and descriptors, and makes multisig policies and watch-only multisig wallets";
     expect(reads(inspectorPage("--profile", "multi-chain"))).toBe(
-      `This build inspects Bitcoin and Dash ${both}. ${NEVER_SIGNS}`,
+      `This build inspects Bitcoin, Bitcoin Cash, Dash, Dogecoin, and Litecoin ${both}. ${NEVER_SIGNS}`,
     );
     expect(reads(inspectorPage("--profile", "dash-community"))).toBe(
       `This build inspects Dash ${both}. ${NEVER_SIGNS}`,
@@ -262,7 +294,7 @@ describe("the scope's details are written in docs/HELP.md", () => {
 
   // The statements of the notes that the passport held before its one line.
   it.each([
-    "Dash Core PSBTs of version 0",
+    "version 0 PSBTs of Bitcoin Cash, Dash, Dogecoin and Litecoin",
     "the MuSig2 fields of BIP373",
     "BitcoinerLab Miniscript adds a safety analysis",
     "Plain / HODL multisig with a lock is Nunchuk's Zen HODL",

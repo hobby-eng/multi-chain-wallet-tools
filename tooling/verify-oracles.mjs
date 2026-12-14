@@ -1,6 +1,7 @@
 // Runs the independent oracles of test/oracles: standard-library Python reimplementations that first
 // reproduce published vectors and then check the literals the Deriver's startup self-test and unit
-// tests hold for its single-key coins. Each oracle exits non-zero on the first mismatch.
+// tests hold for its single-key coins, and those of the Inspector's Litecoin, Bitcoin Cash and
+// Dogecoin known answers. Each oracle exits non-zero on the first mismatch.
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -14,6 +15,7 @@ const EXPECTED = [
   "bip32_oracle.py",
   "cardano_oracle.py",
   "ed25519_oracle.py",
+  "inspector_coins_oracle.py",
   "ton_oracle.py",
   "zcash_sapling_oracle.py",
   "zcash_unified_oracle.py",

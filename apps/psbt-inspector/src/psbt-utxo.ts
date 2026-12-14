@@ -1,6 +1,6 @@
 import { equalBytes } from "@ckd/core/bytes.js";
 import { hash160, sha256 } from "@ckd/core/crypto.js";
-import { CONSENSUS_LIMITS } from "./consensus-limits.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { littleU32, pair, reverseHex, type PsbtPair } from "./psbt-binary.js";
 import {
   parsedTransactionId,
@@ -18,10 +18,19 @@ export function inputUtxo(
   chain: PsbtChain,
 ): SuppliedUtxo | null {
   const map = new PsbtFieldRegistry(chain).interpreted(rawMap, "input");
-  const witnessPair = pair(map, 0x01);
-  const witness =
-    chain === "bitcoin" && witnessPair !== undefined ? readTxOut(witnessPair.value) : undefined;
   const previous = pair(map, 0x00);
+  // Bitcoin Cash Node writes one output under 0x00 (PSBT_IN_UTXO), never a previous transaction.
+  if (InspectorNetworkChoice.coin(chain).psbt.utxo === "output")
+    return previous === undefined
+      ? null
+      : {
+          ...readTxOut(previous.value, "Input UTXO"),
+          binding: "output-only",
+          previousTransaction: null,
+        };
+  // Only a coin whose format defines the witness UTXO keeps 0x01 in the interpreted map.
+  const witnessPair = pair(map, 0x01);
+  const witness = witnessPair === undefined ? undefined : readTxOut(witnessPair.value);
   const outputIndexPair = pair(map, 0x0f);
   const outputIndex =
     txInput?.vout ??
@@ -50,24 +59,26 @@ export function inputUtxo(
   return { ...output, binding: "non-witness", previousTransaction: transaction };
 }
 
-function maximumMoney(chain: PsbtChain): bigint {
-  return chain === "dash"
-    ? CONSENSUS_LIMITS.maximumDashMoney
-    : CONSENSUS_LIMITS.maximumBitcoinMoney;
-}
-
 export function validateMoney(value: bigint, chain: PsbtChain, label: string): void {
-  if (value > maximumMoney(chain))
-    throw new Error(`${label} exceeds ${chain === "dash" ? "Dash" : "Bitcoin"} MAX_MONEY.`);
+  const coin = InspectorNetworkChoice.coin(chain);
+  if (value > coin.maxMoney) throw new Error(`${label} exceeds ${coin.name} MAX_MONEY.`);
 }
 
 function p2shCommitment(script: Uint8Array): Uint8Array {
   return Uint8Array.of(0xa9, 0x14, ...hash160(script), 0x87);
 }
 
-/** True when the supplied UTXO is the P2SH output that commits to this redeemScript. */
-export function redeemScriptMatches(utxo: SuppliedUtxo, redeem: Uint8Array): boolean {
-  return equalBytes(utxo.script, p2shCommitment(redeem));
+/**
+ * True when the supplied UTXO is the P2SH output that commits to this redeemScript; on Bitcoin Cash
+ * its locking bytecode follows the output's CashTokens prefix, if it has one.
+ */
+export function redeemScriptMatches(
+  utxo: SuppliedUtxo,
+  redeem: Uint8Array,
+  chain: PsbtChain,
+): boolean {
+  const token = InspectorNetworkChoice.coin(chain).tokenOutput?.(utxo.script) ?? null;
+  return equalBytes(token?.lockingBytecode ?? utxo.script, p2shCommitment(redeem));
 }
 
 function p2wshCommitment(script: Uint8Array): Uint8Array {
@@ -82,7 +93,7 @@ export function scriptCommitmentFailure(
   const map = new PsbtFieldRegistry(chain).interpreted(rawMap, "input");
   const redeem = pair(map, 0x04)?.value;
   const witness = pair(map, 0x05)?.value;
-  if (redeem !== undefined && utxo !== null && !redeemScriptMatches(utxo, redeem)) {
+  if (redeem !== undefined && utxo !== null && !redeemScriptMatches(utxo, redeem, chain)) {
     return "redeemScript HASH160 does not match the supplied UTXO scriptPubKey.";
   }
   if (witness !== undefined) {
