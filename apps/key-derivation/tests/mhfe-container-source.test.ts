@@ -146,6 +146,20 @@ describe("a new MHFE container goes to another backup as a linked phrase, never 
     ).toEqual(["Show container", "Copy", ...MENU.map(([, label]) => label)]);
   });
 
+  it("offers Show and Copy on the repair card, and no QR code of the repair words", async () => {
+    const tab = setup();
+    unverified(tab);
+    const repair = { repairWords: "alpha bravo charlie delta", repairProfile: "MHFE-REPAIR-1" };
+    await tab.result.seal({ ...SEALED, ...repair } as never, TEXTS, RUN);
+    const card = tab.target.querySelector(".mhfe-repair-card");
+    if (card === null) throw new Error("The result has no repair card.");
+    expect(card.querySelectorAll(".qr-trigger, .payment-qr-action")).toHaveLength(0);
+    expect(card.querySelectorAll("button").map((b) => b.textContent)).toEqual([
+      "Show repair words",
+      "Copy",
+    ]);
+  });
+
   for (const outcome of ["verified", "wrong", "unfinished"] as const)
     it(`keeps the menu closed until the container is verified (${outcome})`, async () => {
       const tab = setup();

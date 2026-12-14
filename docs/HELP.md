@@ -712,7 +712,7 @@ Encode, Decode, Check, Change password and Hidden wallets show it once the PIM o
 
 ###### Encode result: container, check, what to keep
 
-After 12 rounds the container appears concealed, "Checking the container…", so you can copy it by hand during the check; Copy, copying from its field and [Use in Recover & Back Up](#use-in-recover--back-up-new-container) wait for the check. The card shows no QR code of the container. Then it shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decode shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
+After 12 rounds the container appears concealed, "Checking the container…", so you can copy it by hand during the check; Copy, copying from its field and [Use in Recover & Back Up](#use-in-recover--back-up-new-container) wait for the check. The card shows no QR code of the container or of the repair words. Then it shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decode shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
 
 <a id="deriver-mhfe-container-source-menu"></a>
 

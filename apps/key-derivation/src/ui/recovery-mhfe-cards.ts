@@ -5,9 +5,7 @@ import { RenderedSecrets } from "./secrets.js";
 // and the lines that say what a fingerprint is of.
 import { MhfeError, type MhfeSealed } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeRepaired } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
-import { createQrAction } from "@ckd/ui/payment-qr.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import { QrActionLifecycle } from "@ckd/ui/qr-action-lifecycle.js";
 import { ContainerSourceMenu } from "./recovery-mhfe-container-source.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import type { MhfeRun } from "./recovery-mhfe-run.js";
@@ -82,15 +80,15 @@ export class CopyHold {
 }
 
 /**
- * Show, Copy (only while shown; left out when `copyEnabled` is false) and an optional QR action for a
- * secret shown in `concealed`, which carries the "concealed" class until Show. `copied` is the
- * text Copy and QR give; a `hold` keeps both closed until it is released. A copy or cut from the
- * field itself, by the keyboard or a menu, follows the same rule as Copy.
+ * Show and Copy (only while shown; left out when `copyEnabled` is false) for a secret shown in
+ * `concealed`, which carries the "concealed" class until Show. `copied` is the text Copy gives; a
+ * `hold` keeps Copy closed until it is released. A copy or cut from the field itself, by the
+ * keyboard or a menu, follows the same rule as Copy. MHFE's secrets offer no QR code.
  */
 function secretActions(
   concealed: HTMLElement,
   copied: string,
-  labels: { subject: string; qrHeading?: string; qrDescription?: string },
+  labels: { subject: string },
   access: SecretAccess,
   copyEnabled = true,
   hold?: CopyHold,
@@ -114,7 +112,6 @@ function secretActions(
     reveal.textContent = `${visible ? "Hide" : "Show"} ${labels.subject}`;
     reveal.setAttribute("aria-pressed", String(visible));
     copyButton.disabled = !visible || !released();
-    if (!visible) QrActionLifecycle.hideWithin(actions);
   };
   reveal.addEventListener("click", () => {
     if (current()) show(!revealed());
@@ -132,20 +129,6 @@ function secretActions(
   actions.className = "share-secret-actions";
   actions.append(reveal);
   if (copyEnabled) actions.append(copyButton);
-  if (labels.qrHeading !== undefined) {
-    const qr = createQrAction(document, copied, labels.subject, copied, {
-      heading: labels.qrHeading,
-      description: labels.qrDescription ?? "Sensitive payload:",
-      ecc: "M",
-      current: () => revealed() && released(),
-    });
-    const trigger = qr.querySelector<HTMLButtonElement>(".qr-trigger");
-    if (trigger !== null) trigger.disabled = !released();
-    hold?.onRelease(() => {
-      if (trigger !== null) trigger.disabled = false;
-    });
-    actions.append(qr);
-  }
   hold?.onRelease(() => {
     copyButton.disabled = !revealed();
   });
@@ -316,8 +299,9 @@ export class ContainerCard {
 }
 
 /**
- * Repair words as a card is written: a grid of "i/k word" cells, concealed until shown. Copy and QR
- * give the written form on one line, which the Repair tab reads back.
+ * Repair words as a card is written: a grid of "i/k word" cells, concealed until shown. Copy gives
+ * the written form on one line, which the Repair tab reads back; the words are written on a card by
+ * hand, so they offer no QR code.
  */
 export function repairCard(words: string, profile: string, access: SecretAccess): HTMLElement {
   const list = words.split(" ");
@@ -334,12 +318,7 @@ export function repairCard(words: string, profile: string, access: SecretAccess)
     element.textContent = cell;
     grid.append(element);
   }
-  const actions = secretActions(
-    grid,
-    written,
-    { subject: "repair words", qrHeading: "MHFE repair words QR", qrDescription: "Repair card:" },
-    access,
-  );
+  const actions = secretActions(grid, written, { subject: "repair words" }, access);
   card.append(
     heading,
     grid,
