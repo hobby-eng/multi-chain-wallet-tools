@@ -201,6 +201,8 @@ function selectedRecoverySelfTestSource(root, features) {
     ["codex32", "runCodex32SelfTest", "self-test-codex32.ts"],
     ["sskr", "runSskrSelfTest", "self-test-sskr.ts"],
     ["gordian-envelope", "runGordianEnvelopeSelfTest", "self-test-gordian-envelope.ts"],
+    // The page's own random-character passwords of the MHFE panel.
+    ["mhfe", "runCharacterPasswordSelfTest", "self-test-character-password.ts"],
   ].filter(([needed]) => needed.split("+").every((feature) => features.has(feature)));
   const imports = definitions.map(
     ([, symbol, file]) =>

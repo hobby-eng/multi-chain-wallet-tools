@@ -6,13 +6,17 @@ import { escapeHtml, optionHelp } from "./help-markup.mjs";
 import {
   CHARACTER_CLASSES,
   LEAST_PASSWORD_BITS,
+  LOOK_ALIKES,
   MOST_PASSWORD_CHARACTERS,
 } from "../packages/crypto-core/src/character-password-values.ts";
 
-/** The symbols one apart, as the "?" of the characters lists them, escaped for HTML. */
-const SYMBOLS = escapeHtml(
+/** `characters` one apart, as the "?" of the characters lists them, escaped for HTML. */
+const spaced = (characters) => escapeHtml(characters.split("").join(" "));
+
+/** The symbols one apart. */
+const SYMBOLS = spaced(
   CHARACTER_CLASSES.filter(({ id }) => id === "symbols")
-    .map(({ characters }) => characters.split("").join(" "))
+    .map(({ characters }) => characters)
     .join(""),
 );
 
@@ -57,8 +61,8 @@ function mhfeNewPasswordHelp(prefix, anchor, lead = []) {
 
 /**
  * The length and kinds of characters of random characters, `#{id}`, hidden until that kind is
- * chosen: the list `#{id}-length`, which the page fills, and a checkbox `#{id}-{class}` for each
- * kind, all ticked, in one row with its "?".
+ * chosen: the list `#{id}-length`, which the page fills, a checkbox `#{id}-{class}` for each kind
+ * and `#{id}-lookalikes` to avoid look-alike characters, all ticked, in one row with its "?".
  */
 function mhfeCharacterOptions(id) {
   const help = optionHelp(
@@ -67,8 +71,8 @@ function mhfeCharacterOptions(id) {
     "Random characters",
     [
       `The list offers only lengths that give at least ${LEAST_PASSWORD_BITS} bits with the characters ticked, up to ${MOST_PASSWORD_CHARACTERS}. Every kind ticked appears at least once.`,
-      `Symbols are ${SYMBOLS}, without the space.`,
-      "Write the password clearly: 0 and O, and 1, l and I, look alike, and some symbols are hard to type on other keyboard layouts.",
+      `Symbols are ${SYMBOLS}, without the space. Avoid look-alike characters leaves out <code>${spaced(LOOK_ALIKES)}</code>, which are easily confused when read back from paper; with only a–z, A–Z and 0–9 ticked it gives the characters of mhfe password --chars.`,
+      "Some symbols are hard to type on other keyboard layouts: leave them out if you may type the password elsewhere.",
     ],
   );
   const ticks = CHARACTER_CLASSES.map(
@@ -80,6 +84,7 @@ function mhfeCharacterOptions(id) {
     `<label for="${id}-length">Length</label>`,
     `<select id="${id}-length" autocomplete="off"></select>`,
     `<div class="mhfe-character-classes" role="group" aria-label="Characters to use">${ticks.join("")}</div>`,
+    `<label class="checkbox-row mhfe-look-alikes" for="${id}-lookalikes"><input id="${id}-lookalikes" type="checkbox" checked autocomplete="off" />Avoid look-alike characters</label>`,
     help,
     "</div>",
   ].join("");
@@ -92,7 +97,7 @@ function mhfeCharacterOptions(id) {
  */
 export const MHFE_COMMAND_CHARS_NOTE = Object.freeze({
   name: "chars",
-  text: "mhfe makes its own sixteen random characters, letters and digits without look-alike characters: it has no option for the length and characters chosen here.",
+  text: "mhfe makes its own sixteen random characters, letters and digits without look-alike characters: it has no option for the length and characters chosen here. With only a–z, A–Z and 0–9 ticked and look-alikes avoided, this page uses the same characters.",
   shown: false,
 });
 

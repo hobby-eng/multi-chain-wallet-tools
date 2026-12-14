@@ -18,6 +18,15 @@ export const CHARACTER_CLASSES = [
 export type CharacterClass = (typeof CHARACTER_CLASSES)[number]["id"];
 
 /**
+ * The characters left out to avoid look-alikes, which are easily confused when a password is read
+ * back from paper. The letters and digits are those mhfe's own random characters leave out (mhfe
+ * src/new_password.rs, CHARACTERS: 0 and O, 1, l and I), so that a–z, A–Z and 0–9 without them
+ * are exactly its 57 characters; a change there goes here too. Of the symbols, | reads as l, 1 or
+ * I, ` as ' and " as two of them.
+ */
+export const LOOK_ALIKES = '0O1lI|`"';
+
+/**
  * The least strength of a password made here, in bits: that of five dice words, the default of
  * `mhfe password` (about 64.6 bits), rounded down. A shorter length is not offered.
  */

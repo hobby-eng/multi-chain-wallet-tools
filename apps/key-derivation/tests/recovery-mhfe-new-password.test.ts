@@ -243,21 +243,34 @@ describe("a container password made by MHFE in Encode", () => {
     const made = page.element("#mhfe-encrypt-password").value;
     expect(made).toHaveLength(16);
     for (const kind of [/[a-z]/u, /[A-Z]/u, /[0-9]/u, /[^a-zA-Z0-9]/u]) expect(made).toMatch(kind);
+    // Look-alikes are avoided at first.
+    expect(made).not.toMatch(/[0O1lI|`"]/u);
     expect(page.element("#mhfe-encrypt-made-summary").textContent).toBe(
-      "Generated: 16 characters (a–z, A–Z, 0–9, symbols), about 104.6 bits.",
+      "Generated: 16 characters (a–z, A–Z, 0–9, symbols, no look-alikes), about 102.5 bits.",
     );
-    // Digits alone need 20 characters for 64 bits: the length moves up, and the password made
-    // for the earlier choice is dropped.
+    // Digits alone, 2 to 9, need 22 characters for 64 bits: the length moves up, and the password
+    // made for the earlier choice is dropped.
     for (const kind of ["lower", "upper", "symbols"]) {
       page.element(`#mhfe-encrypt-chars-${kind}`).checked = false;
       page.element(`#mhfe-encrypt-chars-${kind}`).dispatchEvent(new Event("change"));
     }
     expect(page.element("#mhfe-encrypt-password").value).toBe("");
     expect(page.element("#mhfe-encrypt-made-summary").hidden).toBe(true);
-    expect(page.element("#mhfe-encrypt-chars-length").value).toBe("20");
+    expect(page.element("#mhfe-encrypt-chars-length").value).toBe("22");
     expect(page.element("#mhfe-encrypt-chars-digits").disabled).toBe(true);
     await page.generate();
-    expect(page.element("#mhfe-encrypt-password").value).toMatch(/^[0-9]{20}$/u);
+    expect(page.element("#mhfe-encrypt-password").value).toMatch(/^[2-9]{22}$/u);
+    // With look-alikes allowed, digits alone need 20 characters; 22 is still offered and stays.
+    page.element("#mhfe-encrypt-chars-lookalikes").checked = false;
+    page.element("#mhfe-encrypt-chars-lookalikes").dispatchEvent(new Event("change"));
+    expect(page.element("#mhfe-encrypt-password").value).toBe("");
+    expect(page.element("#mhfe-encrypt-chars-length").value).toBe("22");
+    expect(page.element("#mhfe-encrypt-chars-length").children[0]).toMatchObject({ value: "20" });
+    await page.generate();
+    expect(page.element("#mhfe-encrypt-password").value).toMatch(/^[0-9]{22}$/u);
+    expect(page.element("#mhfe-encrypt-made-summary").textContent).toBe(
+      "Generated: 22 characters (0–9), about 73.1 bits.",
+    );
     page.typeBack(page.element("#mhfe-encrypt-password").value);
     await page.encrypt();
     expect(page.encrypted).toHaveLength(1);
@@ -273,7 +286,7 @@ describe("a container password made by MHFE in Encode", () => {
     await page.generate();
     expect(page.element("#mhfe-encrypt-password").value).toBe("");
     expect(page.element("#mhfe-encrypt-status").textContent).toBe(
-      "Choose a length from 10 to 64 characters for these characters.",
+      "Choose a length from 11 to 64 characters for these characters.",
     );
   });
 

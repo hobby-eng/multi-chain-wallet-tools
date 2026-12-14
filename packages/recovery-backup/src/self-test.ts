@@ -8,6 +8,7 @@ import { runGordianEnvelopeSelfTest } from "./self-test-gordian-envelope.js";
 import { runSlip39SelfTest } from "./self-test-slip39.js";
 import { runMnemoCodeSelfTest } from "./self-test-mnemocode.js";
 import { runMnemoCodeCardsSelfTest } from "./self-test-mnemocode-cards.js";
+import { runCharacterPasswordSelfTest } from "./self-test-character-password.js";
 
 /** Exercises every recovery codec in the complete build. */
 export async function runRecoveryBackupSelfTest(): Promise<CryptoSelfTestReport> {
@@ -20,6 +21,7 @@ export async function runRecoveryBackupSelfTest(): Promise<CryptoSelfTestReport>
     runCodex32SelfTest(),
     await runSskrSelfTest(),
     runGordianEnvelopeSelfTest(),
+    runCharacterPasswordSelfTest(),
   ];
   return combinedReports(reports);
 }

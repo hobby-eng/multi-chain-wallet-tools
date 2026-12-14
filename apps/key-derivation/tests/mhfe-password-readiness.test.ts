@@ -35,7 +35,7 @@ function passwordPage() {
   // The length and kinds of random characters.
   page.add("mhfe-password-chars", "div", panel);
   page.add("mhfe-password-chars-length", "select", panel);
-  for (const kind of ["lower", "upper", "digits", "symbols"])
+  for (const kind of ["lower", "upper", "digits", "symbols", "lookalikes"])
     page.add(`mhfe-password-chars-${kind}`, "input", panel);
   page.require("mhfe-password-count").value = "5";
   const button = document.querySelector<HTMLButtonElement>("#mhfe-password-make")!;
@@ -173,9 +173,10 @@ it("makes random characters itself, of the length and kinds chosen, without MHFE
   await settlePromises();
   const result = page.require("mhfe-password-result");
   const output = result.querySelectorAll("textarea")[0]!;
-  expect(output.value).toMatch(/^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{13}$/u);
+  // Without look-alikes: no l, no 0 and no 1.
+  expect(output.value).toMatch(/^(?=.*[a-z])(?=.*[2-9])[a-km-z2-9]{13}$/u);
   expect(output.classList.contains("concealed")).toBe(true);
-  expect(result.text).toContain("13 characters (a–z, 0–9), about 67.2 bits.");
+  expect(result.text).toContain("13 characters (a–z, 0–9, no look-alikes), about 65.5 bits.");
   expect(passwords).not.toHaveBeenCalled();
   // Back to words, the count returns and the characters hide.
   kind.value = "words";
@@ -202,5 +203,5 @@ it("refuses a length of characters the list does not offer and shows no password
   await settlePromises();
   const result = page.require("mhfe-password-result");
   expect(result.querySelectorAll("textarea")).toHaveLength(0);
-  expect(result.text).toContain("Choose a length from 10 to 64 characters for these characters.");
+  expect(result.text).toContain("Choose a length from 11 to 64 characters for these characters.");
 });

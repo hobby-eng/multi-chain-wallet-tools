@@ -122,7 +122,8 @@ async function mhfeMadePassword(context, profile, run) {
 /**
  * Encode's random characters: the length and kinds show for that kind only, all four kinds at 16
  * characters first; Generate makes a password with each kind, and digits alone move the length up
- * to 20, keep their one checkbox ticked and drop the password made before.
+ * to 22 without look-alikes, keep their one checkbox ticked and drop the password made before.
+ * Look-alikes are avoided at first; allowed again, digits alone start at 20.
  */
 async function mhfeCharacterPassword(page, field) {
   const options = page.locator("#mhfe-encrypt-chars");
@@ -131,27 +132,32 @@ async function mhfeCharacterPassword(page, field) {
   assert.equal(await options.isVisible(), true);
   const length = page.locator("#mhfe-encrypt-chars-length");
   assert.equal(await length.inputValue(), "16");
+  assert.equal(await page.locator("#mhfe-encrypt-chars-lookalikes").isChecked(), true);
   const lengths = await length.locator("option").allTextContents();
-  assert.deepEqual([lengths[0], lengths.at(-1), lengths.length], ["10", "64", 55]);
+  assert.deepEqual([lengths[0], lengths.at(-1), lengths.length], ["11", "64", 54]);
   await page.locator("#mhfe-encrypt-generate").click();
   await page.waitForFunction(
     () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "").length === 16,
   );
   const made = await field.inputValue();
   for (const kind of [/[a-z]/u, /[A-Z]/u, /[0-9]/u, /[^A-Za-z0-9]/u]) assert.match(made, kind);
+  assert.doesNotMatch(made, /[0O1lI|`"]/u);
   assert.equal(
     await page.locator("#mhfe-encrypt-made-summary").textContent(),
-    "Generated: 16 characters (a–z, A–Z, 0–9, symbols), about 104.6 bits.",
+    "Generated: 16 characters (a–z, A–Z, 0–9, symbols, no look-alikes), about 102.5 bits.",
   );
   for (const kind of ["lower", "upper", "symbols"])
     await page.locator(`#mhfe-encrypt-chars-${kind}`).uncheck();
   assert.equal(await field.inputValue(), "");
-  assert.equal(await length.inputValue(), "20");
+  assert.equal(await length.inputValue(), "22");
   assert.equal(await page.locator("#mhfe-encrypt-chars-digits").isDisabled(), true);
   await page.locator("#mhfe-encrypt-generate").click();
   await page.waitForFunction(() =>
-    /^[0-9]{20}$/u.test(document.querySelector("#mhfe-encrypt-password")?.value ?? ""),
+    /^[2-9]{22}$/u.test(document.querySelector("#mhfe-encrypt-password")?.value ?? ""),
   );
+  await page.locator("#mhfe-encrypt-chars-lookalikes").uncheck();
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await length.locator("option").first().textContent(), "20");
 }
 
 /** Whether both fields of a pair are shown as text (true) or concealed (false). */
@@ -200,11 +206,14 @@ async function mhfePasswordTabCharacters(page) {
   await page.locator("#mhfe-password-make").click();
   const output = page.locator("#mhfe-password-result textarea");
   await output.waitFor({ state: "attached" });
-  assert.match(await output.inputValue(), /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]{12}$/u);
+  assert.match(
+    await output.inputValue(),
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*[2-9])[a-km-zA-HJ-NP-Z2-9]{12}$/u,
+  );
   await waitText(
     page,
     "#mhfe-password-result",
-    /12 characters \(a–z, A–Z, 0–9\), about \d+\.\d bits\./u,
+    /12 characters \(a–z, A–Z, 0–9, no look-alikes\), about \d+\.\d bits\./u,
   );
 }
 

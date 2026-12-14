@@ -25,7 +25,7 @@ function mount(defer = false) {
   // The length and kinds of random characters.
   page.add("mhfe-encrypt-chars");
   page.add("mhfe-encrypt-chars-length", "select");
-  for (const kind of ["lower", "upper", "digits", "symbols"])
+  for (const kind of ["lower", "upper", "digits", "symbols", "lookalikes"])
     page.add(`mhfe-encrypt-chars-${kind}`, "input");
   page.add("clear-all", "button");
   const jobs = new RecoveryJobGate();
@@ -130,7 +130,7 @@ it("conceals both fields on Clear and keeps a shown pair shown across Generate",
   );
 });
 
-it.each(["length", "kind of character", "clear", "kind"] as const)(
+it.each(["length", "kind of character", "look-alike choice", "clear", "kind"] as const)(
   "retires random characters made by the page on a change of %s",
   async (reason) => {
     const owners: SecretValue<string>[] = [];
@@ -149,6 +149,7 @@ it.each(["length", "kind of character", "clear", "kind"] as const)(
       view.length().value = "20";
       view.length().dispatchEvent(new Event("change"));
     } else if (reason === "kind of character") view.tick("symbols", false);
+    else if (reason === "look-alike choice") view.tick("lookalikes", false);
     else if (reason === "clear") view.page.require("clear-all").click();
     else view.choose("own");
     expect(() => owners[0]!.value).toThrow("wiped");
@@ -164,14 +165,16 @@ it("keeps one kind of character ticked, moves a short length up and resets on Cl
   expect(view.length().value).toBe("16");
   for (const kind of ["lower", "upper", "symbols"]) view.tick(kind, false);
   expect(view.page.require("mhfe-encrypt-chars-digits").disabled).toBe(true);
-  expect(view.length().value).toBe("20");
+  // Eight digits without look-alikes need 22 characters for 64 bits.
+  expect(view.length().value).toBe("22");
   view.tick("lower", true);
   expect(view.page.require("mhfe-encrypt-chars-digits").disabled).toBe(false);
   // Still allowed for a–z and 0–9, so it stays.
-  expect(view.length().value).toBe("20");
+  expect(view.length().value).toBe("22");
+  view.tick("lookalikes", false);
   view.page.require("clear-all").click();
   expect(view.page.require("mhfe-encrypt-chars").hidden).toBe(true);
-  for (const kind of ["lower", "upper", "digits", "symbols"])
+  for (const kind of ["lower", "upper", "digits", "symbols", "lookalikes"])
     expect(view.page.require(`mhfe-encrypt-chars-${kind}`).checked).toBe(true);
   expect(view.length().value).toBe("16");
 });

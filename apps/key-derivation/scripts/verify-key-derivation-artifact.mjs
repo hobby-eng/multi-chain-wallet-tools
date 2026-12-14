@@ -421,6 +421,10 @@ for (const marker of [
   "SSKR Bytewords encode/decode",
   "BIP85 BIP39 / WIF / XPRV / HEX",
   "Gordian Seed Envelope encrypted entropy/passphrase encode/decode",
+  // The startup known answers of the MHFE panel's own random-character passwords.
+  "Random characters: unbiased draws, look-alikes left out and a redraw for a missing kind",
+  "Random characters: shortest lengths of 64 bits and strength",
+  "Random characters: refusal of a length under 64 bits",
 ]) {
   if (!html.includes(marker))
     throw new Error(`Standalone artifact is missing recovery workspace marker: ${marker}`);

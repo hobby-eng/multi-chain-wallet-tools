@@ -10,6 +10,9 @@ export class MhfeIntegrationModules {
     "/mhfe-command",
     "/mhfe-input-text",
     "/mhfe-repair-choices",
+    // The page's own random-character passwords and their known answers.
+    "/character-password",
+    "/self-test-character-password",
   ]);
 
   static owns(path) {

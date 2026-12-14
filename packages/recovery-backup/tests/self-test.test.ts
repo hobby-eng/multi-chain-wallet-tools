@@ -37,6 +37,9 @@ describe("embedded recovery startup self-test", () => {
       "SSKR Compact UR encode/decode",
       "SSKR Bytewords encode/decode",
       "Gordian Seed Envelope encrypted entropy/passphrase encode/decode",
+      "Random characters: unbiased draws, look-alikes left out and a redraw for a missing kind",
+      "Random characters: shortest lengths of 64 bits and strength",
+      "Random characters: refusal of a length under 64 bits",
     ]);
   });
 });

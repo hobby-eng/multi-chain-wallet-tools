@@ -151,6 +151,7 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/recovery-backup/src/self-test-codex32.ts",
   "packages/recovery-backup/src/self-test-sskr.ts",
   "packages/recovery-backup/src/self-test-gordian-envelope.ts",
+  "packages/recovery-backup/src/self-test-character-password.ts",
   "packages/recovery-codex32-wasm/generated/recovery_codex32_wasm.js",
   "packages/recovery-codex32-wasm/generated/recovery_codex32_wasm_bg.wasm",
   "packages/recovery-envelope-wasm/generated/recovery_envelope_wasm.js",

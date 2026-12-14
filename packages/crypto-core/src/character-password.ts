@@ -11,14 +11,20 @@ import { secureRandomBytes } from "./secure-random.js";
 import {
   CHARACTER_CLASSES,
   LEAST_PASSWORD_BITS,
+  LOOK_ALIKES,
   MOST_PASSWORD_CHARACTERS,
   type CharacterClass,
 } from "./character-password-values.js";
 
+/** Whether a recipe leaves out the characters of LOOK_ALIKES. */
+export interface CharacterOptions {
+  readonly avoidLookAlikes?: boolean;
+}
+
 /** Random bytes asked for at a time: room for the longest password with the bytes dropped. */
 const BATCH_BYTES = 2 * MOST_PASSWORD_CHARACTERS;
 /**
- * Batches drawn before the source is refused (CORE-50). An honest source keeps at least 73% of its
+ * Batches drawn before the source is refused (CORE-50). An honest source keeps at least 67% of its
  * bytes and gives a password with every chosen kind at least once in two tries, so a password
  * needs one or two batches; a thousand fail only for a source that is broken or not random.
  */
@@ -36,12 +42,26 @@ const ERRORS = new ErrorCatalog("core.character-password", {
   random: () => "The random generator gave no usable password. Try again.",
 });
 
-/** The classes chosen, once each, in the order of CHARACTER_CLASSES; refuses none. */
-function chosenClasses(classes: Iterable<CharacterClass>): (typeof CHARACTER_CLASSES)[number][] {
+/**
+ * The kinds chosen, once each, in the order of CHARACTER_CLASSES, with their characters, less the
+ * look-alikes where they are avoided; refuses none.
+ */
+function chosenClasses(
+  classes: Iterable<CharacterClass>,
+  { avoidLookAlikes = false }: CharacterOptions,
+): { readonly id: CharacterClass; readonly characters: string }[] {
   const wanted = new Set(classes);
   const chosen = CHARACTER_CLASSES.filter(({ id }) => wanted.has(id));
   if (chosen.length === 0) throw ERRORS.create("classes", []);
-  return chosen;
+  return chosen.map(({ id, characters }) => ({
+    id,
+    characters: avoidLookAlikes
+      ? characters
+          .split("")
+          .filter((character) => !LOOK_ALIKES.includes(character))
+          .join("")
+      : characters,
+  }));
 }
 
 /**
@@ -76,20 +96,26 @@ export class CharacterPasswordRecipe {
   readonly length: number;
   /** The strength in bits: log2 of the passwords that hold every kind chosen. */
   readonly bits: number;
+  /** Whether the characters of LOOK_ALIKES are left out. */
+  readonly avoidsLookAlikes: boolean;
   readonly #alphabet: string;
   /** Where each kind ends in the alphabet, so that a drawn index names its kind. */
   readonly #ends: readonly number[];
 
   /**
    * Refuses no kind at all (core.character-password.classes), and a length that is no whole number
-   * or that `lengths()` does not offer for these kinds (core.character-password.length).
+   * or that `lengths()` does not offer for these kinds and `options` (core.character-password.length).
    */
-  constructor(classes: Iterable<CharacterClass>, length: number) {
-    const chosen = chosenClasses(classes);
-    const offered = CharacterPasswordRecipe.lengths(chosen.map(({ id }) => id));
+  constructor(classes: Iterable<CharacterClass>, length: number, options: CharacterOptions = {}) {
+    const chosen = chosenClasses(classes, options);
+    const offered = CharacterPasswordRecipe.lengths(
+      chosen.map(({ id }) => id),
+      options,
+    );
     if (!offered.includes(length)) throw ERRORS.create("length", [Math.min(...offered)]);
     this.classes = Object.freeze(chosen.map(({ id }) => id));
     this.length = length;
+    this.avoidsLookAlikes = options.avoidLookAlikes === true;
     this.#alphabet = chosen.map(({ characters }) => characters).join("");
     let end = 0;
     this.#ends = Object.freeze(chosen.map(({ characters }) => (end += characters.length)));
@@ -100,11 +126,14 @@ export class CharacterPasswordRecipe {
   }
 
   /**
-   * The lengths offered for `classes`: every one from the shortest of at least
+   * The lengths offered for `classes` and `options`: every one from the shortest of at least
    * LEAST_PASSWORD_BITS to MOST_PASSWORD_CHARACTERS. Refuses no kind at all, as the constructor.
    */
-  static lengths(classes: Iterable<CharacterClass>): readonly number[] {
-    const sizes = chosenClasses(classes).map(({ characters }) => characters.length);
+  static lengths(
+    classes: Iterable<CharacterClass>,
+    options: CharacterOptions = {},
+  ): readonly number[] {
+    const sizes = chosenClasses(classes, options).map(({ characters }) => characters.length);
     const lengths: number[] = [];
     for (let length = 1; length <= MOST_PASSWORD_CHARACTERS; length += 1)
       if (coveredBits(sizes, length) >= LEAST_PASSWORD_BITS) lengths.push(length);

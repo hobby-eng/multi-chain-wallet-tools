@@ -232,6 +232,26 @@ describe("selected worker self-tests", () => {
     }
   });
 
+  it("keeps the random-character startup row and its generator selected only with mhfe", () => {
+    for (const coins of [["dash"], ["bitcoin", "dash", "ethereum"]]) {
+      const withMhfe = options(coins, ["mhfe"]);
+      const withoutMhfe = options(coins, ["seedqr"]);
+      const included = keySource(withMhfe, "ckd:selected-recovery-self-test");
+      expect(included).toContain("/self-test-character-password.ts");
+      expect(occurrences(included, "runCharacterPasswordSelfTest()")).toBe(1);
+      expect(keySource(withoutMhfe, "ckd:selected-recovery-self-test")).not.toContain(
+        "runCharacterPasswordSelfTest",
+      );
+      for (const input of [
+        "packages/recovery-backup/src/self-test-character-password.ts",
+        "packages/crypto-core/src/character-password.ts",
+      ]) {
+        expect(() => assertKeyDerivationComposition(withMhfe, [input])).not.toThrow();
+        expect(() => assertKeyDerivationComposition(withoutMhfe, [input])).toThrow(/excluded/u);
+      }
+    }
+  });
+
   it.each([[["bitcoin"]], [["dash"]], [["ethereum"]], [["bitcoin", "dash"]]])(
     "imports only selected derivation suites for %j",
     (coins) => {
