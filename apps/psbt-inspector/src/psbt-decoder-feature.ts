@@ -25,6 +25,9 @@ import {
 import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 
+/** Rows of a decoded transaction that only Dash special transactions fill. */
+const DASH_ONLY_ROWS: ReadonlySet<string> = new Set(["Dash transaction type", "Special payload"]);
+
 // One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
 // after the release.
 // oxlint-disable-next-line max-lines-per-function
@@ -133,6 +136,13 @@ export function installPsbtDecoderFeature(): void {
     return section;
   }
 
+  /** The rows of a Dash special transaction, kept only for a coin that has them. */
+  function coinRows(rows: [string, string][], selected: PsbtChain): [string, string][] {
+    return InspectorNetworkChoice.coin(selected).specialTransactions
+      ? rows
+      : rows.filter(([label]) => !DASH_ONLY_ROWS.has(label));
+  }
+
   function previousTransactionDetails(
     transaction: import("./psbt.js").ParsedTransaction,
     chain: PsbtChain,
@@ -145,23 +155,28 @@ export function installPsbtDecoderFeature(): void {
     heading.textContent = "Complete previous transaction · non-witness UTXO";
     details.append(
       heading,
-      detailRows([
-        ["Transaction ID", parsedTransactionId(transaction)],
-        ["Version", transaction.version.toString()],
-        [
-          "Dash transaction type",
-          transaction.dashType === null ? "Not applicable" : transaction.dashType.toString(),
-        ],
-        ["Serialized size", `${transaction.raw.length} bytes`],
-        ["Witness serialization", transaction.hasWitness ? "Present" : "Not present"],
-        ["Inputs", transaction.inputs.length.toString()],
-        ["Outputs", transaction.outputs.length.toString()],
-        ["Locktime", transaction.lockTime.toString()],
-        [
-          "Special payload",
-          transaction.extraPayload === null ? "None" : bytesToHex(transaction.extraPayload),
-        ],
-      ]),
+      detailRows(
+        coinRows(
+          [
+            ["Transaction ID", parsedTransactionId(transaction)],
+            ["Version", transaction.version.toString()],
+            [
+              "Dash transaction type",
+              transaction.dashType === null ? "Not applicable" : transaction.dashType.toString(),
+            ],
+            ["Serialized size", `${transaction.raw.length} bytes`],
+            ["Witness serialization", transaction.hasWitness ? "Present" : "Not present"],
+            ["Inputs", transaction.inputs.length.toString()],
+            ["Outputs", transaction.outputs.length.toString()],
+            ["Locktime", transaction.lockTime.toString()],
+            [
+              "Special payload",
+              transaction.extraPayload === null ? "None" : bytesToHex(transaction.extraPayload),
+            ],
+          ],
+          chain,
+        ),
+      ),
     );
     transaction.inputs.forEach((input, index) => {
       const card = document.createElement("article");
@@ -491,29 +506,34 @@ export function installPsbtDecoderFeature(): void {
       cards.push(textElement("h3", "psbt-subheading", "Unsigned transaction"));
       const serializedSize = parsed.transaction.raw.length;
       cards.push(
-        detailRows([
-          // A Dash special transaction's raw bytes are Dash Core's serialisation, payload included,
-          // so its ID is their double SHA-256 as for any other transaction.
-          ["Transaction ID", transactionId(parsed.transaction.raw)],
-          ["Serialized size", `${serializedSize} bytes`],
-          ["Virtual size", `${serializedSize} vB (unsigned transaction has no witness data)`],
-          ["Weight", `${serializedSize * 4} WU`],
-          ["Transaction version", parsed.transaction.version.toString()],
-          [
-            "Dash transaction type",
-            parsed.transaction.dashType === null
-              ? "Not applicable"
-              : parsed.transaction.dashType.toString(),
-          ],
-          ["Witness serialization", parsed.transaction.hasWitness ? "Present" : "Not present"],
-          ["Locktime", parsed.transaction.lockTime.toString()],
-          [
-            "Special payload",
-            parsed.transaction.extraPayload === null
-              ? "None"
-              : bytesToHex(parsed.transaction.extraPayload),
-          ],
-        ]),
+        detailRows(
+          coinRows(
+            [
+              // A Dash special transaction's raw bytes are Dash Core's serialisation, payload included,
+              // so its ID is their double SHA-256 as for any other transaction.
+              ["Transaction ID", transactionId(parsed.transaction.raw)],
+              ["Serialized size", `${serializedSize} bytes`],
+              ["Virtual size", `${serializedSize} vB (unsigned transaction has no witness data)`],
+              ["Weight", `${serializedSize * 4} WU`],
+              ["Transaction version", parsed.transaction.version.toString()],
+              [
+                "Dash transaction type",
+                parsed.transaction.dashType === null
+                  ? "Not applicable"
+                  : parsed.transaction.dashType.toString(),
+              ],
+              ["Witness serialization", parsed.transaction.hasWitness ? "Present" : "Not present"],
+              ["Locktime", parsed.transaction.lockTime.toString()],
+              [
+                "Special payload",
+                parsed.transaction.extraPayload === null
+                  ? "None"
+                  : bytesToHex(parsed.transaction.extraPayload),
+              ],
+            ],
+            parsed.chain,
+          ),
+        ),
       );
       parsed.transaction.inputs.forEach((input, index) => {
         const card = document.createElement("article");
