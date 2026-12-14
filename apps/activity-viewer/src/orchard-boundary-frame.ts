@@ -33,7 +33,6 @@ import { isolatedFromParent } from "@ckd/ui/top-level-guard.js";
 import { FieldValues } from "./field-values.js";
 import type { LookupForm } from "./lookup-input.js";
 import {
-  boundedMessage,
   ORCHARD_BOUNDARY_ATTACH,
   ORCHARD_BOUNDARY_HELLO,
   ORCHARD_BOUNDARY_READY,
@@ -41,7 +40,11 @@ import {
   type BoundaryEvent,
   type PageCommand,
 } from "./orchard-boundary-protocol.js";
-import { networkPortPages, OrchardBoundaryRuntime } from "./orchard-boundary-runtime.js";
+import {
+  networkPortPages,
+  OrchardBoundaryRuntime,
+  orchardSelfTestOutcome,
+} from "./orchard-boundary-runtime.js";
 import { OrchardBoundarySession, type BoundaryFields } from "./orchard-boundary-session.js";
 
 /** The bytes of a document's token: enough that two documents of one frame never share one. */
@@ -101,16 +104,6 @@ function boundaryFields({
   };
 }
 
-/** The Orchard WASM's startup self-test, its failure's message bounded where it is made. */
-function selfTestReport(): Extract<BoundaryEvent, { type: "self-test" }> {
-  try {
-    const report = runOrchardRuntimeSelfTest();
-    return { type: "self-test", passed: report.passed, checks: report.checks, message: "" };
-  } catch (cause) {
-    return { type: "self-test", passed: false, checks: [], message: boundedMessage(cause) };
-  }
-}
-
 /** The runtime over the network port: it asks the page for pool pages and nothing else. */
 function createRuntime(networkPort: MessagePort): OrchardBoundaryRuntime {
   return new OrchardBoundaryRuntime({
@@ -119,6 +112,7 @@ function createRuntime(networkPort: MessagePort): OrchardBoundaryRuntime {
     assertCanonicalViewingKey,
     scanEncryptedPage,
     streamShieldedPages,
+    runOrchardRuntimeSelfTest,
     fetchPage: networkPortPages(networkPort),
     pageSize: SHIELDED_PAGE_SIZE,
     emptyConfirmations: SHIELDED_EMPTY_CONFIRMATIONS,
@@ -189,7 +183,11 @@ export function startOrchardBoundary(forms: readonly LookupForm[]): void {
   }
   const fields = boundaryFields(elements);
   const values = new FieldValues(forms);
-  const selfTest = selfTestReport();
+  // The startup self-test, before the page attaches: the WASM loads while the page starts.
+  const selfTest: BoundaryEvent = {
+    type: "self-test",
+    ...orchardSelfTestOutcome(runOrchardRuntimeSelfTest),
+  };
   let session: OrchardBoundarySession | null = null;
   elements.single.addEventListener("input", () => session?.publishInput());
   elements.batch.addEventListener("input", () => session?.publishInput());

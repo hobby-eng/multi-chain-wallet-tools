@@ -3,6 +3,8 @@
 import { vi } from "vitest";
 import { createActivityViewerController } from "../src/controller.js";
 import type { ActivityViewerView } from "../src/view.js";
+import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
+import { fullSelfTestPage } from "@ckd/test-support/full-self-test-page.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
 import type { ShieldedPageSource, ViewerNetwork } from "@ckd/dash-network/types.js";
 import {
@@ -106,8 +108,12 @@ export function testView() {
   networkInput.value = "mainnet";
   const historyLimitInput = new TestControl();
   historyLimitInput.value = "10";
+  const passport = fullSelfTestPage("viewer-");
+  const fullSelfTestParts = new FullSelfTestParts();
   const view = {
     form,
+    fullSelfTestParts,
+    fullSelfTest: FullSelfTestControl.install(passport.document, "viewer-", fullSelfTestParts),
     cancelButton,
     clearButton,
     revealButton,
@@ -163,6 +169,7 @@ export function testView() {
   boundaryFields.set(view, { text: { single: "viewing-key", batch: "" } });
   return {
     view,
+    passport,
     controls: {
       form,
       cancelButton,
@@ -268,6 +275,9 @@ export function createController(
       assertCanonicalViewingKey: dependencies.assertCanonicalViewingKey,
       scanEncryptedPage: dependencies.scanEncryptedPage,
       streamShieldedPages: dependencies.streamShieldedPages,
+      ...(dependencies.runOrchardRuntimeSelfTest === undefined
+        ? {}
+        : { runOrchardRuntimeSelfTest: dependencies.runOrchardRuntimeSelfTest }),
       pageSize: 2048,
       emptyConfirmations: 2,
       maxPagesPerScan: 4096,

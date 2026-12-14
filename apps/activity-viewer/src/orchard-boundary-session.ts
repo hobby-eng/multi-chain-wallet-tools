@@ -115,6 +115,9 @@ export class OrchardBoundarySession {
         this.publishInput();
         this.#post({ type: "settled", id: command.id });
         return;
+      case "self-test":
+        this.#post({ type: "self-tested", id: command.id, ...this.#runtime.selfTest() });
+        return;
       case "clear":
         this.#runtime.release();
         this.#clearFields();

@@ -8,7 +8,11 @@ import { runDashCoreActivity } from "./dash-core-activity.js";
 import { runDashPlatformActivity } from "./dash-platform-activity.js";
 import { runDashIdentityActivity } from "./dash-identity-activity.js";
 import { runDashTransactionActivity } from "./dash-transaction-activity.js";
-import type { DashLookupType, OrchardKeyMode } from "./orchard-boundary-protocol.js";
+import type {
+  DashLookupType,
+  OrchardKeyMode,
+  OrchardSelfTestOutcome,
+} from "./orchard-boundary-protocol.js";
 import { createActivityBatchController } from "./batch-controller.js";
 import { createViewerExportController } from "./export-controller.js";
 import { scopeText } from "./orchard-boundary-client.js";
@@ -22,6 +26,9 @@ import type {
 import { isCoreHashMode } from "./view-types.js";
 
 import type { ActivityViewerDependencies } from "./dependencies.js";
+
+/** The startup check that runs code in a Blob Worker, as the CSP of the page allows it. */
+const BLOB_WORKER_CHECK = "Blob Worker execution";
 
 /** What a single lookup needs of the running query: its cancellation and its export. */
 interface SingleLookupHost {
@@ -291,8 +298,22 @@ class ActivityViewerController {
         this.#setDetectionMode(button.dataset.detectionMode as ViewerDetectionMode),
       );
     this.#installFields();
+    this.#installFullSelfTest();
     this.#setRunning(false);
     void this.#initializeRuntime();
+  }
+
+  /**
+   * Adds Dash's part to the person's full self-test: the startup checks again, the Orchard WASM's
+   * in its boundary. A query waits while it runs, and a failure closes queries as at startup.
+   */
+  #installFullSelfTest(): void {
+    const view = this.#view;
+    view.fullSelfTestParts.add(async () =>
+      (await this.#runChecks(() => view.fields.rerunSelfTest())).map((name) => ({ name })),
+    );
+    view.fullSelfTest.onRunningChange(() => this.#setRunning(this.#running));
+    view.fullSelfTest.onFailure((cause) => this.#failSelfTest(cause, false));
   }
 
   /** Routes the fields, follows what is typed into them, and shows the modes. */
@@ -320,7 +341,9 @@ class ActivityViewerController {
 
   #setRunning(value: boolean): void {
     this.#running = value;
-    this.#view.setRunning(value, this.#selfTestPassed, this.#viewerMode);
+    // A query waits for the full self-test, which runs the startup checks again.
+    const ready = this.#selfTestPassed && !this.#view.fullSelfTest.running;
+    this.#view.setRunning(value, ready, this.#viewerMode);
   }
 
   #setExportState(state: ViewerExportState | null): void {
@@ -331,7 +354,7 @@ class ActivityViewerController {
   }
 
   async #submit(): Promise<void> {
-    if (this.#running) return;
+    if (this.#running || this.#view.fullSelfTest.running) return;
     const view = this.#view;
     if (!this.#selfTestPassed) {
       view.showError("Cryptographic startup self-test has not passed. Queries remain disabled.");
@@ -446,32 +469,44 @@ class ActivityViewerController {
     this.#setRunning(false);
   }
 
+  /**
+   * The startup checks, which the full self-test runs again: the Blob Worker, the public-input
+   * guard, the activity states and the Orchard WASM, whose report `orchard` gives. The names of the
+   * checks; the first failure throws.
+   */
+  async #runChecks(orchard: () => Promise<OrchardSelfTestOutcome>): Promise<string[]> {
+    await this.#dependencies.runBlobWorkerSelfTest();
+    // Secret material is refused before any lookup can be sent.
+    const guard = this.#dependencies.runPublicInputGuardSelfTest();
+    const activityChecks = ActivityStateSelfTest.run();
+    // The Orchard WASM runs, and is checked, inside the boundary only.
+    const report = await orchard();
+    if (!report.passed) throw new Error(report.message);
+    return [...guard, ...activityChecks, ...report.checks, BLOB_WORKER_CHECK];
+  }
+
   async #initializeRuntime(): Promise<void> {
     const view = this.#view;
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     const started = performance.now();
     try {
-      await this.#dependencies.runBlobWorkerSelfTest();
-      // Secret material is refused before any lookup can be sent.
-      const guard = this.#dependencies.runPublicInputGuardSelfTest();
-      const activityChecks = ActivityStateSelfTest.run();
-      // The Orchard WASM runs, and is checked, inside the boundary only.
-      const report = await view.fields.selfTest();
-      if (!report.passed) throw new Error(report.message);
-      this.#selfTestPassed = report.passed;
-      view.showSelfTestPassed(
-        [...guard, ...activityChecks, ...report.checks],
-        Math.round(performance.now() - started),
-      );
+      const checks = await this.#runChecks(() => view.fields.selfTest());
+      this.#selfTestPassed = true;
+      view.showSelfTestPassed(checks, Math.round(performance.now() - started));
       this.#setRunning(false);
     } catch (cause) {
-      this.#selfTestPassed = false;
-      view.showSelfTestFailed(cause);
-      this.#setRunning(false);
-      view.showError(
-        "Cryptographic startup self-test failed. This build will not query or scan wallet activity.",
-      );
+      this.#failSelfTest(cause, true);
     }
+  }
+
+  /** Closes queries after a failed check of the startup or the full self-test. */
+  #failSelfTest(cause: unknown, startup: boolean): void {
+    this.#selfTestPassed = false;
+    this.#view.showSelfTestFailed(cause, startup);
+    this.#setRunning(this.#running);
+    this.#view.showError(
+      `${startup ? "Cryptographic startup self-test" : "The full self-test"} failed. This build will not query or scan wallet activity.`,
+    );
   }
 }
 

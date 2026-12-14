@@ -440,7 +440,7 @@
         <div><span>Viewer runtime</span><code id="viewer-runtime">__ACTIVITY_RUNTIME_DESCRIPTION__</code></div>
         <div aria-live="polite">
           <span>Self-test</span><code id="viewer-self-test-summary">Running…</code
-          ><code id="viewer-address-self-test-summary" hidden></code>
+          ><code id="viewer-address-self-test-summary" hidden></code><code id="viewer-full-self-test-summary"></code>
         </div>
         <div class="build-fingerprint">
           <span>Source/build fingerprint · SHA-256 (not the HTML checksum)</span
@@ -448,6 +448,22 @@
         </div>
       </div>
       <p id="viewer-crypto-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
+      <div class="actions">
+        <button
+          id="viewer-full-self-test"
+          class="secondary compact"
+          type="button"
+          disabled
+          data-doc="viewer-passport-full-self-test"
+        >
+          Run the full self-test
+        </button>
+      </div>
+      <p id="viewer-full-self-test-status" class="field-note" role="status" aria-live="polite"></p>
+      <details id="viewer-full-self-test-results" class="passport-notes" data-doc="viewer-passport-full-results" hidden>
+        <summary id="viewer-full-self-test-results-title">Full self-test results</summary>
+        <div id="viewer-full-self-test-result"></div>
+      </details>
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
         <p class="field-note passport-dependencies">

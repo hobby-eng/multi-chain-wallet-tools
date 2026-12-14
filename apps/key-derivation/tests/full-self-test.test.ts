@@ -1,102 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { selfTestTable } from "@ckd/ui/full-self-test-report.js";
-import { FullSelfTestSection } from "../src/ui/full-self-test.js";
+import {
+  settle,
+  stubFullSelfTestPage,
+  type FakeTable,
+} from "@ckd/test-support/full-self-test-page.js";
+import { installFullSelfTest } from "../src/ui/full-self-test.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
-
-/** The few element features the full self-test section uses. */
-class FakeElement extends EventTarget {
-  disabled = false;
-  hidden = true;
-  textContent = "";
-  readonly attributes = new Set<string>();
-  readonly ownerDocument = new EventTarget();
-  setAttribute(name: string): void {
-    this.attributes.add(name);
-  }
-  removeAttribute(name: string): void {
-    this.attributes.delete(name);
-  }
-  readonly classes = new Set<string>();
-  readonly classList = {
-    add: (name: string): void => void this.classes.add(name),
-    remove: (name: string): void => void this.classes.delete(name),
-  };
-  readonly children: unknown[] = [];
-  replaceChildren(...nodes: unknown[]): void {
-    this.children.length = 0;
-    this.children.push(...nodes);
-  }
-  append(...nodes: unknown[]): void {
-    this.children.push(...nodes);
-  }
-  click(): void {
-    this.dispatchEvent(new Event("click"));
-  }
-}
-
-/** A table section: its rows, each with its cells' text. */
-function fakeSection() {
-  const rows: { className: string; cells: { textContent: string }[] }[] = [];
-  return {
-    rows,
-    insertRow() {
-      const row = {
-        className: "",
-        cells: [] as { textContent: string }[],
-        insertCell() {
-          const cell = { textContent: "" };
-          row.cells.push(cell);
-          return cell;
-        },
-        append(cell: { textContent: string }) {
-          row.cells.push(cell);
-        },
-      };
-      rows.push(row);
-      return row;
-    },
-  };
-}
-
-function fakeTable() {
-  const head = fakeSection();
-  const body = fakeSection();
-  return { className: "", head, body, createTHead: () => head, createTBody: () => body };
-}
 
 function install(
   startupChecks: () => Promise<{ checks: string[]; durationMs: number }>,
   jobs?: RecoveryJobGate,
 ) {
-  const elements = {
-    "full-self-test": new FakeElement(),
-    "full-self-test-status": new FakeElement(),
-    "full-self-test-result": new FakeElement(),
-    "full-self-test-summary": new FakeElement(),
-    "full-self-test-results": new FakeElement(),
-    "full-self-test-results-title": new FakeElement(),
-  };
-  vi.stubGlobal("document", {
-    querySelector: (selector: string) =>
-      elements[selector.slice(1) as keyof typeof elements] ?? null,
-    createElement: (name: string) =>
-      name === "table" ? fakeTable() : { className: "", scope: "", textContent: "" },
-  });
-  vi.stubGlobal("performance", { now: () => 0 });
-  const section = new FullSelfTestSection(startupChecks, jobs);
-  return {
-    section,
-    button: elements["full-self-test"],
-    status: elements["full-self-test-status"],
-    summary: elements["full-self-test-summary"],
-    results: elements["full-self-test-results"],
-    resultsTitle: elements["full-self-test-results-title"],
-    result: elements["full-self-test-result"],
-  };
+  const page = stubFullSelfTestPage();
+  return { section: installFullSelfTest(startupChecks, jobs), ...page };
 }
-
-/** Lets the section's awaited promises settle. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the full self-test section", () => {
   afterEach(() => {
@@ -138,7 +56,7 @@ describe("the full self-test section", () => {
     section.enabled = true;
     button.click();
     await settle();
-    const table = result.children[0] as ReturnType<typeof fakeTable>;
+    const table = result.children[0] as FakeTable;
     // The startup checks carry no time of their own, so the table has no Time column.
     expect(table.head.rows.map((row) => row.cells.map((cell) => cell.textContent))).toEqual([
       ["Check", "Detail"],
@@ -159,7 +77,7 @@ describe("the full self-test section", () => {
     const table = selfTestTable([
       { name: "MnemoCode: cards", detail: "3 cases", milliseconds: 12.4 },
       { name: "Page check" },
-    ]) as unknown as ReturnType<typeof fakeTable>;
+    ]) as unknown as FakeTable;
     expect(table.head.rows[0]?.cells.map((cell) => cell.textContent)).toEqual([
       "Check",
       "Detail",

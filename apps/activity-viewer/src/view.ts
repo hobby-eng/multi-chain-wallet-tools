@@ -2,9 +2,11 @@ import { DashHistoryBudget } from "@ckd/dash-network/history-budget.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import {
   PassportSelfTest,
+  SELF_TEST_TEXT,
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
+import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
@@ -281,16 +283,14 @@ function createMessagesView(document: Document, elements: ViewerElements) {
   };
 }
 
-/** The startup check that runs code in a Blob Worker, as the CSP of the page allows it. */
-const BLOB_WORKER_CHECK = "Blob Worker execution";
-
 /** The label of the address checks' line in the Self-test cell. */
 const ADDRESS_CHECKS_LABEL = "Address checks: ";
 
 /**
- * The startup self-test's result, as the page shows it: the core checks and, in a build with coins
- * besides Dash, the address checks, each on its own line of the Self-test cell, so that a pass of
- * one never hides a failure of the other. Both name a failed check on the same line under the grid.
+ * The self-tests' results, as the page shows them: the startup core checks and, in a build with
+ * coins besides Dash, the address checks, each on its own line of the Self-test cell, so that a
+ * pass of one never hides a failure of the other; then the full self-test, which runs both again.
+ * Every stage names a failed check on the same line under the grid.
  */
 function createSelfTestView(document: Document, elements: ViewerElements) {
   const { selfTestStatus, runtimeStatus } = elements;
@@ -300,6 +300,10 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
     ADDRESS_CHECKS_LABEL,
   );
   const failure = new SelfTestFailureLine(elements.selfTestDetails);
+  // The parts come from the code that runs them at startup: Dash's checks, then the address checks.
+  const fullSelfTestParts = new FullSelfTestParts();
+  fullSelfTestParts.note(SELF_TEST_TEXT.startupChecksOnly);
+  const fullSelfTest = FullSelfTestControl.install(document, "viewer-", fullSelfTestParts);
   const blocked = (): void => {
     selfTestStatus.classList.remove("checking", "passed");
     selfTestStatus.classList.add("failed");
@@ -307,10 +311,16 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
     runtimeStatus.textContent = "Blocked · self-test failure";
   };
   return {
+    fullSelfTestParts,
+    fullSelfTest,
+    /** Opens the full self-test while a query may start, unless a check has failed. */
+    setFullSelfTestReady(ready: boolean): void {
+      fullSelfTest.enabled = ready && failure.checks.length === 0;
+    },
     /** `durationMs` is the time of every startup check, the Blob Worker's included. */
     showSelfTestPassed(checks: readonly string[], durationMs: number): void {
-      summary.passed(checks.length + 1, durationMs);
-      announceSelfTestPassed(document, "startup", [...checks, BLOB_WORKER_CHECK]);
+      summary.passed(checks.length, durationMs);
+      announceSelfTestPassed(document, "startup", checks);
       // A failure of the address checks keeps the badge and the runtime blocked.
       if (failure.checks.length > 0) return;
       selfTestStatus.classList.remove("checking", "failed");
@@ -319,8 +329,11 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
       runtimeStatus.textContent =
         "Core, Platform, Identity & Orchard network reads · Orchard key processing local · Blob Worker verified";
     },
-    showSelfTestFailed(cause: unknown): void {
-      summary.failed([failure.add(cause)]);
+    /** A failed check of the startup core checks or, with `startup` false, of the full self-test. */
+    showSelfTestFailed(cause: unknown, startup = true): void {
+      const check = failure.add(cause);
+      // The full self-test's failure shows on its own "Full:" line.
+      if (startup) summary.failed([check]);
       blocked();
     },
     showAddressChecksPassed(checks: readonly string[]): void {
@@ -508,13 +521,15 @@ function clearPage(elements: ViewerElements): void {
 
 /**
  * The page's modes and controls: Auto detection or an advanced type, a single lookup or a batch,
- * whether a query runs, and how the fields are presented in each of them.
+ * whether a query runs, and how the fields are presented in each of them. `queryReady` hears
+ * whether a query may start now, which opens the full self-test too.
  */
 function createModeView(
   document: Document,
   elements: ViewerElements,
   fields: OrchardBoundaryFields,
   diagnostics: ViewerDiagnostics,
+  queryReady: (ready: boolean) => void,
 ) {
   let queryRunning = false;
   let cryptoReady = false;
@@ -550,6 +565,7 @@ function createModeView(
       detectionMode,
       queryMode,
     });
+    queryReady(selfTestPassed && !value);
   };
   return {
     setDetectionMode(mode: ViewerDetectionMode, viewerMode: ViewerMode): void {
@@ -634,6 +650,7 @@ export function createActivityViewerView(
   const transactionResults = createCoreTransactionResultsView(resultElements);
   showBuildInfo(document, buildInfo);
   const diagnostics = createDiagnostics(elements);
+  const selfTests = createSelfTestView(document, elements);
   return {
     document,
     form: elements.form,
@@ -656,8 +673,10 @@ export function createActivityViewerView(
     ...transactionResults,
     ...createMessagesView(document, elements),
     ...diagnostics.methods,
-    ...createModeView(document, elements, fields, diagnostics),
-    ...createSelfTestView(document, elements),
+    ...createModeView(document, elements, fields, diagnostics, (ready) =>
+      selfTests.setFullSelfTestReady(ready),
+    ),
+    ...selfTests,
   };
 }
 

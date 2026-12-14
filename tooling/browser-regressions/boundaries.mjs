@@ -8,23 +8,57 @@ const { open, fullSelfTestPasses, artifact, root, storageSnapshot } = BrowserHar
 import { BrowserFixtures } from "./fixtures.mjs";
 import { passedChecks, recordSelfTestEvents } from "../self-test-events.mjs";
 import UNLISTED_TRANSPORTS from "../../packages/network-boundary/src/unlisted-transports.json" with { type: "json" };
+import { SELF_TEST_TEXT } from "../../packages/shared-ui/src/passport-self-test.ts";
 const { mnemonic } = BrowserFixtures;
+
+/**
+ * Presses the full self-test of `scope`, the page or the frame that holds the tool, whose elements
+ * carry the ids after `prefix`, and checks that it passes, that its "Full:" line says so and that
+ * its folded results open when their line is pressed. Returns the checks it announced.
+ */
+async function fullSelfTest(page, scope, prefix) {
+  await scope.locator(`#${prefix}full-self-test`).click();
+  await fullSelfTestPasses(scope, `#${prefix}full-self-test-status`);
+  assert.match(
+    await scope.locator(`#${prefix}full-self-test-summary`).innerText(),
+    /^Full: [\d,]+ passed · /u,
+  );
+  const results = scope.locator(`#${prefix}full-self-test-results`);
+  assert.equal(await results.getAttribute("open"), null, `${prefix}full results stay folded`);
+  await results.locator("summary").click();
+  assert.notEqual(await results.getAttribute("open"), null, `${prefix}full results open`);
+  return passedChecks(page, "full");
+}
+
+/**
+ * Checks a tool without slower checks: its full self-test ran each startup check again, a row for
+ * each in its table, and the note under the table says so.
+ */
+async function startupChecksAgain(page, scope, prefix, full) {
+  const sorted = (checks) => [...checks].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(sorted(full), sorted(await passedChecks(page, "startup")));
+  assert.equal(
+    await scope.locator(`#${prefix}full-self-test-result tbody tr`).count(),
+    full.length,
+  );
+  assert.equal(
+    await scope.locator(`#${prefix}full-self-test-result p.field-note`).innerText(),
+    SELF_TEST_TEXT.startupChecksOnly,
+  );
+}
 
 async function selfTests(context, profile, run) {
   // The pages list no check; each passed stage names its checks in an event (self-test-events.mjs).
   await recordSelfTestEvents(context);
   const deriver = await open(context, profile, "key-derivation", run);
-  await deriver.locator("#full-self-test").click();
-  await fullSelfTestPasses(deriver, "#full-self-test-status");
-  const fullResult = (await passedChecks(deriver, "full")).join("\n");
+  const fullResult = (await fullSelfTest(deriver, deriver, "")).join("\n");
   assert.match(fullResult, /BIP38/u);
   // TON's phrase key, 100,000 PBKDF2 rounds, is checked in the full self-test only.
   if (profile.id === "multi-chain") assert.match(fullResult, /TON phrase key/u);
   else assert.doesNotMatch(fullResult, /TON/u);
-  // The table of the full self-test's results stays folded, with a row for each check.
-  assert.equal(await deriver.locator("#full-self-test-results").getAttribute("open"), null);
+  // The table of the full self-test's results has a row for each check, under its heading row.
   assert.equal(
-    await deriver.locator("#full-self-test-result tr").count(),
+    await deriver.locator("#full-self-test-result tbody tr").count(),
     (await passedChecks(deriver, "full")).length,
   );
   const startupChecks = (await passedChecks(deriver, "startup")).join("\n");
@@ -58,14 +92,19 @@ async function selfTests(context, profile, run) {
 
   const inspector = await open(context, profile, "psbt-inspector", run);
   assert.notEqual((await passedChecks(inspector, "startup")).length, 0);
-  await inspector.locator("#psbt-full-self-test").click();
-  await fullSelfTestPasses(inspector, "#psbt-full-self-test-status");
+  await fullSelfTest(inspector, inspector, "psbt-");
 
   const scanner = await open(context, profile, "discovery-scanner", run);
   const scannerChecks = (await passedChecks(scanner, "startup")).join("\n");
   assert.match(scannerChecks, /Candidate list import/u);
   // Watch-only discovery screens its inputs with the guard, so its known answers run too.
   assert.match(scannerChecks, /Public-input guard refuses/u);
+  // The Scanner's full self-test runs in its vault, which holds the page.
+  const vault = await (
+    await scanner.locator("#recovery-secret-vault").elementHandle()
+  ).contentFrame();
+  const scannerFull = await fullSelfTest(scanner, vault, "recovery-");
+  await startupChecksAgain(scanner, vault, "recovery-", scannerFull);
 
   const viewer = await open(context, profile, "activity-viewer", run);
   const viewerChecks = (await passedChecks(viewer, "startup")).join("\n");
@@ -75,8 +114,13 @@ async function selfTests(context, profile, run) {
       await viewer.locator("#viewer-address-self-test-summary").textContent(),
       /^Address checks: \d+ passed$/u,
     );
+  // The Viewer's full self-test runs its Orchard vector in the lookup field's frame again, and the
+  // address checks in the Multi-Chain Edition.
+  const viewerFull = await fullSelfTest(viewer, viewer, "viewer-");
+  await startupChecksAgain(viewer, viewer, "viewer-", viewerFull);
+  assert.match(viewerFull.join("\n"), /Dash Orchard ZIP-32 fixed vector/u);
   run.checks.push(
-    "Self-tests: Deriver and Inspector full self-tests; Scanner candidate lists and Viewer public-input guard and address checks at start",
+    "Self-tests: the full self-test of every tool passes and folds its results open (the Scanner's in its vault, the Scanner's and Viewer's the startup checks again); Scanner candidate lists and Viewer public-input guard and address checks at start",
   );
 }
 

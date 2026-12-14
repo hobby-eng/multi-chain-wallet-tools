@@ -20,12 +20,12 @@ describe("docs/SELF_TESTS.md", () => {
     expect(documentFingerprint(document)).toBe(selfTestSourceFingerprint(root));
   });
 
-  it("lists the startup checks of every tool in both editions, and the full ones where they exist", () => {
+  it("lists the startup and the full checks of every tool in both editions", () => {
     for (const { title } of SELF_TEST_TOOLS) expect(document).toContain(`## ${title}`);
     expect(document.match(/^### Multi-Chain Edition$/gmu)).toHaveLength(4);
     expect(document.match(/^### Dash Community Edition$/gmu)).toHaveLength(4);
     expect(document.match(/^The startup self-test runs /gmu)).toHaveLength(8);
-    expect(document.match(/^The full self-test runs /gmu)).toHaveLength(4);
+    expect(document.match(/^The full self-test runs /gmu)).toHaveLength(8);
   });
 });
 
@@ -55,5 +55,18 @@ describe("the self-test document's writer", () => {
     expect(markdown).toContain("| y \\| z |");
     expect(markdown).toContain("the startup checks again and 1 check more.");
     expect(() => renderSelfTestsDocument("0".repeat(64), {})).toThrow(/Key Derivation tool/u);
+  });
+
+  it("says that a full self-test without slower checks runs the startup checks again", () => {
+    const tools = Object.fromEntries(
+      SELF_TEST_TOOLS.map(({ id }) => [
+        id,
+        [{ editionName: "Edition", startup: ["x", "y"], full: ["x", "y"] }],
+      ]),
+    );
+    const markdown = renderSelfTestsDocument("0".repeat(64), tools);
+    expect(markdown).toContain("The full self-test runs 2 checks: the startup checks again.\n");
+    // No empty table follows it.
+    expect(markdown).not.toMatch(/again\.\n\n\| Check \|/u);
   });
 });

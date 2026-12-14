@@ -5,6 +5,7 @@ import { createPublicActivityExport, type PublicActivityExport } from "./export-
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
+import type { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { adapterSelfTests } from "./adapter-self-tests.js";
 import {
   assertBatchWithinLimit,
@@ -36,6 +37,8 @@ export interface ExternalActivityHostView {
   showAddressChecksPassed(checks: readonly string[]): void;
   /** Shows the address check that failed, under the passport's grid and in its Self-test cell. */
   showAddressChecksFailed(cause: unknown): void;
+  /** The parts of the page's full self-test, which the address checks join. */
+  readonly fullSelfTestParts: FullSelfTestParts;
 }
 
 export interface AddressResult {
@@ -695,9 +698,16 @@ export function installExternalActivity(
 ): void {
   const adapterById = new Map(adapters.map((adapter) => [adapter.id, adapter]));
   const elements = externalElements(document);
-  const selfTest = adapterSelfTests(adapters);
+  let selfTest = adapterSelfTests(adapters);
   if ("failure" in selfTest) view.showAddressChecksFailed(selfTest.cause);
   else view.showAddressChecksPassed(selfTest.checks);
+  // The full self-test runs the address checks again; a failure closes lookups as at startup.
+  view.fullSelfTestParts.add(async () => {
+    const rerun = adapterSelfTests(adapters);
+    if (!("failure" in rerun)) return rerun.checks.map((name) => ({ name }));
+    selfTest = rerun;
+    throw rerun.cause;
+  });
   const exports = new ExternalExport(document, view, elements);
   const keyFields = new Map(
     adapters.flatMap(({ providerKey }) =>

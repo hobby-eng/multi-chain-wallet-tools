@@ -1,6 +1,6 @@
 // Writes docs/SELF_TESTS.md from the built pages of both editions in dist/ (pnpm build:html):
-// each page runs its startup self-test in Chromium, the Deriver and the Inspector their full one
-// too, and every page tells its document which checks passed (self-test-events.mjs). A page
+// each page runs its startup self-test in Chromium, then its full one, and every page tells its
+// document which checks passed (self-test-events.mjs). A page
 // built from other sources than the checkout's is refused, so the document matches the code.
 // CHROMIUM_EXECUTABLE_PATH names a Chromium other than Playwright's own.
 import { writeFileSync } from "node:fs";
@@ -33,10 +33,12 @@ const PAGES = Object.freeze({
     frame: "#recovery-secret-vault",
     badge: "#recovery-crypto-self-test-status",
     fingerprint: "#recovery-build-fingerprint",
+    full: { button: "#recovery-full-self-test", status: "#recovery-full-self-test-status" },
   },
   "activity-viewer": {
     badge: "#viewer-crypto-self-test-status",
     fingerprint: "#viewer-build-fingerprint",
+    full: { button: "#viewer-full-self-test", status: "#viewer-full-self-test-status" },
   },
   "psbt-inspector": {
     badge: "#psbt-self-test-status",

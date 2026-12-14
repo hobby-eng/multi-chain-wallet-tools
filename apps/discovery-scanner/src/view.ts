@@ -13,6 +13,7 @@ import {
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
+import { FullSelfTestControl, type FullSelfTestPlan } from "@ckd/ui/full-self-test-control.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { RecoveryExportFormat } from "./export.js";
 import type {
@@ -1064,17 +1065,24 @@ export function createDiscoveryScannerView(
       announceSelfTestPassed(document, "startup", checks);
       recoveryRuntime.textContent = features.boundaryDescription;
     },
-    showSelfTestFailed(cause: unknown): void {
+    /** A failed check of the startup self-test or, with `startup` false, of the full one. */
+    showSelfTestFailed(cause: unknown, startup = true): void {
       selfTestBadge.className = "self-test-badge failed";
       selfTestBadge.textContent = "Self-test failed · scanning disabled";
       passportSelfTest.className = "self-test-badge failed";
       passportSelfTest.textContent = features.seedDiscovery
         ? "Cryptographic self-test failed"
         : "Boundary self-test failed";
-      passportSelfTestSummary.failed([passportSelfTestFailure.add(cause)]);
+      const check = passportSelfTestFailure.add(cause);
+      // The full self-test's failure shows on its own "Full:" line.
+      if (startup) passportSelfTestSummary.failed([check]);
       recoveryRuntime.textContent = "Blocked · self-test failure";
       candidateList?.close();
       showError(cause instanceof Error ? cause.message : String(cause));
+    },
+    /** The passport's full self-test, which runs `plan` in this vault. */
+    installFullSelfTest(plan: FullSelfTestPlan): FullSelfTestControl {
+      return FullSelfTestControl.install(document, "recovery-", plan);
     },
     setBuildInfo(): void {
       required<HTMLElement>("#recovery-build-version").textContent = buildInfo.version;

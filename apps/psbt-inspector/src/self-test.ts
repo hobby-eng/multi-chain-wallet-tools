@@ -1,14 +1,14 @@
 // The Inspector's self-test: the known answers of the features in this build. The quick ones run
-// at every start, before any workflow opens; the person's full self-test adds the slower ones
-// (scrypt, the BIP-322 library). A failure at start keeps every workflow closed.
+// at every start, before any workflow opens; the person's full self-test, the passport's shared
+// FullSelfTestControl, runs them again with the slower ones (scrypt, the BIP-322 library), each
+// check a row with its time. A failure at start keeps every workflow closed.
 import type { InspectorCheck } from "./self-test-checks.js";
 import {
   PassportSelfTest,
   SelfTestFailureLine,
   announceSelfTestPassed,
-  failedCheck,
 } from "@ckd/ui/passport-self-test.js";
-import { FullSelfTestReport, type SelfTestRow } from "@ckd/ui/full-self-test-report.js";
+import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { required } from "./ui-common.js";
 
 /** The checks of the features built in: quick ones at start, slower ones in the full self-test. */
@@ -23,24 +23,29 @@ async function runChecks(checks: readonly InspectorCheck[]): Promise<number> {
   return Math.round(performance.now() - started);
 }
 
+/** The full self-test's parts: every check of the build, one row each with its time. */
+function fullSelfTestParts(checks: SelectedSelfTests): FullSelfTestParts {
+  const parts = new FullSelfTestParts();
+  for (const check of [...checks.startup, ...checks.full])
+    parts.add(async () => {
+      const started = performance.now();
+      await check.run();
+      return [{ name: check.name, milliseconds: performance.now() - started }];
+    });
+  return parts;
+}
+
 export class InspectorSelfTest {
   readonly #checks: SelectedSelfTests;
   readonly #badge = required<HTMLElement>("psbt-self-test-status");
   readonly #failure = new SelfTestFailureLine(required<HTMLElement>("psbt-self-test-details"));
-  readonly #button = required<HTMLButtonElement>("psbt-full-self-test");
   /** The startup checks' line in the passport's Self-test cell. */
   readonly #summary = new PassportSelfTest(required<HTMLElement>("psbt-self-test-summary"));
-  readonly #report = new FullSelfTestReport({
-    status: required<HTMLElement>("psbt-full-self-test-status"),
-    summary: required<HTMLElement>("psbt-full-self-test-summary"),
-    results: required<HTMLDetailsElement>("psbt-full-self-test-results"),
-    resultsTitle: required<HTMLElement>("psbt-full-self-test-results-title"),
-    result: required<HTMLElement>("psbt-full-self-test-result"),
-  });
+  readonly #full: FullSelfTestControl;
 
   constructor(checks: SelectedSelfTests) {
     this.#checks = checks;
-    this.#button.addEventListener("click", () => void this.#runFull());
+    this.#full = FullSelfTestControl.install(document, "psbt-", fullSelfTestParts(checks));
   }
 
   /** The startup checks; true when every one passed. */
@@ -55,33 +60,13 @@ export class InspectorSelfTest {
         "startup",
         this.#checks.startup.map((check) => check.name),
       );
-      this.#button.disabled = false;
+      this.#full.enabled = true;
       return true;
     } catch (cause) {
       this.#badge.className = "self-test-badge failed";
       this.#badge.textContent = "Self-test failed";
       this.#summary.failed([this.#failure.add(cause)]);
       return false;
-    }
-  }
-
-  async #runFull(): Promise<void> {
-    this.#button.disabled = true;
-    this.#report.start();
-    const rows: SelfTestRow[] = [];
-    const runStarted = performance.now();
-    try {
-      for (const check of [...this.#checks.startup, ...this.#checks.full]) {
-        const started = performance.now();
-        await check.run();
-        rows.push({ name: check.name, milliseconds: performance.now() - started });
-      }
-      this.#report.passed(rows, performance.now() - runStarted);
-    } catch (cause) {
-      // The rows that passed stay above the failed one, so that it is clear where it stopped.
-      this.#report.failed(rows, failedCheck(cause));
-    } finally {
-      this.#button.disabled = false;
     }
   }
 }

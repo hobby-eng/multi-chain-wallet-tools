@@ -24,6 +24,7 @@ import { tokenArtifactMarkers } from "../../../tooling/stablecoins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
 import { compileFunction } from "node:vm";
+import { SELF_TEST_TEXT } from "../../../packages/shared-ui/src/passport-self-test.ts";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -231,6 +232,13 @@ for (const requiredId of [
   "recovery-crypto-self-test-status",
   "recovery-crypto-self-test-details",
   "recovery-self-test-summary",
+  // The full self-test: its button, status, "Full:" line and folded results.
+  "recovery-full-self-test",
+  "recovery-full-self-test-status",
+  "recovery-full-self-test-summary",
+  "recovery-full-self-test-results",
+  "recovery-full-self-test-results-title",
+  "recovery-full-self-test-result",
   "recovery-build-version",
   "recovery-build-date",
   "recovery-runtime",
@@ -408,6 +416,10 @@ for (const marker of [
   "core.address-info",
   "Release passport",
   "Cryptographic self-test running",
+  "Run the full self-test",
+  "Full self-test results",
+  // The full self-test's note: the Scanner has no slower checks than its startup ones.
+  SELF_TEST_TEXT.startupChecksOnly,
   "Embedded dependency versions and licenses:",
   "Dash Identity mainnet / DIP13",
   "Dash Identity testnet / DIP13",

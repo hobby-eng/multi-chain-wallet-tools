@@ -14,6 +14,9 @@ export const SELF_TEST_TEXT = Object.freeze({
   failedPrefix: "Failed: ",
   /** Joins the names of several failed checks, which may hold " · " themselves. */
   separator: "; ",
+  /** The note under the full self-test's results of a tool that has no slower checks. */
+  startupChecksOnly:
+    "This build has no slower checks, so the full self-test runs its startup checks again.",
 });
 
 /** "450 ms" below a second, "9.0 s" from a second on. */

@@ -28,6 +28,7 @@ function emptyBoundaryFields(): OrchardBoundaryFields {
     refresh: none,
     settle: async () => {},
     selfTest: async () => ({ passed: true, checks: [], message: "" }),
+    rerunSelfTest: async () => ({ passed: true, checks: [], message: "" }),
     prepare: async () => ({ prepared: [], refused: [], single: null, batch: [] }),
     scanSingle: async () => {},
     scanBatch: async () => ({ complete: true, snapshots: [] }),

@@ -23,6 +23,7 @@ import {
   SINGLE_INPUT_ID,
   type OrchardKeyMode,
   type OrchardRefusal,
+  type OrchardSelfTestOutcome,
 } from "./orchard-boundary-protocol.js";
 
 /** The library code the runtime runs, passed in so that a test can run it without WASM. */
@@ -32,6 +33,7 @@ export interface OrchardRuntimeDependencies {
   assertCanonicalViewingKey: typeof import("@ckd/dash-network/orchard-scanner.js").assertCanonicalViewingKey;
   scanEncryptedPage: typeof import("@ckd/dash-network/orchard-scanner.js").scanEncryptedPage;
   streamShieldedPages: typeof import("@ckd/dash-network/shielded-stream-policy.js").streamShieldedPages;
+  runOrchardRuntimeSelfTest: typeof import("@ckd/dash-network/orchard-scanner.js").runOrchardRuntimeSelfTest;
   /** Fetches one verified page through the network port; never given key material. */
   fetchPage(
     network: ViewerNetwork,
@@ -77,6 +79,21 @@ export function networkPortPages(port: MessagePort): OrchardRuntimeDependencies[
     );
 }
 
+/**
+ * The outcome of `run`, the Orchard WASM's known answers, as the boundary reports it: a failure's
+ * message is cut where it is made, so that the page never refuses the report for its length.
+ */
+export function orchardSelfTestOutcome(
+  run: OrchardRuntimeDependencies["runOrchardRuntimeSelfTest"],
+): OrchardSelfTestOutcome {
+  try {
+    const report = run();
+    return { passed: report.passed, checks: report.checks, message: "" };
+  } catch (cause) {
+    return { passed: false, checks: [], message: boundedMessage(cause) };
+  }
+}
+
 const cancelledError = (): DOMException =>
   new DOMException("Viewer query cancelled.", "AbortError");
 /** The refusal of a scan without a prepared key. */
@@ -93,6 +110,11 @@ export class OrchardBoundaryRuntime {
 
   constructor(dependencies: OrchardRuntimeDependencies) {
     this.#dependencies = dependencies;
+  }
+
+  /** The Orchard WASM's known answers, run again for the page's full self-test. */
+  selfTest(): OrchardSelfTestOutcome {
+    return orchardSelfTestOutcome(this.#dependencies.runOrchardRuntimeSelfTest);
   }
 
   /**

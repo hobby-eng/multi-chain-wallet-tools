@@ -2820,17 +2820,11 @@ details.result-block > summary {
   text-align: right;
   white-space: nowrap;
 }
-/* Each check's name stays on one line; a long detail wraps instead of squeezing the name. */
-.self-test-table td.check-name {
-  white-space: nowrap;
-}
+/* A check's name and its detail wrap only where the table would otherwise grow past its box: the
+   longest names, such as the public-input guard's, are wider than a passport at 768px. */
+.self-test-table td.check-name,
 .self-test-table td.check-detail {
   white-space: normal;
-}
-@media (max-width: 600px) {
-  .self-test-table td.check-name {
-    white-space: normal;
-  }
 }
 
 /* What a repair of shares filled in where ? stood: a row for each share, as MnemoCode prints it. */

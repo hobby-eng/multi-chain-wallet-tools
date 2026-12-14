@@ -15,6 +15,8 @@ import { createEvmSeedRecoveryAdapter } from "../src/coins/evm/seed.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
 import { dashSeedLookups, type SeedLookupSettings } from "../src/scan-estimate.js";
 import { RECOVERY_EXPORT_LATE_ERROR } from "@ckd/network-boundary/iframe-protocol.js";
+import { FullSelfTestControl, type FullSelfTestPlan } from "@ckd/ui/full-self-test-control.js";
+import { fullSelfTestPage, resultRows } from "@ckd/test-support/full-self-test-page.js";
 
 vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
   const { readFileSync } = await import("node:fs");
@@ -168,6 +170,7 @@ function testView() {
   const exportJsonButton = new TestControl();
   const exportXlsxButton = new TestControl();
   const estimateInput = new TestControl();
+  const passport = fullSelfTestPage("recovery-");
   const view = {
     startButton,
     modeButtons: [singleMode, batchMode],
@@ -198,9 +201,12 @@ function testView() {
     renderResults: vi.fn(),
     showSelfTestPassed: vi.fn(),
     showSelfTestFailed: vi.fn(),
+    installFullSelfTest: (plan: FullSelfTestPlan) =>
+      FullSelfTestControl.install(passport.document, "recovery-", plan),
   } as unknown as DiscoveryScannerView;
   return {
     view,
+    passport,
     controls: {
       startButton,
       singleMode,
@@ -408,6 +414,77 @@ describe("Discovery Scanner controller", () => {
     controls.startButton.click();
     await vi.waitFor(() => expect(scan).toHaveBeenCalledOnce());
     expect(runRecoverySelfTest).toHaveBeenCalledOnce();
+  });
+
+  it("runs the startup checks again as its full self-test, and a failure closes scanning", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const { view, passport, controls } = testView();
+    // The results table is drawn through the page's document.
+    vi.stubGlobal("document", passport.document);
+    const scan = vi.fn(async () => result());
+    const rerun = deferred<{ checks: string[]; durationMs: number }>();
+    const runRecoverySelfTest = vi
+      .fn()
+      .mockResolvedValueOnce({ checks: ["BIP39"], durationMs: 1 })
+      .mockReturnValueOnce(rerun.promise)
+      .mockRejectedValueOnce(new Error("Cryptographic self-test failed: BIP39."));
+    const dependencies = {
+      ...ALL_DISCOVERY_FEATURES,
+      RecoveryConcurrencyLimiter,
+      SecretEgressGuard,
+      assertValidMnemonic: (value: string) => value.trim(),
+      describeUnknownError: (cause: unknown) =>
+        cause instanceof Error ? cause.message : String(cause),
+      getRecoveryCoin: () => ({
+        id: "dash",
+        label: "Dash",
+        networks: ["mainnet", "testnet"] as const,
+        minimumSeedLookups: dashSeedLookups,
+        scan,
+      }),
+      listRecoveryCoins: () => [],
+      mapRecoveryTasks,
+      recoveryNetworkApi: async () => ({ ping: async () => "isolated-network-worker-v1" }),
+      runRecoverySelfTest,
+    } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
+    createDiscoveryScannerController(view, dependencies).start();
+    await settle();
+    const { button, status, summary, result: table } = passport.elements;
+    expect(button.disabled).toBe(false);
+
+    button.click();
+    await settle();
+    expect(summary.textContent).toBe("Full: running…");
+    // While it runs, it cannot run twice and no scan starts.
+    expect(button.disabled).toBe(true);
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, false, false);
+    controls.startButton.click();
+    expect(scan).not.toHaveBeenCalled();
+    rerun.resolve({ checks: ["BIP39"], durationMs: 1 });
+    await settle();
+    expect(status.textContent).toMatch(/^Every check passed: 2 checks in \d+ ms$/u);
+    expect(resultRows(table).map(([check]) => check)).toEqual([
+      "✓ BIP39",
+      "✓ Isolated Network Worker RPC boundary",
+    ]);
+    expect(button.disabled).toBe(false);
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, true, false);
+
+    // A second run that fails closes scanning, as a failed startup does.
+    button.click();
+    await settle();
+    expect(status.textContent).toBe("Failed: BIP39");
+    expect(view.showSelfTestFailed).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Cryptographic self-test failed: BIP39." }),
+      false,
+    );
+    expect(button.disabled).toBe(true);
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, false, false);
+    controls.startButton.click();
+    expect(scan).not.toHaveBeenCalled();
+    expect(view.showError).toHaveBeenLastCalledWith(
+      expect.stringContaining("self-test has not passed"),
+    );
   });
 
   it("cancels and restarts scans while clearing each run input on cancel, failure, and success", async () => {

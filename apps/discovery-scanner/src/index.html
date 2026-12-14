@@ -953,13 +953,37 @@
           <span>Recovery runtime</span
           ><code id="recovery-runtime">Secret Vault / Network Worker isolation check pending</code>
         </div>
-        <div aria-live="polite"><span>Self-test</span><code id="recovery-self-test-summary">Running…</code></div>
+        <div aria-live="polite">
+          <span>Self-test</span><code id="recovery-self-test-summary">Running…</code
+          ><code id="recovery-full-self-test-summary"></code>
+        </div>
         <div class="build-fingerprint">
           <span>Source/build fingerprint · SHA-256 (not the HTML checksum)</span
           ><code id="recovery-build-fingerprint">—</code>
         </div>
       </div>
       <p id="recovery-crypto-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>
+      <div class="actions">
+        <button
+          id="recovery-full-self-test"
+          class="secondary compact"
+          type="button"
+          disabled
+          data-doc="scanner-passport-full-self-test"
+        >
+          Run the full self-test
+        </button>
+      </div>
+      <p id="recovery-full-self-test-status" class="field-note" role="status" aria-live="polite"></p>
+      <details
+        id="recovery-full-self-test-results"
+        class="passport-notes"
+        data-doc="scanner-passport-full-results"
+        hidden
+      >
+        <summary id="recovery-full-self-test-results-title">Full self-test results</summary>
+        <div id="recovery-full-self-test-result"></div>
+      </details>
       <details class="passport-notes">
         <summary>__PASSPORT_NOTES_SUMMARY__</summary>
         <p class="field-note passport-dependencies">

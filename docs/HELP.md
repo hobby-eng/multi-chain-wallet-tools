@@ -2422,6 +2422,14 @@ Empties the phrase, passphrase, candidate list and public-key fields as a scan s
 
 Identifies the build; the [Deriver's passport](#release-passport-deriver) explains its rows. The Scanner adds the isolation check of the Secret Vault and Network Worker, and scanning stays disabled until the derivation and secret-egress self-tests pass; [SELF_TESTS.md](SELF_TESTS.md) lists the checks.
 
+<a id="scanner-passport-full-self-test"></a>
+
+<a id="scanner-passport-full-results"></a>
+
+#### Full self-test (Scanner)
+
+Run the full self-test runs the startup checks again inside the Secret Vault, on public test data only: the derivation vectors of the build's coins, the candidate lists, the public-input guard, the vault's isolation, the secret-egress canaries and the Network Worker's answer. The Scanner has no slower checks, and a note under the results says so. A scan cannot start while it runs, and the button waits while a scan runs. The line below gives the summary, such as "Every check passed: n checks in t ms", or names the failed check, and the Self-test cell's "Full:" line shows the result. A failure closes scanning, as a failed startup does. The folded line "Full self-test results (n)" holds a table of every check; a failed check is the last row, in red, and the table then opens by itself.
+
 ### Running a scan
 
 Controls at the end of the Scan coverage panel.
@@ -2825,6 +2833,14 @@ How many batch values are looked up together, from **1 · sequential** to **5 ·
 ### Release passport (Viewer)
 
 Identifies the build; the [Deriver's passport](#release-passport-deriver) explains its rows. The Viewer adds the runtime check of the Blob Worker and, in the Multi-Chain Edition, a second Self-test line for the address checks of the coins besides Dash. Queries stay disabled until the cryptographic runtime and the Blob Worker pass their known-answer checks; [SELF_TESTS.md](SELF_TESTS.md) lists the checks.
+
+<a id="viewer-passport-full-self-test"></a>
+
+<a id="viewer-passport-full-results"></a>
+
+#### Full self-test (Viewer)
+
+Run the full self-test runs the startup checks again, on public test data only: the Blob Worker, the public-input guard, the activity states and the Orchard vector, which runs inside the frame of the lookup field, then, in the Multi-Chain Edition, the address checks of the coins besides Dash. The Viewer has no slower checks, and a note under the results says so. A lookup cannot start while it runs, and the button waits while a lookup runs. The line below gives the summary or names the failed check, and the Self-test cell's "Full:" line shows the result. A failure closes lookups, as a failed startup does. The folded line "Full self-test results (n)" holds a table of every check; a failed check is the last row, in red, and the table then opens by itself.
 
 <a id="viewer-results"></a>
 

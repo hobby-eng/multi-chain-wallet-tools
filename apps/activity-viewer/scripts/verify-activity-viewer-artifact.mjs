@@ -25,6 +25,7 @@ import { tokenArtifactMarkers } from "../../../tooling/stablecoins.mjs";
 import { evmArtifactMarkers } from "../../../tooling/evm-networks.mjs";
 import { cardanoArtifactMarkers } from "../../../tooling/cardano-provider.mjs";
 import { compileFunction } from "node:vm";
+import { SELF_TEST_TEXT } from "../../../packages/shared-ui/src/passport-self-test.ts";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -144,6 +145,13 @@ for (const requiredId of [
   "viewer-crypto-self-test-details",
   "viewer-self-test-summary",
   "viewer-address-self-test-summary",
+  // The full self-test: its button, status, "Full:" line and folded results.
+  "viewer-full-self-test",
+  "viewer-full-self-test-status",
+  "viewer-full-self-test-summary",
+  "viewer-full-self-test-results",
+  "viewer-full-self-test-results-title",
+  "viewer-full-self-test-result",
   "viewer-build-version",
   "viewer-build-date",
   "viewer-build-edition",
@@ -199,6 +207,10 @@ for (const marker of [
   "Release passport",
   "Embedded dependency versions and licenses:",
   "Cryptographic self-test running",
+  "Run the full self-test",
+  "Full self-test results",
+  // The full self-test's note: the Viewer has no slower checks than its startup ones.
+  SELF_TEST_TEXT.startupChecksOnly,
   "Dash Orchard ZIP-32 fixed vector",
   "Blob Worker execution",
   DASH_MARK_CREDIT,

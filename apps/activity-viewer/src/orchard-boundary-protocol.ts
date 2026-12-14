@@ -5,8 +5,9 @@
 // page -> boundary, on the control port: the field presentation (single or batch query mode,
 //   placeholders, concealment, label, disabled, the colour theme chosen on the page); what the
 //   fields are read as (a Dash type or another coin of the build) and on which network; settle;
-//   Clear, Cancel and release; and the commands that start a lookup of a scope, opening its kept
-//   values as viewing keys, and scan with them (network, key mode, scope, diagnostics).
+//   Clear, Cancel and release; the full self-test's request to run the Orchard WASM's known
+//   answers again; and the commands that start a lookup of a scope, opening its kept values as
+//   viewing keys, and scan with them (network, key mode, scope, diagnostics).
 // boundary -> page, on the control port: while a person types, only what the page shows of the
 //   fields: each field's kind (public input, Orchard input or refused), an Orchard value's shape
 //   (bundle, FVK, IVK, 32-byte or other length), the kind of an Identity lookup, and the batch's
@@ -14,7 +15,9 @@
 //   lookup starts, after the scope's whole text passed the type's screen for private material: a
 //   value of that scope when it passes the selected type's own check as public input, for any
 //   other only that it is Orchard input and its shape or the message of the check that refused
-//   it. Then the startup self-test report; the scan's progress texts, timings and request counts;
+//   it. Then the startup self-test report, and that of each run the full self-test asks for (the
+//   names of the checks, or the message of the one that failed); the scan's progress texts,
+//   timings and request counts;
 //   the scan's snapshots (the found notes' values, addresses, memos, positions and nullifiers, the
 //   pool height and the totals, as the Viewer shows and exports them); refusals as messages
 //   without the refused value.
@@ -96,6 +99,14 @@ export type FieldRoute =
   | { readonly kind: "dash"; readonly dashType: DashLookupType }
   | { readonly kind: "coin"; readonly coin: string };
 
+/** The Orchard WASM's known answers as the boundary reports them: the checks, or why one failed. */
+export interface OrchardSelfTestOutcome {
+  readonly passed: boolean;
+  readonly checks: readonly string[];
+  /** The message of the check that failed, cut to MAX_MESSAGE_LENGTH; empty on a pass. */
+  readonly message: string;
+}
+
 /** The longest text a message between the page and the boundary carries. */
 export const MAX_MESSAGE_LENGTH = 4096;
 
@@ -124,6 +135,8 @@ export type PageCommand =
     }
   | { readonly type: "route"; readonly route: FieldRoute; readonly network: ViewerNetwork }
   | { readonly type: "settle"; readonly id: string }
+  /** The full self-test's: run the Orchard WASM's known answers again and answer `self-tested`. */
+  | { readonly type: "self-test"; readonly id: string }
   | { readonly type: "clear" }
   | { readonly type: "cancel" }
   | {
@@ -157,12 +170,8 @@ export type BoundaryEvent =
     }
   | { readonly type: "submit" }
   | { readonly type: "settled"; readonly id: string }
-  | {
-      readonly type: "self-test";
-      readonly passed: boolean;
-      readonly checks: readonly string[];
-      readonly message: string;
-    }
+  | ({ readonly type: "self-test" } & OrchardSelfTestOutcome)
+  | ({ readonly type: "self-tested"; readonly id: string } & OrchardSelfTestOutcome)
   | { readonly type: "view"; readonly id: string; readonly call: OrchardViewCall }
   | {
       readonly type: "prepared";
@@ -305,8 +314,9 @@ export function readPageCommand(value: unknown): PageCommand {
         network: oneOf(command.network, ["mainnet", "testnet"] as const),
       };
     case "settle":
+    case "self-test":
       exactKeys(command, ["type", "id"]);
-      return { type: "settle", id: requestId(command.id) };
+      return { type: command.type, id: requestId(command.id) };
     case "clear":
     case "cancel":
     case "release":
@@ -430,6 +440,15 @@ function viewCall(value: unknown): OrchardViewCall {
   }
 }
 
+function selfTestOutcome(event: Record<string, unknown>): OrchardSelfTestOutcome {
+  if (!Array.isArray(event.checks)) throw new Error("Orchard boundary self-test is invalid.");
+  return {
+    passed: flag(event.passed),
+    checks: event.checks.map((check) => text(check)),
+    message: text(event.message, MAX_MESSAGE_LENGTH),
+  };
+}
+
 /** Reads an event from the boundary; refuses an unknown type or a malformed field. */
 export function readBoundaryEvent(value: unknown): BoundaryEvent {
   const event = requireRecord(value, "Orchard boundary event is not an object.");
@@ -446,13 +465,9 @@ export function readBoundaryEvent(value: unknown): BoundaryEvent {
     case "settled":
       return { type: "settled", id: requestId(event.id) };
     case "self-test":
-      if (!Array.isArray(event.checks)) throw new Error("Orchard boundary self-test is invalid.");
-      return {
-        type: "self-test",
-        passed: flag(event.passed),
-        checks: event.checks.map((check) => text(check)),
-        message: text(event.message, MAX_MESSAGE_LENGTH),
-      };
+      return { type: "self-test", ...selfTestOutcome(event) };
+    case "self-tested":
+      return { type: "self-tested", id: requestId(event.id), ...selfTestOutcome(event) };
     case "view":
       return { type: "view", id: requestId(event.id), call: viewCall(event.call) };
     case "prepared":

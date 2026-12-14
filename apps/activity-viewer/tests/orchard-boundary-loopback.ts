@@ -28,13 +28,22 @@ export interface OrchardLoopback {
   close(): void;
 }
 
+/** The loopback's Orchard known answers, at start and when the page asks again: one that passes. */
+const FIXTURE_SELF_TEST: OrchardRuntimeDependencies["runOrchardRuntimeSelfTest"] = () => ({
+  passed: true,
+  checks: ["Orchard boundary fixture"],
+  durationMs: 0,
+});
+
 /**
  * The boundary over `text` with the library code `dependencies`, the pool pages of `createSource`,
- * and `forms`, the lookup checks of the coins besides Dash that its build composes.
+ * and `forms`, the lookup checks of the coins besides Dash that its build composes. Its Orchard
+ * known answers are FIXTURE_SELF_TEST unless `dependencies` give their own.
  */
 export function orchardLoopback(
   text: LoopbackFieldText,
-  dependencies: Omit<OrchardRuntimeDependencies, "fetchPage">,
+  dependencies: Omit<OrchardRuntimeDependencies, "fetchPage" | "runOrchardRuntimeSelfTest"> &
+    Partial<Pick<OrchardRuntimeDependencies, "runOrchardRuntimeSelfTest">>,
   createSource: (network: ViewerNetwork) => ShieldedPageSource,
   forms: readonly LookupForm[] = [],
 ): OrchardLoopback {
@@ -50,6 +59,7 @@ export function orchardLoopback(
     };
   }
   const runtime = new OrchardBoundaryRuntime({
+    runOrchardRuntimeSelfTest: FIXTURE_SELF_TEST,
     ...dependencies,
     fetchPage: networkPortPages(network.port2),
   });
@@ -71,12 +81,8 @@ export function orchardLoopback(
     void session.handle(readPageCommand(event.data));
   });
   control.port2.start();
-  control.port2.postMessage({
-    type: "self-test",
-    passed: true,
-    checks: ["Orchard boundary fixture"],
-    message: "",
-  });
+  // The startup report, as the frame posts it once the page attaches.
+  control.port2.postMessage({ type: "self-test", ...runtime.selfTest() });
   const client = new OrchardBoundaryClient(control.port1, network.port1, createSource);
   // The frame's page names the route at attach; the loopback has no handshake, so the client's
   // first route is the page's default: Dash's Auto detection on Mainnet.

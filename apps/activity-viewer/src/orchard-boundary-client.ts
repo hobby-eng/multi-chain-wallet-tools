@@ -41,6 +41,7 @@ import {
   type FieldRoute,
   type OrchardKeyMode,
   type OrchardRefusal,
+  type OrchardSelfTestOutcome,
   type PageCommand,
   type QueryBatchEntry,
   type QueryBatchSummary,
@@ -66,13 +67,6 @@ export interface BoundaryPreparation {
 
 /** No field typed yet, or both emptied. */
 const NO_BATCH: QueryBatchSummary = Object.freeze({ lines: 0, orchard: false });
-
-/** The startup self-test of the Orchard WASM, run inside the boundary. */
-export interface OrchardSelfTestReport {
-  passed: boolean;
-  checks: readonly string[];
-  message: string;
-}
 
 /** How the frame's fields look; the page changes parts of it and the frame shows the whole. */
 interface FieldPresentation {
@@ -239,7 +233,7 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
   readonly #pending = new Map<string, PendingRequest>();
   readonly #inputListeners: Array<() => void> = [];
   readonly #submitListeners: Array<() => void> = [];
-  readonly #selfTest: Promise<OrchardSelfTestReport>;
+  readonly #selfTest: Promise<OrchardSelfTestOutcome>;
   #single: QueryFieldSummary | null = null;
   #batch: QueryBatchSummary = NO_BATCH;
   #sequence = 0;
@@ -269,7 +263,7 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
   ) {
     this.#control = control;
     this.#ports = [control, network];
-    let resolveSelfTest: (report: OrchardSelfTestReport) => void = () => {};
+    let resolveSelfTest: (report: OrchardSelfTestOutcome) => void = () => {};
     this.#selfTest = new Promise((resolve) => {
       resolveSelfTest = resolve;
       // A frame that never starts (a browser that refuses the srcdoc) keeps queries closed.
@@ -341,8 +335,17 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
   }
 
   /** The Orchard WASM's startup self-test, once the boundary has run it. */
-  selfTest(): Promise<OrchardSelfTestReport> {
+  selfTest(): Promise<OrchardSelfTestOutcome> {
     return this.#selfTest;
+  }
+
+  /** The Orchard WASM's known answers, which the boundary runs again for the full self-test. */
+  async rerunSelfTest(): Promise<OrchardSelfTestOutcome> {
+    const { passed, checks, message } = await this.#request(
+      { type: "self-test", id: this.#nextId() },
+      "self-tested",
+    );
+    return { passed, checks, message };
   }
 
   /** What the page may know of the single field while it is typed, or null when it is empty. */

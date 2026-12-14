@@ -3,9 +3,11 @@ import type { ExternalActivityHostView } from "./external-activity.js";
 import { DomQueryFields } from "./query-fields.js";
 import {
   PassportSelfTest,
+  SELF_TEST_TEXT,
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
+import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -40,7 +42,26 @@ export function createPublicAddressActivityView(
   const failure = new SelfTestFailureLine(
     required<HTMLElement>(document, "#viewer-crypto-self-test-details"),
   );
+  // The full self-test runs the address checks again, the part that installExternalActivity adds.
+  const fullSelfTestParts = new FullSelfTestParts();
+  fullSelfTestParts.note(SELF_TEST_TEXT.startupChecksOnly);
+  const fullSelfTest = FullSelfTestControl.install(document, "viewer-", fullSelfTestParts);
+  let checksPassed = false;
   let running = false;
+  /** The full self-test opens while a lookup may start, and a lookup waits while it runs. */
+  const refreshSelfTest = (): void => {
+    fullSelfTest.enabled = checksPassed && !running;
+    scan.disabled = running || fullSelfTest.running;
+  };
+  const showFailure = (cause: unknown): string => {
+    checksPassed = false;
+    badge.className = "self-test-badge failed";
+    badge.textContent = "Address checks failed";
+    refreshSelfTest();
+    return failure.add(cause);
+  };
+  fullSelfTest.onRunningChange(refreshSelfTest);
+  fullSelfTest.onFailure(showFailure);
   required<HTMLElement>(document, "#viewer-history-field").hidden = true;
   scan.disabled = false;
 
@@ -69,21 +90,22 @@ export function createPublicAddressActivityView(
 
   return {
     fields,
-    canStartQuery: () => !running,
+    fullSelfTestParts,
+    canStartQuery: () => !running && !fullSelfTest.running,
     showAddressChecksPassed(checks: readonly string[]): void {
       summary.passed(checks.length);
       announceSelfTestPassed(document, "startup", checks);
+      checksPassed = true;
+      refreshSelfTest();
     },
     showAddressChecksFailed(cause: unknown): void {
-      summary.failed([failure.add(cause)]);
-      badge.className = "self-test-badge failed";
-      badge.textContent = "Address checks failed";
+      summary.failed([showFailure(cause)]);
     },
     isQueryRunning: () => running,
     setExternalRunning(value: boolean): void {
       running = value;
       document.body.classList.toggle("viewer-is-scanning", value);
-      scan.disabled = value;
+      refreshSelfTest();
       cancel.disabled = !value;
       clear.disabled = value;
       coin.disabled = value;

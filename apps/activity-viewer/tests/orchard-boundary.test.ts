@@ -15,6 +15,10 @@ import {
   readPageCommand,
 } from "../src/orchard-boundary-protocol.js";
 import { THEMES } from "@ckd/ui/theme-switch.js";
+import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
+import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
+import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
+import { orchardLoopback } from "./orchard-boundary-loopback.js";
 import {
   boundary,
   closeBoundaries,
@@ -67,6 +71,8 @@ describe("the Orchard boundary's protocol", () => {
       { type: "prepare", id: "a", network: "testnet", mode: "none", scope: "batch", guard: "none" },
     ],
     ["a malformed id", { type: "settle", id: "a b" }],
+    ["a self-test request without its id", { type: "self-test" }],
+    ["a self-test request that names its checks", { type: "self-test", id: "a", checks: [] }],
     ["a route of no known kind", { type: "route", route: { kind: "all" }, network: "mainnet" }],
     [
       "a route to a coin id the Viewer never names",
@@ -156,8 +162,83 @@ describe("the Orchard boundary's protocol", () => {
       "a view method the page does not offer",
       { type: "view", id: "a", call: { method: "showError", text: "x" } },
     ],
+    [
+      "a self-test answer without its request's id",
+      { type: "self-tested", passed: true, checks: [], message: "" },
+    ],
+    [
+      "a self-test answer whose checks are no list",
+      { type: "self-tested", id: "a", passed: true, checks: "all", message: "" },
+    ],
+    [
+      "a self-test answer with a failure longer than any message",
+      { type: "self-tested", id: "a", passed: false, checks: [], message: "x".repeat(4097) },
+    ],
   ])("refuses a boundary event with %s", (_label, event) => {
     expect(() => readBoundaryEvent(event)).toThrow();
+  });
+
+  it("runs the Orchard known answers again when the page asks, and names a failure", async () => {
+    const vector = { passed: true as const, checks: ["Orchard ZIP-32 vector"], durationMs: 1 };
+    const runOrchardRuntimeSelfTest = vi
+      .fn()
+      .mockReturnValueOnce(vector)
+      .mockReturnValueOnce(vector)
+      .mockImplementationOnce(() => {
+        throw new Error("Dash Orchard WASM does not match the fixed ZIP-32 browser vector.");
+      });
+    const loopback = orchardLoopback(
+      { single: "", batch: "" },
+      {
+        ShieldedActivityLedger,
+        normalizeViewingKey,
+        assertCanonicalViewingKey: () => {},
+        scanEncryptedPage: () => [],
+        streamShieldedPages,
+        pageSize: 2048,
+        emptyConfirmations: 2,
+        maxPagesPerScan: 16,
+        yieldTurn: async () => {},
+        runOrchardRuntimeSelfTest,
+      },
+      () => ({
+        connect: async () => {},
+        fetchPage: async () => {
+          throw new Error("No pool page is asked in this test.");
+        },
+      }),
+    );
+    try {
+      expect(await loopback.client.selfTest()).toMatchObject({ passed: true });
+      expect(await loopback.client.rerunSelfTest()).toEqual({
+        passed: true,
+        checks: ["Orchard ZIP-32 vector"],
+        message: "",
+      });
+      expect(await loopback.client.rerunSelfTest()).toEqual({
+        passed: false,
+        checks: [],
+        message: "Dash Orchard WASM does not match the fixed ZIP-32 browser vector.",
+      });
+      expect(runOrchardRuntimeSelfTest).toHaveBeenCalledTimes(3);
+      // Only the names of the checks and the failure's message crossed.
+      expect(
+        loopback.messages.filter(
+          (message) => (message as { type?: unknown }).type === "self-tested",
+        ),
+      ).toEqual([
+        { type: "self-tested", id: "viewer-1", passed: true, checks: vector.checks, message: "" },
+        {
+          type: "self-tested",
+          id: "viewer-2",
+          passed: false,
+          checks: [],
+          message: "Dash Orchard WASM does not match the fixed ZIP-32 browser vector.",
+        },
+      ]);
+    } finally {
+      loopback.close();
+    }
   });
 
   it("answers the pool pages a scan asks for on the network port and refuses every other request", async () => {

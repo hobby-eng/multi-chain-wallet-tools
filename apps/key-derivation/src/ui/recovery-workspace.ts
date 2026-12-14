@@ -1,7 +1,8 @@
 // Recover & Back Up: the host its feature modules plug into. It owns what every panel shares (tabs,
 // the job gate and phrases linked from Generate & Derive) and installs the modules
 // the build selected; it knows no feature by name.
-import { fullSelfTestParts, type HeavyJobs } from "./full-self-test.js";
+import type { HeavyJobs } from "@ckd/ui/full-self-test-control.js";
+import { fullSelfTestParts } from "./full-self-test.js";
 import type { RecoverySourceReceiver } from "./recovery-source-link.js";
 import { selectedRecoveryFeatures } from "./recovery-feature-selection.js";
 import { RecoveryJobGate, bindJobGate } from "./recovery-job-gate.js";

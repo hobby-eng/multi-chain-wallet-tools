@@ -6,6 +6,7 @@ import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { PrivateMaterialError } from "@ckd/secret-boundary/public-input-guard.js";
 import { detectViewerInput } from "../src/detection.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
+import { resultRows } from "@ckd/test-support/full-self-test-page.js";
 import {
   boundaryFields,
   createController,
@@ -39,10 +40,68 @@ describe("Activity Viewer controller at startup", () => {
     await started(view);
     expect(view.showSelfTestFailed).toHaveBeenCalledWith(
       expect.objectContaining({ message: "Synthetic activity state failure." }),
+      true,
     );
     controls.form.submit();
     await settle();
     expect(dependencies.queryCoreAddress).not.toHaveBeenCalled();
+  });
+
+  it("runs the startup checks again as its full self-test, and a failure closes queries", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, passport, controls } = testView();
+    // The results table is drawn through the page's document.
+    vi.stubGlobal("document", passport.document);
+    const vector = { passed: true as const, checks: ["Orchard ZIP-32 vector"], durationMs: 1 };
+    const runOrchardRuntimeSelfTest = vi
+      .fn()
+      .mockReturnValueOnce(vector)
+      .mockReturnValueOnce(vector)
+      .mockImplementationOnce(() => {
+        throw new Error("Dash Orchard WASM does not match the fixed ZIP-32 browser vector.");
+      });
+    const dependencies = testDependencies(
+      { kind: "full", hex: "ab".repeat(96) },
+      async () => ({ complete: true, terminalPosition: 0n }),
+      async () => {},
+      { runOrchardRuntimeSelfTest },
+    );
+    createController(view, dependencies).start();
+    await started(view);
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, true, "core");
+    // The view opens the full self-test as it opens queries (view.ts).
+    view.fullSelfTest.enabled = true;
+    const { button, status, result } = passport.elements;
+
+    button.click();
+    await vi.waitFor(() => expect(status.textContent).toMatch(/^Every check passed/u));
+    expect(resultRows(result).map(([check]) => check)).toEqual([
+      "✓ guard fixture",
+      ...ActivityStateSelfTest.run().map((check) => `✓ ${check}`),
+      "✓ Orchard ZIP-32 vector",
+      "✓ Blob Worker execution",
+    ]);
+    expect(dependencies.runBlobWorkerSelfTest).toHaveBeenCalledTimes(2);
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, true, "core");
+
+    button.click();
+    await vi.waitFor(() => expect(status.textContent).toMatch(/^Failed: /u));
+    expect(status.textContent).toBe(
+      "Failed: Dash Orchard WASM does not match the fixed ZIP-32 browser vector",
+    );
+    expect(view.showSelfTestFailed).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: "Dash Orchard WASM does not match the fixed ZIP-32 browser vector.",
+      }),
+      false,
+    );
+    expect(view.setRunning).toHaveBeenLastCalledWith(false, false, "core");
+    controls.form.submit();
+    await settle();
+    expect(dependencies.queryCoreAddress).not.toHaveBeenCalled();
+    expect(view.showError).toHaveBeenLastCalledWith(
+      expect.stringContaining("self-test has not passed"),
+    );
   });
 
   it.each(["clear", "cancel"] as const)(

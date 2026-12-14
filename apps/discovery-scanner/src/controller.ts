@@ -10,6 +10,8 @@ import type {
 import { openProviderKeys } from "./provider-keys.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
+import { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
+import { SELF_TEST_TEXT } from "@ckd/ui/passport-self-test.js";
 import type { DiscoveryScannerView, RecoveryInputSnapshot } from "./view.js";
 import type {
   RecoveryFinding,
@@ -88,10 +90,28 @@ export function createDiscoveryScannerController(
     sessionSecretGuard,
   );
   const walletProgress = new WalletProgressTracker(view);
+  const fullSelfTest = view.installFullSelfTest(fullSelfTestParts());
+
+  /**
+   * The person's full self-test: the startup checks again, in this vault and through the Network
+   * Worker; the Scanner has no slower checks. A failure closes scanning as a startup one does.
+   */
+  function fullSelfTestParts(): FullSelfTestParts {
+    const parts = new FullSelfTestParts();
+    parts.add(async () => (await runStartupChecks()).checks.map((name) => ({ name })));
+    parts.note(SELF_TEST_TEXT.startupChecksOnly);
+    return parts;
+  }
 
   function setRunning(value: boolean): void {
     running = value;
-    view.setRunning(value, selfTestPassed, scanCompleted || currentResults.length > 0);
+    // A scan waits for the full self-test, and the full self-test for a scan.
+    view.setRunning(
+      value,
+      selfTestPassed && !fullSelfTest.running,
+      scanCompleted || currentResults.length > 0,
+    );
+    fullSelfTest.enabled = selfTestPassed && !value;
   }
 
   function setRevealed(value: boolean): void {
@@ -421,7 +441,7 @@ export function createDiscoveryScannerController(
   }
 
   function startScan(): void {
-    if (running) return;
+    if (running || fullSelfTest.running) return;
     if (!selfTestPassed) {
       view.showError(
         "Cryptographic startup self-test has not passed. Recovery scans remain disabled.",
@@ -692,21 +712,26 @@ export function createDiscoveryScannerController(
     }
   }
 
+  /** The startup checks: the vault's self-test and the Network Worker's answer, at once. */
+  async function runStartupChecks(): Promise<RecoverySelfTestReport> {
+    const [report] = await Promise.all([
+      dependencies.runRecoverySelfTest(),
+      dependencies.recoveryNetworkApi().then(async (networkApi) => {
+        const identity = await networkApi.ping();
+        if (identity !== "isolated-network-worker-v1") {
+          throw new Error("Recovery Network Worker returned an unexpected identity.");
+        }
+        return identity;
+      }),
+    ]);
+    return { ...report, checks: [...report.checks, "Isolated Network Worker RPC boundary"] };
+  }
+
   async function initializeRuntime(): Promise<void> {
     try {
-      const [report] = await Promise.all([
-        dependencies.runRecoverySelfTest(),
-        dependencies.recoveryNetworkApi().then(async (networkApi) => {
-          const identity = await networkApi.ping();
-          if (identity !== "isolated-network-worker-v1") {
-            throw new Error("Recovery Network Worker returned an unexpected identity.");
-          }
-          return identity;
-        }),
-      ]);
+      const report = await runStartupChecks();
       selfTestPassed = true;
-      const checks = [...report.checks, "Isolated Network Worker RPC boundary"];
-      view.showSelfTestPassed(checks, report.durationMs);
+      view.showSelfTestPassed(report.checks, report.durationMs);
       setRunning(false);
     } catch (cause) {
       selfTestPassed = false;
@@ -740,6 +765,11 @@ export function createDiscoveryScannerController(
         input.addEventListener("change", () => view.updateEstimate());
       }
       window.addEventListener("pagehide", () => sessionSecretGuard.clear());
+      fullSelfTest.onRunningChange(() => setRunning(running));
+      fullSelfTest.onFailure((cause) => {
+        selfTestPassed = false;
+        view.showSelfTestFailed(cause, false);
+      });
       view.populateCoins(dependencies.listRecoveryCoins());
       view.setBuildInfo();
       view.resetResults();
