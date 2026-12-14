@@ -95,6 +95,20 @@ export class MnemoCodeBackupPlan {
     return ["Phrase", MNEMOCODE_MODE_TITLES[mode], form, ...extras].join(" → ");
   }
 
+  /** The line that says the backup is made: "Backup made · MnemoCode Seedshift · … · 12 words". */
+  get madeLine(): string {
+    const { mode, split } = this.#choices;
+    // Shares of codes are written in the split's own form.
+    const shareForm = this.embroidery ? undefined : this.shareForm;
+    return [
+      "Backup made",
+      MNEMOCODE_MODE_TITLES[mode],
+      shareForm === undefined ? formName(this.form) : SHARE_FORMAT_NAMES[shareForm],
+      ...(split === undefined ? [] : [`${split.threshold} of ${split.count} shares`]),
+      ...(this.words === undefined ? [] : [`${this.words} words`]),
+    ].join(" · ");
+  }
+
   /** What the sheet for heirs describes, as its live line says it. */
   get heirsLine(): string {
     const { mode, split } = this.#choices;

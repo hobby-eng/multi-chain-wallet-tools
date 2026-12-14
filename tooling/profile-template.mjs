@@ -1,5 +1,6 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { MnemoCodeHelpTemplate } from "./mnemocode-help-template.mjs";
+import { MnemoCodeCardSettingsTemplate } from "./mnemocode-card-settings-template.mjs";
 import { applyHelpLinks } from "./help-links.mjs";
 import { derivationTypeHelp } from "./derivation-type-help.mjs";
 import { optionHelp } from "./help-markup.mjs";
@@ -614,6 +615,7 @@ export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
     template = new MnemoCodeHelpTemplate().expand(template);
+    template = new MnemoCodeCardSettingsTemplate().expand(template);
     const coins = selectedCoins(profile, selection);
     // The Inspector's Bitcoin-only controls and text need Bitcoin in the edition and in the build:
     // a Multi-Chain `--coins dash` build has the edition's capability but not the coin (R64 M-1).

@@ -45,3 +45,10 @@ export class JobClock {
     return `${stage} · ${position} · ${formatDuration(this.elapsed())} elapsed${leftText}`;
   }
 }
+
+/** Lets the browser show a status line before work on the page's thread occupies it. */
+export function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.requestAnimationFrame(() => globalThis.setTimeout(resolve, 0));
+  });
+}

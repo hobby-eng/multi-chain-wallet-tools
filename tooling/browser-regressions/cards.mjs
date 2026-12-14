@@ -14,13 +14,7 @@ import decodeQr from "qr/decode.js";
 import { BrowserHarness } from "./host.mjs";
 import { CardImageReadback } from "./card-image-readback.mjs";
 import { mnemoCodeInNode } from "./mnemocode-in-node.mjs";
-import {
-  assertSamePixels,
-  canvasSize,
-  pngPixels,
-  qrImagePixels,
-  qrImageState,
-} from "./qr-pixels.mjs";
+import { assertSamePixels, pngPixels, qrImagePixels, qrImageState } from "./qr-pixels.mjs";
 const { openSeedShiftEncoding, waitText, storageSnapshot } = BrowserHarness;
 
 if (process.env.BROWSER_REQUIRE_POPPLER === "1")
@@ -134,10 +128,11 @@ async function mnemocodeCardImages(page, save, pdfArchive) {
     assert.deepEqual(size, [1062, 590], name);
   }
 
-  // A sheet with a QR code: the code in the image must read like the code in the PDF.
+  // A sheet with a QR code: the code in the image must read like the code in the PDF. The cards
+  // print the QR code of Encode's QR choice.
   await page.locator("#mnemocode-card-file-format").selectOption("png");
   await page.locator("#mnemocode-card-page-size").selectOption("a6");
-  await page.locator("#mnemocode-card-qr").selectOption("cards-png");
+  await page.locator("#mnemocode-encode-qr").selectOption("ordinary");
   const sheet = await save();
   assert.equal(sheet.name, "cards-a6.png");
   const pixels = pngPixels(sheet.bytes);
@@ -150,47 +145,38 @@ async function mnemocodeCardImages(page, save, pdfArchive) {
     assert.equal(decodeQr(expected), data);
     assertSamePicture(pixels, expected, "The sheet");
   }
-  // The PNG file of the QR code holds what the sheet's QR holds, as MnemoCode draws it. The page
-  // shows that very PNG, not rendered until Show QR codes; once saved, its PNG bytes are wiped and
-  // the image stays until the cards are retired.
+  // The QR code block's PNG holds what the sheet's QR holds. The page shows that very PNG, not
+  // rendered until Show, with Save as PNG only while it is shown.
   const saveQr = async () => {
-    const item = page.locator("#mnemocode-cards-qr-images .qr-image-item").first();
-    const image = item.locator(".qr-image");
+    const image = page.locator("#mnemocode-qr-output .qr-image");
     assert.equal(await qrImageState(image), "concealed");
-    await page.locator("#toggle-mnemocode-cards-qr").click();
+    const save = page.locator("#mnemocode-qr-save");
+    assert.equal(await save.isHidden(), true);
+    await page.locator("#toggle-mnemocode-qr").click();
     assert.equal(await qrImageState(image), "shown");
     const shown = await qrImagePixels(image);
-    const canvas = await image.locator("canvas").elementHandle();
-    const button = item.locator("button");
-    const [qrFile] = await Promise.all([page.waitForEvent("download"), button.click()]);
+    const [qrFile] = await Promise.all([page.waitForEvent("download"), save.click()]);
     assert.equal(qrFile.suggestedFilename(), "qr-code.png");
-    assert.equal(await button.isDisabled(), true);
-    assert.equal(await button.innerText(), "Saved qr-code.png");
     const bytes = readFileSync(await qrFile.path());
     assertSamePixels(shown, pngPixels(bytes), "The QR image shown");
-    // Saving wipes the PNG bytes but leaves the image on screen until the cards are retired.
-    assertSamePixels(await qrImagePixels(image), shown, "The QR image after Save");
-    assert.notDeepEqual(await canvasSize(canvas), [0, 0]);
     return bytes;
   };
   assert.equal(decodeQr(pngPixels(await saveQr())), data);
-  // With hidden data, the sheet and its PNG file show the same contact to ordinary scanners, and
-  // MnemoCode reads the codes behind it; a PNG file alone shows the same contact.
+  // Hidden in a decoy QR: the sheet shows ordinary scanners the contact printed on the cards, as
+  // MnemoCode makes it, and the QR code block's PNG the decoy chosen; MnemoCode reads the codes
+  // behind either.
   const mnemocode = await mnemoCodeInNode();
   await page.locator("#mnemocode-card-file-format").selectOption("png");
-  await page.locator("#mnemocode-card-qr").selectOption("hidden-cards-png");
+  await page.locator("#mnemocode-encode-qr").selectOption("hidden");
+  await page.locator("#mnemocode-encode-qr-decoy-kind").selectOption("text");
+  await page.locator("#mnemocode-encode-qr-decoy-text-text").fill("Meeting at noon");
   const hiddenSheet = await save();
   const contact = decodeQr(pngPixels(hiddenSheet.bytes));
   assert.match(contact, /^BEGIN:VCARD/u);
   const hiddenPng = await saveQr();
-  assert.equal(decodeQr(pngPixels(hiddenPng)), contact);
+  assert.equal(decodeQr(pngPixels(hiddenPng)), "Meeting at noon");
   assert.equal(mnemocode.readHiddenQrPng(hiddenPng), data);
-  await page.locator("#mnemocode-card-qr").selectOption("hidden-png");
-  await save();
-  const alone = await saveQr();
-  assert.equal(decodeQr(pngPixels(alone)), contact);
-  assert.equal(mnemocode.readHiddenQrPng(alone), data);
-  await page.locator("#mnemocode-card-qr").selectOption("none");
+  await page.locator("#mnemocode-encode-qr").selectOption("none");
 
   // The material templates use photographs stored as JPEG, which the browser decodes. A sheet
   // takes the orientation with the larger tiles, so its two sides are checked in either order.
@@ -230,7 +216,7 @@ async function mnemocodeCards(context, profile, run) {
 
   await page.locator("#mnemocode-card-template").selectOption({ index: 1 });
   await page.locator("#mnemocode-card-page-size").selectOption("a4");
-  await page.locator("#mnemocode-card-qr").selectOption("cards");
+  await page.locator("#mnemocode-encode-qr").selectOption("ordinary");
   // Without own details MnemoCode invents a person for the cards, kept for the working session.
   assert.equal(await page.locator("#mnemocode-card-profile").isVisible(), false);
   await save();
@@ -247,20 +233,17 @@ async function mnemocodeCards(context, profile, run) {
   assert.equal(sheet.bytes.subarray(0, 5).toString("latin1"), "%PDF-");
   assert.ok(sheet.bytes.length > 50_000, "The sheet must contain the embedded artwork.");
 
-  // A card size means separate cards: no QR on a sheet, one numbered PDF per card.
+  // A card size means separate cards: no QR on a sheet, one numbered PDF per card. Encode's cards
+  // have no QR list of their own.
   assert.equal(await page.locator("#mnemocode-card-output").count(), 0);
+  assert.equal(await page.locator("#mnemocode-card-qr").count(), 0);
   await page.locator("#mnemocode-card-page-size").selectOption("business");
-  assert.equal(await page.locator("#mnemocode-card-qr").inputValue(), "none");
-  assert.equal(await page.locator('#mnemocode-card-qr option[value="cards"]').isDisabled(), true);
   assert.match(
     (await page.locator("#mnemocode-card-output-note").textContent()) ?? "",
     /own numbered PDF/u,
   );
   const archive = await save();
   assert.equal(archive.name, "cards-business.zip");
-  await page.locator("#mnemocode-card-page-size").selectOption("a6");
-  assert.equal(await page.locator('#mnemocode-card-qr option[value="cards"]').isDisabled(), false);
-  await page.locator("#mnemocode-card-page-size").selectOption("business");
   assert.equal(archive.bytes.subarray(0, 2).toString("latin1"), "PK");
   // Eight codes, one a card, then at least one decoy (MnemoCode's plan of separate cards).
   const separateCards = Object.keys(unzipSync(new Uint8Array(archive.bytes)));

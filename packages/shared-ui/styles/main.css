@@ -682,17 +682,6 @@ textarea.concealed {
   color: var(--muted);
   font: 10px var(--mono);
 }
-/* Sample cards: the phrase length, the choice of every design and Save, on one wrapping line. */
-.mnemocode-sample-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-}
-.mnemocode-sample-row > select {
-  width: auto;
-  min-width: 9rem;
-}
 /* The checks on one line, wrapping where the line is too narrow for them. */
 .seed-diagnostic-checks {
   display: flex;
@@ -2677,6 +2666,84 @@ footer p {
   margin: 0;
   color: var(--text);
   font-weight: 600;
+}
+
+/* The blocks of a MnemoCode backup's result, top to bottom: each a bordered card whose first row
+   holds its title, or its status line, on the left and its buttons on the right. */
+.result-block {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+.result-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.result-block-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+.result-block-title h4 {
+  margin: 0;
+  font-size: 14px;
+}
+/* The summary block shows while its status line says something, as each status line of the page
+   does (.status:empty), so that the line stays one live region from the first word on. */
+.result-block:has(> .result-block-head > .status:empty) {
+  display: none;
+}
+.result-block-head > .status {
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+.result-block-head > .actions {
+  margin: 0;
+}
+.result-block-line {
+  margin: 8px 0 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.result-block .share-results:not(:empty) {
+  margin-top: 10px;
+}
+/* The codes to write down, as the record cards show theirs. */
+.result-block .share-results > .share-secret {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+}
+.result-block > .warning-callout {
+  margin-top: 10px;
+}
+details.result-block {
+  border-top: 1px solid var(--line);
+}
+details.result-block > summary {
+  padding: 0;
+}
+/* A concealed QR code keeps a small neutral frame, not an empty square of its full size. */
+.result-block .qr-image.concealed {
+  width: auto;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+}
+.result-block .qr-image.concealed canvas {
+  display: none;
+}
+.result-block .qr-image.concealed::before {
+  content: "QR code hidden";
+  color: var(--muted);
+  font-size: 12px;
+  -webkit-text-security: none;
 }
 
 /* Closed sections that follow one another in a form read as one list: each title keeps its summary's

@@ -264,6 +264,8 @@ const BACKUP_METHODS = [
     restore: "#decode-mnemocode",
     restoreResult: "#mnemocode-decode-result",
     needed: 1,
+    // The QR code is Encode's own choice, shown in a block of its own: no QR action on the codes.
+    qrAction: false,
   },
   {
     panel: "slip39-panel",

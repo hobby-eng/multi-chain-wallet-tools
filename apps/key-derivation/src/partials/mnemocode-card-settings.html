@@ -1,0 +1,116 @@
+<div class="backup-options-grid two-options">
+  <div>
+    <label for="__MNEMOCODE_PREFIX__-page-size">Page size</label>
+    <select id="__MNEMOCODE_PREFIX__-page-size"></select>
+  </div>
+  <div>
+    <label for="__MNEMOCODE_PREFIX__-orientation">Orientation</label>
+    <select id="__MNEMOCODE_PREFIX__-orientation">
+      <option value="landscape" selected>Landscape</option>
+      <option value="portrait">Portrait</option>
+      <option value="">Whichever fills the sheet best</option>
+    </select>
+  </div>
+  <div>
+    <label for="__MNEMOCODE_PREFIX__-template">Template</label>
+    <select id="__MNEMOCODE_PREFIX__-template"></select>
+  </div>
+</div>
+<label id="__MNEMOCODE_PREFIX__-title-row" for="__MNEMOCODE_PREFIX__-title">
+  Collection title <span class="answer-note">on a sheet; empty prints the studio name</span>
+  <input id="__MNEMOCODE_PREFIX__-title" type="text" autocomplete="off" spellcheck="false" />
+</label>
+<div id="__MNEMOCODE_PREFIX__-qr-field">
+  <div class="field-heading-row">
+    <label for="__MNEMOCODE_PREFIX__-qr">QR code</label>
+    <details
+      class="recovery-help option-help"
+      data-help="deriver-mnemocode-card-qr"
+      data-help-more="mnemocode:cards-and-qr-codes"
+    >
+      <summary class="help-mark" aria-label="What the QR code holds">?</summary>
+      <div class="recovery-help-popover">
+        <h3>QR code</h3>
+        <p>The QR code holds the sample's codes, without the extra cards.</p>
+      </div>
+    </details>
+  </div>
+  <select id="__MNEMOCODE_PREFIX__-qr" data-doc="deriver-mnemocode-card-qr"></select>
+</div>
+<div class="option-heading">
+  <input id="__MNEMOCODE_PREFIX__-own-details" type="checkbox" data-doc="deriver-mnemocode-card-details" />
+  <div class="field-heading-row">
+    <label for="__MNEMOCODE_PREFIX__-own-details">Print my own</label>
+    <span class="option-title-end"
+      ><label for="__MNEMOCODE_PREFIX__-own-details">details</label>
+      <details class="recovery-help option-help" data-help="deriver-mnemocode-card-details">
+        <summary class="help-mark" aria-label="What the details on the cards are">?</summary>
+        <div class="recovery-help-popover">
+          <h3>Details on the cards</h3>
+          <p>
+            Without your own details the cards show an invented person and company. They stay the same for every size
+            and template until the phrase changes or the page is reloaded.
+          </p>
+          <p>
+            Fill in what you want to print: every empty field keeps its invented value. The texts below are those this
+            design prints around the cards; an empty one keeps its invented text, and - leaves it off.
+          </p>
+        </div>
+      </details></span
+    >
+  </div>
+</div>
+<div id="__MNEMOCODE_PREFIX__-profile" class="mnemocode-card-profile" hidden>
+  <div class="backup-options-grid two-options">
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-name">Name</label>
+      <input id="__MNEMOCODE_PREFIX__-name" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-company">Company</label>
+      <input id="__MNEMOCODE_PREFIX__-company" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-role">Role</label>
+      <input id="__MNEMOCODE_PREFIX__-role" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-email">Email</label>
+      <input id="__MNEMOCODE_PREFIX__-email" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-phone">Phone</label>
+      <input id="__MNEMOCODE_PREFIX__-phone" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-website">Website</label>
+      <input id="__MNEMOCODE_PREFIX__-website" type="text" autocomplete="off" />
+    </div>
+    <div>
+      <label for="__MNEMOCODE_PREFIX__-location">Location</label>
+      <input id="__MNEMOCODE_PREFIX__-location" type="text" autocomplete="off" />
+    </div>
+  </div>
+  <div class="backup-options-grid two-options">
+    <div id="__MNEMOCODE_PREFIX__-text-studioName-field">
+      <label for="__MNEMOCODE_PREFIX__-studio">Studio name</label>
+      <input id="__MNEMOCODE_PREFIX__-studio" type="text" autocomplete="off" />
+    </div>
+    <div id="__MNEMOCODE_PREFIX__-text-slogan-field">
+      <label for="__MNEMOCODE_PREFIX__-slogan">Slogan</label>
+      <input id="__MNEMOCODE_PREFIX__-slogan" type="text" autocomplete="off" />
+    </div>
+    <div id="__MNEMOCODE_PREFIX__-text-subtitle-field">
+      <label for="__MNEMOCODE_PREFIX__-subtitle">Subtitle</label>
+      <input id="__MNEMOCODE_PREFIX__-subtitle" type="text" autocomplete="off" />
+    </div>
+    <div id="__MNEMOCODE_PREFIX__-text-footer-field">
+      <label for="__MNEMOCODE_PREFIX__-footer">Footer</label>
+      <input id="__MNEMOCODE_PREFIX__-footer" type="text" autocomplete="off" />
+    </div>
+    <div id="__MNEMOCODE_PREFIX__-text-referenceLabel-field">
+      <label for="__MNEMOCODE_PREFIX__-reference-label">Label before each code</label>
+      <input id="__MNEMOCODE_PREFIX__-reference-label" type="text" autocomplete="off" />
+    </div>
+  </div>
+</div>

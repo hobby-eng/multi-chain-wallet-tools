@@ -17,21 +17,27 @@ export class MnemoCodePrintSettingsCase {
   /** PDF designs and page settings, A6 raster output, and the two instruction-sheet sizes. */
   static async run(context, profile, run, openWithLinkedPhrase, waitText) {
     const page = await this.#open(context, profile, run, openWithLinkedPhrase);
-    await page.locator("#mnemocode-card-file-format").selectOption("pdf");
-    await page.locator("#mnemocode-card-page-size").selectOption("a6");
-    await page.locator("#mnemocode-card-orientation").selectOption("portrait");
-    await page.locator("#mnemocode-card-qr").selectOption("cards");
-    for (const template of MnemoCodeCapabilityCatalogsCase.templates) {
-      await page.locator("#mnemocode-card-template").selectOption(template);
-      const bytes = await this.#download(
-        page,
-        "#mnemocode-card-sample",
-        "#mnemocode-cards-status",
-        waitText,
-      );
+    // Every design as sample cards, from the Preview cards tab, which reads no phrase.
+    await page.locator('[data-operation-tab][aria-controls="mnemocode-preview-panel"]').click();
+    await page.locator("#mnemocode-preview-file-format").selectOption("pdf");
+    await page.locator("#mnemocode-preview-page-size").selectOption("a6");
+    await page.locator("#mnemocode-preview-orientation").selectOption("portrait");
+    await page.locator("#mnemocode-preview-qr").selectOption("cards");
+    const designs = MnemoCodeCapabilityCatalogsCase.templates;
+    for (const template of designs) {
+      await page.locator("#mnemocode-preview-template").selectOption(template);
+      const bytes = await this.#preview(page, waitText);
       await this.#pdf(bytes, SHEETS.a6, template);
       console.log(`CHECK MnemoCode template ${template}: ${bytes.length} PDF bytes`);
     }
+    // Every design, on sheets: one PDF with a sheet or more for each design.
+    await page.locator("#mnemocode-preview-template").selectOption("");
+    const every = await this.#preview(page, waitText);
+    await this.#pdf(every, SHEETS.a6, "every design");
+    assert.ok((await PDFDocument.load(every)).getPageCount() >= designs.length, "every design");
+    await page.locator('[data-operation-tab][aria-controls="mnemocode-create-panel"]').click();
+    await page.locator("#mnemocode-card-page-size").selectOption("a6");
+    await page.locator("#mnemocode-encode-qr").selectOption("ordinary");
     await page.locator("#mnemocode-card-template").selectOption("business-it");
     for (const [size, dimensions] of Object.entries(SHEETS)) {
       await page.locator("#mnemocode-card-page-size").selectOption(size);
@@ -81,7 +87,7 @@ export class MnemoCodePrintSettingsCase {
     }
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Thirteen designs as A6 PDF; A6/A5/A4 PDF in both orientations and planned A4; A6 portrait PNG/JPEG; A5/A6 two-page heir PDFs.",
+      "Thirteen designs and every design as A6 sample PDFs; A6/A5/A4 PDF in both orientations and planned A4; A6 portrait PNG/JPEG; A5/A6 two-page heir PDFs.",
     );
   }
 
@@ -134,16 +140,17 @@ export class MnemoCodePrintSettingsCase {
     return (await MnemoCodePipeline.savedCards(page)).bytes;
   }
 
-  static async #download(page, button, status, waitText) {
+  /** The file Save preview saves, once its status line says so. */
+  static async #preview(page, waitText) {
     const [download] = await Promise.all([
       page.waitForEvent("download", { timeout: 120000 }),
-      page.locator(button).click(),
+      page.locator("#mnemocode-preview-save").click(),
     ]);
     const path = await download.path();
     assert.ok(path);
     const bytes = readFileSync(path);
     await download.delete();
-    await waitText(page, status, /^Saved /u);
+    await waitText(page, "#mnemocode-preview-status", /^Saved sample-cards-[a-z0-9]+\.pdf/u);
     return bytes;
   }
 

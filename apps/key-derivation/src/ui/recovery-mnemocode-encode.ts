@@ -1,6 +1,3 @@
-import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
-import { RenderedSecrets } from "./secrets.js";
-import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
 // The Encode tab of the MnemoCode panel: a BIP39 phrase into a record in one of five
@@ -9,27 +6,21 @@ import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.j
 // codes where the mode and form take them, and then an MNC2 record that names them. The sixth
 // representation, Embroidery, hides the phrase in a cross-stitch pattern instead: its settings and
 // result (recovery-mnemocode-stitch.ts) take the place of the repair words and of the codes'.
-import { encodeMnemoCode, type MnemoCodeEncodeResult } from "@ckd/recovery-backup/mnemocode.js";
+import { encodeMnemoCode } from "@ckd/recovery-backup/mnemocode.js";
 import { EncodedBackupCheck } from "@ckd/recovery-backup/mnemocode-backup-check.js";
 import {
   ALWAYS_MASKED_NOTE,
   UNMASKED_NOTE,
   alwaysMasked,
   isEncodedFormat,
-  EncodedForm,
-  Masking,
 } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
-import {
-  LEGEND_REPAIR_WORDS,
-  RepairWordsChoice,
-  repairWordsWritten,
-} from "./recovery-mnemocode-repair-words.js";
+import { LEGEND_REPAIR_WORDS, RepairWordsChoice } from "./recovery-mnemocode-repair-words.js";
 import { REPAIR_WORD_TEXTS } from "@ckd/recovery-backup/mnemocode-repair.js";
 import type { MnemoCodeBackupPlan } from "./recovery-mnemocode-backup-plan.js";
 import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
 import { NO_SPLIT, chosenSetValue } from "./recovery-mnemocode-share-choice.js";
-import { MnemoCodeHiddenRecord } from "./recovery-mnemocode-hidden-record.js";
+import { EncodeResultView } from "./recovery-mnemocode-encode-result.js";
 import { clearWithSource } from "./recovery-mnemocode-section-run.js";
 import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
 import {
@@ -38,17 +29,8 @@ import {
   selectedFormat,
   selectedMode,
 } from "./recovery-mnemocode-fields.js";
+import { mncFileName } from "./recovery-mnemocode-results.js";
 import {
-  appendEncodeFingerprints,
-  appendMetadata,
-  appendRememberedWord,
-  appendPalette,
-  formatLabel,
-  mncFileName,
-} from "./recovery-mnemocode-results.js";
-import {
-  paragraph,
-  renderSensitiveShares,
   installFieldImports,
   PHRASE_FILE_IMPORT,
   required,
@@ -61,19 +43,18 @@ export class MnemoCodeEncodeTab {
   readonly #format = required<HTMLSelectElement>("#mnemocode-encode-format");
   readonly #dates = new DatesField("encode");
   readonly #result = required<HTMLElement>("#mnemocode-encode-result");
+  readonly #view: EncodeResultView;
   readonly #backupCheck = new BackupCheckSection("mnemocode-encode", "codes");
   readonly #maskNote = required<HTMLElement>("#mnemocode-encode-mask-note");
   readonly #repair = new RepairWordsChoice("encode", "add");
   readonly #repairField = required<HTMLElement>("#mnemocode-encode-repair-field");
-  /** The record, its check and its hidden QR. */
+  /** What to write down; the fingerprints and the masked phrase have blocks of their own. */
   readonly #codesOutput = required<HTMLElement>("#mnemocode-codes-output");
-  readonly #hidden = new MnemoCodeHiddenRecord();
-  /** Counts the results shown: a hidden QR belongs to the one it was offered for. */
-  #shown = 0;
   readonly #disclosure = new MnemoCodeDisclosureFields();
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
+    this.#view = new EncodeResultView(context);
     installModeAndFormatChoices("encode");
     const embroidery = document.createElement("option");
     embroidery.value = MNEMOCODE_EMBROIDERY.value;
@@ -103,8 +84,8 @@ export class MnemoCodeEncodeTab {
     for (const field of [required<HTMLTextAreaElement>("#mnemocode-source"), this.#dates.input]) {
       field.addEventListener("input", () => this.#clear());
     }
-    // The record and its hidden QR's PNG go with a new linked phrase, and on Clear all, on leaving
-    // the page and when the workspace loses readiness, as the other backup outputs do (R65 L-2).
+    // The record goes with a new linked phrase, and on Clear all, on leaving the page and when the
+    // workspace loses readiness, as the other backup outputs do (R65 L-2).
     clearWithSource(context.jobs, () => this.#clear());
     // One copy of codes is the backup step of a pipeline without a split.
     backupSteps.register({
@@ -144,13 +125,8 @@ export class MnemoCodeEncodeTab {
   }
 
   #clear(): void {
-    this.#shown += 1;
-    this.#hidden.offer(undefined, () => false);
     this.#backupCheck.offer(undefined);
-    RenderedSecrets.replace(this.#result);
-    RecoverySecretLifecycle.concealControl(
-      required<HTMLButtonElement>("#toggle-mnemocode-created"),
-    );
+    this.#view.clear();
   }
 
   /** Makes the record of `plan` and shows it, and gives its file to `files`. */
@@ -167,10 +143,20 @@ export class MnemoCodeEncodeTab {
       repair,
     );
     this.#codesOutput.hidden = false;
-    this.#show(result);
+    this.#view.show(
+      result,
+      MnemoCodeDisclosure.masked(
+        result.shiftedEnglish,
+        result.mode,
+        this.#disclosure.masked.checked,
+        result.format === "english" ? result.payload : undefined,
+      ),
+    );
     files.addText(mncFileName(result.mode, result.format), "record", result.record);
-    const shown = this.#shown;
-    this.#hidden.offer(result.record, () => shown === this.#shown);
+    // The QR code, if one is chosen, holds the codes as written, as MnemoCode's encode --qr does.
+    files.written = [
+      { label: "QR code", text: result.repair?.codes ?? result.payload, fileName: "qr-code.png" },
+    ];
     this.#backupCheck.offer(
       new EncodedBackupCheck({
         mnemonic: result.mnemonic,
@@ -181,73 +167,5 @@ export class MnemoCodeEncodeTab {
       }),
     );
     return true;
-  }
-
-  #show(result: MnemoCodeEncodeResult): void {
-    appendMetadata(this.#result, result.mode, result.format);
-    const label = `${formatLabel(result.format)} of ${Masking.of(result.mode).holds}`;
-    // With repair words the codes are written apart, the repair words last, as MnemoCode shows them.
-    const recordActions = renderSensitiveShares(
-      this.#result,
-      [result.repair?.codes ?? result.payload],
-      this.#context.writeClipboard,
-      [result.repair === undefined ? label : `${label}, then ${result.repair.count} repair words`],
-      [
-        result.repair === undefined
-          ? EncodedForm.of(result.format).apartCodes(result.payload)
-          : undefined,
-      ],
-      () => this.#context.jobs.ready,
-    );
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "secret-action compact secret-copy-action";
-    save.textContent = "Save record";
-    save.disabled = true;
-    save.addEventListener("click", () => {
-      MnemoCodeDownload.text(
-        this.#context,
-        result.record,
-        mncFileName(result.mode, result.format),
-        "text/plain",
-      );
-    });
-    recordActions.append(save);
-    const saveNote = document.createElement("p");
-    saveNote.className = "field-note";
-    saveNote.textContent =
-      result.repair === undefined
-        ? "The saved text record includes the mode, representation, and payload. Dates are not saved."
-        : `The saved MNC2 record includes the mode, representation, the words and the ${result.repair.count} repair words, and the codes. Dates are not saved.`;
-    if (result.repair !== undefined)
-      this.#result.append(paragraph(repairWordsWritten(result.repair.count), "field-note"));
-    this.#result.append(saveNote);
-    // The Original Seedshift's own last word, which Decode and Restore ask for.
-    appendRememberedWord(
-      this.#result,
-      result.originalLastWord,
-      this.#context.writeClipboard,
-      () => this.#context.jobs.ready,
-    );
-    // The encoded fingerprint is MnemoCode's: the codes read as a phrase, when they are a valid one.
-    appendEncodeFingerprints(
-      this.#result,
-      result.mode,
-      result.originalFingerprint,
-      result.encodedFingerprint,
-    );
-    // The palette of a backup written in colors.
-    if (result.colors !== undefined) appendPalette(this.#result, result.colors);
-    MnemoCodeDisclosureFields.render(
-      this.#result,
-      MnemoCodeDisclosure.masked(
-        result.shiftedEnglish,
-        result.mode,
-        this.#disclosure.masked.checked,
-        result.format === "english" ? result.payload : undefined,
-      ),
-      this.#context.writeClipboard,
-      () => this.#context.jobs.ready,
-    );
   }
 }

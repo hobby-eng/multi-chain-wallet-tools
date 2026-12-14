@@ -17,11 +17,11 @@ async function mnemocodeLateCards(context, profile, run) {
   const { page } = await openSeedShiftEncoding(context, profile, run);
   await page.locator("#mnemocode-encode-format").selectOption("colors");
   await page.locator("#mnemocode-card-file-format").selectOption("pdf");
-  await page.locator("#mnemocode-card-qr").selectOption("cards-png");
+  await page.locator("#mnemocode-encode-qr").selectOption("ordinary");
   let downloads = 0;
   page.on("download", () => (downloads += 1));
-  const images = page.locator("#mnemocode-cards-qr-images");
-  // The control: cards whose phrase stays offer their QR code as a PNG file.
+  const images = page.locator("#mnemocode-qr-output");
+  // The control: cards whose phrase stays print the QR code that the QR code block shows.
   await MnemoCodePipeline.createBackup(page);
   await waitText(page, "#mnemocode-cards-status", /^Cards drawn: /u);
   assert.equal(await images.isVisible(), true);
@@ -44,7 +44,7 @@ async function mnemocodeLateCards(context, profile, run) {
   await page.locator("#mnemocode-create-backup").click();
   await waitText(page, "#mnemocode-cards-status", /nothing was saved/u);
   assert.equal(await images.isHidden(), true);
-  assert.equal(await images.locator("button").count(), 0);
+  assert.equal(await images.locator(".qr-image").count(), 0);
   assert.equal(await page.locator("#mnemocode-backup-files button").count(), 0);
   assert.equal(downloads, 0);
   run.checks.push(
@@ -192,7 +192,7 @@ async function mnemocodeRoundTrip(context, profile, run) {
   await page.locator("#mnemocode-encode-dates").fill("23-12-1999");
   assert.equal(await page.locator(MnemoCodePipeline.STATUS).innerText(), "");
   await page.locator("#mnemocode-create-backup").click();
-  await page.locator("#mnemocode-encode-result article .share-secret").waitFor();
+  await page.locator("#mnemocode-encode-result > .share-secret").first().waitFor();
 
   // Forgotten: one word, every candidate listed; the words found stay concealed until shown, and no
   // button copies the candidates in bulk.
@@ -253,7 +253,7 @@ async function mnemocodeShares(context, profile, run) {
   assert.equal(await split.locator(".secret-copy-action").first().isDisabled(), true);
   await page.locator("#toggle-mnemocode-split-result").click();
   assert.equal(await split.locator(".secret-copy-action").first().isDisabled(), false);
-  assert.equal(await page.locator("#toggle-mnemocode-created").innerText(), "Show records");
+  assert.equal(await page.locator("#toggle-mnemocode-created").innerText(), "Show");
 
   const marked = shares[1].split(" ");
   marked[7] = "?";
@@ -479,45 +479,51 @@ async function encodeRecord(page, mode, format) {
     await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
   }
   await page.locator("#mnemocode-create-backup").click();
-  const payload = page.locator("#mnemocode-encode-result article .share-secret").first();
+  const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
   await payload.waitFor();
   const value = (await payload.textContent()) ?? "";
   assert.doesNotMatch(value, /^MNC1:/u);
-  // Codes written joined are shown apart above the joined text too, concealed alike, so that a
-  // person sees which code to mark with ? (MnemoCode, owner 2026-10-13).
-  const apart = page.locator("#mnemocode-encode-result article .apart-codes");
+  assert.match((await payload.getAttribute("class")) ?? "", /\bconcealed\b/u);
+  // Codes written joined are shown apart, so that a person sees which code to mark with ?; Copy
+  // copies them as one line, and no second, joined line is shown.
   const joined = format === "unicode" || format === "colors-unicode";
-  assert.equal(await apart.count(), joined ? 1 : 0);
   if (joined) {
-    const codes = ((await apart.textContent()) ?? "").split(" ");
+    const codes = value.split(" ");
     if (format === "unicode") assert.equal(codes.length, mnemonic.split(" ").length);
-    assert.equal(codes.join(""), value.replace(/\s/gu, ""));
-    assert.match((await apart.getAttribute("class")) ?? "", /\bconcealed\b/u);
-    assert.match(
-      await page.locator("#mnemocode-encode-result").innerText(),
-      /Joined, for copying:/u,
-    );
+    for (const code of codes) assert.match(code, /^[0-9A-F]{4}$/u);
   }
-  // The Original Seedshift adds the word to remember, concealed like the record.
-  const cards = mode === "seedshift-legacy" ? 2 : 1;
+  assert.doesNotMatch(await page.locator("#mnemocode-codes-output").innerText(), /Joined/u);
+  // The Original Seedshift adds the word to remember, concealed like the codes.
+  const words = mode === "seedshift-legacy" ? 1 : 0;
   if (mode === "seedshift-legacy")
     assert.equal(
-      await page.locator("#mnemocode-encode-result article .share-secret").nth(1).textContent(),
+      await page.locator("#mnemocode-encode-result article .share-secret").textContent(),
       "addict",
     );
-  assert.equal(await page.locator("#mnemocode-encode-result article").count(), cards);
-  assert.equal(await page.locator("#mnemocode-encode-result .share-qr-action").count(), cards);
+  assert.equal(await page.locator("#mnemocode-encode-result article").count(), words);
+  // A QR code is the QR code block's, made only as stage 5 chooses: no QR buttons on the codes.
+  assert.equal(await page.locator("#mnemocode-codes-output .share-qr-action").count(), 0);
+  assert.match(
+    await page.locator("#mnemocode-encode-fingerprints").innerText(),
+    /^Original [0-9a-f]{8}/u,
+  );
   assert.equal(
     await page.locator("#mnemocode-encode-result .mnemocode-palette").count(),
     format === "colors" || format === "colors-unicode" ? 1 : 0,
   );
-  assert.equal(
-    await page
-      .locator("#mnemocode-encode-result button")
-      .filter({ hasText: "Save record" })
-      .isDisabled(),
-    true,
-  );
+  // Each swatch is labelled as the codes are written: #RRGGBB in colours, a pair of code points in
+  // colour Unicode, so that the labels read in order are the codes themselves.
+  if (format === "colors" || format === "colors-unicode") {
+    const labels = await page
+      .locator("#mnemocode-encode-result .mnemocode-swatch code")
+      .allTextContents();
+    const label = format === "colors" ? /^#[0-9A-F]{6}$/u : /^[0-9A-F]{4} [0-9A-F]{4}$/u;
+    assert.ok(labels.length > 0, `${format} swatches`);
+    for (const text of labels) assert.match(text, label, `${format} swatch label`);
+    assert.equal(labels.join("").replace(/\s/gu, ""), value.replace(/\s/gu, ""));
+  }
+  assert.equal(await page.locator("#mnemocode-encode-save-record").isDisabled(), true);
+  assert.equal(await page.locator("#mnemocode-encode-copy").isDisabled(), true);
   return value;
 }
 

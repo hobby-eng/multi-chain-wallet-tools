@@ -3992,6 +3992,16 @@
               type="button"
               role="tab"
               aria-selected="false"
+              aria-controls="mnemocode-preview-panel"
+              data-operation-tab
+            >
+              Preview cards
+            </button>
+            <button
+              class="backup-mode-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
               aria-controls="mnemocode-table-panel"
               data-operation-tab
             >
@@ -4133,6 +4143,41 @@
               </div>
               <select id="mnemocode-encode-repair" data-doc="deriver-mnemocode-repair-select"></select>
             </div>
+            <div id="mnemocode-encode-qr-field">
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-qr">QR code</label>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-encode-qr"
+                  data-help-more="mnemocode:qr-codes-with-hidden-records"
+                >
+                  <summary class="help-mark" aria-label="What the QR code holds">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>QR code</h3>
+                    <p>
+                      Encode makes it with the backup. It holds the codes as written or, with a split, one share per QR
+                      code. Any scanner reads an ordinary QR code. A decoy QR shows ordinary scanners only the text you
+                      choose below, and MnemoCode and this page read the codes hidden in it. That is camouflage, not
+                      encryption.
+                    </p>
+                    <p id="mnemocode-encode-qr-cards-note">
+                      Cards print the same QR code on their sheets. A hidden one there shows the contact printed on the
+                      cards, as MnemoCode makes it; separate business cards print none.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="mnemocode-encode-qr" data-doc="deriver-mnemocode-encode-qr">
+                <option value="none" selected>No QR code</option>
+                <option value="ordinary">Ordinary QR code</option>
+                <option value="hidden">Hidden in a decoy QR</option>
+              </select>
+              <div id="mnemocode-encode-qr-decoy" class="operation-block" hidden>
+                <label for="mnemocode-encode-qr-decoy-kind">Decoy</label>
+                <select id="mnemocode-encode-qr-decoy-kind"></select>
+                <div id="mnemocode-encode-qr-decoy-fields" class="operation-block"></div>
+              </div>
+            </div>
             <div id="mnemocode-cards-section" class="operation-block" hidden data-doc="deriver-mnemocode-card-source">
               <div>
                 <div class="field-heading-row">
@@ -4153,157 +4198,7 @@
                   One QR card for each share instead of the design
                   <span class="answer-note">the QR code holds the share as written</span>
                 </label>
-                <div class="backup-options-grid two-options">
-                  <div>
-                    <label for="mnemocode-card-page-size">Page size</label>
-                    <select id="mnemocode-card-page-size"></select>
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-orientation">Orientation</label>
-                    <select id="mnemocode-card-orientation">
-                      <option value="landscape" selected>Landscape</option>
-                      <option value="portrait">Portrait</option>
-                      <option value="">Whichever fills the sheet best</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label for="mnemocode-card-template">Template</label>
-                    <select id="mnemocode-card-template"></select>
-                  </div>
-                </div>
-                <label id="mnemocode-card-title-row" for="mnemocode-card-title">
-                  Collection title <span class="answer-note">on a sheet; empty prints the studio name</span>
-                  <input id="mnemocode-card-title" type="text" autocomplete="off" spellcheck="false" />
-                </label>
-                <div class="field-heading-row">
-                  <label for="mnemocode-card-qr">QR code</label>
-                  <details
-                    class="recovery-help option-help"
-                    data-help="deriver-mnemocode-card-qr"
-                    data-help-more="mnemocode:cards-and-qr-codes"
-                  >
-                    <summary class="help-mark" aria-label="What the QR code holds">?</summary>
-                    <div class="recovery-help-popover">
-                      <h3>QR code</h3>
-                      <p id="mnemocode-card-qr-text"></p>
-                      <p id="mnemocode-card-qr-hidden-note" hidden></p>
-                    </div>
-                  </details>
-                </div>
-                <select id="mnemocode-card-qr" data-doc="deriver-mnemocode-card-qr"></select>
-                <div class="option-heading">
-                  <input id="mnemocode-card-own-details" type="checkbox" data-doc="deriver-mnemocode-card-details" />
-                  <div class="field-heading-row">
-                    <label for="mnemocode-card-own-details">Print my own</label>
-                    <span class="option-title-end"
-                      ><label for="mnemocode-card-own-details">details</label>
-                      <details class="recovery-help option-help" data-help="deriver-mnemocode-card-details">
-                        <summary class="help-mark" aria-label="What the details on the cards are">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>Details on the cards</h3>
-                          <p>
-                            Without your own details the cards show an invented person and company. They stay the same
-                            for every size and template until the phrase changes or the page is reloaded.
-                          </p>
-                          <p>
-                            Fill in what you want to print: every empty field keeps its invented value. The texts below
-                            are those this design prints around the cards; an empty one keeps its invented text, and -
-                            leaves it off.
-                          </p>
-                        </div>
-                      </details></span
-                    >
-                  </div>
-                </div>
-                <div id="mnemocode-card-profile" class="mnemocode-card-profile" hidden>
-                  <div class="backup-options-grid two-options">
-                    <div>
-                      <label for="mnemocode-card-name">Name</label>
-                      <input id="mnemocode-card-name" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-company">Company</label>
-                      <input id="mnemocode-card-company" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-role">Role</label>
-                      <input id="mnemocode-card-role" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-email">Email</label>
-                      <input id="mnemocode-card-email" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-phone">Phone</label>
-                      <input id="mnemocode-card-phone" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-website">Website</label>
-                      <input id="mnemocode-card-website" type="text" autocomplete="off" />
-                    </div>
-                    <div>
-                      <label for="mnemocode-card-location">Location</label>
-                      <input id="mnemocode-card-location" type="text" autocomplete="off" />
-                    </div>
-                  </div>
-                  <div class="backup-options-grid two-options">
-                    <div id="mnemocode-card-text-studioName-field">
-                      <label for="mnemocode-card-studio">Studio name</label>
-                      <input id="mnemocode-card-studio" type="text" autocomplete="off" />
-                    </div>
-                    <div id="mnemocode-card-text-slogan-field">
-                      <label for="mnemocode-card-slogan">Slogan</label>
-                      <input id="mnemocode-card-slogan" type="text" autocomplete="off" />
-                    </div>
-                    <div id="mnemocode-card-text-subtitle-field">
-                      <label for="mnemocode-card-subtitle">Subtitle</label>
-                      <input id="mnemocode-card-subtitle" type="text" autocomplete="off" />
-                    </div>
-                    <div id="mnemocode-card-text-footer-field">
-                      <label for="mnemocode-card-footer">Footer</label>
-                      <input id="mnemocode-card-footer" type="text" autocomplete="off" />
-                    </div>
-                    <div id="mnemocode-card-text-referenceLabel-field">
-                      <label for="mnemocode-card-reference-label">Label before each code</label>
-                      <input id="mnemocode-card-reference-label" type="text" autocomplete="off" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="mnemocode-sample-cards">
-                <label for="mnemocode-card-sample-words">Length of the sample phrase</label>
-                <!-- The length, the choice of every design and Save sample cards, on one line. -->
-                <div class="mnemocode-sample-row">
-                  <select id="mnemocode-card-sample-words"></select>
-                  <div class="field-heading-row">
-                    <label class="checkbox-row" for="mnemocode-card-sample-all">
-                      <input id="mnemocode-card-sample-all" type="checkbox" />
-                      Every design, on sheets
-                    </label>
-                    <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
-                      <summary class="help-mark" aria-label="What every design on sheets gives">?</summary>
-                      <div class="recovery-help-popover">
-                        <h3>Every design, on sheets</h3>
-                        <p>
-                          Draws every card design instead of the one chosen above, laid out on sheets, so that you can
-                          compare them before you choose. Unticked, the samples use the chosen design only.
-                        </p>
-                      </div>
-                    </details>
-                  </div>
-                  <button id="mnemocode-card-sample" class="secondary" type="button">Save sample cards</button>
-                  <details class="recovery-help option-help" data-help="deriver-mnemocode-card-save">
-                    <summary class="help-mark" aria-label="What sample cards are">?</summary>
-                    <div class="recovery-help-popover">
-                      <h3>Sample cards</h3>
-                      <p>
-                        Sample cards show the designs with a sample phrase drawn at random for each file and masked with
-                        fixed public dates, in the size, orientation, file format, title, QR code and details chosen
-                        above. They need no phrase of yours.
-                      </p>
-                    </div>
-                  </details>
-                </div>
+                <!-- MNEMOCODE_CARD_SETTINGS: mnemocode-card -->
               </div>
             </div>
             <div id="mnemocode-stitch-settings" class="operation-block" hidden data-doc="deriver-mnemocode-stitch">
@@ -4461,212 +4356,248 @@
               </button>
               <button id="mnemocode-stitch-stop" class="secondary" type="button" hidden>Cancel</button>
             </div>
-            <p id="mnemocode-backup-status" class="status" role="status" aria-live="polite"></p>
-            <div id="mnemocode-backup-files" class="actions" data-secret-scope hidden></div>
-            <div id="mnemocode-codes-output" class="operation-block" data-pipeline-output hidden>
-              <div class="actions">
-                <button id="toggle-mnemocode-created" class="danger-outline" type="button" aria-pressed="false">
-                  Show records
-                </button>
+            <section id="mnemocode-backup-summary" class="result-block">
+              <div class="result-block-head">
+                <p id="mnemocode-backup-status" class="status" role="status" aria-live="polite"></p>
+                <div id="mnemocode-backup-files" class="actions" data-secret-scope hidden></div>
               </div>
-              <div id="mnemocode-encode-result" class="share-results" role="status" aria-live="polite"></div>
-              <section
-                id="mnemocode-encode-check-section"
-                class="mnemocode-backup-check operation-block"
-                data-secret-scope
-                hidden
-                data-doc="deriver-mnemocode-backup-check"
-              >
-                <h3>Check the written backup</h3>
-                <div class="field-heading-row">
-                  <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
-                  <details
-                    class="recovery-help option-help"
-                    data-help="deriver-mnemocode-backup-check"
-                    data-help-more="mnemocode:check-what-you-saved"
-                  >
-                    <summary class="help-mark" aria-label="How the written backup is checked">?</summary>
+              <p id="mnemocode-backup-contents" class="field-note" hidden></p>
+            </section>
+            <section id="mnemocode-codes-output" class="result-block" data-secret-scope data-pipeline-output hidden>
+              <div class="result-block-head">
+                <div class="result-block-title">
+                  <h4>What to write down</h4>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-encode-run">
+                    <summary class="help-mark" aria-label="What the codes and the record are">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Checking the written backup</h3>
-                      <p>
-                        Type the codes or the record again from your paper, not from the screen. The check says whether
-                        they restore this seed phrase, and shows nothing of it.
-                      </p>
-                      <p id="mnemocode-encode-check-repair-note" hidden></p>
+                      <h3>What to write down</h3>
+                      <p id="mnemocode-encode-codes-note"></p>
+                      <p id="mnemocode-encode-record-note"></p>
                     </div>
                   </details>
-                  <button
-                    id="toggle-mnemocode-encode-check-backup"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
                 </div>
-                <textarea
-                  id="mnemocode-encode-check-backup"
-                  class="concealed"
-                  rows="3"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="The codes or the record, typed from paper"
-                ></textarea>
-                <div id="mnemocode-encode-check-dates-field" hidden>
-                  <label for="mnemocode-encode-check-dates">
-                    Seedshift dates, as written
-                    <input
-                      id="mnemocode-encode-check-dates"
-                      type="text"
-                      autocomplete="off"
-                      placeholder="23-09-2026 · several dates separated by spaces"
-                    />
-                  </label>
-                </div>
-                <div class="actions">
-                  <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
-                </div>
-                <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
-              </section>
-              <section
-                id="mnemocode-hidden-section"
-                class="mnemocode-backup-check operation-block"
-                data-secret-scope
-                hidden
-                data-doc="deriver-mnemocode-hidden-qr"
-              >
-                <h3>QR code with the record hidden</h3>
-                <div class="operation-block">
-                  <div id="mnemocode-hidden-decoy">
-                    <div class="field-heading-row">
-                      <label for="mnemocode-hidden-decoy-kind">Visible text</label>
-                      <details
-                        class="recovery-help option-help"
-                        data-help="deriver-mnemocode-hidden-qr"
-                        data-help-more="mnemocode:qr-codes-with-hidden-records"
-                      >
-                        <summary class="help-mark" aria-label="What a QR code with a hidden record is">?</summary>
-                        <div class="recovery-help-popover">
-                          <h3>QR code with the record hidden</h3>
-                          <p>
-                            Keeps the record made above, MNC1 or MNC2, as the hidden record of a QR code whose visible
-                            text you choose, as MnemoCode's qr-hide makes it: ordinary scanners show the text, and the
-                            QR imports of this page and of MnemoCode read the record.
-                          </p>
-                          <p id="mnemocode-hidden-note"></p>
-                        </div>
-                      </details>
-                    </div>
-                    <select id="mnemocode-hidden-decoy-kind"></select>
-                    <div id="mnemocode-hidden-decoy-fields" class="operation-block"></div>
-                  </div>
-                  <div class="actions">
-                    <button id="mnemocode-hidden-make" class="secondary" type="button">Make the QR code</button>
-                    <button
-                      id="toggle-mnemocode-hidden-result"
-                      class="danger-outline"
-                      type="button"
-                      aria-pressed="false"
-                    >
-                      Show record
-                    </button>
-                  </div>
-                  <div id="mnemocode-hidden-result" class="share-results" aria-live="polite"></div>
-                </div>
-              </section>
-            </div>
-            <div
+                <button id="toggle-mnemocode-created" class="danger-outline compact" type="button" aria-pressed="false">
+                  Show
+                </button>
+                <button
+                  id="mnemocode-encode-copy"
+                  class="secret-action compact secret-copy-action"
+                  type="button"
+                  disabled
+                  aria-label="Copy codes"
+                >
+                  Copy
+                </button>
+                <button
+                  id="mnemocode-encode-save-record"
+                  class="secret-action compact secret-copy-action"
+                  type="button"
+                  disabled
+                >
+                  Save record
+                </button>
+              </div>
+              <div id="mnemocode-encode-result" class="share-results"></div>
+            </section>
+            <section
               id="mnemocode-split-output"
-              class="operation-block"
+              class="result-block"
               data-secret-scope
               data-pipeline-output
               hidden
               data-doc="deriver-mnemocode-split-run"
             >
-              <div class="actions">
-                <button id="toggle-mnemocode-split-result" class="danger-outline" type="button" aria-pressed="false">
+              <div class="result-block-head">
+                <div class="result-block-title"><h4>Shares to write down</h4></div>
+                <button
+                  id="toggle-mnemocode-split-result"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
                   Show shares
                 </button>
               </div>
               <p id="mnemocode-split-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mnemocode-split-result" class="share-results" aria-live="polite"></div>
-              <section
-                id="mnemocode-split-check-section"
-                class="mnemocode-backup-check operation-block"
-                data-secret-scope
-                hidden
-              >
-                <h3>Check the written backup</h3>
-                <div class="field-heading-row">
-                  <label for="mnemocode-split-check-backup">Shares, as written</label>
-                  <details
-                    class="recovery-help option-help"
-                    data-help="deriver-mnemocode-backup-check"
-                    data-help-more="mnemocode:check-what-you-saved"
-                  >
-                    <summary class="help-mark" aria-label="How the written shares are checked">?</summary>
-                    <div class="recovery-help-popover">
-                      <h3>Checking the written shares</h3>
-                      <p>
-                        Type as many shares as restore the phrase again from your paper, not from the screen. The check
-                        says whether they restore this seed phrase, and shows nothing of it.
-                      </p>
-                      <p id="mnemocode-split-check-repair-note" hidden></p>
-                    </div>
-                  </details>
-                  <button
-                    id="toggle-mnemocode-split-check-backup"
-                    class="danger-outline compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
-                    Show
-                  </button>
-                </div>
-                <textarea
-                  id="mnemocode-split-check-backup"
-                  class="concealed"
-                  rows="3"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
-                ></textarea>
-                <div id="mnemocode-split-check-dates-field" hidden>
-                  <label for="mnemocode-split-check-dates">
-                    Seedshift dates, as written
-                    <input
-                      id="mnemocode-split-check-dates"
-                      type="text"
-                      autocomplete="off"
-                      placeholder="23-09-2026 · several dates separated by spaces"
-                    />
-                  </label>
-                </div>
-                <div class="actions">
-                  <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
-                </div>
-                <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
-              </section>
-            </div>
-            <div id="mnemocode-cards-output" class="operation-block" data-pipeline-output hidden>
-              <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
-              <div id="mnemocode-cards-qr" data-secret-scope hidden>
-                <div class="actions">
-                  <button id="toggle-mnemocode-cards-qr" class="danger-outline" type="button" aria-pressed="false">
-                    Show QR codes
-                  </button>
-                </div>
-                <div id="mnemocode-cards-qr-images" class="qr-image-list"></div>
-              </div>
-            </div>
-            <div id="mnemocode-stitch-output" class="operation-block" data-secret-scope data-pipeline-output hidden>
-              <div class="actions">
-                <button id="toggle-mnemocode-stitch-result" class="danger-outline" type="button" aria-pressed="false">
+              <div id="mnemocode-split-result" class="share-results"></div>
+            </section>
+            <section id="mnemocode-stitch-output" class="result-block" data-secret-scope data-pipeline-output hidden>
+              <div class="result-block-head">
+                <div class="result-block-title"><h4>Cross-stitch pattern</h4></div>
+                <button
+                  id="toggle-mnemocode-stitch-result"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
                   Show legend
                 </button>
               </div>
               <p id="mnemocode-stitch-status" class="status" role="status" aria-live="polite"></p>
-              <div id="mnemocode-stitch-result" class="share-results" aria-live="polite"></div>
+              <div id="mnemocode-stitch-result" class="share-results"></div>
+            </section>
+            <section id="mnemocode-fingerprints-output" class="result-block" data-pipeline-output hidden>
+              <div class="result-block-head">
+                <div class="result-block-title">
+                  <h4>Fingerprints</h4>
+                  <details class="recovery-help option-help" data-help="deriver-mnemocode-encode-fingerprints">
+                    <summary class="help-mark" aria-label="What the fingerprints are">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Fingerprints</h3>
+                      <p id="mnemocode-encode-fingerprints-note"></p>
+                    </div>
+                  </details>
+                </div>
+              </div>
+              <p id="mnemocode-encode-fingerprints" class="result-block-line"></p>
+            </section>
+            <section id="mnemocode-masked-output" class="result-block" data-secret-scope data-pipeline-output hidden>
+              <div class="result-block-head">
+                <div class="result-block-title"><h4>Masked phrase (decoy)</h4></div>
+                <button id="toggle-mnemocode-masked" class="danger-outline compact" type="button" aria-pressed="false">
+                  Show
+                </button>
+                <button
+                  id="mnemocode-masked-copy"
+                  class="secret-action compact secret-copy-action"
+                  type="button"
+                  disabled
+                  aria-label="Copy masked phrase"
+                >
+                  Copy
+                </button>
+              </div>
+              <div id="mnemocode-masked-result" class="share-results"></div>
+            </section>
+            <section id="mnemocode-qr-output" class="result-block" data-secret-scope data-pipeline-output hidden>
+              <div class="result-block-head">
+                <div class="result-block-title"><h4>QR code</h4></div>
+                <button id="toggle-mnemocode-qr" class="danger-outline compact" type="button" aria-pressed="false">
+                  Show
+                </button>
+                <button id="mnemocode-qr-save" class="secondary compact" type="button" hidden>Save as PNG</button>
+              </div>
+              <div id="mnemocode-qr-images" class="qr-image-list"></div>
+            </section>
+            <details
+              id="mnemocode-encode-check-section"
+              class="result-block mnemocode-backup-check"
+              data-secret-scope
+              data-pipeline-output
+              hidden
+              data-doc="deriver-mnemocode-backup-check"
+            >
+              <summary>Check what you wrote down</summary>
+              <div class="field-heading-row">
+                <label for="mnemocode-encode-check-backup">Codes or record, as written</label>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-backup-check"
+                  data-help-more="mnemocode:check-what-you-saved"
+                >
+                  <summary class="help-mark" aria-label="How the written backup is checked">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Checking the written backup</h3>
+                    <p>
+                      Type the codes or the record again from your paper, not from the screen. The check says whether
+                      they restore this seed phrase, and shows nothing of it.
+                    </p>
+                    <p id="mnemocode-encode-check-repair-note" hidden></p>
+                  </div>
+                </details>
+                <button
+                  id="toggle-mnemocode-encode-check-backup"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <textarea
+                id="mnemocode-encode-check-backup"
+                class="concealed"
+                rows="3"
+                autocomplete="off"
+                autocapitalize="none"
+                placeholder="The codes or the record, typed from paper"
+              ></textarea>
+              <div id="mnemocode-encode-check-dates-field" hidden>
+                <label for="mnemocode-encode-check-dates">
+                  Seedshift dates, as written
+                  <input
+                    id="mnemocode-encode-check-dates"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="23-09-2026 · several dates separated by spaces"
+                  />
+                </label>
+              </div>
+              <div class="actions">
+                <button id="mnemocode-encode-check" class="secondary" type="button">Check backup</button>
+              </div>
+              <div id="mnemocode-encode-check-result" class="share-results" aria-live="polite"></div>
+            </details>
+            <details
+              id="mnemocode-split-check-section"
+              class="result-block mnemocode-backup-check"
+              data-secret-scope
+              data-pipeline-output
+              hidden
+            >
+              <summary>Check what you wrote down</summary>
+              <div class="field-heading-row">
+                <label for="mnemocode-split-check-backup">Shares, as written</label>
+                <details
+                  class="recovery-help option-help"
+                  data-help="deriver-mnemocode-backup-check"
+                  data-help-more="mnemocode:check-what-you-saved"
+                >
+                  <summary class="help-mark" aria-label="How the written shares are checked">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Checking the written shares</h3>
+                    <p>
+                      Type as many shares as restore the phrase again from your paper, not from the screen. The check
+                      says whether they restore this seed phrase, and shows nothing of it.
+                    </p>
+                    <p id="mnemocode-split-check-repair-note" hidden></p>
+                  </div>
+                </details>
+                <button
+                  id="toggle-mnemocode-split-check-backup"
+                  class="danger-outline compact"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <textarea
+                id="mnemocode-split-check-backup"
+                class="concealed"
+                rows="3"
+                autocomplete="off"
+                autocapitalize="none"
+                placeholder="As many shares as restore the phrase, one per line · ? for each unreadable code or digit"
+              ></textarea>
+              <div id="mnemocode-split-check-dates-field" hidden>
+                <label for="mnemocode-split-check-dates">
+                  Seedshift dates, as written
+                  <input
+                    id="mnemocode-split-check-dates"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="23-09-2026 · several dates separated by spaces"
+                  />
+                </label>
+              </div>
+              <div class="actions">
+                <button id="mnemocode-split-check" class="secondary" type="button">Check backup</button>
+              </div>
+              <div id="mnemocode-split-check-result" class="share-results" aria-live="polite"></div>
+            </details>
+            <div id="mnemocode-cards-output" data-pipeline-output hidden>
+              <div id="mnemocode-cards-status" class="field-note" role="status" aria-live="polite"></div>
             </div>
           </section>
           <section
@@ -5670,6 +5601,50 @@
               <p id="mnemocode-forgotten-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-forgotten-result" class="share-results" aria-live="polite"></div>
             </div>
+          </section>
+          <section
+            id="mnemocode-preview-panel"
+            class="backup-operation"
+            role="tabpanel"
+            data-operation-panel
+            hidden
+            data-doc="deriver-mnemocode-preview"
+          >
+            <div class="field-heading-row">
+              <label for="mnemocode-preview-words">Length of the sample phrase</label>
+              <details
+                class="recovery-help option-help tab-help"
+                data-help="deriver-mnemocode-preview"
+                data-help-more="mnemocode:7-preview-cards"
+              >
+                <summary class="help-mark" aria-label="What Preview cards does">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Preview cards</h3>
+                  <p>
+                    Draws MnemoCode's card designs with a random sample phrase, new for each file and masked with fixed
+                    public dates, so that you can compare designs before you print your own cards. These are samples,
+                    not backups: this tab never reads your seed phrase.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <select id="mnemocode-preview-words"></select>
+            <!-- MNEMOCODE_CARD_SETTINGS: mnemocode-preview -->
+            <div class="field-heading-row">
+              <label for="mnemocode-preview-file-format">File format</label>
+              <details class="recovery-help option-help" data-help="deriver-mnemocode-card-layout">
+                <summary class="help-mark" aria-label="What the preview saves">?</summary>
+                <div class="recovery-help-popover">
+                  <h3>File format and sheet</h3>
+                  <p id="mnemocode-preview-output-note"></p>
+                </div>
+              </details>
+            </div>
+            <select id="mnemocode-preview-file-format" data-doc="deriver-mnemocode-card-layout"></select>
+            <div class="actions">
+              <button id="mnemocode-preview-save" type="button">Save preview</button>
+            </div>
+            <p id="mnemocode-preview-status" class="status" role="status" aria-live="polite"></p>
           </section>
           <section
             id="mnemocode-table-panel"

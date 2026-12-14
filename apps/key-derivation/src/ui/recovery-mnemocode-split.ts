@@ -154,6 +154,8 @@ export class MnemoCodeSplitSection {
       outcome.shares.map((_, index) => `Share ${index + 1} of ${set.count}, holds ${holds}`),
       outcome.shares.map((share) => ShareResultView.apartCodes(share, form)),
       current,
+      // Each share's QR code is the QR code block's, made as Encode's QR choice says.
+      { qr: false },
     );
     // MnemoCode's words for what the shares hold and for both fingerprints (PHRASE_WORDS).
     const fingerprints =
@@ -192,6 +194,7 @@ export class MnemoCodeSplitSection {
         ],
         [EncodedForm.of(copy.format).apartCodes(copy.payload)],
         current,
+        { qr: false },
       );
       if (copy.format === "english") alreadyShown = copy.payload;
     }
@@ -208,6 +211,12 @@ export class MnemoCodeSplitSection {
     outcome.shares.forEach((share, at) =>
       files.addText(`share-${at + 1}.txt`, `share ${at + 1}`, `${share}\n`),
     );
+    // A QR code for each share, if one is chosen, as MnemoCode's share QR folder holds them.
+    files.written = outcome.shares.map((share, at) => ({
+      label: `Share ${at + 1}`,
+      text: share,
+      fileName: `share-${at + 1}-qr.png`,
+    }));
     latestShares.shares = {
       records: outcome.records,
       form,

@@ -461,7 +461,8 @@ export function shownTextsIn(result: string): string {
  * follows the cards, so that a caller can add its own button there instead of on a line of its own:
  * with several cards it is a row holding "Copy all"; with one card, whose Copy already copies
  * everything, it is that card's own row. A card with codes in `apart` shows them apart above its
- * joined text (appendApartCodes); its Show button then needs shownTextsIn.
+ * joined text (appendApartCodes); its Show button then needs shownTextsIn. With `qr` false the
+ * cards offer no QR code, where the result shows its QR codes apart.
  * @help deriver-recovery-share-cards
  */
 export function renderSensitiveShares(
@@ -471,6 +472,7 @@ export function renderSensitiveShares(
   labels: readonly string[] = [],
   apart: readonly (readonly string[] | undefined)[] = [],
   current: () => boolean = () => true,
+  { qr = true }: { readonly qr?: boolean } = {},
 ): HTMLElement {
   let lastActions: HTMLElement | undefined;
   const revealedCards: (() => boolean)[] = [];
@@ -497,16 +499,20 @@ export function renderSensitiveShares(
     copyButton.addEventListener("click", () => {
       if (revealed()) void CopyFeedback.after(copyButton, copy(share));
     });
-    const qr = createQrAction(document, share, label.toLowerCase(), share, {
-      heading: `${label} QR`,
-      description: "Sensitive payload:",
-      ecc: "M",
-      current: revealed,
-    });
-    qr.classList.add("share-qr-action");
     const actions = document.createElement("div");
     actions.className = "share-secret-actions";
-    actions.append(copyButton, qr);
+    actions.append(copyButton);
+    // A MnemoCode backup's QR codes are its own block, made as Encode's QR choice says.
+    if (qr) {
+      const action = createQrAction(document, share, label.toLowerCase(), share, {
+        heading: `${label} QR`,
+        description: "Sensitive payload:",
+        ecc: "M",
+        current: revealed,
+      });
+      action.classList.add("share-qr-action");
+      actions.append(action);
+    }
     card.append(text, actions);
     container.append(card);
     lastActions = actions;

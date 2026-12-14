@@ -9,6 +9,9 @@ import { smoothPicture } from "../../test/support/synthetic-png.mjs";
 // The public BIP39 test phrase of the fixtures, linked from Generate & Derive, MnemoCode's
 // published date example and a synthetic picture only.
 const DATES = "23-09-2026";
+/** The line under the status that says what the backup's ZIP holds, or that shares stay apart. */
+const contents = async (page) =>
+  (await page.locator("#mnemocode-backup-contents").textContent()) ?? "";
 const SMOOTH = Buffer.from(smoothPicture());
 const FOLDER = resolve("test-results/mnemocode-pipeline");
 const hasPdfText = spawnSync("pdftotext", ["-v"]).error === undefined;
@@ -97,7 +100,14 @@ export class MnemoCodePipelineCase {
     assert.match(await heirsLine(page), /cross-stitch patterns of Shamir shares, 2 of 3/u);
     await page.locator("#mnemocode-encode-format").selectOption("unicode");
     await page.locator("#mnemocode-encode-dates").fill(DATES);
-    assert.match(await MnemoCodePipeline.createBackup(page), /save each share apart/u);
+    assert.match(
+      await MnemoCodePipeline.createBackup(page),
+      /^Backup made · MnemoCode Seedshift · .+ · 2 of 3 shares · 12 words$/u,
+    );
+    assert.match(await contents(page), /keep the shares apart/u);
+    // The shares' own check, folded, takes the place of one copy's.
+    assert.equal(await page.locator("#mnemocode-split-check-section").isVisible(), true);
+    assert.equal(await page.locator("#mnemocode-encode-check-section").isVisible(), false);
     assert.deepEqual(await page.locator("#mnemocode-backup-files button").allTextContents(), [
       "Save share 1",
       "Save share 2",
@@ -140,7 +150,14 @@ export class MnemoCodePipelineCase {
     await page.locator("#mnemocode-encode-format").selectOption("colors");
     assert.match(await heirsLine(page), /one encoded copy in #RRGGBB colors, .* 12 words\./u);
     await page.locator("#mnemocode-encode-dates").fill(DATES);
-    assert.match(await MnemoCodePipeline.createBackup(page), /one ZIP file/u);
+    assert.equal(
+      await MnemoCodePipeline.createBackup(page),
+      "Backup made · MnemoCode Seedshift · #RRGGBB colors · 12 words",
+    );
+    assert.match(await contents(page), /^backup\.zip holds: record · cards · /u);
+    assert.equal(await page.locator("#mnemocode-cards-status").isVisible(), true);
+    assert.match(await page.locator("#mnemocode-cards-status").innerText(), /^Cards drawn: /u);
+    assert.equal(await page.locator("#mnemocode-encode-check-section").isVisible(), true);
     const zipped = await MnemoCodePipeline.backupZip(page);
     const names = Object.keys(zipped).toSorted();
     assert.equal(names.length, 3, names.join(", "));
@@ -193,7 +210,10 @@ export class MnemoCodePipelineCase {
     );
     assert.match(await heirsLine(page), /cross-stitch patterns of Shamir shares, 2 of 3/u);
     await page.locator("#mnemocode-encode-dates").fill(DATES);
-    assert.match(await MnemoCodePipeline.createBackup(page), /save each share apart/u);
+    assert.equal(
+      await MnemoCodePipeline.createBackup(page),
+      "Backup made · MnemoCode Seedshift · Embroidery · 2 of 3 shares · 12 words",
+    );
     const patterns = [];
     for (const share of [1, 2]) {
       const file = await MnemoCodePipeline.savedFile(page, `Save share ${share} pattern (PDF)`);

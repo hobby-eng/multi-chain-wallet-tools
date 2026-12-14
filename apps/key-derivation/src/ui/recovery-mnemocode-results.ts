@@ -4,6 +4,7 @@ import {
   MNEMOCODE_VERSION,
   type MnemoCodeFormat,
   type MnemoCodeMode,
+  type MnemoCodeSwatch,
 } from "@ckd/recovery-backup/mnemocode.js";
 import {
   LAST_WORD_TEXTS,
@@ -53,16 +54,17 @@ export function mncFileName(mode: MnemoCodeMode, format: MnemoCodeFormat): strin
   return `mnemocode-${MNEMOCODE_VERSION}-${mode}-${format}.mnc`;
 }
 
-export function appendPalette(container: HTMLElement, colors: readonly string[]): void {
+/** The colours of a backup written in colours, each labelled with its code in the chosen form. */
+export function appendPalette(container: HTMLElement, swatches: readonly MnemoCodeSwatch[]): void {
   const palette = document.createElement("div");
   palette.className = "mnemocode-palette concealed share-secret";
-  palette.setAttribute("aria-label", "Exact MnemoCode color references");
-  for (const color of colors) {
+  palette.setAttribute("aria-label", "The colours of the codes");
+  for (const { color, label } of swatches) {
     const swatch = document.createElement("div");
     swatch.className = "mnemocode-swatch";
     swatch.style.setProperty("--mnemocode-color", color);
     const reference = document.createElement("code");
-    reference.textContent = color;
+    reference.textContent = label;
     swatch.append(reference);
     palette.append(swatch);
   }
@@ -307,23 +309,26 @@ export function appendRememberedWord(
   current: () => boolean,
 ): void {
   if (word === undefined) return;
-  renderSensitiveShares(container, [word], copy, [LAST_WORD_TEXTS.label], [], current);
+  renderSensitiveShares(container, [word], copy, [LAST_WORD_TEXTS.label], [], current, {
+    qr: false,
+  });
   container.append(warningCallout(LAST_WORD_TEXTS.remember));
 }
 
 /**
- * Under a new record: the fingerprints of the phrase and of its encoded words, in MnemoCode's words
- * (PHRASE_WORDS). The encoded one lets Decode catch a miscopied code before anything else is
- * computed; with Seedshift it is that of the masked phrase (decoy), which no wallet check matches.
+ * The fingerprints of a new record, in MnemoCode's words (PHRASE_WORDS): the short line of the
+ * phrase's and the encoded words' fingerprints, and what they are, for its "?". The encoded one
+ * lets Decode catch a miscopied code before anything else is computed; with Seedshift it is that of
+ * the masked phrase (decoy), which no wallet check matches.
  */
-export function appendEncodeFingerprints(
-  container: HTMLElement,
+export function encodeFingerprints(
   mode: MnemoCodeMode,
   original: string,
   encoded: string | undefined,
-): void {
+): { readonly line: string; readonly note: string } {
   const masking = Masking.of(mode);
-  const text =
+  const line = `Original ${original}${encoded === undefined ? "" : ` · Encoded ${encoded}`}`;
+  const note =
     encoded === undefined
       ? `${PHRASE_WORDS.originalFingerprint} ${original}. The encoded words fail the BIP39 checksum, so they have no ` +
         "fingerprint. It is a BIP32 master key fingerprint for an empty BIP39 passphrase. " +
@@ -333,7 +338,7 @@ export function appendEncodeFingerprints(
         ` Both are BIP32 master key fingerprints for an empty BIP39 passphrase. ${MNEMOCODE_FINGERPRINT_NOTICE} ` +
         "Note the encoded one with the record: Decode shows the fingerprint of the codes you type, so a " +
         "miscopied code is caught at once.";
-  container.append(paragraph(text, "field-note"));
+  return { line, note };
 }
 
 /** The fingerprint of a recovered phrase, shown without the phrase so that it can be compared at once. */

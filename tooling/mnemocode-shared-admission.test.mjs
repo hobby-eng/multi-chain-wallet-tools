@@ -91,7 +91,7 @@ describe("Shared MnemoCode admission boundaries", () => {
 
   it("keeps a hidden QR's visible text with MnemoCode, which a record's QR and a SeedQR's decoy share", () => {
     for (const file of [
-      "apps/key-derivation/src/ui/recovery-mnemocode-hidden-record.ts",
+      "apps/key-derivation/src/ui/recovery-mnemocode-encode-qr.ts",
       "apps/key-derivation/src/ui/recovery-hidden-qr-card.ts",
       "apps/key-derivation/src/ui/recovery-decoy-fields.ts",
       "packages/recovery-backup/src/decoy-qr-text.ts",

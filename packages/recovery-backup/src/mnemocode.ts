@@ -46,14 +46,25 @@ export type MnemoCodeDates = string | undefined;
 /** Where this page reads an encoded seed phrase, which MnemoCode names when one is typed as a share. */
 export const MNEMOCODE_DECODE_ENTRY = "MnemoCode › Decode";
 
+/**
+ * A colour of a backup written in colours, with its label: the code of that colour as the chosen
+ * form writes it, "#024ABB" in #RRGGBB colours or "E017 EBBB" in colour Unicode code points, so
+ * that the swatches read as the codes above them do.
+ */
+export interface MnemoCodeSwatch {
+  /** The colour as #RRGGBB, which the swatch shows. */
+  readonly color: string;
+  readonly label: string;
+}
+
 export interface MnemoCodeEncodeResult {
   readonly mode: MnemoCodeMode;
   readonly format: MnemoCodeFormat;
   /** The codes, as the form writes them. */
   readonly payload: string;
   readonly record: string;
-  /** The colours of the codes, for a form written in colours. */
-  readonly colors?: readonly string[];
+  /** The colours of the codes with their codes, for a form written in colours. */
+  readonly swatches?: readonly MnemoCodeSwatch[];
   /** The phrase that was encoded. */
   readonly mnemonic: string;
   /** The codes as English words: the masked phrase, or the phrase itself without Seedshift. */
@@ -102,6 +113,24 @@ export function mnemoCodeDatesFor(mode: MnemoCodeMode, text: string): MnemoCodeD
 }
 
 /**
+ * Each of `colors` with its code as the form writes it: the colour itself, or the code points of
+ * `codes`, the form's codes apart, that write it (two a colour in colour Unicode code points).
+ */
+function colorSwatches(
+  colors: readonly string[],
+  codes: readonly string[] | undefined,
+): MnemoCodeSwatch[] {
+  if (codes === undefined) return colors.map((color) => ({ color, label: color }));
+  const perColor = codes.length / colors.length;
+  if (!Number.isInteger(perColor) || perColor < 1)
+    throw new Error("The codes of the colours do not match the colours.");
+  return colors.map((color, at) => ({
+    color,
+    label: codes.slice(at * perColor, (at + 1) * perColor).join(" "),
+  }));
+}
+
+/**
  * The codes of `mnemonic` in `mode`, with `dates` where it takes them, and `repair` repair words
  * after them where they are asked for; MnemoCode refuses them for a mode or form that takes none.
  */
@@ -126,7 +155,9 @@ export function encodeMnemoCode(
   using colored = form.writtenInColors && format !== "colors" ? encode("colors") : undefined;
   const payload = backup.codes();
   const shiftedEnglish = english?.codes() ?? (masked ? payload : mnemonic);
-  const colors = form.writtenInColors ? (colored?.codes() ?? payload).split(/\s+/u) : undefined;
+  const swatches = form.writtenInColors
+    ? colorSwatches((colored?.codes() ?? payload).split(/\s+/u), form.apartCodes(payload))
+    : undefined;
   const originalLastWord = backup.originalLastWord();
   const repaired =
     repair === undefined
@@ -142,7 +173,7 @@ export function encodeMnemoCode(
     payload,
     record: repaired?.record ?? backup.record(),
     ...(repaired === undefined ? {} : { repair: { count: repaired.count, codes: repaired.codes } }),
-    ...(colors === undefined ? {} : { colors }),
+    ...(swatches === undefined ? {} : { swatches }),
     mnemonic,
     shiftedEnglish,
     originalFingerprint: backup.originalFingerprint,

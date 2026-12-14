@@ -29,6 +29,7 @@ const STAGE_FIELDS = [
   "#mnemocode-encode-format",
   "#mnemocode-split-stage",
   "#mnemocode-encode-repair-field",
+  "#mnemocode-encode-qr-field",
   "#mnemocode-cards-section",
   "#mnemocode-stitch-settings",
   "#mnemocode-show-masked-words-field",
@@ -75,8 +76,10 @@ export class MnemoCodeEncodePipeline {
   readonly #context: RecoveryFeatureContext;
   readonly #panel = required<HTMLElement>("#mnemocode-create-panel");
   readonly #summary = required<HTMLElement>("#mnemocode-pipeline-summary");
+  /** In the result's first block, which shows while it says something: the status line. */
   readonly #status = required<HTMLElement>("#mnemocode-backup-status");
   readonly #saves = required<HTMLElement>("#mnemocode-backup-files");
+  readonly #contents = required<HTMLElement>("#mnemocode-backup-contents");
   readonly #create = required<HTMLButtonElement>("#mnemocode-create-backup");
   /** The fields of the stages; the results below them are no choice. */
   readonly #inputs: InputRevision;
@@ -137,8 +140,9 @@ export class MnemoCodeEncodePipeline {
       output.hidden = true;
     this.#saves.replaceChildren();
     this.#saves.hidden = true;
-    this.#status.classList.remove("warning");
-    this.#status.textContent = "";
+    this.#contents.textContent = "";
+    this.#contents.hidden = true;
+    this.#say("");
     // Each step takes back its result and the secrets it holds, not only its place on the page;
     // last, so that a step whose cleanup fails leaves no Save button of this backup behind.
     backupSteps.forget();
@@ -147,6 +151,11 @@ export class MnemoCodeEncodePipeline {
   /** Takes back what a stopped run made, and says `message` of it. */
   #stopped(message: string, warning: boolean): void {
     this.#forget();
+    this.#say(message, warning);
+  }
+
+  /** Says `message` on the status line, whose block shows while it says something. */
+  #say(message: string, warning = false): void {
     this.#status.classList.toggle("warning", warning);
     this.#status.textContent = message;
   }
@@ -163,7 +172,7 @@ export class MnemoCodeEncodePipeline {
       const plan = readBackupPlan(this.#context);
       const backup = backupSteps.backup(plan);
       if (backup === undefined) throw new Error("This build makes no such backup.");
-      this.#status.textContent = "Making the backup…";
+      this.#say("Making the backup…");
       for (const step of [backup, ...backupSteps.extras(plan)])
         if (!(await step.run(plan, files)) || !current()) {
           files.wipe();
@@ -172,9 +181,11 @@ export class MnemoCodeEncodePipeline {
         }
       this.#saves.replaceChildren(...files.buttons(plan.zipped ? BACKUP_ZIP : undefined));
       this.#saves.hidden = files.count === 0;
-      this.#status.textContent = plan.zipped
-        ? "Backup made: one ZIP file holds its files."
-        : "Backup made: save each share apart from the others.";
+      this.#say(plan.madeLine);
+      this.#contents.textContent = plan.zipped
+        ? `${BACKUP_ZIP} holds: ${files.labels.join(" · ")}.`
+        : "Each file has its own Save button: keep the shares apart from one another.";
+      this.#contents.hidden = false;
     } catch (cause) {
       // What the earlier steps made is no backup without the later ones.
       files.wipe();

@@ -36,7 +36,10 @@ export class MnemoCodeDisclosureFields {
     this.masked.disabled = !masked;
   }
 
-  /** Each optional copy uses the existing reveal/copy/QR guard, without altering any export input. */
+  /**
+   * Each optional copy uses the existing reveal/copy guard, without altering any export input, and
+   * no QR code: a backup's QR codes are its result's own block (MnemoCodeEncodeQr).
+   */
   static render(
     target: HTMLElement,
     copies: readonly MnemoCodeCopy[],
@@ -44,7 +47,9 @@ export class MnemoCodeDisclosureFields {
     current: () => boolean,
   ): void {
     for (const copy of copies) {
-      renderSensitiveShares(target, [copy.text], clipboard, [copy.label], [copy.apart], current);
+      renderSensitiveShares(target, [copy.text], clipboard, [copy.label], [copy.apart], current, {
+        qr: false,
+      });
       target.append(paragraph(copy.note, "warning-callout"));
     }
   }

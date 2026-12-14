@@ -46,14 +46,13 @@ export class MnemoCodeDisclosureCase {
     // One backup without a split: the Encode button writes the record.
     await page.locator("#mnemocode-split-set").selectOption("");
     await page.locator("#mnemocode-create-backup").click();
-    await page.locator("#mnemocode-encode-result article").first().waitFor();
-    assert.equal(
-      await page
-        .locator("#mnemocode-encode-result article strong")
-        .filter({ hasText: "Masked/decoy seed phrase" })
-        .count(),
-      1,
-    );
+    // The masked phrase is a block of its own, its warning first, the words concealed.
+    const maskedBlock = page.locator("#mnemocode-masked-output");
+    await maskedBlock.waitFor();
+    assert.equal(await maskedBlock.locator(".warning-callout").count(), 1);
+    const words = maskedBlock.locator("#mnemocode-masked-result > .share-secret");
+    assert.equal(await words.count(), 1);
+    assert.match((await words.getAttribute("class")) ?? "", /\bconcealed\b/u);
     run.checks.push(
       "Separate original/masked opt-ins, concealed copies and invalidation; no gallery.",
     );

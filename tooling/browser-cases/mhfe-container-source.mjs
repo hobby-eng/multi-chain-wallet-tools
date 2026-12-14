@@ -208,7 +208,7 @@ async function encodeSeedShift(page) {
   await page.locator("#mnemocode-encode-format").selectOption("english");
   await page.locator("#mnemocode-encode-dates").fill("23-09-2026");
   await page.locator("#mnemocode-create-backup").click();
-  const payload = page.locator("#mnemocode-encode-result article .share-secret").first();
+  const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
   await payload.waitFor({ state: "attached" });
   return (await payload.textContent()) ?? "";
 }

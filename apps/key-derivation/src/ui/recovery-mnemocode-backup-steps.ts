@@ -63,6 +63,15 @@ class BackupSteps {
 /** The steps of the page's one pipeline. */
 export const backupSteps = new BackupSteps();
 
+/** A text the backup writes down that gets a QR code of its own: the codes, or one share. */
+export interface WrittenCopy {
+  /** What it is, for screen readers and a share's caption: "QR code", "Share 2". */
+  readonly label: string;
+  readonly text: string;
+  /** Its QR code's PNG, as MnemoCode names it: qr-code.png, or share-2-qr.png. */
+  readonly fileName: string;
+}
+
 /** A file a step made, owned until it is saved or forgotten. */
 interface MadeFile {
   readonly name: string;
@@ -77,6 +86,17 @@ interface MadeFile {
  */
 export class BackupFiles {
   #files: MadeFile[] = [];
+  /** What the backup step wrote down, which an extra, its QR code, reads after it. */
+  #written: readonly WrittenCopy[] = [];
+
+  get written(): readonly WrittenCopy[] {
+    return this.#written;
+  }
+
+  /** The backup step says what it wrote down, before the extras run. */
+  set written(copies: readonly WrittenCopy[]) {
+    this.#written = copies;
+  }
 
   /** Takes `bytes` as the file `name`; `label` names its own Save button. */
   add(name: string, label: string, mimeType: string, bytes: Uint8Array): void {
@@ -95,6 +115,11 @@ export class BackupFiles {
 
   get count(): number {
     return this.#files.length;
+  }
+
+  /** What each file is, in the order of the files: "record", "cards", "QR code (PNG)". */
+  get labels(): readonly string[] {
+    return this.#files.map((file) => file.label);
   }
 
   /** The Save buttons of the files: one for a ZIP of them all, named `zipName`, or one each. */
@@ -131,9 +156,10 @@ export class BackupFiles {
     return button;
   }
 
-  /** Wipes every file. */
+  /** Wipes every file, and forgets what was written down. */
   wipe(): void {
     for (const file of this.#files) file.bytes.fill(0);
     this.#files = [];
+    this.#written = [];
   }
 }

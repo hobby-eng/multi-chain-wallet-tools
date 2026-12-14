@@ -33,7 +33,10 @@ describe("MnemoCode through its WebAssembly", () => {
     );
     const colors = encodeMnemoCode(zeroMnemonic, "direct", "colors", undefined);
     expect(colors.payload).toBe("#000064 #1EAB91 #3D0964 #5BB491 #7A1264 #98BD91 #B71B64 #D5C694");
-    expect(colors.colors).toEqual(colors.payload.split(" "));
+    // In #RRGGBB colours each swatch is labelled with its colour, as the codes write it.
+    expect(colors.swatches).toEqual(
+      colors.payload.split(" ").map((color) => ({ color, label: color })),
+    );
   });
 
   it("writes English words and word numbers only masked", () => {
@@ -49,12 +52,16 @@ describe("MnemoCode through its WebAssembly", () => {
     }
   });
 
-  it("gives the palette of colours of a colour Unicode backup", () => {
+  it("labels a colour Unicode backup's swatches with its own code points, never #RRGGBB", () => {
     const encoded = encodeMnemoCode(zeroMnemonic, "direct", "colors-unicode", undefined);
     expect(encoded.payload).toMatch(/^(?:[0-9A-F]{4})+$/u);
-    expect(encoded.colors).toEqual(
-      encodeMnemoCode(zeroMnemonic, "direct", "colors", undefined).payload.split(" "),
-    );
+    const colors = encodeMnemoCode(zeroMnemonic, "direct", "colors", undefined).payload.split(" ");
+    const pairs = encoded.payload
+      .match(/[0-9A-F]{8}/gu)
+      ?.map((pair) => pair.replace(/^(.{4})/u, "$1 "));
+    expect(encoded.swatches).toEqual(colors.map((color, at) => ({ color, label: pairs?.[at] })));
+    for (const { label } of encoded.swatches ?? [])
+      expect(label).toMatch(/^[0-9A-F]{4} [0-9A-F]{4}$/u);
   });
 
   it("matches the published checksum-valid Seedshift vector", () => {

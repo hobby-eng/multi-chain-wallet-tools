@@ -22,17 +22,18 @@ async function encoded(page, { mode, format, repair }) {
   if (mode !== "direct") await page.locator("#mnemocode-encode-dates").fill(DATES);
   await page.locator("#mnemocode-encode-repair").selectOption(repair);
   await page.locator("#mnemocode-create-backup").click();
-  const card = page.locator("#mnemocode-encode-result article").first();
-  await card.locator(".share-secret").waitFor();
-  // Save record, as Copy, waits until the record is shown.
+  const codes = page.locator("#mnemocode-encode-result > .share-secret").first();
+  await codes.waitFor();
+  // Save record, as Copy, waits until the codes are shown.
   await page.locator("#toggle-mnemocode-created").click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.locator("#mnemocode-encode-result").getByRole("button", { name: "Save record" }).click(),
+    page.locator("#mnemocode-encode-save-record").click(),
   ]);
   return {
-    label: (await card.locator("strong").textContent()) ?? "",
-    codes: ((await card.locator(".share-secret").textContent()) ?? "").split(" "),
+    // What the codes are, in the "?" of What to write down.
+    label: (await page.locator("#mnemocode-encode-codes-note").textContent()) ?? "",
+    codes: ((await codes.textContent()) ?? "").split(" "),
     record: readFileSync(await download.path(), "utf8"),
   };
 }
@@ -74,13 +75,14 @@ export class MnemoCodeRepairWordsCase {
   static async encodeAndDecode(context, profile, run, openWithLinkedPhrase) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     const made = await encoded(page, { mode: "seedshift", format: "english", repair: "3" });
-    assert.match(made.label, /, then 3 repair words$/u);
-    assert.equal(made.codes.length, 15);
-    assert.equal(made.record, `MNC2:seedshift:english:12+3:${made.codes.join(" ")}`);
+    // What the codes are, and that the repair words come last, in the "?" of What to write down.
+    assert.match(made.label, /, then 3 repair words\./u);
     assert.match(
-      await page.locator("#mnemocode-encode-result").innerText(),
+      made.label,
       /The last 3 codes are repair words: write them after the codes, in this order\./u,
     );
+    assert.equal(made.codes.length, 15);
+    assert.equal(made.record, `MNC2:seedshift:english:12+3:${made.codes.join(" ")}`);
     // The sheet for heirs names the repair words of the encoded copy, from the choices above.
     await page.locator("#mnemocode-heirs").check();
     await MnemoCodePipeline.createBackup(page);
@@ -142,6 +144,9 @@ export class MnemoCodeRepairWordsCase {
     const made = await encoded(page, { mode: "seedshift", format: "indexes", repair: "6" });
     // The written-copy check reads the codes through their repair words and names each place.
     const check = page.locator("#mnemocode-encode-check-section");
+    // Folded under the result until opened.
+    assert.equal(await check.getAttribute("open"), null);
+    await check.locator(":scope > summary").click();
     assert.match(
       (await check.locator("#mnemocode-encode-check-repair-note").textContent()) ?? "",
       /^Type the codes with their 6 repair words/u,

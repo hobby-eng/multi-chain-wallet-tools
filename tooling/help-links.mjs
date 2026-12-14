@@ -171,6 +171,7 @@ export const MNEMOCODE_README = new LinkedDocument({
     "4-split-into-shares": "4. Split into shares",
     "date-recovery-helper": "Date recovery helper",
     "candidate-lists-for-discovery": "Candidate lists for discovery",
+    "7-preview-cards": "7. Preview cards",
     "8-word-lookup": "8. Word lookup",
     "0-self-test": "0. Self-test",
   },

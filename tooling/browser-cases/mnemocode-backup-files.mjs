@@ -38,7 +38,7 @@ async function makeFiles(page, waitText) {
   await page.locator("#mnemocode-encode-format").selectOption("colors");
   await page.locator("#mnemocode-card-file-format").selectOption("pdf");
   await page.locator("#mnemocode-card-page-size").selectOption("a6");
-  await page.locator("#mnemocode-card-qr").selectOption("png");
+  await page.locator("#mnemocode-encode-qr").selectOption("ordinary");
   await MnemoCodePipeline.createBackup(page);
   const zipped = await MnemoCodePipeline.backupZip(page);
   const cards = MnemoCodePipeline.entry(zipped, /^cards/u);

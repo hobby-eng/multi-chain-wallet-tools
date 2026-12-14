@@ -16,11 +16,9 @@ export class MnemoCodeSourceHintsCase {
     await page.locator("#mnemocode-create-backup").click();
     const result = page.locator("#mnemocode-encode-result .share-secret");
     await result.first().waitFor({ state: "attached" });
-    const apart = page.locator("#mnemocode-encode-result .apart-codes");
-    assert.equal(await apart.count(), format === "english" ? 0 : 1);
-    const nodes = await page
-      .locator("#mnemocode-encode-result .share-secret, #mnemocode-encode-result .apart-codes")
-      .elementHandles();
+    // Codes written joined are shown apart only, with no second, joined line.
+    assert.equal(await page.locator("#mnemocode-encode-result .apart-codes").count(), 0);
+    const nodes = await result.elementHandles();
     try {
       assert.ok(nodes.length > 0);
       for (const node of nodes) assert.ok((await node.textContent()).length > 0);
@@ -30,9 +28,7 @@ export class MnemoCodeSourceHintsCase {
       for (const node of nodes) await node.dispose();
     }
     assert.deepEqual(run.requests, []);
-    run.checks.push(
-      `${format}: joined and separated payload nodes retire before source replacement.`,
-    );
+    run.checks.push(`${format}: the codes and the palette retire before source replacement.`);
   }
 
   static async run(context, profile, run, openBackupPanel, waitText) {
@@ -43,12 +39,12 @@ export class MnemoCodeSourceHintsCase {
     assert.equal(await toggle.getAttribute("aria-pressed"), "true");
     // The records' Show sits with a backup's results, hidden until one is made: pressed in place.
     await page.locator("#toggle-mnemocode-created").evaluate((button) => button.click());
-    assert.equal(await page.locator("#toggle-mnemocode-created").textContent(), "Hide records");
+    assert.equal((await page.locator("#toggle-mnemocode-created").textContent())?.trim(), "Hide");
     await field.fill("aban");
     assert.equal(await toggle.getAttribute("aria-pressed"), "true", "Typing preserves Show");
     assert.doesNotMatch((await field.getAttribute("class")) ?? "", /\bconcealed\b/u);
     await waitText(page, "#mnemocode-source ~ .word-hint", /^abandon$/u);
-    assert.equal(await page.locator("#toggle-mnemocode-created").textContent(), "Show records");
+    assert.equal((await page.locator("#toggle-mnemocode-created").textContent())?.trim(), "Show");
     await field.press("Tab");
     assert.equal(await field.inputValue(), "abandon ");
     assert.equal(await toggle.getAttribute("aria-pressed"), "true");

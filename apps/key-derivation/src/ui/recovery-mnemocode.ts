@@ -8,6 +8,7 @@ import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
 import { MnemoCodeDecodeTab } from "./recovery-mnemocode-decode.js";
 import { MnemoCodeEncodeTab } from "./recovery-mnemocode-encode.js";
 import { MnemoCodeEncodePipeline } from "./recovery-mnemocode-pipeline.js";
+import { MnemoCodeEncodeQr } from "./recovery-mnemocode-encode-qr.js";
 import { MnemoCodeReEncodeTab } from "./recovery-mnemocode-reencode.js";
 import { MnemoCodeForgottenTab } from "./recovery-mnemocode-forgotten.js";
 import { MnemoCodeSelfTestTab } from "./recovery-mnemocode-self-test.js";
@@ -38,24 +39,14 @@ function installMnemoCode(context: RecoveryFeatureContext): void {
     "#toggle-mnemocode-source",
   );
   installSecretToggle(
-    "#toggle-mnemocode-created",
-    shownTextsIn("#mnemocode-encode-result"),
-    "Show records",
-    "Hide records",
-  );
-  installSecretToggle(
-    "#toggle-mnemocode-hidden-result",
-    "#mnemocode-hidden-result .share-secret",
-    "Show record",
-    "Hide record",
-  );
-  installSecretToggle(
     "#toggle-mnemocode-stitch-result",
     shownTextsIn("#mnemocode-stitch-result"),
     "Show legend",
     "Hide legend",
   );
   installSecretToggle("#toggle-mnemocode-input", "#mnemocode-input", "Show", "Hide", "input");
+  // Encode's QR choice; the cards, a later feature, print what it chose.
+  MnemoCodeEncodeQr.install();
   new MnemoCodeEncodeTab(context);
   new MnemoCodeStitchSection(context);
   new MnemoCodeEncodePipeline(context);

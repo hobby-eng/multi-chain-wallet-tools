@@ -42,7 +42,7 @@ export class MnemoCodeModeFormatLengthsCase {
             await page.locator("#mnemocode-encode-format").selectOption(format);
             if (mode !== "direct") await page.locator("#mnemocode-encode-dates").fill(DATES);
             await page.locator("#mnemocode-create-backup").click();
-            const payload = page.locator("#mnemocode-encode-result article .share-secret").first();
+            const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
             await payload.waitFor({ state: "attached" });
             const text = await payload.textContent();
             assert.ok(typeof text === "string" && text.length > 0, label);

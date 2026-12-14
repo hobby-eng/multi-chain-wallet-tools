@@ -56,8 +56,6 @@ export type MnemoCodeCardFileFormat = (typeof MNEMOCODE_CARD_FILE_FORMATS)[numbe
 /** The lengths of a sample phrase. */
 export const MNEMOCODE_SAMPLE_WORD_COUNTS = Object.freeze([12, 15, 18, 21, 24] as const);
 
-/** What a sheet's QR code holds, as MnemoCode says it. */
-export const SHEET_QR_HOLDS = "the codes of the backup, without the extra cards";
 /**
  * Where a card export puts the QR code, as MnemoCode's menu asks it after the card questions: none,
  * an ordinary one or one with hidden data (MnemoCode docs/HIDDEN_QR.md), printed on the sheets
@@ -125,9 +123,6 @@ export const CARD_QR_CHOICES: readonly CardQrChoice[] = Object.freeze([
 export function cardQrChoice(id: string): CardQrChoice {
   return CARD_QR_CHOICES.find((choice) => choice.id === id) ?? NO_QR;
 }
-
-/** What the page says of the PNG file of a QR code. */
-export const QR_PNG_AS_PRINTED = "Its PNG file is the same QR code, exactly as a sheet prints it.";
 
 /** The name MnemoCode's command line gives a QR code image: share-2-qr-code.png for a share. */
 export function qrImageName(reference: PrintedQr["reference"]): string {

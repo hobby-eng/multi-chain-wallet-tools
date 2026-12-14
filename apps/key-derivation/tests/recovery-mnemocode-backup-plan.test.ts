@@ -14,6 +14,19 @@ const ONE_COPY: BackupChoices = {
 };
 
 describe("the choices of Encode's backup pipeline", () => {
+  it("says what it made: the Seedshift, the form written, any shares and the words", () => {
+    expect(new MnemoCodeBackupPlan(ONE_COPY).madeLine).toBe(
+      "Backup made · MnemoCode Seedshift · #RRGGBB colors · 12 words",
+    );
+    const split = { threshold: 2, count: 3 };
+    expect(
+      new MnemoCodeBackupPlan({ ...ONE_COPY, split, shareForm: "ur", words: undefined }).madeLine,
+    ).toBe("Backup made · MnemoCode Seedshift · Compact UR · 2 of 3 shares");
+    expect(new MnemoCodeBackupPlan({ ...ONE_COPY, form: "embroidery", split }).madeLine).toBe(
+      "Backup made · MnemoCode Seedshift · Embroidery · 2 of 3 shares · 12 words",
+    );
+  });
+
   it("reads one copy of codes as a route, zipped, and as the heirs' encoded copy", () => {
     const plan = new MnemoCodeBackupPlan(ONE_COPY);
     expect(plan.summary(["cards (PDF)", "+ heirs sheet"])).toBe(

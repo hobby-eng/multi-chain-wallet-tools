@@ -1,5 +1,6 @@
 // @help deriver-mnemocode-wallet-passphrase
 import { readFileSync } from "node:fs";
+import { expandPrefixedMarkers } from "./prefixed-markers.mjs";
 
 const SOURCE = new URL(
   "../apps/key-derivation/src/partials/mnemocode-wallet-fields.html",
@@ -9,7 +10,6 @@ const PREFIX_TOKEN = "__MNEMOCODE_PREFIX__";
 const NONE_NOTE_TOKEN = "__MNEMOCODE_WALLET_NONE_NOTE__";
 const PASSPHRASE_NOTE_TOKEN = "__MNEMOCODE_WALLET_PASSPHRASE_NOTE__";
 const MARKER_NAME = "MNEMOCODE_WALLET_FIELDS";
-const MARKER_PATTERN = new RegExp(`<!--\\s*${MARKER_NAME}\\s*:\\s*([\\s\\S]*?)\\s*-->`, "gu");
 const PREFIX_PATTERN = /^mnemocode-[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 const DEFAULT_NONE_NOTE = "list every candidate instead";
@@ -70,16 +70,10 @@ export class MnemoCodeWalletTemplate {
 
   /** Expand <!-- MNEMOCODE_WALLET_FIELDS: prefix --> before coin/feature admission. */
   expand(template) {
-    const prefixes = new Set();
-    const rendered = template.replace(MARKER_PATTERN, (_marker, value) => {
-      const prefix = value.trim();
-      const fields = this.render(prefix);
-      if (prefixes.has(prefix)) throw new Error(`Duplicate MnemoCode wallet prefix: ${prefix}.`);
-      prefixes.add(prefix);
-      return fields;
+    return expandPrefixedMarkers(template, {
+      name: MARKER_NAME,
+      label: "MnemoCode wallet",
+      render: (prefix) => this.render(prefix),
     });
-    if (rendered.includes(MARKER_NAME))
-      throw new Error("Malformed MnemoCode wallet fields marker.");
-    return rendered;
   }
 }

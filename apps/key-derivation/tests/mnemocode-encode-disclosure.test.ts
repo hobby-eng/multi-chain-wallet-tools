@@ -1,12 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
-import { HiddenQr } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { MnemoCodeEncodeTab } from "../src/ui/recovery-mnemocode-encode.js";
 import { MnemoCodeBackupPlan } from "../src/ui/recovery-mnemocode-backup-plan.js";
 import { BackupFiles, backupSteps } from "../src/ui/recovery-mnemocode-backup-steps.js";
 import { isEncodedFormat, isMaskingMode } from "@ckd/recovery-backup/mnemocode-facts.js";
-import { edit } from "./fake-recovery-page.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 
@@ -47,33 +45,39 @@ function page(jobs = new RecoveryJobGate()) {
   for (const id of ["mnemocode-encode-dates", "mnemocode-source"]) page.add(id, "textarea", root);
   for (const id of [
     "mnemocode-encode-dates-field",
-    "mnemocode-encode-result",
     "mnemocode-encode-mask-note",
     "mnemocode-encode-repair-label",
     "mnemocode-encode-repair-note",
     "mnemocode-show-masked-words-field",
     "mnemocode-encode-repair-field",
-    "mnemocode-codes-output",
     "mnemocode-stitch-settings",
     "mnemocode-stitch-output",
   ])
     page.add(id, "div", root);
+  // The result's blocks: what to write down, the fingerprints and the masked phrase, each a scope
+  // of its own Show control.
+  const block = (id: string) => {
+    const section = page.add(id, "section", root);
+    section.dataset.secretScope = "";
+    return section;
+  };
+  const codes = block("mnemocode-codes-output");
+  page.add("toggle-mnemocode-created", "button", codes);
+  for (const id of ["mnemocode-encode-copy", "mnemocode-encode-save-record"])
+    page.add(id, "button", codes).className = "secret-copy-action";
+  for (const id of ["mnemocode-encode-codes-note", "mnemocode-encode-record-note"])
+    page.add(id, "p", codes);
+  page.add("mnemocode-encode-result", "div", codes);
+  const fingerprints = block("mnemocode-fingerprints-output");
+  for (const id of ["mnemocode-encode-fingerprints", "mnemocode-encode-fingerprints-note"])
+    page.add(id, "p", fingerprints);
+  const masked = block("mnemocode-masked-output");
+  page.add("toggle-mnemocode-masked", "button", masked);
+  page.add("mnemocode-masked-copy", "button", masked).className = "secret-copy-action";
+  page.add("mnemocode-masked-result", "div", masked);
   page.add("mnemocode-show-masked-words", "input", root).type = "checkbox";
   // The fixture's own Encode button for one copy of codes.
   page.add("encode-mnemocode", "button", root);
-  page.add("toggle-mnemocode-created", "button", root);
-  // The record's hidden QR under the result, which a new result takes away.
-  const hidden = page.add("mnemocode-hidden-section", "details", root);
-  for (const [id, tag] of [
-    ["mnemocode-hidden-note", "p"],
-    ["mnemocode-hidden-make", "button"],
-    ["mnemocode-hidden-result", "div"],
-    ["mnemocode-hidden-decoy", "div"],
-    ["mnemocode-hidden-decoy-kind", "select"],
-    ["mnemocode-hidden-decoy-fields", "div"],
-  ] as const)
-    page.add(id, tag, hidden);
-  page.require("mnemocode-hidden-decoy-kind").value = "text";
   jobs.setReady(true);
   new MnemoCodeEncodeTab({
     jobs,
@@ -109,8 +113,12 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
   it("shows only the selected code representation by default", () => {
     const p = page();
     p.require("encode-mnemocode").click();
-    expect(p.require("mnemocode-encode-result").textContent).toBe("");
-    expect(p.require("mnemocode-encode-result").querySelectorAll("article")).toHaveLength(1);
+    const codes = p.require("mnemocode-encode-result").querySelectorAll(".share-secret");
+    // The codes, then the palette of a form written in colours; no masked phrase.
+    expect(codes).toHaveLength(2);
+    expect(codes[0]?.classList.contains("concealed")).toBe(true);
+    expect(p.require("mnemocode-masked-output").hidden).toBe(true);
+    expect(p.require("mnemocode-fingerprints-output").hidden).toBe(false);
     expect(p.require("mnemocode-show-masked-words").checked).toBe(false);
   });
 
@@ -118,13 +126,16 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
     const p = page();
     p.require("mnemocode-show-masked-words").checked = true;
     p.require("encode-mnemocode").click();
-    const articles = p.require("mnemocode-encode-result").querySelectorAll("article");
-    expect(articles).toHaveLength(2);
-    const words = articles.at(-1)?.querySelector(".share-secret");
+    const masked = p.require("mnemocode-masked-result");
+    expect(p.require("mnemocode-masked-output").hidden).toBe(false);
+    // Its warning first, inside the same block, then the words.
+    expect(masked.firstElementChild?.classList.contains("warning-callout")).toBe(true);
+    const words = masked.querySelector(".share-secret");
     expect(words?.textContent).toBe(MASKED);
     expect(words?.classList.contains("concealed")).toBe(true);
     p.require("mnemocode-show-masked-words").dispatchEvent(new Event("change"));
-    expect(p.require("mnemocode-encode-result").children).toHaveLength(0);
+    expect(masked.children).toHaveLength(0);
+    expect(p.require("mnemocode-masked-output").hidden).toBe(true);
     expect(words?.textContent).toBe("");
   });
 
@@ -133,7 +144,7 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
     p.require("mnemocode-encode-format").value = "english";
     p.require("mnemocode-show-masked-words").checked = true;
     p.require("encode-mnemocode").click();
-    expect(p.require("mnemocode-encode-result").querySelectorAll("article")).toHaveLength(1);
+    expect(p.require("mnemocode-masked-output").hidden).toBe(true);
     expect(p.require("mnemocode-encode-result").querySelector(".share-secret")?.textContent).toBe(
       MASKED,
     );
@@ -148,20 +159,18 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
   });
 
   it.each(["unicode", "colors-unicode"])(
-    "retires both joined and separated %s codes when the source changes",
+    "shows %s codes apart only, no joined line, and retires them when the source changes",
     (format) => {
       const p = page();
       p.require("mnemocode-encode-mode").value = "direct";
       p.require("mnemocode-encode-format").value = format;
       p.require("encode-mnemocode").click();
       const result = p.require("mnemocode-encode-result");
-      const joined = result.querySelector(".share-secret");
-      const separated = result.querySelector(".apart-codes");
-      expect(joined?.textContent.length).toBeGreaterThan(0);
-      expect(separated?.textContent.length).toBeGreaterThan(0);
+      const codes = result.querySelector(".share-secret");
+      expect(codes?.textContent).toMatch(/^[0-9A-F]{4}(?: [0-9A-F]{4})+$/u);
+      expect(result.textContent).not.toContain("Joined");
       p.require("mnemocode-source").dispatchEvent(new Event("input"));
-      expect(joined?.textContent).toBe("");
-      expect(separated?.textContent).toBe("");
+      expect(codes?.textContent).toBe("");
     },
   );
 });
@@ -173,7 +182,7 @@ describe("Encode's record lifetime", () => {
   });
 
   it.each(["Clear all", "pagehide", "gate loss"])(
-    "takes the record and its hidden QR's PNG back on %s (R65 L-2)",
+    "takes the record and its blocks back on %s (R65 L-2)",
     (reason) => {
       const jobs = new RecoveryJobGate();
       const p = page(jobs);
@@ -182,19 +191,28 @@ describe("Encode's record lifetime", () => {
       const result = p.require("mnemocode-encode-result");
       const record = result.querySelector(".share-secret");
       expect(record?.textContent).toBe(DIRECT_COLORS);
-      edit(p.require("mnemocode-hidden-decoy-text-text"), "Meeting at noon");
-      p.require("mnemocode-hidden-make").click();
-      const hidden = p.require("mnemocode-hidden-result");
-      expect(hidden.querySelectorAll("article")).toHaveLength(1);
-      const wipe = vi.spyOn(HiddenQr.prototype, "wipe");
+      expect(p.require("mnemocode-encode-fingerprints").textContent).toMatch(/^Original /u);
       if (reason === "Clear all") p.require("clear-all").click();
       else if (reason === "pagehide") p.window.dispatchEvent(new Event("pagehide"));
       else jobs.setReady(false);
       expect(record?.textContent).toBe("");
       expect(result.children).toHaveLength(0);
-      expect(wipe).toHaveBeenCalledOnce();
-      expect(hidden.children).toHaveLength(0);
-      expect(p.require("mnemocode-hidden-section").hidden).toBe(true);
+      expect(p.require("mnemocode-encode-fingerprints").textContent).toBe("");
+      expect(p.require("mnemocode-fingerprints-output").hidden).toBe(true);
     },
   );
+
+  it("labels the swatches of colour Unicode codes with their own code points", () => {
+    const p = page();
+    p.require("mnemocode-encode-mode").value = "direct";
+    p.require("mnemocode-encode-format").value = "colors-unicode";
+    p.require("encode-mnemocode").click();
+    const result = p.require("mnemocode-encode-result");
+    const labels = [...result.querySelectorAll(".mnemocode-swatch code")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toHaveLength(8);
+    for (const label of labels) expect(label).toMatch(/^[0-9A-F]{4} [0-9A-F]{4}$/u);
+    expect(labels.join(" ")).toBe(result.querySelector(".share-secret")?.textContent);
+  });
 });

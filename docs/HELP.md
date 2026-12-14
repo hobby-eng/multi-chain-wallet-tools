@@ -964,7 +964,7 @@ Lists each part as passed, a warning, not available in a browser, or FAILED; **C
 
 ##### MnemoCode: Encode
 
-Encode is one pipeline in seven stages: the seed phrase, the Seedshift, the form (five kinds of codes or Embroidery), the split, the form's details (repair words, cards or the pattern's picture), the extras (the masked phrase, the sheet for heirs) and last the dates, as MnemoCode asks them, with one **Encode**. Its result offers a check of the written copy and, for one copy of codes, a hidden-record QR code. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
+Encode is one pipeline in seven stages: the seed phrase, the Seedshift, the form (five kinds of codes or Embroidery), the split, the form's details (repair words, cards or the pattern's picture), the extras (the masked phrase, the sheet for heirs) and last the dates, as MnemoCode asks them, with one **Encode**. Stage 5 also offers a QR code of the backup, ordinary or hidden in a decoy QR, and the result ends with a check of the written copy. See MnemoCode's [Encode](https://github.com/hobby-eng/mnemocode#1-encode).
 
 <a id="deriver-mnemocode-source"></a>
 
@@ -1006,19 +1006,19 @@ Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also 
 
 ###### Encode and its result
 
-The summary line above it names what the choices make, such as `Phrase → MnemoCode Seedshift → #RRGGBB colors → cards (PDF) → + heirs sheet`. **Encode** makes all of it in one go. A backup without a split is saved as one ZIP (`backup.zip`); the shares of a split, and the sheet for heirs beside them, each get their own Save button. One copy of codes shows the version, mode and representation, the codes concealed (**Show records**) with any repair words last, and Copy and **Save record** for the MNC1 or MNC2 record, which holds no dates. Beside the original fingerprint (empty BIP39 passphrase) it shows the encoded one, which Decode shows for typed codes; note it. They do not reveal the phrase. Colours come with a palette, the Original Seedshift with its word to remember.
+The summary line above the button names what the choices make, such as `Phrase → MnemoCode Seedshift → #RRGGBB colors → QR code → cards (PDF)`. **Encode** makes all of it in one go, and the result comes in blocks, each with its title and its buttons on one row. The first says `Backup made`, with the Seedshift, the form and the number of words, and saves a backup without a split as one ZIP (`backup.zip`), with a line listing what it holds; the shares of a split each get their own Save button. **What to write down** shows the codes of the chosen form, hidden until **Show**, repair words last; colours come with swatches labelled the same way as the codes, and the Original Seedshift adds its word to remember. **Copy** copies the codes as one line and **Save record** saves the MNC1 or MNC2 record, which holds no dates. **Fingerprints** gives the original and the encoded fingerprint (empty BIP39 passphrase). Then come the masked phrase, if you asked for it, the QR code, if you chose one, and the check of your written copy.
+
+<a id="deriver-mnemocode-encode-fingerprints"></a>
+
+###### Fingerprints of a new backup
+
+The original fingerprint is that of your wallet: the BIP32 master key fingerprint of the seed phrase with an empty BIP39 passphrase. The encoded one is that of the codes read as a phrase; with Seedshift that is the masked phrase, a decoy that no wallet check matches. Note the encoded one beside the written codes: Decode shows the fingerprint of the codes you type, so a miscopied code shows at once. Neither reveals the phrase. Where the codes fail the BIP39 checksum, there is no encoded fingerprint.
 
 <a id="deriver-mnemocode-backup-check"></a>
 
-###### Check the written backup
+###### Check what you wrote down
 
-After a record or split, type the codes, record or shares again from paper, not the screen, with the dates, and press **Check backup**. It says whether they restore this phrase, without showing it, and names each code repair words put right, a miswritten repair word too. It checks the transcription, not the wallet. A split's shares are checked in the same way, as many as restore the phrase.
-
-<a id="deriver-mnemocode-hidden-qr"></a>
-
-###### QR code with the record hidden
-
-Hides the MNC1 or MNC2 record in a QR code whose visible text you choose: a contact card, website, plain text, Wi-Fi network, email, phone number or place. Ordinary scanners show that text; this page and MnemoCode read the record. The result shows MnemoCode's PNG itself, hidden until **Show record**, with **Save PNG** under it. Camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md).
+Folded under the result. After a record or split, type the codes, record or shares again from paper, not the screen, with the dates, and press **Check backup**. It says whether they restore this phrase, without showing it, and names each code repair words put right, a miswritten repair word too. It checks the transcription, not the wallet. A split's shares are checked in the same way, as many as restore the phrase.
 
 <a id="deriver-mnemocode-split"></a>
 
@@ -1052,6 +1052,12 @@ The `mnemocode-cards` feature has MnemoCode draw cards that look like design sam
 
 **⚠ The cards are not Shamir shares: every real card is needed, and without Seedshift anyone who knows MnemoCode reads the phrase from them.** Print at actual size. See [Cards and QR codes](https://github.com/hobby-eng/mnemocode#cards-and-qr-codes).
 
+<a id="deriver-mnemocode-encode-qr"></a>
+
+###### QR code of the backup
+
+**No QR code**, an **Ordinary QR code**, or **Hidden in a decoy QR**, as MnemoCode's Encode asks it. The QR code holds the codes as written, or one share each with a split; a cross-stitch pattern has its legend's QR code instead. A decoy QR shows ordinary scanners only the text you choose, a contact card, website, plain text, Wi-Fi network, email, phone number or place, and this page and MnemoCode read the codes hidden behind it. That is camouflage, not encryption: see [hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md). Cards print the same choice on their sheets, but a hidden one there shows the contact printed on the cards, as MnemoCode makes it, and separate business cards print none. The result's **QR code** block shows each image hidden until **Show**, with **Save as PNG** while shown; a backup's ZIP holds it as `qr-code.png`.
+
 <a id="deriver-mnemocode-card-source"></a>
 
 ###### Print as cards
@@ -1066,21 +1072,15 @@ PDF, PNG or JPEG; an A6, A5 or A4 collection sheet or separate 90 × 50 mm busin
 
 <a id="deriver-mnemocode-card-qr"></a>
 
-###### QR code on the cards
+###### QR code on sample cards
 
-None; an ordinary QR code in the cards only, in the cards and as a PNG file, or as a PNG file only; or the same three with hidden data, where scanners read the printed contact and MnemoCode the hidden record. The PNG matches the printed QR code. It holds the codes, not the mode, format or dates. Separate business cards print none.
+[Preview cards](#mnemocode-preview-cards) offers no QR code or an ordinary one in the cards, as MnemoCode's preview does; it holds the sample's codes without the extra cards. Separate business cards print none. Encode's cards have no list of their own: they print the QR code of [Encode's QR choice](#qr-code-of-the-backup), and a hidden one there shows the contact printed on the cards.
 
 <a id="deriver-mnemocode-card-details"></a>
 
 ###### Print my own details, and the texts around the cards
 
 Unticked, the cards show an invented person and company, kept until the phrase changes or the page reloads. Ticked, you enter a name, company, role, email, phone, website, location and the printed texts (studio name, slogan, subtitle, footer, code label). An empty field keeps the invented value; `-` leaves the text off. The details are decoration: the printed codes are the recovery data.
-
-<a id="deriver-mnemocode-card-save"></a>
-
-###### Save cards and sample cards
-
-**Save cards** has MnemoCode draw and save the cards, naming the files, with a QR PNG where chosen. Each QR code appears below, hidden until **Show QR codes**, with a button under it that saves its PNG. The image stays on the page until the cards are cleared. **Save sample cards** draws the designs, optionally all on sheets, with a random sample phrase of the chosen length masked with fixed public dates; samples are not backups.
 
 <a id="deriver-mnemocode-stitch"></a>
 
@@ -1274,6 +1274,12 @@ For a Seedshift-masked phrase, give the mode and dates: the wallet is checked af
 ###### Search (Forgotten) and its result
 
 **Search** runs the word or date search with the wallet question and limits above, in a worker with progress and **Cancel**, and lists the fitting candidates with fingerprints, or the wallet's match with any dates found. Correct the written copy, then check the wallet.
+
+<a id="deriver-mnemocode-preview"></a>
+
+##### MnemoCode: Preview cards
+
+Preview cards draws MnemoCode's card designs with a random sample phrase, so that you can compare them before Encode prints your own. It never reads your seed phrase: each file gets a new sample phrase, masked with fixed public dates, and what it saves is a sample, not a backup. Choose the phrase's length (12 to 24 words), then the sheet and orientation, one design or **Every design, on sheets**, the title, no QR code or an ordinary one in the cards, your own details, and PDF, PNG or JPEG. These settings work as they do for Encode's cards; every design needs a sheet size, since separate business cards come in the business designs only. **Save preview** saves one file, or a ZIP of images where there are several pages. See MnemoCode's [Preview cards](https://github.com/hobby-eng/mnemocode#7-preview-cards).
 
 <a id="deriver-mnemocode-table"></a>
 

@@ -579,9 +579,9 @@ const featureSourceMarkers = {
     "/recovery-mnemocode-file-pick.ts",
     "/recovery-backup/src/mnemocode-files.ts",
     "/recovery-mnemocode-section-run.ts",
-    // MnemoCode's QR codes with a hidden record, and the visible text chosen for one.
+    // MnemoCode's QR codes, ordinary or with a hidden record, and the visible text chosen for one.
     "/recovery-backup/src/mnemocode-hidden-qr.ts",
-    "/recovery-mnemocode-hidden-record.ts",
+    "/recovery-mnemocode-encode-qr.ts",
     "/recovery-hidden-qr-card.ts",
     "/recovery-decoy-fields.ts",
     "/recovery-backup/src/decoy-qr-text.ts",
@@ -596,6 +596,7 @@ const featureSourceMarkers = {
     "/recovery-mnemocode-cards.ts",
     "/recovery-mnemocode-heirs.ts",
     "/recovery-mnemocode-heir-route.ts",
+    "/recovery-mnemocode-preview.ts",
     "/recovery-backup/src/mnemocode-heirs.ts",
     "/recovery-backup/src/mnemocode-cards.ts",
     "/self-test-mnemocode-cards.ts",

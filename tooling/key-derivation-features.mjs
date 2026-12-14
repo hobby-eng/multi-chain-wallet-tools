@@ -252,6 +252,7 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (features.has("mnemocode") && !features.has("sskr")) {
     rendered = removeBalancedElement(rendered, "mnemocode-split-stage");
     rendered = removeBalancedElement(rendered, "mnemocode-split-output");
+    rendered = removeBalancedElement(rendered, "mnemocode-split-check-section");
     rendered = removeBalancedElement(rendered, "mnemocode-restore-panel");
     rendered = removeButtons(rendered, "aria-controls", "mnemocode-restore-panel");
     rendered = removeBalancedElement(rendered, "mnemocode-forgotten-kind-share-row");
@@ -304,6 +305,9 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-section");
     rendered = removeBalancedElement(rendered, "mnemocode-cards-output");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");
+    rendered = removeBalancedElement(rendered, "mnemocode-encode-qr-cards-note");
+    rendered = removeBalancedElement(rendered, "mnemocode-preview-panel");
+    rendered = removeButtons(rendered, "aria-controls", "mnemocode-preview-panel");
   }
   if (!features.has("bip38-encrypt"))
     rendered = removeBalancedElement(rendered, "bulk-bip38-panel");
