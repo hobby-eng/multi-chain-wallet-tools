@@ -190,7 +190,8 @@ describe("CashTokens outputs", () => {
     const parsed = parsePsbt(psbt, "bitcoin-cash");
     expect(
       parsed.inputVerification[0]?.find(
-        ({ relationship }) => relationship === "Redeem/witness script commitments",
+        // Bitcoin Cash Node defines no witness script: the check speaks of the redeem script.
+        ({ relationship }) => relationship === "Redeem script commitment",
       )?.status,
     ).toBe("verified");
   });

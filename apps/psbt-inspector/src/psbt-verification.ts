@@ -38,7 +38,9 @@ export function inputVerification(
   commitmentFailure: string | null,
   mixedLockKinds: boolean,
 ): readonly PsbtVerificationCheck[] {
-  const map = new PsbtFieldRegistry(chain).interpreted(rawMap, "input");
+  const registry = new PsbtFieldRegistry(chain);
+  const map = registry.interpreted(rawMap, "input");
+  const coin = InspectorNetworkChoice.coin(chain);
   const checks: PsbtVerificationCheck[] = [
     {
       relationship: "PSBT framing and field schema",
@@ -49,46 +51,12 @@ export function inputVerification(
   checks.push(utxoBindingCheck(utxo));
   const hasScripts = pair(map, 0x04) !== undefined || pair(map, 0x05) !== undefined;
   checks.push(
-    commitmentFailure !== null
-      ? {
-          relationship: "Redeem/witness script commitments",
-          status: "failed",
-          detail: commitmentFailure,
-        }
-      : !hasScripts
-        ? {
-            relationship: "Redeem/witness script commitments",
-            status: "not-applicable",
-            detail: "No redeemScript or witnessScript metadata was supplied.",
-          }
-        : utxo === null
-          ? {
-              relationship: "Redeem/witness script commitments",
-              status: "not-verified",
-              detail: "Script metadata is present, but no supplied UTXO scriptPubKey anchors it.",
-            }
-          : {
-              relationship: "Redeem/witness script commitments",
-              status: "verified",
-              detail:
-                "HASH160/SHA256 commitments were matched to the supplied UTXO and nested witness program.",
-            },
+    scriptCommitmentCheck(registry.defines("input", 0x05n), hasScripts, utxo, commitmentFailure),
   );
-  const preimages = map.filter(({ type }) => type >= 10n && type <= 13n).length;
-  checks.push(
-    preimages === 0
-      ? {
-          relationship: "Hash preimages",
-          status: "not-applicable",
-          detail: "No hash-preimage fields were supplied.",
-        }
-      : {
-          relationship: "Hash preimages",
-          status: "verified",
-          detail: `${preimages} supplied preimage commitment(s) matched.`,
-        },
-  );
-  if (InspectorNetworkChoice.coin(chain).psbt.musig) {
+  // A format without the hash-preimage fields has none to check; every coin's format defines all
+  // four (inputs 10 to 13) or none, so input 10 stands for them.
+  if (registry.defines("input", 10n)) checks.push(preimageCheck(map));
+  if (coin.psbt.musig) {
     const participantFields = map.filter(({ type }) => type === 0x1an).length;
     const referenceFields = map.filter(({ type }) => type === 0x1bn || type === 0x1cn).length;
     checks.push(
@@ -112,9 +80,8 @@ export function inputVerification(
             },
     );
   }
-  // A coin without Taproot outputs, or without PSBT v2, has no such field to check.
-  const coin = InspectorNetworkChoice.coin(chain);
-  if (coin.witness === "taproot") checks.push(taprootControlCheck(map));
+  // A format without the Taproot leaf-script field (input 0x15) has no control block to check.
+  if (registry.defines("input", 0x15n)) checks.push(taprootControlCheck(map));
   const signatures = map.filter(({ type }) => [2n, 19n, 20n, 28n].includes(type)).length;
   checks.push(
     signatures === 0
@@ -131,6 +98,59 @@ export function inputVerification(
   );
   if (coin.psbt.versions.includes(2)) checks.push(lockTimeCheck(map, mixedLockKinds));
   return checks;
+}
+
+/**
+ * Whether the input's script metadata matches its supplied UTXO. A format without the witness
+ * script (input 0x05), such as Dash's, Dogecoin's and Bitcoin Cash's, has a redeem script only.
+ */
+function scriptCommitmentCheck(
+  witnessScripts: boolean,
+  hasScripts: boolean,
+  utxo: SuppliedUtxo | null,
+  failure: string | null,
+): PsbtVerificationCheck {
+  const relationship = witnessScripts
+    ? "Redeem/witness script commitments"
+    : "Redeem script commitment";
+  if (failure !== null) return { relationship, status: "failed", detail: failure };
+  if (!hasScripts)
+    return {
+      relationship,
+      status: "not-applicable",
+      detail: witnessScripts
+        ? "No redeemScript or witnessScript metadata was supplied."
+        : "No redeemScript metadata was supplied.",
+    };
+  if (utxo === null)
+    return {
+      relationship,
+      status: "not-verified",
+      detail: "Script metadata is present, but no supplied UTXO scriptPubKey anchors it.",
+    };
+  return {
+    relationship,
+    status: "verified",
+    detail: witnessScripts
+      ? "HASH160/SHA256 commitments were matched to the supplied UTXO and nested witness program."
+      : "The HASH160 commitment was matched to the supplied UTXO.",
+  };
+}
+
+/** Whether every supplied hash preimage matches its hash. */
+function preimageCheck(map: InputFields): PsbtVerificationCheck {
+  const preimages = map.filter(({ type }) => type >= 10n && type <= 13n).length;
+  return preimages === 0
+    ? {
+        relationship: "Hash preimages",
+        status: "not-applicable",
+        detail: "No hash-preimage fields were supplied.",
+      }
+    : {
+        relationship: "Hash preimages",
+        status: "verified",
+        detail: `${preimages} supplied preimage commitment(s) matched.`,
+      };
 }
 
 /** Whether every Taproot control block names the input's internal key. */

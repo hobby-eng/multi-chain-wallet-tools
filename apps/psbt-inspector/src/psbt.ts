@@ -1,5 +1,13 @@
 import { bytesToHex } from "@ckd/core/crypto.js";
-import { Reader, compactValue, decodeText, littleU32, pair, readMap } from "./psbt-binary.js";
+import {
+  Reader,
+  compactValue,
+  decodeText,
+  littleU32,
+  pair,
+  readMap,
+  type PsbtPair,
+} from "./psbt-binary.js";
 import { readTransaction, type ParsedTransaction } from "./transaction.js";
 import { inputUtxo, scriptCommitmentFailure, validateMoney } from "./psbt-utxo.js";
 import { validateMap, validateMusigPsbtFields, validateVersionFields } from "./psbt-validation.js";
@@ -23,15 +31,25 @@ export type {
 export { validateMusigPsbtFields } from "./psbt-validation.js";
 export { describeScript, pairName, pairSummary, transactionId } from "./psbt-presentation.js";
 
+/**
+ * Why a PSBT's fee is unknown, as the fee check, the accounting row and the fee-rate row say it:
+ * a PSBT with no inputs has no input value to miss.
+ */
+export function feeUnavailableReason(inputCount: number): string {
+  return inputCount === 0 ? "the PSBT has no inputs" : "one or more input values are missing";
+}
+
 // BIP174 does not make a negative fee a parse error, so the PSBT is decoded and the check fails.
-function feeCheck(fee: bigint | null, chain: PsbtChain): PsbtVerificationCheck {
+function feeCheck(fee: bigint | null, chain: PsbtChain, inputCount: number): PsbtVerificationCheck {
   const relationship = "Supplied inputs cover the outputs";
-  if (fee === null)
+  if (fee === null) {
+    const reason = feeUnavailableReason(inputCount);
     return {
       relationship,
       status: "not-verified",
-      detail: "One or more input values are missing.",
+      detail: `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
     };
+  }
   return fee < 0n
     ? {
         relationship,
@@ -42,6 +60,47 @@ function feeCheck(fee: bigint | null, chain: PsbtChain): PsbtVerificationCheck {
         relationship,
         status: "verified",
         detail: "The supplied input values cover the outputs.",
+      };
+}
+
+/**
+ * The checks of the whole PSBT: whether the supplied inputs cover the outputs, and BIP370's
+ * transaction-modifiable flags where the coin's format defines them.
+ */
+function globalChecks(
+  registry: PsbtFieldRegistry,
+  global: readonly PsbtPair[],
+  fee: bigint | null,
+  chain: PsbtChain,
+  inputCount: number,
+): PsbtVerificationCheck[] {
+  const checks: PsbtVerificationCheck[] = [feeCheck(fee, chain, inputCount)];
+  // A format without BIP370's global 0x06, such as one that reads PSBT v0 only, has no flags to
+  // check.
+  if (registry.defines("global", 0x06n))
+    checks.push(modifiableFlagsCheck(pair(registry.interpreted(global, "global"), 0x06)?.value[0]));
+  return checks;
+}
+
+/** Whether the supplied transaction-modifiable bits all have a BIP370 meaning. */
+function modifiableFlagsCheck(modifiable: number | undefined): PsbtVerificationCheck {
+  const relationship = "PSBT transaction-modifiable flags";
+  if (modifiable === undefined)
+    return {
+      relationship,
+      status: "not-applicable",
+      detail: "No transaction-modifiable field was supplied.",
+    };
+  return (modifiable & 0xf8) !== 0
+    ? {
+        relationship,
+        status: "not-verified",
+        detail: `Undefined flag bits 0x${(modifiable & 0xf8).toString(16).padStart(2, "0")} are preserved but have no defined BIP370 meaning.`,
+      }
+    : {
+        relationship,
+        status: "verified",
+        detail: "All supplied transaction-modifiable bits have defined BIP370 meanings.",
       };
 }
 
@@ -149,27 +208,7 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
     ? inputValues.reduce((total, value) => total + value, 0n) -
       outputValues.reduce((total, value) => total + value, 0n)
     : null;
-  const modifiable = pair(registry.interpreted(global, "global"), 0x06)?.value[0];
-  const globalVerification: PsbtVerificationCheck[] = [
-    feeCheck(fee, chain),
-    modifiable === undefined
-      ? {
-          relationship: "PSBT transaction-modifiable flags",
-          status: "not-applicable",
-          detail: "No transaction-modifiable field was supplied.",
-        }
-      : (modifiable & 0xf8) !== 0
-        ? {
-            relationship: "PSBT transaction-modifiable flags",
-            status: "not-verified",
-            detail: `Undefined flag bits 0x${(modifiable & 0xf8).toString(16).padStart(2, "0")} are preserved but have no defined BIP370 meaning.`,
-          }
-        : {
-            relationship: "PSBT transaction-modifiable flags",
-            status: "verified",
-            detail: "All supplied transaction-modifiable bits have defined BIP370 meanings.",
-          },
-  ];
+  const globalVerification = globalChecks(registry, global, fee, chain, inputs.length);
   const inputVerificationRows = inputs.map((map, index) =>
     inputVerification(
       map,

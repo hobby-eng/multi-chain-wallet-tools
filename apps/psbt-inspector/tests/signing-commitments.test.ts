@@ -88,7 +88,9 @@ const X_ONLY_G = Buffer.from(
 const P2TR = Buffer.concat([Buffer.from([0x51, 0x20]), X_ONLY_G]);
 const PROTOCOL_DEPENDENT =
   "Unknown · depends on the spending protocol, which the supplied data does not establish";
+// The check's name on a coin with witness scripts, and on Dash, whose PSBT format has none.
 const SCRIPT_COMMITMENTS = "Redeem/witness script commitments";
+const DASH_SCRIPT_COMMITMENT = "Redeem script commitment";
 
 function u32(value: number): Buffer {
   const bytes = Buffer.alloc(4);
@@ -160,7 +162,8 @@ function v0WithPreviousTransaction(
 
 function scriptCommitmentStatus(parsed: ParsedPsbt): string | undefined {
   return parsed.inputVerification[0]?.find(
-    ({ relationship }) => relationship === SCRIPT_COMMITMENTS,
+    ({ relationship }) =>
+      relationship === (parsed.chain === "dash" ? DASH_SCRIPT_COMMITMENT : SCRIPT_COMMITMENTS),
   )?.status;
 }
 

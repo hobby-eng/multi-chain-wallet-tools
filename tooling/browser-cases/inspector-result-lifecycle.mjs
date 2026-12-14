@@ -389,21 +389,26 @@ export class InspectorResultLifecycleCase {
           return `${style.filter} ${style.userSelect}`;
         }),
       );
+    // The blur fades over 0.16 s, which a busy browser draws late: wait for the final style, up to
+    // 40 samples 50 ms apart, then compare once more so that a miss names the state.
+    const settles = async (expected, label) => {
+      for (let sample = 0; sample < 40; sample += 1) {
+        if (JSON.stringify(await blurred()) === JSON.stringify(expected)) return;
+        await page.waitForTimeout(50);
+      }
+      assert.deepEqual(await blurred(), expected, label);
+    };
     const masked = ["blur(7px) none", "blur(7px) none", "none auto"];
     assert.deepEqual(await blurred(), masked, "masked phrase");
     await page.locator("#toggle-preimage-visibility").click();
-    // The blur fades out over 0.16 s.
-    await page.waitForTimeout(250);
-    assert.deepEqual(await blurred(), ["none text", "none text", "none auto"], "shown phrase");
+    await settles(["none text", "none text", "none auto"], "shown phrase");
     await page.locator("#toggle-preimage-visibility").click();
-    await page.waitForTimeout(250);
-    assert.deepEqual(await blurred(), masked, "hidden again");
+    await settles(masked, "hidden again");
     await page.locator("#toggle-preimage-visibility").click();
     await page.locator("#clear-preimage").click();
     await page.locator("#preimage-phrase").fill(phrase);
     await page.locator("#calculate-preimage").click();
-    await page.waitForTimeout(250);
-    assert.deepEqual(await blurred(), masked, "Clear masks the phrase again");
+    await settles(masked, "Clear masks the phrase again");
   }
 
   async #buildWallet(keys) {

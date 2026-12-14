@@ -20,4 +20,9 @@ export class PsbtFieldRegistry {
   interpreted(map: readonly PsbtPair[], scope: PsbtMapScope): readonly PsbtPair[] {
     return map.filter(({ type }) => !isUnsupportedField(this.chain, scope, type));
   }
+
+  /** Whether the coin's PSBT format defines field `type` of a `scope` map. */
+  defines(scope: PsbtMapScope, type: bigint): boolean {
+    return !isUnsupportedField(this.chain, scope, type);
+  }
 }

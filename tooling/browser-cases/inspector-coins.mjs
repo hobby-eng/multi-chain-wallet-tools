@@ -52,6 +52,9 @@ export class InspectorCoinsCase {
     assert.match(litecoin, /Litecoin Core/u);
     assert.match(litecoin, /MHyo82NTAkh5MrAS1hBjxQ3ARSBZfkhZYB/u);
     assert.match(litecoin, /0\.01000000 LTC \(1000000 litoshis\)/u);
+    // This PSBT has no inputs: the fee says so instead of naming missing input values.
+    assert.match(litecoin, /Unavailable · the PSBT has no inputs/u);
+    assert.doesNotMatch(litecoin, /input values are missing/u);
     const bitcoinCash = await this.#inspect("bitcoin-cash", BITCOIN_CASH_PSBT);
     assert.match(bitcoinCash, /Bitcoin Cash Node/u);
     assert.match(bitcoinCash, /bitcoincash:qrgvtxgrckav9p58vr5sl4fp53n94fm9yqx5my8c6a/u);
@@ -63,6 +66,25 @@ export class InspectorCoinsCase {
     assert.match(dogecoin, /libdogecoin/u);
     assert.match(dogecoin, /DNRTC6GZ5evmM7BZWwPqF54fyDqUqULMyu/u);
     assert.match(dogecoin, /0\.01000000 DOGE \(1000000 koinu\)/u);
+    // Only the checks of fields each coin's PSBT format defines: no witness script, preimages or
+    // BIP370 flags for Bitcoin Cash Node and libdogecoin, and no BIP370 flags for Litecoin Core.
+    for (const [chain, text] of [
+      ["bitcoin-cash", bitcoinCash],
+      ["dogecoin", dogecoin],
+    ]) {
+      assert.match(text, /Redeem script commitment/u, chain);
+      assert.doesNotMatch(
+        text,
+        /witness script commitments|Hash preimages|Taproot control-block/u,
+        chain,
+      );
+    }
+    for (const [chain, text] of [
+      ["litecoin", litecoin],
+      ["bitcoin-cash", bitcoinCash],
+      ["dogecoin", dogecoin],
+    ])
+      assert.doesNotMatch(text, /transaction-modifiable flags/u, chain);
     // A change of chain retires the shown result and names the coin's own test network.
     await this.#page.locator("#psbt-chain").selectOption("bitcoin-cash");
     assert.equal(await this.#page.locator("#psbt-results").isVisible(), false);
