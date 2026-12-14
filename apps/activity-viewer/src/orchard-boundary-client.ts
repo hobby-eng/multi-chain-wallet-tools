@@ -88,6 +88,11 @@ interface RouteState {
 interface PendingRequest {
   /** The network of a scan, whose pool pages the page fetches while it runs; null otherwise. */
   readonly scanNetwork: ViewerNetwork | null;
+  /**
+   * Whether Clear and Cancel end the request. The full self-test's rerun reads no field and the
+   * boundary answers it whatever the page clears, so a Clear during the run does not fail it.
+   */
+  readonly abandonable: boolean;
   onEvent(event: BoundaryEvent): void;
   /** Ends the request with `cause`: a cancellation, a refused answer, silence or a lost frame. */
   fail(cause: Error): void;
@@ -156,6 +161,8 @@ const BOUNDARY_RELOADED =
  * linked, so a new lookup can work at once; only a boundary that stays silent needs a reload.
  */
 const BOUNDARY_SILENT = `The lookup field did not answer within ${BOUNDARY_SILENCE_LIMIT_MS / 1000} seconds, so this lookup or scan was stopped. Try it again, and reload the Viewer if the field stays silent.`;
+/** Why the full self-test's rerun fails at its silence limit; no lookup or scan was stopped. */
+const BOUNDARY_SILENT_SELF_TEST = `The lookup field did not answer the full self-test within ${BOUNDARY_SILENCE_LIMIT_MS / 1000} seconds. Reload the Viewer and run it again.`;
 const BOUNDARY_UNREADABLE = "The Orchard boundary sent an answer the page does not accept.";
 
 /**
@@ -495,13 +502,15 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
   }
 
   /**
-   * Ends every pending request as cancelled: what the boundary still sends for it (a late page, a
-   * snapshot already on its way) is dropped, so that nothing returns after Clear or Cancel.
+   * Ends every pending lookup and scan as cancelled: what the boundary still sends for them (a late
+   * page, a snapshot already on its way) is dropped, so that no lookup returns after Clear or
+   * Cancel. The full self-test's rerun is not abandonable and still takes its answer.
    */
   #abandon(): void {
     // A request removes itself from the map when it fails; the iteration goes on past it.
     for (const request of this.#pending.values())
-      request.fail(new DOMException("Viewer query cancelled.", "AbortError"));
+      if (request.abandonable)
+        request.fail(new DOMException("Viewer query cancelled.", "AbortError"));
   }
 
   /**
@@ -593,11 +602,13 @@ export class OrchardBoundaryClient implements ViewerQueryFields {
       };
       const pending: PendingRequest = {
         scanNetwork: command.type === "scan" ? command.network : null,
+        abandonable: command.type !== "self-test",
         restart: () => {
           clearTimeout(timer);
           timer = setTimeout(() => {
             // Decided when the limit ends: a page the page still fetches is no silence.
             if (this.#owedPages > 0) pending.restart();
+            else if (!pending.abandonable) pending.fail(new Error(BOUNDARY_SILENT_SELF_TEST));
             else {
               pending.fail(new Error(BOUNDARY_SILENT));
               // The boundary ends what the request started: a scan stops and its keys are dropped.

@@ -783,6 +783,44 @@ describe("the page's requests to the Orchard boundary", () => {
     expect(commands.map(({ type }) => type)).toEqual(["scan", "cancel"]);
   });
 
+  it("keeps the full self-test's rerun waiting for its answer across a Clear and a Cancel", async () => {
+    const { client, commands, control } = bareClient();
+    const rerun = client.rerunSelfTest();
+    // Clear and Cancel end lookups only: the rerun reads no field, and the boundary answers it.
+    client.clear();
+    client.cancel();
+    await delivered();
+    const id = commands.find(({ type }) => type === "self-test")!.id;
+    control.postMessage({
+      type: "self-tested",
+      id,
+      passed: true,
+      checks: ["Orchard"],
+      message: "",
+    });
+    await expect(rerun).resolves.toEqual({ passed: true, checks: ["Orchard"], message: "" });
+    expect(commands.map(({ type }) => type)).toEqual(["self-test", "clear", "cancel"]);
+  });
+
+  it("fails a full self-test rerun left without an answer at the silence limit, with its own message and no cancel", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { client, commands } = bareClient();
+    const rerun = client.rerunSelfTest();
+    let failure: unknown;
+    rerun.catch((cause: unknown) => (failure = cause));
+    await vi.advanceTimersByTimeAsync(BOUNDARY_SILENCE_LIMIT_MS - 1);
+    expect(failure).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(failure).toMatchObject({
+      message:
+        "The lookup field did not answer the full self-test within 60 seconds. Reload the Viewer and run it again.",
+    });
+    // No lookup or scan ran, so the boundary is told nothing.
+    await vi.advanceTimersByTimeAsync(0);
+    await delivered();
+    expect(commands.map(({ type }) => type)).toEqual(["self-test"]);
+  });
+
   it("takes the next request's answer after a silence, as the silence's message says", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { client, commands, control } = bareClient();
