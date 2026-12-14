@@ -42,6 +42,7 @@ import { RecoverySourceRoutingCase } from "./browser-cases/recovery-source-routi
 import { MnemonicDiagnosticLifetimeCase } from "./browser-cases/mnemonic-diagnostic-lifetime.mjs";
 import assert from "node:assert/strict";
 import { ExactKeyIndexCase } from "./browser-cases/exact-key-index.mjs";
+import { WatchOnlyDetectionCase } from "./browser-cases/watch-only-detection.mjs";
 import { SeedHistoryCancellationCase } from "./browser-cases/seed-history-cancellation.mjs";
 import { SilentPaymentLifecycleCase } from "./browser-cases/silent-payment-lifecycle.mjs";
 import { ResultExportLifecycleCase } from "./browser-cases/result-export-lifecycle.mjs";
@@ -130,6 +131,15 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         name: `${tool}-boundaries`,
         execute: (context, run) => boundaries(context, profile, tool, run),
       }));
+      // Bitcoin public keys are scanned in the Multi-Chain Edition only.
+      if (profile.id === "multi-chain")
+        cases.push({
+          name: "watch-only-detection",
+          execute: async (context, run) => {
+            const page = await open(context, profile, "discovery-scanner", run);
+            run.checks.push(await WatchOnlyDetectionCase.run(page));
+          },
+        });
       cases.push({
         name: "exact-key-index",
         execute: async (context, run) => {

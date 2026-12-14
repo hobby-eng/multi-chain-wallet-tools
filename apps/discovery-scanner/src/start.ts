@@ -35,7 +35,30 @@ export function startDiscoveryScanner(
   assertDiscoveryFeatureRuntime(features);
   // Install explicitly so merely importing the client cannot mutate global browser state.
   installNetworkBoundaryListener();
-  const view = createDiscoveryScannerView(document, BUILD_INFO, writeClipboard, features);
+  // The scan and the detection shown under the keys read them with this edition's profile alike:
+  // without it, the detection took a Bitcoin account xpub of the Multi-Chain Edition for an
+  // unsupported depth while the scan read it.
+  const resolveWatchOnlyTargets =
+    features.resolveWatchOnlyTargets === undefined
+      ? undefined
+      : (
+          (resolveTargets) => (raw: string, adapters: readonly WatchOnlyAdapterLike[]) =>
+            resolveTargets(
+              raw,
+              adapters,
+              watchOnlyProfile?.prefixCoins,
+              watchOnlyProfile?.multiChain ?? false,
+              watchOnlyProfile?.networklessAdapterIds ?? [],
+              watchOnlyProfile?.supportedDepths,
+              watchOnlyProfile?.singleChainCoinId ?? "dash",
+            )
+        )(features.resolveWatchOnlyTargets);
+  const view = createDiscoveryScannerView(
+    document,
+    BUILD_INFO,
+    writeClipboard,
+    resolveWatchOnlyTargets === undefined ? features : { ...features, resolveWatchOnlyTargets },
+  );
   new ThemeSwitch().install(document);
   // The "?" beside a short note opens its explanation, as in the other tools.
   new HelpPopovers().install(document);
@@ -74,22 +97,7 @@ export function startDiscoveryScanner(
     ...(features.customScanPaths === undefined
       ? {}
       : { customScanPaths: features.customScanPaths }),
-    ...(features.resolveWatchOnlyTargets === undefined
-      ? {}
-      : {
-          resolveWatchOnlyTargets: (
-            (resolveTargets) => (raw: string, adapters: readonly WatchOnlyAdapterLike[]) =>
-              resolveTargets(
-                raw,
-                adapters,
-                watchOnlyProfile?.prefixCoins,
-                watchOnlyProfile?.multiChain ?? false,
-                watchOnlyProfile?.networklessAdapterIds ?? [],
-                watchOnlyProfile?.supportedDepths,
-                watchOnlyProfile?.singleChainCoinId ?? "dash",
-              )
-          )(features.resolveWatchOnlyTargets),
-        }),
+    ...(resolveWatchOnlyTargets === undefined ? {} : { resolveWatchOnlyTargets }),
     createRecoveryExport,
     describeUnknownError,
     getRecoveryCoin: registry.getRecoveryCoin,
