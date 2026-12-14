@@ -586,6 +586,10 @@ const featureSourceMarkers = {
     "/recovery-decoy-fields.ts",
     "/recovery-backup/src/decoy-qr-text.ts",
     "/recovery-backup/src/self-test-decoy-qr-text.ts",
+    // Generate's invented samples for the decoy, and the unbiased draws they take.
+    "/recovery-backup/src/decoy-samples.ts",
+    "/recovery-backup/src/decoy-sample-data.ts",
+    "/crypto-core/src/uniform-draw.ts",
     "/mnemocode-search-worker.ts",
     "/mnemocode-worker-client.ts",
     "/recovery-backup/src/mnemocode.ts",

@@ -4,6 +4,7 @@
 // synthetic visible texts only.
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
+import { NOTES } from "@ckd/recovery-backup/decoy-sample-data.js";
 import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { encodeMnemoCode } from "@ckd/recovery-backup/mnemocode.js";
@@ -33,6 +34,7 @@ async function setup(made: "ordinary" | "hidden") {
   page.add("mnemocode-encode-qr", "select", field).value = made;
   const decoy = page.add("mnemocode-encode-qr-decoy", "div", field);
   page.add("mnemocode-encode-qr-decoy-kind", "select", decoy).value = "text";
+  page.add("mnemocode-encode-qr-decoy-generate", "button", decoy);
   page.add("mnemocode-encode-qr-decoy-fields", "div", decoy);
   const block = page.add("mnemocode-qr-output", "section");
   block.dataset.secretScope = "";
@@ -135,6 +137,25 @@ it("hides the codes behind the decoy chosen, and refuses an empty decoy", async 
   expect(readHiddenQrRecord(new Uint8Array(await saved.arrayBuffer()))).toBe(codes());
   forget();
   expect(block.hidden).toBe(true);
+});
+
+it("hides the codes behind a decoy that Generate fills, a new note on each click", async () => {
+  const { page, blobs, run, forget } = await setup("hidden");
+  const text = page.require("mnemocode-encode-qr-decoy-text-text");
+  const generate = page.require("mnemocode-encode-qr-decoy-generate");
+  generate.click();
+  const first = text.value;
+  expect(NOTES).toContain(first);
+  generate.click();
+  expect(NOTES).toContain(text.value);
+  expect(text.value).not.toBe(first);
+  await run([{ label: "QR code", text: codes(), fileName: "qr-code.png" }]);
+  page.require("toggle-mnemocode-qr").click();
+  page.require("mnemocode-qr-save").click();
+  const [saved] = blobs;
+  if (saved === undefined) throw new Error("Nothing was saved.");
+  expect(readHiddenQrRecord(new Uint8Array(await saved.arrayBuffer()))).toBe(codes());
+  forget();
 });
 
 it("gives each share its own QR code, saved from the block and kept out of the shares' files", async () => {

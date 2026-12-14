@@ -60,6 +60,7 @@ function seedQrPage(): PassiveQrPage {
   const decoy = page.add("seedqr-decoy", "div", encode);
   // A select's value is its first option's; the passive select has none until one is set.
   page.add("seedqr-decoy-kind", "select", decoy).value = "contact";
+  page.add("seedqr-decoy-generate", "button", decoy);
   page.add("seedqr-decoy-fields", "div", decoy);
   return page;
 }
@@ -110,31 +111,37 @@ function savedHiddenPng(page: PassiveQrPage): Uint8Array {
   return png;
 }
 
-it.each(["source edit", "decoy edit", "form change", "Clear all", "pagehide", "gate loss"])(
-  "zeroes the shown hidden SeedQR's PNG and its image after %s",
-  async (reason) => {
-    const page = seedQrPage();
-    const jobs = install();
-    vi.stubGlobal("createImageBitmap", () =>
-      Promise.resolve({ width: 290, height: 290, close: () => undefined }),
-    );
-    const png = savedHiddenPng(page);
-    await settlePromises();
-    const [canvas] = page.canvases;
-    expect(canvas!.width).toBe(290);
-    if (reason === "source edit") edit(page.require("seedqr-source"), "edited");
-    else if (reason === "decoy edit") edit(page.require("seedqr-decoy-contact-name"), "Ana R.");
-    else if (reason === "form change") {
-      page.require("seedqr-qr-form-hidden").checked = false;
-      page.require("seedqr-qr-form-hidden").dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (reason === "Clear all") page.require("clear-all").click();
-    else if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
-    else jobs.setReady(false);
-    expect(png.every((byte) => byte === 0)).toBe(true);
-    expect([canvas!.width, canvas!.height]).toEqual([0, 0]);
-    expect(page.require("seedqr-create-result").children).toHaveLength(0);
-  },
-);
+it.each([
+  "source edit",
+  "decoy edit",
+  "Generate",
+  "form change",
+  "Clear all",
+  "pagehide",
+  "gate loss",
+])("zeroes the shown hidden SeedQR's PNG and its image after %s", async (reason) => {
+  const page = seedQrPage();
+  const jobs = install();
+  vi.stubGlobal("createImageBitmap", () =>
+    Promise.resolve({ width: 290, height: 290, close: () => undefined }),
+  );
+  const png = savedHiddenPng(page);
+  await settlePromises();
+  const [canvas] = page.canvases;
+  expect(canvas!.width).toBe(290);
+  if (reason === "source edit") edit(page.require("seedqr-source"), "edited");
+  else if (reason === "decoy edit") edit(page.require("seedqr-decoy-contact-name"), "Ana R.");
+  else if (reason === "Generate") page.require("seedqr-decoy-generate").click();
+  else if (reason === "form change") {
+    page.require("seedqr-qr-form-hidden").checked = false;
+    page.require("seedqr-qr-form-hidden").dispatchEvent(new Event("change", { bubbles: true }));
+  } else if (reason === "Clear all") page.require("clear-all").click();
+  else if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
+  else jobs.setReady(false);
+  expect(png.every((byte) => byte === 0)).toBe(true);
+  expect([canvas!.width, canvas!.height]).toEqual([0, 0]);
+  expect(page.require("seedqr-create-result").children).toHaveLength(0);
+});
 
 it("zeroes the previous PNG when a new hidden SeedQR is made", () => {
   const page = seedQrPage();
@@ -159,4 +166,21 @@ it("conceals a new SeedQR of either form, with Show payload and Save PNG to matc
   expect(toggle.textContent).toBe("Show payload");
   const payload = page.require("seedqr-create-result").querySelector(".share-secret");
   expect(payload?.classList.contains("concealed")).toBe(true);
+});
+
+it("fills every field of the decoy's kind with a new sample on each Generate", () => {
+  const page = seedQrPage();
+  install();
+  const fields = ["name", "organisation", "title", "phone", "email", "website"].map((name) =>
+    page.require(`seedqr-decoy-contact-${name}`),
+  );
+  edit(page.require("seedqr-decoy-contact-name"), "Ana Ruiz");
+  const generate = page.require("seedqr-decoy-generate");
+  generate.click();
+  const first = fields.map((field) => field.value);
+  expect(first.every((value) => value !== "")).toBe(true);
+  expect(first[0]).not.toBe("Ana Ruiz");
+  expect(first[5]).toMatch(/\.example$/u);
+  generate.click();
+  expect(fields.map((field) => field.value)).not.toEqual(first);
 });

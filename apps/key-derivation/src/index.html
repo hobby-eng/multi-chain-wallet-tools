@@ -1269,7 +1269,11 @@
               <option value="compact">CompactSeedQR · binary</option>
             </select>
             <div id="seedqr-decoy" class="operation-block" hidden data-doc="deriver-seedqr-decoy">
-              <label for="seedqr-decoy-kind">Decoy</label>
+              <div class="field-heading-row">
+                <label for="seedqr-decoy-kind">Decoy</label>
+                <button id="seedqr-decoy-generate" class="secondary compact" type="button">Generate</button>
+                <!-- MNEMOCODE_HELP: decoy-samples seedqr -->
+              </div>
               <select id="seedqr-decoy-kind"></select>
               <div id="seedqr-decoy-fields" class="operation-block"></div>
             </div>
@@ -4173,7 +4177,13 @@
                 <option value="hidden">Hidden in a decoy QR</option>
               </select>
               <div id="mnemocode-encode-qr-decoy" class="operation-block" hidden>
-                <label for="mnemocode-encode-qr-decoy-kind">Decoy</label>
+                <div class="field-heading-row">
+                  <label for="mnemocode-encode-qr-decoy-kind">Decoy</label>
+                  <button id="mnemocode-encode-qr-decoy-generate" class="secondary compact" type="button">
+                    Generate
+                  </button>
+                  <!-- MNEMOCODE_HELP: decoy-samples encode -->
+                </div>
                 <select id="mnemocode-encode-qr-decoy-kind"></select>
                 <div id="mnemocode-encode-qr-decoy-fields" class="operation-block"></div>
               </div>

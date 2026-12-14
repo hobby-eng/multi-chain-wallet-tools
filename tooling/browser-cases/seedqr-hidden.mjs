@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import decodeQr from "qr/decode.js";
 import { syntheticQrPng } from "../../test/support/synthetic-png.mjs";
+import { DecoyForm, decoyText } from "../browser-regressions/decoy-samples.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
 import {
   assertSamePixels,
@@ -76,13 +77,14 @@ export class SeedQrHiddenCase {
   static async run(context, profile, run, openWithLinkedPhrase, waitText, storageSnapshot) {
     const { page, before } = await openWithLinkedPhrase(context, profile, run, "seedqr");
     const png = await SeedQrHiddenCase.#encode(page, waitText);
+    await SeedQrHiddenCase.#generate(page);
     await SeedQrHiddenCase.#ordinary(page);
     await SeedQrHiddenCase.#decode(page, waitText, png);
     await SeedQrHiddenCase.#mnemoCodeDecode(page);
     assert.deepEqual(await storageSnapshot(page), before);
     assert.deepEqual(run.requests, []);
     run.checks.push(
-      "Hidden SeedQR: vCard decoy, CompactSeedQR closed, empty-name and capacity refusals, the PNG shown pixel for pixel and concealed with its record, an ordinary Standard and CompactSeedQR shown and read back, saved PNG read back to the phrase, a record that is no SeedQR refused, ordinary SeedQR images (numeric, binary, 3 MP) still read, a large decoy's unread record named; a 3 MP MnemoCode record QR read",
+      "Hidden SeedQR: vCard decoy, CompactSeedQR closed, empty-name and capacity refusals, the PNG shown pixel for pixel and concealed with its record, Generate's plausible samples for each of the seven kinds, new on each click and made into a decoy QR, an ordinary Standard and CompactSeedQR shown and read back, saved PNG read back to the phrase, a record that is no SeedQR refused, ordinary SeedQR images (numeric, binary, 3 MP) still read, a large decoy's unread record named; a 3 MP MnemoCode record QR read",
     );
   }
 
@@ -152,6 +154,25 @@ export class SeedQrHiddenCase {
     assert.equal(await page.locator("#seedqr-decoy").isHidden(), true);
     assert.equal(await page.locator('#seedqr-format option[value="compact"]').isDisabled(), false);
     return png;
+  }
+
+  /**
+   * Generate fills each kind's fields with plausible samples, new on each click, and Create makes
+   * the decoy QR of the second set; its "?" leads to the decoy's section of docs/HELP.md.
+   */
+  static async #generate(page) {
+    const result = "#seedqr-create-result";
+    await page.locator("#seedqr-qr-form-hidden").check();
+    const decoy = new DecoyForm(page, "seedqr");
+    await decoy.assertHelp("deriver-seedqr-decoy");
+    for (const kind of ["contact", "website", "text", "wifi", "email", "phone", "location"]) {
+      const values = await decoy.generate(kind);
+      await page.locator("#create-seedqr").click();
+      const shown = page.locator(`${result} article .decoy-text`);
+      await shown.waitFor();
+      assert.equal(await shown.textContent(), decoyText(kind, values), kind);
+    }
+    await page.locator("#seedqr-qr-form-ordinary").check();
   }
 
   /** An ordinary SeedQR shows its QR code, drawn as its Save as PNG draws it, with its payload. */

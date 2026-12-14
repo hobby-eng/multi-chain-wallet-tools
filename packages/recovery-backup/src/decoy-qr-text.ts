@@ -289,11 +289,14 @@ const WIFI_NAME: DecoyField = {
   input: "line",
   required: true,
 };
-const WIFI_SECURITY_CHOICES: readonly DecoyChoice[] = [
+const WIFI_SECURITY_CHOICES = [
   { value: "WPA", label: "WPA, WPA2 or WPA3" },
   { value: "WEP", label: "WEP" },
   { value: OPEN_NETWORK, label: "None, an open network" },
-];
+] as const satisfies readonly DecoyChoice[];
+
+/** A Wi-Fi network's security, as the Wi-Fi decoy's choice field values it. */
+export type WifiSecurity = (typeof WIFI_SECURITY_CHOICES)[number]["value"];
 const WIFI_SECURITY: DecoyField = {
   name: "security",
   label: "Security",

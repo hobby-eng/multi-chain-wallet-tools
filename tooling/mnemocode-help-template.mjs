@@ -2,7 +2,8 @@
 // each by a comment `<!-- MNEMOCODE_HELP: <mark> [<tab>] -->`, which the build replaces with the
 // mark (help-markup.mjs). `<tab>` is the prefix of the tab's ids, such as "decode" for
 // `#mnemocode-decode-repair-note`, a paragraph of the popover that the page fills. A mark that
-// explains part of MnemoCode leads its "More" link to MnemoCode's README (help-links.mjs).
+// explains part of MnemoCode leads its "More" link to MnemoCode's README (help-links.mjs). The
+// decoy of MnemoCode's hidden QR has its mark here too, which Encode and the SeedQR tab share.
 import { optionHelp } from "./help-markup.mjs";
 
 const MARKER_PATTERN = /<!--\s*MNEMOCODE_HELP\s*:\s*([a-z-]+)(?:\s+([a-z-]+))?\s*-->/gu;
@@ -26,6 +27,20 @@ function tabbed(tab, mark) {
   if (tab === undefined) throw new Error(`The MnemoCode help mark ${mark} needs a tab.`);
   return tab;
 }
+
+/** What the decoy's Generate fills in, as the "?" beside it says. */
+const DECOY_SAMPLES = [
+  "Generate fills every field of the chosen kind with invented values, a new set on each click. Websites and email addresses end in .example, a name reserved for examples that no one can register, and phone numbers come from ranges that the UK regulator Ofcom keeps for TV and radio drama.",
+  "The lists behind these values ship with this open-source tool, and anyone who knows the .example ending or the drama ranges can tell that such an address or number is invented. Change at least one field to make the decoy harder to recognise.",
+];
+
+/** The "?" of the decoy's Generate on each tab, whose "More" leads to that tab's decoy section. */
+const DECOY_SAMPLE_MARKS = {
+  seedqr: () =>
+    optionHelp("deriver-seedqr-decoy", "What Generate fills in", "Generate", DECOY_SAMPLES),
+  encode: () =>
+    optionHelp("deriver-mnemocode-encode-qr", "What Generate fills in", "Generate", DECOY_SAMPLES),
+};
 
 const MARKS = {
   mode: () =>
@@ -114,6 +129,12 @@ const MARKS = {
       ],
       "mnemocode:candidate-lists-for-discovery",
     ),
+  "decoy-samples": (tab) => {
+    const name = tabbed(tab, "decoy-samples");
+    if (!Object.hasOwn(DECOY_SAMPLE_MARKS, name))
+      throw new Error(`No decoy Generate help for the tab ${name}.`);
+    return DECOY_SAMPLE_MARKS[name]();
+  },
 };
 
 /** What the search limits' fields do, which their "?" says for every search. */

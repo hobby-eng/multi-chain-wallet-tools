@@ -111,6 +111,8 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/recovery-backup/src/hidden-seedqr.ts",
   "packages/recovery-backup/src/hidden-seedqr-self-test.ts",
   "packages/recovery-backup/src/decoy-qr-text.ts",
+  "packages/recovery-backup/src/decoy-samples.ts",
+  "packages/recovery-backup/src/decoy-sample-data.ts",
   "packages/recovery-backup/src/self-test-decoy-qr-text.ts",
   "packages/recovery-backup/src/mnemocode.ts",
   "packages/recovery-backup/src/mnemocode-backup-check.ts",

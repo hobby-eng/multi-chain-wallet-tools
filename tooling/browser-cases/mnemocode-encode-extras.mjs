@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import decodeQr from "qr/decode.js";
+import { DecoyForm, decoyText } from "../browser-regressions/decoy-samples.mjs";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
 import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
@@ -122,9 +123,27 @@ export class MnemoCodeEncodeExtrasCase {
     assert.equal(await block.isHidden(), true);
     assert.equal(await block.locator(".qr-image").count(), 0);
     assert.deepEqual(await canvasSize(canvas), [0, 0]);
+    await MnemoCodeEncodeExtrasCase.#generated(page, waitText);
     assert.equal(run.requests.length, 0);
     run.checks.push(
-      "Encode's decoy QR: the codes kept behind the visible text \"Meeting at noon\", shown concealed in the QR code block with Save as PNG only while shown, the PNG equal to the ZIP's and read back by MnemoCode and by Decode's QR import; an empty text refused; the QR goes with its backup.",
+      "Encode's decoy QR: the codes kept behind the visible text \"Meeting at noon\", shown concealed in the QR code block with Save as PNG only while shown, the PNG equal to the ZIP's and read back by MnemoCode and by Decode's QR import; an empty text refused; the QR goes with its backup; Generate's plausible contact, new on each click, shown by the decoy QR made with it.",
     );
+  }
+
+  /**
+   * Generate fills the contact with plausible samples, new on each click, and the backup's decoy
+   * QR shows the second set. Its "?" leads to the section of the QR code in docs/HELP.md.
+   */
+  static async #generated(page, waitText) {
+    const decoy = new DecoyForm(page, "mnemocode-encode-qr");
+    await decoy.assertHelp("deriver-mnemocode-encode-qr");
+    const values = await decoy.generate("contact");
+    await page.locator("#mnemocode-create-backup").click();
+    await waitText(page, "#mnemocode-backup-status", /^Backup made · /u);
+    const image = page.locator("#mnemocode-qr-output .qr-image");
+    await image.waitFor();
+    await page.locator("#toggle-mnemocode-qr").click();
+    assert.equal(decodeQr(await qrImagePixels(image)), decoyText("contact", values));
+    await page.locator("#toggle-mnemocode-qr").click();
   }
 }

@@ -41,6 +41,24 @@ describe("the MnemoCode panel's shared help marks", () => {
     expect(template.render("representation", "decode")).not.toContain("Embroidery");
   });
 
+  it("leads the decoy's Generate mark to its tab's decoy section in docs/HELP.md", () => {
+    const template = new MnemoCodeHelpTemplate();
+    const seedQr = template.render("decoy-samples", "seedqr");
+    const encode = template.render("decoy-samples", "encode");
+    expect(seedQr).toContain('data-help="deriver-seedqr-decoy"');
+    expect(encode).toContain('data-help="deriver-mnemocode-encode-qr"');
+    for (const mark of [seedQr, encode]) {
+      expect(mark).not.toContain("data-help-more");
+      expect(mark).toContain(".example");
+    }
+    expect(() => template.render("decoy-samples", "decode")).toThrow(
+      "No decoy Generate help for the tab decode.",
+    );
+    expect(() => template.render("decoy-samples")).toThrow(
+      "The MnemoCode help mark decoy-samples needs a tab.",
+    );
+  });
+
   it("refuses a mark or a tab it does not know", () => {
     const template = new MnemoCodeHelpTemplate();
     expect(() => template.render("unknown")).toThrow("No MnemoCode help mark unknown.");

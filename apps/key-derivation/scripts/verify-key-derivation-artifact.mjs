@@ -395,8 +395,11 @@ for (const marker of [
   // The passport names the locked QR reader; tooling/verify-project-facts.mjs checks the same.
   `qr ${rootPackage.dependencies.qr}`,
   "CompactSeedQR",
-  // A SeedQR hidden in a decoy QR, with MnemoCode in both editions.
+  // A SeedQR hidden in a decoy QR, with MnemoCode in both editions, and the decoy's Generate
+  // there and in MnemoCode's Encode.
   'id="seedqr-qr-form-hidden"',
+  'id="seedqr-decoy-generate"',
+  'id="mnemocode-encode-qr-decoy-generate"',
   "SLIP-39 mnemonic shares",
   'aria-label="SeedQR operation"',
   'aria-label="SLIP-39 operation"',

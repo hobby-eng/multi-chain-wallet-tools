@@ -95,6 +95,9 @@ describe("Shared MnemoCode admission boundaries", () => {
       "apps/key-derivation/src/ui/recovery-hidden-qr-card.ts",
       "apps/key-derivation/src/ui/recovery-decoy-fields.ts",
       "packages/recovery-backup/src/decoy-qr-text.ts",
+      "packages/recovery-backup/src/decoy-samples.ts",
+      "packages/recovery-backup/src/decoy-sample-data.ts",
+      "packages/crypto-core/src/uniform-draw.ts",
       "packages/recovery-backup/src/self-test-decoy-qr-text.ts",
     ]) {
       expect(() => assertKeyDerivationComposition(options(["mnemocode"]), [file])).not.toThrow();

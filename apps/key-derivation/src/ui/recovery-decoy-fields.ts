@@ -1,14 +1,17 @@
 // The visible text of a QR code with a hidden record, the decoy of a hidden SeedQR on the SeedQR
 // tab or the chosen text of a MnemoCode record's hidden QR: a choice of kind and, for each kind,
 // its own fields, built from the library's kinds (packages/recovery-backup/src/decoy-qr-text.ts)
-// so that the page holds no second list of them. Only the chosen kind's fields show. The values
-// are the visible text of a QR: not secret, but read only when the QR is made.
+// so that the page holds no second list of them. Only the chosen kind's fields show. Generate
+// fills the chosen kind's fields with invented samples (decoy-samples.ts). The values are the
+// visible text of a QR: not secret, but read only when the QR is made or a sample replaces them.
 import {
   DECOY_KINDS,
   decoyKind,
   type DecoyField,
   type DecoyKind,
+  type DecoyValues,
 } from "@ckd/recovery-backup/decoy-qr-text.js";
+import { decoySample } from "@ckd/recovery-backup/decoy-samples.js";
 import { required } from "./recovery-workspace-shared.js";
 
 type DecoyControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -67,15 +70,34 @@ class DecoyKindFields {
     });
   }
 
+  /** The values typed, by field name. */
+  values(): DecoyValues {
+    return Object.fromEntries(
+      this.#controls.map(([field, control]) => [field.name, control.value]),
+    );
+  }
+
   /** The visible text of the values typed; refuses as the kind refuses. */
   text(): string {
-    return this.kind.text(
-      Object.fromEntries(this.#controls.map(([field, control]) => [field.name, control.value])),
-    );
+    return this.kind.text(this.values());
+  }
+
+  /**
+   * Puts `values` into every field, an empty one where `values` has none, as an edit: each field
+   * reports its input, so that what was made of the older values goes (InputRevision).
+   */
+  fill(values: DecoyValues): void {
+    for (const [field, control] of this.#controls) {
+      control.value = values[field.name] ?? "";
+      control.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   }
 }
 
-/** The decoy's kind and fields: #{prefix}-decoy-kind and #{prefix}-decoy-fields. */
+/**
+ * The decoy's kind, its fields and Generate: #{prefix}-decoy-kind, #{prefix}-decoy-fields and
+ * #{prefix}-decoy-generate.
+ */
 export class DecoyFields {
   readonly #choice: HTMLSelectElement;
   readonly #kinds: readonly DecoyKindFields[];
@@ -94,6 +116,9 @@ export class DecoyFields {
       ...this.#kinds.map(({ block }) => block),
     );
     this.#choice.addEventListener("change", () => this.#showChosen());
+    required<HTMLButtonElement>(`#${prefix}-decoy-generate`).addEventListener("click", () =>
+      this.#generate(),
+    );
     this.#showChosen();
   }
 
@@ -113,6 +138,12 @@ export class DecoyFields {
     const fields = this.#kinds.find((candidate) => candidate.kind === kind);
     if (fields === undefined) throw new TypeError("The decoy form has no fields for its kind.");
     return fields;
+  }
+
+  /** Replaces the chosen kind's values with a new set of samples, other than those shown. */
+  #generate(): void {
+    const chosen = this.#chosen();
+    chosen.fill(decoySample(chosen.kind.id, chosen.values()));
   }
 
   #showChosen(): void {
