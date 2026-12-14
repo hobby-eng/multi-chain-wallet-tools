@@ -276,7 +276,7 @@ describe("one press of Generate with any combination of the options", () => {
     // A measurement that ends updates the time.
     parts.checkOption.speed.mockReturnValue({ kind: "measured", threads: 4, drawsPerSecond: 5000 });
     parts.speedChanged();
-    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads, /u);
+    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads$/u);
     // Wishes that cannot be met are said in the outlook; the time stays, as it has no words.
     parts.chosenWords.request.mockReturnValue({
       ...WISHES,
@@ -286,7 +286,7 @@ describe("one press of Generate with any combination of the options", () => {
     expect(parts.outlookElements.bits.textContent).toBe(
       "Chosen word 1 is not an English BIP39 word.",
     );
-    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads, /u);
+    expect(parts.outlookElements.time.textContent).toMatch(/^about .* with 4 threads$/u);
   });
 });
 
