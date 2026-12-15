@@ -12,11 +12,11 @@ describe("the Inspector's known-answer checks", () => {
     expect(startup.map((check) => check.name)).toContain("Dash PSBT decoding");
     expect(full.map((check) => check.name)).toEqual([
       "BIP-322 message verification vector",
-      "BIP38 decryption vector",
-      "Bitcoin Cash BIP38 decryption",
-      "Dash BIP38 decryption",
-      "Dogecoin BIP38 decryption",
-      "Litecoin BIP38 decryption",
+      "BIP38 decryption and encryption vector",
+      "Bitcoin Cash BIP38 decryption and encryption",
+      "Dash BIP38 decryption and encryption",
+      "Dogecoin BIP38 decryption and encryption",
+      "Litecoin BIP38 decryption and encryption",
     ]);
   }, 60_000);
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { parsePsbt, type ParsedPsbt } from "../src/psbt.js";
-import { pairName, pairSummary, transactionId } from "../src/psbt-presentation.js";
+import { pairName, pairSummary } from "../src/psbt-presentation.js";
 import { analyzeInputSigning } from "../src/signing-commitments.js";
 import { readTransaction, parsedTransactionId } from "../src/transaction.js";
 import { CONSENSUS_LIMITS } from "../src/consensus-limits.js";
@@ -141,7 +141,7 @@ describe("AUD-028-FUN003 Dash special transaction framing", () => {
   // SHA-256d as the ID of a special transaction too.
   it("gives a special transaction's ID from its raw bytes, payload included", () => {
     const parsed = parsePsbt(DASH_ASSET_LOCK_PSBT, "dash");
-    expect(transactionId(parsed.transaction!.raw)).toBe(DASH_ASSET_LOCK_TXID);
+    expect(parsedTransactionId(parsed.transaction!)).toBe(DASH_ASSET_LOCK_TXID);
     expect(parsedTransactionId(parsed.transaction!)).toBe(DASH_ASSET_LOCK_TXID);
     expect(nodeTxid(assetLockTransaction)).toBe(DASH_ASSET_LOCK_TXID);
   });
@@ -164,7 +164,7 @@ describe("AUD-028-FUN003 Dash special transaction framing", () => {
     unsigned.set([2, 0, 1, 0], 0);
     const parsed = parsePsbt(v0([], [], [], unsigned), "dash");
     expect(parsed.transaction).toMatchObject({ version: 2, dashType: 1, extraPayload: null });
-    expect(transactionId(parsed.transaction!.raw)).toBe(nodeTxid(unsigned));
+    expect(parsedTransactionId(parsed.transaction!)).toBe(nodeTxid(unsigned));
     expect(readTransaction(unsigned, "dash").extraPayload).toBeNull();
     expect(() => readTransaction(Buffer.concat([unsigned, Buffer.from([0])]), "dash")).toThrow();
   });

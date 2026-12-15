@@ -6,14 +6,20 @@ import {
   littleU32,
   pair,
   readMap,
+  v2Outpoint,
   type PsbtPair,
 } from "./psbt-binary.js";
-import { readTransaction, type ParsedTransaction } from "./transaction.js";
+import {
+  MAXIMUM_SCRIPT_PUBKEY_BYTES,
+  readTransaction,
+  type ParsedTransaction,
+} from "./transaction.js";
 import { inputUtxo, scriptCommitmentFailure, validateMoney } from "./psbt-utxo.js";
 import { validateMap, validateMusigPsbtFields, validateVersionFields } from "./psbt-validation.js";
 import { inputVerification } from "./psbt-verification.js";
 import type { ParsedPsbt, PsbtChain, PsbtVerificationCheck } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { DEFAULT_SEQUENCE } from "./psbt-v2-transaction.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -29,7 +35,33 @@ export type {
   VerificationStatus,
 } from "./psbt-types.js";
 export { validateMusigPsbtFields } from "./psbt-validation.js";
-export { describeScript, pairName, pairSummary, transactionId } from "./psbt-presentation.js";
+export { describeScript, pairName, pairSummary } from "./psbt-presentation.js";
+
+/** One input's previous output, its txid in display byte order, and its sequence. */
+export interface InputOutpoint {
+  readonly txid: string;
+  readonly vout: number;
+  readonly sequence: number;
+}
+
+/**
+ * The previous output and sequence of every input: from the unsigned transaction of a PSBT v0,
+ * from the input records 0x0e, 0x0f and 0x10 of a PSBT v2 (BIP370), which parsePsbt requires.
+ */
+export function inputOutpoints(parsed: ParsedPsbt): InputOutpoint[] {
+  if (parsed.transaction !== null)
+    return parsed.transaction.inputs.map(({ txid, vout, sequence }) => ({ txid, vout, sequence }));
+  return parsed.inputs.map((map) => {
+    const { txid, vout } = v2Outpoint(map);
+    const sequence = pair(map, 0x10);
+    return {
+      txid: defined(txid),
+      vout: defined(vout),
+      sequence:
+        sequence === undefined ? DEFAULT_SEQUENCE : littleU32(sequence.value, "PSBT v2 sequence"),
+    };
+  });
+}
 
 /**
  * Why a PSBT's fee is unknown, as the fee check, the accounting row and the fee-rate row say it:
@@ -196,6 +228,9 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
           const amount = pair(map, 0x03);
           if (amount === undefined || amount.value.length !== 8)
             throw new Error("PSBT v2 output is missing a valid amount.");
+          // The same bound as a v0 transaction's outputs (readTransaction).
+          if ((pair(map, 0x04)?.value.length ?? 0) > MAXIMUM_SCRIPT_PUBKEY_BYTES)
+            throw new Error("PSBT v2 output script is unreasonably large.");
           return new Reader(amount.value).u64();
         })
       : transaction.outputs.map((output) => output.value);

@@ -157,3 +157,16 @@ export function compactValue(value: Uint8Array, label: string): number {
   if (reader.remaining !== 0) throw new Error(`${label} contains trailing data.`);
   return result;
 }
+
+/**
+ * A PSBT v2 input's previous outpoint from its BIP370 records 0x0e (txid, written in internal byte
+ * order, returned in display order) and 0x0f (output index); a field is undefined where its record is.
+ */
+export function v2Outpoint(map: readonly PsbtPair[]): { txid?: string; vout?: number } {
+  const txid = pair(map, 0x0e);
+  const vout = pair(map, 0x0f);
+  return {
+    ...(txid === undefined ? {} : { txid: reverseHex(txid.value) }),
+    ...(vout === undefined ? {} : { vout: littleU32(vout.value, "PSBT v2 previous output index") }),
+  };
+}

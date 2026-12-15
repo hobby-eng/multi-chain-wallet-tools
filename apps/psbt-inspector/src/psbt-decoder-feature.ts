@@ -1,12 +1,13 @@
 import { bytesToHex } from "@ckd/core/crypto.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   describeScript,
   feeUnavailableReason,
+  inputOutpoints,
   pairName,
   pairSummary,
   parsePsbt,
   parsedTransactionId,
-  transactionId,
   type ParsedPsbt,
   type PsbtChain,
   type PsbtNetwork,
@@ -14,7 +15,9 @@ import {
 } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import { utxoBindingCheck } from "./psbt-verification.js";
-import { analyzeInputSigning } from "./signing-commitments.js";
+import { analyzeInputSigning, commitmentRows } from "./signing-commitments.js";
+import { FOLD_INPUTS_ABOVE, summarizeChecks } from "./verification-summary.js";
+import { v2UnsignedTransaction } from "./psbt-v2-transaction.js";
 import { describeOpReturn, describePreviousScriptSig } from "./transaction-display.js";
 import {
   detailRows,
@@ -25,6 +28,13 @@ import {
 } from "./ui-common.js";
 import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+
+/** A special transaction's type with the name the coin gives it, as "8 · Asset lock …". */
+function specialTypeText(type: number | null, chain: PsbtChain): string {
+  if (type === null) return "Not applicable";
+  const name = InspectorNetworkChoice.coin(chain).specialTransactionName?.(type) ?? null;
+  return `${type} · ${name ?? "a type this coin does not define"}`;
+}
 
 /** Rows of a decoded transaction that only Dash special transactions fill. */
 const DASH_ONLY_ROWS: ReadonlySet<string> = new Set(["Dash transaction type", "Special payload"]);
@@ -43,7 +53,6 @@ export function installPsbtDecoderFeature(): void {
   const networkSelect = required<HTMLSelectElement>("psbt-network");
   const psbtInput = required<HTMLTextAreaElement>("psbt-input");
   const inspectButton = required<HTMLButtonElement>("inspect-button");
-  const clearButton = required<HTMLButtonElement>("clear-inspector");
   const errorBox = required<HTMLDivElement>("psbt-error");
   const results = required<HTMLElement>("psbt-results");
   const summary = required<HTMLDivElement>("psbt-summary");
@@ -77,9 +86,11 @@ export function installPsbtDecoderFeature(): void {
   function unsignedFeeRateEstimate(parsed: ParsedPsbt): string {
     if (parsed.fee === null) return `Unavailable · ${feeUnavailableReason(parsed.inputs.length)}`;
     if (parsed.fee < 0n) return "Unavailable · the fee is negative";
-    if (parsed.transaction === null)
-      return "Unavailable · PSBT v2 does not carry one complete unsigned transaction";
-    const rate = Number(parsed.fee) / parsed.transaction.raw.length;
+    // A PSBT v0 carries its unsigned transaction; a PSBT v2 has the one BIP370 builds.
+    const transaction = parsed.transaction ?? v2UnsignedTransaction(parsed);
+    if (transaction === null)
+      return "Unavailable · the inputs' required locks cannot be met by one locktime";
+    const rate = Number(parsed.fee) / transaction.raw.length;
     const coin = InspectorNetworkChoice.coin(parsed.chain);
     // A coin without SegWit counts its fee per byte: it has no virtual size.
     const unit = coin.witness === "none" ? "byte" : "vB";
@@ -177,10 +188,7 @@ export function installPsbtDecoderFeature(): void {
           [
             ["Transaction ID", parsedTransactionId(transaction)],
             ["Version", transaction.version.toString()],
-            [
-              "Dash transaction type",
-              transaction.dashType === null ? "Not applicable" : transaction.dashType.toString(),
-            ],
+            ["Dash transaction type", specialTypeText(transaction.dashType, chain)],
             ["Serialized size", `${transaction.raw.length} bytes`],
             ["Witness serialization", transaction.hasWitness ? "Present" : "Not present"],
             ["Inputs", transaction.inputs.length.toString()],
@@ -319,34 +327,74 @@ export function installPsbtDecoderFeature(): void {
     return section;
   }
 
+  /**
+   * A card of the result: a titled block, or with `fold` a block that opens on its summary, open
+   * from the start where `open`.
+   */
+  function resultCard(
+    className: string,
+    title: string,
+    fold: { open: boolean; note: string } | null,
+  ) {
+    if (fold === null) {
+      const card = document.createElement("article");
+      card.className = className;
+      card.append(textElement("h4", "", title));
+      return card;
+    }
+    const card = document.createElement("details");
+    card.className = `${className} folded-result-card`;
+    card.open = fold.open;
+    // The heading stays a heading inside its summary, for heading navigation.
+    const summary = document.createElement("summary");
+    summary.append(textElement("h4", "", `${title} · ${fold.note}`));
+    card.append(summary);
+    return card;
+  }
+
   /** @help inspector-psbt-verification-matrix */
   function verificationMatrix(
     title: string,
     checks: readonly import("./psbt.js").PsbtVerificationCheck[],
+    fold: boolean,
   ): HTMLElement {
-    const card = document.createElement("article");
-    card.className = "psbt-entry-card verification-card";
-    card.append(textElement("h4", "", title));
+    const summary = summarizeChecks(checks);
+    const card = resultCard(
+      "psbt-entry-card verification-card",
+      title,
+      fold ? { open: summary.needsLook, note: summary.counts } : null,
+    );
     const table = document.createElement("div");
     table.className = "verification-matrix";
-    for (const check of checks) {
-      const row = document.createElement("div");
-      row.className = `verification-row verification-${check.status}`;
-      const status =
-        check.status === "not-applicable"
-          ? "N/A"
-          : check.status === "not-verified"
-            ? "Not verified"
-            : check.status === "failed"
-              ? "Failed"
-              : "Internally verified";
-      row.append(
-        textElement("span", "verification-relationship", check.relationship),
+    const row = (relationship: string, status: string, statusClass: string, detail: string) => {
+      const line = document.createElement("div");
+      line.className = `verification-row verification-${statusClass}`;
+      line.append(
+        textElement("span", "verification-relationship", relationship),
         textElement("strong", "verification-status", status),
-        textElement("span", "verification-detail", check.detail),
+        textElement("span", "verification-detail", detail),
       );
-      table.append(row);
-    }
+      table.append(line);
+    };
+    for (const check of summary.shown)
+      row(
+        check.relationship,
+        check.status === "not-verified"
+          ? "Not verified"
+          : check.status === "failed"
+            ? "Failed"
+            : "Internally verified",
+        check.status,
+        check.detail,
+      );
+    // The checks that do not apply say so once, by name.
+    if (summary.notApplicable.length > 0)
+      row(
+        "Not applicable",
+        "N/A",
+        "not-applicable",
+        `${summary.notApplicable.join(", ")}: nothing in this PSBT to check.`,
+      );
     card.append(table);
     return card;
   }
@@ -409,8 +457,6 @@ export function installPsbtDecoderFeature(): void {
     }
   }
 
-  // Part of the page factory below, kept whole for 0.2.0; it is split with the factory after the
-  // release.
   /**
    * @help inspector-psbt-signing-commitments
    * @help inspector-psbt-transaction
@@ -473,6 +519,8 @@ export function installPsbtDecoderFeature(): void {
         ["Fee / current unsigned size", unsignedFeeRateEstimate(parsed)],
       ]),
     );
+    // Many inputs fold their blocks; the ones that need a look stay open.
+    const folded = parsed.inputs.length > FOLD_INPUTS_ABOVE;
     cards.push(
       textElement("h3", "psbt-subheading", "Verification matrix"),
       textElement(
@@ -480,9 +528,9 @@ export function installPsbtDecoderFeature(): void {
         "field-note",
         "Verified means this offline inspector checked the stated relationship against data inside this PSBT. It does not prove blockchain inclusion or validate signatures.",
       ),
-      verificationMatrix("Global PSBT checks", parsed.globalVerification),
+      verificationMatrix("Global PSBT checks", parsed.globalVerification, false),
       ...parsed.inputVerification.map((checks, index) =>
-        verificationMatrix(`Input ${index} checks`, checks),
+        verificationMatrix(`Input ${index} checks`, checks, folded),
       ),
     );
     cards.push(
@@ -494,9 +542,11 @@ export function installPsbtDecoderFeature(): void {
       ),
       ...parsed.inputs.map((_map, index) => {
         const analysis = analyzeInputSigning(parsed, index);
-        const card = document.createElement("article");
-        card.className = "psbt-entry-card signing-commitment-card";
-        card.append(textElement("h4", "", `Input ${index}`));
+        const card = resultCard(
+          "psbt-entry-card signing-commitment-card",
+          `Input ${index}`,
+          folded ? { open: analysis.sighash.unusual, note: analysis.sighash.label } : null,
+        );
         if (analysis.sighash.unusual)
           card.append(
             textElement("p", "signing-policy-warning", "⚠ Unusual or inconsistent signing policy"),
@@ -508,11 +558,7 @@ export function installPsbtDecoderFeature(): void {
                 ["Signature", analysis.signature],
                 ["Signature protocol", analysis.protocol],
                 ["Sighash", analysis.sighash.label],
-                ["Current input", analysis.sighash.currentInput],
-                ["Other inputs", analysis.sighash.otherInputs],
-                ["Other input sequences", analysis.sighash.otherInputSequences],
-                ["Outputs", analysis.sighash.outputs],
-                ["Current input amount", analysis.sighash.currentInputAmount],
+                ...commitmentRows(analysis.sighash),
                 ["RBF", analysis.rbf],
                 ["Locktime", analysis.locktime],
                 ["Relative locktime", analysis.relativeLocktime],
@@ -524,74 +570,77 @@ export function installPsbtDecoderFeature(): void {
         return card;
       }),
     );
-    if (parsed.transaction !== null) {
-      cards.push(textElement("h3", "psbt-subheading", "Unsigned transaction"));
-      const serializedSize = parsed.transaction.raw.length;
+    // A PSBT v0 carries its unsigned transaction; a PSBT v2 has the one BIP370 builds from its
+    // records, and none when its inputs' required locks cannot be met together.
+    const unsigned = parsed.transaction ?? v2UnsignedTransaction(parsed);
+    if (unsigned !== null) {
+      cards.push(
+        textElement(
+          "h3",
+          "psbt-subheading",
+          parsed.transaction === null ? "Unsigned transaction (PSBT v2)" : "Unsigned transaction",
+        ),
+      );
+      const serializedSize = unsigned.raw.length;
       cards.push(
         detailRows(
           coinRows(
             [
-              // A Dash special transaction's raw bytes are Dash Core's serialisation, payload included,
-              // so its ID is their double SHA-256 as for any other transaction.
-              ["Transaction ID", transactionId(parsed.transaction.raw)],
+              // Dash Core's txid: the double SHA-256 of the serialisation, payload included, but for an
+              // asset unlock of payload version 2, whose txid leaves out its quorum signing info.
+              ["Transaction ID", parsedTransactionId(unsigned)],
               ["Serialized size", `${serializedSize} bytes`],
               ["Virtual size", `${serializedSize} vB (unsigned transaction has no witness data)`],
               ["Weight", `${serializedSize * 4} WU`],
-              ["Transaction version", parsed.transaction.version.toString()],
-              [
-                "Dash transaction type",
-                parsed.transaction.dashType === null
-                  ? "Not applicable"
-                  : parsed.transaction.dashType.toString(),
-              ],
-              ["Witness serialization", parsed.transaction.hasWitness ? "Present" : "Not present"],
-              ["Locktime", parsed.transaction.lockTime.toString()],
+              ["Transaction version", unsigned.version.toString()],
+              ["Dash transaction type", specialTypeText(unsigned.dashType, parsed.chain)],
+              ["Witness serialization", unsigned.hasWitness ? "Present" : "Not present"],
+              ["Locktime", unsigned.lockTime.toString()],
               [
                 "Special payload",
-                parsed.transaction.extraPayload === null
-                  ? "None"
-                  : bytesToHex(parsed.transaction.extraPayload),
+                unsigned.extraPayload === null ? "None" : bytesToHex(unsigned.extraPayload),
               ],
             ],
             parsed.chain,
           ),
         ),
       );
-      parsed.transaction.inputs.forEach((input, index) => {
-        const card = document.createElement("article");
-        card.className = "psbt-entry-card";
+    } else cards.push(textElement("h3", "psbt-subheading", "Inputs and outputs (PSBT v2)"));
+    // Each input's outpoint and sequence: from the v0 transaction, or from a v2 input's records.
+    inputOutpoints(parsed).forEach((input, index) => {
+      const card = document.createElement("article");
+      card.className = "psbt-entry-card";
+      card.append(
+        textElement("h4", "", `Input ${index}`),
+        detailRows([
+          ["Previous output", `${input.txid}:${input.vout}`],
+          ["Sequence", `0x${input.sequence.toString(16).padStart(8, "0")} (${input.sequence})`],
+          [
+            "Input value",
+            parsed.inputValues[index] === null || parsed.inputValues[index] === undefined
+              ? "Not supplied"
+              : amount(parsed.inputValues[index], parsed.chain),
+          ],
+        ]),
+      );
+      const suppliedUtxo = parsed.inputUtxos[index];
+      if (suppliedUtxo !== null && suppliedUtxo !== undefined) {
         card.append(
-          textElement("h4", "", `Input ${index}`),
-          detailRows([
-            ["Previous output", `${input.txid}:${input.vout}`],
-            ["Sequence", `0x${input.sequence.toString(16).padStart(8, "0")} (${input.sequence})`],
-            [
-              "Input value",
-              parsed.inputValues[index] === null || parsed.inputValues[index] === undefined
-                ? "Not supplied"
-                : amount(parsed.inputValues[index], parsed.chain),
-            ],
-          ]),
+          referencedOutputDetails(input.vout, suppliedUtxo, parsed.chain, selectedNetwork),
         );
-        const suppliedUtxo = parsed.inputUtxos[index];
-        if (suppliedUtxo !== null && suppliedUtxo !== undefined) {
+        if (suppliedUtxo.previousTransaction !== null) {
           card.append(
-            referencedOutputDetails(input.vout, suppliedUtxo, parsed.chain, selectedNetwork),
+            previousTransactionDetails(
+              suppliedUtxo.previousTransaction,
+              parsed.chain,
+              selectedNetwork,
+              input.vout,
+            ),
           );
-          if (suppliedUtxo.previousTransaction !== null) {
-            card.append(
-              previousTransactionDetails(
-                suppliedUtxo.previousTransaction,
-                parsed.chain,
-                selectedNetwork,
-                input.vout,
-              ),
-            );
-          }
         }
-        cards.push(card);
-      });
-    }
+      }
+      cards.push(card);
+    });
     parsed.outputValues.forEach((value, index) => {
       const script = v2OutputScript(parsed, index);
       const card = document.createElement("article");
@@ -641,7 +690,8 @@ export function installPsbtDecoderFeature(): void {
   }
 
   inspectButton.addEventListener("click", inspect);
-  clearButton.addEventListener("click", () => {
+  // The tab's Clear and Clear all (ClearButtons), after the tab's fields went back.
+  WipeRegistry.of(document).register(results, () => {
     psbtInput.value = "";
     retire();
   });

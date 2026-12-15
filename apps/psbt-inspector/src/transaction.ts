@@ -5,6 +5,12 @@ import { Reader, reverseHex } from "./psbt-binary.js";
 
 /** Dash Core's CTransaction::SPECIAL_VERSION: the first version with a DIP2 extra payload. */
 const DASH_SPECIAL_VERSION = 3;
+/** Dash Core's asset unlock type, its payload size (version 1, index 8, fee 4 and the quorum info),
+ *  the quorum signing info's size (4 + 32 + 96) and the first payload version its txid leaves out. */
+const DASH_ASSET_UNLOCK = 9;
+const ASSET_UNLOCK_QUORUM_INFO_BYTES = 132;
+const ASSET_UNLOCK_PAYLOAD_BYTES = 1 + 8 + 4 + ASSET_UNLOCK_QUORUM_INFO_BYTES;
+const ASSET_UNLOCK_STABLE_ID_VERSION = 2;
 /** The witness flag bit, and Litecoin's MWEB flag bit (0x08) of its extension-block transactions. */
 const WITNESS_FLAG = 0x01;
 const MWEB_FLAG = 0x08;
@@ -33,6 +39,9 @@ export interface ParsedTransaction {
 }
 
 /** @help standard-dip2 */
+/** The longest scriptPubKey a transaction or a PSBT v2 output is read with. */
+export const MAXIMUM_SCRIPT_PUBKEY_BYTES = 100_000;
+
 export function readTransaction(
   bytes: Uint8Array,
   chain: PsbtChain,
@@ -78,7 +87,10 @@ export function readTransaction(
   const outputCount = reader.compactNumber("transaction output count");
   const outputs: TransactionOutput[] = [];
   for (let index = 0; index < outputCount; index += 1) {
-    outputs.push({ value: reader.u64(), script: reader.varBytes("scriptPubKey length", 100_000) });
+    outputs.push({
+      value: reader.u64(),
+      script: reader.varBytes("scriptPubKey length", MAXIMUM_SCRIPT_PUBKEY_BYTES),
+    });
   }
   if (hasWitness) {
     let hasWitnessData = false;
@@ -148,5 +160,27 @@ export function parsedTransactionId(transaction: ParsedTransaction): string {
     }
     serialized = concatBytes(serialized.slice(0, 4), serialized.slice(start, end), reader.read(4));
   }
+  if (hasStableUnlockId(transaction)) {
+    serialized = serialized.slice();
+    serialized.fill(0, serialized.length - ASSET_UNLOCK_QUORUM_INFO_BYTES);
+  }
   return reverseHex(sha256(sha256(serialized)));
+}
+
+/**
+ * Whether Dash Core hashes this transaction as an asset unlock (a Platform credit withdrawal) whose
+ * txid leaves out the quorum signing info, so that every re-signed instance of one withdrawal keeps
+ * one txid: type 9, a 145-byte payload of version 2 or later. That info (requestedHeight, quorumHash,
+ * quorumSig) ends the payload, and the payload ends the serialization, so its bytes are the last ones
+ * (v24.0.6 primitives/transaction.h, IsAssetUnlockWithStableTxid; transaction.cpp,
+ * ComputeStableUnlockHash). The hash of the full bytes is Dash Core's instance hash.
+ */
+function hasStableUnlockId(transaction: ParsedTransaction): boolean {
+  const payload = transaction.extraPayload;
+  return (
+    transaction.dashType === DASH_ASSET_UNLOCK &&
+    payload !== null &&
+    payload.length === ASSET_UNLOCK_PAYLOAD_BYTES &&
+    (payload[0] ?? 0) >= ASSET_UNLOCK_STABLE_ID_VERSION
+  );
 }

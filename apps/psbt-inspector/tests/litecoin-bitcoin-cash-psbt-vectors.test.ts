@@ -74,7 +74,7 @@ describe("Bitcoin Cash Node's PSBT fields", () => {
         relationship: "UTXO binding",
         status: "not-verified",
         detail:
-          "A UTXO amount and script was supplied, but this offline file cannot prove it matches the referenced blockchain output.",
+          "A UTXO amount and script were supplied, but this offline file cannot prove they match the referenced blockchain output.",
       },
     );
     expect(pairName("input", 0n, "bitcoin-cash")).toBe("UTXO (amount and script)");

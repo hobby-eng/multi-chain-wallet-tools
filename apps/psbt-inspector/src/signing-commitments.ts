@@ -4,6 +4,7 @@ import type { ParsedPsbt, PsbtPair } from "./psbt.js";
 import { redeemScriptMatches } from "./psbt-utxo.js";
 import { PsbtV2Locktime, type TransactionLocktime } from "./psbt-locktime.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { DEFAULT_SEQUENCE } from "./psbt-v2-transaction.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import type { PsbtChain, SighashCommitments } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
@@ -36,9 +37,9 @@ const UNBOUND_P2SH_PROTOCOL =
 const PROTOCOL_DEPENDENT =
   "Unknown · depends on the spending protocol, which the supplied data does not establish";
 
-// BIP370 treats an omitted PSBT_IN_SEQUENCE as final, and consensus ignores nLockTime when every
-// input of the transaction is final.
-const FINAL_SEQUENCE = 0xffffffff;
+// BIP370 treats an omitted PSBT_IN_SEQUENCE as final (DEFAULT_SEQUENCE), and consensus ignores
+// nLockTime when every input of the transaction is final.
+const FINAL_SEQUENCE = DEFAULT_SEQUENCE;
 
 type CommitmentText = Exclude<keyof SighashCommitments, "label" | "known" | "unusual">;
 
@@ -412,4 +413,22 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
     locktime: describeAbsoluteLocktime(parsed),
     relativeLocktime: describeRelativeLocktime(parsed, inputSequence),
   };
+}
+
+/**
+ * The rows of what a signature commits. Without a known sighash the five answers repeat one
+ * another, so one "Commitments" row says the shared answer once and only a different one keeps its
+ * own row.
+ */
+export function commitmentRows(sighash: SighashCommitments): [string, string][] {
+  const rows: [string, string][] = [
+    ["Current input", sighash.currentInput],
+    ["Other inputs", sighash.otherInputs],
+    ["Other input sequences", sighash.otherInputSequences],
+    ["Outputs", sighash.outputs],
+    ["Current input amount", sighash.currentInputAmount],
+  ];
+  if (sighash.known) return rows;
+  const shared = sighash.currentInput;
+  return [["Commitments", shared], ...rows.filter(([, value]) => value !== shared)];
 }

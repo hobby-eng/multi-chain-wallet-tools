@@ -2,7 +2,7 @@ import DASH_CORE_BIP67_FIXTURE from "./upstream/dash-core-rpc-bip67.json";
 import { buildCustomMiniscriptPolicy } from "../src/custom-miniscript.js";
 import { describe, expect, it } from "vitest";
 import { HDKey } from "@scure/bip32";
-import { bytesToHex, hexToBytes, secp256k1 } from "@ckd/core/crypto.js";
+import { bytesToHex, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
 import { decodeDescriptor, descriptorChecksum } from "../src/descriptor.js";
 import { materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
@@ -23,7 +23,6 @@ import {
   pairSummary,
   parsePsbt,
   parsedTransactionId,
-  transactionId,
   validateMusigPsbtFields,
 } from "../src/psbt.js";
 import { decodeScript } from "../src/script.js";
@@ -241,7 +240,11 @@ describe("PSBT inspector core", () => {
     expect(() => decodeScript("4c", "bitcoin", "mainnet", "spending")).toThrow(/Malformed Script/u);
     const unknown = decodeScript("ff", "bitcoin", "mainnet", "script-pubkey");
     expect(unknown.classification).toBe("Non-standard / unrecognized");
-    expect(unknown.operations[0]?.name).toBe("OP_UNKNOWN_0xff");
+    // Bitcoin Core's decodescript names 0xff OP_INVALIDOPCODE.
+    expect(unknown.operations[0]?.name).toBe("OP_INVALIDOPCODE");
+    expect(decodeScript("fe", "bitcoin", "mainnet", "script-pubkey").operations[0]?.name).toBe(
+      "OP_UNKNOWN_0xfe",
+    );
   });
 
   it("serializes the alternate-stack and boolean-normalization opcodes emitted by Miniscript wrappers", () => {
@@ -813,7 +816,7 @@ describe("PSBT inspector core", () => {
     expect(parsed.outputValues).toEqual([149_990_000n, 100_000_000n]);
     expect(parsed.fee).toBeNull();
     expect(parsed.transaction?.raw).toHaveLength(154);
-    expect(transactionId(parsed.transaction!.raw)).toBe(
+    expect(parsedTransactionId(parsed.transaction!)).toBe(
       "82efd652d7ab1197f01a5f4d9a30cb4c68bb79ab6fec58dfa1bf112291d1617b",
     );
     const output = parsed.transaction?.outputs[0];
@@ -835,7 +838,8 @@ describe("PSBT inspector core", () => {
     expect(parsedTransactionId(previous!)).toBe(
       "84a4992f184de6d1a9d5e1798ea0f64d2ecd1c37e8bc578ffa081eaab2f14106",
     );
-    expect(transactionId(previous!.raw)).toBe(
+    // The double SHA-256 of the witness serialization is the wtxid, which the page does not show.
+    expect(bytesToHex(sha256(sha256(previous!.raw)).reverse())).toBe(
       "cbfc00f18e0fb2e37b410b25b13e5c6c89cd602074d53e397d8b99f8b085314e",
     );
   });
@@ -851,7 +855,7 @@ describe("PSBT inspector core", () => {
       expect(previous).not.toBeNull();
       expect(previous?.inputs).toHaveLength(1);
       expect(previous?.outputs.map(({ value }) => value)).toEqual([200_000_000n, 190_303_501_938n]);
-      expect(transactionId(previous!.raw)).toBe(
+      expect(parsedTransactionId(previous!)).toBe(
         "84a4992f184de6d1a9d5e1798ea0f64d2ecd1c37e8bc578ffa081eaab2f14106",
       );
       const descriptions = previous!.outputs.map(({ script }) =>
@@ -1367,13 +1371,13 @@ describe("PSBT inspector core", () => {
     expect(inferred).toContain("1-of-1 multisig after relative delay 1008 blocks");
   });
 
-  it("rejects a decaying multisig preset that repeats keys across branches", () => {
+  it("builds a decaying multisig preset over P2WSH without repeating a key", () => {
     const keys = Array.from({ length: 4 }, (_, index) => {
       const secret = new Uint8Array(32);
       secret[31] = index + 41;
       return bytesToHex(secp256k1.getPublicKey(secret, true));
     });
-    expect(() =>
+    expect(
       buildPolicy({
         chain: "bitcoin",
         network: "testnet",
@@ -1385,17 +1389,17 @@ describe("PSBT inspector core", () => {
         bitcoinWrapper: "p2wsh",
         mode: "decaying-multisig",
         recoveryRequired: 2,
-      }),
-    ).toThrow(/not a sane Bitcoin Core Miniscript policy/u);
+      }).miniscript,
+    ).toMatch(/^thresh\(3,pk\([0-9a-f]{66}\)(?:,s:pk\([0-9a-f]{66}\)){3},sln:older\(4320\)\)$/u);
   });
 
-  it("rejects an expanding multisig preset that repeats primary keys in its later branch", () => {
+  it("builds an expanding multisig preset over P2WSH without repeating a primary key", () => {
     const keys = Array.from({ length: 5 }, (_, index) => {
       const secret = new Uint8Array(32);
       secret[31] = index + 51;
       return bytesToHex(secp256k1.getPublicKey(secret, true));
     });
-    expect(() =>
+    expect(
       buildPolicy({
         chain: "bitcoin",
         network: "testnet",
@@ -1408,8 +1412,10 @@ describe("PSBT inspector core", () => {
         mode: "expanding-multisig",
         recoveryPublicKeys: keys.slice(3),
         recoveryRequired: 2,
-      }),
-    ).toThrow(/not a sane Bitcoin Core Miniscript policy/u);
+      }).miniscript,
+    ).toMatch(
+      /^thresh\(2,pk\([0-9a-f]{66}\)(?:,s:pk\([0-9a-f]{66}\)){2}(?:,anl:and_v\(v:pk\([0-9a-f]{66}\),after\(2500000\)\)){2}\)$/u,
+    );
   });
 
   it("rejects expanding multisig when additional keys duplicate primary signers", () => {
