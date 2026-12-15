@@ -23,6 +23,7 @@ Acceptance requires a regression fixture in which the funding resource exists wi
 ## Native Electrum seeds
 
 - [ ] Consider a separate native Electrum seed-format mode with explicit seed-version detection, independent derivation vectors and clearly stated wallet/path coverage. Do not add it implicitly to BIP39 input. No native Electrum seed support is claimed today.
+- [ ] Litecoin together with Bitcoin: Electrum-LTC uses Electrum's seed format unchanged (version prefixes `01` standard, `100` SegWit, `101` and `102` two-factor; PBKDF2-HMAC-SHA512, 2048 rounds, salt `"electrum"` plus the passphrase; pre-2.0 seeds too), derives at `m/` for standard and `m/0'` for SegWit wallets, and keeps Bitcoin's xpub, ypub and zpub headers; only the addresses are Litecoin's. Cake Wallet's Litecoin "Electrum" seeds are Electrum version 2 SegWit seeds, from which Cake also derives MWEB at `m/1000'`; compare Cake's text normalisation with Electrum's before claiming compatibility.
 
 ## Palette backup and recovery pipeline
 

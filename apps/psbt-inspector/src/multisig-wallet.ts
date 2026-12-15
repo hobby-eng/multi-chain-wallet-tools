@@ -163,11 +163,16 @@ function concreteImportPayload(
       json: dashImport.rpcJson,
     };
   }
-  const payload = [{ desc: descriptor, timestamp: "now", active: false, internal: false }];
+  const legacy = method.kind === "legacy-watch-only";
+  const payload = [
+    legacy
+      ? { desc: descriptor, timestamp: "now", watchonly: true }
+      : { desc: descriptor, timestamp: "now", active: false, internal: false },
+  ];
   const json = `${JSON.stringify(payload, null, 2)}\n`;
   return {
     json,
-    text: `${method.cli}${InspectorNetworkChoice.cliFlag(request.network)} importdescriptors '${JSON.stringify(payload)}'`,
+    text: `${method.cli}${InspectorNetworkChoice.cliFlag(request.network)} ${legacy ? "importmulti" : "importdescriptors"} '${JSON.stringify(payload)}'`,
   };
 }
 
@@ -389,12 +394,37 @@ function deriveRow(
   };
 }
 
+/**
+ * The import of a node without descriptor wallets that reads descriptors through importmulti: a
+ * blank wallet without private keys, then every branch's range as watch-only scripts.
+ */
+function legacyWatchOnlyImport(
+  request: RangedWalletRequest,
+  descriptors: readonly DescriptorRecord[],
+  cli: string,
+): { text: string; json: string } {
+  const requests = descriptors.map((descriptor) => ({
+    desc: descriptor.descriptor,
+    range: [request.startIndex, request.endIndex],
+    timestamp: "now",
+    internal: descriptor.branch === 1,
+    watchonly: true,
+  }));
+  const client = `${cli}${InspectorNetworkChoice.cliFlag(request.network)}`;
+  return {
+    json: `${JSON.stringify(requests, null, 2)}\n`,
+    text: `# Create a separate blank watch-only wallet; this node has no descriptor wallets. Choose a unique wallet name.\n${client} -named createwallet wallet_name=multisig-watch-only disable_private_keys=true blank=true load_on_startup=true\n${client} -rpcwallet=multisig-watch-only importmulti '${JSON.stringify(requests)}'\n# Verify the same receive/change addresses with every cosigner before funding.\n# For an existing wallet, replace timestamp now with its earliest possible use time and rescan.`,
+  };
+}
+
 function importPayload(
   request: RangedWalletRequest,
   descriptors: readonly DescriptorRecord[],
 ): { text: string; json: string } {
   const method = InspectorNetworkChoice.coin(request.chain).multisigImport;
   if (method === null) return noImport(request.chain);
+  if (method !== "dash-core" && method.kind === "legacy-watch-only")
+    return legacyWatchOnlyImport(request, descriptors, method.cli);
   // The importdescriptors request of every such node: one active entry per branch, change internal.
   const payload = descriptors.map((descriptor) => ({
     desc: descriptor.descriptor,

@@ -16,7 +16,9 @@ interface ValidatedMiniscript {
   readonly analysis: ReturnType<typeof analyzeMiniscript>;
 }
 
-function invalidMiniscript(error: string): Error {
+function invalidMiniscript(message: string): Error {
+  // The sentence ends here, once.
+  const error = message.replace(/\.$/u, "");
   if (/(?:older|after)\(\).*out of range|timelock/iu.test(error)) {
     return new Error(`Invalid timelock: ${error}.`);
   }

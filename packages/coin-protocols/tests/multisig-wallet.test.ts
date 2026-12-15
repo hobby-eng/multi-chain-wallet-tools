@@ -164,6 +164,26 @@ describe("multisig wallets from cosigner accounts", () => {
     expect(value(seeds, "descriptor")).toMatch(/#[a-z0-9]{8}$/u);
   });
 
+  it("writes a cosigner's origin with a fingerprint and no path as [fingerprint]", () => {
+    const cosigners = seedCosigners(() => "m/48'/5'/0'/0'").map((cosigner) => ({
+      ...cosigner,
+      origin: { fingerprint: cosigner.origin!.fingerprint, path: "" },
+    }));
+    const result = buildMultisigWallet({
+      scheme: DASH_P2SH_MULTISIG,
+      network: "mainnet",
+      required: 2,
+      order: "sorted",
+      cosigners,
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
+    expect(value(result, "cosigner1AccountKey")).toBe(
+      `[73c5da0a]${cosigners[0]!.account.publicExtendedKey}`,
+    );
+  });
+
   it("matches the Dash Core signer path's computed 2-of-3 address", () => {
     const result = buildMultisigWallet({
       scheme: DASH_P2SH_MULTISIG,

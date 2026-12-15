@@ -20,6 +20,8 @@ const GROUPS = {
   regularKeys: [...SCRIPT_KEYS, "wpkh", "combo"],
   multisig: MULTISIG,
   numericFirst: ["thresh", ...MULTISIG],
+  // A lock's one argument is a number, even 0 or 1, which are also Miniscript's false and true.
+  timelocks: ["older", "after"],
   wrappers: WRAPPERS,
   hashes: ["sha256", "hash256", "ripemd160", "hash160"],
   and: ["and_v", "and_b", "and_n"],

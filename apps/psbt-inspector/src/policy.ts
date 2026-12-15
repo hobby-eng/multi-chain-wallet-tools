@@ -6,7 +6,7 @@ import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import type { HashlockKind } from "./preimage.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
-import { CONSENSUS_LIMITS } from "./consensus-limits.js";
+import { CONSENSUS_LIMITS, redeemScriptLimit } from "./consensus-limits.js";
 import { PolicyLock, type LockKind } from "./policy-lock.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
@@ -166,6 +166,11 @@ interface PresetContext {
   readonly keys: readonly Uint8Array[];
   readonly keyOrder: "supplied" | "bip67";
   readonly tapscript: boolean;
+  /**
+   * Whether the policy must be sane Miniscript, as Bitcoin Core reads P2WSH and Tapscript: no key
+   * may appear twice, so a preset over the same keys is written with thresh().
+   */
+  readonly distinctKeys: boolean;
   readonly primaryExpression: string;
   readonly primaryMiniscript: string;
 }
@@ -249,8 +254,11 @@ function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
       "A delayed recovery or backup branch requires an absolute or relative timelock.",
     );
   const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-  const recoveryRequired =
-    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
+  const recoveryRequired = laterThreshold(
+    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length),
+    recoveryKeys.length,
+    mode === "backup-committee" ? "Backup committee" : "Recovery",
+  );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement =
     mode === "backup-committee"
@@ -272,17 +280,57 @@ function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
   };
 }
 
+/**
+ * A thresh() of `required` over each key once and the given extra conditions: the first key as
+ * pk(), each further key as s:pk(), each condition as it is written (wrapped to W already).
+ */
+function thresholdMiniscript(
+  required: number,
+  keys: readonly Uint8Array[],
+  conditions: readonly string[],
+): string {
+  const signers = keys.map((key, index) => `${index === 0 ? "" : "s:"}pk(${bytesToHex(key)})`);
+  return `thresh(${[required, ...signers, ...conditions].join(",")})`;
+}
+
+/**
+ * One satisfied lock per signature the threshold lets go after it (Miniscript's sln:older idiom):
+ * before the lock none counts, after it each stands in for one signature.
+ */
+function lockStandIns(lock: PolicyLock, count: number): string[] {
+  return Array.from({ length: count }, () => `sln:${lock.fragment}`);
+}
+
+/** A threshold that applies after a lock: a whole number of signatures from 1 to `most`. */
+function laterThreshold(value: number, most: number, label: string): number {
+  if (!Number.isSafeInteger(value) || value < 1 || value > most)
+    throw new Error(`${label} signatures must be from 1 to ${most}.`);
+  return value;
+}
+
 /** The primary threshold at once, or a lower threshold of the same keys after the lock. */
 function decayingPreset(preset: PresetContext): PresetPolicy {
   const { request, keys, tapscript, primaryExpression, primaryMiniscript } = preset;
   if (request.lockKind === "none") throw new Error("Decaying multisig requires a timelock.");
-  const recoveryRequired = request.recoveryRequired ?? Math.max(1, request.required - 1);
-  if (recoveryRequired >= request.required)
-    throw new Error("Decaying multisig must reduce the required signature count after the lock.");
+  if (request.required < 2)
+    throw new Error(
+      "Decaying multisig needs at least 2 required signatures, to lower after the lock.",
+    );
+  const recoveryRequired = laterThreshold(
+    request.recoveryRequired ?? request.required - 1,
+    request.required - 1,
+    "Decayed",
+  );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = `${request.required}-of-${keys.length} immediately OR decays to ${recoveryRequired}-of-${keys.length} after: ${delayed.requirement}`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},decayed:${recoveryRequired}-of-${keys.length}))`;
-  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(keys, recoveryRequired, tapscript), delayed)})`;
+  const miniscript = preset.distinctKeys
+    ? thresholdMiniscript(
+        request.required,
+        keys,
+        lockStandIns(delayed, request.required - recoveryRequired),
+      )
+    : `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(keys, recoveryRequired, tapscript), delayed)})`;
   return {
     requirement,
     policyExpression,
@@ -304,11 +352,17 @@ function expandingPreset(preset: PresetContext): PresetPolicy {
       `Expanding multisig additional key duplicates a primary key: ${bytesToHex(duplicate)}.`,
     );
   const expandedKeys = orderKeyBytes([...keys, ...recoveryKeys], keyOrder);
-  const recoveryRequired = request.recoveryRequired ?? request.required;
+  const recoveryRequired = laterThreshold(
+    request.recoveryRequired ?? request.required,
+    expandedKeys.length,
+    "Expanded",
+  );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = `${request.required}-of-${keys.length} immediately OR expands to ${recoveryRequired}-of-${expandedKeys.length} after: ${delayed.requirement}`;
   const policyExpression = `or(${primaryExpression},after(${request.lockValue},expanded:${recoveryRequired}-of-${expandedKeys.length}))`;
-  const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
+  const miniscript = preset.distinctKeys
+    ? expandingThreshold(preset, recoveryKeys, recoveryRequired, delayed)
+    : `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
   return {
     requirement,
     policyExpression,
@@ -318,6 +372,31 @@ function expandingPreset(preset: PresetContext): PresetPolicy {
       { branch: "Expanded", required: recoveryRequired, keys: expandedKeys.length },
     ],
   };
+}
+
+/**
+ * An expanding policy without a repeated key: the primary keys count at once, each extra key only
+ * after the lock (anl:and_v(v:pk(K),lock)), and locks stand in for the signatures a lower later
+ * threshold lets go. A later threshold above the immediate one has no such form.
+ */
+function expandingThreshold(
+  preset: PresetContext,
+  recoveryKeys: readonly Uint8Array[],
+  recoveryRequired: number,
+  delayed: PolicyLock,
+): string {
+  const { request, keys } = preset;
+  if (recoveryRequired > request.required)
+    throw new Error(
+      `The expanded threshold must be at most the immediate threshold (${request.required}) in a P2WSH or Taproot policy, where Miniscript cannot use a key twice.`,
+    );
+  const laterKeys = recoveryKeys.map(
+    (key) => `anl:and_v(v:pk(${bytesToHex(key)}),${delayed.fragment})`,
+  );
+  return thresholdMiniscript(request.required, keys, [
+    ...laterKeys,
+    ...lockStandIns(delayed, request.required - recoveryRequired),
+  ]);
 }
 
 /** One primary key at once, a first recovery key after one lock, a second after another. */
@@ -388,11 +467,17 @@ function escalatingPreset(preset: PresetContext): PresetPolicy {
     throw new Error("Escalating recovery requires both first and second timelocks.");
   }
   const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-  const recoveryRequired =
-    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
+  const recoveryRequired = laterThreshold(
+    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length),
+    recoveryKeys.length,
+    "Recovery",
+  );
   const emergencyKeys = orderedPolicyKeys(request.emergencyPublicKeys ?? [], keyOrder, tapscript);
-  const emergencyRequired =
-    request.emergencyRequired ?? Math.min(recoveryRequired, emergencyKeys.length);
+  const emergencyRequired = laterThreshold(
+    request.emergencyRequired ?? Math.min(recoveryRequired, emergencyKeys.length),
+    emergencyKeys.length,
+    "Emergency",
+  );
   const first = new PolicyLock(request.lockKind, request.lockValue);
   const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
   const requirement = `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} after first lock (${first.requirement}) OR ${emergencyRequired}-of-${emergencyKeys.length} after second lock (${second.requirement})`;
@@ -625,6 +710,8 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   if (musig2) return musig2Policy(request, sourceKeys, keyOrder, mode);
   const primaryExpression = `${request.required}-of-${keys.length}`;
   const primaryMiniscript = multisigMiniscript(keys, request.required, tapscript);
+  // Bitcoin Core reads P2WSH and Tapscript policies as Miniscript, which must be sane.
+  const distinctKeys = coin.descriptorScope === "full" && request.bitcoinWrapper !== "p2sh";
   const { requirement, policyExpression, miniscript, portableDescriptorBody, laterThresholds } =
     presetPolicy({
       request,
@@ -632,6 +719,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
       keys,
       keyOrder,
       tapscript,
+      distinctKeys,
       primaryExpression,
       primaryMiniscript,
     });
@@ -639,7 +727,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     tapscript,
     context: tapscript ? "tapscript" : request.bitcoinWrapper === "p2wsh" ? "p2wsh" : "p2sh",
   });
-  if (!compiled.sane && coin.descriptorScope === "full" && request.bitcoinWrapper !== "p2sh") {
+  if (!compiled.sane && distinctKeys) {
     throw new Error(
       `The selected preset is not a sane Bitcoin Core Miniscript policy (${compiled.analysis}). Use distinct keys for every branch, or the advanced custom Miniscript mode only after independently reviewing the policy and signer support.`,
     );
@@ -649,8 +737,9 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     request.bitcoinWrapper === "p2sh" &&
     redeemScript.length > CONSENSUS_LIMITS.maximumScriptElementBytes
   ) {
+    // Node wallets create no P2SH redeem script longer than this, even where consensus spends one.
     throw new Error(
-      `This P2SH redeem script exceeds the 520-byte script element limit. Use fewer public keys${coin.policyWrappers.includes("p2wsh") ? ` or ${coin.name} P2WSH` : ""}.`,
+      `This P2SH redeem script exceeds ${CONSENSUS_LIMITS.maximumScriptElementBytes} bytes, ${redeemScriptLimit(coin) === CONSENSUS_LIMITS.maximumScriptElementBytes ? "the script element limit" : `the longest ${coin.name} node wallets create`}. Use fewer public keys${coin.policyWrappers.includes("p2wsh") ? ` or ${coin.name} P2WSH` : ""}.`,
     );
   }
 

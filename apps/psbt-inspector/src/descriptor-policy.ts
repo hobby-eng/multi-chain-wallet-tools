@@ -86,13 +86,39 @@ export const matchingClose = (text: string, open: number): number =>
 export const splitTopLevel = (text: string): string[] =>
   splitTopLevelArguments(text, { context: "Descriptor", includeAngles: true });
 
-/** Display-only origin and suffix summary; no key derivation or key validation is performed. */
+/** The characters of a key kept at each end of its shortened form. */
+const KEY_HEAD = 8;
+const KEY_TAIL = 6;
+
+/**
+ * Display-only summary of a key expression: its origin fingerprint where it has one, the key cut to
+ * its first and last characters so that two keys stay apart, and its derivation suffix. No key
+ * derivation or key validation is performed.
+ */
 export function shortenedKey(key: string): string {
+  // A MuSig2 aggregate (BIP390) names its participants and the steps after its closing parenthesis.
+  if (key.startsWith("musig(")) {
+    const close = matchingClose(key, key.indexOf("("));
+    const participants = splitTopLevel(key.slice("musig(".length, close)).length;
+    const steps = key.slice(close + 1);
+    const first = splitTopLevel(key.slice("musig(".length, close))[0] ?? "";
+    return [
+      `musig() of ${participants} keys, first ${shortenedKey(first)}`,
+      steps === "" ? null : steps,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const origin = /^\[([^\]]+)\]/u.exec(key)?.[1];
-  const fingerprint = origin?.split("/")[0] ?? "origin not supplied";
-  const suffix =
-    key.match(/\/(?:[01]|<[^>]+>)\/\*$/u)?.[0] ?? (key.endsWith("/*") ? "/*" : "fixed key");
-  return `${fingerprint} · ${suffix}`;
+  const body = key.replace(/^\[[^\]]+\]/u, "").replace(/\/.*$/u, "");
+  const short =
+    body.length > KEY_HEAD + KEY_TAIL + 1
+      ? `${body.slice(0, KEY_HEAD)}…${body.slice(-KEY_TAIL)}`
+      : body;
+  const steps = key.replace(/^\[[^\]]+\]/u, "").replace(/^[^/]*/u, "");
+  return [origin?.split("/")[0], short, steps === "" ? "fixed key" : steps]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function describedKey(key: string): string {
@@ -138,8 +164,10 @@ function expressionAtDepth(text: string, depth: number): ExpressionNode | null {
     )
   )
     return null;
+  const timelock = DESCRIPTOR_FRAGMENTS.has("timelocks", name);
   const args = rawArguments.map((argument, index): ExpressionNode | string => {
     if (
+      !timelock &&
       (!numericFirstArgument || index !== 0) &&
       (/^(?:[a-z]+:)?[a-z0-9_]+\(/u.test(argument) || /^(?:[a-z]+:)?[01]$/u.test(argument))
     ) {
@@ -292,11 +320,6 @@ function directKeyExpressions(value: ExpressionNode): string[] {
       : DESCRIPTOR_FRAGMENTS.has("multisig", value.name)
         ? value.args.slice(1).filter((argument): argument is string => typeof argument === "string")
         : [];
-}
-
-function collectKeys(value: ExpressionNode | string): string[] {
-  if (typeof value === "string") return [];
-  return [...directKeyExpressions(value).map(shortenedKey), ...value.args.flatMap(collectKeys)];
 }
 
 /** Lists original public key expressions for the separate derivation and validation owner. */
@@ -474,7 +497,8 @@ export class DescriptorPolicy {
           preimages: null,
         };
       const locks = alternative.flatMap(collectLocks);
-      const keys = [...new Set(alternative.flatMap(collectKeys))];
+      // One entry per distinct key expression; two keys never merge by their short form.
+      const keys = [...new Set(alternative.flatMap(collectKeyExpressions))].map(shortenedKey);
       const preimages = [...new Set(alternative.flatMap(collectPreimages))];
       return {
         kind: "conditions",

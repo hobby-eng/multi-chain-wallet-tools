@@ -2916,7 +2916,7 @@ The address alone cannot rebuild the policy. Back up the script, the keys in the
 
 #### Chain and network (policy builder)
 
-**Chain** is Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin (Dash only in the Dash Community Edition). Bitcoin Cash, Dash and Dogecoin policies use Legacy P2SH, Litecoin's Native P2WSH or Legacy P2SH. Dogecoin has no relative locks, so its CSV choices are disabled. **Network** is Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share address prefixes) or Regtest; Dash and Dogecoin have no Regtest here. It changes only the address prefix, not the script.
+**Coin** is Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin (Dash only in the Dash Community Edition). Bitcoin Cash, Dash and Dogecoin policies use Legacy P2SH, Litecoin's Native P2WSH or Legacy P2SH. Dogecoin has no relative locks, so its CSV choices are disabled. **Network** is Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share address prefixes) or Regtest; Dash and Dogecoin have no Regtest here. It changes only the address prefix, not the script.
 
 <a id="inspector-output-wrapper"></a>
 
@@ -2941,8 +2941,8 @@ Each shape is a set of spending paths, named in its label. A "now" path is open 
 - **Recovery key**: M-of-N now, or one recovery key later.
 - **Recovery multisig**: M-of-N now, or R-of-K recovery keys later.
 - **Flexible multisig**: a primary M-of-N now, or a backup committee later.
-- **Decaying multisig**: M-of-N now, a lower threshold of the same keys later.
-- **Expanding multisig**: M-of-N now, the same keys plus additional ones later.
+- **Decaying multisig**: M-of-N now, a lower threshold of the same keys later. Over Bitcoin's P2WSH and Taproot, where Bitcoin Core's Miniscript allows no repeated key, it is one `thresh()` of the keys and one timelock for each signature the threshold drops; Legacy P2SH and the other coins keep two branches.
+- **Expanding multisig**: M-of-N now, the same keys plus additional ones later. Over Bitcoin's P2WSH and Taproot it is one `thresh()` in which each additional key counts only after the timelock, so the later threshold is at most the immediate one.
 - **Escalating timelocked recovery**: M-of-N now, recovery keys after the first lock, emergency keys after the second.
 - **Custom Bitcoin Miniscript**: your own fragment (Multi-Chain Edition, Bitcoin only).
 
@@ -3025,7 +3025,7 @@ Type a phrase (kept in this page, masked until **Show**) and press **Calculate**
 
 #### Generated policy
 
-**Build address & scripts** shows each branch's **Funding address** and **Multisig threshold**; **Requirement**, every spending path in words with the key order; **Wallet compatibility**, what wallets and signers must support, with custom P2SH policies marked "ADVANCED CUSTOM"; the **Portable output descriptor** with checksum, `sh(…)`, `wsh(…)` or `tr(…)`; and **Miniscript fragment**, **Compiled Script ASM**, **Miniscript safety analysis**, **Policy expression**, **Policy script / Tapscript leaf** (the redeem or witness script) and **scriptPubKey**. A custom P2SH policy, and any custom policy of a coin other than Bitcoin, is exported as `raw(…)` of its scriptPubKey, which watches the address but does not carry the policy.
+**Build address and scripts** shows each branch's **Funding address** and **Multisig threshold**; **Requirement**, every spending path in words with the key order; **Wallet compatibility**, what wallets and signers must support, with custom P2SH policies marked "ADVANCED CUSTOM"; the **Portable output descriptor** with checksum, `sh(…)`, `wsh(…)` or `tr(…)`; and **Miniscript fragment**, **Compiled Script ASM**, **Miniscript safety analysis**, **Policy expression**, **Policy script / Tapscript leaf** (the redeem or witness script) and **scriptPubKey**. A custom P2SH policy, and any custom policy of a coin other than Bitcoin, is exported as `raw(…)` of its scriptPubKey, which watches the address but does not carry the policy.
 
 <a id="inspector-dash-import"></a>
 
@@ -3041,7 +3041,7 @@ For Dash policies the page writes **Full policy descriptor · Dash Core v21+**, 
 
 The **Decode script** tab decodes raw Script hex, such as a redeem script or an output script from a block explorer, operation by operation (byte offset, name or data push, meaning). It shows a policy only for templates it recognises with high confidence: multisig, single key, hash locks, timelocks. On Dogecoin, where BIP112 never activated, `OP_CHECKSEQUENCEVERIFY` is `OP_NOP3` and checks nothing, so a branch behind it shows no delay.
 
-Output descriptors and Miniscript ([BIP380](#bip380-to-bip394-output-script-descriptors) and related BIPs), as Nunchuk or Bitcoin Core export them, show as a policy tree: each spending path's availability, requirement, keys, preimages and locks, the wrapper semantics, the checksum and whether it is ranged (`*`), plus the compiled script and address of the chosen branch and index when it compiles. Bitcoin support covers common wallet descriptors, Taproot, MuSig2 (`musig(…)`, [BIP390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)) and Miniscript hashlock and timelock trees with BitcoinerLab safety analysis; `rawtr()` follows [BIP394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki). Arbitrary address expansion and private-key descriptors are not supported. Every valid Silent Payments `sp()` descriptor ([BIP392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki), still a Draft) holds a private scan key (`sp(spscan…)`, `sp(spspend…)`, or `sp(scan, spend)` with a WIF or `xprv`), so each is refused with the reason, and `sp()` with two public keys gets its own refusal as invalid. Dash and Bitcoin Cash support covers legacy `pk()`, `pkh()`, `sh()`, `multi()`, `sortedmulti()`, `addr()`, `raw()` and supported legacy Miniscript, hashlock and timelock fragments; SegWit, Taproot, Schnorr, MuSig2 and their PSBT fields are refused. Litecoin adds `wpkh()` and `wsh()`, but not Taproot or MuSig2, which Litecoin Core's descriptors lack. Dogecoin Core has no output descriptors, so for Dogecoin the tab decodes Script hex only. The Dash Community Edition decodes legacy Dash Script.
+Output descriptors and Miniscript ([BIP380](#bip380-to-bip394-output-script-descriptors) and related BIPs), as Nunchuk or Bitcoin Core export them, show as a policy tree: each spending path's availability, requirement, keys, preimages and locks, the wrapper semantics, the checksum and whether it is ranged (`*`), plus the compiled script and address of the chosen branch and index when it compiles. Bitcoin support covers common wallet descriptors, Taproot, MuSig2 (`musig(…)`, [BIP390](https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki)) and Miniscript hashlock and timelock trees with BitcoinerLab safety analysis; `rawtr()` follows [BIP394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki). Arbitrary address expansion and private-key descriptors are not supported. Every valid Silent Payments `sp()` descriptor ([BIP392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki), still a Draft) holds a private scan key (`sp(spscan…)`, `sp(spspend…)`, or `sp(scan, spend)` with a WIF or `xprv`), so each is refused with the reason, and `sp()` with two public keys gets its own refusal as invalid. Dash and Bitcoin Cash support covers legacy `pk()`, `pkh()`, `sh()`, `multi()`, `sortedmulti()`, `addr()`, `raw()` and supported legacy Miniscript, hashlock and timelock fragments; SegWit, Taproot, Schnorr and MuSig2 descriptors are refused, and their PSBT fields are kept as unknown records, not read. Litecoin adds `wpkh()` and `wsh()`, but not Taproot or MuSig2, which Litecoin Core's descriptors lack. Dogecoin Core has no output descriptors, so for Dogecoin the tab decodes Script hex only. The Dash Community Edition decodes legacy Dash Script.
 
 <a id="inspector-script-chain"></a>
 
@@ -3065,7 +3065,7 @@ A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two b
 
 #### Script hex or output descriptor
 
-One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,{multi_a(…)})#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode input** decodes it and **Clear** empties the field. A descriptor with private keys is refused. A descriptor shows as a policy tree with its logical requirements and wrappers; raw Script is decoded operation by operation, with a template inferred only where it is certain.
+One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,{multi_a(…)})#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode script** decodes it and **Clear tab** in the heading empties the field and puts the tab's settings back. A descriptor with private keys is refused. A descriptor shows as a policy tree with its logical requirements and wrappers; raw Script is decoded operation by operation, with a template inferred only where it is certain.
 
 <a id="inspector-script-results"></a>
 
@@ -3183,7 +3183,7 @@ All cosigners must use the same keys, order, wrapper and derivation family, or a
 
 #### Multisig wallet settings
 
-**Chain** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys). **Key order policy** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
+**Coin** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys). **Key order** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
 
 <a id="inspector-wallet-keys"></a>
 
@@ -3207,7 +3207,7 @@ A table of addresses with their use, path and address. **Simple** shows those co
 
 #### Descriptors and import commands
 
-Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan. It runs with `bitcoin-cli`, `litecoin-cli` or `dash-cli`; Bitcoin Cash Node has no descriptor wallet, so for Bitcoin Cash the page gives no import command and leaves **Import JSON** out: keep the descriptors, redeem scripts and key origins instead.
+Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan. It runs with `bitcoin-cli` or `dash-cli`. Litecoin Core v0.21 has no descriptor wallets, so for Litecoin the command creates a blank watch-only legacy wallet and imports the same descriptors over the range with `importmulti`, each address watch-only. Bitcoin Cash Node has no descriptor wallet, so for Bitcoin Cash the page gives no import command and leaves **Import JSON** out: keep the descriptors, redeem scripts and key origins instead.
 
 <a id="inspector-release-passport"></a>
 

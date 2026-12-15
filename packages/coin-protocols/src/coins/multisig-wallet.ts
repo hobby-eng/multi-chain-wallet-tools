@@ -361,9 +361,8 @@ export function buildMultisigWallet(request: MultisigWalletRequest): DerivationR
     field(
       `cosigner${place + 1}AccountKey`,
       `${cosigner.label} · account key`,
-      cosigner.origin === undefined
-        ? cosigner.account.publicExtendedKey
-        : `[${cosigner.origin.fingerprint}/${cosigner.origin.path}]${cosigner.account.publicExtendedKey}`,
+      // The key as the descriptor writes it: an origin without a path is [fingerprint].
+      cosignerKeyText(cosigner, ""),
     ),
   ]);
   return {

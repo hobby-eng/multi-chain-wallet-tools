@@ -37,6 +37,15 @@ import { MAX_SCRIPT_TEXT_UNITS } from "./script-text-limit.js";
 
 /** Seconds of a block, about ten minutes: only for an estimate of a block-based lock. */
 const APPROXIMATE_BLOCK_SECONDS = 600;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+
+/** A lock's estimated duration in minutes below an hour, else in hours. */
+function approximateDuration(seconds: number): string {
+  return seconds < SECONDS_PER_HOUR
+    ? `${Math.round(seconds / SECONDS_PER_MINUTE)} minutes`
+    : `${Math.round(seconds / SECONDS_PER_HOUR)} hours`;
+}
 // Analysis admission bound in UTF-16 code units, including text before preprocessing.
 const MAX_DESCRIPTOR_TEXT_UNITS = MAX_SCRIPT_TEXT_UNITS;
 const REFUSALS = {
@@ -448,7 +457,7 @@ export class DescriptorDecoder {
         { label: `Timelock ${index + 1} · starts from`, value: "Confirmation of the spent UTXO" },
         {
           label: `Timelock ${index + 1} · approximate duration`,
-          value: `~${Math.round(approximateSeconds / 3600)} hours${timeBased ? " (512-second units)" : " (assuming ~10-minute blocks)"}`,
+          value: `~${approximateDuration(approximateSeconds)}${timeBased ? " (512-second units)" : " (assuming ~10-minute blocks)"}`,
         },
       );
     });

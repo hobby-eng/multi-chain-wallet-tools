@@ -3,7 +3,8 @@ import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { materializeDescriptorKey, validateDescriptorPublicKey } from "@ckd/core/descriptor-key.js";
 import { bytesToHex, hash160, hexToBytes, sha256 } from "@ckd/core/crypto.js";
 import { compilePolicyMiniscript, validatePolicyMiniscript } from "./miniscript-engine.js";
-import { CONSENSUS_LIMITS } from "./consensus-limits.js";
+import { CONSENSUS_LIMITS, redeemScriptLimit } from "./consensus-limits.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { compileTaprootDescriptor } from "./musig-descriptor.js";
 import { describeScript } from "./psbt-presentation.js";
 import { decodeScript } from "./script.js";
@@ -118,7 +119,18 @@ function singleKeyScripts(type: string, concreteKey: string): CompiledScripts {
   };
 }
 
-/** The rows a compiled descriptor of `type` shows, its normalized form `concretePayload` first. */
+/**
+ * The label of the concrete descriptor of the one output shown: its keys derived at the selected
+ * branch and index and a sortedmulti() written as multi() in sorted order, so that it differs from
+ * a ranged descriptor and stands for this output only.
+ */
+const OUTPUT_DESCRIPTOR_LABEL = "Descriptor of this output";
+
+function checksummed(payload: string): string {
+  return `${payload}#${descriptorChecksum(payload)}`;
+}
+
+/** The rows a compiled descriptor of `type` shows, its concrete form `concretePayload` first. */
 function compiledOutput(
   type: string,
   chain: PsbtChain,
@@ -136,10 +148,7 @@ function compiledOutput(
   return {
     asm,
     rows: [
-      {
-        label: "Normalized checksummed descriptor",
-        value: `${concretePayload}#${descriptorChecksum(concretePayload)}`,
-      },
+      { label: OUTPUT_DESCRIPTOR_LABEL, value: checksummed(concretePayload) },
       {
         label:
           type === "wsh" ? "Witness script" : type === "sh" ? "Redeem script" : "Compiled script",
@@ -156,7 +165,29 @@ function compiledOutput(
   };
 }
 
+/**
+ * The scripts, address and descriptors of the output `payload` describes at the selected branch and
+ * index; null for a descriptor family that is not compiled. The first row is the descriptor as
+ * written with its checksum, as Bitcoin Core's getdescriptorinfo gives it for public keys.
+ */
 export function compiledDescriptorOutput(
+  payload: string,
+  type: string,
+  chain: PsbtChain,
+  network: PsbtNetwork,
+  multipathChoice: 0 | 1,
+  wildcardIndex: number,
+): DescriptorCompiledOutput | null {
+  const output = concreteOutput(payload, type, chain, network, multipathChoice, wildcardIndex);
+  return output === null
+    ? null
+    : {
+        asm: output.asm,
+        rows: [{ label: "Checksummed descriptor", value: checksummed(payload) }, ...output.rows],
+      };
+}
+
+function concreteOutput(
   payload: string,
   type: string,
   chain: PsbtChain,
@@ -206,7 +237,7 @@ export function compiledDescriptorOutput(
     const parsed = expression(argument);
     if (parsed === null) return null;
     if (type === "sh" && (parsed.name === "wsh" || parsed.name === "wpkh")) {
-      const inner = compiledDescriptorOutput(
+      const inner = concreteOutput(
         argument,
         parsed.name,
         chain,
@@ -215,13 +246,20 @@ export function compiledDescriptorOutput(
         wildcardIndex,
       );
       const redeem = inner?.rows.find((row) => row.label === "scriptPubKey")?.value;
-      if (redeem === undefined) return null;
+      const innerDescriptor = inner?.rows.find((row) => row.label === OUTPUT_DESCRIPTOR_LABEL);
+      if (redeem === undefined || innerDescriptor === undefined) return null;
       const script = Uint8Array.of(0xa9, 0x14, ...hash160(hexToBytes(redeem)), 0x87);
+      // The nested output is the P2SH one: its descriptor keeps the sh() around the inner form.
+      const [innerPayload] = innerDescriptor.value.split("#");
       return {
         asm: defined(inner).asm,
         rows: [
+          { label: OUTPUT_DESCRIPTOR_LABEL, value: checksummed(`sh(${defined(innerPayload)})`) },
           ...defined(inner).rows.filter(
-            (row) => !["scriptPubKey", "Address", "Output type"].includes(row.label),
+            (row) =>
+              !["scriptPubKey", "Address", "Output type", OUTPUT_DESCRIPTOR_LABEL].includes(
+                row.label,
+              ),
           ),
           { label: "Redeem script", value: redeem },
           { label: "scriptPubKey", value: bytesToHex(script) },
@@ -247,7 +285,7 @@ export function compiledDescriptorOutput(
     if (
       spendingScript.length >
       (type === "sh"
-        ? CONSENSUS_LIMITS.maximumScriptElementBytes
+        ? redeemScriptLimit(InspectorNetworkChoice.coin(chain))
         : CONSENSUS_LIMITS.maximumScriptBytes)
     )
       throw new Error("Spending script exceeds the selected wrapper limit.");

@@ -8,6 +8,14 @@ const EMERGENCY = "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce
 
 class BuilderElement {
   readonly listeners = new Map<string, () => void>();
+  readonly attributes = new Map<string, string>();
+  readonly classes = new Set<string>();
+  readonly classList = {
+    toggle: (name: string, on: boolean): void => {
+      if (on) this.classes.add(name);
+      else this.classes.delete(name);
+    },
+  };
   // A select's options; the in-memory form offers every value its test writes.
   readonly options: readonly { value: string; disabled: boolean }[] = [];
   value = "";
@@ -18,6 +26,12 @@ class BuilderElement {
     this.listeners.set(event, handler);
   }
   setCustomValidity(): void {}
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
   querySelector(): null {
     return null;
   }
@@ -26,6 +40,8 @@ class BuilderElement {
   }
 }
 
+/** The window's listeners the page adds, by event. */
+const windowListeners = new Map<string, () => void>();
 const elements = new Map<string, BuilderElement>();
 function element(id: string): BuilderElement {
   let found = elements.get(id);
@@ -45,11 +61,18 @@ const { installPolicyBuilderFeature } = await import("../src/policy-builder-feat
 
 function setup(chain = "bitcoin"): void {
   elements.clear();
-  // Copy feedback takes the page window's timers; Node's global timers are the same functions.
-  vi.stubGlobal("window", globalThis);
+  // Copy feedback takes the page window's timers; Node's global timers are the same functions. The
+  // page masks the preimage phrase on the window's blur and the document's hiding.
+  vi.stubGlobal(
+    "window",
+    Object.assign(Object.create(globalThis) as object, {
+      addEventListener: (event: string, handler: () => void) => windowListeners.set(event, handler),
+    }),
+  );
   vi.stubGlobal("document", {
     querySelector: () => null,
     querySelectorAll: () => [],
+    addEventListener: () => undefined,
   });
   const values: Record<string, string> = {
     "builder-chain": chain,
@@ -269,5 +292,18 @@ describe("the Build button reads the chain the page offers (R64 M-1)", () => {
     expect(element("builder-error").textContent).toBe("Select a supported Inspector chain.");
     expect(element("policy-results").hidden).toBe(true);
     expect(element("policy-address").textContent).toBe("");
+  });
+});
+
+describe("the hashlock preimage phrase", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is masked again when the page loses focus, as the BIP38 fields are", () => {
+    setup();
+    const phrase = element("preimage-phrase") as BuilderElement & { type?: string };
+    element("toggle-preimage-visibility").click();
+    expect(phrase.type).toBe("text");
+    windowListeners.get("blur")?.();
+    expect(phrase.type).toBe("password");
   });
 });

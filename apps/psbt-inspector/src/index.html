@@ -302,7 +302,7 @@
                 <details class="recovery-help option-help" data-help="inspector-descriptor-branch">
                   <summary class="help-mark" aria-label="What the descriptor fields pick">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Ranged descriptors</h3>
+                    <h3>Descriptor multipath branch</h3>
                     <p>
                       A descriptor with <code>&lt;0;1&gt;</code> has two branches, usually receive and change, and one
                       with <code>*</code> a range of addresses. These fields pick the one address to decode; other
@@ -727,11 +727,9 @@
                       test a small spend of each path first.
                     </p>
                     <p>
-                      Advanced shapes are custom scripts compiled by BitcoinerLab Miniscript: HODL, HTLC-like hashlock,
-                      flexible, decaying, expanding, recovery multisig, backup committee, and staged or escalating
-                      timelocked recovery. Wallet auto-signing support varies. Staged recovery also accepts ranged xpub
-                      expressions: Scure BIP32 derives the selected branch and index while the exported descriptor stays
-                      ranged.
+                      Advanced shapes are custom Miniscript scripts: HODL, HTLC-like hashlock, flexible, decaying,
+                      expanding, recovery multisig, backup committee, and staged or escalating timelocked recovery.
+                      Wallet auto-signing support varies.
                     </p>
                     <p>
                       A hashlock script is a contract between parties, such as a swap, not ordinary multisig recovery.
@@ -1282,10 +1280,15 @@
                 <details class="recovery-help option-help" data-help="inspector-wallet-keys">
                   <summary class="help-mark" aria-label="Which keys the wallet takes">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Keys</h3>
+                    <h3>Compressed child public keys or account xpubs</h3>
                     <p>
                       Input is detected automatically: child public keys give one m-of-n address; account xpubs or tpubs
                       give a ranged watch-only wallet, by default the first 20 receive and change entries.
+                    </p>
+                    <p>
+                      <strong>Concrete keys and networks:</strong> each signer gives one child public key at the same
+                      agreed branch and index; keep the selected policy and every key origin. Mainnet requires
+                      <code>xpub...</code>, testnet <code>tpub...</code>.
                     </p>
                     <!--__PSBT_DASH_START__-->
                     <div data-coins="dash">
@@ -1318,7 +1321,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="02...&#10;03...&#10;or account xpubs / public signer descriptors:&#10;[d34db33f/48h/5h/0h/0h]xpub...&#10;pkh([d34db33f/44h/5h/0h]xpub.../0/*)#checksum"
+                placeholder="02…&#10;03…&#10;or account xpubs with their key origins:&#10;[fingerprint/origin path]xpub…"
               ></textarea>
             </div>
           </div>
