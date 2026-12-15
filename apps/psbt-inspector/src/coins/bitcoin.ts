@@ -32,6 +32,8 @@ export const BITCOIN: InspectorCoin = {
   },
   testnetLabel: "Testnet / Signet",
   witness: "taproot",
+  // decodescript of a bare multisig with a pushed count or an OP_PUSHDATA key (node in the test).
+  bareMultisigForms: { pushedCounts: true, anyKeyPush: true },
   relativeLocks: true,
   specialTransactions: false,
   replaceByFee: true,
@@ -48,4 +50,6 @@ export const BITCOIN: InspectorCoin = {
   descriptorScope: "full",
   bip38: true,
   paymentUriScheme: "bitcoin",
+  // Bitcoin Core 28 and later: OP_1 <4e73>, an anchor anyone can spend (policy/policy.h).
+  payToAnchor: true,
 };

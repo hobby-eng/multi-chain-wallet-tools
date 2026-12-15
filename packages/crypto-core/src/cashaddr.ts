@@ -36,12 +36,28 @@ function polymod(values: readonly number[]): bigint {
 }
 
 /**
- * The CashAddr of a 160-bit `hash` (a HASH160) under the lowercase `prefix`, such as
- * "bitcoincash". The size bits of the version byte are 0, for 160 bits.
+ * The size bits of the version byte by hash length in bytes: 0 for 160 bits, 3 for 256 bits, the
+ * two sizes Bitcoin Cash's outputs use (P2SH32 since May 2023).
+ */
+const SIZE_CODES: ReadonlyMap<number, number> = new Map([
+  [20, 0],
+  [32, 3],
+]);
+/** A 160-bit CashAddr's text length after the prefix: 34 hash words and 8 checksum words. */
+const LENGTH_160 = 42;
+/** A 256-bit CashAddr's text length after the prefix: 53 hash words and 8 checksum words. */
+const LENGTH_256 = 61;
+
+/**
+ * The CashAddr of a 160-bit `hash` (a HASH160) or a 256-bit one (P2SH32's HASH256) under the
+ * lowercase `prefix`, such as "bitcoincash"; the size bits of the version byte follow the hash
+ * length, 0 for 160 bits and 3 for 256 bits. Any other length is refused.
  * @help format-cashaddr
  */
 export function encodeCashAddr(prefix: string, type: CashAddrType, hash: Uint8Array): string {
-  const payload = bech32.toWords(Uint8Array.of(type, ...hash));
+  const sizeCode = SIZE_CODES.get(hash.length);
+  if (sizeCode === undefined) throw new Error("A CashAddr hash here is of 160 or 256 bits.");
+  const payload = bech32.toWords(Uint8Array.of(type | sizeCode, ...hash));
   const prefixValues = Array.from(prefix).map((character) => character.charCodeAt(0) & 0x1f);
   const checksum = polymod([...prefixValues, 0, ...payload, 0, 0, 0, 0, 0, 0, 0, 0]);
   const checksumValues = Array.from({ length: 8 }, (_, group) =>
@@ -51,14 +67,16 @@ export function encodeCashAddr(prefix: string, type: CashAddrType, hash: Uint8Ar
 }
 
 /**
- * The type and hash of a 160-bit CashAddr under `prefix`, written with or without the prefix, in
- * one case; null when it is not one, its checksum fails or its version byte is another. A
- * token-aware address (CashTokens types 2 and 3) decodes to the P2KH or P2SH type of its hash, with
- * `tokenAware` set.
+ * The type and hash of a CashAddr under `prefix`, written with or without the prefix, in one case,
+ * whose hash is of one of the lengths `hashLengths` in bytes: 160 bits alone unless the caller
+ * admits 256 (32). Null when it is not one, its checksum fails, or its version byte is another or
+ * does not state its hash length. A token-aware address (CashTokens types 2 and 3) decodes to the
+ * P2KH or P2SH type of its hash, with `tokenAware` set.
  */
 export function decodeCashAddr(
   text: string,
   prefix: string,
+  hashLengths: readonly number[] = [20],
 ): {
   readonly type: CashAddrType;
   readonly hash: Uint8Array;
@@ -67,7 +85,7 @@ export function decodeCashAddr(
   if (text !== text.toLowerCase() && text !== text.toUpperCase()) return null;
   const lower = text.toLowerCase();
   const body = lower.startsWith(`${prefix}:`) ? lower.slice(prefix.length + 1) : lower;
-  if (body.length !== 42 || body.includes(":")) return null;
+  if ((body.length !== LENGTH_160 && body.length !== LENGTH_256) || body.includes(":")) return null;
   const values = Array.from(body).map((character) => CHARSET.indexOf(character));
   if (values.some((value) => value < 0)) return null;
   const prefixValues = Array.from(prefix).map((character) => character.charCodeAt(0) & 0x1f);
@@ -79,9 +97,12 @@ export function decodeCashAddr(
     return null;
   }
   const [version = -1, ...hash] = bytes;
-  if (bytes.length !== 21) return null;
-  if (version === CASHADDR_P2KH || version === CASHADDR_P2SH)
-    return { type: version, hash: Uint8Array.from(hash), tokenAware: false };
-  const type = TOKEN_AWARE.get(version);
+  const sizeCode = SIZE_CODES.get(hash.length);
+  if (!hashLengths.includes(hash.length) || sizeCode === undefined || (version & 7) !== sizeCode)
+    return null;
+  const kind = version & ~7;
+  if (kind === CASHADDR_P2KH || kind === CASHADDR_P2SH)
+    return { type: kind, hash: Uint8Array.from(hash), tokenAware: false };
+  const type = TOKEN_AWARE.get(kind);
   return type === undefined ? null : { type, hash: Uint8Array.from(hash), tokenAware: true };
 }

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { concatBytes } from "@ckd/core/crypto.js";
 import { decodeText, MAX_PSBT_BYTES } from "../src/psbt-binary.js";
 import { readTransaction, parsedTransactionId } from "../src/transaction.js";
-import { transactionId } from "../src/psbt.js";
 
 function compactSize(value: number): Uint8Array {
   if (value < 0xfd) return Uint8Array.of(value);
@@ -34,7 +33,9 @@ function witnessTransaction(inputCount: number, flag = 1, populatedWitness = tru
 describe("transaction parser limits and witness framing", () => {
   it("calculates a txid for a large witness transaction without expanding bytes into function arguments", () => {
     const { witness, legacy } = witnessTransaction(4_000);
-    expect(parsedTransactionId(readTransaction(witness, "bitcoin"))).toBe(transactionId(legacy));
+    expect(parsedTransactionId(readTransaction(witness, "bitcoin"))).toBe(
+      parsedTransactionId(readTransaction(legacy, "bitcoin")),
+    );
   });
 
   it("rejects unknown witness flags and superfluous empty witness records", () => {

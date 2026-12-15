@@ -72,6 +72,7 @@ export function readTokenOutput(script: Uint8Array): TokenOutput | null {
     return {
       summary: "CashTokens prefix 0xef with malformed token data, which cannot be read",
       lockingBytecode: script,
+      malformed: true,
     };
   }
 }

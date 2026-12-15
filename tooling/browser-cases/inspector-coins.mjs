@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { BrowserHarness } from "../browser-regressions/host.mjs";
 
 const { waitText } = BrowserHarness;
@@ -17,6 +18,29 @@ const BIP67_KEYS = [
   "02fe6f0a5a297eb38c391581c4413e084773ea23954d93f7753db7dc0adc188b2f",
 ];
 const COINS = ["bitcoin", "bitcoin-cash", "dash", "dogecoin", "litecoin"];
+
+// Expected values of the tab audit's fixes: Bitcoin Core 32.1's getdescriptorinfo, deriveaddresses
+// and decodepsbt, and each node's decodescript names (apps/psbt-inspector/tests/*.test.ts name them).
+const KEY_A = "03a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd";
+const KEY_B = "02fe6f0a5a297eb38c391581c4413e084773ea23954d93f7753db7dc0adc188b2f";
+const KEY_C = "02ff12471208c14bd580709cb2358d98975247d8765f92bc25eab3b2763ed605f8";
+// Five inputs and no UTXO: Bitcoin Core 32.1's createpsbt with psbt_version 2.
+const FIVE_INPUT_PSBT =
+  "cHNidP8BAgQCAAAAAQMEAAAAAAEEAQUBBQEBAfsEAgAAAAABDiB1D2mIj33P+a8or9dH8aCj95RIgel1rq4K0LJ1VFk2mQEPBAAAAAABEAT/////AAEOIJ3TpkA5JQCMM+VK94rQYdWfTWWFOSPUkCvtW/4l9hvLAQ8EAQAAAAEQBP////8AAQ4gy/uDeKpJrDImoxxqrvAw0D0KIfCvkb7fbwEJN7kp41MBDwQCAAAAARAE/////wABDiDZyc9RBlA/oSjWkNoysca9GoWzhpD+TEeqFhXd2tT+mQEPBAMAAAABEAT/////AAEOIIidjtZ35+n4PHwufy530hAisw/f4HRaePEQh14IUpAzAQ8EBAAAAAEQBP////8AAQMIgPD6AgAAAAABBBYAFMQw9kxHVtoxDb0aCFVy7ymZJicsAA==";
+// Dash Core's rpc_psbt.json, valid[0]: a classic transaction.
+const DASH_PSBT = JSON.parse(
+  readFileSync(
+    new URL("../../apps/psbt-inspector/tests/upstream/dash-core-rpc-psbt.json", import.meta.url),
+    "utf8",
+  ),
+).valid[0];
+// BIP370's PSBT v2 with both required locks: Bitcoin Core's rpc_psbt.json, valid[37].
+const PSBT_V2 = JSON.parse(
+  readFileSync(
+    new URL("../../apps/psbt-inspector/tests/upstream/bitcoin-core-rpc-psbt.json", import.meta.url),
+    "utf8",
+  ),
+).valid[37];
 
 /** The option values of the select `selector`, and those of them the page disables. */
 async function options(page, selector) {
@@ -195,6 +219,8 @@ export class InspectorCoinsCase {
   async #bip38() {
     const page = this.#page;
     await page.locator('[data-mode="bip38"]').click();
+    // BIP38 keys opens on Encrypt; Decrypt is the second sub-tab.
+    await page.locator('[data-bip38-tab][aria-controls="bip38-decrypt-panel"]').click();
     for (const [chain, key, addresses] of [
       [
         "litecoin",
@@ -223,6 +249,202 @@ export class InspectorCoinsCase {
     }
   }
 
+  /** The Script tab's text of `input` on `chain`, as a scriptPubKey. */
+  async #decoded(chain, input) {
+    const page = this.#page;
+    await page.locator('[data-mode="script"]').click();
+    await page.locator("#script-chain").selectOption(chain);
+    await page.locator("#script-network").selectOption("mainnet");
+    if ((await page.locator("#script-role").count()) > 0)
+      await page.locator("#script-role").selectOption("script-pubkey");
+    await page.locator("#script-input").fill(input);
+    await page.locator("#decode-script").click();
+    await page.locator("#script-results").waitFor({ state: "visible" });
+    return page.locator("#script-results").innerText();
+  }
+
+  /** Each coin's opcode names, output classes and the Dash shared collateral template. */
+  async #scriptNames(coins) {
+    const named = {
+      dash: [
+        ["ba", "OP_CHECKDATASIG"],
+        ["7f", "OP_SPLIT"],
+        ["6d", "OP_2DROP"],
+      ],
+      "bitcoin-cash": [
+        ["c0", "OP_INPUTINDEX"],
+        ["65", "OP_BEGIN"],
+        ["ba", "OP_CHECKDATASIG"],
+      ],
+      dogecoin: [
+        ["ba", "OP_UNKNOWN_0xba"],
+        ["7b", "OP_ROT"],
+      ],
+      bitcoin: [
+        ["ba", "OP_CHECKSIGADD"],
+        ["ff", "OP_INVALIDOPCODE"],
+        ["ab", "OP_CODESEPARATOR"],
+      ],
+    };
+    for (const chain of coins)
+      for (const [hex, name] of named[chain] ?? []) {
+        const text = await this.#decoded(chain, hex);
+        assert.match(text, new RegExp(`\\b${name}\\b`, "u"), `${chain} ${hex}`);
+        assert.doesNotMatch(text, /not interpreted/u, `${chain} ${hex}`);
+      }
+    for (const chain of coins) {
+      assert.match(await this.#decoded(chain, `21${KEY_A}ac`), /P2PK · 35 bytes/u, chain);
+      assert.match(
+        await this.#decoded(chain, `5121${KEY_A}21${KEY_B}52ae`),
+        /Bare multisig 1-of-2/u,
+        chain,
+      );
+    }
+    const collateral = await this.#decoded("dash", "04445348437551");
+    assert.match(collateral, /Shared masternode collateral \(DSHC\)/u);
+  }
+
+  /** The descriptor's checksummed form keeps sh(), and older(1) is one block. */
+  async #descriptorForms() {
+    const nested = await this.#decoded("bitcoin", `sh(wpkh(${KEY_A}))`);
+    assert.match(
+      nested,
+      new RegExp(`Checksummed descriptor\\s+sh\\(wpkh\\(${KEY_A}\\)\\)#0aua3a8r`, "u"),
+    );
+    assert.match(
+      nested,
+      new RegExp(`Descriptor of this output\\s+sh\\(wpkh\\(${KEY_A}\\)\\)#0aua3a8r`, "u"),
+    );
+    const locked = await this.#decoded("bitcoin", `wsh(and_v(v:pk(${KEY_A}),older(1)))`);
+    assert.doesNotMatch(locked, /NaN/u);
+    assert.match(locked, /relative timelock 1 = 1 blocks/u);
+  }
+
+  /** A PSBT v2 names each input's previous output in display byte order. */
+  async #psbtV2() {
+    const text = await this.#inspect("bitcoin", PSBT_V2);
+    assert.match(text, /Unsigned transaction \(PSBT v2\)/u);
+    assert.match(text, /c326fb0262ffc35324928b4a9249d150fc7b057df9f3592d44152c50a08a793d/u);
+    assert.match(text, /c85f81844094f9f0eec1e41f8d63e0a99e9f73dc725d7319871c9c4121d90a0b:0/u);
+    const maps = this.#page.locator("details.psbt-advanced-details");
+    await maps.evaluate((details) => (details.open = true));
+    assert.match(await maps.innerText(), /Unix time 1657048460/u);
+  }
+
+  /** More than four inputs fold each input's blocks; none failed here, so none is open. */
+  async #foldedInputs() {
+    await this.#inspect("bitcoin", FIVE_INPUT_PSBT);
+    const folded = this.#page.locator("#psbt-results details.folded-result-card");
+    assert.equal(await folded.count(), 10, "five check blocks and five signing blocks");
+    assert.deepEqual(
+      await folded.evaluateAll((items) => items.filter((item) => item.open).length),
+      0,
+    );
+    await this.#inspect("bitcoin", PSBT_V2);
+    assert.equal(await folded.count(), 0, "one input folds nothing");
+  }
+
+  /** A Dash transaction's type is named. */
+  async #dashType() {
+    const text = await this.#inspect("dash", DASH_PSBT);
+    assert.match(text, /Dash transaction type\s+0 · Classic transaction/u);
+  }
+
+  /** Help text that one coin declares shows only while that coin is selected. */
+  async #coinHelp(coins) {
+    const page = this.#page;
+    await page.locator('[data-mode="wallet"]').click();
+    for (const chain of coins) {
+      await page.locator("#wallet-chain").selectOption(chain);
+      const shown = await page
+        .locator('#wallet-panel [data-coins="dash"]')
+        .evaluateAll((items) => items.map((item) => !item.hidden));
+      assert.ok(shown.length > 0, "the wallet keys help has Dash text");
+      assert.ok(
+        shown.every((visible) => visible === (chain === "dash")),
+        `Dash text for ${chain}`,
+      );
+    }
+  }
+
+  /** Each panel's per-coin help and address example follow its coin menu. */
+  async #perCoinToolHelp() {
+    const page = this.#page;
+    const shownCoins = (selector) =>
+      page
+        .locator(selector)
+        .evaluateAll((items) =>
+          items.filter((item) => !item.hidden).map((item) => item.dataset.coins),
+        );
+    await page.locator('[data-mode="verify"]').click();
+    await page.locator("#verify-chain").selectOption("litecoin");
+    assert.equal(
+      await page.locator("#verify-address").getAttribute("placeholder"),
+      "Litecoin address",
+    );
+    assert.deepEqual(
+      await shownCoins('#verify-panel [data-help="inspector-verify-inputs"] [data-coins]'),
+      ["litecoin"],
+    );
+    await page.locator('[data-mode="script"]').click();
+    await page.locator("#script-chain").selectOption("dogecoin");
+    assert.deepEqual(
+      await shownCoins('#script-panel [data-help="inspector-script-role"] [data-coins]'),
+      ["dogecoin"],
+    );
+    await page.locator('[data-mode="builder"]').click();
+    await page.locator("#builder-chain").selectOption("dash");
+    assert.deepEqual(
+      await shownCoins('#builder-panel [data-help="inspector-output-wrapper"] [data-coins]'),
+      ["dash"],
+    );
+  }
+
+  /** Custom Miniscript selects Bitcoin itself, and the builder's Dash text follows that choice. */
+  async #customMiniscriptCoin() {
+    const page = this.#page;
+    await page.locator('[data-mode="builder"]').click();
+    await page.locator("#builder-chain").selectOption("dash");
+    const dashText = page.locator('#builder-panel [data-coins="dash"]');
+    assert.ok((await dashText.count()) > 0, "the builder help has Dash text");
+    await page.locator("#policy-mode").selectOption("custom-miniscript");
+    assert.equal(await page.locator("#builder-chain").inputValue(), "bitcoin");
+    const shown = await dashText.evaluateAll((items) => items.filter((item) => !item.hidden));
+    assert.equal(shown.length, 0, "Dash text under a Custom Miniscript policy for Bitcoin");
+    await page.locator("#policy-mode").selectOption("locked-multisig");
+  }
+
+  /** Litecoin imports a policy with importmulti; a decaying P2WSH policy repeats no key. */
+  async #importAndPresets() {
+    const page = this.#page;
+    await page.locator('[data-mode="wallet"]').click();
+    await page.locator("#wallet-chain").selectOption("litecoin");
+    await page.locator("#wallet-network").selectOption("mainnet");
+    await page.locator("#wallet-keys").fill(BIP67_KEYS.join("\n"));
+    await page.locator("#build-wallet").click();
+    await page.locator("#wallet-results").waitFor({ state: "visible" });
+    const imported = await page.locator("#wallet-import-text").textContent();
+    assert.match(imported, /^litecoin-cli importmulti '/u);
+    assert.doesNotMatch(imported, /importdescriptors|descriptors=true/u);
+    await page.locator('[data-mode="builder"]').click();
+    await page.locator("#builder-chain").selectOption("bitcoin");
+    await page.locator("#builder-network").selectOption("mainnet");
+    await page.locator("#builder-wrapper").selectOption("p2wsh");
+    await page.locator("#policy-mode").selectOption("decaying-multisig");
+    await page.locator("#lock-kind").selectOption("relative-blocks");
+    await page.locator("#lock-value").fill("144");
+    await page.locator("#required-signatures").fill("3");
+    await page.locator("#recovery-required").fill("2");
+    await page.locator("#builder-key-order").selectOption("bip67");
+    await page.locator("#public-keys").fill([KEY_A, KEY_B, KEY_C].join("\n"));
+    await page.locator("#build-policy").click();
+    await waitText(
+      page,
+      "#policy-address",
+      /^bc1qzwp3hgk9j0rl0mdwk229a3a0f369ytnuguuvt06x6qg27wxz08nq9ar46n$/u,
+    );
+  }
+
   /** Every tab of the Multi-Chain page, or the Dash Community page's one coin; returns its check. */
   async run(profileId) {
     const page = this.#page;
@@ -237,7 +459,10 @@ export class InspectorCoinsCase {
       for (const select of ["#psbt-chain", "#verify-chain", "#wallet-chain", "#bip38-chain"])
         assert.deepEqual((await options(page, select)).values, ["dash"], select);
       assert.equal(await page.locator("#psbt-build-coins").textContent(), "Dash");
-      return "The Dash Community Inspector offers and names Dash alone";
+      await this.#scriptNames(["dash"]);
+      await this.#coinHelp(["dash"]);
+      await this.#dashType();
+      return "The Dash Community Inspector offers and names Dash alone, with Dash's own opcodes, templates and help";
     }
     assert.deepEqual((await options(page, "#psbt-chain")).values, COINS);
     assert.deepEqual((await options(page, "#bip38-chain")).values, COINS);
@@ -250,6 +475,15 @@ export class InspectorCoinsCase {
     await this.#builder();
     await this.#wallet();
     await this.#messages();
+    await this.#scriptNames(COINS);
+    await this.#descriptorForms();
+    await this.#psbtV2();
+    await this.#foldedInputs();
+    await this.#dashType();
+    await this.#coinHelp(["bitcoin", "bitcoin-cash", "dash", "litecoin"]);
+    await this.#customMiniscriptCoin();
+    await this.#perCoinToolHelp();
+    await this.#importAndPresets();
     await this.#bip38();
     return "Litecoin, Bitcoin Cash and Dogecoin PSBTs, scripts, policies, wallets, messages and BIP38 keys decode with their own addresses, units and rules";
   }

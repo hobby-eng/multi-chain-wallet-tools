@@ -134,6 +134,14 @@ export class InspectorNetworkProfile {
       : cashAddr.codec.encode(cashAddr.prefix, decoded.type, decoded.hash);
   }
 
+  /** The CashAddr P2SH of the hash of the coin's own script-hash output (ownScriptHash). */
+  ownScriptHashAddress(hash: Uint8Array): string {
+    const cashAddr = this.#cashAddr;
+    if (this.#coin.ownScriptHash?.hashBytes !== hash.length || cashAddr === null)
+      throw new Error(`${this.#coin.name} has no script-hash output of ${hash.length} bytes.`);
+    return cashAddr.codec.encode(cashAddr.prefix, "p2sh", hash);
+  }
+
   p2pkhAddress(hash: Uint8Array): string {
     return this.p2pkhForms(hash).address;
   }
@@ -193,8 +201,16 @@ export class InspectorNetworkProfile {
     if (witness !== null) return witness;
     const codec = this.#cashAddr;
     const cashAddr = codec === null ? null : codec.codec.decode(address, codec.prefix);
-    if (cashAddr !== null)
+    if (cashAddr !== null) {
+      if (cashAddr.hash.length !== ADDRESS_HASH_BYTES) {
+        // A longer hash is only the coin's own script-hash output's.
+        const own = this.#coin.ownScriptHash;
+        if (cashAddr.type !== "p2sh" || own?.hashBytes !== cashAddr.hash.length)
+          throw new Error(`Not a ${this.#coin.name} ${this.network} address.`);
+        return own.scriptPubKey(cashAddr.hash);
+      }
       return cashAddr.type === "p2pkh" ? p2pkhScript(cashAddr.hash) : p2shScript(cashAddr.hash);
+    }
     let payload: Uint8Array;
     try {
       payload = base58check.decode(address);

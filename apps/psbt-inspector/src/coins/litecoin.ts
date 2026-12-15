@@ -10,6 +10,17 @@ import {
 } from "@ckd/coins/litecoin/public-facts.js";
 import type { InspectorCoin } from "../inspector-coin.js";
 
+/**
+ * Litecoin Core's MWEB output forms (src/script/standard.cpp, v0.21.5.8): a witness program of
+ * version 9 and 32 bytes is a peg-in to the MWEB extension block, of version 8 and 32 bytes the
+ * HogEx address. decodescript names them and gives no address.
+ */
+const MWEB_OUTPUTS: Readonly<Record<number, string>> = {
+  0x58: "MWEB HogEx address (witness v8)",
+  0x59: "MWEB peg-in (witness v9)",
+};
+const MWEB_PROGRAM_BYTES = 32;
+
 const testnet = {
   p2pkh: LITECOIN_TESTNET_ADDRESS.p2pkh,
   p2sh: LITECOIN_TESTNET_ADDRESS.p2sh,
@@ -41,6 +52,12 @@ export const LITECOIN: InspectorCoin = {
   },
   testnetLabel: "Testnet",
   witness: "taproot",
+  // decodescript of a bare multisig with a pushed count or an OP_PUSHDATA key (node in the test).
+  bareMultisigForms: { anyKeyPush: true },
+  ownOutputType: (script) =>
+    script.length === MWEB_PROGRAM_BYTES + 2 && script[1] === MWEB_PROGRAM_BYTES
+      ? (MWEB_OUTPUTS[script[0] ?? 0] ?? null)
+      : null,
   relativeLocks: true,
   specialTransactions: false,
   replaceByFee: true,
@@ -63,7 +80,9 @@ export const LITECOIN: InspectorCoin = {
     segwitTypes: { "p2sh-p2wpkh": "P2SH-P2WPKH (BIP137)", p2wpkh: "P2WPKH (BIP137)" },
   },
   policyWrappers: ["p2wsh", "p2sh"],
-  multisigImport: { kind: "descriptors", cli: "litecoin-cli" },
+  // Litecoin Core v0.21.5.8 refuses descriptor wallets ("Descriptor wallets not supported"); a blank
+  // legacy wallet without private keys takes the same descriptors through importmulti.
+  multisigImport: { kind: "legacy-watch-only", cli: "litecoin-cli" },
   // Litecoin Core v0.21 reads no tr() descriptor.
   descriptorScope: "segwit-v0",
   bip38: true,

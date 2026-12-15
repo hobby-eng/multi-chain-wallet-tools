@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ScriptDecoder, ScriptDecoderError } from "../src/script-decoder.js";
 import { InspectorNetworkChoice } from "../src/network-choice.js";
+import { decodeScript } from "../src/script.js";
 
 const SCRIPT = "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac";
 const DESCRIPTOR = "pkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)";
@@ -90,6 +91,41 @@ describe("the Script decoder admits exact external settings before its library c
     const decoder = new ScriptDecoder({ script: true, descriptor: true });
     expect(() => decoder.decode("Public fake phrase in a wrong field", selection)).toThrow(
       new ScriptDecoderError("DECODE_FAILED"),
+    );
+  });
+});
+
+describe("a Script that its bytes cannot hold says where it breaks", () => {
+  const decoder = new ScriptDecoder({ script: true, descriptor: true });
+  const selection = {
+    chain: "bitcoin",
+    network: "mainnet",
+    role: "spending",
+    branch: "0",
+    wildcardIndex: "0",
+  };
+  it.each([
+    ["050102", "Malformed Script: the push at byte 0 needs 5 bytes, and 2 follow it."],
+    ["514c", "Malformed Script: OP_PUSHDATA1 at byte 1 has no length byte."],
+    ["4d01", "Malformed Script: OP_PUSHDATA2 at byte 0 has no two length bytes."],
+    ["4e010000", "Malformed Script: OP_PUSHDATA4 at byte 0 has no four length bytes."],
+  ])("names the push of %s", (hex, message) => {
+    expect(() => decoder.decode(hex, selection)).toThrow(message);
+  });
+
+  it("names the length of a script above 10,000 bytes", () => {
+    expect(() => decoder.decode("51".repeat(10_001), selection)).toThrow(
+      "Script is 10001 bytes, more than the 10000 a script may hold.",
+    );
+  });
+
+  it("reads an output script above 10,000 bytes, which is never executed", () => {
+    const output = { ...selection, role: "script-pubkey" };
+    const result = decoder.decode("6a4d1127" + "00".repeat(10_001), output);
+    if (result.kind !== "script") throw new Error("The fixture must decode as Script.");
+    expect(result.value.asm).toMatch(/^OP_RETURN /u);
+    expect(() => decodeScript("51".repeat(100_001), "bitcoin", "mainnet", "script-pubkey")).toThrow(
+      "Output script is 100001 bytes, more than the 100000 a transaction output is read with.",
     );
   });
 });

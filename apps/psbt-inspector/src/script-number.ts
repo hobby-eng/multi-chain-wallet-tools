@@ -22,3 +22,19 @@ export function scriptNumberOf(hex: string, maxBytes = SCRIPT_NUMBER_BYTES): num
       (defined(bytes[index]) & (index === bytes.length - 1 ? 0x7f : 0xff)) * 2 ** (8 * index);
   return (defined(bytes.at(-1)) & 0x80) === 0 ? value : -value;
 }
+
+/**
+ * The decimal text of the script number that `hex` holds, for a push of at most `maxBytes` bytes;
+ * null for a longer push. Exact past 2^53, as a node's asm writes an 8-byte number.
+ */
+export function scriptNumberText(hex: string, maxBytes: number): string | null {
+  if (hex.length % 2 !== 0 || hex.length > 2 * maxBytes) return null;
+  const bytes = hexToBytes(hex);
+  let magnitude = 0n;
+  for (let index = bytes.length - 1; index >= 0; index -= 1)
+    magnitude =
+      (magnitude << 8n) |
+      BigInt(defined(bytes[index]) & (index === bytes.length - 1 ? 0x7f : 0xff));
+  const negative = bytes.length > 0 && (defined(bytes.at(-1)) & 0x80) !== 0;
+  return `${negative && magnitude !== 0n ? "-" : ""}${magnitude}`;
+}

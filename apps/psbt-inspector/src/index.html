@@ -425,6 +425,7 @@
             autocapitalize="none"
             spellcheck="false"
             placeholder="__PSBT_VERIFY_ADDRESS_PLACEHOLDER__"
+            data-coin-placeholders="__PSBT_VERIFY_ADDRESS_PLACEHOLDERS__"
           />
           <label for="verify-message">Exact message</label>
           <textarea id="verify-message" rows="6" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea>
@@ -737,11 +738,13 @@
                       OP_RETURN outputs cannot be spent, and vault or cancel covenant-style flows are not offered.
                     </p>
                     <!--__PSBT_DASH_START__-->
-                    <p>
-                      <strong>Dash:</strong> Dash Core runs timelocks and hashlocks in P2SH scripts, but wallets may not
-                      sign or recover a custom branch on their own. Rehearse each path's signing and recovery before
-                      funding.
-                    </p>
+                    <div data-coins="dash">
+                      <p>
+                        <strong>Dash:</strong> Dash Core runs timelocks and hashlocks in P2SH scripts, but wallets may
+                        not sign or recover a custom branch on their own. Rehearse each path's signing and recovery
+                        before funding.
+                      </p>
+                    </div>
                     <!--__PSBT_DASH_END__-->
                   </div>
                 </details>
@@ -839,13 +842,15 @@
                       separate devices.
                     </p>
                     <!--__PSBT_DASH_START__-->
-                    <p>
-                      <strong>Dash HD multisig:</strong> the builder takes already-derived public keys, so the
-                      derivation path is recovery metadata and not part of the P2SH address. Current Dash Electrum
-                      supports legacy P2SH cosigner keys at <code>m/45'/0</code>, only partly BIP45-compatible, and its
-                      Purpose48 P2SH convention at <code>m/48'/5'/account'/0'</code>, each followed by
-                      <code>/change/address_index</code>.
-                    </p>
+                    <div data-coins="dash">
+                      <p>
+                        <strong>Dash HD multisig:</strong> the builder takes already-derived public keys, so the
+                        derivation path is recovery metadata and not part of the P2SH address. Current Dash Electrum
+                        supports legacy P2SH cosigner keys at <code>m/45'/0</code>, only partly BIP45-compatible, and
+                        its Purpose48 P2SH convention at <code>m/48'/5'/account'/0'</code>, each followed by
+                        <code>/change/address_index</code>.
+                      </p>
+                    </div>
                     <!--__PSBT_DASH_END__-->
                   </div>
                 </details>
@@ -1215,8 +1220,20 @@
               </select>
             </div>
             <div>
-              <label for="wallet-wrapper">Output wrapper</label
-              ><select id="wallet-wrapper">
+              <div class="field-heading-row">
+                <label for="wallet-wrapper">Output wrapper</label>
+                <details class="recovery-help option-help" data-help="inspector-wallet-settings">
+                  <summary class="help-mark" aria-label="Which output wrappers the wallet makes">?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Output wrapper</h3>
+                    <p>
+                      Legacy P2SH takes 1 to 15 keys; Native P2WSH, on a coin with SegWit, 1 to 20. Choose the wrapper
+                      of the wallet you rebuild: the same keys give other addresses under another wrapper.
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <select id="wallet-wrapper">
                 __PSBT_WALLET_WRAPPER_OPTIONS__
               </select>
             </div>
@@ -1271,30 +1288,27 @@
                       give a ranged watch-only wallet, by default the first 20 receive and change entries.
                     </p>
                     <!--__PSBT_DASH_START__-->
-                    <p>
-                      <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same
-                      agreed branch/index. Purpose48 and Dash Core signer paths produce different addresses; preserve
-                      the selected policy and all key origins. Mainnet requires <code>xpub...</code>, testnet requires
-                      <code>tpub...</code>.
-                    </p>
-                    <p>
-                      <strong>Dash Core signer option:</strong> paste each signer's checksummed public
-                      <code>pkh(.../0/*)</code> descriptor from <code>listdescriptors</code> in a dedicated signer
-                      wallet, or its origin-tagged account xpub. Never export private descriptors.
-                    </p>
-                    <p>
-                      <strong>Dash Purpose48 option:</strong> <code>m/48'/5'/account'/0'</code> on mainnet or
-                      <code>m/48'/1'/account'/0'</code> on testnet, only when every cosigner wallet supports this P2SH
-                      convention.
-                    </p>
+                    <div data-coins="dash">
+                      <p>
+                        <strong>Dash paths:</strong> Purpose48 and Dash Core signer paths produce different addresses;
+                        every cosigner uses the same one.
+                      </p>
+                    </div>
+                    <div data-coins="dash">
+                      <p>
+                        <strong>Dash Core signer option:</strong> paste each signer's checksummed public
+                        <code>pkh(.../0/*)</code> descriptor from <code>listdescriptors</code> in a dedicated signer
+                        wallet, or its origin-tagged account xpub. Never export private descriptors.
+                      </p>
+                    </div>
+                    <div data-coins="dash">
+                      <p>
+                        <strong>Dash Purpose48 option:</strong> <code>m/48'/5'/account'/0'</code> on mainnet or
+                        <code>m/48'/1'/account'/0'</code> on testnet, only when every cosigner wallet supports this P2SH
+                        convention.
+                      </p>
+                    </div>
                     <!--__PSBT_DASH_END__-->
-                    <!--__PSBT_WITHOUT_DASH_START__-->
-                    <p>
-                      <strong>Concrete keys and networks:</strong> use one child public key from each signer at the same
-                      agreed branch/index, and preserve the selected policy and all key origins. Mainnet requires
-                      <code>xpub...</code>, testnet requires <code>tpub...</code>.
-                    </p>
-                    <!--__PSBT_WITHOUT_DASH_END__-->
                   </div>
                 </details>
               </div>

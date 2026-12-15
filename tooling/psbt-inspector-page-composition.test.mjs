@@ -25,6 +25,10 @@ function inspectorPage(...args) {
   );
 }
 
+/** The wallet keys help's one paragraph on concrete keys, in every build. */
+const CONCRETE_KEYS =
+  "each signer gives one child public key at the same agreed branch and index; keep the selected policy and every key origin.";
+
 /** The option values of the select `id`, in page order. */
 function optionValues(page, id) {
   const select = page.match(new RegExp(`<select id="${id}"[^>]*>([\\s\\S]*?)</select>`, "u"));
@@ -58,7 +62,7 @@ describe("the Inspector's Bitcoin-only controls follow the build's coins (R64 M-
     // Signet and Regtest are Bitcoin's networks.
     for (const id of ["psbt-network", "builder-network", "wallet-network"])
       expect(optionValues(page, id), id).toEqual(["mainnet", "testnet"]);
-    expect(page).toContain('<span class="topbar-tool">/ PSBT inspector · Dash</span>');
+    expect(page).toContain('<span class="topbar-tool">/ PSBT & Multisig Inspector · Dash</span>');
     expect(page).toContain("This build inspects Dash PSBTs, scripts, and descriptors");
     // Bitcoin is named only in the name of the BitcoinerLab library.
     expect(page.replaceAll("BitcoinerLab", "")).not.toContain("Bitcoin");
@@ -119,32 +123,33 @@ describe("the Inspector's Dash text follows the build's coins (R65 L-1)", () => 
     const page = inspectorPage("--profile", "multi-chain", "--coins", "bitcoin");
     expect(page).toMatch(DASH_IMPORT_ROWS);
     expect(page.replace(DASH_IMPORT_ROWS, "")).not.toMatch(/dash/iu);
-    expect(page).toContain('<span class="topbar-tool">/ PSBT inspector · Bitcoin</span>');
-    expect(page).toContain('placeholder="Bitcoin address"');
-    expect(page.replace(/\s+/gu, " ")).toContain(
-      "branch/index, and preserve the selected policy and all key origins. Mainnet requires <code>xpub...</code>,",
+    expect(page).toContain(
+      '<span class="topbar-tool">/ PSBT & Multisig Inspector · Bitcoin</span>',
     );
+    expect(page).toContain('placeholder="Bitcoin address"');
+    // One paragraph on concrete keys in every build, with or without Dash.
+    expect(page.replace(/\s+/gu, " ")).toContain(CONCRETE_KEYS);
     expect(page).not.toContain("__PSBT_");
   });
 
   it("keeps the Dash text of the builds with Dash", () => {
     const both = inspectorPage("--profile", "multi-chain", "--coins", "bitcoin,dash");
     expect(both).toContain(
-      '<span class="topbar-tool">/ PSBT inspector · Bitcoin &amp; Dash</span>',
+      '<span class="topbar-tool">/ PSBT & Multisig Inspector · Bitcoin &amp; Dash</span>',
     );
     expect(both).toContain('placeholder="Bitcoin or Dash address"');
     expect(both).toContain("<strong>Dash HD multisig:</strong>");
     expect(both).toContain("<strong>Dash Purpose48 option:</strong>");
     expect(both).toContain("<strong>Dash Core signer option:</strong>");
     expect(both).toContain("Purpose48 and Dash Core signer paths produce different addresses;");
-    expect(both).not.toContain("branch/index, and preserve");
+    expect(both.replace(/\s+/gu, " ").split(CONCRETE_KEYS)).toHaveLength(2);
     expect(both).not.toContain("__PSBT_");
     const dash = inspectorPage("--profile", "dash-community");
     // The edition's brand names its one chain.
-    expect(dash).toContain('<span class="topbar-tool">/ PSBT inspector</span>');
+    expect(dash).toContain('<span class="topbar-tool">/ PSBT & Multisig Inspector</span>');
     expect(dash).toContain('placeholder="Dash address"');
     expect(dash).toContain("<strong>Dash Purpose48 option:</strong>");
-    expect(dash).not.toContain("branch/index, and preserve");
+    expect(dash.replace(/\s+/gu, " ").split(CONCRETE_KEYS)).toHaveLength(2);
   });
 });
 
@@ -166,7 +171,7 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
       "Decode script",
       "Inspect raw Script hex.",
       "Script hex",
-      "522102...53ae",
+      "522102…53ae",
     ]);
   });
 
@@ -176,7 +181,7 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
       "Decode descriptor",
       "Inspect a supported legacy Dash output descriptor/Miniscript.",
       "Output descriptor",
-      "sh(sortedmulti(...))#checksum",
+      "sh(sortedmulti(…))#checksum",
     ]);
   });
 
@@ -185,7 +190,7 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
       "Decode script or descriptor",
       "Inspect raw Script hex or a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk.",
       "Script hex or output descriptor",
-      "522102...53ae or tr(xpub.../0/*,{multi_a(...)})#checksum",
+      "522102…53ae or tr(xpub…/0/*,{multi_a(…)})#checksum",
     ]);
   });
 });
@@ -405,5 +410,46 @@ describe("the Inspector states the project's licence and its notice files, as th
     expect(closing(inspectorPage(...args))).toContain(
       "Project license: Original project code is MIT licensed, copyright (c) 2026 hobby-eng. Third-party components retain the licenses listed above and in the source distribution. Exact versions and licenses: ATTRIBUTION.md / THIRD_PARTY_NOTICES.md.",
     );
+  });
+});
+
+describe("the Inspector's help of one coin shows only while that coin is selected", () => {
+  // CoinScopedText (apps/psbt-inspector/src/coin-scoped-text.ts) shows a data-coins text for its coin.
+  const popover = (page, anchor) =>
+    new RegExp(`data-help="${anchor}"[\\s\\S]*?</details>`, "u").exec(page)?.[0] ?? "";
+
+  it("gives each coin of a build of several its own wrapper, script role and signature help", () => {
+    const page = inspectorPage("--profile", "multi-chain");
+    const wrapper = popover(page, "inspector-output-wrapper");
+    expect(wrapper).toContain(
+      '<p data-coins="dash">Dash policies use Legacy P2SH: the address commits to the script\'s HASH160',
+    );
+    expect(wrapper).toMatch(
+      /<p data-coins="litecoin">How the policy's script becomes an address: Native P2WSH is the usual choice for multisig, and Legacy P2SH limits the script to 520 bytes\.<\/p>/u,
+    );
+    expect(wrapper).not.toMatch(/Bitcoin Cash, Dash and Dogecoin use Legacy P2SH only/u);
+    const role = popover(page, "inspector-script-role");
+    expect(role).toContain(
+      '<p data-coins="bitcoin-cash">A redeem script is what a spender reveals',
+    );
+    expect(role).toContain(
+      '<p data-coins="bitcoin">A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and P2WSH addresses.',
+    );
+    const scope = popover(page, "inspector-verify-inputs");
+    for (const coin of ["bitcoin", "bitcoin-cash", "dash", "dogecoin", "litecoin"])
+      expect(scope).toContain(`<span data-coins="${coin}"><strong>`);
+    expect(page).toContain(
+      'data-coin-placeholders="bitcoin=Bitcoin address;bitcoin-cash=Bitcoin Cash address;dash=Dash address;dogecoin=Dogecoin address;litecoin=Litecoin address"',
+    );
+  });
+
+  it("keeps one text for all in a build of one coin", () => {
+    const page = inspectorPage("--profile", "dash-community");
+    expect(popover(page, "inspector-output-wrapper")).toContain(
+      "<p>Dash policies use Legacy P2SH:",
+    );
+    expect(page).not.toContain('data-coins="dash"><strong>');
+    expect(page).toContain('placeholder="Dash address"');
+    expect(page).toContain('data-coin-placeholders=""');
   });
 });

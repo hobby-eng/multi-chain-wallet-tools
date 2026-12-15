@@ -72,6 +72,8 @@ export interface TokenOutput {
   readonly summary: string;
   /** The output's locking bytecode after the token prefix. */
   readonly lockingBytecode: Uint8Array;
+  /** The prefix could not be read: its bytes stay the locking bytecode, which is no Script. */
+  readonly malformed?: true;
 }
 
 /** What a signature hash commits, as the signing analysis shows it (signing-commitments.ts). */
@@ -105,17 +107,46 @@ export interface SighashRule {
 
 /** Bitcoin Cash's CashAddr codec, which its coin module brings, so that no other build holds it. */
 export interface CashAddrCodec {
+  /** The CashAddr of a 160-bit hash, or of a 256-bit one (a longer script hash). */
   encode(prefix: string, type: "p2pkh" | "p2sh", hash: Uint8Array): string;
-  /** The type and hash of a 160-bit CashAddr under `prefix`; null for any other text. */
+  /** The type and hash, of 160 or 256 bits, of a CashAddr under `prefix`; null for other text. */
   decode(text: string, prefix: string): { type: "p2pkh" | "p2sh"; hash: Uint8Array } | null;
 }
 
 /**
  * How a coin's node imports a multisig policy: a descriptor wallet through its command-line client,
- * Dash Core's own commands (dash-import.ts), or none, for a node without descriptor wallets.
+ * a legacy watch-only wallet that takes the descriptors through importmulti, Dash Core's own
+ * commands (dash-import.ts), or none, for a node without either.
  */
 export type MultisigImport =
-  { readonly kind: "descriptors"; readonly cli: string } | "dash-core" | null;
+  { readonly kind: "descriptors" | "legacy-watch-only"; readonly cli: string } | "dash-core" | null;
+
+/** An opcode's name in Script ASM and what it does, in one short line (script-opcodes.ts). */
+export interface OpcodeFact {
+  readonly name: string;
+  readonly meaning: string;
+  /** The script fails wherever the opcode stands, executed or not: disabled or always invalid. */
+  readonly failsAnywhere?: true;
+  /**
+   * The script fails when the opcode runs outside a Tapscript leaf: reserved, undefined there, or
+   * OP_RETURN.
+   */
+  readonly failsWhenRun?: true;
+}
+
+/** A coin's own script-hash output beside P2SH (InspectorCoin.ownScriptHash). */
+export interface OwnScriptHash {
+  /** The output's name, as results and the script decoder show it. */
+  readonly name: string;
+  /** The length of its hash in bytes. */
+  readonly hashBytes: number;
+  /** The hash a scriptPubKey of this form commits to; null for any other script. */
+  hashOf(scriptPubKey: Uint8Array): Uint8Array | null;
+  /** The scriptPubKey that commits to `hash`. */
+  scriptPubKey(hash: Uint8Array): Uint8Array;
+  /** The hash of `redeemScript` this output commits to. */
+  redeemHash(redeemScript: Uint8Array): Uint8Array;
+}
 
 /** The output forms the policy builder and the multisig wallet offer for a coin. */
 export type PolicyWrapper = "p2wsh" | "p2sh" | "p2tr" | "p2tr-musig2";
@@ -168,10 +199,45 @@ export interface InspectorCoin {
   /** The CashAddr codec of a coin whose networks have a CashAddr prefix. */
   readonly cashAddr?: CashAddrCodec;
   /**
-   * The name of an output template of the coin's own, which has no address form here, such as
-   * Bitcoin Cash's 32-byte P2SH; null for any other script.
+   * The name of an output template of the coin's own, which has no address, such as Dash's shared
+   * masternode collateral or a witness program to which the coin gives its own meaning; null for
+   * any other script.
    */
   readonly ownOutputType?: (script: Uint8Array) => string | null;
+  /** The name of the coin's special transaction type `type`; null for a number it does not define. */
+  readonly specialTransactionName?: (type: number) => string | null;
+  /**
+   * The opcodes whose name or meaning the coin's node defines otherwise than Bitcoin Core does, by
+   * byte; absent on a coin that reads Bitcoin's (script-opcodes.ts).
+   */
+  readonly scriptOpcodes?: Readonly<Record<number, OpcodeFact>>;
+  /**
+   * A script-hash output of the coin's own beside P2SH, whose address is the coin's CashAddr P2SH of
+   * its longer hash; absent on a coin without one.
+   */
+  readonly ownScriptHash?: OwnScriptHash;
+  /**
+   * The most opcodes above OP_16 one script may hold, run or not; absent: Bitcoin's 201; null where
+   * the coin counts none.
+   */
+  readonly maximumOpcodes?: number | null;
+  /** The deepest a script may nest its branches and loops, run or not; absent: no limit. */
+  readonly maximumControlDepth?: number;
+  /** The longest push the coin's node writes as a number in asm; absent: 4, as Bitcoin Core. */
+  readonly asmNumberBytes?: number;
+  /**
+   * The bare multisig forms the coin's node types as multisig (decodescript) beyond OP_m <key>…
+   * OP_n OP_CHECKMULTISIG with direct pushes: `pushedCounts`, a count of 17 to 20 as a pushed number;
+   * `anyKeyPush`, a key pushed with OP_PUSHDATA1, 2 or 4. Absent: neither.
+   */
+  readonly bareMultisigForms?: { readonly pushedCounts?: true; readonly anyKeyPush?: true };
+  /**
+   * The largest push the coin's consensus takes, in bytes, which bounds a P2SH redeem script
+   * (consensus-limits.ts redeemScriptLimit); absent where it is Bitcoin's 520.
+   */
+  readonly maximumScriptElementBytes?: number;
+  /** Whether the coin's node names witness v1 program 4e73 a pay-to-anchor (P2A) output. */
+  readonly payToAnchor?: boolean;
   /** Why a transaction with Litecoin's MWEB flag (0x08) is refused; absent on other coins. */
   readonly mwebRefusal?: string;
 }

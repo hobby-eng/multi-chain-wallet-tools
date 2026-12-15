@@ -1,7 +1,8 @@
 import { UiEventScope } from "@ckd/ui/ui-event-scope.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { DecodedDescriptor } from "./descriptor.js";
 import { IntegerInputError } from "@ckd/core/validation.js";
-import { InspectorNetworkChoiceError } from "./network-choice.js";
+import { InspectorNetworkChoice, InspectorNetworkChoiceError } from "./network-choice.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
 import {
   isCoinScopeRefusal,
@@ -19,12 +20,13 @@ function pathList(values: readonly string[] | null, empty: string, unknown: stri
 export class ScriptDecoderFeature implements Disposable {
   readonly #decoder: ScriptDecoder;
   readonly #events = new UiEventScope((cause) => this.#failure(cause));
+  /** The wipe that the tab's Clear and Clear all run, released with the feature. */
+  readonly #wipe: Disposable;
   readonly #ui = {
     chain: required<HTMLSelectElement>("script-chain"),
     network: required<HTMLSelectElement>("script-network"),
     input: required<HTMLTextAreaElement>("script-input"),
     decode: required<HTMLButtonElement>("decode-script"),
-    clear: required<HTMLButtonElement>("clear-script"),
     error: required<HTMLDivElement>("script-error"),
     results: required<HTMLElement>("script-results"),
     policy: required<HTMLElement>("script-policy"),
@@ -54,10 +56,12 @@ export class ScriptDecoderFeature implements Disposable {
         }
       : undefined;
     this.#events.listen(this.#ui.decode, "click", this.inspect);
-    this.#events.listen(this.#ui.clear, "click", this.clear);
+    // The tab's Clear and Clear all (ClearButtons), after the tab's fields went back.
+    this.#wipe = WipeRegistry.of(document).register(this.#ui.results, this.clear);
     this.#events.listen(this.#ui.chain, "change", () => {
       this.#retire();
       syncNetworkChoice(this.#ui.chain, this.#ui.network);
+      this.#nameSpendingScript();
     });
     for (const field of [
       this.#ui.network,
@@ -70,6 +74,15 @@ export class ScriptDecoderFeature implements Disposable {
     if (document.defaultView !== null)
       this.#events.listen(document.defaultView, "pagehide", this.clear);
     syncNetworkChoice(this.#ui.chain, this.#ui.network);
+    this.#nameSpendingScript();
+  }
+
+  /** Names the spending-script role as the selected coin has it: no witness script without SegWit. */
+  #nameSpendingScript(): void {
+    const option = this.#role?.querySelector<HTMLOptionElement>('option[value="spending"]');
+    if (option === null || option === undefined) return;
+    const witness = InspectorNetworkChoice.coin(this.#ui.chain.value).witness !== "none";
+    option.textContent = witness ? "Redeem / witness script" : "Redeem script";
   }
 
   /** Decodes fresh fields through the bounded library operation. */
@@ -150,7 +163,7 @@ export class ScriptDecoderFeature implements Disposable {
   ): void {
     this.#ui.policy.textContent = decoded.inferredPolicy;
     this.#ui.asm.textContent = decoded.asm;
-    this.#ui.classification.textContent = `${decoded.classification}${decoded.directAddress === null ? "" : ` · ${decoded.directAddress}`} · ${decoded.byteLength} bytes`;
+    this.#ui.classification.textContent = `${decoded.classification}${decoded.directAddress === null ? "" : ` · ${decoded.directAddress}`} · ${decoded.byteLength} bytes${decoded.tokens === null ? "" : `\n${decoded.tokens}`}`;
     this.#ui.wrappers.replaceChildren(
       ...decoded.wrappers.map((wrapper) => {
         const row = document.createElement("div");
@@ -159,6 +172,12 @@ export class ScriptDecoderFeature implements Disposable {
           textElement("span", "", wrapper.label),
           textElement("code", "", `${wrapper.address} · scriptPubKey ${wrapper.scriptPubKey}`),
         );
+        return row;
+      }),
+      ...decoded.wrapperNotes.map((note) => {
+        const row = document.createElement("div");
+        row.className = "policy-row";
+        row.append(textElement("span", "", "Wrapped address"), textElement("code", "", note));
         return row;
       }),
     );
@@ -209,6 +228,7 @@ export class ScriptDecoderFeature implements Disposable {
       this.clear();
     } finally {
       this.#events.dispose();
+      this.#wipe[Symbol.dispose]();
       this.#copies[Symbol.dispose]();
     }
   }

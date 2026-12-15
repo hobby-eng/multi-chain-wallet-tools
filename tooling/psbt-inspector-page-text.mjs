@@ -87,7 +87,7 @@ export function psbtFeatureText(selection, coins) {
       __PSBT_DECODER_TITLE__: `Decode ${either("script", "descriptor")}`,
       __PSBT_DECODER_INPUT_LABEL__: `${script ? either("Script hex", "output descriptor") : "Output descriptor"}`,
       __PSBT_DECODER_INTRODUCTION__: `Inspect ${!bitcoinPsbt ? either(`raw ${chains} Script hex`, `a supported ${legacy}${chains} output descriptor/Miniscript`) : either("raw Script hex", "a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk")}.`,
-      __PSBT_SCRIPT_PLACEHOLDER__: `${either("522102...53ae", !bitcoinPsbt ? "sh(sortedmulti(...))#checksum" : "tr(xpub.../0/*,{multi_a(...)})#checksum")}`,
+      __PSBT_SCRIPT_PLACEHOLDER__: `${either("522102…53ae", !bitcoinPsbt ? "sh(sortedmulti(…))#checksum" : "tr(xpub…/0/*,{multi_a(…)})#checksum")}`,
     },
     keep(template) {
       let kept = keepPsbtBlocks(template, "BUILD_READS", reads !== "");

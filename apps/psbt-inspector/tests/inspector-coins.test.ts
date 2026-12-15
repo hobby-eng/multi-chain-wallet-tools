@@ -212,9 +212,10 @@ describe("CashTokens outputs", () => {
     const script = Uint8Array.of(0xef, ...category, 0x10, 5, ...locking);
     expect(describeScript(script, "litecoin", "mainnet").tokens).toBeNull();
     const p2sh32 = Uint8Array.of(0xaa, 0x20, ...new Uint8Array(32), 0x87);
+    // Bitcoin Cash Node 29.2.0's decodescript of this script.
     expect(describeScript(p2sh32, "bitcoin-cash", "mainnet")).toMatchObject({
       type: "P2SH32",
-      address: null,
+      address: "bitcoincash:pvqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqae05xh4w",
     });
     expect(describeScript(p2sh32, "bitcoin", "mainnet").type).toBe("Non-standard / unrecognized");
   });
@@ -325,7 +326,8 @@ describe("the tabs refuse what a coin cannot do", () => {
       wrapper: "p2wsh",
     } as const;
     const litecoin = buildConcreteMultisigWallet({ ...request, chain: "litecoin" });
-    expect(litecoin.importText).toMatch(/^litecoin-cli -testnet importdescriptors '/u);
+    // Litecoin Core v0.21 has no descriptor wallets: its import is importmulti (watch-only).
+    expect(litecoin.importText).toMatch(/^litecoin-cli -testnet importmulti '/u);
     expect(litecoin.address).toMatch(/^tltc1q/u);
     const bitcoinCash = buildConcreteMultisigWallet({ ...request, chain: "bitcoin-cash" });
     expect(bitcoinCash.address).toMatch(/^bchtest:p/u);

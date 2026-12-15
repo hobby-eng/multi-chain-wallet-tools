@@ -217,7 +217,12 @@ export function installPolicyBuilderFeature(): void {
   ];
   function syncBuilderControls(): void {
     const custom = policyMode.value === "custom-miniscript";
-    if (custom) builderChain.value = "bitcoin";
+    if (custom && builderChain.value !== "bitcoin") {
+      builderChain.value = "bitcoin";
+      // The network menu and the coin's own help follow the forced coin as they follow a choice;
+      // the listener comes back here with Bitcoin already selected.
+      builderChain.dispatchEvent(new Event("change"));
+    }
     builderChain.disabled = custom;
     offerCoinChoices(builderChain.value, builderWrapper, [lockKind, secondLockKind]);
     const primaryCount = nonEmptyLines(publicKeys.value).length;

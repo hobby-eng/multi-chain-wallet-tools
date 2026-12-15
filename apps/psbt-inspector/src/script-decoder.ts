@@ -1,7 +1,7 @@
 import { IntegerInputError } from "@ckd/core/validation.js";
 import { DescriptorDecoder, DescriptorError, type DecodedDescriptor } from "./descriptor.js";
 import { MAX_SCRIPT_TEXT_UNITS } from "./script-text-limit.js";
-import { decodeScript } from "./script.js";
+import { decodeScript, MalformedScriptError } from "./script.js";
 import { InspectorNetworkChoice, InspectorNetworkChoiceError } from "./network-choice.js";
 
 const REFUSALS = {
@@ -85,6 +85,8 @@ export class ScriptDecoder {
         cause instanceof ScriptDecoderError ||
         cause instanceof IntegerInputError ||
         cause instanceof InspectorNetworkChoiceError ||
+        // Hex that parses as bytes but not as a Script: its message names offsets, not the input.
+        cause instanceof MalformedScriptError ||
         isCoinScopeRefusal(cause)
       )
         throw cause;

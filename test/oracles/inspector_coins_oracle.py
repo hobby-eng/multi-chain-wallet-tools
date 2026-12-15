@@ -1,7 +1,8 @@
 """Independent reimplementation (standard library only) of Base58Check, Bech32 and CashAddr, to
 check the literals of the PSBT Inspector's Litecoin, Bitcoin Cash and Dogecoin known answers
-(apps/psbt-inspector/src/self-test-vectors-*.ts). It first reproduces published vectors of each
-encoding: Bitcoin's genesis address, BIP173's P2WPKH address and the CashAddr specification's."""
+(apps/psbt-inspector/src/self-test-vectors-*.ts) and of its Dash asset unlock txid test. It first
+reproduces published vectors of each encoding: Bitcoin's genesis address, BIP173's P2WPKH address
+and the CashAddr specification's."""
 import base64
 import hashlib
 import sys
@@ -80,8 +81,12 @@ def cashaddr_polymod(values):
     return checksum ^ 1
 
 
+# The version byte's size bits by hash length (CashAddr specification): 0 for 160 bits, 3 for 256.
+CASHADDR_SIZE_CODES = {20: 0, 24: 1, 28: 2, 32: 3, 40: 4, 48: 5, 56: 6, 64: 7}
+
+
 def cashaddr(prefix, kind, digest):
-    payload = convertbits([kind] + list(digest), 8, 5)
+    payload = convertbits([kind | CASHADDR_SIZE_CODES[len(digest)]] + list(digest), 8, 5)
     polymod = cashaddr_polymod([ord(x) & 31 for x in prefix] + [0] + payload + [0] * 8)
     checksum = [(polymod >> 5 * (7 - i)) & 31 for i in range(8)]
     return prefix + ":" + "".join(CHARSET[d] for d in payload + checksum)
@@ -114,6 +119,19 @@ def main():
         "CashAddr specification P2SH",
         cashaddr("bitcoincash", 8, spec),
         "bitcoincash:ppm2qsznhks23z7629mms6s4cwef74vcwvn0h829pq",
+    )
+
+    # The 256-bit rows of the specification's "Larger Test Vectors" table (size code 3).
+    spec256 = bytes.fromhex("3173EF6623C6B48FFD1A3DCC0CC6489B0A07BB47A37F47CFEF4FE69DE825C060")
+    check(
+        "CashAddr specification 256-bit P2KH",
+        cashaddr("bitcoincash", 0, spec256),
+        "bitcoincash:qvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq5nlegake",
+    )
+    check(
+        "CashAddr specification 256-bit P2SH",
+        cashaddr("bchtest", 8, spec256),
+        "bchtest:pvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq7fqng6m6",
     )
 
     # wallet-core's addresses of the private key 0x46 x 32 hold one key hash (self-test-vectors-*.ts).
@@ -156,6 +174,19 @@ def main():
         cashaddr("bchtest", 8, script_hash),
         "bchtest:ppttar4f8yf0xa592s4z4pj22cq03zn82syer0akm8",
     )
+    # Bitcoin Cash's P2SH32 of the same script, OP_HASH256 <32 bytes> OP_EQUAL, as Bitcoin Cash Node
+    # 29.2.0's decodescript gives it (p2sh_32) on mainnet and regtest.
+    script_hash256 = sha256(sha256(bip67))
+    check(
+        "Bitcoin Cash P2SH32 of BIP67",
+        cashaddr("bitcoincash", 8, script_hash256),
+        "bitcoincash:pwnk8vx6fj3e962djysqr0n0mv8xcam2txtmj80kx84n6ckpgw4v6wzd6m5ly",
+    )
+    check(
+        "Bitcoin Cash regtest P2SH32 of BIP67",
+        cashaddr("bchreg", 8, script_hash256),
+        "bchreg:pwnk8vx6fj3e962djysqr0n0mv8xcam2txtmj80kx84n6ckpgw4v6c0wwysa7",
+    )
 
     # Litecoin Core's rpc_psbt.json valid[5]: its one P2SH output.
     output = bytes.fromhex("6e91b72d5593e7d4391e2ff44e91e985c31641f0")
@@ -197,6 +228,31 @@ def main():
         "Dogecoin PSBT transaction ID",
         sha256(sha256(unsigned))[::-1].hex(),
         "6e847b503748d67e40edb65319d5eee6ec0fcd15003dbbb20491f698e2600df6",
+    )
+
+    # The Dash asset unlock of the Inspector's dash-asset-unlock-txid.test.ts: version 3, type 9, no
+    # inputs, one P2PKH output of 1.5 DASH, a version 2 payload. Dash Core v24.0.6
+    # (primitives/transaction.cpp, ComputeStableUnlockHash) hashes it with the payload's last 132
+    # bytes, the quorum signing info, set to zero; the hash of the full bytes is its instance hash.
+    output_script = bytes.fromhex("76a914") + bytes(range(20)) + bytes.fromhex("88ac")
+    payload = (
+        bytes([2]) + (7).to_bytes(8, "little") + (1000).to_bytes(4, "little")
+        + (2_300_000).to_bytes(4, "little") + bytes([0x11]) * 32 + bytes([0x22]) * 96
+    )
+    unlock = (
+        (3).to_bytes(2, "little") + (9).to_bytes(2, "little") + bytes([0, 1])
+        + (150_000_000).to_bytes(8, "little") + bytes([len(output_script)]) + output_script
+        + bytes(4) + bytes([len(payload)]) + payload
+    )
+    check(
+        "Dash asset unlock v2 txid",
+        sha256(sha256(unlock[:-132] + bytes(132)))[::-1].hex(),
+        "96e54ce684d2b991483d0f47e61d3d5013fc938a5168bcde6b1c4e8f60f13318",
+    )
+    check(
+        "Dash asset unlock v2 instance hash",
+        sha256(sha256(unlock))[::-1].hex(),
+        "80fd5486f536231a08c0bf4fb3638098be23b99b3021549959709c9dbb3c3bc1",
     )
 
 

@@ -51,3 +51,12 @@ it("keeps malformed previous scriptSig data visible instead of failing inspectio
   expect(result.raw).toBe("4c05aa");
   expect(result.asm).toMatch(/^Unable to decode scriptSig:/u);
 });
+
+it("reads an OP_RETURN output above the 10,000 bytes that limit an executed script", () => {
+  // 6a 4d 204e: OP_RETURN OP_PUSHDATA2 of 20,000 bytes. MAX_SCRIPT_SIZE binds the scripts a node
+  // executes; an output script is read up to the transaction reader's limit.
+  const script = hexToBytes("6a4d204e" + "ab".repeat(20_000));
+  const details = describeOpReturn(script, "bitcoin", "mainnet");
+  expect(details?.payloadSize).toBe(20_000);
+  expect(details?.pushCount).toBe(1);
+});

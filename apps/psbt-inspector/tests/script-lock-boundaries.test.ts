@@ -20,6 +20,37 @@ describe("script lock boundaries (AUD-026-FUN001/FUN004)", () => {
     expect(policy("05ffffffff00", "b1")).toContain("absolute lock 4294967295");
     expect(scriptNumberOf("ffffffff00", LOCK_NUMBER_BYTES)).toBe(4294967295);
   });
+  it("gives Dogecoin's CSV, which is OP_NOP3 there, no delay, as its opcode line says (AUD-035-FUN004)", () => {
+    const decode = (operand: string, chain: "bitcoin" | "dogecoin") =>
+      decodeScript(`${operand}b2755121${POINT}51ae`, chain, "mainnet", "spending");
+    const dogecoin = decode("029000", "dogecoin");
+    expect(dogecoin.inferredPolicy).toBe(
+      "1-of-1 multisig after no delay (OP_CHECKSEQUENCEVERIFY is OP_NOP3 on Dogecoin, which does nothing)",
+    );
+    expect(dogecoin.inferredPolicy).not.toContain("relative delay");
+    // A negative operand fails CSV, but OP_NOP3 ignores it and OP_DROP removes it.
+    expect(decode("0181", "dogecoin").inferredPolicy).toContain("1-of-1 multisig after no delay");
+    expect(decode("029000", "bitcoin").inferredPolicy).toBe(
+      "1-of-1 multisig after relative delay 144 blocks",
+    );
+    // CLTV is enforced on Dogecoin as on Bitcoin.
+    expect(
+      decodeScript(`029000b1755121${POINT}51ae`, "dogecoin", "mainnet", "spending").inferredPolicy,
+    ).toBe("1-of-1 multisig after absolute lock 144");
+  });
+  it("takes no branch through a zero lock operand that OP_VERIFY then fails", () => {
+    const verified = (operand: string, opcode: string, chain: "bitcoin" | "dogecoin" = "bitcoin") =>
+      decodeScript(`${operand}${opcode}695121${POINT}51ae`, chain, "mainnet", "spending")
+        .inferredPolicy;
+    for (const opcode of ["b1", "b2"]) {
+      expect(verified("00", opcode)).not.toContain("after");
+      expect(verified("0180", opcode)).not.toContain("after");
+      expect(verified("51", opcode)).toContain("1-of-1 multisig after");
+    }
+    expect(verified("00", "b2", "dogecoin")).not.toContain("after");
+    // OP_DROP leaves no number to fail: a zero lock there spends at once.
+    expect(policy("00", "b1")).toContain("absolute lock 0");
+  });
   it("shows all empty data pushes as the number zero", () => {
     expect(scriptNumberOf("")).toBe(0);
     for (const prefix of ["4c00", "4d0000", "4e00000000"])

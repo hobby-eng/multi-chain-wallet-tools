@@ -1,6 +1,6 @@
 // CashAddr against its specification (bitcoincash.org spec/cashaddr.md, version 1.0): the 20-byte
-// P2KH (bitcoincash) and P2SH (bchtest) vectors of its "Larger Test Vectors" table and a pair of its
-// address translations.
+// and 32-byte P2KH and P2SH vectors of its "Larger Test Vectors" table and a pair of its address
+// translations.
 import { describe, expect, it } from "vitest";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { CASHADDR_P2KH, CASHADDR_P2SH, decodeCashAddr, encodeCashAddr } from "../src/cashaddr.js";
@@ -49,6 +49,42 @@ describe("CashAddr", () => {
       tokenAware: true,
     });
     expect(decodeCashAddr(P2KH, "bitcoincash")?.tokenAware).toBe(false);
+  });
+
+  // The 32-byte rows of the specification's "Larger Test Vectors" table, whose version byte carries
+  // size code 3 for 256 bits, as Bitcoin Cash's P2SH32 addresses do.
+  const HASH_256 = hexToBytes("3173EF6623C6B48FFD1A3DCC0CC6489B0A07BB47A37F47CFEF4FE69DE825C060");
+  const P2KH_256 = "bitcoincash:qvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq5nlegake";
+  const P2SH_256 = "bchtest:pvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq7fqng6m6";
+
+  it("encodes the specification's 256-bit P2KH and P2SH vectors with size code 3", () => {
+    expect(encodeCashAddr("bitcoincash", CASHADDR_P2KH, HASH_256)).toBe(P2KH_256);
+    expect(encodeCashAddr("bchtest", CASHADDR_P2SH, HASH_256)).toBe(P2SH_256);
+    expect(encodeCashAddr("pref", CASHADDR_P2SH, HASH_256)).toBe(
+      "pref:pvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq4k9m7qf9",
+    );
+    expect(() => encodeCashAddr("bitcoincash", CASHADDR_P2SH, new Uint8Array(24))).toThrow(
+      /160 or 256 bits/u,
+    );
+  });
+
+  it("decodes a 256-bit CashAddr only for a caller that admits that size", () => {
+    expect(decodeCashAddr(P2SH_256, "bchtest")).toBeNull();
+    expect(decodeCashAddr(P2SH_256, "bchtest", [20, 32])).toEqual({
+      type: CASHADDR_P2SH,
+      hash: HASH_256,
+      tokenAware: false,
+    });
+    expect(decodeCashAddr(P2KH, "bitcoincash", [20, 32])?.hash).toEqual(HASH);
+    // Version byte 0x08 (size bits for 160) over the 256-bit hash, with a valid checksum
+    // (test/oracles/inspector_coins_oracle.py's polymod): its size bits do not state its length.
+    expect(
+      decodeCashAddr(
+        "bchtest:pqch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxqdpdv8mpp",
+        "bchtest",
+        [20, 32],
+      ),
+    ).toBeNull();
   });
 
   it("refuses mixed case, another prefix, a changed character and a wrong length", () => {

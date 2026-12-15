@@ -7,6 +7,7 @@ import {
   BITCOIN_CASH_MESSAGE_MAGIC,
   BITCOIN_CASH_TESTNET_ADDRESS,
 } from "@ckd/coins/bitcoin-cash/public-facts.js";
+import { sha256 } from "@ckd/core/crypto.js";
 import {
   CASHADDR_P2KH,
   CASHADDR_P2SH,
@@ -14,19 +15,48 @@ import {
   encodeCashAddr,
 } from "@ckd/core/cashaddr.js";
 import { readTokenOutput } from "../cash-tokens.js";
+import { BITCOIN_CASH_OPCODES } from "./bitcoin-cash-opcodes.js";
 import { BITCOIN_CASH_SIGHASH } from "./bitcoin-cash-sighash.js";
-import type { CashAddrCodec, InspectorCoin } from "../inspector-coin.js";
+import type { CashAddrCodec, InspectorCoin, OwnScriptHash } from "../inspector-coin.js";
 
 const OP_HASH256 = 0xaa;
 const OP_EQUAL = 0x87;
-/** OP_HASH256, a 32-byte push and OP_EQUAL. */
-const P2SH32_BYTES = 35;
+/** P2SH32's HASH256, 32 bytes. */
+const P2SH32_HASH_BYTES = 32;
+
+/**
+ * P2SH32 (May 2023): OP_HASH256 <32-byte hash> OP_EQUAL, the redeem script's HASH256, with the
+ * CashAddr P2SH of the 256-bit hash.
+ */
+const P2SH32: OwnScriptHash = {
+  name: "P2SH32",
+  hashBytes: P2SH32_HASH_BYTES,
+  hashOf: (script) =>
+    script.length === P2SH32_HASH_BYTES + 3 &&
+    script[0] === OP_HASH256 &&
+    script[1] === P2SH32_HASH_BYTES &&
+    script[P2SH32_HASH_BYTES + 2] === OP_EQUAL
+      ? script.slice(2, P2SH32_HASH_BYTES + 2)
+      : null,
+  scriptPubKey: (hash) => Uint8Array.of(OP_HASH256, P2SH32_HASH_BYTES, ...hash, OP_EQUAL),
+  redeemHash: (script) => sha256(sha256(script)),
+};
+
+/** The May 2026 control stack: open OP_IF and OP_BEGIN frames, run or not, at most 100. */
+const MAXIMUM_CONTROL_DEPTH = 100;
+
+/** The script numbers of the May 2022 upgrade: up to 8 bytes. */
+const ASM_NUMBER_BYTES = 8;
+
+/** The May 2025 VM limits: a push of up to 10,000 bytes. */
+const MAXIMUM_SCRIPT_ELEMENT_BYTES = 10_000;
 
 const CASHADDR: CashAddrCodec = {
   encode: (prefix, type, hash) =>
     encodeCashAddr(prefix, type === "p2pkh" ? CASHADDR_P2KH : CASHADDR_P2SH, hash),
+  // 160-bit hashes and P2SH32's 256-bit ones.
   decode: (text, prefix) => {
-    const decoded = decodeCashAddr(text, prefix);
+    const decoded = decodeCashAddr(text, prefix, [20, 32]);
     if (decoded === null) return null;
     return { type: decoded.type === CASHADDR_P2KH ? "p2pkh" : "p2sh", hash: decoded.hash };
   },
@@ -89,13 +119,15 @@ export const BITCOIN_CASH: InspectorCoin = {
   // A CashAddr carries its own prefix.
   paymentUriScheme: undefined,
   tokenOutput: readTokenOutput,
+  scriptOpcodes: BITCOIN_CASH_OPCODES,
   cashAddr: CASHADDR,
-  // The 32-byte P2SH of May 2023, OP_HASH256 <32 bytes> OP_EQUAL; its CashAddr is not encoded here.
-  ownOutputType: (script) =>
-    script.length === P2SH32_BYTES &&
-    script[0] === OP_HASH256 &&
-    script[1] === 32 &&
-    script[34] === OP_EQUAL
-      ? "P2SH32"
-      : null,
+  ownScriptHash: P2SH32,
+  // Bitcoin Cash Node v29.2.0's decodescript writes a push of up to 8 bytes as a number.
+  asmNumberBytes: ASM_NUMBER_BYTES,
+  // The May 2025 VM limits replaced the 201-opcode count with an operation cost.
+  maximumOpcodes: null,
+  // Bitcoin Cash Node v29.2.0, src/script/interpreter.cpp: may2026::MAX_CONTROL_STACK_DEPTH.
+  maximumControlDepth: MAXIMUM_CONTROL_DEPTH,
+  // Bitcoin Cash Node v29.2.0, src/script/vm_limits.h: may2025::MAX_SCRIPT_ELEMENT_SIZE.
+  maximumScriptElementBytes: MAXIMUM_SCRIPT_ELEMENT_BYTES,
 };

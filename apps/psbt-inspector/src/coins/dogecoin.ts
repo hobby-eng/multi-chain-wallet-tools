@@ -34,6 +34,8 @@ export const DOGECOIN: InspectorCoin = {
   },
   testnetLabel: "Testnet",
   witness: "none",
+  // decodescript of a bare multisig with a pushed count or an OP_PUSHDATA key (node in the test).
+  bareMultisigForms: { anyKeyPush: true },
   // Dogecoin's BIP9 deployment of BIP68/112/113 ended in May 2017 without activation.
   relativeLocks: false,
   specialTransactions: false,

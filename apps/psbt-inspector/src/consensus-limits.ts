@@ -1,6 +1,7 @@
 import { MAX_BIP32_DEPTH } from "@ckd/core/bip32-limits.js";
 import { DESCRIPTOR_FRAGMENTS } from "./descriptor-fragments.js";
 import { fragmentBodies, splitTopLevelArguments } from "./balanced-syntax.js";
+import type { InspectorCoin } from "./inspector-coin.js";
 
 /** @help standard-bip65 */
 export const CONSENSUS_LIMITS = Object.freeze({
@@ -13,9 +14,24 @@ export const CONSENSUS_LIMITS = Object.freeze({
   maximumCheckSigAddKeys: 999,
   maximumScriptElementBytes: 520,
   maximumScriptBytes: 10_000,
+  maximumOpcodes: 201,
   maximumTaprootTreeDepth: 128,
   maximumBip32Depth: MAX_BIP32_DEPTH,
 });
+
+/** The bytes before a pushed redeem script of 256 bytes or more: OP_PUSHDATA2 and its length. */
+const PUSHDATA2_HEADER_BYTES = 3;
+
+/**
+ * The longest redeem script a P2SH output of `coin` can be spent with: one push of at most the coin's
+ * largest script element, inside a scriptSig of at most maximumScriptBytes.
+ */
+export function redeemScriptLimit(coin: InspectorCoin): number {
+  return Math.min(
+    coin.maximumScriptElementBytes ?? CONSENSUS_LIMITS.maximumScriptElementBytes,
+    CONSENSUS_LIMITS.maximumScriptBytes - PUSHDATA2_HEADER_BYTES,
+  );
+}
 
 /** Seconds of one unit of a time-based BIP68 relative lock. */
 const BIP68_SECONDS_PER_UNIT = 512;

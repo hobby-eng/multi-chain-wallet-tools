@@ -341,11 +341,21 @@ function psbtWrapperHelpText(coins, segwit) {
     .join(" ");
 }
 
+/**
+ * One text of a build's Inspector help: a text that `textFor(coins)` gives for all `psbtCoins`
+ * together in a build of one coin, else one paragraph or span per coin, marked with its coin for
+ * CoinScopedText (apps/psbt-inspector/src/coin-scoped-text.ts), so a coin's text shows only while
+ * that coin is selected.
+ */
+function perCoinParagraphs(psbtCoins, textFor) {
+  if (psbtCoins.length <= 1) return [textFor(psbtCoins)];
+  return psbtCoins.map((coin) => ({ text: textFor([coin]), data: `coins="${coin.id}"` }));
+}
+
 function secondaryToolMarkup(profile, psbtCoins) {
   const bitcoinPsbt = psbtCoins.some(({ id }) => id === "bitcoin");
   const dashOnly = psbtCoins.length === 1 && psbtCoins[0]?.id === "dash";
   const wrappers = new Set(psbtCoins.flatMap((coin) => coin.wrappers));
-  const segwit = wrappers.has("p2wsh");
   const psbtBuilderWrapperOptions = PSBT_WRAPPER_OPTIONS.filter(([value]) => wrappers.has(value))
     .map(([value, label]) => `<option value="${value}">${label}</option>`)
     .join("");
@@ -353,7 +363,12 @@ function secondaryToolMarkup(profile, psbtCoins) {
     "inspector-output-wrapper",
     "What the output wrapper does",
     "Output wrapper",
-    [psbtWrapperHelpText(psbtCoins, segwit)],
+    perCoinParagraphs(psbtCoins, (coins) =>
+      psbtWrapperHelpText(
+        coins,
+        coins.some(({ wrappers: forms }) => forms.includes("p2wsh")),
+      ),
+    ),
   );
   const psbtRangedKeysHelp = optionHelp(
     "inspector-ranged-keys",
@@ -367,11 +382,14 @@ function secondaryToolMarkup(profile, psbtCoins) {
     "inspector-script-role",
     "What the two kinds of script are",
     "What the script is",
-    [
-      !segwit
-        ? "A redeem script is what a spender reveals, such as a multisig script; the page also shows its P2SH address. A scriptPubKey is an output's own locking script, as a block explorer shows it."
-        : "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and, on a coin with SegWit, its P2WSH address. A scriptPubKey is an output's own locking script, as a block explorer shows it.",
-    ],
+    perCoinParagraphs(psbtCoins, (coins) => {
+      const withWitness = coins.filter(({ wrappers: forms }) => forms.includes("p2wsh"));
+      if (withWitness.length === 0)
+        return "A redeem script is what a spender reveals, such as a multisig script; the page also shows its P2SH address. A scriptPubKey is an output's own locking script, as a block explorer shows it.";
+      return withWitness.length === coins.length
+        ? "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and P2WSH addresses. A scriptPubKey is an output's own locking script, as a block explorer shows it."
+        : "A redeem or witness script is what a spender reveals, such as a multisig script; the page also shows its P2SH and, on a coin with SegWit, its P2WSH address. A scriptPubKey is an output's own locking script, as a block explorer shows it.";
+    }),
   );
   // The multisig wallet's coins: those with descriptor wallets (Dogecoin has none).
   const walletSegwit = psbtCoins.some(
@@ -390,12 +408,22 @@ function secondaryToolMarkup(profile, psbtCoins) {
   // The chains the Inspector inspects, in its placeholders and after its name in the top bar.
   const psbtChains = psbtChainNames(psbtCoins);
   const psbtVerifyAddressPlaceholder = `${new Intl.ListFormat("en", { type: "disjunction" }).format(psbtChains)} address`;
+  // Each coin's own placeholder, "id=text;…", which the page sets as that coin is selected.
+  const psbtVerifyAddressPlaceholders =
+    psbtCoins.length <= 1
+      ? ""
+      : psbtCoins.map(({ id }, index) => `${id}=${psbtChains[index]} address`).join(";");
   const psbtVerifySignaturePlaceholder = bitcoinPsbt
     ? "Base64 signature, prefixed with smp, ful, or pof when applicable"
     : dashOnly
       ? "Base64 Dash Core compact signature"
       : "Base64 compact signature";
-  const psbtMessageVerifyScope = psbtCoins.map(({ verifyNote }) => verifyNote).join(" ");
+  const psbtMessageVerifyScope =
+    psbtCoins.length <= 1
+      ? psbtCoins.map(({ verifyNote }) => verifyNote).join(" ")
+      : psbtCoins
+          .map(({ id, verifyNote }) => `<span data-coins="${id}">${verifyNote}</span>`)
+          .join(" ");
   // The Dash Community Edition's brand names its one chain already; a build of more than two
   // chains names them in its passport, as the top bar would not hold them on a phone.
   const psbtChainScope =
@@ -411,6 +439,7 @@ function secondaryToolMarkup(profile, psbtCoins) {
     activityRuntimeDescription,
     psbtCustomMiniscriptOption,
     psbtVerifyAddressPlaceholder,
+    psbtVerifyAddressPlaceholders,
     psbtVerifySignaturePlaceholder,
     psbtMessageVerifyScope,
     psbtChainScope,
@@ -537,6 +566,7 @@ export class ProfileTemplate {
       __PSBT_WALLET_WRAPPER_OPTIONS__: secondaryMarkup.psbtWalletWrapperOptions,
       ...psbtText.markers,
       __PSBT_CUSTOM_MINISCRIPT_OPTION__: secondaryMarkup.psbtCustomMiniscriptOption,
+      __PSBT_VERIFY_ADDRESS_PLACEHOLDERS__: secondaryMarkup.psbtVerifyAddressPlaceholders,
       __PSBT_VERIFY_ADDRESS_PLACEHOLDER__: secondaryMarkup.psbtVerifyAddressPlaceholder,
       __PSBT_VERIFY_SIGNATURE_PLACEHOLDER__: secondaryMarkup.psbtVerifySignaturePlaceholder,
       __PSBT_MESSAGE_VERIFY_SCOPE__: secondaryMarkup.psbtMessageVerifyScope,
