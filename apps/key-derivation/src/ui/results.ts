@@ -11,6 +11,16 @@ import { createPaymentQrAction, paymentQrPayload } from "@ckd/ui/payment-qr.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
 import { RenderedSecrets } from "./secrets.js";
 
+/** The BIP38 value shown beside a row's address: a secret, revealed with the row's private keys. */
+export function bip38EncryptedField(value: string): ResultField {
+  return {
+    key: "bip38EncryptedKey",
+    label: "Encrypted private key · BIP38",
+    value,
+    secret: true,
+  };
+}
+
 /** Display facts and owner-bound callbacks borrowed for one rendered result. */
 export interface ResultsRenderOptions {
   mode: DisplayMode;
@@ -202,7 +212,10 @@ export class ResultRendering {
     return checkbox;
   }
 
-  /** The cells of a row's fields under the table's columns, with the BIP38 one beside an address. */
+  /**
+   * The cells of a row's fields under the table's columns, with the BIP38 one beside an address;
+   * displayedResult (derivation-result-panel.ts) gives Copy and Save the same order.
+   */
   static #appendFieldCells(
     row: HTMLTableRowElement,
     derived: DerivedRow,
@@ -221,14 +234,7 @@ export class ResultRendering {
         const encryptedKey = options.encryptedBip38.get(derived.index);
         row.append(
           ResultRendering.#basicFieldCell(
-            encryptedKey === undefined
-              ? undefined
-              : {
-                  key: "bip38EncryptedKey",
-                  label: "Encrypted private key · BIP38",
-                  value: encryptedKey,
-                  secret: true,
-                },
+            encryptedKey === undefined ? undefined : bip38EncryptedField(encryptedKey),
             derived.index,
             options,
           ),
@@ -391,16 +397,12 @@ export class ResultRendering {
     for (const field of derived.basic) {
       body.append(ResultRendering.#fieldRow(field, { scope: "row", row: derived.index }, options));
     }
+    // The BIP38 value after the Basic fields, in the order displayedResult gives Copy and Save.
     const encryptedKey = options.encryptedBip38.get(derived.index);
     if (encryptedKey !== undefined) {
       body.append(
         ResultRendering.#fieldRow(
-          {
-            key: "bip38EncryptedKey",
-            label: "Encrypted private key · BIP38",
-            value: encryptedKey,
-            secret: true,
-          },
+          bip38EncryptedField(encryptedKey),
           { scope: "row", row: derived.index },
           options,
         ),

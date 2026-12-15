@@ -1,5 +1,5 @@
 import type { CoinAdapter } from "@ckd/coins/registry.js";
-import type { DisplayMode, ResultField } from "@ckd/core/types.js";
+import type { DerivationResult, DisplayMode, ResultField } from "@ckd/core/types.js";
 import { displayedFields } from "@ckd/export/formatter.js";
 import type { DerivationResults } from "@ckd/ui/derivation-results.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
@@ -11,8 +11,34 @@ import type { MessageSigningFeature } from "./message-signing-feature.js";
 import type { ResultBranch } from "./result-branches.js";
 import { ResultExportController } from "./result-export-controller.js";
 import { ResultTabNavigation } from "./result-tab-navigation.js";
+import { bip38EncryptedField } from "./results.js";
 import type { SilentPaymentFeature } from "./silent-payment-feature.js";
 import type { KeyDerivationView } from "./view.js";
+
+/**
+ * `result` as its rows are shown in `mode`: each row that has a BIP38 value with it where the page
+ * places it (results.ts), right after the address in the Simple table and after the Basic fields
+ * on an Advanced card, so that Copy and Save of the selected rows write what is displayed.
+ */
+export function displayedResult(
+  result: DerivationResult,
+  encrypted: ReadonlyMap<number, string>,
+  mode: DisplayMode,
+): DerivationResult {
+  if (encrypted.size === 0) return result;
+  return {
+    ...result,
+    rows: result.rows.map((row) => {
+      const value = encrypted.get(row.index);
+      if (value === undefined) return row;
+      const basic = [...row.basic];
+      const address = basic.findIndex(({ key }) => key === "address");
+      const at = mode === "basic" && address >= 0 ? address + 1 : basic.length;
+      basic.splice(at, 0, bip38EncryptedField(value));
+      return { ...row, basic };
+    }),
+  };
+}
 
 interface DerivationResultPanelOptions {
   view: KeyDerivationView;
@@ -184,14 +210,7 @@ export class DerivationResultPanel {
     if (result === null) return undefined;
     if (scope === "row" && key === "bip38EncryptedKey" && index !== undefined) {
       const value = this.#options.bip38()?.encryptedKey(results.active, index);
-      return value === undefined
-        ? undefined
-        : {
-            key,
-            label: "Encrypted private key · BIP38",
-            value,
-            secret: true,
-          };
+      return value === undefined ? undefined : bip38EncryptedField(value);
     }
     if (scope === "summary")
       return [...result.basicSummary, ...result.summary].find((field) => field.key === key);
@@ -206,7 +225,12 @@ export class DerivationResultPanel {
     if (results.current === null) return;
     const context = {
       adapter: this.#options.adapter(),
-      result: results.current,
+      // The rows as the page shows them in this mode, with each BIP38 value where it stands.
+      result: displayedResult(
+        results.current,
+        this.#options.bip38()?.encryptedKeys(results.active) ?? new Map<number, string>(),
+        results.mode,
+      ),
       selected: results.selected,
       mode: results.mode,
       format: view.exportFormat.value,
