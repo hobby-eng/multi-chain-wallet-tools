@@ -1,3 +1,4 @@
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
@@ -9,7 +10,6 @@ export function installMessageVerificationFeature(): void {
   const message = required<HTMLTextAreaElement>("verify-message");
   const signature = required<HTMLTextAreaElement>("verify-signature");
   const verifyButton = required<HTMLButtonElement>("verify-message-button");
-  const clearButton = required<HTMLButtonElement>("clear-verifier");
   const errorBox = required<HTMLElement>("verify-error");
   const results = required<HTMLElement>("verify-results");
   const validity = required<HTMLElement>("verify-validity");
@@ -66,7 +66,8 @@ export function installMessageVerificationFeature(): void {
         errorBox.hidden = false;
       });
   });
-  clearButton.addEventListener("click", () => {
+  // The tab's Clear and Clear all (ClearButtons), after the tab's fields went back.
+  WipeRegistry.of(document).register(results, () => {
     invalidate();
     address.value = "";
     message.value = "";

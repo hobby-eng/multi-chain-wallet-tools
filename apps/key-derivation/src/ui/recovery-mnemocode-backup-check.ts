@@ -40,13 +40,10 @@ export class BackupCheckSection {
     this.#dates = required<HTMLInputElement>(`#${prefix}-check-dates`);
     this.#result = required<HTMLElement>(`#${prefix}-check-result`);
     this.#repairNote = required<HTMLElement>(`#${prefix}-check-repair-note`);
-    installSecretToggle(
-      `#toggle-${prefix}-check-backup`,
-      `#${prefix}-check-backup`,
-      "Show",
-      "Hide",
-      "backup",
-    );
+    installSecretToggle(`#toggle-${prefix}-check-backup`, `#${prefix}-check-backup`, {
+      subject: "backup",
+      short: true,
+    });
     if (hints !== undefined) attachMnemoCodeWordHints(this.#backup, hints);
     for (const field of [this.#backup, this.#dates])
       field.addEventListener("input", () => this.#invalidate());

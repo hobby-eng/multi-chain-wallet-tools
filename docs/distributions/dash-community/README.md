@@ -15,6 +15,27 @@ Dash Community Edition contains four standalone HTML tools for Dash. Open downlo
 - **Discovery Scanner:** find supported accounts and used addresses from recovery-phrase candidates or watch-only public keys/descriptors. Both input modes support single and batch scans. Results are grouped by recovery type and can be exported as public recovery reports.
 - **PSBT & Multisig Inspector:** inspect Dash PSBTs, scripts, and descriptors, build supported public multisig/watch-only policies, verify Dash messages, and decrypt supported BIP38 keys locally. It does not sign or broadcast transactions.
 
+## Signs on the pages
+
+The four tools use the same signs as the Multi-Chain Edition, so that each means one thing everywhere.
+
+| Sign                                         | Meaning                                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Network: blocked** in the top bar          | The page cannot open a network connection (the Deriver and the Inspector).                                                                              |
+| **Network: public lookups** in the top bar   | The page sends public lookups, never a key or phrase, to the providers named in its help (the Viewer).                                                  |
+| **Network: isolated worker** in the top bar  | Network requests leave only from a separate worker; the phrase stays in the Secret Vault, which has no network (the Scanner).                           |
+| A chip with a dot beside a heading           | Where that section's input is processed: **Local only** on this page, **Local secret operation** for a secret, or a public lookup that leaves the page. |
+| A chip without a dot                         | A plain fact about the section, such as the order of a ledger.                                                                                          |
+| **What is this?** beside a heading           | What the tab or step is for, with a link to its section of the help.                                                                                    |
+| **?** beside a field                         | What the field takes and what it changes, with a link to the help.                                                                                      |
+| **Show** and **Hide**                        | Reveal or conceal a secret field or a secret result; a secret is concealed until you press Show.                                                        |
+| **Clear tab** at the right of a heading      | Empties that tab alone and stops its work.                                                                                                              |
+| **Clear all** in the top bar                 | Empties the whole page. The Deriver, the Inspector and the Viewer also stop the work that runs; in the Scanner, stop a scan with Cancel first.          |
+| A magnifier on a button                      | The button sends network requests; it turns into a spinner while they run. Buttons that work locally have no icon.                                      |
+| **01**, **02**, **03** before headings       | The steps of a page, in order; a page with one step has no number. **BUILD** marks the release passport and **SIGN** the Deriver's message signing.     |
+| **Self-test passed** in the release passport | The startup checks with public test vectors passed; the actions of the tool open only then.                                                             |
+| The amber box at the top                     | The page's safety notice. Warnings inside a form are framed bands under the field they concern.                                                         |
+
 ## Protect and restore a backup
 
 The Deriver's **Recover & Back Up** tab lets you prepare backups offline:
@@ -63,7 +84,7 @@ gh attestation verify Dash_Community_Key_Derivation_Tool.html -R hobby-eng/dash-
 
 Use a trusted offline device for the Deriver and Inspector. The Viewer is connected and accepts public/watch-only inputs. The Scanner is connected, but secret derivation runs in a network-disabled isolated vault and sends public lookups to the network worker. A compromised browser or operating system can still steal secrets. See [SECURITY.md](https://github.com/hobby-eng/dash-wallet-tools/blob/main/SECURITY.md).
 
-**Do not use the Discovery Scanner for mass scanning.** It asks free public services (DashScan, Dash Platform Explorer and Dash Platform nodes) about every address it checks. These services limit how many requests one IP address may send. Too many requests can get your IP address slowed down, temporarily blocked, or banned, and the scan then ends with incomplete results. The Scanner checks one seed phrase at a time by default (up to five in Batch mode), runs at most five lookups at once (lower this under **Parallel network requests**), and asks about up to 100 addresses in one lookup. It retries a failed Platform proof query after 0.4 and then 0.8 seconds, but otherwise does not pause or slow down by itself. For many candidates, use 1 or 2 parallel requests, smaller batches, and breaks between them.
+**Do not use the Discovery Scanner for mass scanning.** It asks free public services (DashScan, Dash Platform Explorer and Dash Platform nodes) about every address it checks. These services limit how many requests one IP address may send. Too many requests can get your IP address slowed down, temporarily blocked, or banned, and the scan then ends with incomplete results. The Scanner checks one seed phrase at a time by default (up to five in Batch mode), runs at most five lookups at once (lower this under **Network requests at once**), and asks about up to 100 addresses in one lookup. It retries a failed Platform proof query after 0.4 and then 0.8 seconds, but otherwise does not pause or slow down by itself. For many candidates, use 1 or 2 parallel requests, smaller batches, and breaks between them.
 
 This is an independent hobby project, not an official Dash product. Ready-made open-source cryptographic libraries do not establish the safety of their integration. See [attribution](https://github.com/hobby-eng/dash-wallet-tools/blob/main/ATTRIBUTION.md) and [third-party licenses](https://github.com/hobby-eng/dash-wallet-tools/blob/main/THIRD_PARTY_NOTICES.md).
 

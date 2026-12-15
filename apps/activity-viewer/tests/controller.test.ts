@@ -182,6 +182,27 @@ describe("Activity Viewer controller's startup gate", () => {
     for (const loopback of loopbacks.splice(0)) loopback.close();
   });
 
+  it("leaves the page alone on Clear all while the external lookups own it", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, controls } = testView();
+    const key: NormalizedViewingKey = { kind: "full", hex: "aa".repeat(96) };
+    const controller = createController(
+      view,
+      testDependencies(key, async () => ({ complete: true, terminalPosition: 0n })),
+    );
+    controller.start();
+    await started(view);
+    // What installExternalActivity hands over: here a Bitcoin lookup owns the page, then none.
+    let external = true;
+    view.clearHandedOver = () => external;
+    vi.mocked(view.resetViewer).mockClear();
+    controls.clearButton.click();
+    expect(view.resetViewer).not.toHaveBeenCalled();
+    external = false;
+    controls.clearButton.click();
+    expect(view.resetViewer).toHaveBeenCalledOnce();
+  });
+
   it("gates queries until startup checks pass and registers listeners only once", async () => {
     vi.stubGlobal("window", testWindow());
     const { view, controls } = testView();

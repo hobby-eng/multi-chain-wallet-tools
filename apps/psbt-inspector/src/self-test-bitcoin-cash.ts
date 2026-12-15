@@ -20,6 +20,7 @@ import {
   expectRefused,
   expectSame,
   type InspectorCheck,
+  expectBip38Encryption,
 } from "./self-test-checks.js";
 import {
   BITCOIN_CASH_BIP38,
@@ -139,7 +140,7 @@ export const bitcoinCashMessageVerification: InspectorCheck = {
 
 /** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
 export const bitcoinCashBip38Decrypt: InspectorCheck = {
-  name: "Bitcoin Cash BIP38 decryption",
+  name: "Bitcoin Cash BIP38 decryption and encryption",
   async run() {
     const decrypted = await decryptBip38Key(
       BITCOIN_CASH_BIP38.encrypted,
@@ -155,5 +156,6 @@ export const bitcoinCashBip38Decrypt: InspectorCheck = {
       BITCOIN_CASH_BIP38.legacy,
     );
     expectSame("Bitcoin Cash BIP38 WIF", decrypted.wif, BITCOIN_CASH_BIP38.wif);
+    await expectBip38Encryption("Bitcoin Cash", "bitcoin-cash", BITCOIN_CASH_BIP38.encrypted);
   },
 };

@@ -354,7 +354,7 @@ export class MhfeCheckTab {
   }
 
   /**
-   * Recovers the phrase as Decode does, then compares each reading with the address by the Wallet
+   * Recovers the phrase as Decrypt does, then compares each reading with the address by the Wallet
    * Matcher's search, with the BIP39 passphrase first and then without it, as mhfe check compares;
    * the first match answers. The phrase is never shown: the search wipes its copy and its seeds,
    * and the readings are dropped when the comparison ends, on every path.

@@ -165,7 +165,6 @@ function testView() {
   batchMode.dataset.inputMode = "batch";
   const revealButton = new TestControl();
   const cancelButton = new TestControl();
-  const clearButton = new TestControl();
   const exportCsvButton = new TestControl();
   const exportJsonButton = new TestControl();
   const exportXlsxButton = new TestControl();
@@ -176,7 +175,6 @@ function testView() {
     modeButtons: [singleMode, batchMode],
     revealButton,
     cancelButton,
-    clearButton,
     exportCsvButton,
     exportJsonButton,
     exportXlsxButton,
@@ -213,7 +211,6 @@ function testView() {
       batchMode,
       revealButton,
       cancelButton,
-      clearButton,
       exportCsvButton,
       exportJsonButton,
     },
@@ -601,7 +598,8 @@ describe("Discovery Scanner controller", () => {
       requestRecoveryExport: vi.fn(() => reply.promise),
       runRecoverySelfTest: async () => ({ checks: ["fixture"], durationMs: 1 }),
     } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
-    createDiscoveryScannerController(view, dependencies).start();
+    const controller = createDiscoveryScannerController(view, dependencies);
+    controller.start();
     await settle();
     controls.startButton.click();
     await vi.waitFor(() =>
@@ -612,7 +610,8 @@ describe("Discovery Scanner controller", () => {
     controls.exportCsvButton.click();
     await settle();
     expect(dependencies.requestRecoveryExport).toHaveBeenCalledOnce();
-    controls.clearButton.click();
+    // Clear all (ClearButtons) runs the controller's wipe.
+    controller.clear();
     reply.resolve("report.csv");
     await settle();
     expect(view.setStatus).not.toHaveBeenCalledWith(expect.stringMatching(/^Exported/u));
@@ -654,7 +653,8 @@ describe("Discovery Scanner controller", () => {
         ),
         runRecoverySelfTest: async () => ({ checks: ["fixture"], durationMs: 1 }),
       } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
-      createDiscoveryScannerController(view, dependencies).start();
+      const controller = createDiscoveryScannerController(view, dependencies);
+      controller.start();
       await settle();
       controls.startButton.click();
       await vi.waitFor(() =>
@@ -666,7 +666,7 @@ describe("Discovery Scanner controller", () => {
       await vi.waitFor(() =>
         expect(view.showError).toHaveBeenCalledWith(RECOVERY_EXPORT_LATE_ERROR),
       );
-      if (cleared) controls.clearButton.click();
+      if (cleared) controller.clear();
       vi.mocked(view.clearError).mockClear();
       savedLate("report.csv");
       const correction =

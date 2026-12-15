@@ -1,4 +1,5 @@
 import { BIP39_WORD_COUNTS } from "@ckd/core/bip39-word-counts.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { PasswordControl, PasswordDisclosure } from "./password-control.js";
@@ -117,7 +118,7 @@ export class PimField {
 }
 
 /**
- * Encode's container length, `#mhfe-container-length`: "same" or "24". A 24-word phrase has only a
+ * Encrypt's container length, `#mhfe-container-length`: "same" or "24". A 24-word phrase has only a
  * 24-word container, so for one the list shows 24 words, locked, and the person's choice comes
  * back for a shorter phrase. `words` counts the phrase to encrypt.
  */
@@ -275,8 +276,7 @@ export class PasswordReview {
   /** The answers show words of the password, so they stay concealed until the user shows them. */
   #reveal(revealed: boolean): void {
     this.#answers.classList.toggle("concealed", !revealed);
-    this.#toggle.textContent = revealed ? "Hide words" : "Show words";
-    this.#toggle.setAttribute("aria-pressed", String(revealed));
+    SecretToggle.present(this.#toggle, revealed, { subject: "words" });
   }
 
   /**
@@ -450,7 +450,7 @@ export class ContainerField {
   /** `id` is the textarea's id. */
   constructor(id: string) {
     this.textarea = required<HTMLTextAreaElement>(`#${id}`);
-    installSecretToggle(`#toggle-${id}`, `#${id}`, "Show", "Hide", "container");
+    installSecretToggle(`#toggle-${id}`, `#${id}`, { subject: "container", short: true });
   }
 
   get value(): string {
@@ -496,7 +496,7 @@ export interface ReviewedRecoverySettings {
 
 /**
  * The password of a container to recover, with its check word review and its PIM: the fields of
- * Decode, Check and the old container of Change password, named `#mhfe-{prefix}-password`,
+ * Decrypt, Check and the old container of Change password, named `#mhfe-{prefix}-password`,
  * `#mhfe-{prefix}-password-review` and the PIM of `prefix`.
  */
 export class ContainerPassword {
@@ -588,7 +588,7 @@ export class PhraseLengthChoice {
       delete this.#select.dataset["read"];
       this.reset();
       this.#start?.();
-      // What follows the answer, such as Decode's several passwords, follows it back.
+      // What follows the answer, such as Decrypt's several passwords, follows it back.
       this.#select.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }

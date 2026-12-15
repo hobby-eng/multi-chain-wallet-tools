@@ -133,16 +133,14 @@ describe("how the Deriver page names its executable version", () => {
     DASH_NOTE,
   );
 
-  it("names each edition's own Desktop file, as text, HTML code and Markdown code", () => {
+  it("names each edition's own Desktop file, as text and as Markdown code", () => {
     expect(desktopVersionNote(MULTI)).toEqual({
       text: MULTI_NOTE,
-      html: `Each release carries it for every platform as ${code(MULTI_FILE)}.`,
       markdown: `Each release carries it for every platform as \`${MULTI_FILE}\`.`,
     });
     expect(desktopVersionNote(DASH).text).toBe(DASH_NOTE);
     expect(desktopVersionNote({ ...DASH, desktopExecutables: false })).toEqual({
       text: `No executable is published for this edition: build it from source (${DASH_FILE}), or use the mhfe command-line program.`,
-      html: `No executable is published for this edition: build it from source (${code(DASH_FILE)}), or use the mhfe command-line program.`,
       markdown: `No executable is published for this edition: build it from source (\`${DASH_FILE}\`), or use the mhfe command-line program.`,
     });
   });
@@ -165,7 +163,7 @@ describe("how the Deriver page names its executable version", () => {
     expect(() => assertDesktopVersionNote(dashPage, MULTI)).toThrow(
       "names the executable Dash_Community_Key_Derivation_Tool_Desktop-",
     );
-    expect(() => assertDesktopVersionNote(page(MULTI_NOTE, "fast mode"), MULTI)).toThrow(
+    expect(() => assertDesktopVersionNote(page("MHFE help", "fast mode"), MULTI)).toThrow(
       "The Multi-Chain Edition Deriver page lacks the note",
     );
   });

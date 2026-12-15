@@ -33,8 +33,12 @@ describe("exhaustive standalone build matrix", () => {
     // descriptors, the wallet and BIP38), and the four sets with all three in 63 or 127 (134,466
     // before). BIP38 for these three coins doubles the feature sets of each alone and of one set
     // with all three: Dogecoin alone 15 to 31, Litecoin and Bitcoin Cash alone 63 to 127 each, and
-    // that set 63 to 127, 208 builds more (135,051 before).
-    expect(plan).toHaveLength(135259);
+    // that set 63 to 127, 208 builds more (135,051 before). The Deriver's BIP38 encryption of these
+    // coins' P2PKH keys admits bip38-encrypt without Bitcoin and Dash: the five Deriver coin sets
+    // that hold one of them and neither of those (each of the three alone, and the two sets of the
+    // table's coins with and without Ethereum) gain 1,280 feature sets each, 6,400 builds
+    // (135,259 before).
+    expect(plan).toHaveLength(141659);
     expect(new Set(plan.map(({ relativePath }) => relativePath)).size).toBe(plan.length);
   });
 

@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
 
 // Only the native asset-loading boundary changes; the committed Codex32 engine runs unchanged.
+// The share tabs' decoy QR form needs MnemoCode's page, which this fixture does not build.
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 vi.mock("@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm", () => ({
   default: readFileSync(
     new URL(

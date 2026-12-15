@@ -58,12 +58,9 @@ export class WalletMatcher {
   }
 
   #installFields(): void {
-    installSecretToggle(
-      "#toggle-matcher-secrets",
-      "#matcher-seeds, #matcher-passphrases",
-      "Show seed phrases",
-      "Hide seed phrases",
-    );
+    installSecretToggle("#toggle-matcher-secrets", "#matcher-seeds, #matcher-passphrases", {
+      subject: "seed phrases",
+    });
     const coin = required<HTMLSelectElement>("#matcher-coin");
     const families = this.#context.registry.COIN_FAMILIES;
     coin.append(...matcherCoinOptions(coin.ownerDocument, families));

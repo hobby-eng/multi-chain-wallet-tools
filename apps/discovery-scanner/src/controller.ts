@@ -752,7 +752,6 @@ export function createDiscoveryScannerController(
       }
       view.revealButton.addEventListener("click", () => setRevealed(!revealed));
       view.cancelButton.addEventListener("click", cancelScan);
-      view.clearButton.addEventListener("click", clearScanner);
       view.exportCsvButton.addEventListener("click", () => {
         void downloadExport("csv");
       });
@@ -778,5 +777,7 @@ export function createDiscoveryScannerController(
       setRunning(false);
       void initializeRuntime();
     },
+    /** Clear all: stops the scan and empties the input, the results and the exports. */
+    clear: clearScanner,
   };
 }

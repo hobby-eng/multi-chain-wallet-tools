@@ -135,8 +135,11 @@ export class DerivationControlsView {
       button.setAttribute("role", "radio");
       button.setAttribute("aria-checked", String(selected));
       button.tabIndex = selected ? 0 : -1;
-      button.style.whiteSpace = "pre-line";
-      button.textContent = variant.variantLabel;
+      // The name, then its standard below in small type, as the feature tabs show theirs.
+      const [name = "", standard] = variant.variantLabel.split("\n");
+      button.append(Object.assign(document.createElement("span"), { textContent: name }));
+      if (standard !== undefined)
+        button.append(Object.assign(document.createElement("small"), { textContent: standard }));
       controls.protocolTabs.append(button);
     }
     controls.protocolTabs.append(...featureTabs);

@@ -4,6 +4,7 @@
 // the result is shown with the Deriver's result cards. The build's address types come from the
 // page's options, so this module names no coin.
 import { ResultMode } from "@ckd/ui/result-mode.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import type { MultisigCosignerInput, MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
@@ -52,12 +53,9 @@ class MultisigWallet {
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    installSecretToggle(
-      "#toggle-multisig-secrets",
-      "#multisig-cosigners, #multisig-passphrases",
-      "Show seed phrases",
-      "Hide seed phrases",
-    );
+    installSecretToggle("#toggle-multisig-secrets", "#multisig-cosigners, #multisig-passphrases", {
+      subject: "seed phrases",
+    });
     installNumberedInput(
       required<HTMLTextAreaElement>("#multisig-cosigners"),
       required<HTMLElement>("#multisig-cosigner-lines"),
@@ -112,8 +110,7 @@ class MultisigWallet {
   }
 
   #showReveal(): void {
-    this.#reveal.textContent = this.#revealed ? "Hide private keys" : "Show private keys";
-    this.#reveal.setAttribute("aria-pressed", String(this.#revealed));
+    SecretToggle.present(this.#reveal, this.#revealed, { subject: "private keys" });
   }
 
   /** Cosigner lines as phrases or keys, the seeds of the phrases, and the worker's options. */

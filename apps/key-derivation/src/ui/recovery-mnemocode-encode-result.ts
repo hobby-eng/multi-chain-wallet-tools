@@ -59,20 +59,14 @@ export class EncodeResultView {
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    installSecretToggle(
-      "#toggle-mnemocode-created",
-      shownTextsIn("#mnemocode-encode-result"),
-      "Show",
-      "Hide",
-      "codes",
-    );
-    installSecretToggle(
-      "#toggle-mnemocode-masked",
-      "#mnemocode-masked-result .share-secret",
-      "Show",
-      "Hide",
-      "masked phrase",
-    );
+    installSecretToggle("#toggle-mnemocode-created", shownTextsIn("#mnemocode-encode-result"), {
+      subject: "codes",
+      short: true,
+    });
+    installSecretToggle("#toggle-mnemocode-masked", "#mnemocode-masked-result .share-secret", {
+      subject: "masked phrase",
+      short: true,
+    });
     this.#copy.addEventListener("click", () => {
       const shown = this.#shown;
       if (shown !== undefined && this.#ready(this.#codes.querySelector(".share-secret")))

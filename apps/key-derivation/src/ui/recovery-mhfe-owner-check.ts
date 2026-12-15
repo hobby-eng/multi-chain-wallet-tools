@@ -4,6 +4,7 @@
 // the phrase, removes the window listener and settles the question, so that neither the phrase nor
 // a pending promise stays behind.
 import type { MhfeConfirmation } from "@ckd/recovery-mhfe-wasm/core/client.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { fingerprintLine } from "./recovery-mhfe-cards.js";
 import { statedLengthDiffers } from "./recovery-mhfe-status.js";
 import { paragraph } from "./recovery-workspace-shared.js";
@@ -61,16 +62,12 @@ export class OwnerPhraseCheck {
       phrase.value = check.phrase;
       const reveal = document.createElement("button");
       reveal.type = "button";
-      reveal.className = "danger-outline compact";
-      reveal.textContent = "Show phrase";
-      const conceal = (): void => {
-        phrase.classList.add("concealed");
-        reveal.textContent = "Show phrase";
-      };
-      reveal.addEventListener("click", () => {
-        const visible = phrase.classList.toggle("concealed");
-        reveal.textContent = visible ? "Show phrase" : "Hide phrase";
+      reveal.className = "secret-toggle";
+      const shown = new SecretToggle(reveal, { subject: "phrase" }, (revealed) => {
+        phrase.classList.toggle("concealed", !revealed);
       });
+      const conceal = (): void => shown.conceal();
+      reveal.addEventListener("click", () => shown.toggle());
       window.addEventListener("blur", conceal);
       let settled = false;
       const close = (matches: boolean): void => {

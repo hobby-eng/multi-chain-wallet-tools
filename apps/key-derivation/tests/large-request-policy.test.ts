@@ -59,7 +59,7 @@ describe("large request policy", () => {
     const template = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
     const note = /<p class="auto-derive-note">([^<]*)<\/p>/u.exec(template)?.[1];
     expect(note?.replace(/\s+/gu, " ").trim()).toBe(
-      "Generating or pasting a complete phrase, changing its BIP39 passphrase, coin, or derivation tab automatically derives the selected result count. Large selections require manual confirmation. Requests run in visible batches and can consume substantial CPU, memory, and browser time.",
+      "A complete phrase, generated or pasted, and a change of its BIP39 passphrase, coin or derivation tab derive the selected number of results at once; a large selection asks you first.",
     );
     // "Large" is 10,000 results or more across the branches; the receive and change branches count twice.
     for (const [below, large, includeChange] of [

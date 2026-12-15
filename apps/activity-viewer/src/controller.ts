@@ -1,6 +1,7 @@
 // @help viewer-overview
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { ActivityStateSelfTest } from "./activity-state-self-test.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
@@ -282,7 +283,10 @@ class ActivityViewerController {
       void this.#submit();
     });
     view.cancelButton.addEventListener("click", () => this.#cancel());
-    view.clearButton.addEventListener("click", () => this.#reset());
+    // Clear all (ClearButtons), unless an external lookup owns the page (handOverClear).
+    WipeRegistry.of(view.document).register(view.document, () => {
+      if (!view.clearHandedOver()) this.#reset();
+    });
     for (const button of [view.revealButton, view.revealBatchButton])
       button.addEventListener("click", () => view.toggleViewingKeyReveal(this.#viewerMode));
     for (const button of view.modeButtons)

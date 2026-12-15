@@ -4,7 +4,7 @@ This file tracks planned capabilities and upstream changes that require follow-u
 
 ## BIP39 generation with one chosen word
 
-Requested on 2026-09-23 and implemented for v0.2.0 as "Generate with a chosen word" in Generate & Derive (`apps/key-derivation/src/ui/chosen-words-feature.ts`), with the generator in `packages/crypto-core/src/bip39-chosen-words.ts`. No task of the request remains open.
+Implemented for v0.2.0 as "Generate with a chosen word" in Generate & Derive (`apps/key-derivation/src/ui/chosen-words-feature.ts`), with the generator in `packages/crypto-core/src/bip39-chosen-words.ts`. It draws a new phrase that holds a chosen word and never a ruled-out one, so a phrase can carry a word the person picks while its other words stay random and its checksum is calculated. Every item below is done.
 
 - [x] An optional generation mode for every supported BIP39 word count: one word from the English BIP39 list, at a one-based position or anywhere, and one word never to use. It only draws new phrases; it never edits an existing recovery phrase or repairs it into a different wallet.
 - [x] Fresh entropy from `crypto.getRandomValues()`, and the checksum calculated by BIP39's SHA-256 rule, never chosen. A word at a position other than the last sets its 11 entropy bits directly; a word in the last position sets its entropy bits and accepts only a draw whose checksum bits match; a word anywhere and the word never to use are met by rejection sampling. Every phrase that meets the wishes is equally likely.

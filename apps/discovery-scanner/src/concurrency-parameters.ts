@@ -47,14 +47,10 @@ export class ScannerConcurrencyParameters {
   }
 }
 
-export const SCANNER_NETWORK_CONCURRENCY = new ScannerConcurrencyParameters(
-  5,
-  5,
-  "recommended maximum",
-);
+export const SCANNER_NETWORK_CONCURRENCY = new ScannerConcurrencyParameters(5, 5, "recommended");
 export const SCANNER_ORCHESTRATION_CONCURRENCY = new ScannerConcurrencyParameters(
   5,
   1,
-  "recommended / predictable",
+  "recommended",
   "highest DAPI load",
 );

@@ -1,3 +1,5 @@
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
 import { isRangedDescriptorKey, materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
@@ -500,22 +502,36 @@ export function installPolicyBuilderFeature(): void {
   calculatePreimageButton.addEventListener("click", calculatePreimage);
   // The UTF-8 bytes and the 32-byte preimage spell the phrase out, so they are blurred while the
   // phrase is masked and revealed with it; print blurs them always (R63 L-5).
-  function showPreimagePhrase(visible: boolean): void {
-    preimagePhrase.type = visible ? "text" : "password";
-    preimageResults.classList.toggle("revealed", visible);
-    togglePreimageVisibilityButton.textContent = visible ? "Hide" : "Show";
-    togglePreimageVisibilityButton.setAttribute("aria-pressed", String(visible));
-  }
-
-  togglePreimageVisibilityButton.addEventListener("click", () =>
-    showPreimagePhrase(preimagePhrase.type === "password"),
+  const preimageToggle = new SecretToggle(
+    togglePreimageVisibilityButton,
+    { subject: "phrase", short: true },
+    (visible) => {
+      preimagePhrase.type = visible ? "text" : "password";
+      preimageResults.classList.toggle("revealed", visible);
+    },
   );
-  clearPreimageButton.addEventListener("click", () => {
-    preimagePhrase.value = "";
-    showPreimagePhrase(false);
-    retirePreimage();
+
+  togglePreimageVisibilityButton.addEventListener("click", () => preimageToggle.toggle());
+  // As the BIP38 tab does: the phrase is masked again when the page loses focus or is hidden.
+  window.addEventListener("blur", () => preimageToggle.conceal());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") preimageToggle.conceal();
   });
+  const clearPreimage = (): void => {
+    preimagePhrase.value = "";
+    preimageToggle.conceal();
+    retirePreimage();
+  };
+  clearPreimageButton.addEventListener("click", clearPreimage);
   preimagePhrase.addEventListener("input", retirePreimage);
+  // The tab's Clear and Clear all (ClearButtons) put every field back as the page writes it, which
+  // retires the result through the fields' own events; then the calculator and the result go as
+  // their own Clear leaves them.
+  WipeRegistry.of(document).register(preimageResults, () => {
+    clearPreimage();
+    retirePolicyResult();
+    syncBuilderControls();
+  });
   usePreimageBuilderButton.addEventListener("click", () => {
     // The values written below raise no input events, so the old result is retired here.
     retirePolicyResult();

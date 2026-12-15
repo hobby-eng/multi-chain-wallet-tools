@@ -4,7 +4,7 @@
 // this tab, as `mhfe repair` searches when its card is left empty (mhfe
 // src/bin/mhfe/container_repair.rs and container_search.rs): what the person knows, then the
 // password and settings only where the chosen search recovers candidates. The result is the
-// container phrase found, never a seed phrase, with Use in Decode to restore it there. Decode,
+// container phrase found, never a seed phrase, with Use in Decrypt to restore it there. Decrypt,
 // Check, Change password and Hidden wallets search the same way in their marked container's block:
 // both host MissingWordsSearch, each with its own fields.
 import {
@@ -33,7 +33,7 @@ import {
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
 
-/** The Decode tab's hand-over that the Repair tab uses. */
+/** The Decrypt tab's hand-over that the Repair tab uses. */
 export type DecodeHandover = Pick<MhfeDecodeTab, "useContainer">;
 
 export class MhfeRepairTab {
@@ -59,20 +59,14 @@ export class MhfeRepairTab {
     this.#context = context;
     this.#engine = engine;
     this.#decode = decode;
-    installSecretToggle(
-      "#toggle-mhfe-repair-container",
-      "#mhfe-repair-container",
-      "Show",
-      "Hide",
-      "container phrase",
-    );
-    installSecretToggle(
-      "#toggle-mhfe-repair-card",
-      "#mhfe-repair-card",
-      "Show",
-      "Hide",
-      "repair words",
-    );
+    installSecretToggle("#toggle-mhfe-repair-container", "#mhfe-repair-container", {
+      subject: "container phrase",
+      short: true,
+    });
+    installSecretToggle("#toggle-mhfe-repair-card", "#mhfe-repair-card", {
+      subject: "repair words",
+      short: true,
+    });
     this.#container = new ContainerField("mhfe-repair-words-container");
     this.#password = new ContainerPassword(engine, "repair", "MHFE password");
     this.#search = this.#searchWithOwnFields(context, engine);
@@ -97,7 +91,7 @@ export class MhfeRepairTab {
   /**
    * The search for the words marked ?, with this tab's own password, PIM and memory level for a
    * search that recovers candidates (`#mhfe-repair-missing-work`), and their mhfe command. A level
-   * the browser cannot run is refused before such a search, as Decode refuses it; a search with the
+   * the browser cannot run is refused before such a search, as Decrypt refuses it; a search with the
    * container's own wallet needs none of them.
    */
   #searchWithOwnFields(context: RecoveryFeatureContext, engine: MhfeEngine): MissingWordsSearch {
@@ -146,8 +140,8 @@ export class MhfeRepairTab {
   }
 
   /**
-   * A button that hands the container phrase to Decode while the fields are those it came from
-   * (`current`), and the line that says Decode's refusal while a long operation runs; the field
+   * A button that hands the container phrase to Decrypt while the fields are those it came from
+   * (`current`), and the line that says Decrypt's refusal while a long operation runs; the field
    * there then stays as it is.
    */
   #handOver(
@@ -157,7 +151,7 @@ export class MhfeRepairTab {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "secondary compact";
-    button.textContent = "Use in Decode";
+    button.textContent = "Use in Decrypt";
     const refused = paragraph("", "warning-callout");
     refused.hidden = true;
     button.addEventListener("click", () => {
@@ -165,7 +159,7 @@ export class MhfeRepairTab {
         if (current()) this.#decode.useContainer(container);
         refused.hidden = true;
       } catch (cause) {
-        refused.textContent = describe(cause, "Decode cannot take the container phrase now.");
+        refused.textContent = describe(cause, "Decrypt cannot take the container phrase now.");
         refused.hidden = false;
       }
     });
@@ -226,7 +220,7 @@ export class MhfeRepairTab {
       changes,
       paragraph(fingerprintLine(repaired.containerFingerprint, "container"), "field-note"),
       paragraph(
-        "Correct your written container phrase, then rehearse the recovery in Decode or Check with the words " +
+        "Correct your written container phrase, then rehearse the recovery in Decrypt or Check with the words " +
           "typed from it. Damage beyond the repair words' bound, or a card from another container phrase, can " +
           "give a wrong container that passes the checksum: a repair does not confirm your wallet.",
         "warning-callout",
@@ -261,7 +255,7 @@ export class MhfeRepairTab {
 
   /**
    * The container phrase found, as mhfe repair shows it: the phrase with each word found, and no
-   * seed phrase; Decode restores it. The search has closed itself; the tab's whole form returns,
+   * seed phrase; Decrypt restores it. The search has closed itself; the tab's whole form returns,
    * and the password the search took is dropped.
    */
   #showFound(found: FoundContainer): void {
@@ -282,7 +276,7 @@ export class MhfeRepairTab {
       places,
       paragraph(fingerprintLine(found.containerFingerprint, "container"), "field-note"),
       paragraph(
-        "Write the found words on your copy of the container phrase, then restore it in Decode, or rehearse " +
+        "Write the found words on your copy of the container phrase, then restore it in Decrypt, or rehearse " +
           "the recovery in Check, with the words typed from it.",
         "warning-callout",
       ),

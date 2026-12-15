@@ -80,13 +80,10 @@ export class MnemoCodeEncodeQr {
   #made: MadeQr[] = [];
 
   private constructor() {
-    installSecretToggle(
-      "#toggle-mnemocode-qr",
-      `#mnemocode-qr-images .${QR_IMAGE_CLASS}`,
-      "Show",
-      "Hide",
-      "QR codes",
-    );
+    installSecretToggle("#toggle-mnemocode-qr", `#mnemocode-qr-images .${QR_IMAGE_CLASS}`, {
+      subject: "QR codes",
+      short: true,
+    });
     // Save as PNG is offered only while the QR codes are shown.
     this.#toggle.addEventListener("click", () => this.#offerSaves());
     this.#block.addEventListener("secret-content-reset", () =>

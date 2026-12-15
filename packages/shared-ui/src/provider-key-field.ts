@@ -6,10 +6,12 @@
 // caller's own checked form of it. The field names no provider: the page's markup and the notice
 // its caller gives do.
 
+import { SecretToggle } from "./secret-toggle.js";
+
 /** The concealed text field of a provider key, with its Show/Hide toggle. */
 export class ProviderKeyField {
   readonly #input: HTMLInputElement;
-  readonly #toggle: HTMLButtonElement;
+  readonly #toggle: SecretToggle;
 
   /**
    * Takes the field `input` and its toggle `toggle`, concealed, and empties the field whenever
@@ -17,9 +19,10 @@ export class ProviderKeyField {
    */
   constructor(input: HTMLInputElement, toggle: HTMLButtonElement, view: Window) {
     this.#input = input;
-    this.#toggle = toggle;
-    this.#show(false);
-    toggle.addEventListener("click", () => this.#show(input.classList.contains("concealed")));
+    this.#toggle = new SecretToggle(toggle, { subject: "API key", short: true }, (revealed) =>
+      input.classList.toggle("concealed", !revealed),
+    );
+    toggle.addEventListener("click", () => this.#toggle.toggle());
     view.addEventListener("pagehide", () => this.clear());
   }
 
@@ -52,12 +55,6 @@ export class ProviderKeyField {
   /** Empties the field and conceals it again. */
   clear(): void {
     this.#input.value = "";
-    this.#show(false);
-  }
-
-  #show(visible: boolean): void {
-    this.#input.classList.toggle("concealed", !visible);
-    this.#toggle.textContent = visible ? "Hide" : "Show";
-    this.#toggle.setAttribute("aria-pressed", String(visible));
+    this.#toggle.conceal();
   }
 }

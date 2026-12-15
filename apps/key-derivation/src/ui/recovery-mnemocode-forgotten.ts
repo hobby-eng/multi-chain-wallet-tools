@@ -84,7 +84,10 @@ export class MnemoCodeForgottenTab {
     this.#dates = new MnemoCodeForgottenDates(this.#status);
     // The size lines fill after a typing pause; they hold their height from the start.
     for (const note of [this.#count, this.#datesNote]) note.textContent = RESERVED_NOTE_LINE;
-    installSecretToggle(`#toggle-${PREFIX}-phrase`, `#${PREFIX}-phrase`, "Show", "Hide", "phrase");
+    installSecretToggle(`#toggle-${PREFIX}-phrase`, `#${PREFIX}-phrase`, {
+      subject: "phrase",
+      short: true,
+    });
     installFieldImports(this.#phrase, (message) => (this.#status.textContent = message), {
       file: PHRASE_FILE_IMPORT,
       qr: { readHidden: readHiddenQrRecord },

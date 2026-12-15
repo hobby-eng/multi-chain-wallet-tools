@@ -18,6 +18,8 @@ export interface SectionOutputOptions {
   readonly clearFields?: () => void;
   /** Fields outside the section that the output is also made from; their edits retire it too. */
   readonly fields?: readonly HTMLElement[];
+  /** Wipes what the output holds beyond its text, such as the PNG of a hidden QR, when retired. */
+  readonly onRetire?: () => void;
 }
 
 export class SectionOutput {
@@ -30,13 +32,14 @@ export class SectionOutput {
     jobs: RecoveryJobGate,
     section: HTMLElement,
     result: HTMLElement,
-    { source, toggle, clearFields, fields = [] }: SectionOutputOptions = {},
+    { source, toggle, clearFields, fields = [], onRetire }: SectionOutputOptions = {},
   ) {
     this.#jobs = jobs;
     this.#result = result;
     this.#inputs = new InputRevision(section, () => {
       if (toggle !== undefined) RecoverySecretLifecycle.concealControl(toggle);
       RenderedSecrets.replace(result);
+      onRetire?.();
     });
     for (const field of fields) this.#inputs.watch(field);
     this.#inputs.bindPageLifetime(clearFields);

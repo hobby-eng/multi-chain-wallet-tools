@@ -67,12 +67,7 @@ let template = applyActivityCoinTemplate(
   options,
 );
 template = applySelectedNetworkCsp(template, options);
-const css = await toolCss(root, profile, [
-  "apps/activity-viewer/src/styles.css",
-  ...(profile.id === "dash-community"
-    ? ["apps/activity-viewer/src/styles-dash-community.css"]
-    : []),
-]);
+const css = await toolCss(root, profile, ["apps/activity-viewer/src/styles.css"]);
 const buildInfo = createBuildInfo(root, profile, {
   coins: options.coins,
   features: options.selected,

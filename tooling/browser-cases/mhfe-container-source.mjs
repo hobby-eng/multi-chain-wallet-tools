@@ -4,13 +4,13 @@ import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 
 // The MHFE panel's links with the other backups of a built Deriver, in public data only: MHFE's
 // zero-12 vector, the public BIP39 test phrase under a public test password.
-// - linkedPhrase, without a whole Argon2 run: the panel reads no QR image; Encode imports the
+// - linkedPhrase, without a whole Argon2 run: the panel reads no QR image; Encrypt imports the
 //   phrase of Generate & Derive and Encrypt starts from it; the menu of Generate & Derive lands in
 //   the same link.
 // - containerToMnemoCode, a whole encryption at memory level 0 and PIM 0 (24 Argon2id rounds of
 //   2 GiB): the new container offers no QR code, its "Use in Recover & Back Up" stays closed until
 //   it is verified, then sends it to MnemoCode, whose Encode and Decode work from it, and an edit
-//   of Encode's fields ends the link.
+//   of Encrypt's fields ends the link.
 
 const { phrase: PHRASE, password: PASSWORD, container: CONTAINER } = MHFE_ZERO_12;
 const CONTAINER_MENU = [
@@ -75,7 +75,7 @@ export class MhfeContainerSourceCase {
     await page.locator("#mhfe-encrypt-stop").click();
     await waitText(page, "#mhfe-encrypt-status", /worker and its memory were discarded/u);
     run.checks.push(
-      "MHFE Encode: Import from Generate & Derive links the phrase and Encrypt starts from it",
+      "MHFE Encrypt: Import from Generate & Derive links the phrase and Encrypt starts from it",
     );
 
     // Generate & Derive's menu replaces the link in the same place: one card, never two.
@@ -164,7 +164,7 @@ export class MhfeContainerSourceCase {
       "MnemoCode: the linked container phrase is the published vector's, and Encode and Decode work from it",
     );
 
-    // An edit of Encode's fields retires the card, and with it the link.
+    // An edit of Encrypt's fields retires the card, and with it the link.
     await page.locator('[data-recovery-tab][aria-controls="mhfe-panel"]').click();
     await page.locator("#mhfe-encrypt-password").fill(`${PASSWORD} edited`);
     assert.equal(await menu.count(), 0);
@@ -175,7 +175,7 @@ export class MhfeContainerSourceCase {
       .getByText("The linked source changed or was cleared. Choose the source again.")
       .first()
       .waitFor();
-    run.checks.push("An edit of MHFE Encode's fields ends MnemoCode's link to the container");
+    run.checks.push("An edit of MHFE Encrypt's fields ends MnemoCode's link to the container");
     assert.deepEqual(await storageSnapshot(page), before);
     assert.equal(run.requests.length, 0);
   }

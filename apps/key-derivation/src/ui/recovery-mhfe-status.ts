@@ -322,7 +322,7 @@ export function keepLine(keep: readonly MhfeKeepItem[]): string {
 
 /** The rehearsal every new container needs, in the words of `mhfe encrypt`. */
 export const REHEARSE =
-  "rehearse the recovery in Decode or Check with the words typed from the container phrase you wrote down, " +
+  "rehearse the recovery in Decrypt or Check with the words typed from the container phrase you wrote down, " +
   "not from the screen";
 
 /**
@@ -347,7 +347,7 @@ export function sealedNotes(sealed: MhfeSealed, sameLength: boolean): string[] {
   if (sameLength)
     notes.push(
       "This container has no built-in check: recovery shows the phrase as not verified, and a wrong " +
-        "password gives another valid phrase. Confirm it with its fingerprint, which Decode shows, or with a " +
+        "password gives another valid phrase. Confirm it with its fingerprint, which Decrypt shows, or with a " +
         "known address of the wallet after Use in Generate & Derive.",
     );
   else if (!sealed.builtInCheck)

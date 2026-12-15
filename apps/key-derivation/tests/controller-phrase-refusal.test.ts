@@ -18,7 +18,7 @@ it.each([
   {
     name: "an eleven-word",
     phrase: "abandon ".repeat(11).trim(),
-    text: "Enter exactly 12, 15, 18, 21, or 24 BIP39 English words.",
+    text: "Enter exactly 12, 15, 18, 21, or 24 English BIP39 words.",
   },
   {
     name: "an unknown-word",

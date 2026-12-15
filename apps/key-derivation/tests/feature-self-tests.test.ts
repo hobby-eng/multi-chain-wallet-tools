@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { runBitcoinBip38FullSelfTest } from "../src/workers/bip38-self-test-bitcoin.js";
-import { runDashBip38FullSelfTest } from "../src/workers/bip38-self-test-dash.js";
+import { Bip38Encrypter } from "../src/workers/bip38-encrypter.js";
+import { bip38FullSelfTest } from "../src/workers/bip38-self-test.js";
+import { BITCOIN_BIP38 } from "../src/workers/bip38-bitcoin.js";
+import { BITCOIN_CASH_BIP38 } from "../src/workers/bip38-bitcoin-cash.js";
+import { DASH_BIP38 } from "../src/workers/bip38-dash.js";
+import { DOGECOIN_BIP38 } from "../src/workers/bip38-dogecoin.js";
+import { LITECOIN_BIP38 } from "../src/workers/bip38-litecoin.js";
 import { runDashMasternodeFullSelfTest } from "../src/workers/masternode-self-test-dash.js";
 import { runTonKeyFullSelfTest } from "../src/workers/ton-key-self-test.js";
 import { runCardanoKeyFullSelfTest } from "../src/workers/cardano-key-self-test.js";
 import { runZcashOrchardKeyFullSelfTest } from "../src/workers/zcash-orchard-key-self-test.js";
 import { runZcashSaplingKeyFullSelfTest } from "../src/workers/zcash-sapling-key-self-test.js";
-import { encryptDerivedP2pkhKey } from "../src/workers/bip38-encrypter.js";
-import { encryptDerivedP2pkhKey as encryptDashP2pkhKey } from "../src/workers/bip38-encrypter-dash.js";
 import { runBip85SelfTest } from "../src/workers/bip85-self-test.js";
 import {
   runBip322FullSelfTest,
@@ -23,15 +26,23 @@ import type { FeatureFunctions } from "../src/workers/worker-runtime.js";
 /** The functions a build with Bitcoin and Dash composes, and those of a build with Dash alone. */
 const bothSigners = new MessageSigners([BITCOIN_MESSAGE_SIGNING, DASH_MESSAGE_SIGNING]);
 const dashSigners = new MessageSigners([DASH_MESSAGE_SIGNING]);
+const allBip38 = new Bip38Encrypter([
+  [BITCOIN_BIP38, ["bitcoin-legacy"]],
+  [DASH_BIP38, ["dash-core", "dash-legacy-mobile", "dash-core-coinjoin"]],
+  [LITECOIN_BIP38, ["litecoin-legacy"]],
+  [DOGECOIN_BIP38, ["dogecoin"]],
+  [BITCOIN_CASH_BIP38, ["bitcoin-cash", "bitcoin-cash-coin-type-0"]],
+]);
+const dashBip38 = new Bip38Encrypter([[DASH_BIP38, ["dash-core"]]]);
 const multiCoin: FeatureFunctions = {
   signDerivedMessage: bothSigners.sign,
   verifyDerivedMessage: bothSigners.verify,
-  encryptDerivedP2pkhKey,
+  encryptDerivedP2pkhKey: allBip38.encrypt,
 };
 const dashOnly: FeatureFunctions = {
   signDerivedMessage: dashSigners.sign,
   verifyDerivedMessage: dashSigners.verify,
-  encryptDerivedP2pkhKey: encryptDashP2pkhKey,
+  encryptDerivedP2pkhKey: dashBip38.encrypt,
 };
 
 describe("the known answers of the Deriver's optional features", () => {
@@ -52,13 +63,16 @@ describe("the known answers of the Deriver's optional features", () => {
     expect((await runBip322FullSelfTest(multiCoin)).checks).toEqual([
       "BIP-322 simple signature vector",
     ]);
-    expect((await runBitcoinBip38FullSelfTest(multiCoin)).checks).toEqual([
+    expect((await bip38FullSelfTest(allBip38)(multiCoin)).checks).toEqual([
       "BIP38 Bitcoin encryption vector",
+      "BIP38 Dash encryption vector",
+      "BIP38 Litecoin encryption vector",
+      "BIP38 Dogecoin encryption vector",
+      "BIP38 Bitcoin Cash encryption vector",
     ]);
-    for (const features of [multiCoin, dashOnly])
-      expect((await runDashBip38FullSelfTest(features)).checks).toEqual([
-        "BIP38 Dash encryption vector",
-      ]);
+    expect((await bip38FullSelfTest(dashBip38)(dashOnly)).checks).toEqual([
+      "BIP38 Dash encryption vector",
+    ]);
     expect((await runDashMasternodeFullSelfTest()).checks).toEqual([
       "Dash masternode owner, voting, BLS operator and Ed25519 Platform node keys",
     ]);
@@ -115,6 +129,16 @@ describe("the known answers of the Deriver's optional features", () => {
       runDashMessageSigningSelfTest({ signDerivedMessage: dashSigners.sign }),
     ).rejects.toThrow(/verification is not composed/u);
     await expect(runDashMessageSigningSelfTest({})).rejects.toThrow(/not composed/u);
-    await expect(runDashBip38FullSelfTest({})).rejects.toThrow(/not composed/u);
+    await expect(bip38FullSelfTest(dashBip38)({})).rejects.toThrow(/not composed/u);
+    // A Litecoin key encrypted for Bitcoin's address carries another salt, and fails Litecoin's check.
+    const bitcoinForLitecoin = new Bip38Encrypter([[BITCOIN_BIP38, ["litecoin-legacy"]]]);
+    await expect(
+      bip38FullSelfTest(new Bip38Encrypter([[LITECOIN_BIP38, ["litecoin-legacy"]]]))({
+        encryptDerivedP2pkhKey: bitcoinForLitecoin.encrypt,
+      }),
+    ).rejects.toThrow(/BIP38 Litecoin/u);
+    await expect(
+      dashBip38.encrypt(new Uint8Array(32).fill(1), "litecoin-legacy", "mainnet", "x"),
+    ).rejects.toThrow(/no BIP38 encryption for this result/u);
   });
 });

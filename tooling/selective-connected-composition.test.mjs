@@ -258,9 +258,9 @@ describe("public-address Activity templates", () => {
   it("removes Dash-only controls and copy from public-address Activity templates", () => {
     const template = `
       <select><option value="bitcoin">Bitcoin</option><option value="dash">Dash</option></select>
-      <div class="viewer-detection-tabs"><button>Auto</button></div>
+      <div id="viewer-input-type-row" class="segmented-row"><strong>Input type</strong><div class="viewer-detection-tabs segmented"><button>Auto</button></div></div>
       <div id="viewer-advanced-modes"><div><button>Dash Core</button></div></div>
-      <label for="viewer-network">Dash network</label>
+      <label for="viewer-network">Network</label>
       <div id="viewer-capability-controls"><div>Orchard</div></div>
       <div id="viewer-history-field"><input></div>
       <div id="viewer-batch-controls"><div>Orchard pages</div></div>
@@ -288,6 +288,9 @@ describe("public-address Activity templates", () => {
     expect(rendered).toContain('id="full-viewing-key"');
     expect(rendered).toContain('id="viewer-batch-input"');
     expect(rendered).toContain('id="viewer-advanced-modes" hidden');
+    // Without Dash the input type is always detected: its row goes, its name too.
+    expect(rendered).not.toContain("Input type");
+    expect(rendered).toContain('<div class="viewer-detection-tabs" hidden></div>');
     expect(rendered).toContain('id="viewer-capability-controls" hidden');
     expect(rendered).toContain('id="viewer-build-fingerprint"');
     // The passport keeps the libraries of every build, without the Dash ones (R66 M-3).

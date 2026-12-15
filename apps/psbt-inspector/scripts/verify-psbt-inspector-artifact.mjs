@@ -64,6 +64,18 @@ for (const marker of [
   // The Release passport's Self-test cell and the full self-test's results.
   'id="psbt-self-test-summary"',
   'id="psbt-full-self-test-results"',
+  // The passport cells that ReleasePassport writes.
+  'id="psbt-build-version"',
+  'id="psbt-build-date"',
+  'id="psbt-build-edition"',
+  'id="psbt-build-profile"',
+  'id="psbt-build-coins"',
+  'id="psbt-build-fingerprint"',
+  'id="psbt-artifact-checksum-file"',
+  'id="psbt-build-footer"',
+  // Clear all and the line that says what a Clear emptied (ClearButtons).
+  'id="clear-all"',
+  'id="clear-status"',
   "PSBT & Multisig Inspector",
   profile.brandName,
   "Inspect PSBT",
@@ -87,7 +99,7 @@ for (const marker of [
   "Raw / advanced PSBT maps",
   "No PSBT metadata supplied",
   "Signing state",
-  "Verify a signed message",
+  "Verify message",
   "No private key is requested",
   "This does not create a PSBT",
   "Portable output descriptor",
@@ -127,7 +139,7 @@ for (const marker of [
   // The passport's line on what the build reads; its "?" says the rest, docs/HELP.md the details.
   "What this build reads",
   "It never signs or broadcasts a transaction.",
-  "Runtime network access blocked by this file",
+  "Network: blocked",
   "connect-src 'none'",
   "worker-src 'none'",
   "Release passport",

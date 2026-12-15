@@ -235,7 +235,6 @@
   --fg-muted-11: #8d98a4;
   --fg-muted-12: #84909e;
   --fg-muted-13: #8f9ba8;
-  --fg-muted-14: #82909e;
   --fg-muted-15: #748291;
   --fg-muted-16: #8d9aa7;
   --fg-muted-17: #9aa7b5;
@@ -461,4 +460,10 @@
   --shadow-27: 0 12px 40px rgba(0, 0, 0, 0.12);
   --shadow-28: 0 18px 50px rgba(0, 0, 0, 0.2);
   --shadow-selected: inset 0 1px rgba(215, 233, 255, 0.12), 0 0 0 1px rgba(110, 157, 206, 0.08);
+
+  /* The selected tab of a nested tab list (Recover & back up, an operation): light fill, its own
+     blue under the top level's filled tab */
+  --nested-tab-active-bg: color-mix(in srgb, var(--selection-border) 16%, transparent);
+  --nested-tab-active-fg: #d7e7ff;
+  --nested-tab-active-rule: #5b8fd6;
 }

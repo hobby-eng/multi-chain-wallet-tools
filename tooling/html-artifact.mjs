@@ -98,7 +98,8 @@ export const STYLE_CSP_MARKER = "__INLINE_STYLE_CSP__";
  * Inlines `css` and `javascript` into `template` and sets the CSP hashes of the exact script the
  * page will run and of its one style element, template white space included. `label` names the
  * page in a refusal; `cspMarker` is where the template takes the script's hash and
- * `extraScriptSources` adds sources the script needs, such as 'wasm-unsafe-eval';
+ * `extraScriptSources` adds sources the script needs, such as 'wasm-unsafe-eval' (which lets the
+ * page's script compile any WebAssembly bytes; SECURITY_AUDIT.md records it);
  * `__INLINE_STYLE_CSP__` is where it takes the style's hash, and `extraStyleSources` adds the hash
  * of a srcdoc document's style, which the page's policy must allow too.
  */

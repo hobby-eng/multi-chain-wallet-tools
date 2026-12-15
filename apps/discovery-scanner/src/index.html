@@ -68,22 +68,23 @@
           __PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span><span class="topbar-tool">/ __TOOL_NAME__</span>
         </h1>
         <div class="topbar-actions">
-          <div class="network-badge"><span></span> Isolated network worker</div>
+          <div class="network-state network-state-isolated"><span></span> Network: isolated worker</div>
+          <button id="clear-recovery" class="topbar-clear" type="button" data-doc="scanner-clear">Clear all</button>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="warning trusted-computer-warning" aria-label="Recovery safety notice">
+      <section class="warning" aria-label="Safety notice">
         <div class="warning-icon">!</div>
         <div>
           <strong>Use a trusted computer.</strong> Recovery phrases and private keys control your funds. For wallets
           containing valuable funds, verify discovered addresses and derivation paths, then complete recovery with a
-          trusted standard wallet.
+          trusted standard wallet. Nothing is stored after this page closes.
         </div>
       </section>
 
-      <section class="recovery-flow" aria-label="Recovery workflow">
+      <section class="flow" aria-label="Recovery workflow">
         <article>
           <span>01</span>
           <div><strong>Enter locally</strong><small>BIP39 phrases or a public key</small></div>
@@ -97,21 +98,28 @@
           <div><strong>Recover safely</strong><small>Export a standard-wallet handoff</small></div>
         </article>
       </section>
+      <p id="clear-status" class="status clear-status" role="status" aria-live="polite"></p>
 
       <form id="recovery-form" autocomplete="off" spellcheck="false">
         <section class="panel recovery-control-panel">
-          <div class="section-head recovery-section-head">
+          <div class="section-head">
             <div>
               <span class="step">01</span>
-              <div>
-                <h2>Recovery source</h2>
-                <p>Nothing is stored after this page closes.</p>
-              </div>
+              <h2>Recovery source</h2>
+              <details class="recovery-help" data-help="scanner-overview">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Wallet Discovery Scanner</h3>
+                  <p>
+                    Derives a wallet's addresses from a BIP39 phrase, a batch of phrases or public keys, and asks public
+                    blockchain services which of them hold a balance or were used. The phrase stays in a part of the
+                    page that cannot reach the network, and the Scanner never signs or sends anything: recover the funds
+                    it finds with a standard wallet.
+                  </p>
+                </div>
+              </details>
             </div>
-            <div class="recovery-head-badges">
-              <span class="local-only-chip"><i></i> Secret Vault · network denied</span
-              ><span id="recovery-self-test" class="self-test-badge checking">Self-test running</span>
-            </div>
+            <span class="status-chip"><i></i> Local only · Secret Vault</span>
           </div>
 
           <div
@@ -128,7 +136,7 @@
               aria-controls="seed-source-panel"
               type="button"
             >
-              <strong>Seed phrase</strong><small>Broad wallet search</small>
+              <strong>Recovery phrase</strong><small>Broad wallet search</small>
             </button>
             <button
               id="public-source-tab"
@@ -168,21 +176,34 @@
           </div>
 
           <div id="seed-source-panel" role="tabpanel" aria-labelledby="seed-source-tab">
-            <div class="seed-mode-control">
-              <div class="seed-mode-copy">
-                <strong>Seed input mode</strong>
-              </div>
+            <div class="segmented-row seed-mode-row">
+              <strong id="seed-mode-label">Phrase input mode</strong>
               <div
                 id="seed-mode-tabs"
-                class="seed-mode-tabs"
-                role="group"
-                aria-label="Seed input mode"
+                class="segmented"
+                role="radiogroup"
+                aria-labelledby="seed-mode-label"
                 data-doc="scanner-seed-mode"
               >
-                <button class="seed-mode-tab active" data-input-mode="single" type="button" aria-pressed="true">
+                <button
+                  class="primary-mode-tab active"
+                  data-input-mode="single"
+                  type="button"
+                  role="radio"
+                  aria-checked="true"
+                >
                   Single
                 </button>
-                <button class="seed-mode-tab" data-input-mode="batch" type="button" aria-pressed="false">Batch</button>
+                <button
+                  class="primary-mode-tab"
+                  data-input-mode="batch"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  tabindex="-1"
+                >
+                  Batch
+                </button>
               </div>
             </div>
             <div class="field-heading-row candidate-choice-row">
@@ -217,24 +238,24 @@
               </fieldset>
             </div>
             <div id="single-input" class="secret-source-panel">
-              <label for="single-mnemonic">Recovery seed phrase</label>
+              <label for="single-mnemonic">BIP39 recovery phrase</label>
               <textarea
                 id="single-mnemonic"
                 class="concealed"
                 rows="4"
-                placeholder="Enter 12, 15, 18, 21, or 24 BIP39 English words"
+                placeholder="Enter 12, 15, 18, 21, or 24 English BIP39 words"
                 autocomplete="off"
                 autocapitalize="none"
                 data-doc="scanner-seed-phrase"
               ></textarea>
-              <label for="single-passphrase">Optional BIP39 passphrase</label>
+              <label for="single-passphrase">BIP39 passphrase <span class="optional">optional</span></label>
               <input
                 id="single-passphrase"
                 class="concealed"
                 type="text"
                 autocomplete="off"
                 autocapitalize="none"
-                placeholder="Leave blank if none was used"
+                placeholder="Leave blank unless your wallet uses one"
                 data-doc="scanner-bip39-passphrase"
               />
             </div>
@@ -242,7 +263,7 @@
             <div id="batch-input" class="secret-source-panel" hidden>
               <div class="batch-grid">
                 <div>
-                  <label for="batch-mnemonics">One seed phrase per line</label>
+                  <label for="batch-mnemonics">One recovery phrase per line</label>
                   <div class="numbered-textarea">
                     <pre id="batch-mnemonic-lines" aria-hidden="true"></pre>
                     <textarea
@@ -262,7 +283,7 @@
                     <details class="recovery-help option-help" data-help="scanner-batch-phrases">
                       <summary class="help-mark" aria-label="Which passphrase goes with which phrase">?</summary>
                       <div class="recovery-help-popover">
-                        <h3>Passphrases</h3>
+                        <h3>Matching passphrase per line</h3>
                         <p>
                           Line N in the right box belongs to phrase N on the left. Empty passphrase lines are preserved.
                         </p>
@@ -286,11 +307,11 @@
               <div class="batch-concurrency-row">
                 <div>
                   <div class="field-heading-row">
-                    <label for="batch-concurrency">Seed phrases scanned at once</label>
+                    <label for="batch-concurrency">Recovery phrases scanned at once</label>
                     <details class="recovery-help option-help" data-help="scanner-batch-concurrency">
                       <summary class="help-mark" aria-label="Why one phrase at a time is the default">?</summary>
                       <div class="recovery-help-popover">
-                        <h3>Phrases at once</h3>
+                        <h3>Recovery phrases scanned at once</h3>
                         <p>
                           Sequential seed scanning is the reliable default. Parallel phrases remain optional, but can
                           increase DAPI tail latency; every active phrase also keeps its derived seed and scanner state
@@ -377,7 +398,7 @@
               <details class="recovery-help option-help" data-help="scanner-public-keys">
                 <summary class="help-mark" aria-label="What a public-key search covers">?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Public keys</h3>
+                  <h3>Public key or batch</h3>
                   <p>
                     One key per line. Each line is checked on this page before any request, and a phrase or private key
                     is refused.
@@ -417,7 +438,7 @@
           <div class="secret-actions">
             <button
               id="reveal-recovery-input"
-              class="secondary"
+              class="secret-toggle"
               type="button"
               aria-pressed="false"
               data-doc="scanner-reveal-input"
@@ -437,6 +458,17 @@
               <span class="step">02</span>
               <div class="field-heading-row">
                 <h2>Scan coverage</h2>
+                <details class="recovery-help" data-help="scanner-scan-coverage">
+                  <summary>What is this?</summary>
+                  <div class="recovery-help-popover">
+                    <h3>Scan coverage</h3>
+                    <p>
+                      Sets what the scan checks: the parts or path profiles of the chosen coin, and an optional custom
+                      derivation path with its range. The estimate beside the title counts the address batches, the gaps
+                      of 20 unused addresses kept after a used one, and the requests the scan will make.
+                    </p>
+                  </div>
+                </details>
                 <details id="coin-scan-help" class="recovery-help option-help" data-help="scanner-coin-note" hidden>
                   <summary class="help-mark" aria-label="What the scan of this coin covers">?</summary>
                   <div class="recovery-help-popover">
@@ -605,7 +637,7 @@
                 />
                 <button
                   id="cardano-provider-key-toggle"
-                  class="secondary"
+                  class="secret-toggle"
                   type="button"
                   aria-controls="cardano-provider-key"
                   aria-pressed="false"
@@ -624,7 +656,7 @@
                     <h3>Your Demeter key</h3>
                     <p>
                       The key travels only in the project_id header of the Cardano requests and stays in this field
-                      while the page is open; Clear or reloading the page removes it.
+                      while the page is open; Clear all or reloading the page removes it.
                     </p>
                     <p>
                       A scan sends the stake addresses of every checked account of this phrase and reads the addresses
@@ -822,11 +854,11 @@
             </div>
             <div>
               <div class="field-heading-row">
-                <label for="request-concurrency">Parallel network requests</label>
+                <label for="request-concurrency">Network requests at once</label>
                 <details class="recovery-help option-help" data-help="scanner-request-concurrency">
                   <summary class="help-mark" aria-label="How many requests run at once">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Parallel network requests</h3>
+                    <h3>Network requests at once</h3>
                     <p>
                       Batch seed scans and every HTTP/DAPI operation use separate bounded concurrency controls; no more
                       than five network operations run at once.
@@ -855,12 +887,22 @@
               </div>
             </details>
           </div>
-          <div id="dash-scale-warning" class="scale-warning" data-dash-coverage data-doc="scanner-gap-limit">
+          <div
+            id="dash-scale-warning"
+            class="warning-callout scale-warning"
+            data-dash-coverage
+            data-doc="scanner-gap-limit"
+          >
             <strong>Large scans are allowed and the counts above are minimums.</strong> Each Core and Platform branch
             continues until 20 addresses after the last used address, so 100 can become 120 or more. Results appear as
             batches finish and Cancel works between them; a large scan still costs CPU, traffic, memory and time.
           </div>
-          <div id="large-scan-warning" class="scale-warning" hidden data-doc="scanner-large-scan-warning">
+          <div
+            id="large-scan-warning"
+            class="warning-callout scale-warning"
+            hidden
+            data-doc="scanner-large-scan-warning"
+          >
             <strong>This scan needs <span id="large-scan-lookups">at least 0</span> provider lookups.</strong> At this
             volume, public services may slow or block your IP address, and results may be incomplete.
             <label class="large-scan-confirm"
@@ -875,7 +917,7 @@
                 type="button"
                 data-doc="scanner-start"
               >
-                <span class="recovery-scan-icon" aria-hidden="true"></span
+                <span class="network-icon" aria-hidden="true"></span
                 ><span id="start-recovery-scan-label">Scan Dash holdings</span>
               </button>
               <button
@@ -888,7 +930,6 @@
               >
                 Cancel
               </button>
-              <button id="clear-recovery" class="secondary" type="button" data-doc="scanner-clear">Clear</button>
             </div>
           </div>
           <div id="recovery-error" class="error" role="alert" hidden data-doc="scanner-progress"></div>
@@ -940,9 +981,7 @@
           <span class="step">BUILD</span>
           <h2 id="recovery-build-passport-title" data-doc="scanner-release-passport">Release passport</h2>
         </div>
-        <span id="recovery-crypto-self-test-status" class="self-test-badge checking"
-          >Cryptographic self-test running…</span
-        >
+        <span id="recovery-crypto-self-test-status" class="self-test-badge checking">Self-test running…</span>
       </div>
       <div class="build-passport-grid">
         <div><span>Version</span><code id="recovery-build-version">—</code></div>

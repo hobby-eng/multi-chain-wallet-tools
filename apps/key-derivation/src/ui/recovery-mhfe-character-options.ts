@@ -1,4 +1,4 @@
-// The length and the kinds of characters of a password of random characters, in Encode, Change
+// The length and the kinds of characters of a password of random characters, in Encrypt, Change
 // password and the Password tab: `#{id}` holds the list `#{id}-length`, a checkbox
 // `#{id}-{class}` for each kind and `#{id}-lookalikes` to avoid look-alike characters
 // (tooling/mhfe-password-markup.mjs). The list offers only the lengths the recipe allows for the

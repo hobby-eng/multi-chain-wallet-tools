@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 // Native asset loading only: execute the committed WASM bytes if an admitted operation needs them.
+// The share tabs' decoy QR form needs MnemoCode's page, which this fixture does not build.
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", () => ({
   default: readFileSync(
     new URL(

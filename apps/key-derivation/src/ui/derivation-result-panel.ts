@@ -274,7 +274,7 @@ export class DerivationResultPanel {
       const watchOnly = results.current?.watchOnly;
       if (watchOnly === undefined) return;
       if (!this.#revealed) {
-        view.showError("Show privacy-sensitive values before downloading a watch-only export.");
+        view.showError("Press Show private keys before downloading a watch-only export.");
         return;
       }
       this.#options.downloadText(watchOnly.text, watchOnly.fileName, watchOnly.mimeType);

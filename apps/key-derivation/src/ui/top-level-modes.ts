@@ -1,3 +1,5 @@
+import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
+
 declare const __CKD_HAS_RECOVERY__: boolean;
 
 export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "recovery"): void }> {
@@ -9,10 +11,8 @@ export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "rec
     throw new Error("Key Derivation mode tabs are missing.");
   const setMode = (mode: "derive" | "recovery"): void => {
     const recovery = mode === "recovery";
-    deriveTab.classList.toggle("active", !recovery);
-    recoveryTab?.classList.toggle("active", recovery);
-    deriveTab.setAttribute("aria-selected", String(!recovery));
-    recoveryTab?.setAttribute("aria-selected", String(recovery));
+    markTab(deriveTab, !recovery);
+    if (recoveryTab !== null) markTab(recoveryTab, recovery);
     // The mode hides the Generate & Derive panels by their display and leaves their hidden state
     // to its owners: the results are shown and hidden by the derivation that runs on in Recover &
     // Back Up (KeyDerivationView.showResults, DerivationWorkspaceTabs.presentResults). A hidden
@@ -25,5 +25,6 @@ export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "rec
   setMode("derive");
   deriveTab.addEventListener("click", () => setMode("derive"));
   recoveryTab?.addEventListener("click", () => setMode("recovery"));
+  installArrowKeys(recoveryTab === null ? [deriveTab] : [deriveTab, recoveryTab]);
   return { setMode };
 }

@@ -22,7 +22,7 @@ const FAILURE_TEXT = "Unable to prepare account export.";
 const ERROR_TEXT: Readonly<Record<AccountExportErrorCode, string>> = {
   "account-export.action": "Choose a supported account export action.",
   "account-export.format": "Choose a supported account export format.",
-  "account-export.disclosure": "Show sensitive values before exporting private descriptors.",
+  "account-export.disclosure": "Press Show private keys before exporting private descriptors.",
   "account-export.descriptors": "Expected generated receive and change descriptors.",
 };
 

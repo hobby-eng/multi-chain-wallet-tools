@@ -1,4 +1,5 @@
 import { RenderedSecrets } from "./secrets.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 // What a MnemoCode search found: a summary in the command line's words, a table of the candidates
 // (number, what was found, the wallet's answer), and the phrase of a candidate the person picks.
@@ -148,18 +149,15 @@ export function renderCandidates(
   table.append(header, body);
   const reveal = document.createElement("button");
   reveal.type = "button";
-  reveal.className = "danger-outline compact";
-  const show = (shown: boolean): void => {
-    for (const found of table.querySelectorAll(".candidate-found"))
-      found.classList.toggle("concealed", !shown);
-    reveal.textContent = `${shown ? "Hide" : "Show"} ${view.foundLabel.toLowerCase()}`;
-    reveal.setAttribute("aria-pressed", String(shown));
-  };
-  show(false);
-  reveal.addEventListener("click", () => show(reveal.getAttribute("aria-pressed") !== "true"));
+  reveal.className = "secret-toggle";
+  const found = new SecretToggle(reveal, { subject: view.foundLabel.toLowerCase() }, (shown) => {
+    for (const cell of table.querySelectorAll(".candidate-found"))
+      cell.classList.toggle("concealed", !shown);
+  });
+  reveal.addEventListener("click", () => found.toggle());
   // Hidden again when the window loses focus, the tab is hidden, on the tab's Clear or Clear all
   // and on leaving the page, through the owner of every other reveal in the workspace (R66 L-2).
-  RecoverySecretLifecycle.register(reveal, () => show(false));
+  RecoverySecretLifecycle.register(reveal, () => found.conceal());
   const wrapper = document.createElement("div");
   wrapper.className = "candidate-table-wrapper";
   wrapper.append(table);

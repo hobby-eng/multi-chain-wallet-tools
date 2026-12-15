@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { BUILD_PROFILES, getToolBuild } from "./build-profiles.mjs";
-import { escapeHtml } from "./help-markup.mjs";
 
 // The executable version of the Key Derivation Tool (apps/key-derivation/launcher) carries the
 // tool's page inside it: the whole Deriver, served to this computer only so that MHFE runs in fast
@@ -89,14 +88,11 @@ export function removeLegacyLaunchers(page) {
   }
 }
 
-/** The marker of the Deriver template where its help says how to get the executable version. */
-export const DESKTOP_VERSION_MARKER = "__DESKTOP_VERSION_NOTE__";
-
 /**
  * What the Deriver page and the documents of `profile` say about getting the executable version:
  * the Desktop file that every release of the edition carries, or, for an edition without one, that
- * it is built from source. The one source of that sentence, as plain `text` (the page's script), as
- * `html` and as `markdown`, where the file name is code.
+ * it is built from source. The one source of that sentence, as plain `text` (the page's script) and
+ * as `markdown`, where the file name is code.
  */
 export function desktopVersionNote(profile) {
   const name = launcherNamePattern(getToolBuild(profile, "key-derivation").artifactName);
@@ -108,7 +104,6 @@ export function desktopVersionNote(profile) {
       ];
   return {
     text: `${before}${name}${after}`,
-    html: `${escapeHtml(before)}<code>${escapeHtml(name)}</code>${escapeHtml(after)}`,
     markdown: `${before}\`${name}\`${after}`,
   };
 }
@@ -116,7 +111,7 @@ export function desktopVersionNote(profile) {
 /**
  * Throws unless the Deriver page `html` of `profile` keeps no Desktop marker, names no other
  * edition's executable, and, where MHFE's panel is built in, shows the edition's own note on the
- * executable version in its help and in its script.
+ * executable version in its script, which the panel's Slow mode notice writes.
  */
 export function assertDesktopVersionNote(html, profile) {
   const leftover = /__DESKTOP_[A-Z_]+__/u.exec(html);
@@ -130,7 +125,7 @@ export function assertDesktopVersionNote(html, profile) {
   }
   if (!html.includes('id="mhfe-panel"')) return;
   const note = desktopVersionNote(profile);
-  if (!html.includes(note.html) || !html.includes(note.text)) {
+  if (!html.includes(note.text)) {
     throw new Error(`The ${profile.editionName} Deriver page lacks the note: ${note.text}`);
   }
 }

@@ -13,8 +13,10 @@ import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import { createDiscoveryScannerView } from "./view.js";
+import { ClearButtons } from "@ckd/ui/clear-buttons.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { WatchOnlyAdapterLike } from "@ckd/recovery/watch-only/types.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
 import { assertDiscoveryFeatureRuntime } from "./feature-runtime-validation.js";
@@ -108,5 +110,10 @@ export function startDiscoveryScanner(
     runRecoverySelfTest,
   });
 
+  // Clear all, which the controller's own wipe empties. Start is a plain button: a scan it starts
+  // makes the line old news.
+  WipeRegistry.of(document).register(document, controller.clear);
+  const clearButtons = ClearButtons.install(document, { clearAll: "#clear-recovery" });
+  view.startButton.addEventListener("click", () => clearButtons.forget());
   controller.start();
 }

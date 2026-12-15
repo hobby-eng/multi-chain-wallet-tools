@@ -1,4 +1,5 @@
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { RenderedSecrets } from "./secrets.js";
 // Result cards of the MHFE panel: a new container with its state, what to keep and its repair card;
 // a repaired container phrase with every change; a recovered or new phrase with its fingerprint;
@@ -96,8 +97,8 @@ function secretActions(
 ): HTMLElement {
   const reveal = document.createElement("button");
   reveal.type = "button";
-  reveal.className = "danger-outline compact";
-  reveal.textContent = `Show ${labels.subject}`;
+  reveal.className = "secret-toggle";
+  SecretToggle.present(reveal, false, { subject: labels.subject });
   const copyButton = document.createElement("button");
   copyButton.type = "button";
   copyButton.className = "secret-action compact";
@@ -110,8 +111,7 @@ function secretActions(
   const released = (): boolean => hold?.held !== true;
   const show = (visible: boolean): void => {
     concealed.classList.toggle("concealed", !visible);
-    reveal.textContent = `${visible ? "Hide" : "Show"} ${labels.subject}`;
-    reveal.setAttribute("aria-pressed", String(visible));
+    SecretToggle.present(reveal, visible, { subject: labels.subject });
     copyButton.disabled = !visible || !released();
   };
   reveal.addEventListener("click", () => {
@@ -233,10 +233,10 @@ export class ContainerCard {
       this.#source = new ContainerSourceMenu(result.container, this.#hold, access, link);
       actions.append(this.#source.element);
     }
-    // A container is itself a BIP39 phrase; its fingerprint lets Decode catch a miscopied word
+    // A container is itself a BIP39 phrase; its fingerprint lets Decrypt catch a miscopied word
     // before the long recovery starts.
     const fingerprint = paragraph(
-      `${fingerprintLine(result.containerFingerprint, "container")} Note it with the container: Decode ` +
+      `${fingerprintLine(result.containerFingerprint, "container")} Note it with the container: Decrypt ` +
         "shows the fingerprint of the words you type before the recovery starts, so a miscopied word is " +
         "caught at once.",
       "field-note",
@@ -344,7 +344,7 @@ export interface SealTexts {
 }
 
 /**
- * The result of an operation that makes a container (Encode, Change password): its
+ * The result of an operation that makes a container (Encrypt, Change password): its
  * card appears with the unverified container (the package's onUnverified), is sealed once the
  * check passed, and is marked wrong or unfinished when the operation fails.
  */

@@ -118,20 +118,14 @@ export class MnemoCodeReEncodeTab {
     context.jobs.onChange((change) => {
       if (change === "ready" && !context.jobs.ready) this.#inputs.revise();
     });
-    installSecretToggle(
-      `#toggle-${PREFIX}-input`,
-      `#${PREFIX}-input`,
-      "Show",
-      "Hide",
-      "old backup",
-    );
-    installSecretToggle(
-      `#toggle-${PREFIX}-last-word`,
-      `#${PREFIX}-last-word`,
-      "Show",
-      "Hide",
-      "last word",
-    );
+    installSecretToggle(`#toggle-${PREFIX}-input`, `#${PREFIX}-input`, {
+      subject: "old backup",
+      short: true,
+    });
+    installSecretToggle(`#toggle-${PREFIX}-last-word`, `#${PREFIX}-last-word`, {
+      subject: "last word",
+      short: true,
+    });
     attachMnemoCodeWordHints(this.#input, "codes");
     attachMnemoCodeWordHints(this.#lastWord.input, "phrase");
     installTextFileImport(document, this.#lastWord.input, {
@@ -326,7 +320,7 @@ export class MnemoCodeReEncodeTab {
     renderRecoveredSecret(
       this.#result,
       phrase,
-      { reveal: "Show old phrase", hide: "Hide old phrase", copy: "Copy old phrase" },
+      { subject: "old phrase", copy: "Copy old phrase" },
       undefined,
       undefined,
       undefined,

@@ -5,6 +5,8 @@ import { createPublicActivityExport, type PublicActivityExport } from "./export-
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
+import { requireQueryElement } from "@ckd/ui/dom.js";
 import type { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { adapterSelfTests } from "./adapter-self-tests.js";
 import {
@@ -39,6 +41,11 @@ export interface ExternalActivityHostView {
   showAddressChecksFailed(cause: unknown): void;
   /** The parts of the page's full self-test, which the address checks join. */
   readonly fullSelfTestParts: FullSelfTestParts;
+  /**
+   * Gives Clear all to the external lookups while `owns()` holds; a host with a Clear of its own
+   * leaves the page alone then.
+   */
+  handOverClear(owns: () => boolean): void;
 }
 
 export interface AddressResult {
@@ -219,10 +226,7 @@ function inputName(adapter: Pick<ExternalActivityAdapter, "inputName">): string 
 }
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
-  const element = document.querySelector<T>(selector);
-  if (element === null)
-    throw new Error(`Required Multi-Chain viewer element is missing: ${selector}`);
-  return element;
+  return requireQueryElement<T>(document, selector, "Activity Viewer template");
 }
 
 /** The page elements that the lookups of the coins besides Dash read and write. */
@@ -237,7 +241,6 @@ function externalElements(document: Document) {
     inputHelp: element("#viewer-input-help"),
     scanLabel: element("#scan-button-label"),
     cancelButton: element<HTMLButtonElement>("#cancel-button"),
-    clearButton: element<HTMLButtonElement>("#clear-viewer"),
     status: element("#viewer-status"),
     error: element("#viewer-error"),
     results: element("#viewer-results"),
@@ -276,18 +279,12 @@ function presentCoin(
   batchMode: boolean,
 ): void {
   const { network, privacyChip } = elements;
-  const networkLabel = network.previousElementSibling;
   const mainnet = network.options[0];
   const testnet = network.options[1];
   const privacyText = privacyChip.lastChild;
-  if (
-    networkLabel === null ||
-    mainnet === undefined ||
-    testnet === undefined ||
-    privacyText === null
-  )
+  if (mainnet === undefined || testnet === undefined || privacyText === null)
     throw new Error(
-      "The Viewer page lost the network label, its Mainnet or Testnet option, or the privacy chip text.",
+      "The Viewer page lost its Mainnet or Testnet option, or the privacy chip text.",
     );
   // The fields are read as the selected coin's public input; with Dash, as its selected type.
   fields.selectCoin(selected?.id ?? null, network.value as PublicDataNetwork);
@@ -295,14 +292,12 @@ function presentCoin(
     testnet.disabled = false;
     elements.detectionTabs.hidden = false;
     document.querySelector<HTMLButtonElement>('[data-detection-mode="auto"]')?.click();
-    networkLabel.textContent = "Dash network";
     fields.refresh();
     return;
   }
   elements.detectionTabs.hidden = true;
   elements.advancedModes.hidden = true;
   elements.capability.hidden = true;
-  networkLabel.textContent = "Network";
   mainnet.textContent = "Mainnet";
   testnet.textContent = "Testnet";
   // Most EVM networks have no testnet here: Mainnet stays the only choice.
@@ -767,25 +762,17 @@ export function installExternalActivity(
     },
     true,
   );
-  // Clear empties the key fields whichever coin is selected; registered first, it runs before a
-  // handler below stops the click.
-  elements.clearButton.addEventListener(
-    "click",
-    () => {
-      for (const field of keyFields.values()) field.clear();
-    },
-    true,
-  );
-  elements.clearButton.addEventListener(
-    "click",
-    (event) => {
-      // Route by the operation owner, even if script changes the disabled Coin control.
-      if (!lookup.running && (externalCoin() === null || view.isQueryRunning())) return;
-      event.stopImmediatePropagation();
-      lookup.clear();
-    },
-    true,
-  );
+  // Clear all (ClearButtons) empties the key fields whichever coin is selected, and clears the
+  // lookup where it owns the page: while it runs, or while its coin is selected and no Dash query
+  // runs. The owner is read from the running operation, even if script changes the disabled Coin
+  // control; the host's own Clear stands aside while the lookup owns the page.
+  const ownsPage = (): boolean =>
+    lookup.running || (externalCoin() !== null && !view.isQueryRunning());
+  view.handOverClear(ownsPage);
+  WipeRegistry.of(document).register(document, () => {
+    for (const field of keyFields.values()) field.clear();
+    if (ownsPage()) lookup.clear();
+  });
   elements.coin.addEventListener("change", () => {
     if (!view.isQueryRunning()) exports.replace(null);
     queueMicrotask(configure);

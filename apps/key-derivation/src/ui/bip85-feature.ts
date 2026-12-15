@@ -1,4 +1,5 @@
 import { PasswordControl } from "./password-control.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
 import { hexToBytes, wipe } from "@ckd/core/crypto.js";
@@ -188,10 +189,8 @@ export class Bip85Feature {
     this.#secretRevealed = revealed;
     this.#element<HTMLElement>("#bip85-result")?.classList.toggle("revealed", revealed);
     this.#element<HTMLTextAreaElement>("#bip85-output")?.classList.toggle("concealed", !revealed);
-    if (this.#toggleSecretButton !== null) {
-      this.#toggleSecretButton.textContent = revealed ? "Hide secret" : "Show secret";
-      this.#toggleSecretButton.setAttribute("aria-pressed", String(revealed));
-    }
+    if (this.#toggleSecretButton !== null)
+      SecretToggle.present(this.#toggleSecretButton, revealed, { subject: "secret" });
   };
 
   #syncControls = (): void => {

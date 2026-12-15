@@ -99,7 +99,7 @@ export const DASH_COIN_ADAPTERS: readonly CoinAdapter[] = [
     fixedPathLabels: ["Purpose", "Coin type", "Payment feature"],
     group: "Dash",
     label: "Dash Platform · DIP17 / DIP18",
-    variantLabel: "Platform\nDIP17 / DIP18",
+    variantLabel: "Platform\nDIP17 · DIP18",
     networkControl: true,
     addressBranches: {
       receive: DIP17_PAYMENT_CHAINS[0].keyClass,
@@ -232,7 +232,7 @@ export const DASH_COIN_ADAPTERS: readonly CoinAdapter[] = [
     fixedPathLabels: ["ZIP-32 purpose", "Coin type"],
     group: "Dash",
     label: "Dash Shielded · Orchard / ZIP-32",
-    variantLabel: "Shielded\nOrchard / ZIP-32",
+    variantLabel: "Shielded Orchard\nZIP-32",
     networkControl: true,
     limits: { startMax: MAX_DASH_DIVERSIFIER_INDEX },
     controlLabels: { start: "Start diversifier index", count: "Number of addresses" },

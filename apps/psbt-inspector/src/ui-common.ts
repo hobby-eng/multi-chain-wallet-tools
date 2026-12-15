@@ -1,10 +1,10 @@
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
+import { requireIdElement } from "@ckd/ui/dom.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 
+/** The element of the page whose id is `id`; a missing one is a broken template. */
 export function required<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (element === null) throw new Error(`Missing required element #${id}.`);
-  return element as T;
+  return requireIdElement<T>(document, id, "PSBT Inspector template");
 }
 
 export function textElement(
@@ -30,6 +30,11 @@ export function detailRows(rows: readonly (readonly [string, string])[]): HTMLDL
   return list;
 }
 
+/**
+ * Writes `value` through the browser's clipboard alone. The shared writeClipboard falls back to a
+ * temporary textarea and refuses empty text; the Inspector's copies, BIP38 keys among them, report
+ * a refused clipboard instead (AUD-034-UI002, R63 L-4).
+ */
 export async function copyPlainText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value);
 }

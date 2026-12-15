@@ -1,3 +1,4 @@
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 
 /**
@@ -7,28 +8,22 @@ import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
  * password fields".
  */
 export class PasswordDisclosure {
-  readonly #inputs: readonly HTMLInputElement[];
-  readonly #toggle: HTMLButtonElement;
-  readonly #label: string;
+  readonly #toggle: SecretToggle;
 
   constructor(inputs: readonly HTMLInputElement[], toggle: HTMLButtonElement, label: string) {
-    this.#inputs = inputs;
-    this.#toggle = toggle;
-    this.#label = label;
+    this.#toggle = new SecretToggle(toggle, { subject: label, short: true }, (revealed) => {
+      for (const input of inputs) input.type = revealed ? "text" : "password";
+    });
     // Shows while every field is concealed, and otherwise conceals them all.
     toggle.addEventListener("click", () =>
       this.setVisible(inputs.every((input) => input.type === "password")),
     );
     RecoverySecretLifecycle.register(toggle, () => this.setVisible(false));
-    this.setVisible(false);
   }
 
   /** Explicit host disclosure and automatic concealment use exactly the same presentation. */
   setVisible(revealed: boolean): void {
-    for (const input of this.#inputs) input.type = revealed ? "text" : "password";
-    this.#toggle.textContent = revealed ? "Hide" : "Show";
-    this.#toggle.setAttribute("aria-pressed", String(revealed));
-    this.#toggle.setAttribute("aria-label", `${revealed ? "Hide" : "Show"} ${this.#label}`);
+    this.#toggle.set(revealed);
   }
 }
 

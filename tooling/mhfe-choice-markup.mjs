@@ -190,7 +190,7 @@ export function mhfeMissingChoices(prefix) {
       id: `${prefix}-known`,
       label: "No repair words: what do you know?",
       help: optionHelp("deriver-mhfe-missing-words", "What each answer searches", "What you know", [
-        "The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted. Its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encode; an address is one you derived from the container phrase earlier. It is searched fast, without the password.",
+        "The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted. Its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encrypt; an address is one you derived from the container phrase earlier. It is searched fast, without the password.",
         "Your wallet is the original seed phrase's, the one you encrypted. Its address or fingerprint is searched slowly: every candidate is recovered with the password.",
         "The original seed phrase's passphrase is checked by the phrase itself, and Nothing uses the built-in check of a 12- to 21-word phrase; both are slow.",
       ]),

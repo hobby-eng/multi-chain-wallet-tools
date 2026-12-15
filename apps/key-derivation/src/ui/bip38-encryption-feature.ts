@@ -214,7 +214,7 @@ export class Bip38EncryptionFeature implements Disposable {
           this.#options.render();
       }
       if (revision !== this.#revision) return;
-      status.textContent = `Encrypted ${encrypted.size} generated private keys. Show sensitive values to view or copy them.`;
+      status.textContent = `Encrypted ${encrypted.size} generated private keys. Press Show private keys to view or copy them.`;
       if (this.#options.branch() === branch && this.#options.result() === result)
         this.#options.render();
     } catch (cause) {

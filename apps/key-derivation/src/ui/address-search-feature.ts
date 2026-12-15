@@ -17,6 +17,7 @@ import type {
   DerivationControlValues,
   DerivationFeatureTab,
 } from "./inputs.js";
+import { requireQueryElement } from "@ckd/ui/dom.js";
 import type { KeyDerivationView } from "./view.js";
 import type { DerivationWorkerClient } from "../workers/derive-client.js";
 import { DerivationCancelledError } from "../workers/derive-client.js";
@@ -113,11 +114,8 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
   /** Reads only native controls; a missing template element is a host setup error. */
   createViewElements(document: Document): AddressSearchViewElements {
     this.#bindPage(document);
-    const required = <T extends Element>(selector: string): T => {
-      const element = document.querySelector<T>(selector);
-      if (element === null) throw new Error(`Application template is missing ${selector}.`);
-      return element;
-    };
+    const required = <T extends Element>(selector: string): T =>
+      requireQueryElement<T>(document, selector);
     return {
       panel: required<HTMLElement>("#address-search"),
       button: required<HTMLButtonElement>("#search-address"),

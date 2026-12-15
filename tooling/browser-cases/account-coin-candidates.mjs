@@ -274,9 +274,13 @@ export class AccountCoinCandidatesCase {
       assert.equal(await frame.locator('#recovery-coin option[value="xrp"]').isDisabled(), true);
       assert.notEqual(await frame.locator("#recovery-coin").inputValue(), "xrp");
       await frame.locator('[data-source-mode="seed"]').click();
-      // Dash has its component boxes, each with its own "?", in place of a coin note.
+      // Dash's note points to the "?" of each of its component boxes.
       await frame.locator("#recovery-coin").selectOption("dash");
-      assert.equal(await coinNoteHelp.isVisible(), false);
+      assert.equal(await coinNoteHelp.isVisible(), true);
+      assert.match(
+        await frame.locator("#generic-coin-scan-note").textContent(),
+        /The "\?" of each component says what it covers/u,
+      );
       // TON's note says in that "?" that the Telegram wallet's TON phrase is not scanned.
       await frame.locator("#recovery-coin").selectOption("ton");
       assert.equal(await coinNoteHelp.isVisible(), true);
@@ -405,6 +409,12 @@ export class AccountCoinCandidatesCase {
         /https:\/\/api\.trongrid\.io/u,
       );
       await page.locator("#clear-viewer").click();
+      assert.equal(await page.locator("#clear-status").textContent(), "Cleared the page.");
+      // A lookup started at once, whose submit the external lookup's own handler stops, still
+      // empties the line; the empty field is refused before any request.
+      await page.locator("#scan-button").click();
+      assert.equal(await page.locator("#clear-status").textContent(), "");
+      await page.locator("#viewer-error").waitFor({ state: "visible" });
       await page.locator("#viewer-coin").selectOption("near");
       await (await viewerField(page)).fill(NEAR_PUBLIC_KEY);
       await page.locator("#scan-button").click();

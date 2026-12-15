@@ -2,13 +2,16 @@
 // @help inspector-overview
 import "@ckd/network-boundary/remove-transports.js";
 import { BUILD_INFO } from "@ckd/build-info";
+import { ClearButtons } from "@ckd/ui/clear-buttons.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
+import { ReleasePassport } from "@ckd/ui/release-passport.js";
+import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
 import { startsOnlyAtTopLevel } from "@ckd/ui/top-level-guard.js";
+import { CoinScopedText } from "./coin-scoped-text.js";
 import { installSelectedPsbtFeatures, selectedSelfTests } from "./feature-selection.js";
 import { INSPECTOR_COINS } from "./inspector-coins.js";
 import { InspectorSelfTest } from "./self-test.js";
-import { required } from "./ui-common.js";
 
 declare const __PSBT_FEATURES__: readonly string[];
 const modeFeature: Readonly<Record<string, readonly string[]>> = {
@@ -38,26 +41,22 @@ function startPsbtInspector(): void {
     button.addEventListener("click", () => {
       const mode = button.dataset.mode ?? "";
       for (const [panelMode, panel] of panels) panel.hidden = panelMode !== mode;
-      for (const item of modeButtons) {
-        const active = item === button;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-pressed", String(active));
-      }
+      for (const item of modeButtons) markTab(item, item === button);
     });
   }
+  installArrowKeys(modeButtons);
 
+  // Clear all in the top bar and each tab's Clear; the features register what they wipe.
+  ClearButtons.install(document);
   new HelpPopovers().install(document);
   new ThemeSwitch().install(document);
   installSelectedPsbtFeatures();
-  required<HTMLElement>("psbt-build-version").textContent = BUILD_INFO.version;
-  required<HTMLElement>("psbt-build-date").textContent = BUILD_INFO.releaseDate;
-  // The coins the build composed (inspector-coins.ts), by name.
-  required<HTMLElement>("psbt-build-coins").textContent = INSPECTOR_COINS.map(
-    ({ name }) => name,
-  ).join(", ");
-  required<HTMLElement>("psbt-build-fingerprint").textContent = BUILD_INFO.fingerprint;
-  required<HTMLElement>("psbt-artifact-checksum-file").textContent = BUILD_INFO.checksumFile;
-  required<HTMLElement>("psbt-build-footer").textContent = `Build ${BUILD_INFO.version}`;
+  // Each panel's coin-only help text follows its coin menu.
+  new CoinScopedText(document).install();
+  // The release facts, with the coins the build composed (inspector-coins.ts) by name.
+  new ReleasePassport(document, "psbt-").populate(BUILD_INFO, {
+    coins: INSPECTOR_COINS.map(({ name }) => name).join(", "),
+  });
 
   void new InspectorSelfTest(selectedSelfTests()).start().then((passed) => {
     if (!passed) {

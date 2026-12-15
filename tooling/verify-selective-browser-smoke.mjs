@@ -171,7 +171,7 @@ const variants = [
     inspect: async (scope) => {
       assert.equal(
         await scope.locator("#recovery-crypto-self-test-status").textContent(),
-        "Boundary self-test passed",
+        "Self-test passed",
       );
       assert.equal(await scope.locator("#seed-source-panel").count(), 0);
     },

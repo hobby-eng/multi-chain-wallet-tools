@@ -3,7 +3,7 @@
 // fields.
 import { optionHelp } from "./help-markup.mjs";
 
-/** The container length of Encode: what each choice gives. */
+/** The container length of Encrypt: what each choice gives. */
 const CONTAINER_LENGTH_HELP = optionHelp(
   "deriver-mhfe-container-length",
   "What the container lengths mean",
@@ -14,7 +14,7 @@ const CONTAINER_LENGTH_HELP = optionHelp(
   "mhfe:24-words-or-the-same-length",
 );
 
-/** The repair words of the MHFE tabs that make a container: one text for Encode, Change password and Repair. */
+/** The repair words of the MHFE tabs that make a container: one text for Encrypt, Change password and Repair. */
 const REPAIR_WORDS_HELP = optionHelp(
   "deriver-mhfe-repair-words",
   "What repair words are",

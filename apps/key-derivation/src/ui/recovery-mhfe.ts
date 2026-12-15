@@ -69,7 +69,10 @@ function installMhfe(context: RecoveryFeatureContext): void {
     "click",
     () => void panelCheck.ensure(),
   );
-  installSecretToggle("#toggle-mhfe-source", "#mhfe-source", "Show", "Hide", "recovery phrase");
+  installSecretToggle("#toggle-mhfe-source", "#mhfe-source", {
+    subject: "recovery phrase",
+    short: true,
+  });
   installMnemonicSourceDiagnostic(context, "mhfe", "#mhfe-source", "#toggle-mhfe-source");
   new MhfeEncodeTab(context, engine);
   const decode = new MhfeDecodeTab(context, engine);

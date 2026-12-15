@@ -1,7 +1,7 @@
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 
 /**
- * Clear all on a synthetic page, as the page's top-bar button runs it (clear-buttons.ts): every
+ * Clear all on a synthetic page, as the page's top-bar button runs it (ClearButtons): every
  * wipe that the page's parts registered. `page` is the document the parts were given.
  */
 export function clearAll(page: object): void {

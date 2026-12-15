@@ -2,6 +2,7 @@
 // clears its DOM when hidden, replaced or expired. The class knows each panel only through the
 // phrase slot its feature module describes (recovery-feature.ts).
 import type { RecoveryPhraseSlot } from "./recovery-feature.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import type { RecoverySourceReference, RecoverySourceTarget } from "./recovery-source-link.js";
 import { required } from "./recovery-workspace-shared.js";
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
@@ -250,7 +251,7 @@ export class LinkedSources {
   #linkedPhraseView(target: RecoverySourceTarget, linked: LinkedSource): LinkedPhraseView {
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.className = "danger-outline compact";
+    toggle.className = "secret-toggle";
     const phrase = document.createElement("textarea");
     phrase.className = "linked-source-phrase";
     phrase.rows = 3;
@@ -260,8 +261,7 @@ export class LinkedSources {
     problem.className = "error";
     problem.setAttribute("role", "alert");
     const render = (revealed: boolean): void => {
-      toggle.textContent = revealed ? "Hide phrase" : "Show phrase";
-      toggle.setAttribute("aria-pressed", String(revealed));
+      SecretToggle.present(toggle, revealed, { subject: "phrase" });
       phrase.hidden = !revealed;
       if (!revealed) phrase.value = "";
     };

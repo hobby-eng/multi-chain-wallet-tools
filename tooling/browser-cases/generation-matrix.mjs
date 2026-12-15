@@ -157,7 +157,7 @@ export class GenerationMatrixCase {
     await waitText(
       this.#page,
       "#generation-line",
-      /^Generated a new 12-word BIP39 recovery phrase .* that meets your chosen words\./u,
+      /^Generated a new 12-word BIP39 recovery phrase that meets your chosen words\./u,
       500,
     );
     await this.#shoot("2-chosen-finished");

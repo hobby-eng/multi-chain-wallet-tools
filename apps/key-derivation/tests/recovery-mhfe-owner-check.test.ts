@@ -28,6 +28,7 @@ class FakeElement extends EventTarget {
   readonly classList = new FakeClassList();
   readonly children: FakeElement[] = [];
   readonly tag: string;
+  readonly #attributes = new Map<string, string>();
 
   constructor(tag: string) {
     super();
@@ -35,6 +36,15 @@ class FakeElement extends EventTarget {
   }
   set className(names: string) {
     for (const name of names.split(" ")) this.classList.add(name);
+  }
+  setAttribute(name: string, value: string): void {
+    this.#attributes.set(name, value);
+  }
+  getAttribute(name: string): string | null {
+    return this.#attributes.get(name) ?? null;
+  }
+  removeAttribute(name: string): void {
+    this.#attributes.delete(name);
   }
   append(...nodes: FakeElement[]): void {
     this.children.push(...nodes);

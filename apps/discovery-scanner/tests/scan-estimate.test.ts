@@ -123,7 +123,7 @@ describe("seed scan lookup estimate", () => {
     );
     expect(bnb.changeLabel).toBeUndefined();
     expect(getRecoveryCoin("bitcoin").standardScan).toMatchObject({
-      changeLabel: "Change addresses per Bitcoin family",
+      changeLabel: "Change minimum per Bitcoin family",
       startLabel: "Scan Bitcoin holdings",
     });
     expect(getRecoveryCoin("dash").standardScan).toBeUndefined();

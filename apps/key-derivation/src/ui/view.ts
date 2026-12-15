@@ -1,3 +1,5 @@
+import { ReleasePassport } from "@ckd/ui/release-passport.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { ResultMode } from "@ckd/ui/result-mode.js";
 import { addressSearchRefusal } from "@ckd/recovery/address-search.js";
@@ -9,6 +11,7 @@ import { PasswordControl } from "./password-control.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import {
   PassportSelfTest,
+  SELF_TEST_TEXT,
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
@@ -551,22 +554,20 @@ export class KeyDerivationView {
     this.downloadWatchOnlyButton.setAttribute("aria-label", `Save ${watchOnly.fileName}`);
     this.copyWatchOnlyButton.title = revealed
       ? watchOnly.description
-      : `Show sensitive values first. ${watchOnly.description}`;
+      : `Press Show private keys first. ${watchOnly.description}`;
     this.downloadWatchOnlyButton.title = revealed
       ? `Save ${watchOnly.fileName}`
-      : `Show sensitive values before saving ${watchOnly.fileName}.`;
+      : `Press Show private keys before saving ${watchOnly.fileName}.`;
   };
   readonly setRecoverySourceVisibility = (revealed: boolean): void => {
     this.mnemonic.classList.toggle("concealed", !revealed);
     this.#passphraseControl.setVisible(revealed);
-    this.toggleSensitiveValues.textContent = revealed ? "Hide phrase" : "Show phrase";
-    this.toggleSensitiveValues.setAttribute("aria-pressed", String(revealed));
+    SecretToggle.present(this.toggleSensitiveValues, revealed, { subject: "phrase" });
     this.copyMnemonicButton.disabled = !revealed || this.mnemonic.value.trim().length === 0;
   };
   readonly setResultSecretsVisibility = (revealed: boolean): void => {
     updateSecretVisibility(this.resultsRoot, revealed);
-    this.toggleResultSecrets.textContent = revealed ? "Hide private keys" : "Show private keys";
-    this.toggleResultSecrets.setAttribute("aria-pressed", String(revealed));
+    SecretToggle.present(this.toggleResultSecrets, revealed, { subject: "private keys" });
   };
   readonly showResults = (): void => {
     this.resultsRoot.hidden = false;
@@ -581,16 +582,10 @@ export class KeyDerivationView {
     coins?: readonly string[];
     features?: readonly string[];
   }): void => {
-    this.required<HTMLElement>("#build-version").textContent = info.version;
-    this.required<HTMLElement>("#build-date").textContent = info.releaseDate;
-    this.required<HTMLElement>("#build-edition").textContent = info.edition;
-    this.required<HTMLElement>("#build-profile").textContent = info.profile;
-    this.required<HTMLElement>("#build-coins").textContent =
-      info.coins?.join(", ") ?? "profile default";
-    this.required<HTMLElement>("#build-features").textContent =
-      info.features?.join(", ") ?? "profile default";
-    this.required<HTMLElement>("#build-fingerprint").textContent = info.fingerprint;
-    this.required<HTMLElement>("#artifact-checksum-file").textContent = info.checksumFile;
+    new ReleasePassport(this.document, "").populate(info, {
+      coins: info.coins?.join(", ") ?? "profile default",
+      features: info.features?.join(", ") ?? "profile default",
+    });
     showRandomnessAndSeed(this.required<HTMLElement>("#randomness-seed"));
   };
   readonly setCryptoControlsEnabled = (enabled: boolean): void => {
@@ -604,7 +599,7 @@ export class KeyDerivationView {
   readonly showCryptoSelfTestPassed = (checks: readonly string[], durationMs: number): void => {
     this.selfTestStatus.classList.remove("checking", "failed");
     this.selfTestStatus.classList.add("passed");
-    this.selfTestStatus.textContent = "Cryptographic self-test passed";
+    this.selfTestStatus.textContent = SELF_TEST_TEXT.badgePassed;
     this.#selfTestSummary.passed(checks.length, durationMs);
     announceSelfTestPassed(this.document, "startup", checks);
     this.#workerRuntime.textContent = "Dedicated Web Worker · active";
@@ -617,7 +612,7 @@ export class KeyDerivationView {
   readonly showCryptoSelfTestFailed = (cause: unknown, startup: boolean): void => {
     this.selfTestStatus.classList.remove("checking", "passed");
     this.selfTestStatus.classList.add("failed");
-    this.selfTestStatus.textContent = "Cryptographic self-test failed";
+    this.selfTestStatus.textContent = SELF_TEST_TEXT.badgeFailed;
     const check = this.#selfTestFailure.add(cause);
     if (startup) this.#selfTestSummary.failed([check]);
     this.#workerRuntime.textContent = "Blocked · self-test failure";

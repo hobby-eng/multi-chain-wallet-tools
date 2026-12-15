@@ -22,6 +22,8 @@ import { bootstrapSelectedBoundary } from "./selected-boundary-bootstrap.js";
 declare const __RECOVERY_VAULT_HTML__: string;
 declare const __RECOVERY_NETWORK_WORKER_JS__: string;
 
+// The shell's bundle is held to a reviewed list of modules (build-discovery-scanner-html.mjs), which
+// leaves out the shared lookup of packages/shared-ui/src/dom.ts: the shell keeps its own.
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
   if (element === null) throw new Error(`Recovery shell is missing ${selector}.`);

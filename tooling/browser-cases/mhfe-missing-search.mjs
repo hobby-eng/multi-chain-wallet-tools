@@ -235,9 +235,9 @@ export class MhfeMissingSearchCase {
     const shown = await result.innerText();
     assert.match(shown, /Found word 24: peace, with the container's own wallet\./u);
     assert.doesNotMatch(shown, /abandon/u);
-    await result.getByRole("button", { name: "Use in Decode" }).click();
+    await result.getByRole("button", { name: "Use in Decrypt" }).click();
     await page.locator("#mhfe-restore-panel").waitFor({ state: "visible" });
     assert.equal(await page.locator("#mhfe-container").inputValue(), CONTAINER);
-    return "MHFE Repair without repair words: its own search found word 24 by the container's fingerprint, showed the container phrase and no seed phrase, and handed it to Decode";
+    return "MHFE Repair without repair words: its own search found word 24 by the container's fingerprint, showed the container phrase and no seed phrase, and handed it to Decrypt";
   }
 }

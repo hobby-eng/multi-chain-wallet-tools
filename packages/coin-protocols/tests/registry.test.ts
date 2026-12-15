@@ -177,12 +177,12 @@ describe("coin adapter extension contract", () => {
       "Multisig\nPurpose48 · P2SH",
       "Multisig\nCore pkh signer",
       "Legacy mobile\nCore",
-      "Platform\nDIP17 / DIP18",
+      "Platform\nDIP17 · DIP18",
       "Identity\nDIP13",
       "Identity funding\nDIP13",
       "DashPay\nDIP15",
       "Masternode\nDIP9",
-      "Shielded\nOrchard / ZIP-32",
+      "Shielded Orchard\nZIP-32",
     ]);
     expect(getDefaultCoinAdapter("bitcoin").id).toBe("bitcoin-taproot");
     expect(getDefaultCoinAdapter("dash").id).toBe("dash-core");

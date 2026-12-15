@@ -80,13 +80,10 @@ export class WalletEvidenceField {
       stripFinalLineBreak: true,
       value: this.#passphrase,
     });
-    installSecretToggle(
-      `#toggle-${prefix}-wallet-passphrase`,
-      `#${prefix}-wallet-passphrase`,
-      "Show",
-      "Hide",
-      "BIP39 passphrase",
-    );
+    installSecretToggle(`#toggle-${prefix}-wallet-passphrase`, `#${prefix}-wallet-passphrase`, {
+      subject: "BIP39 passphrase",
+      short: true,
+    });
     for (const radio of this.#radios()) radio.addEventListener("change", () => this.#show());
     // A WIF is typed concealed; another kind shows its field in clear, so the WIF goes first.
     let kind = this.#keyKind?.value;

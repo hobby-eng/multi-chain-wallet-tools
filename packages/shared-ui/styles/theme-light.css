@@ -61,7 +61,7 @@
   --rule-focus: #2b3139;
   --rule-good: #9fd2b3;
   --rule-panel: #dde1e6;
-  --rule-selected: #aab1bb;
+  --rule-selected: #6b7480;
   --rule-soft: #eceef1;
   --rule-strong: #c3c8cf;
   --rule-warn: #e5c287;
@@ -88,4 +88,14 @@
   --shadow-27: var(--shadow-2);
   --shadow-28: var(--shadow-2);
   --shadow-selected: 0 0 0 1px #aab1bb;
+
+  /* The selected tab of a nested tab list: light steel fill, steel-blue rule */
+  --nested-tab-active-bg: #eef3f8;
+  --nested-tab-active-fg: #2f4f73;
+  --nested-tab-active-rule: #5b7fa6;
+
+  /* The primary button: dark on the grey ones, so that the main action of a form stands out */
+  --surface-button-2: #2b3139;
+  --surface-button-hover-2: #3a414b;
+  --fg-16: #ffffff;
 }

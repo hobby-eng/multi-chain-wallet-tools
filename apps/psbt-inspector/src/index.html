@@ -68,12 +68,13 @@
           ><span class="topbar-tool">/ __TOOL_NAME____PSBT_CHAIN_SCOPE__</span>
         </h1>
         <div class="topbar-actions">
-          <div class="offline-badge"><span></span> Runtime network access blocked by this file</div>
+          <div class="network-state network-state-offline"><span></span> Network: blocked</div>
+          <button id="clear-all" class="topbar-clear" type="button">Clear all</button>
         </div>
       </div>
     </header>
     <main>
-      <section class="warning danger-warning">
+      <section class="warning" aria-label="Safety notice">
         <div class="warning-icon">!</div>
         <ul class="callout-points">
           <li>
@@ -82,49 +83,113 @@
           </li>
           <li>
             <strong>Decode before signing.</strong> A PSBT can hide a high fee, disguised change or misleading key
-            paths. This tool inspects and builds locally; it never signs or broadcasts.
+            paths. This tool inspects and builds locally; it never signs or broadcasts. Nothing is stored after this
+            page closes.
           </li>
         </ul>
       </section>
-      <nav class="psbt-mode-tabs primary-mode-tabs" aria-label="PSBT workflow">
-        <button class="psbt-mode-tab primary-mode-tab active" data-mode="inspector" type="button" aria-pressed="true">
+      <nav class="psbt-mode-tabs primary-mode-tabs" role="tablist" aria-label="PSBT workflow">
+        <button
+          class="psbt-mode-tab primary-mode-tab active"
+          id="inspector-tab"
+          data-mode="inspector"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="inspector-panel"
+        >
           Inspect PSBT
         </button>
-        <button class="psbt-mode-tab primary-mode-tab" data-mode="script" type="button" aria-pressed="false">
+        <button
+          class="psbt-mode-tab primary-mode-tab"
+          id="script-tab"
+          data-mode="script"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="script-panel"
+        >
           Decode script
         </button>
-        <button class="psbt-mode-tab primary-mode-tab" data-mode="builder" type="button" aria-pressed="false">
+        <button
+          class="psbt-mode-tab primary-mode-tab"
+          id="builder-tab"
+          data-mode="builder"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="builder-panel"
+        >
           Build multisig policy
         </button>
-        <button class="psbt-mode-tab primary-mode-tab" data-mode="wallet" type="button" aria-pressed="false">
+        <button
+          class="psbt-mode-tab primary-mode-tab"
+          id="wallet-tab"
+          data-mode="wallet"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="wallet-panel"
+        >
           Multisig wallet
         </button>
-        <button class="psbt-mode-tab primary-mode-tab" data-mode="verify" type="button" aria-pressed="false">
+        <button
+          class="psbt-mode-tab primary-mode-tab"
+          id="verify-tab"
+          data-mode="verify"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="verify-panel"
+        >
           Verify message
         </button>
-        <button class="psbt-mode-tab primary-mode-tab" data-mode="bip38" type="button" aria-pressed="false">
-          Decrypt BIP38
+        <button
+          class="psbt-mode-tab primary-mode-tab"
+          id="bip38-tab"
+          data-mode="bip38"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="bip38-panel"
+        >
+          BIP38 keys
         </button>
       </nav>
+      <p id="clear-status" class="status clear-status" role="status" aria-live="polite"></p>
 
       <!-- ckd-feature:psbt-decoder:start -->
-      <section id="inspector-panel">
+      <section id="inspector-panel" role="tabpanel" aria-labelledby="inspector-tab" data-clear-scope="Inspect PSBT">
         <section class="panel psbt-control-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <h2>Decode a transaction package</h2>
+              <h2>Inspect PSBT</h2>
+              <details class="recovery-help" data-help="feature-psbt-decoder">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Inspect PSBT</h3>
+                  <p>
+                    Reads a partially signed transaction (PSBT) as the coin's own node decodes it: its inputs, outputs,
+                    amounts, fee, signatures and the scripts they spend. Check here what a wallet asks you to sign
+                    before you sign it; nothing leaves this page.
+                  </p>
+                </div>
+              </details>
             </div>
-            <span class="local-only-chip"><i></i> Local only</span>
+            <div class="section-head-actions">
+              <span class="status-chip"><i></i> Local only</span>
+              <button id="clear-inspector" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
+            </div>
           </div>
           <div class="psbt-selector-grid">
             <div>
               <div class="field-heading-row">
-                <label for="psbt-chain">Transaction format</label>
+                <label for="psbt-chain">Coin</label>
                 <details class="recovery-help option-help" data-help="inspector-psbt-chain">
                   <summary class="help-mark" aria-label="Why the chain is chosen here">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Transaction format</h3>
+                    <h3>Coin</h3>
                     <p>Select the chain explicitly; the PSBT envelope does not identify it safely.</p>
                   </div>
                 </details>
@@ -134,7 +199,7 @@
               </select>
             </div>
             <div>
-              <label for="psbt-network">Address network</label
+              <label for="psbt-network">Network</label
               ><select id="psbt-network">
                 __PSBT_NETWORK_OPTIONS__
               </select>
@@ -147,12 +212,11 @@
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
-            placeholder="cHNidP8... or 70736274ff..."
+            placeholder="cHNidP8… or 70736274ff…"
             data-doc="inspector-psbt-input"
           ></textarea>
           <div class="actions">
-            <button id="inspect-button" class="primary" type="button">Inspect PSBT</button
-            ><button id="clear-inspector" class="secondary" type="button">Clear</button>
+            <button id="inspect-button" class="primary" type="button">Inspect PSBT</button>
           </div>
           <div id="psbt-error" class="error" role="alert" hidden></div>
         </section>
@@ -183,27 +247,32 @@
 
       <!-- ckd-feature:psbt-decoder:end -->
       <!-- ckd-feature:script-tools:start -->
-      <section id="script-panel" hidden>
+      <section id="script-panel" role="tabpanel" aria-labelledby="script-tab" data-clear-scope="Decode script" hidden>
         <section class="panel psbt-control-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
               <h2>__PSBT_DECODER_TITLE__</h2>
-              <details class="recovery-help option-help tab-help" data-help="feature-script-decoder">
-                <summary class="help-mark" aria-label="What the decoder reads">?</summary>
+              <details class="recovery-help" data-help="feature-script-decoder">
+                <summary>What is this?</summary>
                 <div class="recovery-help-popover">
                   <h3>__PSBT_DECODER_TITLE__</h3>
                   <p>__PSBT_DECODER_INTRODUCTION__</p>
+                  <p>
+                    It shows each spending path with the keys, signatures and timelocks it needs, and the address where
+                    the script has one, so that you can check a wallet's script without trusting its display.
+                  </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
-              <span class="local-only-chip"><i></i> Local only</span>
+              <span class="status-chip"><i></i> Local only</span>
+              <button id="clear-script" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
             </div>
           </div>
           <div class="builder-grid">
             <div>
-              <label for="script-chain">Chain</label
+              <label for="script-chain">Coin</label
               ><select id="script-chain" data-doc="inspector-script-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
@@ -276,8 +345,7 @@
             placeholder="__PSBT_SCRIPT_PLACEHOLDER__"
           ></textarea>
           <div class="actions">
-            <button id="decode-script" class="primary" type="button">Decode input</button
-            ><button id="clear-script" class="secondary" type="button">Clear</button>
+            <button id="decode-script" class="primary" type="button">Decode script</button>
           </div>
           <div id="script-error" class="error" role="alert" hidden></div>
         </section>
@@ -304,32 +372,37 @@
 
       <!-- ckd-feature:script-tools:end -->
       <!-- ckd-feature:message-verification:start -->
-      <section id="verify-panel" hidden>
+      <section id="verify-panel" role="tabpanel" aria-labelledby="verify-tab" data-clear-scope="Verify message" hidden>
         <section class="panel psbt-control-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <h2>Verify a signed message</h2>
-              <details class="recovery-help option-help tab-help" data-help="feature-message-verification">
-                <summary class="help-mark" aria-label="What Verify message does">?</summary>
+              <h2>Verify message</h2>
+              <details class="recovery-help" data-help="feature-message-verification">
+                <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Verify a signed message</h3>
-                  <p>Check a public proof locally. No private key is requested, stored, or needed.</p>
+                  <h3>Verify message</h3>
+                  <p>
+                    Checks that a message was signed by the key of an address, in the format the coin's wallets use,
+                    such as a proof that someone controls an address without moving its coins. It needs only the
+                    address, the message and the signature. No private key is requested, stored, or needed.
+                  </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
-              <span class="local-only-chip"><i></i> Verify only</span>
+              <span class="status-chip"><i></i> Local only</span>
+              <button id="clear-verifier" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
             </div>
           </div>
           <div class="psbt-selector-grid">
             <div>
               <div class="field-heading-row">
-                <label for="verify-chain">Signature protocol</label>
+                <label for="verify-chain">Coin</label>
                 <details class="recovery-help option-help" data-help="inspector-verify-inputs">
                   <summary class="help-mark" aria-label="Which signatures are checked">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Signature protocol</h3>
+                    <h3>Coin</h3>
                     <p>__PSBT_MESSAGE_VERIFY_SCOPE__</p>
                   </div>
                 </details>
@@ -339,7 +412,7 @@
               </select>
             </div>
             <div>
-              <label for="verify-network">Address network</label
+              <label for="verify-network">Network</label
               ><select id="verify-network">
                 __PSBT_NETWORK_OPTIONS__
               </select>
@@ -365,8 +438,7 @@
             placeholder="__PSBT_VERIFY_SIGNATURE_PLACEHOLDER__"
           ></textarea>
           <div class="actions">
-            <button id="verify-message-button" class="primary" type="button">Verify signature</button
-            ><button id="clear-verifier" class="secondary" type="button">Clear</button>
+            <button id="verify-message-button" class="primary" type="button">Verify signature</button>
           </div>
           <div id="verify-error" class="error" role="alert" hidden></div>
         </section>
@@ -477,27 +549,38 @@
 
       <!-- ckd-feature:bip38-decrypt:end -->
       <!-- ckd-feature:policy-builder:start -->
-      <section id="builder-panel" hidden>
+      <section
+        id="builder-panel"
+        role="tabpanel"
+        aria-labelledby="builder-tab"
+        data-clear-scope="Build multisig policy"
+        hidden
+      >
         <section class="panel psbt-control-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <h2>Define a multisig policy</h2>
-              <details class="recovery-help option-help tab-help" data-help="feature-policy-builder">
-                <summary class="help-mark" aria-label="What the policy builder makes">?</summary>
+              <h2>Build multisig policy</h2>
+              <details class="recovery-help" data-help="feature-policy-builder">
+                <summary>What is this?</summary>
                 <div class="recovery-help-popover">
                   <h3>Build multisig policy</h3>
-                  <p>Build one multisig/timelock spending script and funding address. This does not create a PSBT.</p>
+                  <p>
+                    Builds one spending script from the public keys you give, with the signatures it needs and optional
+                    timelocks, and the address to fund it. Use it to see exactly what a policy allows before money goes
+                    to it. This does not create a PSBT and signs nothing.
+                  </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
-              <span class="local-only-chip"><i></i> Script builder</span>
+              <span class="status-chip"><i></i> Local only</span>
+              <button id="clear-builder" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
             </div>
           </div>
           <div class="builder-grid">
             <div>
-              <label for="builder-chain">Chain</label
+              <label for="builder-chain">Coin</label
               ><select id="builder-chain" data-doc="inspector-builder-chain">
                 __PSBT_CHAIN_OPTIONS__
               </select>
@@ -599,7 +682,7 @@
                 <details class="recovery-help option-help" data-help="inspector-timelocks">
                   <summary class="help-mark" aria-label="How the timelocks work">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Timelocks</h3>
+                    <h3>Additional condition</h3>
                     <p>
                       An absolute lock opens at one block height or time for every coin; a relative lock counts from
                       each coin's own confirmation, at most 65,535 blocks or about 388 days.
@@ -637,7 +720,7 @@
                 <details class="recovery-help option-help" data-help="inspector-public-keys">
                   <summary class="help-mark" aria-label="Where the keys should come from">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Public keys</h3>
+                    <h3>Compressed public keys</h3>
                     <p>
                       A 2-of-3 policy should normally use public keys whose corresponding private keys are controlled on
                       separate devices.
@@ -660,7 +743,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="02...&#10;03...&#10;02..."
+                placeholder="02…&#10;03…&#10;02…"
               ></textarea>
             </div>
             <div id="recovery-required-field" hidden>
@@ -703,7 +786,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="02...&#10;03..."
+                placeholder="02…&#10;03…"
               ></textarea>
             </div>
             <div id="htlc-hash-field" class="span-three" hidden>
@@ -712,7 +795,7 @@
                 <details class="recovery-help option-help" data-help="inspector-hashlock">
                   <summary class="help-mark" aria-label="What the hashlock is">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Hashlock</h3>
+                    <h3>Hashlock commitment</h3>
                     <p>
                       The immediate path also needs a secret whose hash is the digest entered here; spending reveals it
                       on the blockchain. Use the hash function the other party's contract expects.
@@ -758,7 +841,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="02...&#10;03..."
+                placeholder="02…&#10;03…"
               ></textarea>
             </div>
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_START__-->
@@ -795,7 +878,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="and_v(v:pk(02...),or_i(sha256(...),older(144)))"
+                placeholder="and_v(v:pk(02…),or_i(sha256(…),older(144)))"
               ></textarea>
             </div>
             <!--__PSBT_CUSTOM_MINISCRIPT_FIELDS_END__-->
@@ -816,6 +899,9 @@
                     </p>
                   </div>
                 </details>
+                <button id="toggle-preimage-visibility" class="secret-toggle" type="button" aria-pressed="false">
+                  Show
+                </button>
               </div>
               <div class="secret-field">
                 <input
@@ -825,9 +911,6 @@
                   autocapitalize="none"
                   spellcheck="false"
                 />
-                <button id="toggle-preimage-visibility" class="secret-toggle" type="button" aria-pressed="false">
-                  Show
-                </button>
               </div>
               <div class="actions">
                 <button id="calculate-preimage" class="secondary" type="button">Calculate</button
@@ -865,7 +948,7 @@
           </details>
           <div class="actions">
             <button id="build-policy" class="primary" type="button" data-doc="inspector-policy-results">
-              Build address &amp; scripts
+              Build address and scripts
             </button>
           </div>
           <div id="builder-error" class="error" role="alert" hidden></div>
@@ -976,36 +1059,38 @@
 
       <!-- ckd-feature:policy-builder:end -->
       <!-- ckd-feature:multisig-wallet:start -->
-      <section id="wallet-panel" hidden>
+      <section id="wallet-panel" role="tabpanel" aria-labelledby="wallet-tab" data-clear-scope="Multisig wallet" hidden>
         <section class="panel psbt-control-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <h2>Build an offline multisig wallet</h2>
-              <details class="recovery-help option-help tab-help" data-help="feature-multisig-wallet">
-                <summary class="help-mark" aria-label="What the multisig wallet builds">?</summary>
+              <h2>Multisig wallet</h2>
+              <details class="recovery-help" data-help="feature-multisig-wallet">
+                <summary>What is this?</summary>
                 <div class="recovery-help-popover">
                   <h3>Multisig wallet</h3>
                   <p>
-                    Construct one concrete multisig script from fixed public keys, or derive a deterministic watch-only
-                    range from account-level public keys with explicit origin metadata.
+                    Builds one multisig script from fixed public keys, or derives a deterministic watch-only range of
+                    shared addresses from account-level public keys with explicit origin metadata.
                   </p>
                   <p>
-                    <strong>What P2SH uses:</strong> individual single-signer receive addresses are not part of the
-                    multisig wallet; each shared address hashes the child public keys of every cosigner at the same
-                    branch and index as one redeemScript. A watch-only wallet needs the cosigner xpubs and origin paths;
-                    private keys are needed only by signers when spending.
+                    <strong>What a shared address uses:</strong> individual single-signer receive addresses are not part
+                    of the multisig wallet; each shared address hashes the child public keys of every cosigner at the
+                    same branch and index as one script, a redeem script or, on a coin with SegWit, a witness script. A
+                    watch-only wallet needs the cosigner xpubs and origin paths; private keys are needed only by signers
+                    when spending.
                   </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
-              <span class="local-only-chip"><i></i> Watch-only</span>
+              <span class="status-chip"><i></i> Local only</span>
+              <button id="clear-wallet" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
             </div>
           </div>
           <div class="builder-grid">
             <div>
-              <label for="wallet-chain">Chain</label
+              <label for="wallet-chain">Coin</label
               ><select id="wallet-chain">
                 __PSBT_WALLET_CHAIN_OPTIONS__
               </select>
@@ -1024,7 +1109,7 @@
             </div>
             <div>
               <div class="field-heading-row">
-                <label for="wallet-order">Key order policy</label>
+                <label for="wallet-order">Key order</label>
                 <details class="recovery-help option-help" data-help="inspector-wallet-settings">
                   <summary class="help-mark" aria-label="Why sorted keys are the default">?</summary>
                   <div class="recovery-help-popover">
@@ -1111,8 +1196,7 @@
             </div>
           </div>
           <div class="actions">
-            <button id="build-wallet" class="primary" type="button">Build multisig outputs</button
-            ><button id="clear-wallet" class="secondary" type="button">Clear</button>
+            <button id="build-wallet" class="primary" type="button">Build multisig outputs</button>
           </div>
           <div id="wallet-error" class="error" role="alert" hidden></div>
         </section>
@@ -1210,15 +1294,16 @@
         <div><span>Version</span><code id="psbt-build-version">—</code></div>
         <div><span>Release date</span><code id="psbt-build-date">—</code></div>
         <div><span>Runtime</span><code>Offline main thread</code></div>
-        <div><span>Edition</span><code>__EDITION_NAME__</code></div>
-        <div><span>Build profile</span><code>__BUILD_PROFILE__</code></div>
+        <div><span>Edition</span><code id="psbt-build-edition">__EDITION_NAME__</code></div>
+        <div><span>Build profile</span><code id="psbt-build-profile">__BUILD_PROFILE__</code></div>
         <div><span>Included coins</span><code id="psbt-build-coins" data-doc="inspector-passport-coins">—</code></div>
         <div aria-live="polite">
           <span>Self-test</span><code id="psbt-self-test-summary">Running…</code
           ><code id="psbt-full-self-test-summary"></code>
         </div>
         <div class="build-fingerprint">
-          <span>Source/build fingerprint · SHA-256</span><code id="psbt-build-fingerprint">—</code>
+          <span>Source/build fingerprint · SHA-256 (not the HTML checksum)</span
+          ><code id="psbt-build-fingerprint">—</code>
         </div>
       </div>
       <p id="psbt-self-test-details" class="field-note self-test-failure" role="alert" hidden></p>

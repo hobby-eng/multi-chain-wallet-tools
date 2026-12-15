@@ -55,11 +55,27 @@ export class CoreTransactionLookupCase {
     }
   }
 
-  /** Clears the page, so that a result or refusal seen afterwards is this lookup's own. */
+  /**
+   * Clears the page, so that a result or refusal seen afterwards is this lookup's own. Clear all
+   * reaches the boundary's field as a message, queued behind a type change's own: the case waits
+   * until the field is empty, then types the value again until it stays, since one of those
+   * messages may still be on its way.
+   */
   async #lookup(value) {
     const page = this.#page;
     await page.locator("#clear-viewer").click();
-    await (await viewerField(page)).fill(value);
+    assert.equal(await page.locator("#clear-status").textContent(), "Cleared the page.");
+    const field = await viewerField(page);
+    for (let attempt = 1; (await field.inputValue()) !== ""; attempt += 1) {
+      assert.ok(attempt < 100, "Clear all did not empty the lookup field");
+      await page.waitForTimeout(20);
+    }
+    for (let attempt = 1; ; attempt += 1) {
+      await field.fill(value);
+      await page.waitForTimeout(100);
+      if ((await field.inputValue()) === value) break;
+      assert.ok(attempt < 20, "the lookup field kept being emptied after Clear all");
+    }
     await page.locator("#scan-button").click();
     await page.waitForFunction(() => {
       const visible = (id) => !document.getElementById(id).hidden;

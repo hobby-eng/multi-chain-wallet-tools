@@ -134,6 +134,10 @@ export class CardanoScannerCase {
       // Clear empties the field.
       await frame.locator("#clear-recovery").click();
       assert.equal(await field.inputValue(), "");
+      assert.equal(await frame.locator("#clear-status").textContent(), "Cleared the page.");
+      // Start, a plain button, makes the line old news; the empty fields are refused at once.
+      await frame.locator("#start-recovery-scan").click();
+      assert.equal(await frame.locator("#clear-status").textContent(), "");
       return "Cardano in the Scanner: its key field and notice shown with Cardano alone and refused when empty, Icarus and Ledger stake accounts read through their gaps, an own key's ADA and rewards counted, the key only in the project_id header and nowhere in the report, Clear empties it";
     } finally {
       await context.unroute(`https://${HOST}/**`, route);

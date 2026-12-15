@@ -97,12 +97,7 @@ function concealedText({
   renderRecoveredSecret(
     container,
     value,
-    {
-      reveal: `Show ${subject}`,
-      hide: `Hide ${subject}`,
-      copy: `${copyLabel} ${subject}`,
-      copyText: copyLabel,
-    },
+    { subject, copy: `${copyLabel} ${subject}`, copyText: copyLabel },
     copy,
     undefined,
     undefined,

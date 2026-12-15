@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   context: undefined as RecoveryFeatureContext | undefined,
   run: vi.fn(),
 }));
+// The share tabs' decoy QR form needs MnemoCode's page, which this fixture does not build.
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 vi.mock("@ckd/recovery-backup/mnemocode-self-test.js", () => ({
   MnemoCodeSelfTestRun: class {
     addFeature(): void {}

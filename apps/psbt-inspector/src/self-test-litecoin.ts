@@ -19,6 +19,7 @@ import {
   expectRefused,
   expectSame,
   type InspectorCheck,
+  expectBip38Encryption,
 } from "./self-test-checks.js";
 import {
   LITECOIN_BIP38,
@@ -125,7 +126,7 @@ export const litecoinMessageVerification: InspectorCheck = {
 
 /** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
 export const litecoinBip38Decrypt: InspectorCheck = {
-  name: "Litecoin BIP38 decryption",
+  name: "Litecoin BIP38 decryption and encryption",
   async run() {
     const decrypted = await decryptBip38Key(
       LITECOIN_BIP38.encrypted,
@@ -136,5 +137,6 @@ export const litecoinBip38Decrypt: InspectorCheck = {
     expectSame("Litecoin BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
     expectSame("Litecoin BIP38 address", decrypted.address, LITECOIN_BIP38.address);
     expectSame("Litecoin BIP38 WIF", decrypted.wif, LITECOIN_BIP38.wif);
+    await expectBip38Encryption("Litecoin", "litecoin", LITECOIN_BIP38.encrypted);
   },
 };

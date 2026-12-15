@@ -165,6 +165,7 @@ const requiredIds = [
   "download-selection",
   "watch-only-export",
   "clear-all",
+  "clear-status",
   "main-recovery-source-menu",
   "seedqr-panel",
   "seedqr-create-result",
@@ -237,6 +238,9 @@ const requiredIds = [
   "build-date",
   "build-edition",
   "build-profile",
+  "build-coins",
+  "build-features",
+  "build-footer",
   "worker-runtime",
   "build-fingerprint",
   "crypto-self-test-status",
@@ -288,7 +292,7 @@ const required = [
   "worker-src blob:",
   "'wasm-unsafe-eval'",
   "Wallet Key Derivation Tool",
-  "Recovery seed phrase",
+  "Recovery phrase",
   "Seed Diagnostic",
   "BIP32 master fingerprint",
   "Show phrase",
@@ -316,7 +320,7 @@ const required = [
   "Embedded dependency versions and licenses:",
   "passport-mnemocode-dependency",
   "passport-mhfe-dependency",
-  "Cryptographic self-test running",
+  "Self-test running",
   "Dedicated Web Worker",
   "wallet-key-derivation",
   'type:"ready"',
@@ -386,12 +390,12 @@ await new SelfTestVerifier(
     : StartupSelfTestCatalog.multiChain,
 ).verify();
 for (const marker of [
-  "Wallet Matcher / Derivation Discovery",
-  "SeedSigner SeedQR",
+  "Wallet Matcher · derivation discovery",
+  "SeedQR · SeedSigner",
   `MnemoCode ${vendoredMnemoCodeVersion()}`,
   // The guide itself is in MnemoCode's WebAssembly; mnemocode-public-references reads it.
   "mnemocode-manual-recovery.md",
-  "MHFE encrypted BIP39 backup",
+  "MHFE · encrypted BIP39 backup",
   "MHFE specification",
   'aria-label="MHFE operation"',
   "Import QR images",
@@ -403,15 +407,15 @@ for (const marker of [
   'id="seedqr-qr-form-hidden"',
   'id="seedqr-decoy-generate"',
   'id="mnemocode-encode-qr-decoy-generate"',
-  "SLIP-39 mnemonic shares",
+  "SLIP-39 shares",
   'aria-label="SeedQR operation"',
   'aria-label="SLIP-39 operation"',
   'aria-label="Codex32 operation"',
   'aria-label="SSKR operation"',
   'aria-label="Seed Envelope operation"',
   "Codex32 · BIP93",
-  "SSKR · Blockchain Commons",
-  "Gordian Seed Envelope",
+  "Shamir shares (SSKR) · Blockchain Commons",
+  "Seed Envelope · Gordian",
   "Mnemonic construction details",
   "seed-construction-details",
   "seed-word-table",
@@ -438,10 +442,13 @@ for (const marker of [
   if (!html.includes(marker))
     throw new Error(`Standalone artifact is missing recovery workspace marker: ${marker}`);
 }
-// One popover per method of the nine in Recover & Back Up; no note under a method's heading says
-// what it does.
-if (occurrences(html, "<summary>What is this?</summary>") !== 9) {
-  throw new Error("Every Recover & Back Up method must include one explanatory help popover.");
+// One popover per method of the nine in Recover & Back Up, and one per heading of the page's own
+// steps (Recovery phrase, Protocol & derivation, Recover & Back Up); no note under a heading
+// says what it does.
+if (occurrences(html, "<summary>What is this?</summary>") !== 12) {
+  throw new Error(
+    "Every Recover & Back Up method and every step heading must include one explanatory help popover.",
+  );
 }
 if (profile.id === "dash-community") {
   for (const marker of [

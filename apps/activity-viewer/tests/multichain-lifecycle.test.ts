@@ -6,6 +6,8 @@ import { createAccountActivityAdapter } from "../src/activity-account.js";
 import { accountCoin, accountStatesReader } from "@ckd/public-data-providers/account-coins.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
 import { installExternalActivity } from "../src/external-activity.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { distinctViewerBatchInputs } from "../src/batch.js";
 import { BITCOIN_LOOKUP_FORM } from "../src/bitcoin-lookup-form.js";
 import type { OrchardBoundaryFields } from "../src/orchard-boundary-client.js";
@@ -98,7 +100,12 @@ function pageFields(single: Control, batch: Control): OrchardBoundaryFields {
   }) as unknown as OrchardBoundaryFields;
 }
 
-function fixture(batchMode = false, boundary?: OrchardBoundaryFields) {
+/**
+ * The page with Bitcoin, EVM and account coins besides Dash. `dashWipe` stands for the Dash queries'
+ * Clear: registered first and handed over as the controller does (controller.ts), so that one
+ * registry runs it and the external lookups' wipe as Clear all does.
+ */
+function fixture(batchMode = false, boundary?: OrchardBoundaryFields, dashWipe?: () => void) {
   const controls = new Map<string, Control>();
   const element = (id: string): Control => {
     if (!controls.has(id)) controls.set(id, new Control());
@@ -124,6 +131,10 @@ function fixture(batchMode = false, boundary?: OrchardBoundaryFields) {
     { fingerprint: "test" } as Parameters<typeof createActivityViewerView>[1],
     boundary ?? pageFields(element("full-viewing-key"), element("viewer-batch-input")),
   );
+  if (dashWipe !== undefined)
+    WipeRegistry.of(document).register(document, () => {
+      if (!view.clearHandedOver()) dashWipe();
+    });
   installExternalActivity(document, view, [
     createBitcoinActivityAdapter({
       addressHistory: network.addressHistory,
@@ -142,7 +153,7 @@ function fixture(batchMode = false, boundary?: OrchardBoundaryFields) {
     ),
   ]);
   view.setRunning(false, true, "core");
-  return { element, view };
+  return { element, view, document };
 }
 const settle = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -168,21 +179,58 @@ describe("shared Activity Viewer query ownership", () => {
     view.setRunning(true, true, "core");
     expect(element("viewer-coin").disabled).toBe(true);
     element("viewer-coin").value = "bitcoin";
-    const clear = vi.fn(),
-      cancel = vi.fn();
-    element("clear-viewer").addEventListener("click", clear);
+    const cancel = vi.fn();
     element("cancel-button").addEventListener("click", cancel);
-    element("clear-viewer").click();
     element("cancel-button").click();
-    expect(clear).toHaveBeenCalledOnce();
+    // Clear all stays with the Dash queries: the external lookups do not take it over.
+    expect(view.clearHandedOver()).toBe(false);
     expect(cancel).toHaveBeenCalledOnce();
     view.setRunning(false, true, "core");
     expect(element("viewer-coin").disabled).toBe(false);
   });
 
+  it("gives Clear all to exactly one owner: the external lookups or the Dash queries", async () => {
+    const dash = vi.fn();
+    const { element, view, document } = fixture(false, undefined, dash);
+    await settle();
+    // The external lookups' own clear empties the lookup fields; the Dash stand-in does not.
+    const external = vi.spyOn(view.fields, "clear");
+    const owner = () => {
+      const owners = [
+        dash.mock.calls.length > 0 && "dash",
+        external.mock.calls.length > 0 && "external",
+      ];
+      dash.mockClear();
+      external.mockClear();
+      return owners.filter(Boolean);
+    };
+    // Bitcoin selected and idle: the external lookups own the page.
+    clearAll(document);
+    expect(owner()).toEqual(["external"]);
+    // Dash selected and idle.
+    element("viewer-coin").value = "dash";
+    clearAll(document);
+    expect(owner()).toEqual(["dash"]);
+    // A Dash query runs, and script turns the locked Coin control to Bitcoin.
+    view.setRunning(true, true, "core");
+    element("viewer-coin").value = "bitcoin";
+    clearAll(document);
+    expect(owner()).toEqual(["dash"]);
+    view.setRunning(false, true, "core");
+    // A Bitcoin lookup runs, and script turns the Coin control to Dash.
+    network.addressHistory.mockImplementation(() => new Promise(() => {}));
+    element("full-viewing-key").value = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
+    element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(view.isQueryRunning()).toBe(true));
+    element("viewer-coin").value = "dash";
+    external.mockClear();
+    clearAll(document);
+    expect(owner()).toEqual(["external"]);
+  });
+
   for (const action of ["clear-viewer", "cancel-button"]) {
     it(`discards a late successful Bitcoin response after ${action}`, async () => {
-      const { element, view } = fixture();
+      const { element, view, document } = fixture();
       await settle();
       let resolveHistory: (value: ReturnType<typeof emptyHistory>) => void = () => {};
       network.addressHistory.mockImplementation(
@@ -208,7 +256,9 @@ describe("shared Activity Viewer query ownership", () => {
       const signal = network.addressHistory.mock.calls[0]![2] as AbortSignal;
       // Even a programmatic coin change must not redirect cancellation to Dash.
       element("viewer-coin").value = "dash";
-      element(action).click();
+      // Clear all runs the page's wipes (ClearButtons); Cancel is the button's own.
+      if (action === "clear-viewer") clearAll(document);
+      else element(action).click();
       expect(signal.aborted).toBe(true);
       resolveHistory({ ...emptyHistory("BTC", "satoshi", 8), status: "complete" });
       await settle();

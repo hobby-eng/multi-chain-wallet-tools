@@ -195,7 +195,7 @@ export class ResultExportController {
   #mayExport(containsSecret: boolean): boolean {
     if (this.#disclosed(containsSecret)) return true;
     this.#dependencies.showError(
-      "Show private and privacy-sensitive values before exporting them.",
+      "Press Show private keys before exporting private or privacy-sensitive values.",
     );
     return false;
   }

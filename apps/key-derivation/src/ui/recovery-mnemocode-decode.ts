@@ -94,13 +94,10 @@ export class MnemoCodeDecodeTab {
     for (const input of [...choices, this.#input.repair.select, this.#dates.input])
       this.#inputs.watch(input);
     this.#inputs.watch(this.#lastWord.input);
-    installSecretToggle(
-      "#toggle-mnemocode-decode-last-word",
-      "#mnemocode-decode-last-word",
-      "Show",
-      "Hide",
-      "last word",
-    );
+    installSecretToggle("#toggle-mnemocode-decode-last-word", "#mnemocode-decode-last-word", {
+      subject: "last word",
+      short: true,
+    });
     attachMnemoCodeWordHints(this.#lastWord.input, "phrase");
     this.#inputs.watch(this.#inputKind);
     // A different interpretation needs a fresh Decode, without resetting the chosen radio.

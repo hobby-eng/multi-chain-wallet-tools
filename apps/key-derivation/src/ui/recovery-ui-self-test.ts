@@ -1,7 +1,8 @@
 import type { SelfTestRow } from "@ckd/ui/full-self-test-report.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import { installTabs, renderRecoveredSecret } from "./recovery-workspace-shared.js";
+import { installTabs } from "@ckd/ui/tabs.js";
+import { renderRecoveredSecret } from "./recovery-workspace-shared.js";
 
 class RecoveryUiSelfTestError extends Error {
   readonly code = "recovery.ui-self-test.failed";
@@ -88,7 +89,7 @@ export class RecoveryUiSelfTest {
     renderRecoveredSecret(
       result,
       "Recovery UI public test text",
-      { reveal: "Show test", hide: "Hide test", copy: "Copy test" },
+      { subject: "test", copy: "Copy test" },
       async () => {
         copied += 1;
       },

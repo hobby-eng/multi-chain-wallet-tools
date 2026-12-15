@@ -1,7 +1,7 @@
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
-import { defined } from "@ckd/core/defined.js";
+import { requireQueryElement } from "@ckd/ui/dom.js";
+import { SecretToggle, type SecretToggleWording } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
-import { isTabKey, markTab, tabIndexAfter } from "@ckd/ui/tabs.js";
 import { textLines } from "@ckd/core/text-lines.js";
 import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js";
@@ -64,10 +64,9 @@ export interface RecoveryFeatureContext {
   readonly selfTestFailed?: (cause: unknown) => void;
 }
 
+/** The element of the page at `selector`; a missing one is a broken template. */
 export function required<T extends Element>(selector: string): T {
-  const element = document.querySelector<T>(selector);
-  if (element === null) throw new Error(`Recovery workspace is missing ${selector}.`);
-  return element;
+  return requireQueryElement<T>(document, selector, "Recovery workspace");
 }
 
 export function paragraph(text: string, className?: string): HTMLParagraphElement {
@@ -104,66 +103,18 @@ export function lines(value: string, preserveEmpty = false): string[] {
   return preserveEmpty ? result : result.map((line) => line.trim()).filter(Boolean);
 }
 
-function setTab(
-  buttons: readonly HTMLButtonElement[],
-  panels: readonly HTMLElement[],
-  selected: number,
-): void {
-  buttons.forEach((button, index) => {
-    const active = index === selected;
-    markTab(button, active);
-    const panel = panels[index];
-    if (panel !== undefined) panel.hidden = !active;
-  });
-}
-
-/**
- * The operation tabs of a recovery panel: each button shows its panel and hides the others.
- * @help deriver-recovery-operation-tabs
- */
-export function installTabs(root: ParentNode, buttonSelector: string, panelSelector: string): void {
-  const buttons = [...root.querySelectorAll<HTMLButtonElement>(buttonSelector)];
-  const panels = [...root.querySelectorAll<HTMLElement>(panelSelector)];
-  buttons.forEach((button, index) => {
-    button.addEventListener("click", () => {
-      if (!button.disabled) setTab(buttons, panels, index);
-    });
-    button.addEventListener("keydown", (event) => {
-      if (button.disabled || !isTabKey(event.key)) return;
-      const enabled = buttons.filter((tab) => !tab.disabled);
-      const next = tabIndexAfter(event.key, enabled.indexOf(button), enabled.length);
-      if (next === undefined) return;
-      event.preventDefault();
-      const selected = defined(enabled[next]);
-      setTab(buttons, panels, buttons.indexOf(selected));
-      selected.focus();
-    });
-  });
-  setTab(
-    buttons,
-    panels,
-    buttons.findIndex((button) => !button.disabled),
-  );
-}
-
 /**
  * A Show/Hide button for concealed text. A button beside the label of its field says only "Show" or
- * "Hide", because the label already names the field; `subject` then gives screen readers the full action,
- * such as "Show container".
+ * "Hide" (`short`), because the label already names the field; screen readers then hear the full
+ * action, such as "Show container".
  * @help deriver-recovery-secret-toggles
  */
 export function installSecretToggle(
   buttonSelector: string,
   targetSelector: string,
-  revealLabel: string,
-  hideLabel: string,
-  subject?: string,
+  wording: SecretToggleWording,
 ): void {
-  new RecoverySecretToggle(required<HTMLButtonElement>(buttonSelector), targetSelector, {
-    reveal: revealLabel,
-    hide: hideLabel,
-    subject,
-  });
+  new RecoverySecretToggle(required<HTMLButtonElement>(buttonSelector), targetSelector, wording);
 }
 
 /** Compatibility installer for each recovery feature's source diagnostic. */
@@ -323,7 +274,7 @@ export function renderRecoveredMnemonic(
   renderRecoveredSecret(
     container,
     mnemonic,
-    { reveal: "Show phrase", hide: "Hide phrase", copy: "Copy phrase" },
+    { subject: "phrase", copy: "Copy phrase" },
     copy,
     undefined,
     () => useInDeriver(mnemonic),
@@ -353,11 +304,7 @@ export function renderRecoveredMnemonicBundle(
     renderRecoveredSecret(
       container,
       bip39Passphrase,
-      {
-        reveal: "Show passphrase",
-        hide: "Hide passphrase",
-        copy: "Copy passphrase",
-      },
+      { subject: "passphrase", copy: "Copy passphrase" },
       copy,
       "This passphrase was stored inside the encrypted Seed Envelope content.",
     );
@@ -372,7 +319,7 @@ export function renderRecoveredSeed(
   renderRecoveredSecret(
     container,
     bytesToHex(seed),
-    { reveal: "Show seed", hide: "Hide seed", copy: "Copy seed" },
+    { subject: "seed", copy: "Copy seed" },
     copy,
     "Raw BIP32 master seed in hexadecimal. This is not the original BIP39 phrase.",
   );
@@ -385,19 +332,13 @@ export function renderReadBackWords(
   note: string,
   copy: (value: string) => Promise<void>,
 ): void {
-  renderRecoveredSecret(
-    container,
-    words,
-    { reveal: "Show words", hide: "Hide words", copy: "Copy words" },
-    copy,
-    note,
-  );
+  renderRecoveredSecret(container, words, { subject: "words", copy: "Copy words" }, copy, note);
 }
 
 export function renderRecoveredSecret(
   container: HTMLElement,
   value: string,
-  labels: Readonly<{ reveal: string; hide: string; copy: string; copyText?: string }>,
+  labels: SecretToggleWording & Readonly<{ copy: string; copyText?: string }>,
   copy: ((value: string) => Promise<void>) | undefined,
   note?: string,
   useInDeriver?: () => void,
@@ -412,9 +353,8 @@ export function renderRecoveredSecret(
   output.value = value;
   const reveal = document.createElement("button");
   reveal.type = "button";
-  reveal.className = "danger-outline compact";
-  reveal.textContent = labels.reveal;
-  reveal.setAttribute("aria-pressed", "false");
+  reveal.className = "secret-toggle";
+  SecretToggle.present(reveal, false, labels);
   const copyButton = document.createElement("button");
   copyButton.type = "button";
   copyButton.className = "secret-action compact";
@@ -437,8 +377,7 @@ export function renderRecoveredSecret(
   }
   const setVisible = (visible: boolean): void => {
     output.classList.toggle("concealed", !visible);
-    reveal.textContent = visible ? labels.hide : labels.reveal;
-    reveal.setAttribute("aria-pressed", String(visible));
+    SecretToggle.present(reveal, visible, labels);
     copyButton.disabled = !visible;
     onVisibilityChange?.(visible);
   };

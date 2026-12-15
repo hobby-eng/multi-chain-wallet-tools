@@ -91,8 +91,8 @@ for (const marker of [
   /--bg:\s*#080b10/u,
   ".viewer-topbar",
   ".topbar-title",
-  ".viewer-flow",
-  ".viewer-detection-tabs",
+  ".flow",
+  ".choice-row",
   ".viewer-mode-tabs",
   ".viewer-diagnostics",
   ".viewer-summary",
@@ -125,6 +125,7 @@ for (const requiredId of [
   "scan-button",
   "cancel-button",
   "clear-viewer",
+  "clear-status",
   "viewer-results",
   "viewer-summary",
   "viewer-activity",
@@ -206,7 +207,7 @@ for (const marker of [
   "wallet-activity-viewer-export",
   "Release passport",
   "Embedded dependency versions and licenses:",
-  "Cryptographic self-test running",
+  "Self-test running",
   "Run the full self-test",
   "Full self-test results",
   // The full self-test's note: the Viewer has no slower checks than its startup ones.
@@ -310,14 +311,14 @@ if (!(
   );
 }
 if (
-  !/<button class="viewer-mode-tab active" data-viewer-mode="core"[^>]+aria-pressed="true"/u.test(
+  !/<button\s+class="viewer-mode-tab active"\s+data-viewer-mode="core"[^>]+aria-checked="true"/u.test(
     html,
   )
 ) {
   throw new Error("Dash Core must be the default Advanced viewer type.");
 }
 if (
-  !/<button class="viewer-detection-tab active" data-detection-mode="auto"[^>]+aria-pressed="true"/u.test(
+  !/<button\s+class="viewer-detection-tab active"\s+data-detection-mode="auto"[^>]+aria-checked="true"/u.test(
     html,
   )
 ) {

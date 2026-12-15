@@ -172,7 +172,7 @@ for (const browserName of selectedBrowsers) {
               "allow-scripts",
             );
             scope = page.frameLocator("#recovery-secret-vault");
-            await scope.locator("#recovery-self-test.passed").waitFor();
+            await scope.locator("#recovery-crypto-self-test-status.passed").waitFor();
             assert.equal(
               await scope.locator("body").evaluate(() => {
                 try {

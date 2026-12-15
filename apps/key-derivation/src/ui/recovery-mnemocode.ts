@@ -25,26 +25,23 @@ import {
 
 function installMnemoCode(context: RecoveryFeatureContext): void {
   attachMnemoCodeWordHints(required<HTMLTextAreaElement>("#mnemocode-source"), "phrase");
-  installSecretToggle(
-    "#toggle-mnemocode-source",
-    "#mnemocode-source",
-    "Show",
-    "Hide",
-    "recovery phrase",
-  );
+  installSecretToggle("#toggle-mnemocode-source", "#mnemocode-source", {
+    subject: "recovery phrase",
+    short: true,
+  });
   installMnemonicSourceDiagnostic(
     context,
     "mnemocode",
     "#mnemocode-source",
     "#toggle-mnemocode-source",
   );
-  installSecretToggle(
-    "#toggle-mnemocode-stitch-result",
-    shownTextsIn("#mnemocode-stitch-result"),
-    "Show legend",
-    "Hide legend",
-  );
-  installSecretToggle("#toggle-mnemocode-input", "#mnemocode-input", "Show", "Hide", "input");
+  installSecretToggle("#toggle-mnemocode-stitch-result", shownTextsIn("#mnemocode-stitch-result"), {
+    subject: "legend",
+  });
+  installSecretToggle("#toggle-mnemocode-input", "#mnemocode-input", {
+    subject: "input",
+    short: true,
+  });
   // Encode's QR choice; the cards, a later feature, print what it chose.
   MnemoCodeEncodeQr.install();
   new MnemoCodeEncodeTab(context);

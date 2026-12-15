@@ -57,7 +57,10 @@ export class MnemoCodeForgottenDates {
   constructor(status: HTMLElement) {
     installModeAndFormatChoices("forgotten", true, true);
     installPhraseWordCounts(this.#words);
-    installSecretToggle(`#toggle-${PREFIX}-codes`, `#${PREFIX}-codes`, "Show", "Hide", "codes");
+    installSecretToggle(`#toggle-${PREFIX}-codes`, `#${PREFIX}-codes`, {
+      subject: "codes",
+      short: true,
+    });
     installFieldImports(this.#codes, (message) => (status.textContent = message), {
       file: RECORD_FILE_IMPORT,
       qr: { readHidden: readHiddenQrRecord },

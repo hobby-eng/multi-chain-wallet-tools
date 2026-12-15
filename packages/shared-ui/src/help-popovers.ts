@@ -33,7 +33,7 @@ export class HelpPopovers {
       if (event.key === "Escape") this.#closeAll(document);
     });
     // Tab past an open popover's last link and it closes, so that it lies over nothing that the
-    // keyboard reaches next, such as a tab's Clear page under a narrow heading.
+    // keyboard reaches next, such as a tab's Clear tab under a narrow heading.
     document.addEventListener("focusout", (event) => {
       const help = helpFromEvent(event);
       const next = event.relatedTarget;

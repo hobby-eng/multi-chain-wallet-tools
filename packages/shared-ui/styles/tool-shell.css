@@ -45,9 +45,7 @@
   width: 100%;
   height: 100%;
 }
-.offline-badge,
-.online-badge,
-.network-badge {
+.network-state {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -61,9 +59,7 @@
   font-weight: 700;
   line-height: 1.2;
 }
-.offline-badge > span,
-.online-badge > span,
-.network-badge > span {
+.network-state > span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -79,41 +75,41 @@
 .primary,
 .secondary,
 .danger-outline,
+.secret-toggle,
 .secret-action {
   min-height: 44px;
   padding: 12px 16px;
 }
-.compact {
+.compact,
+.secret-toggle {
   min-height: 34px;
 }
-.warning,
-.danger-warning {
+.warning {
   color: var(--fg-warn-strong);
   border-color: var(--rule-warn-2);
   background: var(--surface-panel-16);
   box-shadow: var(--shadow-3);
 }
-.warning .warning-icon,
-.danger-warning .warning-icon {
+.warning .warning-icon {
   color: var(--fg-on-fill-2);
   background: var(--fill-warn-2);
   box-shadow: var(--shadow-16);
 }
 .danger-outline,
+.secret-toggle,
 .secret-action {
   color: var(--fg-8);
   border-color: var(--rule-strong-5);
   background: var(--surface-track);
 }
 .danger-outline:hover:not(:disabled),
+.secret-toggle:hover:not(:disabled),
 .secret-action:hover:not(:disabled) {
   color: var(--fg-2);
   border-color: var(--rule-strong-6);
   background: var(--surface-hover-5);
 }
-.danger-warning::after {
-  color: var(--fg-decor-2);
-}
+
 /* The top bar's badge and its theme switch (theme-switch.ts), at the bar's right end. */
 .topbar-actions {
   display: flex;

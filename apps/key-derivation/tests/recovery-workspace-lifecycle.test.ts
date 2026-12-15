@@ -1,11 +1,8 @@
 import { action, decodeHarness, fixture, trace } from "./recovery-decode-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { MnemoCodeDecodeTab } from "../src/ui/recovery-mnemocode-decode.js";
-import {
-  installSecretToggle,
-  installTabs,
-  renderRecoveredSecret,
-} from "../src/ui/recovery-workspace-shared.js";
+import { installTabs } from "@ckd/ui/tabs.js";
+import { installSecretToggle, renderRecoveredSecret } from "../src/ui/recovery-workspace-shared.js";
 import { installRecoveryWorkspace } from "../src/ui/recovery-workspace.js";
 import { PasswordField } from "../src/ui/recovery-mhfe-fields.js";
 import { fullSelfTestParts } from "../src/ui/full-self-test.js";
@@ -62,7 +59,10 @@ function workspaceHarness(enable = true) {
     install(context) {
       new MnemoCodeDecodeTab(context);
       new PasswordField("workspace-password", "synthetic MHFE password");
-      installSecretToggle("#workspace-manual-toggle", "#workspace-manual-phrase", "Show", "Hide");
+      installSecretToggle("#workspace-manual-toggle", "#workspace-manual-phrase", {
+        subject: "phrase",
+        short: true,
+      });
     },
   });
   const workspace = installRecoveryWorkspace(harness.context);
@@ -141,7 +141,7 @@ describe("AUD-028-SEC005 actual workspace automatic concealment", () => {
     renderRecoveredSecret(
       result as unknown as HTMLElement,
       "public revealed test text",
-      { reveal: "Show", hide: "Hide", copy: "Copy test" },
+      { subject: "test", short: true, copy: "Copy test" },
       async () => undefined,
     );
     const [reveal, copy] = result.querySelectorAll("button");

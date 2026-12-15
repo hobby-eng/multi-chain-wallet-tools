@@ -1,4 +1,4 @@
-// "Use in Recover & Back Up" on the card of a new MHFE container, the one of Encode and the one of
+// "Use in Recover & Back Up" on the card of a new MHFE container, the one of Encrypt and the one of
 // Change password. It sends the container phrase to another backup method of the page, such as
 // MnemoCode, as a linked phrase: the same revocable in-memory reference that links the phrase of
 // Generate & Derive or a BIP85 child (recovery-linked-sources.ts), never the clipboard.

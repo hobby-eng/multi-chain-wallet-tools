@@ -5,8 +5,9 @@
 // explains part of MnemoCode leads its "More" link to MnemoCode's README (help-links.mjs). The
 // decoy of MnemoCode's hidden QR has its mark here too, which Encode and the SeedQR tab share.
 import { optionHelp } from "./help-markup.mjs";
+import { SHARE_QR_TABS } from "./share-qr-form-template.mjs";
 
-const MARKER_PATTERN = /<!--\s*MNEMOCODE_HELP\s*:\s*([a-z-]+)(?:\s+([a-z-]+))?\s*-->/gu;
+const MARKER_PATTERN = /<!--\s*MNEMOCODE_HELP\s*:\s*([a-z-]+)(?:\s+([a-z0-9-]+))?\s*-->/gu;
 
 /** The forms every tab offers, as one sentence. */
 const FORMS =
@@ -40,6 +41,12 @@ const DECOY_SAMPLE_MARKS = {
     optionHelp("deriver-seedqr-decoy", "What Generate fills in", "Generate", DECOY_SAMPLES),
   encode: () =>
     optionHelp("deriver-mnemocode-encode-qr", "What Generate fills in", "Generate", DECOY_SAMPLES),
+  ...Object.fromEntries(
+    SHARE_QR_TABS.map((tab) => [
+      tab,
+      () => optionHelp(`deriver-${tab}-decoy`, "What Generate fills in", "Generate", DECOY_SAMPLES),
+    ]),
+  ),
 };
 
 const MARKS = {

@@ -108,13 +108,10 @@ export class MarkedContainer {
     this.#noCardNote = required<HTMLElement>(`#${prefix}-no-card-note`);
     this.#status = required<HTMLElement>(`#${prefix}-status`);
     this.#result = required<HTMLElement>(`#${prefix}-result`);
-    installSecretToggle(
-      `#toggle-${prefix}-card`,
-      `#${prefix}-card`,
-      "Show",
-      "Hide",
-      "repair words",
-    );
+    installSecretToggle(`#toggle-${prefix}-card`, `#${prefix}-card`, {
+      subject: "repair words",
+      short: true,
+    });
     const { recovery, guard } = host;
     const settings = recovery.settings?.bind(recovery);
     this.#search = new MissingWordsSearch(context, engine, host.prefix, this.#status, {

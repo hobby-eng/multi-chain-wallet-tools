@@ -1,3 +1,7 @@
+import { ClearButtons } from "@ckd/ui/clear-buttons.js";
+import { ReleasePassport } from "@ckd/ui/release-passport.js";
+import { requireQueryElement } from "@ckd/ui/dom.js";
+import { installArrowKeys, markRadio } from "@ckd/ui/tabs.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { ExternalActivityHostView } from "./external-activity.js";
 import { DomQueryFields } from "./query-fields.js";
@@ -10,10 +14,7 @@ import {
 import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 
 function required<T extends HTMLElement>(document: Document, selector: string): T {
-  const element = document.querySelector<T>(selector);
-  if (element === null)
-    throw new Error(`Required Activity Viewer element is missing: ${selector}.`);
-  return element;
+  return requireQueryElement<T>(document, selector, "Activity Viewer template");
 }
 
 /** Minimal host UI for public-address builds without Dash: Bitcoin and the EVM networks. */
@@ -23,7 +24,6 @@ export function createPublicAddressActivityView(
 ): ExternalActivityHostView {
   const scan = required<HTMLButtonElement>(document, "#scan-button");
   const cancel = required<HTMLButtonElement>(document, "#cancel-button");
-  const clear = required<HTMLButtonElement>(document, "#clear-viewer");
   const coin = required<HTMLSelectElement>(document, "#viewer-coin");
   const network = required<HTMLSelectElement>(document, "#viewer-network");
   const fields = new DomQueryFields(
@@ -56,7 +56,7 @@ export function createPublicAddressActivityView(
   const showFailure = (cause: unknown): string => {
     checksPassed = false;
     badge.className = "self-test-badge failed";
-    badge.textContent = "Address checks failed";
+    badge.textContent = SELF_TEST_TEXT.badgeFailed;
     refreshSelfTest();
     return failure.add(cause);
   };
@@ -70,29 +70,24 @@ export function createPublicAddressActivityView(
       const batchMode = button.dataset.queryMode === "batch";
       singlePanel.hidden = batchMode;
       batchPanel.hidden = !batchMode;
-      for (const candidate of queryButtons) {
-        const active = candidate === button;
-        candidate.classList.toggle("active", active);
-        candidate.setAttribute("aria-pressed", String(active));
-      }
+      for (const candidate of queryButtons) markRadio(candidate, candidate === button);
     });
   }
+  installArrowKeys(queryButtons);
+  // Clear all; the external lookups register what it wipes (installExternalActivity).
+  ClearButtons.install(document, { clearAll: "#clear-viewer" });
 
-  required<HTMLElement>(document, "#viewer-build-version").textContent = buildInfo.version;
-  required<HTMLElement>(document, "#viewer-build-date").textContent = buildInfo.releaseDate;
-  required<HTMLElement>(document, "#viewer-build-edition").textContent = buildInfo.edition;
-  required<HTMLElement>(document, "#viewer-build-profile").textContent = buildInfo.profile;
-  required<HTMLElement>(document, "#viewer-build-fingerprint").textContent = buildInfo.fingerprint;
-  required<HTMLElement>(document, "#viewer-artifact-checksum-file").textContent =
-    buildInfo.checksumFile;
-  required<HTMLElement>(document, "#viewer-build-footer").textContent =
-    `v${buildInfo.version} · ${buildInfo.fingerprint.slice(0, 16)}…`;
+  new ReleasePassport(document, "viewer-").populate(buildInfo);
 
   return {
     fields,
     fullSelfTestParts,
+    // Without Dash the external lookups are the page's only Clear: nothing to hand over.
+    handOverClear: () => undefined,
     canStartQuery: () => !running && !fullSelfTest.running,
     showAddressChecksPassed(checks: readonly string[]): void {
+      badge.className = "self-test-badge passed";
+      badge.textContent = SELF_TEST_TEXT.badgePassed;
       summary.passed(checks.length);
       announceSelfTestPassed(document, "startup", checks);
       checksPassed = true;
@@ -107,7 +102,6 @@ export function createPublicAddressActivityView(
       document.body.classList.toggle("viewer-is-scanning", value);
       refreshSelfTest();
       cancel.disabled = !value;
-      clear.disabled = value;
       coin.disabled = value;
       network.disabled = value;
       fields.setDisabled(value);

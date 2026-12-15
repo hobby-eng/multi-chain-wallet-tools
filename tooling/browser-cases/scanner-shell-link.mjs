@@ -54,7 +54,7 @@ export class ScannerShellLinkCase {
     else run.frameSrcUnderFile = { engine, violations: violations.seen };
     assert.equal(violations.vault, true);
     assert.equal(
-      await vault.locator("#recovery-self-test.passed").count(),
+      await vault.locator("#recovery-crypto-self-test-status.passed").count(),
       1,
       "The vault stopped working",
     );

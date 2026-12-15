@@ -1,4 +1,4 @@
-.network-badge {
+.network-state-isolated {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -10,62 +10,14 @@
   padding: 8px 11px;
   border-radius: 999px;
 }
-.network-badge > span {
+.network-state-isolated > span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--danger);
   box-shadow: var(--shadow-5);
 }
-.trusted-computer-warning {
-  box-shadow: var(--shadow-27);
-}
-.recovery-flow {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  overflow: hidden;
-  margin: 18px 0;
-  background: var(--surface-well-7);
-  box-shadow: var(--shadow-3);
-}
-.recovery-flow article {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  min-height: 75px;
-  padding: 15px 19px;
-}
-.recovery-flow article + article {
-  border-left: 1px solid var(--rule);
-}
-.recovery-flow article > span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  border-radius: 10px;
-  color: var(--accent2);
-  border: 1px solid var(--rule-accent);
-  background: var(--surface-well-2);
-  font: 800 11px var(--mono);
-}
-.recovery-flow strong,
-.recovery-flow small {
-  display: block;
-}
-.recovery-flow strong {
-  color: var(--fg);
-  font-size: 12px;
-  margin-bottom: 4px;
-}
-.recovery-flow small {
-  color: var(--muted);
-  font-size: 10.5px;
-}
+
 /* A panel lets the popovers of its "?" marks reach past its edges; HelpPopovers keeps them in the
    window. */
 .recovery-control-panel {
@@ -81,12 +33,6 @@
 .recovery-section-head h2 {
   white-space: nowrap;
 }
-.recovery-section-head p {
-  margin: 5px 0 0;
-  color: var(--fg-muted-14);
-  font-size: 11px;
-}
-.local-only-chip,
 .scan-estimate {
   display: inline-flex;
   align-items: center;
@@ -97,20 +43,6 @@
   color: var(--fg-good-strong);
   padding: 7px 10px;
   font: 750 9.5px var(--mono);
-}
-.recovery-head-badges {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.local-only-chip i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: var(--glow-shadow-2);
 }
 .scan-estimate {
   color: var(--fg-accent);
@@ -132,46 +64,16 @@
   border-radius: 12px 12px 0 0;
   background: var(--surface-well-3);
 }
-.seed-mode-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+/* The seed input mode sits in the source box, between the coin settings and the phrase. */
+.seed-mode-row {
+  margin: 0;
   padding: 12px 16px;
   border-inline: 1px solid var(--rule-9);
   border-bottom: 1px solid var(--rule-20);
   background: var(--surface-well-4);
 }
-.seed-mode-copy strong {
-  display: block;
-  color: var(--fg-10);
-  font-size: 11px;
-}
-.seed-mode-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(300px, 45%);
-  padding: 3px;
-  border: 1px solid var(--rule-5);
-  border-radius: 9px;
-  background: var(--surface-well-12);
-}
-.seed-mode-tab {
-  min-height: 34px;
-  padding: 6px 18px;
-  border: 0;
-  border-radius: 6px;
-  color: var(--fg-muted-16);
-  background: transparent;
+.seed-mode-row > strong {
   font-size: 12px;
-}
-.seed-mode-tab:hover {
-  color: var(--fg-7);
-}
-.seed-mode-tab.active {
-  color: var(--selection-text);
-  background: linear-gradient(180deg, var(--selection-bg-start), var(--selection-bg-end));
-  box-shadow: inset 0 0 0 1px var(--selection-border);
 }
 .secret-source-panel {
   padding: 17px;
@@ -385,13 +287,6 @@
 }
 .scale-warning {
   margin-top: 14px;
-  padding: 12px 14px;
-  border-left: 3px solid var(--rule-warn-3);
-  /* The look of every warning band of the tools (.warning-callout): a neutral surface, amber rule and text. */
-  background: var(--panel2);
-  color: var(--accent2);
-  font-size: 11.5px;
-  line-height: 1.55;
 }
 .large-scan-confirm {
   display: flex;
@@ -433,21 +328,6 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-.recovery-scan-icon {
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--rule-accent-15);
-  border-radius: 50%;
-}
-.recovery-is-scanning .recovery-scan-icon {
-  border-top-color: transparent;
-  animation: recovery-spin 0.8s linear infinite;
-}
-@keyframes recovery-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 .progress-shell {
   margin-top: 15px;
@@ -533,11 +413,6 @@ code {
 .recovery-results-title > div:first-child {
   flex: 1 1 320px;
   min-width: 0;
-}
-.recovery-results-title p {
-  color: var(--muted);
-  font-size: 11px;
-  margin: 5px 0 0;
 }
 .recovery-export-actions {
   flex: 0 1 auto;
@@ -1008,13 +883,6 @@ footer p {
   }
 }
 @media (max-width: 720px) {
-  .recovery-flow {
-    grid-template-columns: 1fr;
-  }
-  .recovery-flow article + article {
-    border-left: 0;
-    border-top: 1px solid var(--rule);
-  }
   .recovery-source-grid,
   .batch-grid,
   .batch-concurrency-row {
@@ -1050,17 +918,9 @@ footer p {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .seed-mode-control {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .seed-mode-tabs {
-    width: 100%;
-  }
 }
 @media (max-width: 560px) {
-  .network-badge {
+  .network-state-isolated {
     max-width: 154px;
     text-align: left;
   }
@@ -1092,11 +952,6 @@ footer p {
   }
   .custom-path-field {
     grid-template-columns: 1fr;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .recovery-is-scanning .recovery-scan-icon {
-    animation-duration: 1.8s;
   }
 }
 

@@ -1,4 +1,4 @@
-// The passwords of MHFE's Decode, as mhfe's menu asks them before any work (src/bin/mhfe/
+// The passwords of MHFE's Decrypt, as mhfe's menu asks them before any work (src/bin/mhfe/
 // decrypt.rs): the first in the tab's own fields, then "Recover now, or add another password?".
 // Each added password has its own PIM, the first password's until changed, and its own check word
 // review; the memory level is 0 in a browser. A stated length with a built-in check refuses every
@@ -57,7 +57,7 @@ function passwordEntry(id: string): {
           "button",
           {
             id: `toggle-${id}-password`,
-            class: "secondary compact",
+            class: "secret-toggle",
             type: "button",
             "aria-pressed": "false",
           },
@@ -81,7 +81,7 @@ function passwordEntry(id: string): {
         "button",
         {
           id: `toggle-${id}-password-review`,
-          class: "danger-outline compact",
+          class: "secret-toggle",
           type: "button",
           "aria-pressed": "false",
         },

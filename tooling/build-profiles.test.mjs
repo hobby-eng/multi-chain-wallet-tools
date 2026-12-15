@@ -54,10 +54,10 @@ describe("build profiles", () => {
   ])("heads each %s page with its brand and the tool's name", (id, brand, chains) => {
     const profile = BUILD_PROFILES[id];
     const names = {
-      "key-derivation": "Key derivation",
-      "activity-viewer": "Activity viewer",
-      "discovery-scanner": "Discovery scanner",
-      "psbt-inspector": `PSBT inspector${chains}`,
+      "key-derivation": "Key Derivation Tool",
+      "activity-viewer": "Activity Viewer",
+      "discovery-scanner": "Discovery Scanner",
+      "psbt-inspector": `PSBT & Multisig Inspector${chains}`,
     };
     for (const [toolId, name] of Object.entries(names)) {
       const source = readFileSync(

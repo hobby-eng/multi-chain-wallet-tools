@@ -1,4 +1,5 @@
 import { ResultMode } from "@ckd/ui/result-mode.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { CoinFamilyCatalog, tokenNetworkVariant } from "@ckd/coins/registry-base.js";
@@ -693,10 +694,8 @@ export class Bip85ChildWallet {
   readonly setSecretsVisible = (revealed: boolean) => {
     if (this.#results !== null) updateSecretVisibility(this.#results, revealed);
     this.#silentPayment?.setSecretsVisible(revealed);
-    if (this.#toggleSecrets !== null) {
-      this.#toggleSecrets.textContent = revealed ? "Hide private keys" : "Show private keys";
-      this.#toggleSecrets.setAttribute("aria-pressed", String(revealed));
-    }
+    if (this.#toggleSecrets !== null)
+      SecretToggle.present(this.#toggleSecrets, revealed, { subject: "private keys" });
     this.#updateActions();
   };
   /** Cancel pending automatic starts in both child panels. */

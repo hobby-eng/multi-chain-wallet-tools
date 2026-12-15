@@ -39,6 +39,9 @@ class FakeElement extends EventTarget {
   setAttribute(name: string, value: string): void {
     this.#attributes.set(name, value);
   }
+  removeAttribute(name: string): void {
+    this.#attributes.delete(name);
+  }
   append(...nodes: (FakeElement | string)[]): void {
     this.children.push(...nodes);
   }

@@ -137,4 +137,18 @@ describe("the wipes of a page", () => {
     wipes.wipeAll();
     expect(wipe).toHaveBeenCalledOnce();
   });
+
+  it("forgets the wipe of a part that ended, and only that one", () => {
+    const { wipes, first } = twoTabs();
+    const ended = vi.fn();
+    const kept = vi.fn();
+    const registration = wipes.register(first, ended);
+    wipes.register(first, kept);
+    registration[Symbol.dispose]();
+    // A second disposal of the same part changes nothing.
+    registration[Symbol.dispose]();
+    wipes.wipeAll();
+    expect(ended).not.toHaveBeenCalled();
+    expect(kept).toHaveBeenCalledOnce();
+  });
 });

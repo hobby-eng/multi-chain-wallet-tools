@@ -9,11 +9,11 @@
   --dash-deep-blue: var(--surface-well);
 
   /* Surfaces */
-  --dash-surface-button: var(--surface-button);
+  --dash-surface-button: var(--surface-button-2);
   --dash-surface-button-2: var(--surface-button);
   --dash-surface-button-3: var(--surface-button);
   --dash-surface-button-4: var(--surface-button);
-  --dash-surface-button-hover: var(--surface-button-hover);
+  --dash-surface-button-hover: var(--surface-button-hover-2);
   --dash-surface-button-hover-2: var(--surface-button-hover);
   --dash-surface-button-hover-3: var(--surface-button-hover);
   --dash-surface-field: var(--surface-field);
@@ -156,6 +156,7 @@
   --dash-glow-6: var(--glow);
   --dash-glow-shadow: var(--glow-shadow);
   --dash-ring-button: var(--ring-button);
+  --dash-fg-primary: var(--fg-16);
   --dash-ring-button-2: var(--ring-button);
   --dash-ring-focus: var(--ring-focus);
   --dash-ring-focus-2: var(--ring-focus);
@@ -168,4 +169,9 @@
   /* Dash brand */
   --dash-brand-on: #ffffff;
   --dash-brand-ring: rgba(225, 234, 255, 0.42);
+
+  /* The selected tab of a nested tab list keeps the edition's accent */
+  --nested-tab-active-bg: var(--panel2);
+  --nested-tab-active-fg: var(--accent2);
+  --nested-tab-active-rule: var(--accent);
 }

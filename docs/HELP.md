@@ -245,7 +245,7 @@ Encryption starts when you leave the field or press Enter. The password is norma
 
 ##### BIP38 status and error lines
 
-The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Show sensitive values to view or copy them." A change of the results or the password discards the encrypted keys and starts again. The error line says why encryption stopped: the self-test has not passed, the result type has no BIP38 encoding, the password is empty, or the worker failed; keys encrypted before the failure are discarded with the request.
+The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Press Show private keys to view or copy them." A change of the results or the password discards the encrypted keys and starts again. The error line says why encryption stopped: the self-test has not passed, the address branch is no longer available, or the worker failed; keys encrypted before the failure are discarded with the request. With an empty password, or a result type that has no BIP38 encoding, nothing starts.
 
 <a id="feature-bip85"></a>
 
@@ -609,6 +609,8 @@ Opens the envelope with the given records and permit and checks that its content
 
 MHFE (Memory-Hard Feistel Encryption) encrypts an English BIP39 seed phrase under a password into a container phrase that is itself a valid BIP39 phrase; the right password gives back the exact phrase. This panel runs MHFE's own browser package, with a tab for each task of the mhfe program; [MHFE's documentation](https://github.com/hobby-eng/mhfe/blob/main/docs/README.md) explains the formats, checks and settings, and the [specification](https://github.com/hobby-eng/mhfe-spec) defines them. MHFE is an experimental construction by this project's author, not reviewed by independent cryptographers.
 
+The security results of MHFE's specification are proved in EasyCrypt and in Lean 4 for an idealized model, and a Lean proof shows that the Rust cipher code of a development commit computes what the specification says.
+
 Both editions embed MHFE's 0.8.0 browser package unchanged (release [v0.8.0](https://github.com/hobby-eng/mhfe/releases/tag/v0.8.0), checked against its signed `SHA256SUMS`; see [the vendored package](../packages/recovery-mhfe-wasm/README.md)). MHFE makes no seed phrases; Generate & Derive draws them, with or without the [MHFE wallet check](#generate-with-the-mhfe-wallet-check). Without [the native program's protections](https://github.com/hobby-eng/mhfe/blob/main/docs/BROWSER-PACKAGE.md#what-the-command-line-tool-has-and-the-browser-does-not), the page conceals secrets, empties password fields as an operation starts, stores nothing and ends each worker after its operation, but the browser cannot guarantee that typed and shown text is erased. Close the tab when done.
 
 **⚠ Keep the original backup until a rehearsal in [Check](#mhfe-check), from the container you wrote down, matches your wallet.**
@@ -627,13 +629,13 @@ Says that a recovery needs the password, plus the PIM and memory level if they w
 
 <a id="deriver-mhfe-encode"></a>
 
-##### MHFE: Encode
+##### MHFE: Encrypt
 
 Encrypts a BIP39 phrase into a container, as [`mhfe encrypt`](https://github.com/hobby-eng/mhfe#mhfe-encrypt) does: 12 rounds, then 12 more that recover the new container to make sure no memory error or other fault changed it. Once the container is checked, its card lists what to keep. Then rehearse the recovery in Check, typing the container from your written copy rather than from the screen.
 
 <a id="deriver-mhfe-source"></a>
 
-###### BIP39 phrase to encrypt
+###### BIP39 recovery phrase to encrypt
 
 12, 15, 18, 21 or 24 English BIP39 words with a valid checksum. Show reveals them while you check, and hints below help with spelling. A phrase from Generate & Derive can be [linked](#linked-phrase-from-generate--derive) instead of typed. Only the mnemonic is encrypted, never a BIP39 passphrase.
 
@@ -641,13 +643,13 @@ Encrypts a BIP39 phrase into a container, as [`mhfe encrypt`](https://github.com
 
 ###### Container length: 24 words or the same length
 
-A list beside Repair words and Password. A 12- to 21-word phrase can use either format; for a typed 24-word phrase the list shows 24 words, locked, since such a phrase always gives 24 words. **Same length as the phrase** (`MHFE-BIP39-LP-EXPERIMENTAL-4`), selected at first, fits a plate with room for only 12 to 21 words, but shows the length, catches fewer copying errors and gives any password a valid phrase, shown as not verified: confirm it by address or fingerprint. **24 words** (`MHFE-BIP39-256-EXPERIMENTAL-3`) hides the phrase's length, and the built-in check it carries for such a phrase reports a wrong password, though not a wrong wallet. More: [24 words or the same length](https://github.com/hobby-eng/mhfe#24-words-or-the-same-length).
+A list beside Repair words and Password. A 12- to 21-word phrase can use either format; for a typed 24-word phrase the list shows 24 words, locked, since such a phrase always gives 24 words. **Same length (12–21 words)** (`MHFE-BIP39-LP-EXPERIMENTAL-4`), selected at first, fits a plate with room for only 12 to 21 words, but shows the length, catches fewer copying errors and gives any password a valid phrase, shown as not verified: confirm it by address or fingerprint. **24 words** (`MHFE-BIP39-256-EXPERIMENTAL-3`) hides the phrase's length, and the built-in check it carries for such a phrase reports a wrong password, though not a wrong wallet. More: [24 words or the same length](https://github.com/hobby-eng/mhfe#24-words-or-the-same-length).
 
 <a id="deriver-mhfe-repair-words"></a>
 
 ###### Repair words for the container phrase
 
-Extra BIP39 words, computed from the finished container and kept on a separate card, that mend its unreadable or miscopied words without the password. Encode and Change password list "No repair words", selected at first, then 2, 4, 6 or 8, each with how many unreadable or wrong words it repairs; Repair starts at four. The card appears only after the creation check passes, headed `MHFE-REPAIR-1` with cells numbered `1/4` to `4/4`. Guard it like the container, apart from it; a new password or new settings need a new card. How many words each count repairs: [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair).
+Extra BIP39 words, computed from the finished container and kept on a separate card, that mend its unreadable or miscopied words without the password. Encrypt and Change password list "No repair words", selected at first, then 2, 4, 6 or 8, each with how many unreadable or wrong words it repairs; Repair starts at four. The card appears only after the creation check passes, headed `MHFE-REPAIR-1` with cells numbered `1/4` to `4/4`. Guard it like the container, apart from it; a new password or new settings need a new card. How many words each count repairs: [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair).
 
 <a id="deriver-mhfe-encrypt-password-kind"></a>
 
@@ -711,19 +713,19 @@ Encode, Decode, Check, Change password and Hidden wallets show it once the PIM o
 
 <a id="deriver-mhfe-encrypt-result"></a>
 
-###### Encode result: container, check, what to keep
+###### Encrypt result: container, check, what to keep
 
-After 12 rounds the container appears concealed, "Checking the container…", so you can copy it by hand during the check; Copy, copying from its field and [Use in Recover & Back Up](#use-in-recover--back-up-new-container) wait for the check. The card shows no QR code of the container or of the repair words. Then it shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decode shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
+After 12 rounds the container appears concealed, "Checking the container…", so you can copy it by hand during the check; Copy, copying from its field and [Use in Recover & Back Up](#use-in-recover--back-up-new-container) wait for the check. The card shows no QR code of the container or of the repair words. Then it shows the suite, what to keep (container, password, any wallet BIP39 passphrase, repair words, changed settings or word count), the next step and the repair card. Its fingerprint is the container's own, not your wallet's; Decrypt shows the fingerprint of the words you type, so a miscopied word shows before the long recovery. A failed check marks the container WRONG: cross it out.
 
 <a id="deriver-mhfe-container-source-menu"></a>
 
 ###### Use in Recover & Back Up (new container)
 
-On the card of a new container, in Encode and Change password. It sends the container phrase as a [linked phrase](#linked-phrase-from-generate--derive) to MnemoCode, SeedQR, SLIP-39 shares, SSKR, Seed Envelope or Codex32, as far as the build has them, without using the clipboard. It opens with Copy, once the container is verified, and works while the container is concealed. The Wallet Matcher and MHFE are left out: the container is not the wallet's phrase, and it is already encrypted. A backup made from it opens the wallet only with the MHFE password. The link ends when the card goes: on a new run, an edit of the tab's fields, Clear or leaving the page.
+On the card of a new container, in Encrypt and Change password. It sends the container phrase as a [linked phrase](#linked-phrase-from-generate--derive) to MnemoCode, SeedQR, SLIP-39 shares, SSKR, Seed Envelope or Codex32, as far as the build has them, without using the clipboard. It opens with Copy, once the container is verified, and works while the container is concealed. The Wallet Matcher and MHFE are left out: the container is not the wallet's phrase, and it is already encrypted. A backup made from it opens the wallet only with the MHFE password. The link ends when the card goes: on a new run, an edit of the tab's fields, Clear or leaving the page.
 
 <a id="deriver-mhfe-decode"></a>
 
-##### MHFE: Decode
+##### MHFE: Decrypt
 
 Turns a container back into its seed phrase with its password and settings, as [`mhfe decrypt`](https://github.com/hobby-eng/mhfe#mhfe-decrypt) does; 24 words mean the default format, 12 to 21 a same-length one. Only a passing built-in check marks a reading verified; compare any other with your wallet. All questions come before the work, and the phrase is shown: recover on a trusted offline computer.
 
@@ -743,13 +745,13 @@ For words marked `?` the tab asks for the repair words: type them as written on 
 
 ###### No repair words: searching for the missing words
 
-MHFE tries each word the checksum allows at each `?` and asks what you know to pick the candidate: an address or the master key fingerprint of the container's own wallet, an address or the fingerprint of your wallet (the original seed phrase's), the original seed phrase's passphrase, or nothing. The field after it takes only the form you chose. The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted: its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encode, and an address of it is one you derived from the container phrase earlier. An address or the fingerprint of your original wallet never matches it. It is compared without the password, fast, for one or two missing words. The other answers cost a full recovery per candidate and find one word: the tab asks for the password, PIM and memory level, and states the candidates and the time first. For two missing words an address is searched in the first account's first 50 receiving and change addresses, or as many as you type. MHFE compares addresses of its own coins only; for any other coin, such as Hedera or Solana, the tab names the coins it compares, and the master key fingerprint works for every coin. While the search runs, its line shows the candidates tried, the time elapsed and an estimate of the time left.
+MHFE tries each word the checksum allows at each `?` and asks what you know to pick the candidate: an address or the master key fingerprint of the container's own wallet, an address or the fingerprint of your wallet (the original seed phrase's), the original seed phrase's passphrase, or nothing. The field after it takes only the form you chose. The container's own wallet is the wallet of the container phrase itself, read as an ordinary BIP39 phrase, not the wallet you encrypted: its fingerprint, taken without a BIP39 passphrase, is on the container's card from Encrypt, and an address of it is one you derived from the container phrase earlier. An address or the fingerprint of your original wallet never matches it. It is compared without the password, fast, for one or two missing words. The other answers cost a full recovery per candidate and find one word: the tab asks for the password, PIM and memory level, and states the candidates and the time first. For two missing words an address is searched in the first account's first 50 receiving and change addresses, or as many as you type. MHFE compares addresses of its own coins only; for any other coin, such as Hedera or Solana, the tab names the coins it compares, and the master key fingerprint works for every coin. While the search runs, its line shows the candidates tried, the time elapsed and an estimate of the time left.
 
-While the search is open the tab shows only what the chosen answer needs, and nothing of the restore. A refusal, a search that finds nothing, **Cancel** or **Not now**, which withdraws the time stated for a long search, keeps your answers. Editing the container phrase closes the search. Decode, Check, Change password, Hidden wallets and [Repair](#mhfe-repair) offer the same search. More: [without the repair words](https://github.com/hobby-eng/mhfe#without-the-repair-words).
+While the search is open the tab shows only what the chosen answer needs, and nothing of the restore. A refusal, a search that finds nothing, **Cancel** or **Not now**, which withdraws the time stated for a long search, keeps your answers. Editing the container phrase closes the search. Decrypt, Check, Change password, Hidden wallets and [Repair](#mhfe-repair) offer the same search. More: [without the repair words](https://github.com/hobby-eng/mhfe#without-the-repair-words).
 
 <a id="deriver-mhfe-decrypt-password"></a>
 
-###### MHFE password (Decode)
+###### MHFE password (Decrypt)
 
 The password the container was made with, emptied as the recovery starts. A forgotten word of a check-word password can be typed as `?` for the [check word review](#repair-the-password-with-its-check-word) to restore. Without a built-in check, a wrong password gives another phrase, shown as not verified.
 
@@ -763,7 +765,7 @@ Decodes the container with several passwords in one run, as mhfe's private promp
 
 ###### How many words does your original seed phrase have?
 
-"Detect automatically", the default, tries the built-in checks of 12, 15, 18 and 21 words in a 24-word container, otherwise returning the 24-word reading. Choose the length for a 24-word original, or when Encode told you to note it; a same-length container allows only its own. If several lengths pass by chance, about one container in four billion, every candidate is shown.
+"Detect automatically", the default, tries the built-in checks of 12, 15, 18 and 21 words in a 24-word container, otherwise returning the 24-word reading. Choose the length for a 24-word original, or when Encrypt told you to note it; a same-length container allows only its own. If several lengths pass by chance, about one container in four billion, every candidate is shown.
 
 <a id="deriver-mhfe-decrypt-check-passphrase"></a>
 
@@ -779,7 +781,7 @@ Every 24-word reading is tested against the [MHFE wallet check](#generate-with-t
 
 <a id="deriver-mhfe-decrypt-result"></a>
 
-###### Decode result
+###### Decrypt result
 
 Each phrase appears concealed, with its status (verified or not verified), its fingerprint computed without a BIP39 passphrase and, for a 24-word reading, the 16-bit check. To test another passphrase, change it above and recover again. A 24-word reading that passes the 16-bit check is shown as recovered, not as not verified: a wrong password passes it only about 1 time in 65,536. The check does not show which wallet it is, so compare the fingerprint or a receiving address. **Done: remove the phrase from the screen** clears them; then close the page.
 
@@ -818,7 +820,7 @@ The length whose built-in check is tested, or detection; a matching length takes
 
 Used by Check, Change password and the missing-word search. **Autodetect**, the first choice, reads the coin from the address's form and searches every coin that has it, such as each EVM coin for `0x…`; choosing a coin narrows the search. **I know the exact derivation path** searches only the path you type, such as `m/84'/0'/0'/0/5`, instead of the usual range of accounts 0 to 9 and the first 100 receiving and change addresses. The tab states the coins and range first. The Dash Community Edition offers Dash only. More: [supported wallet references](https://github.com/hobby-eng/mhfe/blob/main/docs/CLI.md#supported-wallet-references).
 
-Check and Change password list every coin of the [Wallet Matcher](#wallet-matcher), USDT and USDC included. MHFE compares an address it reads inside its WebAssembly, as `mhfe check` does, and the phrase never leaves it. Any other address, such as a Solana, Cardano or TON address, a shielded Zcash or Dash address or a 0x address chosen as BNB Smart Chain or USDT, is compared after the recovery: MHFE recovers the phrase as Decode does, and the derivation worker searches the address as the Matcher does, in MHFE's range of accounts 0 to 9 and the first 100 receiving and change addresses. The result names the path and the variant but never shows the phrase. The page wipes its copy of the phrase and the seeds when the search ends, on Cancel and on an error too, as far as a browser allows. Such an address takes no single path, and the mhfe command cannot name it: its "?" suggests the fingerprint, or `mhfe decrypt` and the Wallet Matcher. In Change password the search takes the place of the owner's comparison that MHFE offers there. Where MHFE offers none (`LENGTH_DIFFERS` with no length to compare), confirm by an address of a coin MHFE compares or by the fingerprint.
+Check and Change password list every coin of the [Wallet Matcher](#wallet-matcher), USDT and USDC included. MHFE compares an address it reads inside its WebAssembly, as `mhfe check` does, and the phrase never leaves it. Any other address, such as a Solana, Cardano or TON address, a shielded Zcash or Dash address or a 0x address chosen as BNB Smart Chain or USDT, is compared after the recovery: MHFE recovers the phrase as Decrypt does, and the derivation worker searches the address as the Matcher does, in MHFE's range of accounts 0 to 9 and the first 100 receiving and change addresses. The result names the path and the variant but never shows the phrase. The page wipes its copy of the phrase and the seeds when the search ends, on Cancel and on an error too, as far as a browser allows. Such an address takes no single path, and the mhfe command cannot name it: its "?" suggests the fingerprint, or `mhfe decrypt` and the Wallet Matcher. In Change password the search takes the place of the owner's comparison that MHFE offers there. Where MHFE offers none (`LENGTH_DIFFERS` with no length to compare), confirm by an address of a coin MHFE compares or by the fingerprint.
 
 <a id="deriver-mhfe-fingerprint-reference"></a>
 
@@ -862,7 +864,7 @@ The new password comes the same four ways as in Encode and must differ from the 
 
 ###### Change the password, and the result
 
-**Change the password** runs the 36 rounds; **Cancel** stops them. "Show me the phrase" pauses after recovery for the comparison. The result is a card like Encode's, with a note on the old backup, a fingerprint for rehearsing the new container, its repair card and [Use in Recover & Back Up](#use-in-recover--back-up-new-container).
+**Change the password** runs the 36 rounds; **Cancel** stops them. "Show me the phrase" pauses after recovery for the comparison. The result is a card like Encrypt's, with a note on the old backup, a fingerprint for rehearsing the new container, its repair card and [Use in Recover & Back Up](#use-in-recover--back-up-new-container).
 
 <a id="deriver-mhfe-wallets"></a>
 
@@ -894,13 +896,13 @@ A password typed twice, with its strength note and check word review; one **Show
 
 ##### MHFE: Repair
 
-The Repair tab repairs the words of a container phrase from its repair words, and makes repair words for a container you already have, as [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair) and `mhfe repair-words` do. Both are quick and need no Argon2 and no password. Without repair words, the tab searches for the words marked `?` itself, as `mhfe repair` does, by what you know of the wallet: see [the missing-word search](#no-repair-words-searching-for-the-missing-words), which Decode offers too. Its result is the container phrase found, never the seed phrase.
+The Repair tab repairs the words of a container phrase from its repair words, and makes repair words for a container you already have, as [`mhfe repair`](https://github.com/hobby-eng/mhfe#mhfe-repair) and `mhfe repair-words` do. Both are quick and need no Argon2 and no password. Without repair words, the tab searches for the words marked `?` itself, as `mhfe repair` does, by what you know of the wallet: see [the missing-word search](#no-repair-words-searching-for-the-missing-words), which Decrypt offers too. Its result is the container phrase found, never the seed phrase.
 
 <a id="deriver-mhfe-repair-container"></a>
 
 ###### Repair a container phrase
 
-Type the container with `?` for unreadable words, and the card as written (`MHFE-REPAIR-1 1/4 …` or the words alone, `?` where needed). **Repair the container phrase** shows the result, every change and its fingerprint, with **Use in Decode**. With the repair words left empty, it opens the search for the words marked `?` instead. The search shows the container phrase it finds, each word found and the container's fingerprint, with **Use in Decode** to restore it there; typing repair words closes the search. Neither a repair nor a search confirms the wallet: correct the written copy, then rehearse.
+Type the container with `?` for unreadable words, and the card as written (`MHFE-REPAIR-1 1/4 …` or the words alone, `?` where needed). **Repair the container phrase** shows the result, every change and its fingerprint, with **Use in Decrypt**. With the repair words left empty, it opens the search for the words marked `?` instead. The search shows the container phrase it finds, each word found and the container's fingerprint, with **Use in Decrypt** to restore it there; typing repair words closes the search. Neither a repair nor a search confirms the wallet: correct the written copy, then rehearse.
 
 <a id="deriver-mhfe-repair-make"></a>
 
@@ -996,7 +998,7 @@ Encode can add 3 or 6 repair words to English words, word numbers or Unicode cod
 
 <a id="deriver-mnemocode-show-masked-words"></a>
 
-###### Also show the masked decoy phrase as English words
+###### Also show the masked phrase after Seedshift as English words
 
 Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also show the masked phrase as English words, the valid phrase of a decoy wallet, which still needs the dates. It is never written to a record or share file. Where the codes are English words already, they are not shown twice. Keep the words apart from the dates.
 
@@ -1520,7 +1522,9 @@ Combines the shares in MnemoCode's WebAssembly into the [restored phrase](#resto
 
 ### Clear and Clear all
 
-**Clear all** in the top bar empties the whole page, in both modes and every tab, and leaves it as a fresh load shows it, except for the colour theme, the Simple or Advanced view of results, the mode and tab that are open, and the full self-test of the release passport. **Clear page**, at the right end of a tab's heading line, does the same for that tab alone, and leaves the other tabs as they are: Generate & Derive, or one panel of Recover & Back Up, MHFE and MnemoCode with all of their operation tabs. Neither asks for confirmation.
+**Clear all** in the top bar empties the whole page, in both modes and every tab, and leaves it as a fresh load shows it, except for the colour theme, the Simple or Advanced view of results, the mode and tab that are open, and the full self-test of the release passport. **Clear tab**, at the right end of a tab's heading line, does the same for that tab alone, and leaves the other tabs as they are: Generate & Derive, or one panel of Recover & Back Up, MHFE and MnemoCode with all of their operation tabs. Neither asks for confirmation.
+
+The other tools follow the same rule, and a line of their own says what was cleared. The Inspector has **Clear tab** in the heading of each tab, which puts the tab's fields back, Coin and Network included, and in BIP38 keys clears Encrypt and Decrypt together, and **Clear all** in its top bar. The Viewer and the Scanner have no tabs to clear one by one: their **Clear all** is in the top bar, and it keeps the coin and the scan settings chosen.
 
 Clearing puts every field back to the value it starts with and removes the results, the files and QR images read, the passwords Generate made and every secret shown with Show. It stops the work that runs there: a derivation, a Wallet Matcher search, an MHFE Argon2 run or search, a MnemoCode search. MHFE's Self-test tab stops its run too and drops its report, but a wrong answer stays shown. The full self-test of the release passport belongs to no tab: Clear all leaves it running and keeps its result. A phrase linked into a panel from Generate & Derive is unlinked, as "Enter another phrase" does; the Clear of Generate & Derive leaves those links in place, but they can no longer be read and ask for the source again. Generate & Derive goes back to the coin and derivation settings it opens with. The mode and tab you are in stay open, and a line under the mode tabs says what was cleared. The browser cannot guarantee that the strings are erased from its memory, so close the page when you are done.
 
@@ -1558,7 +1562,7 @@ They come from the browser, not from the tool, and are harmless: its helper proc
 
 The main panel takes an English BIP39 recovery phrase, typed or generated, and an optional BIP39 passphrase, and derives keys and addresses for the chosen coin, derivation type, account and index range. Its steps are numbered 01 (phrase and passphrase), 02 (protocol and derivation settings) and 03 (results and exports). Between 01 and 02, the optional [Child seeds](#bip85-child-seeds) block derives BIP85 children of the phrase without taking the place of 02 and 03.
 
-Everything runs in the page and its Web Workers, which send and store nothing. The browser cannot guarantee that its memory is erased, and a compromised browser or operating system can read what you type, so use an offline, trusted computer and test with an empty wallet first. Generation, derivation and address search stay disabled until the startup [self-test](#cryptographic-self-test-badge) passes. The Dash Community Edition offers Dash only, without TON or Silent Payments.
+Everything runs in the page and its Web Workers, which send and store nothing. The browser cannot guarantee that its memory is erased, and a compromised browser or operating system can read what you type, so use an offline, trusted computer and test with an empty wallet first. Generation, derivation and address search stay disabled until the startup [self-test](#self-test-badge) passes. The Dash Community Edition offers Dash only, without TON or Silent Payments.
 
 <a id="deriver-recovery-phrase"></a>
 
@@ -1765,13 +1769,13 @@ A matching coin type does not guarantee another wallet's account layout, so comp
 
 <a id="deriver-legacy-mobile"></a>
 
-#### Show legacy mobile Core
+#### Show legacy mobile Core addresses
 
 Dash only, in both editions. Adds the Legacy mobile · Core tab, `m/a'/c/i`: hardened account, branch and index directly under the master key, without Dash Core's `44'/5'` levels. Old mobile wallets built on DashSync (Dash Wallet and others) used this layout, which no BIP or DIP defines. It is an ordinary P2PKH tab with change, network choice, account export and a watch-only descriptor; its `X…` addresses differ from Core's. It is hidden by default; turn it on only if an old wallet's funds are missing from the Core tab, since otherwise it shows addresses that look empty. See [Legacy mobile](#dash-legacy-mobile-core).
 
 <a id="deriver-coinjoin"></a>
 
-#### Show Dash Mobile CoinJoin (DIP9) addresses
+#### Show Dash Mobile CoinJoin · DIP9 addresses
 
 Dash only, under Core · BIP44. Dash mobile wallets keep coins mixed with CoinJoin at `m/9'/5'/4'/a'/c/i` (testnet `m/9'/1'/4'/a'/c/i`), [DIP9](#dip9-feature-derivation-paths)'s feature purpose `9'` and CoinJoin feature `4'`; the label previews both paths. The box adds that tab and a result tab with inner tabs External (branch 0), which the mobile wallets use, and Internal (branch 1), kept for compatibility, with their own selection, exports and account export. Turn it on if mixed coins are missing. See [CoinJoin](#dash-coinjoin-dip9).
 
@@ -2116,9 +2120,9 @@ The "Release passport" at the end of the page says which build is running and wh
 
 <a id="deriver-passport-self-test-status"></a>
 
-#### Cryptographic self-test badge
+#### Self-test badge
 
-"Cryptographic self-test running…" next to the title while the startup checks run, then passed or failed. Generation, derivation, signing and backup actions stay disabled until known public test vectors pass. If it fails, do not use this copy of the tool.
+"Self-test running…" next to the title while the startup checks run, then passed or failed. Generation, derivation, signing and backup actions stay disabled until known public test vectors pass. If it fails, do not use this copy of the tool.
 
 <a id="deriver-passport-version"></a>
 
@@ -2146,7 +2150,7 @@ The coins and features the build contains, or "profile default" for a standard r
 
 #### Randomness & seed
 
-The randomness source (Web Crypto `getRandomValues`), the seed derivation (PBKDF2-HMAC-SHA512 with 2048 rounds), the normalization of phrase and passphrase (the page's own NFKD tables, of the Unicode version shown) and the 2048-word BIP39 English wordlist, each read from the code that uses it. A startup health check draws twice from the source: the draws must differ, and neither may be one repeated byte or contain 8 zero bytes in a row. It catches a missing, constant or partly filled source but cannot prove that a source is unpredictable; a failure reads "Failed: randomness health check".
+The randomness source (Web Crypto `getRandomValues`), the seed derivation (PBKDF2-HMAC-SHA512 with 2048 rounds), the normalization of phrase and passphrase (the page's own NFKD tables, of the Unicode version shown) and the 2048-word BIP39 English wordlist, each read from the code that uses it. A startup health check draws twice from the source: the draws must differ, and neither may be one repeated byte or contain 8 zero bytes in a row. It catches a missing, constant or partly filled source but cannot prove that a source is unpredictable; a failure reads "Failed: Web Crypto randomness health".
 
 <a id="deriver-passport-key-trees"></a>
 
@@ -2384,7 +2388,7 @@ Shows, before any request, how each line was read (coin and key kind) or why it 
 
 ### Recovery source
 
-Fields shared by the [Seed phrase](#seed-phrase-search) and [Public keys](#public-key-search) tabs.
+Fields shared by the [Recovery phrase](#seed-phrase-search) and [Public keys](#public-key-search) tabs.
 
 <a id="scanner-coin"></a>
 
@@ -2454,9 +2458,9 @@ As its tooltip says, it "Stops after the current batch finishes", because a batc
 
 <a id="scanner-clear"></a>
 
-#### Clear (Scanner)
+#### Clear all (Scanner)
 
-Stops a scan at once, empties the phrase, passphrase, public-key and API key fields, and removes any candidate list, the results and prepared exports. The browser cannot guarantee that its memory is erased, so close the page when you are done.
+**Clear all**, in the top bar, is disabled while a scan runs; press **Cancel** first. It empties the phrase, passphrase, public-key and API key fields, and removes any candidate list, the results and prepared exports; a line under the workflow steps says the page was cleared. The browser cannot guarantee that its memory is erased, so close the page when you are done.
 
 <a id="scanner-progress"></a>
 
@@ -2468,7 +2472,7 @@ The bar counts finished scans ("Completed 1 of 3 scans"), and a row per phrase o
 
 ### Scan coverage
 
-The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise. Its estimate counts the minimum address batches, the 20-address gaps after used addresses, the identity proof calls and the parallel requests.
+The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise, and an optional custom derivation path with its range. Each part or profile has its own box and its own help, and a part left unticked is not scanned. Its estimate counts the minimum address batches, the 20-address gaps after used addresses, the identity proof calls and the parallel requests, and changes with every box and with the custom path's range.
 
 <a id="scanner-dash-core"></a>
 
@@ -2540,13 +2544,13 @@ Holders are listed even without the network's coin, with token balance and ident
 
 Cardano is read through Demeter's Blockfrost-compatible API with your own key (no Cardano in the Dash Community Edition). Sign up at demeter.run, create a Cardano mainnet port of that API on the Free tier, and enrol the project in the free-tier program within 30 days. A key is 16 to 128 letters, digits, `-` or `_`; phrase-, seed- or key-like text is refused before sending. **Show** reveals it.
 
-The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host` in the `project_id` header, redirects are refused, and it is never saved, exported or shown; **Clear** or a reload removes it. Demeter can link the stake addresses of every checked account, and the addresses of used ones, to each other and your account. Requests run one at a time, at least 210 ms apart, under the free tier's 5 per second.
+The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host` in the `project_id` header, redirects are refused, and it is never saved, exported or shown; **Clear all** or a reload removes it. Demeter can link the stake addresses of every checked account, and the addresses of used ones, to each other and your account. Requests run one at a time, at least 210 ms apart, under the free tier's 5 per second.
 
 <a id="scanner-receive-change-minimum"></a>
 
 #### Receive and change minimums
 
-The fewest receive and change addresses checked per chain, 100 each by default. The labels follow the coin: **Core receive minimum** and **Core change minimum** for Dash, **Receive addresses per Bitcoin family**, **… EOA address minimum** for EVM networks, **… address minimum** for account networks. Cardano reads stake accounts and ignores them. See [receive and change addresses](#receive-and-change-addresses).
+The fewest receive and change addresses checked per chain, 100 each by default. The labels follow the coin: **Core receive minimum** and **Core change minimum** for Dash, **Receive minimum per Bitcoin family**, **… EOA address minimum** for EVM networks, **… address minimum** for account networks. Cardano reads stake accounts and ignores them. See [receive and change addresses](#receive-and-change-addresses).
 
 <a id="scanner-watch-only-minimum"></a>
 
@@ -2556,7 +2560,7 @@ For the [public key search](#public-key-search): the fewest addresses checked on
 
 <a id="scanner-request-concurrency"></a>
 
-#### Parallel network requests
+#### Network requests at once
 
 How many provider requests run at once, 1 to 5, default 5. Lower values are slower but gentler on public services that limit requests per IP address. Batch phrases have their own limit, and no more than five network operations ever run at once. Batch seed scans and HTTP or DAPI requests have separate bounded limits, so a batch never pushes the traffic past that cap.
 
@@ -2576,11 +2580,11 @@ The counts in this panel are minimums. Every chain (a phrase's receive or change
 
 ### Seed phrase search
 
-The **Seed phrase** tab ("Broad wallet search") is the widest search: a phrase reaches every hardened account and standard layout of the coin. The vault turns each phrase and passphrase into a seed ([BIP39](#bip39-recovery-phrases)), derives keys for every path profile of the coin ([BIP32](#bip32-hierarchical-deterministic-wallets), [BIP44](#bip44-multi-account-hierarchy) and the coin's own schemes) and passes only addresses to the Network Worker. The page has network access even though the vault does not, so use a computer you would trust with the wallet. To look at a known address without the phrase, use the [Activity Viewer](#activity-viewer).
+The **Recovery phrase** tab ("Broad wallet search") is the widest search: a phrase reaches every hardened account and standard layout of the coin. The vault turns each phrase and passphrase into a seed ([BIP39](#bip39-recovery-phrases)), derives keys for every path profile of the coin ([BIP32](#bip32-hierarchical-deterministic-wallets), [BIP44](#bip44-multi-account-hierarchy) and the coin's own schemes) and passes only addresses to the Network Worker. The page has network access even though the vault does not, so use a computer you would trust with the wallet. To look at a known address without the phrase, use the [Activity Viewer](#activity-viewer).
 
 <a id="scanner-seed-mode"></a>
 
-#### Seed input mode
+#### Phrase input mode
 
 **Single** scans one phrase with its optional passphrase. **Batch** scans one phrase per line, with passphrases on the matching lines of the second box. Each phrase gets its own result in the [Discovery map](#discovery-map).
 
@@ -2592,13 +2596,13 @@ The **Seed phrase** tab ("Broad wallet search") is the widest search: a phrase r
 
 <a id="scanner-seed-phrase"></a>
 
-#### Recovery seed phrase
+#### BIP39 recovery phrase (Scanner)
 
 The wallet's 12, 15, 18, 21 or 24 English BIP39 words, checked against the wordlist and the checksum before any scan. The field stays masked until you press [Show input](#show-input-scanner).
 
 <a id="scanner-bip39-passphrase"></a>
 
-#### Optional BIP39 passphrase
+#### BIP39 passphrase (Scanner)
 
 The extra word or sentence some wallets add, sometimes called the 25th word; leave it blank if none was used. A different passphrase gives a different wallet, so an empty result under a wrong one says nothing about the real wallet. See [from words to the seed](#from-words-to-the-seed).
 
@@ -2610,9 +2614,9 @@ In **Batch** mode, line N of the right box is the passphrase of phrase N in the 
 
 <a id="scanner-batch-concurrency"></a>
 
-#### Seed phrases scanned at once
+#### Recovery phrases scanned at once
 
-How many batch phrases are scanned together, 1 to 5; the default of 1 is the most predictable. More at once can slow Dash Platform requests, and each active phrase keeps its seed and scanner state in memory until it finishes. [Parallel network requests](#parallel-network-requests) still caps the traffic. Sequential scanning is the reliable default; raise it only for a long batch on a fast connection.
+How many batch phrases are scanned together, 1 to 5; the default of 1 is the most predictable. More at once can slow Dash Platform requests, and each active phrase keeps its seed and scanner state in memory until it finishes. [Network requests at once](#network-requests-at-once) still caps the traffic. Sequential scanning is the reliable default; raise it only for a long batch on a fast connection.
 
 <a id="scanner-candidate-list"></a>
 
@@ -2652,7 +2656,7 @@ The Wallet Activity Viewer shows the balance and history behind a public lookup:
 
 ### Dash: proof-verified Platform reads and local Orchard recovery
 
-With **Proof-verified Platform DAPI**, Platform balances, nonces, identities and DPNS names come from Dash Platform evonodes with GroveDB proofs, which the Dash Evo SDK in the page checks against the platform state before showing a value; the evonode list comes from `quorums.mainnet.networks.dash.org`. With **Local Orchard note recovery**, the Viewer fetches the whole shielded pool, 2,048 encrypted notes a page, and tries each note with the viewing key inside the boundary, so nobody else learns which notes matched. Platform and Dash Core history carry no proof: they come from the Platform Explorer and DashScan indexes.
+Platform balances, nonces, identities and DPNS names come from Dash Platform evonodes with GroveDB proofs, which the Dash Evo SDK in the page checks against the platform state before showing a value; the evonode list comes from `quorums.mainnet.networks.dash.org`. For Orchard notes, the Viewer fetches the whole shielded pool, 2,048 encrypted notes a page, and tries each note with the viewing key inside the boundary, so nobody else learns which notes matched. Platform and Dash Core history carry no proof: they come from the Platform Explorer and DashScan indexes.
 
 <a id="viewer-lookup-input"></a>
 
@@ -2756,13 +2760,13 @@ The **Show** buttons reveal a viewing key or batch hidden behind dots, and hide 
 
 #### Load activity
 
-Starts the lookup; the label follows the coin and type, such as **Detect type & load activity**, **Verify Identity & load activity** or **Scan complete shielded pool**. Lookups stay blocked until the startup self-test passes, and proof checks and complete indexed lookups can take a while.
+Starts the lookup; the label follows the coin and type, such as **Detect type and load activity**, **Verify Identity and load activity** or **Scan complete shielded pool**. Lookups stay blocked until the startup self-test passes, and proof checks and complete indexed lookups can take a while.
 
 <a id="viewer-cancel-clear"></a>
 
-#### Cancel and Clear (Viewer)
+#### Cancel and Clear all (Viewer)
 
-**Cancel** stops the lookup at its next step, and a cancelled lookup cannot be exported. **Clear** empties the lookup and Demeter key fields and removes the results. The browser cannot guarantee that its memory is erased, so close the page when you are done with a viewing key.
+**Cancel** stops the lookup at its next step, and a cancelled lookup cannot be exported. **Clear all**, in the top bar, stops a running lookup too. It empties the lookup and Demeter key fields and removes the results; a line under the workflow steps says the page was cleared. The browser cannot guarantee that its memory is erased, so close the page when you are done with a viewing key.
 
 <a id="viewer-diagnostics"></a>
 
@@ -2802,7 +2806,7 @@ The coin of the lookup, Bitcoin by default (Multi-Chain Edition only), with EVM 
 
 #### Network (Viewer)
 
-Mainnet or Testnet of the chosen coin, labelled **Dash network** for Dash. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia) and is disabled for other coins. An address of the other network is refused.
+Mainnet or Testnet of the chosen coin. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia) and is disabled for other coins. An address of the other network is refused.
 
 <a id="viewer-key-capability"></a>
 
@@ -2814,7 +2818,7 @@ For Orchard viewing keys. **Full / Incoming (auto)** tells a full viewing key (F
 
 #### Demeter API key (Viewer)
 
-Cardano lookups use Demeter's Blockfrost-compatible API with your own free key; the Dash Community Edition has no Cardano. Sign up at demeter.run, create a Cardano mainnet port of that API on the Free tier, and enrol the project in the free-tier program within 30 days. Text that reads as a phrase, seed or private key is refused before sending. The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host`, in the `project_id` header, with redirects refused; it is never saved, exported or shown, and **Clear** or a reload removes it. Demeter learns that the lookups came from your account.
+Cardano lookups use Demeter's Blockfrost-compatible API with your own free key; the Dash Community Edition has no Cardano. Sign up at demeter.run, create a Cardano mainnet port of that API on the Free tier, and enrol the project in the free-tier program within 30 days. Text that reads as a phrase, seed or private key is refused before sending. The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host`, in the `project_id` header, with redirects refused; it is never saved, exported or shown, and **Clear all** or a reload removes it. Demeter learns that the lookups came from your account.
 
 <a id="viewer-history-limit"></a>
 
@@ -3071,9 +3075,9 @@ Decodes a partially signed transaction ([BIP174](#bip174-and-bip370-partially-si
 
 <a id="inspector-psbt-chain"></a>
 
-#### Transaction format and address network
+#### Coin and network (Inspect PSBT)
 
-**Transaction format** chooses the parser and its chain rules; you must choose it, because a PSBT does not say which chain it belongs to. **Address network** sets how output scripts show as addresses: Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share prefixes) or Regtest, which Dash and Dogecoin do not have here. The envelope gives no safe hint of the chain, so the page never guesses it. What each coin's PSBT can hold:
+**Coin** chooses the parser and its chain rules; you must choose it, because a PSBT does not say which chain it belongs to. **Network** sets how output scripts show as addresses: Mainnet, Testnet (Testnet / Signet for Bitcoin, Testnet / Chipnet for Bitcoin Cash, which share prefixes) or Regtest, which Dash and Dogecoin do not have here. The envelope gives no safe hint of the chain, so the page never guesses it. What each coin's PSBT can hold:
 
 - **Bitcoin**: version 0 and 2 with every field of BIP174, BIP370, BIP371 (Taproot) and BIP373 (MuSig2). Amounts in BTC and sat.
 - **Bitcoin Cash**: [Bitcoin Cash Node](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node)'s format, whose input UTXO record (type `0x00`) is the previous output alone, its amount and script, not the whole previous transaction, so the page cannot bind it to the input it funds. No SegWit or Taproot. Addresses show in [CashAddr](#cashaddr) with the legacy form beside them, signatures must carry `SIGHASH_FORKID` (`0x40`), and a partial signature may be Schnorr. An output with CashTokens shows its token category, NFT and fungible amount on a **Tokens** row, and its address from the script after the token data. A 32-byte P2SH output (P2SH32) is named, but its CashAddr is not shown. Amounts in BCH and sat.
@@ -3085,7 +3089,7 @@ Decodes a partially signed transaction ([BIP174](#bip174-and-bip370-partially-si
 
 #### PSBT in Base64 or hexadecimal
 
-Base64 (starting `cHNidP8`) or hexadecimal (starting `70736274ff`), at most 16 MiB once decoded. **Inspect PSBT** decodes it and **Clear** empties the field. Changing the text, chain or network hides the previous result, so the result always matches the current fields.
+Base64 (starting `cHNidP8`) or hexadecimal (starting `70736274ff`), at most 16 MiB once decoded. **Inspect PSBT** decodes it and **Clear tab** in the heading empties the field and puts Coin and Network back. Changing the text, chain or network hides the previous result, so the result always matches the current fields.
 
 <a id="inspector-psbt-summary"></a>
 
@@ -3197,7 +3201,7 @@ Checks that whoever controls an address signed this exact text ([message signing
 
 <a id="inspector-verify-inputs"></a>
 
-#### Signature protocol, address, message and signature
+#### Coin, address, message and signature
 
 **Signature protocol** is Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin, and **Address network** sets the address prefixes. **Claimed signer address** is the address the signer claims, and **Exact message** the text exactly as signed. **Signature** is Base64; a compact signature must decode to 65 bytes with a header byte from 27 to 34, or to 42 for Litecoin's BIP137 headers. **Verify signature** runs the check, **Clear** empties the fields, and any edit hides the previous result.
 
@@ -3211,7 +3215,7 @@ Checks that whoever controls an address signed this exact text ([message signing
 
 ### What the Inspector reads
 
-The passport's line "What this build reads" sums this section up in its "?". A custom build names only the reading and building workflows it contains, and a build with only Verify message or Decrypt BIP38 has no such line. The Dash Community Edition names only the Dash part described in the [chapter's introduction](#psbt--multisig-inspector), without Custom Bitcoin Miniscript or Scure BTC Signer.
+The passport's line "What this build reads" sums this section up in its "?". A custom build names only the reading and building workflows it contains, and a build with only Verify message or BIP38 keys has no such line. The Dash Community Edition names only the Dash part described in the [chapter's introduction](#psbt--multisig-inspector), without Custom Bitcoin Miniscript or Scure BTC Signer.
 
 [Inspect PSBT](#inspect-psbt) reads Bitcoin PSBTs of version 0 ([BIP174](#bip174-and-bip370-partially-signed-transactions)) and version 2 (BIP370), naming the Taproot fields of BIP371 and the MuSig2 fields of BIP373, and version 0 PSBTs of Bitcoin Cash, Dash, Dogecoin and Litecoin in the formats of Bitcoin Cash Node, Dash Core, libdogecoin and Litecoin Core ([what each holds](#transaction-format-and-address-network)). [Decode script or descriptor](#decode-script-or-descriptor) reads raw Script in hex, operation by operation, and output descriptors with Miniscript: for Bitcoin the usual wallet descriptors, Taproot, MuSig2 `musig(…)` keys and Miniscript trees with hashlocks and timelocks, for Bitcoin Cash and Dash the legacy descriptors and Miniscript fragments, and for Litecoin those with its SegWit descriptors; Dogecoin has no descriptors. BitcoinerLab Miniscript adds a safety analysis of the Miniscript it recognises. [Verify message](#verify-message) and [Decrypt BIP38](#decrypt-bip38) read signed messages and BIP38-encrypted keys.
 
@@ -4214,7 +4218,7 @@ DashScan (`dashscan.pshenmic.dev`, testnet `testnet.dashscan.pshenmic.dev`) answ
 
 #### Dash CoinJoin (DIP9)
 
-Path `m/9'/coin_type'/4'/account'/branch/index`, feature 4' of [DIP9](#dip9-feature-derivation-paths), hardened down to the account. Branch 0 is the external chain that the Dash mobile wallets and DashSync use for mixed funds; branch 1 is an internal chain kept for compatibility and rarely used. Addresses are ordinary Core P2PKH (`X…`), no Bech32, and Dash Core v24's descriptor wallets add an inactive descriptor for this chain. It is part of the Core tab ([CoinJoin](#show-dash-mobile-coinjoin-dip9-addresses)); you need it when a mobile wallet mixed coins with CoinJoin.
+Path `m/9'/coin_type'/4'/account'/branch/index`, feature 4' of [DIP9](#dip9-feature-derivation-paths), hardened down to the account. Branch 0 is the external chain that the Dash mobile wallets and DashSync use for mixed funds; branch 1 is an internal chain kept for compatibility and rarely used. Addresses are ordinary Core P2PKH (`X…`), no Bech32, and Dash Core v24's descriptor wallets add an inactive descriptor for this chain. It is part of the Core tab ([CoinJoin](#show-dash-mobile-coinjoin--dip9-addresses)); you need it when a mobile wallet mixed coins with CoinJoin.
 
 <a id="coin-dash-core"></a>
 
@@ -4238,7 +4242,7 @@ Path `m/9'/coin_type'/5'/feature'/index`, with one Core P2PKH address per kind: 
 
 #### Dash legacy mobile Core
 
-Path `m/account'/branch/index`, account 0 by default: the historical path of the Dash Wallet app and DashSync before they moved to BIP44, defined by no standard. Addresses are Core P2PKH (`X…`, testnet `y…`), and the tab can copy a labelled public scan key (`dash-legacy-xpub:…`) for the Discovery Scanner. The tab is hidden by default ([Show legacy mobile Core](#show-legacy-mobile-core)). Pick it only to recover coins from an old mobile wallet whose addresses do not appear under Core BIP44.
+Path `m/account'/branch/index`, account 0 by default: the historical path of the Dash Wallet app and DashSync before they moved to BIP44, defined by no standard. Addresses are Core P2PKH (`X…`, testnet `y…`), and the tab can copy a labelled public scan key (`dash-legacy-xpub:…`) for the Discovery Scanner. The tab is hidden by default ([Show legacy mobile Core addresses](#show-legacy-mobile-core-addresses)). Pick it only to recover coins from an old mobile wallet whose addresses do not appear under Core BIP44.
 
 <a id="coin-dash-masternode"></a>
 

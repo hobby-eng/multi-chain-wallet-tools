@@ -10,6 +10,7 @@ import { assertPublicLookupInput } from "@ckd/secret-boundary/public-input-guard
 import { queryCoreAddress } from "@ckd/dash-network/public-address.js";
 import { queryCoreTransaction } from "@ckd/dash-network/core-transaction-lookup.js";
 import { downloadBlob, downloadText } from "@ckd/export/download.js";
+import { ClearButtons } from "@ckd/ui/clear-buttons.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ThemeSwitch } from "@ckd/ui/theme-switch.js";
@@ -32,6 +33,13 @@ export function startActivityViewer(): ActivityViewerView {
   new ThemeSwitch().install(document, (theme) => fields.setTheme(theme));
   // The "?" beside a short note opens its explanation, as in the other tools.
   new HelpPopovers().install(document);
+  // Clear all; the Dash queries and the external lookups register what it wipes. An edit in the
+  // boundary's fields reaches the page as the boundary's notice, not as an input event; the notice
+  // of the fields that Clear all emptied leaves the line as it is.
+  const clearButtons = ClearButtons.install(document, { clearAll: "#clear-viewer" });
+  fields.onInput(() => {
+    if (fields.singleSummary() !== null || fields.batchSummary().lines > 0) clearButtons.forget();
+  });
   const controller = createActivityViewerController(view, {
     DashPlatformAddressSource,
     DashPlatformIdentitySource,

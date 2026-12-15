@@ -101,8 +101,10 @@ export class RecoveryMnemonicDiagnostic {
     heading.className = "seed-diagnostic-head";
     const title = document.createElement("h3");
     title.textContent = "Seed Diagnostic";
+    // The heading's chip, as in the Seed Diagnostic of Generate & Derive (index.html).
     const scope = document.createElement("span");
-    scope.textContent = "Local · no network";
+    scope.className = "status-chip";
+    scope.append(document.createElement("i"), " Local only");
     heading.append(title, scope);
     diagnostic.append(heading);
     return diagnostic;

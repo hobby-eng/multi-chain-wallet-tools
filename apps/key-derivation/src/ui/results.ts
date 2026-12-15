@@ -105,9 +105,7 @@ export class ResultRendering {
     if (locator.row !== undefined) copy.dataset.copyRow = String(locator.row);
     copy.dataset.secret = String(field.secret);
     copy.disabled = field.secret && !secretsRevealed;
-    copy.title = copy.disabled
-      ? "Show private and privacy-sensitive values before copying."
-      : `Copy ${field.label}`;
+    copy.title = copy.disabled ? "Press Show private keys before copying." : `Copy ${field.label}`;
     return copy;
   }
 
@@ -620,7 +618,7 @@ export class ResultRendering {
       button.disabled = !revealed;
       button.title = revealed
         ? "Copy this sensitive value."
-        : "Show private and privacy-sensitive values before copying.";
+        : "Press Show private keys before copying.";
     }
   }
 }

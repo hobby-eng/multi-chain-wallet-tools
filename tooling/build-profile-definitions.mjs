@@ -4,7 +4,7 @@ import profileCapabilities from "../packages/edition-profiles/profile-capabiliti
 // script, and each edition's artifact and document title.
 export const TOOL_DEFINITIONS = {
   "key-derivation": {
-    name: "Key derivation",
+    name: "Key Derivation Tool",
     buildScript: "apps/key-derivation/scripts/build-key-derivation-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/key-derivation",
@@ -18,7 +18,7 @@ export const TOOL_DEFINITIONS = {
     },
   },
   "activity-viewer": {
-    name: "Activity viewer",
+    name: "Activity Viewer",
     buildScript: "apps/activity-viewer/scripts/build-activity-viewer-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/activity-viewer",
@@ -32,7 +32,7 @@ export const TOOL_DEFINITIONS = {
     },
   },
   "discovery-scanner": {
-    name: "Discovery scanner",
+    name: "Discovery Scanner",
     buildScript: "apps/discovery-scanner/scripts/build-discovery-scanner-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/discovery-scanner",
@@ -46,7 +46,7 @@ export const TOOL_DEFINITIONS = {
     },
   },
   "psbt-inspector": {
-    name: "PSBT inspector",
+    name: "PSBT & Multisig Inspector",
     buildScript: "apps/psbt-inspector/scripts/build-psbt-inspector-html.mjs",
     multiChain: {
       artifactDirectory: "multi-chain-edition/psbt-inspector",

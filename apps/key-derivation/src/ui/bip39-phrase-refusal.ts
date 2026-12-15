@@ -9,7 +9,7 @@ type Reason = (typeof REASONS)[number];
 /** Why a phrase has no BIP39 seed; no text repeats or names a word of the phrase. */
 const ERRORS = new ErrorCatalog("wallet.phrase", {
   empty: () => "Enter the BIP39 recovery phrase first.",
-  count: () => `Enter exactly ${BIP39_WORD_COUNT_LIST} BIP39 English words.`,
+  count: () => `Enter exactly ${BIP39_WORD_COUNT_LIST} English BIP39 words.`,
   word: () =>
     "One or more words are not in the BIP39 English list: the Seed Diagnostic shows which.",
   checksum: () => "The BIP39 checksum of this phrase is invalid: check its words and their order.",

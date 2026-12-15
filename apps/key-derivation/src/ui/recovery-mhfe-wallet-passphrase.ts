@@ -1,7 +1,7 @@
 // "Does the wallet have a BIP39 passphrase?", asked before a rekey as the command-line tool asks
 // it, with why in its "?". MHFE encrypts the phrase, not the passphrase, so the answer decides
 // whether the list of what to keep names the passphrase. Neither answer is preselected: a hurried
-// press must not leave the passphrase out of that list. Encode asks nothing
+// press must not leave the passphrase out of that list. Encrypt asks nothing
 // (recovery-mhfe-encode.ts).
 import { chosenAnswer } from "./recovery-mhfe-fields.js";
 import { required } from "./recovery-workspace-shared.js";

@@ -84,7 +84,7 @@ export function autoPresentation(state: InputState): ModePresentation {
     help: batch
       ? "Enter one value per line. Addresses, txid: and protx: hashes, Identity lookups and Orchard keys may be mixed; write each DPNS name as name.dash. Detection happens locally before networking; Orchard pages are fetched once for every detected viewing key."
       : "The type is detected locally before any request. Write a transaction as txid:<hash> and a masternode as protx:<ProTx hash>: a bare 64-hex value could be a private key and is refused. Use Advanced to force a type, or the prefixes core:, platform:, identity:, orchard-fvk:, orchard-ivk: and orchard-ovk: for ambiguous values.",
-    scanLabel: batch ? "Detect & load mixed batch" : "Detect type & load activity",
+    scanLabel: batch ? "Detect and load mixed batch" : "Detect type and load activity",
   };
 }
 
@@ -232,7 +232,7 @@ function platformPresentation(state: InputState): ModePresentation {
       ? `${state.batchCount.toLocaleString()} Platform addresses`
       : "DIP18 · proof verified",
     help: `Verifies current balance and outgoing nonce with a GroveDB proof, then loads synchronized address totals and transitions from Dash Platform Explorer. ${batch ? "Enter one address per line. " : ""}Public addresses are sent to both network services.`,
-    scanLabel: batch ? "Verify Platform address batch" : "Verify state & load Platform history",
+    scanLabel: batch ? "Verify Platform address batch" : "Verify state and load Platform history",
   };
 }
 
@@ -257,7 +257,9 @@ function identityPresentation(state: InputState): ModePresentation {
       ? `${state.batchCount.toLocaleString()} Identity lookups`
       : IDENTITY_LOOKUP_LABELS[state.lookup ?? "identity-id"],
     help: `Accepts ${batch ? "one value per line: " : ""}a public Base58 Identity ID, idhex:<64-hex Identity ID>, tx:<64-hex registration transition>, the 40-hex HASH160 fingerprint of a registered public key, a compressed ECDSA/BLS public key, or a DPNS name with or without .dash. A bare hex value of 32 digits or more is refused as possible key material${batch ? ", and in a batch each DPNS name needs .dash" : "; write a DPNS name of hex digits as name.dash"}.`,
-    scanLabel: batch ? "Verify Identity batch & load activity" : "Verify Identity & load activity",
+    scanLabel: batch
+      ? "Verify Identity batch and load activity"
+      : "Verify Identity and load activity",
   };
 }
 

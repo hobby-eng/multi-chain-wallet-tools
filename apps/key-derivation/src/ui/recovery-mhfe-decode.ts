@@ -1,6 +1,6 @@
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { RenderedSecrets } from "./secrets.js";
-// The Decode tab of the MHFE panel: a container and one or more passwords back into their BIP39
+// The Decrypt tab of the MHFE panel: a container and one or more passwords back into their BIP39
 // phrases, as mhfe decrypt recovers them. Every question comes before the work: the passwords and
 // the repair of each, and for a 24-word container the original seed phrase's BIP39 passphrase for
 // the 16-bit check. Each password is then recovered in turn, and its phrases show under it at once
@@ -69,7 +69,7 @@ export function showContainerFacts(
 
 /** The refusal of a hand-over from another tab while a long operation runs. */
 const DECODE_BUSY =
-  "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.";
+  "Decrypt is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.";
 
 export class MhfeDecodeTab {
   readonly #context: RecoveryFeatureContext;
@@ -176,7 +176,7 @@ export class MhfeDecodeTab {
   }
 
   /**
-   * Puts `container` into this tab's field and opens the tab: the Repair tab's Use in Decode, for a
+   * Puts `container` into this tab's field and opens the tab: the Repair tab's Use in Decrypt, for a
    * container phrase it repaired or found. Refused, with the field left as it is, while a long
    * operation runs (DECODE_BUSY).
    */

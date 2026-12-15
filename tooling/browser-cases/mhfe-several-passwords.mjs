@@ -8,7 +8,7 @@ import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 const { container: CONTAINER, password: PASSWORD } = MHFE_ZERO_12;
 const OTHER_PASSWORD = "another public test password";
 
-/** MHFE's Decode with two passwords: every phrase on one screen, each under its password. */
+/** MHFE's Decrypt with two passwords: every phrase on one screen, each under its password. */
 export class MhfeSeveralPasswordsCase {
   static async run(context, profile, run, openBackupPanel, storageSnapshot) {
     const { page, before } = await openBackupPanel(context, profile, run, "mhfe-panel");
@@ -75,7 +75,7 @@ export class MhfeSeveralPasswordsCase {
     assert.deepEqual(await storageSnapshot(page), before);
     assert.equal(run.requests.length, 0);
     run.checks.push(
-      "MHFE Decode with two passwords: the second offered, left out for a stated length with a built-in check, both recovered in turn and shown under their own headings; fields emptied; storage/no HTTP",
+      "MHFE Decrypt with two passwords: the second offered, left out for a stated length with a built-in check, both recovered in turn and shown under their own headings; fields emptied; storage/no HTTP",
     );
   }
 }

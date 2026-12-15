@@ -84,12 +84,9 @@ export class MnemoCodeSplitSection {
     document.addEventListener("recovery-source-change", (event) => {
       if (event instanceof CustomEvent && event.detail === "mnemocode") this.#inputs.revise();
     });
-    installSecretToggle(
-      "#toggle-mnemocode-split-result",
-      shownTextsIn("#mnemocode-split-result"),
-      "Show split result",
-      "Hide split result",
-    );
+    installSecretToggle("#toggle-mnemocode-split-result", shownTextsIn("#mnemocode-split-result"), {
+      subject: "split result",
+    });
     // A split of codes is the backup step of a pipeline that splits them.
     backupSteps.register({
       name: "split",

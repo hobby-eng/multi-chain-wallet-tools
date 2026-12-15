@@ -67,22 +67,24 @@
           __PROFILE_BRAND_MARK__<span>__BRAND_NAME__</span><span class="topbar-tool">/ __TOOL_NAME__</span>
         </h1>
         <div class="topbar-actions">
-          <div class="online-badge"><span></span> Network-enabled viewer</div>
+          <div class="network-state network-state-online"><span></span> Network: public lookups</div>
+          <button id="clear-viewer" class="topbar-clear" type="button">Clear all</button>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="warning danger-warning" aria-label="Privacy warning">
+      <section class="warning" aria-label="Safety notice">
         <div class="warning-icon">!</div>
         <div>
           <strong>Viewing keys and public lookups are privacy-sensitive.</strong> This tool uses the network: never
           paste a mnemonic, passphrase, spending key, private key, WIF, or xprv here. Viewing keys stay local; lookups
-          are sent only after local validation, and private-key-like input is erased before any request.
+          are sent only after local validation, and private-key-like input is erased before any request. Nothing is
+          stored after this page closes.
         </div>
       </section>
 
-      <section class="viewer-flow" aria-label="Activity query workflow">
+      <section class="flow" aria-label="Activity query workflow">
         <article>
           <span>01</span>
           <div><strong>Choose Single or Batch</strong><small>One lookup or a mixed list</small></div>
@@ -96,57 +98,84 @@
           <div><strong>Query &amp; inspect</strong><small>Diagnostics stay visible</small></div>
         </article>
       </section>
+      <p id="clear-status" class="status clear-status" role="status" aria-live="polite"></p>
 
       <form id="viewer-form" autocomplete="off" spellcheck="false">
-        <div class="section-head viewer-stage-heading viewer-section-head">
-          <div>
-            <span class="step">01</span>
+        <section class="panel viewer-control-panel">
+          <div class="section-head">
             <div>
+              <span class="step">01</span>
               <h2>Start an activity query</h2>
-              <p>Nothing is stored after this page closes.</p>
+              <details class="recovery-help" data-help="viewer-overview">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Wallet Activity Viewer</h3>
+                  <p>
+                    Shows the balance and history behind a public lookup, read from public blockchain services:
+                    addresses, or another public key or identifier that the chosen coin offers. It only reads, and
+                    refuses anything that looks like a recovery phrase or a private key before any request.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <span id="viewer-privacy-chip" class="status-chip"><i></i> Automatic local detection</span>
+          </div>
+          <div class="choice-row">
+            <strong id="viewer-query-mode-label">Query mode</strong>
+            <div
+              class="viewer-input-mode-tabs primary-mode-tabs"
+              role="radiogroup"
+              aria-labelledby="viewer-query-mode-label"
+            >
+              <button
+                class="viewer-input-mode-tab primary-mode-tab active"
+                data-query-mode="single"
+                type="button"
+                role="radio"
+                aria-checked="true"
+              >
+                Single lookup
+              </button>
+              <button
+                class="viewer-input-mode-tab primary-mode-tab"
+                data-query-mode="batch"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
+                Batch · mixed inputs
+              </button>
             </div>
           </div>
-          <span id="viewer-privacy-chip" class="viewer-status-pill viewer-local-chip"
-            ><i></i> Automatic local detection</span
-          >
-        </div>
-        <section class="panel viewer-control-panel">
-          <div class="viewer-control-heading">
-            <strong>Query mode</strong>
-          </div>
-          <div class="viewer-input-mode-tabs primary-mode-tabs" role="radiogroup" aria-label="Query input mode">
-            <button
-              class="viewer-input-mode-tab primary-mode-tab active"
-              data-query-mode="single"
-              type="button"
-              aria-pressed="true"
+          <div id="viewer-input-type-row" class="segmented-row">
+            <strong id="viewer-input-type-label">Input type</strong>
+            <div
+              class="viewer-detection-tabs segmented"
+              role="radiogroup"
+              aria-labelledby="viewer-input-type-label"
+              data-doc="viewer-input-type"
             >
-              Single lookup
-            </button>
-            <button
-              class="viewer-input-mode-tab primary-mode-tab"
-              data-query-mode="batch"
-              type="button"
-              aria-pressed="false"
-            >
-              Batch · mixed inputs
-            </button>
-          </div>
-          <div class="viewer-control-heading">
-            <strong>Input type</strong>
-          </div>
-          <div
-            class="viewer-detection-tabs"
-            role="radiogroup"
-            aria-label="Input detection mode"
-            data-doc="viewer-input-type"
-          >
-            <button class="viewer-detection-tab active" data-detection-mode="auto" type="button" aria-pressed="true">
-              Auto detect
-            </button>
-            <button class="viewer-detection-tab" data-detection-mode="advanced" type="button" aria-pressed="false">
-              Advanced · choose type
-            </button>
+              <button
+                class="viewer-detection-tab active"
+                data-detection-mode="auto"
+                type="button"
+                role="radio"
+                aria-checked="true"
+              >
+                Auto detect
+              </button>
+              <button
+                class="viewer-detection-tab"
+                data-detection-mode="advanced"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
+                Advanced · choose type
+              </button>
+            </div>
           </div>
           <div id="viewer-advanced-modes" class="viewer-advanced-modes" hidden data-doc="viewer-type-override">
             <div class="viewer-advanced-heading">
@@ -160,22 +189,63 @@
               </details>
             </div>
             <div class="viewer-mode-tabs" role="radiogroup" aria-label="Advanced viewer type">
-              <button class="viewer-mode-tab active" data-viewer-mode="core" type="button" aria-pressed="true">
+              <button
+                class="viewer-mode-tab active"
+                data-viewer-mode="core"
+                type="button"
+                role="radio"
+                aria-checked="true"
+              >
                 Dash Core · L1 address
               </button>
-              <button class="viewer-mode-tab" data-viewer-mode="transaction" type="button" aria-pressed="false">
+              <button
+                class="viewer-mode-tab"
+                data-viewer-mode="transaction"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
                 Dash Core · transaction
               </button>
-              <button class="viewer-mode-tab" data-viewer-mode="masternode" type="button" aria-pressed="false">
+              <button
+                class="viewer-mode-tab"
+                data-viewer-mode="masternode"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
                 Dash masternode · ProTx
               </button>
-              <button class="viewer-mode-tab" data-viewer-mode="platform" type="button" aria-pressed="false">
+              <button
+                class="viewer-mode-tab"
+                data-viewer-mode="platform"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
                 Dash Platform address
               </button>
-              <button class="viewer-mode-tab" data-viewer-mode="identity" type="button" aria-pressed="false">
+              <button
+                class="viewer-mode-tab"
+                data-viewer-mode="identity"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
                 Dash Platform Identity
               </button>
-              <button class="viewer-mode-tab" data-viewer-mode="shielded" type="button" aria-pressed="false">
+              <button
+                class="viewer-mode-tab"
+                data-viewer-mode="shielded"
+                type="button"
+                role="radio"
+                aria-checked="false"
+                tabindex="-1"
+              >
                 Dash Orchard · viewing key
               </button>
             </div>
@@ -184,7 +254,7 @@
           <div class="viewer-form-grid">
             <div class="viewer-network-field">
               __ACTIVITY_COIN_CONTROL__
-              <label for="viewer-network">Dash network</label>
+              <label for="viewer-network">Network</label>
               <select id="viewer-network" data-doc="viewer-network">
                 <option value="mainnet">Mainnet</option>
                 <option value="testnet">Testnet</option>
@@ -227,7 +297,7 @@
                   />
                   <button
                     id="cardano-provider-key-toggle"
-                    class="secondary"
+                    class="secret-toggle"
                     type="button"
                     aria-controls="cardano-provider-key"
                     aria-pressed="false"
@@ -246,7 +316,7 @@
                       <h3>Your Demeter key</h3>
                       <p>
                         The key travels only in the project_id header of the Cardano requests and stays in this field
-                        while the page is open; Clear or reloading the page removes it. Your use of the key is under
+                        while the page is open; Clear all or reloading the page removes it. Your use of the key is under
                         your own agreement with Demeter.
                       </p>
                     </div>
@@ -259,7 +329,7 @@
                   <details class="recovery-help option-help" data-help="viewer-history-limit">
                     <summary class="help-mark" aria-label="What the limit caps">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>History limit</h3>
+                      <h3>Newest history entries to load</h3>
                       <p id="viewer-history-note">
                         Aggregated totals cover complete indexed history where available; each displayed history section
                         is capped at this limit.
@@ -275,7 +345,7 @@
                   <details class="recovery-help option-help" data-help="viewer-batch-concurrency">
                     <summary class="help-mark" aria-label="How the batch is spread">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Inputs at once</h3>
+                      <h3>Inputs queried at once</h3>
                       <p>
                         Concurrency is bounded across public lookups. Orchard pages are fetched once and scanned locally
                         against every supplied viewing key.
@@ -323,23 +393,15 @@
                 <div class="viewer-reveal-buttons">
                   <button
                     id="reveal-viewing-key"
-                    class="secondary"
+                    class="secret-toggle"
                     type="button"
                     aria-pressed="false"
-                    aria-label="Show viewing key"
                     hidden
                     data-doc="viewer-show-input"
                   >
                     Show
                   </button>
-                  <button
-                    id="reveal-batch-input"
-                    class="secondary"
-                    type="button"
-                    aria-pressed="false"
-                    aria-label="Show batch input"
-                    hidden
-                  >
+                  <button id="reveal-batch-input" class="secret-toggle" type="button" aria-pressed="false" hidden>
                     Show
                   </button>
                 </div>
@@ -350,13 +412,12 @@
           <div class="viewer-action-bar">
             <div class="actions">
               <button class="primary viewer-scan-button" id="scan-button" type="submit" disabled data-doc="viewer-load">
-                <span class="viewer-scan-icon" aria-hidden="true"></span
-                ><span id="scan-button-label">Detect type &amp; load activity</span>
+                <span class="network-icon" aria-hidden="true"></span
+                ><span id="scan-button-label">Detect type and load activity</span>
               </button>
               <button class="secondary" id="cancel-button" type="button" disabled data-doc="viewer-cancel-clear">
                 Cancel
               </button>
-              <button class="secondary viewer-clear-button" id="clear-viewer" type="button">Clear</button>
             </div>
           </div>
           <div id="viewer-error" class="error" role="alert" hidden></div>
@@ -416,7 +477,7 @@
             <span class="step">03</span>
             <div><h2 id="viewer-ledger-title">Activity ledger</h2></div>
           </div>
-          <span id="viewer-ledger-order" class="viewer-status-pill viewer-local-chip"><i></i> Oldest → newest</span>
+          <span id="viewer-ledger-order" class="status-chip neutral">Oldest → newest</span>
         </div>
         <div id="viewer-activity"></div>
       </section>
@@ -428,9 +489,7 @@
           <span class="step">BUILD</span>
           <h2 id="viewer-build-passport-title" data-doc="viewer-release-passport">Release passport</h2>
         </div>
-        <span id="viewer-crypto-self-test-status" class="self-test-badge checking"
-          >Cryptographic self-test running…</span
-        >
+        <span id="viewer-crypto-self-test-status" class="self-test-badge checking">Self-test running…</span>
       </div>
       <div class="build-passport-grid">
         <div><span>Version</span><code id="viewer-build-version">—</code></div>

@@ -9,7 +9,7 @@ import { MhfeDecodeTab } from "../src/ui/recovery-mhfe-decode.js";
 import { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
 import { installPage, settle, texts, withPackageValues } from "./fake-mhfe-page.js";
 
-// Decode with one password or several: every PIM is settled before any recovery, so a ticked PIM
+// Decrypt with one password or several: every PIM is settled before any recovery, so a ticked PIM
 // field without a usable PIM is named at once instead of being read as PIM 0, or refused by the
 // package only after the passwords before it have run their full work. Driven through the real
 // tab with a synthetic package; no Argon2 runs.
@@ -100,7 +100,7 @@ function setup(recovery?: unknown, answers: Parameters<typeof installPage>[0] = 
   };
 }
 
-describe("MHFE Decode settles every PIM before any recovery", () => {
+describe("MHFE Decrypt settles every PIM before any recovery", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -142,7 +142,7 @@ describe("MHFE Decode settles every PIM before any recovery", () => {
   });
 });
 
-describe("MHFE Decode with a container phrase whose words are marked ?", () => {
+describe("MHFE Decrypt with a container phrase whose words are marked ?", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -150,7 +150,7 @@ describe("MHFE Decode with a container phrase whose words are marked ?", () => {
   const MARKED = "synthetic container with word 24 typed ?";
   const M = "mhfe-decrypt-missing";
 
-  /** Decode with the search's answers, and its block inside the tab's panel, as the page has it. */
+  /** Decrypt with the search's answers, and its block inside the tab's panel, as the page has it. */
   function marked() {
     const page = setup(undefined, {
       [`${M}-known`]: [
@@ -215,7 +215,7 @@ describe("MHFE Decode with a container phrase whose words are marked ?", () => {
       () => new Promise<void>((done) => (end = done)),
     );
     expect(() => page.tab.useContainer(MARKED)).toThrow(
-      "Decode is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.",
+      "Decrypt is busy: another long operation is running. Wait until it ends, or press Cancel there, then press again.",
     );
     expect(page.element("#mhfe-container").value).toBe(FACTS.container);
     end();
@@ -234,7 +234,7 @@ describe("MHFE Decode with a container phrase whose words are marked ?", () => {
   });
 });
 
-describe("MHFE Decode's verdict on a 24-word reading", () => {
+describe("MHFE Decrypt's verdict on a 24-word reading", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

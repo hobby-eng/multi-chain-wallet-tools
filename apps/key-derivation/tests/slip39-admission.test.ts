@@ -9,6 +9,8 @@ vi.mock("@noble/hashes/pbkdf2.js", () => ({
   pbkdf2: (_hash: unknown, _password: Uint8Array, _salt: Uint8Array, options: { dkLen: number }) =>
     new Uint8Array(options.dkLen),
 }));
+// The share tabs' decoy QR form needs MnemoCode's page, which this fixture does not build.
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 const SHARE =
   "duckling enlarge academic academic agency result length solution fridge kidney coal piece deal husband erode duke ajar critical decision keyboard";
 const MARKER = "synthetic-private-marker";

@@ -1,15 +1,18 @@
 /* oxlint-disable max-lines -- the page view factory, split into modules after 0.2.0 */
+import { ReleasePassport } from "@ckd/ui/release-passport.js";
 import {
   SCANNER_NETWORK_CONCURRENCY,
   SCANNER_ORCHESTRATION_CONCURRENCY,
 } from "./concurrency-parameters.js";
-import { isTabKey, markTab, tabIndexAfter } from "@ckd/ui/tabs.js";
+import { installArrowKeys, markRadio, markTab } from "@ckd/ui/tabs.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { installSynchronizedNumberedInputs, requireQueryElement } from "@ckd/ui/dom.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import {
   PassportSelfTest,
+  SELF_TEST_TEXT,
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
@@ -48,6 +51,14 @@ import {
   type SeedLookupSettings,
 } from "./scan-estimate.js";
 import { defined } from "@ckd/core/defined.js";
+
+/** The public-key field's note while the field is empty. */
+const WATCH_ONLY_EMPTY_NOTE =
+  "Enter one public key per line; the page names the format it recognizes.";
+
+/** The note of Scan coverage's "?" for Dash, whose components each say what they cover. */
+const DASH_SCAN_NOTE =
+  'The Dash components ticked below, each scanned at least as far as its minimums. The "?" of each component says what it covers; the optional ones stay off until you tick them.';
 
 export { groupRecoveryResultsByCoin } from "./discovery-results-view.js";
 
@@ -326,7 +337,6 @@ export function createDiscoveryScannerView(
   const exportXlsxButton = required<HTMLButtonElement>("#export-recovery-xlsx");
   const exportCsvButton = required<HTMLButtonElement>("#export-recovery-csv");
   const exportJsonButton = required<HTMLButtonElement>("#export-recovery-json");
-  const selfTestBadge = required<HTMLElement>("#recovery-self-test");
   const passportSelfTest = required<HTMLElement>("#recovery-crypto-self-test-status");
   const passportSelfTestFailure = new SelfTestFailureLine(
     required<HTMLElement>("#recovery-crypto-self-test-details"),
@@ -406,9 +416,10 @@ export function createDiscoveryScannerView(
         ? "dash"
         : (coinInput?.value ?? profileCoinId ?? "dash");
     const dash = coinId === "dash";
-    // The note of the one coin a seed scan checks; Dash's components, a scan across several coins
-    // and the public-key scan have none.
-    coinScanHelp.hidden = dash || candidateMode() || sourceMode === "public";
+    // The note of the one coin a seed scan checks; a scan across several coins and the public-key
+    // scan have none. Dash's note points to the "?" of each of its components.
+    coinScanHelp.hidden = candidateMode() || sourceMode === "public";
+    if (dash) genericCoinScanNote.textContent = DASH_SCAN_NOTE;
     if (sourceMode === "public") return;
     const parseCustomRange = features.parseCustomAccountRange;
     const describeSelectedCustomPath = features.describeCustomPath;
@@ -562,7 +573,7 @@ export function createDiscoveryScannerView(
     renderers,
   });
 
-  for (const [index, button] of sourceButtons.entries()) {
+  for (const button of sourceButtons) {
     const select = (): void => {
       if (coinInput !== null) {
         if (sourceMode === "seed") seedCoinId = coinInput.value;
@@ -573,16 +584,9 @@ export function createDiscoveryScannerView(
       view.updateEstimate();
     };
     button.addEventListener("click", select);
-    button.addEventListener("keydown", (event) => {
-      if (!isTabKey(event.key)) return;
-      event.preventDefault();
-      const next = sourceButtons[defined(tabIndexAfter(event.key, index, sourceButtons.length))];
-      if (next?.disabled === false) {
-        next.click();
-        next.focus();
-      }
-    });
   }
+  installArrowKeys(sourceButtons);
+  installArrowKeys(modeButtons);
   /** The settings that decide how many provider lookups a seed scan needs; readInputs uses them too. */
   function lookupSettings(coinId: string): SeedLookupSettings {
     const dashSelected = coinId === "dash" || candidateMode();
@@ -639,7 +643,6 @@ export function createDiscoveryScannerView(
     form,
     startButton,
     cancelButton,
-    clearButton,
     revealButton,
     exportCsvButton,
     exportXlsxButton,
@@ -687,18 +690,13 @@ export function createDiscoveryScannerView(
       seedMode = mode;
       singlePanel.hidden = sourceMode !== "seed" || mode !== "single";
       batchPanel.hidden = sourceMode !== "seed" || mode !== "batch";
-      for (const button of modeButtons) {
-        const active = button.dataset.inputMode === mode;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
-      }
+      for (const button of modeButtons) markRadio(button, button.dataset.inputMode === mode);
     },
     setRevealed(value: boolean): void {
       for (const element of [singleMnemonic, singlePassphrase, batchMnemonics, batchPassphrases]) {
         element.classList.toggle("concealed", !value);
       }
-      revealButton.textContent = value ? "Hide input" : "Show input";
-      revealButton.setAttribute("aria-pressed", String(value));
+      SecretToggle.present(revealButton, value, { subject: "input" });
     },
     clearVisibleSecrets(): void {
       candidateList?.clear();
@@ -816,6 +814,12 @@ export function createDiscoveryScannerView(
           const targets = parseWatchOnlyLines(watchOnlyKeys.value).flatMap((line) =>
             resolveWatchOnlyTargets(line, candidateAdapters),
           );
+          // An empty field has no format to name yet: the note says what the field takes.
+          if (targets.length === 0) {
+            watchOnlyDetection.textContent = WATCH_ONLY_EMPTY_NOTE;
+            estimate.textContent = "Enter a public key";
+            return;
+          }
           const labels = [
             ...new Set(
               targets.map(
@@ -861,9 +865,9 @@ export function createDiscoveryScannerView(
         defined(coreReceiveInput.parentElement).hidden = false;
         defined(coreChangeInput.parentElement).hidden = false;
         required<HTMLElement>('label[for="core-receive-count"]').textContent =
-          "Receive addresses per standard family";
+          "Receive minimum per standard family";
         required<HTMLElement>('label[for="core-change-count"]').textContent =
-          "Change addresses per standard family (where supported)";
+          "Change minimum per standard family (where supported)";
         startButtonLabel.textContent =
           seedMode === "single" ? "Scan selected coins" : "Check seed candidates";
         const selected = candidatePicker.selectedIds();
@@ -1055,24 +1059,16 @@ export function createDiscoveryScannerView(
       coinInput.value = seedCoinId;
     },
     showSelfTestPassed(checks: readonly string[], durationMs: number): void {
-      selfTestBadge.className = "self-test-badge passed";
       passportSelfTest.className = "self-test-badge passed";
-      passportSelfTest.textContent = features.seedDiscovery
-        ? "Cryptographic self-test passed"
-        : "Boundary self-test passed";
-      selfTestBadge.textContent = `${checks.length} self-tests passed · ${durationMs} ms`;
+      passportSelfTest.textContent = SELF_TEST_TEXT.badgePassed;
       passportSelfTestSummary.passed(checks.length, durationMs);
       announceSelfTestPassed(document, "startup", checks);
       recoveryRuntime.textContent = features.boundaryDescription;
     },
     /** A failed check of the startup self-test or, with `startup` false, of the full one. */
     showSelfTestFailed(cause: unknown, startup = true): void {
-      selfTestBadge.className = "self-test-badge failed";
-      selfTestBadge.textContent = "Self-test failed · scanning disabled";
       passportSelfTest.className = "self-test-badge failed";
-      passportSelfTest.textContent = features.seedDiscovery
-        ? "Cryptographic self-test failed"
-        : "Boundary self-test failed";
+      passportSelfTest.textContent = SELF_TEST_TEXT.badgeFailed;
       const check = passportSelfTestFailure.add(cause);
       // The full self-test's failure shows on its own "Full:" line.
       if (startup) passportSelfTestSummary.failed([check]);
@@ -1085,15 +1081,7 @@ export function createDiscoveryScannerView(
       return FullSelfTestControl.install(document, "recovery-", plan);
     },
     setBuildInfo(): void {
-      required<HTMLElement>("#recovery-build-version").textContent = buildInfo.version;
-      required<HTMLElement>("#recovery-build-date").textContent = buildInfo.releaseDate;
-      required<HTMLElement>("#recovery-build-edition").textContent = buildInfo.edition;
-      required<HTMLElement>("#recovery-build-profile").textContent = buildInfo.profile;
-      required<HTMLElement>("#recovery-build-fingerprint").textContent = buildInfo.fingerprint;
-      required<HTMLElement>("#recovery-artifact-checksum-file").textContent =
-        buildInfo.checksumFile;
-      required<HTMLElement>("#recovery-build-footer").textContent =
-        `v${buildInfo.version} · ${buildInfo.fingerprint.slice(0, 16)}…`;
+      new ReleasePassport(document, "recovery-").populate(buildInfo);
     },
   };
   return view;

@@ -19,14 +19,14 @@
       <div class="deriver-topbar">
         <h1 class="topbar-title">__DASH_HEADER_BRAND__<span class="topbar-tool">/ __TOOL_NAME__</span></h1>
         <div class="topbar-actions">
-          <div class="offline-badge"><span></span> Runtime network access blocked by this file</div>
+          <div class="network-state network-state-offline"><span></span> Network: blocked</div>
           <button id="clear-all" class="topbar-clear" type="button" data-doc="deriver-clear-all">Clear all</button>
         </div>
       </div>
     </header>
 
     <main>
-      <section class="warning" aria-label="Security warning">
+      <section class="warning" aria-label="Safety notice">
         <div class="warning-icon">!</div>
         <div>
           <strong>Use an offline, trusted computer.</strong> Anyone who sees your recovery phrase or private keys can
@@ -35,7 +35,7 @@
         </div>
       </section>
 
-      <section class="deriver-flow" aria-label="Key derivation workflow">
+      <section class="flow" aria-label="Key derivation workflow">
         <article>
           <span>01</span>
           <div><strong>Enter recovery source</strong><small>Validated locally in this file</small></div>
@@ -59,7 +59,7 @@
           aria-selected="true"
           aria-controls="derive-form"
         >
-          GENERATE &amp; DERIVE
+          Generate &amp; Derive
         </button>
         <button
           id="recovery-backup-mode"
@@ -70,7 +70,7 @@
           aria-controls="recovery-workspace"
           data-doc="deriver-recover-and-back-up"
         >
-          RECOVER &amp; BACK UP
+          Recover &amp; Back Up
         </button>
       </nav>
       <p id="clear-status" class="status clear-status" role="status" aria-live="polite"></p>
@@ -86,7 +86,18 @@
           <div class="section-head">
             <div>
               <span class="step">01</span>
-              <h2>Recovery seed phrase</h2>
+              <h2>Recovery phrase</h2>
+              <details class="recovery-help" data-help="feature-derive">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Recovery phrase</h3>
+                  <p>
+                    Type or generate the BIP39 recovery phrase, the 12 to 24 words a wallet backs up, and an optional
+                    BIP39 passphrase. The Deriver turns them into the keys and addresses of the coin chosen below;
+                    nothing is sent or stored, so use a trusted offline computer.
+                  </p>
+                </div>
+              </details>
             </div>
             <div class="section-head-actions">
               <details
@@ -115,7 +126,7 @@
                 </div>
               </details>
               <button
-                class="danger-outline"
+                class="secret-toggle"
                 id="toggle-sensitive-values"
                 type="button"
                 aria-pressed="false"
@@ -124,7 +135,7 @@
                 Show phrase
               </button>
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -133,7 +144,7 @@
             id="mnemonic"
             class="concealed"
             rows="4"
-            placeholder="Enter 12, 15, 18, 21, or 24 English words separated by spaces"
+            placeholder="Enter 12, 15, 18, 21, or 24 English BIP39 words"
             autocomplete="off"
             autocapitalize="none"
             data-doc="deriver-recovery-phrase"
@@ -338,7 +349,7 @@
           >
             <div class="seed-diagnostic-head">
               <h3 id="seed-diagnostic-title">Seed Diagnostic</h3>
-              <span>Local · no network</span>
+              <span class="status-chip"><i></i> Local only</span>
             </div>
             <p class="field-note">Enter an English BIP39 recovery phrase to check its structure.</p>
           </section>
@@ -363,7 +374,7 @@
             >
             <button
               id="toggle-passphrase"
-              class="secondary compact"
+              class="secret-toggle"
               type="button"
               aria-pressed="false"
               data-doc="deriver-passphrase-notes"
@@ -399,10 +410,25 @@
             <div>
               <span class="step">02</span>
               <h2>Protocol & derivation</h2>
+              <details class="recovery-help" data-help="deriver-coin">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Protocol &amp; derivation</h3>
+                  <p>
+                    Choose the coin, the address type and derivation path your wallet uses, the account and how many
+                    addresses to show. The same choices as your wallet give its addresses; other choices give a
+                    different wallet, valid but empty.
+                  </p>
+                  <p class="auto-derive-note">
+                    A complete phrase, generated or pasted, and a change of its BIP39 passphrase, coin or derivation tab
+                    derive the selected number of results at once; a large selection asks you first.
+                  </p>
+                </div>
+              </details>
             </div>
             <span id="default-result-secret-control-slot" class="result-secret-control-slot">
               <button
-                class="danger-outline compact"
+                class="secret-toggle"
                 id="toggle-result-secrets"
                 type="button"
                 aria-pressed="false"
@@ -471,7 +497,7 @@
               <div id="legacy-mobile-field" class="field-heading-row standard-derivation-content" hidden>
                 <label class="feature-tab-toggle" for="include-legacy-mobile">
                   <input id="include-legacy-mobile" type="checkbox" />
-                  <span>Show legacy mobile Core</span>
+                  <span>Show legacy mobile Core addresses</span>
                 </label>
                 <details class="recovery-help option-help" data-help="deriver-legacy-mobile">
                   <summary class="help-mark" aria-label="What legacy mobile Core is">?</summary>
@@ -570,17 +596,6 @@
               Derive selected results
             </button>
             <button class="secondary" id="cancel-derivation" type="button" hidden>Cancel</button>
-            <details class="recovery-help option-help" data-help="deriver-derive-actions">
-              <summary class="help-mark" aria-label="When the page derives on its own">?</summary>
-              <div class="recovery-help-popover">
-                <h3>Automatic derivation</h3>
-                <p class="auto-derive-note">
-                  Generating or pasting a complete phrase, changing its BIP39 passphrase, coin, or derivation tab
-                  automatically derives the selected result count. Large selections require manual confirmation.
-                  Requests run in visible batches and can consume substantial CPU, memory, and browser time.
-                </p>
-              </div>
-            </details>
           </div>
           <div id="error" class="error" role="alert" hidden data-doc="deriver-messages"></div>
           <div id="status" class="status" role="status" aria-live="polite" hidden></div>
@@ -588,105 +603,118 @@
       </form>
 
       <section id="recovery-workspace" class="recovery-workspace recovery-only" hidden>
-        <div class="section-head">
-          <div>
-            <span class="step">01</span>
-            <h2>Recover &amp; Back Up</h2>
+        <section class="panel recovery-tabs-panel">
+          <div class="section-head">
+            <div>
+              <span class="step">01</span>
+              <h2>Recover &amp; Back Up</h2>
+              <details class="recovery-help" data-help="deriver-recover-and-back-up">
+                <summary>What is this?</summary>
+                <div class="recovery-help-popover">
+                  <h3>Recover &amp; Back Up</h3>
+                  <p>
+                    Tools to check, back up and restore a recovery phrase: find the derivation a wallet used, split the
+                    phrase into shares, encrypt it, or write it in another backup form. The tabs are the methods this
+                    build includes; each works inside this page, with nothing sent over the network.
+                  </p>
+                </div>
+              </details>
+            </div>
+            <span class="status-chip"><i></i> Local only</span>
           </div>
-          <span class="offline-badge">Offline workspace</span>
-        </div>
-        <nav class="recovery-subtabs" role="tablist" aria-label="Recover and back up function">
-          <button
-            class="recovery-subtab active"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            aria-controls="wallet-matcher-panel"
-            data-recovery-tab
-          >
-            Wallet Matcher
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="multisig-panel"
-            data-recovery-tab
-          >
-            Multisig wallet
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="seedqr-panel"
-            data-recovery-tab
-          >
-            SeedQR
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="mhfe-panel"
-            data-recovery-tab
-          >
-            MHFE
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="slip39-panel"
-            data-recovery-tab
-          >
-            SLIP-39 shares
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="sskr-panel"
-            data-recovery-tab
-          >
-            Shamir shares (SSKR)
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="gordian-envelope-panel"
-            data-recovery-tab
-          >
-            Seed Envelope
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="codex32-panel"
-            data-recovery-tab
-          >
-            Codex32
-          </button>
-          <button
-            class="recovery-subtab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            aria-controls="mnemocode-panel"
-            data-recovery-tab
-          >
-            MnemoCode
-          </button>
-        </nav>
+          <nav class="recovery-subtabs" role="tablist" aria-label="Recover and back up function">
+            <button
+              class="recovery-subtab active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="wallet-matcher-panel"
+              data-recovery-tab
+            >
+              Wallet Matcher
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="multisig-panel"
+              data-recovery-tab
+            >
+              Multisig wallet
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="seedqr-panel"
+              data-recovery-tab
+            >
+              SeedQR
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="mhfe-panel"
+              data-recovery-tab
+            >
+              MHFE
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="slip39-panel"
+              data-recovery-tab
+            >
+              SLIP-39 shares
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="sskr-panel"
+              data-recovery-tab
+            >
+              Shamir shares (SSKR)
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="gordian-envelope-panel"
+              data-recovery-tab
+            >
+              Seed Envelope
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="codex32-panel"
+              data-recovery-tab
+            >
+              Codex32
+            </button>
+            <button
+              class="recovery-subtab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="mnemocode-panel"
+              data-recovery-tab
+            >
+              MnemoCode
+            </button>
+          </nav>
+        </section>
         <p
           id="recovery-busy"
           class="field-note"
@@ -706,11 +734,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>Wallet Matcher / Derivation Discovery</h2>
+              <h2>Wallet Matcher · derivation discovery</h2>
               <details class="recovery-help" data-help="feature-wallet-matcher">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Wallet Matcher / Derivation Discovery</h3>
+                  <h3>Wallet Matcher · derivation discovery</h3>
                   <p>
                     Finds which candidate recovery phrase made a known public address and reports its coin, account,
                     branch, index and path. Every candidate is tested locally in this file.
@@ -720,13 +748,13 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
           <button
             id="toggle-matcher-secrets"
-            class="danger-outline compact matcher-secret-toggle"
+            class="secret-toggle matcher-secret-toggle"
             type="button"
             aria-pressed="false"
             data-doc="deriver-matcher-show-lists"
@@ -756,7 +784,7 @@
                 <details class="recovery-help option-help" data-help="deriver-matcher-passphrases">
                   <summary class="help-mark" aria-label="Which passphrase goes with which phrase">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Phrases and passphrases</h3>
+                    <h3>Matching BIP39 passphrases</h3>
                     <p>
                       The passphrase on a numbered line belongs to the phrase on the same line; leave the line empty for
                       a phrase without one.
@@ -892,7 +920,7 @@
             <details class="recovery-help option-help" data-help="deriver-matcher-search-change">
               <summary class="help-mark" aria-label="Which change branches are searched">?</summary>
               <div class="recovery-help-popover">
-                <h3>Change addresses</h3>
+                <h3>Search change addresses</h3>
                 <p>
                   Also search the selected coin's internal/change branches<span id="matcher-dash-change-note"
                     >, including Dash Core, CoinJoin, and Platform</span
@@ -967,13 +995,13 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
           <button
             id="toggle-multisig-secrets"
-            class="danger-outline compact matcher-secret-toggle"
+            class="secret-toggle matcher-secret-toggle"
             type="button"
             aria-pressed="false"
             data-doc="deriver-multisig-show-lists"
@@ -1174,7 +1202,7 @@
           <div id="multisig-output" class="multisig-output" hidden>
             <div class="result-toolbar">
               <button
-                class="danger-outline compact"
+                class="secret-toggle"
                 id="toggle-multisig-private"
                 type="button"
                 aria-pressed="false"
@@ -1212,11 +1240,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>SeedSigner SeedQR</h2>
+              <h2>SeedQR · SeedSigner</h2>
               <details class="recovery-help" data-help="feature-seedqr">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>SeedQR</h3>
+                  <h3>SeedQR · SeedSigner</h3>
                   <p>
                     Turns a 12- to 24-word English BIP39 phrase into a SeedQR and back: Standard stores four digits per
                     word, Compact the entropy bytes. SeedSigner documents 12 and 24 words; other lengths may not be read
@@ -1227,7 +1255,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -1260,9 +1288,7 @@
           <section id="seedqr-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
             <div class="field-heading-row">
               <label for="seedqr-source">BIP39 recovery phrase to encode</label>
-              <button id="toggle-seedqr-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-seedqr-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="seedqr-source"
@@ -1322,7 +1348,7 @@
               </button>
               <button
                 id="toggle-seedqr-created"
-                class="danger-outline"
+                class="secret-toggle"
                 type="button"
                 aria-pressed="false"
                 data-doc="deriver-seedqr-show-payload"
@@ -1358,9 +1384,7 @@
                   <p>Its PNG is read by its hidden record, not by the decoy.</p>
                 </div>
               </details>
-              <button id="toggle-seedqr-payload" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-seedqr-payload" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="seedqr-payload"
@@ -1397,46 +1421,29 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>MHFE encrypted BIP39 backup</h2>
+              <h2>MHFE · encrypted BIP39 backup</h2>
               <details class="recovery-help" data-help="feature-mhfe" data-help-more="mhfe:getting-started">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Memory-Hard Feistel Encryption</h3>
+                  <h3>MHFE · encrypted BIP39 backup</h3>
                   <p>
-                    An encryption that turns a BIP39 phrase into a password-protected container that is itself a valid
-                    BIP39 phrase. Every recovery takes minutes on purpose. In this HTML version the browser runs Argon2
-                    on one thread; the executable version opens the same page with four. __DESKTOP_VERSION_NOTE__
-                  </p>
-                  <h3>Not in this page</h3>
-                  <p>
-                    Memory levels above 0 need more than the 2 GiB that the browser's Argon2 build allows; Encode shows
-                    the mhfe command that encrypts with them. The check of free memory, the private terminal screen, the
-                    swap warning and the process protections of the mhfe program (no core dumps, locked memory, no
-                    network, no file writes) need the operating system: this page conceals secrets instead and ends each
-                    worker with its memory when its operation ends. Time estimates of settings, reading from standard
-                    input, exit codes and the long vector replays serve the command line and scripts. The executable
-                    version of this tool serves this page in fast mode, as mhfe serve does. More leads to MHFE's
-                    “Getting started”, on a trusted offline computer and swap.
-                  </p>
-                  <h3>What the browser cannot wipe</h3>
-                  <p>
-                    Passwords and passphrases you type, and the phrases, passwords, repaired containers and check-word
-                    answers this page shows, are JavaScript strings, which the browser cannot erase. MHFE's WebAssembly
-                    wipes each block of its memory before it frees it, and its worker wipes the secrets it was given
-                    before it replies, but the browser frees an ended worker's memory without overwriting it. The page
-                    empties password fields as soon as an operation starts, removes a compared phrase after your answer
-                    and stores nothing; close the tab when you are done.
+                    MHFE encrypts a BIP39 phrase under a password into a container that is itself a valid BIP39 phrase,
+                    in the same kind of words. Keep it as you keep any phrase, on paper or stamped on a metal plate;
+                    recovery gives back the exact original phrase.
                   </p>
                   <p>
-                    This page embeds the MHFE 0.8.0 browser package: suite MHFE-BIP39-256-EXPERIMENTAL-3 for 24-word
-                    containers and MHFE-BIP39-LP-EXPERIMENTAL-4 for containers of the phrase's own length.
+                    Nothing in the container's words shows that MHFE was used. Typed into an ordinary wallet, it opens
+                    an unrelated wallet, which can serve as a decoy, and on a 24-word container every other password
+                    opens another valid wallet, which you can keep as a hidden wallet. Each recovery takes minutes on
+                    purpose, so guessing the password is slow; still choose a strong one, such as five words picked with
+                    dice. A forgotten password loses the wallet.
                   </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -1464,7 +1471,7 @@
               aria-controls="mhfe-create-panel"
               data-operation-tab
             >
-              Encode
+              Encrypt
             </button>
             <button
               class="backup-mode-tab"
@@ -1474,7 +1481,7 @@
               aria-controls="mhfe-restore-panel"
               data-operation-tab
             >
-              Decode
+              Decrypt
             </button>
             <button
               class="backup-mode-tab"
@@ -1545,24 +1552,22 @@
             data-doc="deriver-mhfe-encode"
           >
             <div class="field-heading-row">
-              <label for="mhfe-source">BIP39 phrase to encrypt</label>
+              <label for="mhfe-source">BIP39 recovery phrase to encrypt</label>
               <details
                 class="recovery-help option-help tab-help"
                 data-help="deriver-mhfe-encode"
                 data-help-more="mhfe:mhfe-encrypt"
               >
-                <summary class="help-mark" aria-label="What Encode does">?</summary>
+                <summary class="help-mark" aria-label="What Encrypt does">?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Encode</h3>
+                  <h3>Encrypt</h3>
                   <p>
                     Encrypts a BIP39 phrase into a container under a password. Once the container is checked, its card
                     says what to keep; then rehearse the recovery with the container typed from your written copy.
                   </p>
                 </div>
               </details>
-              <button id="toggle-mhfe-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-mhfe-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="mhfe-source"
@@ -1651,12 +1656,7 @@
                       </p>
                     </div>
                   </details>
-                  <button
-                    id="toggle-mhfe-encrypt-passwords"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
+                  <button id="toggle-mhfe-encrypt-passwords" class="secret-toggle" type="button" aria-pressed="false">
                     Show
                   </button>
                 </div>
@@ -1673,18 +1673,13 @@
               <legend>Repair the password with its check word?</legend>
               <p class="field-note mhfe-review-explanation"></p>
               <div class="mhfe-review-answers concealed"></div>
-              <button
-                id="toggle-mhfe-encrypt-password-review"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-encrypt-password-review" class="secret-toggle" type="button" aria-pressed="false">
                 Show words
               </button>
             </fieldset>
             <div class="actions">
               <button class="primary" id="mhfe-encrypt" type="button" data-heavy-job data-doc="deriver-mhfe-encrypt">
-                Encrypt
+                Encrypt phrase
               </button>
               <button class="secondary" id="mhfe-encrypt-stop" type="button" hidden>Cancel</button>
             </div>
@@ -1712,18 +1707,16 @@
                 data-help="deriver-mhfe-decode"
                 data-help-more="mhfe:mhfe-decrypt"
               >
-                <summary class="help-mark" aria-label="What Decode does">?</summary>
+                <summary class="help-mark" aria-label="What Decrypt does">?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Decode</h3>
+                  <h3>Decrypt</h3>
                   <p>
                     Turns a container back into its seed phrase, with the password and the settings it was made with. A
                     phrase that no check confirms is shown as not verified: compare it with your wallet.
                   </p>
                 </div>
               </details>
-              <button id="toggle-mhfe-container" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-mhfe-container" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="mhfe-container"
@@ -1801,7 +1794,7 @@
                 </details>
                 <button
                   id="toggle-mhfe-decrypt-check-passphrase"
-                  class="secondary compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -1857,12 +1850,7 @@
                   </p>
                 </div>
               </details>
-              <button
-                id="toggle-mhfe-check-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-check-container" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -1880,7 +1868,7 @@
               <div class="field-heading-row">
                 <label for="mhfe-check-passphrase">BIP39 passphrase of the wallet, or empty if it has none</label>
                 __MHFE_WALLET_PASSPHRASE_HELP__
-                <button id="toggle-mhfe-check-passphrase" class="secondary compact" type="button" aria-pressed="false">
+                <button id="toggle-mhfe-check-passphrase" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -2012,12 +2000,7 @@
                   </p>
                 </div>
               </details>
-              <button
-                id="toggle-mhfe-rekey-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-rekey-container" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -2071,12 +2054,7 @@
                 <div class="field-heading-row">
                   <label for="mhfe-rekey-passphrase">BIP39 passphrase of the wallet</label>
                   __MHFE_WALLET_PASSPHRASE_HELP__
-                  <button
-                    id="toggle-mhfe-rekey-passphrase"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
+                  <button id="toggle-mhfe-rekey-passphrase" class="secret-toggle" type="button" aria-pressed="false">
                     Show
                   </button>
                 </div>
@@ -2144,12 +2122,7 @@
                       </p>
                     </div>
                   </details>
-                  <button
-                    id="toggle-mhfe-rekey-new-passwords"
-                    class="secondary compact"
-                    type="button"
-                    aria-pressed="false"
-                  >
+                  <button id="toggle-mhfe-rekey-new-passwords" class="secret-toggle" type="button" aria-pressed="false">
                     Show
                   </button>
                 </div>
@@ -2163,7 +2136,7 @@
               <div class="mhfe-review-answers concealed"></div>
               <button
                 id="toggle-mhfe-rekey-new-password-review"
-                class="danger-outline compact"
+                class="secret-toggle"
                 type="button"
                 aria-pressed="false"
               >
@@ -2211,12 +2184,7 @@
                   </p>
                 </div>
               </details>
-              <button
-                id="toggle-mhfe-wallets-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-wallets-container" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -2247,7 +2215,7 @@
                 </details>
                 <button
                   id="toggle-mhfe-wallets-main-passphrase"
-                  class="secondary compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -2288,12 +2256,7 @@
                 <div class="mhfe-password-field">
                   <div class="field-heading-row">
                     <label for="mhfe-wallets-password-confirm">Repeat the hidden wallet password</label>
-                    <button
-                      id="toggle-mhfe-wallets-passwords"
-                      class="secondary compact"
-                      type="button"
-                      aria-pressed="false"
-                    >
+                    <button id="toggle-mhfe-wallets-passwords" class="secret-toggle" type="button" aria-pressed="false">
                       Show
                     </button>
                   </div>
@@ -2307,7 +2270,7 @@
                 <div class="mhfe-review-answers concealed"></div>
                 <button
                   id="toggle-mhfe-wallets-password-review"
-                  class="danger-outline compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -2346,19 +2309,14 @@
                   </p>
                   <p>
                     Without repair words, leave their field empty: MHFE then searches for the words marked ? by what you
-                    know of the wallet, and shows the container phrase it finds for Decode to restore.
+                    know of the wallet, and shows the container phrase it finds for Decrypt to restore.
                   </p>
                 </div>
               </details>
             </div>
             <div class="field-heading-row">
               <label for="mhfe-repair-container">Container phrase</label>
-              <button
-                id="toggle-mhfe-repair-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-repair-container" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -2374,7 +2332,7 @@
             ></textarea>
             <div class="field-heading-row">
               <label for="mhfe-repair-card">Repair words</label>
-              <button id="toggle-mhfe-repair-card" class="danger-outline compact" type="button" aria-pressed="false">
+              <button id="toggle-mhfe-repair-card" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -2415,12 +2373,7 @@
             </div>
             <div class="field-heading-row">
               <label for="mhfe-repair-words-container">MHFE container</label>
-              <button
-                id="toggle-mhfe-repair-words-container"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mhfe-repair-words-container" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -2524,12 +2477,7 @@
             <div id="mhfe-password-rolls-field" hidden>
               <div class="field-heading-row">
                 <label for="mhfe-password-rolls">Dice rolls</label>
-                <button
-                  id="toggle-mhfe-password-rolls"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mhfe-password-rolls" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -2636,11 +2584,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>SLIP-39 mnemonic shares</h2>
+              <h2>SLIP-39 shares</h2>
               <details class="recovery-help" data-help="feature-slip39">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>SLIP-39 mnemonic shares</h3>
+                  <h3>SLIP-39 shares</h3>
                   <p>
                     Splits a phrase's entropy into SLIP-39 shares on their own word list; any threshold of them restores
                     it. A Trezor reads the same shares as a different wallet.
@@ -2654,7 +2602,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -2683,9 +2631,7 @@
           <section id="slip39-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
             <div class="field-heading-row">
               <label for="slip39-source-mnemonic">BIP39 recovery phrase to back up</label
-              ><button id="toggle-slip39-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              ><button id="toggle-slip39-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="slip39-source-mnemonic"
@@ -2747,7 +2693,7 @@
                 Create shares</button
               ><button
                 id="toggle-slip39-created"
-                class="danger-outline"
+                class="secret-toggle"
                 type="button"
                 aria-pressed="false"
                 data-doc="deriver-slip39-show-shares"
@@ -2766,9 +2712,7 @@
           <section id="slip39-restore-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <div class="field-heading-row">
               <label for="slip39-shares">SLIP-39 shares</label>
-              <button id="toggle-slip39-shares" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-slip39-shares" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="slip39-shares"
@@ -2844,11 +2788,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>Shamir shares · SSKR · Blockchain Commons</h2>
+              <h2>Shamir shares (SSKR) · Blockchain Commons</h2>
               <details class="recovery-help" data-help="feature-sskr">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Shamir shares · SSKR</h3>
+                  <h3>Shamir shares (SSKR) · Blockchain Commons</h3>
                   <p>
                     Splits BIP39 entropy into Shamir shares in the Blockchain Commons SSKR format, separate from
                     SLIP-39. Shares split the secret but do not encrypt it; to protect the passphrase too, use Seed
@@ -2859,7 +2803,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -2887,11 +2831,15 @@
           <section id="sskr-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
             <div class="field-heading-row">
               <label for="sskr-source">BIP39 recovery phrase</label>
-              <button id="toggle-sskr-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-sskr-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
-            <textarea id="sskr-source" class="concealed" rows="4" data-doc="deriver-sskr-source"></textarea>
+            <textarea
+              id="sskr-source"
+              autocomplete="off"
+              class="concealed"
+              rows="4"
+              data-doc="deriver-sskr-source"
+            ></textarea>
             <div>
               <div class="field-heading-row">
                 <label for="sskr-create-encoding">Share encoding</label>
@@ -2914,7 +2862,7 @@
                 <details class="threshold-group-help" data-help="deriver-threshold-groups">
                   <summary aria-label="How SSKR groups work">?</summary>
                   <div class="threshold-group-help-popover">
-                    <strong>How SSKR groups work</strong>
+                    <h3>How SSKR groups work</h3>
                     <p>
                       Each group makes its own set of shares. Restoring needs Shares required of a group, from as many
                       completed groups as Groups required. A group needs at least 2 of its shares, unless it has only
@@ -2943,12 +2891,7 @@
             <div class="actions">
               <button id="create-sskr" class="primary" type="button" data-doc="deriver-sskr-create">
                 Create shares</button
-              ><button
-                id="toggle-sskr-created"
-                class="danger-outline compact"
-                type="button"
-                data-doc="deriver-sskr-show-shares"
-              >
+              ><button id="toggle-sskr-created" class="secret-toggle" type="button" data-doc="deriver-sskr-show-shares">
                 Show shares
               </button>
             </div>
@@ -2966,11 +2909,9 @@
                   </p>
                 </div>
               </details>
-              <button id="toggle-sskr-shares" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-sskr-shares" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
-            <textarea id="sskr-shares" class="concealed" rows="7"></textarea>
+            <textarea id="sskr-shares" autocomplete="off" class="concealed" rows="7"></textarea>
             <div class="actions">
               <button id="restore-sskr" class="primary" type="button" data-doc="deriver-sskr-restore">
                 Restore phrase
@@ -2990,11 +2931,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>Gordian Seed Envelope</h2>
+              <h2>Seed Envelope · Gordian</h2>
               <details class="recovery-help" data-help="feature-gordian-envelope">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Gordian Seed Envelope</h3>
+                  <h3>Seed Envelope · Gordian</h3>
                   <p>
                     Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
                     quorum can open. Password permits use Argon2id with 19 MiB of memory.
@@ -3008,7 +2949,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -3036,22 +2977,26 @@
           <section id="gordian-envelope-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
             <div class="field-heading-row">
               <label for="envelope-source">BIP39 recovery phrase</label>
-              <button id="toggle-envelope-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-envelope-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
-            <textarea id="envelope-source" class="concealed" rows="4" data-doc="deriver-envelope-source"></textarea>
+            <textarea
+              id="envelope-source"
+              autocomplete="off"
+              class="concealed"
+              rows="4"
+              data-doc="deriver-envelope-source"
+            ></textarea>
             <div class="form-grid">
               <div>
-                <label for="envelope-name">Name · optional</label
+                <label for="envelope-name">Name <span class="optional">optional</span></label
                 ><input id="envelope-name" type="text" data-doc="deriver-envelope-name" />
               </div>
               <div>
-                <label for="envelope-note">Note · optional</label
+                <label for="envelope-note">Note <span class="optional">optional</span></label
                 ><input id="envelope-note" type="text" data-doc="deriver-envelope-note" />
               </div>
               <div>
-                <label for="envelope-password">Container password · optional</label
+                <label for="envelope-password">Container password <span class="optional">optional</span></label
                 ><input
                   id="envelope-password"
                   type="password"
@@ -3060,8 +3005,14 @@
                 />
               </div>
               <div>
-                <label for="envelope-public-keys">Recipient public keys · optional, one UR per line</label
-                ><textarea id="envelope-public-keys" rows="3" data-doc="deriver-envelope-public-keys"></textarea>
+                <label for="envelope-public-keys"
+                  >Recipient public keys · one UR per line <span class="optional">optional</span></label
+                ><textarea
+                  id="envelope-public-keys"
+                  autocomplete="off"
+                  rows="3"
+                  data-doc="deriver-envelope-public-keys"
+                ></textarea>
               </div>
               <div>
                 <label for="envelope-group-threshold">SSKR groups required</label
@@ -3075,7 +3026,7 @@
                 />
               </div>
               <div>
-                <span class="field-label">SSKR permit groups · optional</span>
+                <span class="field-label">SSKR permit groups <span class="optional">optional</span></span>
                 <div
                   id="envelope-sskr-groups"
                   class="threshold-inline-editor"
@@ -3084,7 +3035,7 @@
                 <details class="threshold-group-help" data-help="deriver-threshold-groups">
                   <summary aria-label="How SSKR groups work">?</summary>
                   <div class="threshold-group-help-popover">
-                    <strong>How SSKR groups work</strong>
+                    <h3>How SSKR groups work</h3>
                     <p>
                       Each permit group makes its own set of SSKR shares. Opening needs Shares required of a group, from
                       as many completed groups as SSKR groups required.
@@ -3108,7 +3059,7 @@
                 <details class="recovery-help option-help" data-help="deriver-envelope-recipient-source">
                   <summary class="help-mark" aria-label="What the recipient key is derived from">?</summary>
                   <div class="recovery-help-popover">
-                    <h3>Recipient key</h3>
+                    <h3>Key source</h3>
                     <p>
                       Uses the complete 64-byte BIP39 seed and the official Blockchain Commons X25519 derivation. A key
                       derived from the protected wallet is convenient access control, but it is not an independent
@@ -3135,7 +3086,7 @@
                   <label for="envelope-recipient-mnemonic">BIP39 recovery phrase</label>
                   <button
                     id="toggle-envelope-recipient-mnemonic"
-                    class="danger-outline compact"
+                    class="secret-toggle"
                     type="button"
                     aria-pressed="false"
                   >
@@ -3167,7 +3118,7 @@
                   Derive recipient key pair</button
                 ><button
                   id="toggle-envelope-recipient-keys"
-                  class="danger-outline compact"
+                  class="secret-toggle"
                   type="button"
                   data-doc="deriver-envelope-show-recipient-keys"
                 >
@@ -3210,7 +3161,7 @@
                 Create envelope</button
               ><button
                 id="toggle-envelope-created"
-                class="danger-outline compact"
+                class="secret-toggle"
                 type="button"
                 data-doc="deriver-envelope-show-records"
               >
@@ -3228,18 +3179,24 @@
           >
             <div class="field-heading-row">
               <label for="envelope-records">Envelope or SSKR Envelope records</label>
-              <button id="toggle-envelope-records" class="danger-outline compact" type="button" aria-pressed="false">
+              <button id="toggle-envelope-records" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
-            <textarea id="envelope-records" class="concealed" rows="7" data-doc="deriver-envelope-records"></textarea>
-            <label for="envelope-unlock-password">Password · optional</label
+            <textarea
+              id="envelope-records"
+              autocomplete="off"
+              class="concealed"
+              rows="7"
+              data-doc="deriver-envelope-records"
+            ></textarea>
+            <label for="envelope-unlock-password">Password <span class="optional">optional</span></label
             ><input
               id="envelope-unlock-password"
               type="password"
               autocomplete="off"
               data-doc="deriver-envelope-unlock-password"
-            /><label for="envelope-private-key">Recipient private key · optional</label
+            /><label for="envelope-private-key">Recipient private key <span class="optional">optional</span></label
             ><textarea
               id="envelope-private-key"
               class="concealed"
@@ -3282,7 +3239,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -3311,9 +3268,7 @@
           <section id="codex32-create-panel" class="backup-operation" role="tabpanel" data-operation-panel>
             <div class="field-heading-row">
               <label for="codex32-source">BIP39 recovery phrase</label>
-              <button id="toggle-codex32-source" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-codex32-source" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="codex32-source"
@@ -3350,7 +3305,7 @@
                   <details class="recovery-help option-help" data-help="deriver-codex32-identifier">
                     <summary class="help-mark" aria-label="What the identifier is">?</summary>
                     <div class="recovery-help-popover">
-                      <h3>Identifier</h3>
+                      <h3>Four-character identifier</h3>
                       <p id="codex32-identifier-help">
                         Public label that keeps records from different sets together. Use four Bech32 characters; b, i,
                         o, and 1 are unavailable. Examples: safe, fund, cash, 2026.
@@ -3419,7 +3374,7 @@
               </button>
               <button
                 id="toggle-codex32-created"
-                class="danger-outline"
+                class="secret-toggle"
                 type="button"
                 aria-pressed="false"
                 data-doc="deriver-codex32-show-records"
@@ -3438,9 +3393,7 @@
           <section id="codex32-restore-panel" class="backup-operation" role="tabpanel" data-operation-panel hidden>
             <div class="field-heading-row">
               <label for="codex32-shares">Codex32 secret or shares</label>
-              <button id="toggle-codex32-shares" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-codex32-shares" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="codex32-shares"
@@ -3496,11 +3449,11 @@
           <div class="section-head">
             <div>
               <span class="step">02</span>
-              <h2>MnemoCode __MNEMOCODE_VERSION__</h2>
+              <h2>MnemoCode</h2>
               <details class="recovery-help" data-help="feature-mnemocode">
                 <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>MnemoCode</h3>
+                  <h3>MnemoCode __MNEMOCODE_VERSION__</h3>
                   <p>
                     Writes a phrase in other reversible forms (numbers, codes, colours), optionally shifted by dates you
                     keep. This is obfuscation, not encryption: keep every date apart, exactly as DD-MM-YYYY.
@@ -3515,7 +3468,7 @@
             </div>
             <div class="section-head-actions">
               <button class="secondary compact" type="button" data-clear-tab data-doc="deriver-clear-tab">
-                Clear page
+                Clear tab
               </button>
             </div>
           </div>
@@ -3611,7 +3564,7 @@
             <h3 class="pipeline-stage">1 · Seed phrase</h3>
             <div class="field-heading-row">
               <label for="mnemocode-source">BIP39 recovery phrase to encode</label>
-              <button id="toggle-mnemocode-source" class="danger-outline compact" type="button" aria-pressed="false">
+              <button id="toggle-mnemocode-source" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -3965,7 +3918,7 @@
                     </div>
                   </details>
                 </div>
-                <button id="toggle-mnemocode-created" class="danger-outline compact" type="button" aria-pressed="false">
+                <button id="toggle-mnemocode-created" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
                 <button
@@ -3998,12 +3951,7 @@
             >
               <div class="result-block-head">
                 <div class="result-block-title"><h4>Shares to write down</h4></div>
-                <button
-                  id="toggle-mnemocode-split-result"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-split-result" class="secret-toggle" type="button" aria-pressed="false">
                   Show shares
                 </button>
               </div>
@@ -4013,12 +3961,7 @@
             <section id="mnemocode-stitch-output" class="result-block" data-secret-scope data-pipeline-output hidden>
               <div class="result-block-head">
                 <div class="result-block-title"><h4>Cross-stitch pattern</h4></div>
-                <button
-                  id="toggle-mnemocode-stitch-result"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-stitch-result" class="secret-toggle" type="button" aria-pressed="false">
                   Show legend
                 </button>
               </div>
@@ -4043,7 +3986,7 @@
             <section id="mnemocode-masked-output" class="result-block" data-secret-scope data-pipeline-output hidden>
               <div class="result-block-head">
                 <div class="result-block-title"><h4>Masked phrase (decoy)</h4></div>
-                <button id="toggle-mnemocode-masked" class="danger-outline compact" type="button" aria-pressed="false">
+                <button id="toggle-mnemocode-masked" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
                 <button
@@ -4061,9 +4004,7 @@
             <section id="mnemocode-qr-output" class="result-block" data-secret-scope data-pipeline-output hidden>
               <div class="result-block-head">
                 <div class="result-block-title"><h4>QR code</h4></div>
-                <button id="toggle-mnemocode-qr" class="danger-outline compact" type="button" aria-pressed="false">
-                  Show
-                </button>
+                <button id="toggle-mnemocode-qr" class="secret-toggle" type="button" aria-pressed="false">Show</button>
                 <button id="mnemocode-qr-save" class="secondary compact" type="button" hidden>Save as PNG</button>
               </div>
               <div id="mnemocode-qr-images" class="qr-image-list"></div>
@@ -4096,7 +4037,7 @@
                 </details>
                 <button
                   id="toggle-mnemocode-encode-check-backup"
-                  class="danger-outline compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -4154,7 +4095,7 @@
                 </details>
                 <button
                   id="toggle-mnemocode-split-check-backup"
-                  class="danger-outline compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -4224,12 +4165,7 @@
                     </p>
                   </div>
                 </details>
-                <button
-                  id="toggle-mnemocode-reencode-input"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-reencode-input" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -4296,7 +4232,7 @@
                   <!-- MNEMOCODE_HELP: last-word reencode -->
                   <button
                     id="toggle-mnemocode-reencode-last-word"
-                    class="danger-outline compact"
+                    class="secret-toggle"
                     type="button"
                     aria-pressed="false"
                   >
@@ -4395,9 +4331,7 @@
                   </p>
                 </div>
               </details>
-              <button id="toggle-mnemocode-input" class="danger-outline compact" type="button" aria-pressed="false">
-                Show
-              </button>
+              <button id="toggle-mnemocode-input" class="secret-toggle" type="button" aria-pressed="false">Show</button>
             </div>
             <textarea
               id="mnemocode-input"
@@ -4486,12 +4420,7 @@
               <div class="field-heading-row">
                 <label id="mnemocode-decode-last-word-label" for="mnemocode-decode-last-word"></label>
                 <!-- MNEMOCODE_HELP: last-word decode -->
-                <button
-                  id="toggle-mnemocode-decode-last-word"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-decode-last-word" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -4573,12 +4502,7 @@
                   </p>
                 </div>
               </details>
-              <button
-                id="toggle-mnemocode-restore-shares"
-                class="danger-outline compact"
-                type="button"
-                aria-pressed="false"
-              >
+              <button id="toggle-mnemocode-restore-shares" class="secret-toggle" type="button" aria-pressed="false">
                 Show
               </button>
             </div>
@@ -4629,7 +4553,7 @@
                 <!-- MNEMOCODE_HELP: last-word restore -->
                 <button
                   id="toggle-mnemocode-restore-last-word"
-                  class="danger-outline compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -4687,7 +4611,7 @@
                 <!-- MNEMOCODE_HELP: list-passphrase -->
                 <button
                   id="toggle-mnemocode-restore-list-passphrase"
-                  class="secondary compact"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -4850,13 +4774,8 @@
                 </label>
               </fieldset>
               <div class="field-heading-row">
-                <label for="mnemocode-forgotten-phrase">Seed phrase</label>
-                <button
-                  id="toggle-mnemocode-forgotten-phrase"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <label for="mnemocode-forgotten-phrase">Recovery phrase</label>
+                <button id="toggle-mnemocode-forgotten-phrase" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -4907,12 +4826,7 @@
                     </p>
                   </div>
                 </details>
-                <button
-                  id="toggle-mnemocode-forgotten-codes"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-forgotten-codes" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -4983,12 +4897,7 @@
                     </p>
                   </div>
                 </details>
-                <button
-                  id="toggle-mnemocode-forgotten-shares"
-                  class="danger-outline compact"
-                  type="button"
-                  aria-pressed="false"
-                >
+                <button id="toggle-mnemocode-forgotten-shares" class="secret-toggle" type="button" aria-pressed="false">
                   Show
                 </button>
               </div>
@@ -5064,7 +4973,7 @@
                 <button class="secondary" id="mnemocode-forgotten-shares-stop" type="button" hidden>Cancel</button>
                 <button
                   id="toggle-mnemocode-forgotten-shares-result"
-                  class="danger-outline"
+                  class="secret-toggle"
                   type="button"
                   aria-pressed="false"
                 >
@@ -5131,7 +5040,7 @@
                   <!-- MNEMOCODE_HELP: list-passphrase -->
                   <button
                     id="toggle-mnemocode-forgotten-list-passphrase"
-                    class="secondary compact"
+                    class="secret-toggle"
                     type="button"
                     aria-pressed="false"
                   >
@@ -5477,7 +5386,7 @@
                 data-doc="deriver-bip38-passphrase"
               />
               <button
-                class="secondary compact"
+                class="secret-toggle"
                 id="toggle-bulk-bip38-passphrase"
                 type="button"
                 aria-pressed="false"
@@ -5516,7 +5425,7 @@
                     <details class="recovery-help option-help" data-help="deriver-export">
                       <summary class="help-mark" aria-label="What the exports cover">?</summary>
                       <div class="recovery-help-popover">
-                        <h3>Exports</h3>
+                        <h3>Clipboard format</h3>
                         <p>
                           Row exports use the selected rows: Simple mode exports the fields it shows, Advanced mode adds
                           each row's advanced fields. Account export covers both branches of the account, whatever is
@@ -5562,7 +5471,7 @@
                       <details class="recovery-help option-help" data-help="deriver-account-export">
                         <summary class="help-mark" aria-label="What the account export holds">?</summary>
                         <div class="recovery-help-popover">
-                          <h3>Account export</h3>
+                          <h3>Export format</h3>
                           <p>
                             Receive and change addresses of this account and address type: another wallet may need it to
                             find an account other than 0. It is for a wallet's descriptor import, not for a PSBT, and it
@@ -5592,8 +5501,8 @@
                     </div>
                     <h4>Private descriptors</h4>
                     <p>
-                      For a descriptor wallet with private keys enabled. Unencrypted keys allow spending. Reveal
-                      sensitive values before export.
+                      For a descriptor wallet with private keys enabled. Unencrypted keys allow spending. Press Show
+                      private keys before export.
                     </p>
                     <div class="watch-only-actions">
                       <button class="secondary" id="copy-private-descriptors" type="button">
@@ -5744,7 +5653,7 @@
           <details class="recovery-help option-help" data-help="deriver-message-signer-message">
             <summary class="help-mark" aria-label="What is signed">?</summary>
             <div class="recovery-help-popover">
-              <h3>The message</h3>
+              <h3>Message</h3>
               <p id="message-signer-message-help"></p>
             </div>
           </details>
@@ -5866,7 +5775,7 @@
           <h2 id="build-passport-title" data-doc="deriver-release-passport">Release passport</h2>
         </div>
         <span id="crypto-self-test-status" class="self-test-badge checking" data-doc="deriver-passport-self-test-status"
-          >Cryptographic self-test running…</span
+          >Self-test running…</span
         >
       </div>
       <div class="build-passport-grid">
@@ -5976,6 +5885,14 @@
         </p>
       </details>
     </section>
+    <footer>
+      <div class="footer-main">
+        <p>
+          No persistence and no network requests: nothing leaves the page unless you save or copy it.
+          <span id="build-footer">Build —</span>
+        </p>
+      </div>
+    </footer>
     <script>
       /*__INLINE_JS__*/
     </script>

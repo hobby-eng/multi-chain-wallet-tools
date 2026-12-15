@@ -159,21 +159,15 @@ class MnemoCodeRestoreTab {
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    installSecretToggle(
-      "#toggle-mnemocode-restore-shares",
-      "#mnemocode-restore-shares",
-      "Show",
-      "Hide",
-      "shares",
-    );
+    installSecretToggle("#toggle-mnemocode-restore-shares", "#mnemocode-restore-shares", {
+      subject: "shares",
+      short: true,
+    });
     installShareImports(this.#input, this.#status);
-    installSecretToggle(
-      "#toggle-mnemocode-restore-last-word",
-      "#mnemocode-restore-last-word",
-      "Show",
-      "Hide",
-      "last word",
-    );
+    installSecretToggle("#toggle-mnemocode-restore-last-word", "#mnemocode-restore-last-word", {
+      subject: "last word",
+      short: true,
+    });
     this.#list.onChange((wanted) => {
       this.#evidence.listWanted = wanted;
     });
@@ -337,7 +331,7 @@ class MnemoCodeRestoreTab {
         renderRecoveredSecret(
           this.#result,
           backup.text,
-          { reveal: "Show backup", hide: "Hide backup", copy: "Copy restored backup" },
+          { subject: "backup", copy: "Copy restored backup" },
           clipboard,
           undefined,
           undefined,
@@ -433,19 +427,15 @@ class MnemoCodeShareRepair {
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
-    installSecretToggle(
-      "#toggle-mnemocode-forgotten-shares",
-      "#mnemocode-forgotten-shares",
-      "Show",
-      "Hide",
-      "shares",
-    );
+    installSecretToggle("#toggle-mnemocode-forgotten-shares", "#mnemocode-forgotten-shares", {
+      subject: "shares",
+      short: true,
+    });
     installShareImports(this.#input, this.#status);
     installSecretToggle(
       "#toggle-mnemocode-forgotten-shares-result",
       shownTextsIn("#mnemocode-forgotten-shares-result"),
-      "Show shares",
-      "Hide shares",
+      { subject: "shares" },
     );
     const block = required<HTMLElement>("#mnemocode-forgotten-share");
     this.#result.dataset.resultInteraction = "";

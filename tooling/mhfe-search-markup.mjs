@@ -1,5 +1,5 @@
 // The blocks of a container phrase whose words are marked ?, which the build writes into the MHFE
-// tabs that read a container (Decode, Check, Change password, Hidden wallets), and the search for
+// tabs that read a container (Decrypt, Check, Change password, Hidden wallets), and the search for
 // those words without the repair words, which the Repair tab hosts on its own. One markup for every
 // tab, one column each, in the form grid's rhythm (.operation-block); the page fills, shows and
 // hides the parts (recovery-mhfe-marked-container.ts, recovery-mhfe-missing-words.ts and
@@ -65,7 +65,7 @@ export function mhfeMissingBlock(tab, { doc = false, work = "", alone = false } 
     referenceField(prefix),
     `<div id="${prefix}-passphrase-field" class="mhfe-password-field" hidden>`,
     `<div class="field-heading-row"><label id="${prefix}-passphrase-label" for="${prefix}-passphrase">BIP39 passphrase of the container phrase</label>`,
-    `<button id="toggle-${prefix}-passphrase" class="secondary compact" type="button" aria-pressed="false">Show</button></div>`,
+    `<button id="toggle-${prefix}-passphrase" class="secret-toggle" type="button" aria-pressed="false">Show</button></div>`,
     `<input id="${prefix}-passphrase" type="password" autocomplete="off" />`,
     "</div>",
     `<div id="${prefix}-work" class="operation-block" hidden>${work}</div>`,
@@ -116,7 +116,7 @@ function mhfeMarkedBlock(tab, { doc = false, work = "" } = {}) {
     "</div>",
     `<div id="${prefix}-card-field" class="operation-block" hidden>`,
     `<div class="field-heading-row"><label for="${prefix}-card">Repair words</label>${repairCardHelp(tab)}`,
-    `<button id="toggle-${prefix}-card" class="danger-outline compact" type="button" aria-pressed="false">Show</button></div>`,
+    `<button id="toggle-${prefix}-card" class="secret-toggle" type="button" aria-pressed="false">Show</button></div>`,
     `<textarea id="${prefix}-card" data-word-list="bip39" class="concealed" rows="2" autocomplete="off" autocapitalize="none" placeholder="The card as written, MHFE-REPAIR-1 1/4 … or the words alone, ? where needed"></textarea>`,
     '<div class="actions">',
     `<button id="${prefix}-repair" class="primary" type="button">Use the words above</button>`,

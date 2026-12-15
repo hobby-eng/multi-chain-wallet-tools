@@ -30,6 +30,7 @@ vi.mock("@ckd/recovery-codex32-wasm/recovery_codex32_wasm_bg.wasm", () => ({
 // The SeedQR tab of a build without MnemoCode, as in seedqr-publication.test.ts: Decode's chooser
 // is the same; the hidden form's own lifetimes are in seedqr-hidden-lifecycle.test.ts.
 vi.mock("../src/ui/recovery-seedqr-hidden-selection.js", () => ({ hiddenSeedQr: undefined }));
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 import type { RecoveryFeature } from "../src/ui/recovery-feature.js";
 import { recoveryFeature as seedQr } from "../src/ui/recovery-seedqr.js";
 import { recoveryFeature as slip39 } from "../src/ui/recovery-slip39.js";

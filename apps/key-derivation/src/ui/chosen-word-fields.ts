@@ -2,6 +2,7 @@
 // anywhere, and a word never to use, which Generate & Derive shows and hands to the Deriver's one
 // generator, with or without the MHFE wallet check.
 import type { ChosenWord } from "@ckd/core/bip39-chosen-words.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { BIP39_WORD_COUNTS } from "@ckd/core/bip39-parameters.js";
 import { ENGLISH_BIP39_WORDS } from "@ckd/core/bip39-word-reader.js";
 import { FieldEdits } from "./field-edits.js";
@@ -208,9 +209,7 @@ export class ChosenWordFields {
       field.classList.toggle("concealed", !revealed);
     }
     if (this.#toggle === undefined) return;
-    this.#toggle.textContent = revealed ? "Hide" : "Show";
-    this.#toggle.setAttribute("aria-pressed", String(revealed));
-    this.#toggle.setAttribute("aria-label", `${revealed ? "Hide" : "Show"} the chosen words`);
+    SecretToggle.present(this.#toggle, revealed, { subject: "the chosen words", short: true });
   }
 
   clear(): void {

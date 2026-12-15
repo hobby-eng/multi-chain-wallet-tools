@@ -5,6 +5,7 @@ import { createActivityViewerController } from "../src/controller.js";
 import type { ActivityViewerView } from "../src/view.js";
 import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { fullSelfTestPage } from "@ckd/test-support/full-self-test-page.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
 import type { ShieldedPageSource, ViewerNetwork } from "@ckd/dash-network/types.js";
 import {
@@ -110,12 +111,17 @@ export function testView() {
   historyLimitInput.value = "10";
   const passport = fullSelfTestPage("viewer-");
   const fullSelfTestParts = new FullSelfTestParts();
+  // The page whose parts register their wipes; the button stands for its Clear all (ClearButtons).
+  const page = {};
+  clearButton.addEventListener("click", () => clearAll(page));
   const view = {
+    document: page,
+    handOverClear: vi.fn(),
+    clearHandedOver: () => false,
     form,
     fullSelfTestParts,
     fullSelfTest: FullSelfTestControl.install(passport.document, "viewer-", fullSelfTestParts),
     cancelButton,
-    clearButton,
     revealButton,
     revealBatchButton,
     exportCsvButton,

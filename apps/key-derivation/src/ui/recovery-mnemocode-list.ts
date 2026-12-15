@@ -50,9 +50,7 @@ export class CandidateListField {
     installSecretToggle(
       `#toggle-${prefix}-list-passphrase`,
       `#${prefix}-list-passphrase, #${prefix}-list-passphrase-confirm`,
-      "Show",
-      "Hide",
-      "list passphrase",
+      { subject: "list passphrase", short: true },
     );
     for (const control of [this.#wanted, this.#plain, ...this.#radios()])
       control.addEventListener("change", () => this.#show());

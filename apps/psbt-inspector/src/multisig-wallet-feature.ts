@@ -1,6 +1,7 @@
 import { nonEmptyLines } from "@ckd/core/text-lines.js";
 import { downloadText } from "@ckd/export/download.js";
 import { createPaymentQrAction, paymentQrPayload } from "@ckd/ui/payment-qr.js";
+import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { paymentAddressField } from "@ckd/core/types.js";
 import {
   branchLabel,
@@ -33,7 +34,6 @@ export function installMultisigWalletFeature(): void {
   const walletReceiveBranch = required<HTMLInputElement>("wallet-receive-branch");
   const walletChangeBranch = required<HTMLInputElement>("wallet-change-branch");
   const buildWalletButton = required<HTMLButtonElement>("build-wallet");
-  const clearWalletButton = required<HTMLButtonElement>("clear-wallet");
   const walletError = required<HTMLDivElement>("wallet-error");
   const walletResults = required<HTMLElement>("wallet-results");
   const walletDescriptors = required<HTMLElement>("wallet-descriptors");
@@ -465,7 +465,8 @@ export function installMultisigWalletFeature(): void {
       walletExportFormat.value === "tsv" ? "text/tab-separated-values" : "text/plain",
     );
   });
-  clearWalletButton.addEventListener("click", () => {
+  // The tab's Clear and Clear all (ClearButtons), after the tab's fields went back.
+  WipeRegistry.of(document).register(walletResults, () => {
     if (pendingWalletBuild !== null) {
       window.clearTimeout(pendingWalletBuild);
       pendingWalletBuild = null;

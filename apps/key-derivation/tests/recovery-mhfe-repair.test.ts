@@ -23,9 +23,9 @@ import {
 } from "./fake-mhfe-page.js";
 
 // The Repair tab without repair words searches for the words marked ? itself, as mhfe repair does
-// when its card is left empty (MissingWordsSearch, the same search as Decode's): what the person
+// when its card is left empty (MissingWordsSearch, the same search as Decrypt's): what the person
 // knows, the tab's own password and settings only for a search that recovers candidates, and the
-// container phrase found as the result, never a seed phrase, with Use in Decode. Driven through
+// container phrase found as the result, never a seed phrase, with Use in Decrypt. Driven through
 // the real tab with a synthetic package; public data only (MHFE's zero-12 vector).
 
 const CONTAINER = MHFE_ZERO_12.container;
@@ -36,7 +36,7 @@ const markedAt = (...places: number[]): string =>
     .map((word, index) => (places.includes(index + 1) ? "?" : word))
     .join(" ");
 const MARKED = markedAt(24);
-const BUSY = "Decode is busy: another long operation is running.";
+const BUSY = "Decrypt is busy: another long operation is running.";
 const KNOWN = [
   "container-address",
   "container-fingerprint",
@@ -123,7 +123,7 @@ function setup(written: string, card = "", search: { found?: boolean | Error } =
       repairs: [],
     }),
   })) as never;
-  // Decode's hand-over, which refuses while a long operation runs, as Decode itself does.
+  // Decrypt's hand-over, which refuses while a long operation runs, as Decrypt itself does.
   const decode = {
     useContainer: vi.fn(() => {
       if (gate.runningJob !== null) throw new Error(BUSY);
@@ -215,7 +215,7 @@ describe("the Repair tab without repair words", () => {
     for (const known of KNOWN) expect(page.element(`#${M}-known-${known}`).hidden).toBe(false);
     // Before an answer the tab shows nothing of its own work below the search.
     expect(page.focus()).toBe("fast");
-    expect(findElement(page.result(), (node) => node.textContent === "Search in Decode")).toBe(
+    expect(findElement(page.result(), (node) => node.textContent === "Search in Decrypt")).toBe(
       undefined,
     );
   });
@@ -229,7 +229,7 @@ describe("the Repair tab without repair words", () => {
       expect(page.element(`#${M}-known-${known}`).hidden).toBe(false);
   });
 
-  it("shows the container phrase found and each word found, no seed phrase, with Use in Decode", async () => {
+  it("shows the container phrase found and each word found, no seed phrase, with Use in Decrypt", async () => {
     const page = setup(MARKED);
     await searchByFingerprint(page);
     expect(page.calls.map(({ name }) => name)).toEqual(["searchDecoy"]);
@@ -249,7 +249,7 @@ describe("the Repair tab without repair words", () => {
     expect(page.element(`#${M}`).hidden).toBe(true);
     expect(page.element("#mhfe-repair-reading").hidden).toBe(true);
     expect(page.focus()).toBeUndefined();
-    elementByText(page.result(), "Use in Decode").click();
+    elementByText(page.result(), "Use in Decrypt").click();
     expect(page.decode.useContainer).toHaveBeenCalledExactlyOnceWith(CONTAINER);
   });
 
@@ -369,27 +369,27 @@ describe("the Repair tab without repair words", () => {
       expect(page.result().childElementCount).toBe(0);
     });
 
-  it("refuses Use in Decode while a long operation runs, and says Decode's refusal", async () => {
+  it("refuses Use in Decrypt while a long operation runs, and says Decrypt's refusal", async () => {
     const page = setup(MARKED);
     await searchByFingerprint(page);
     const end = page.longJob();
-    elementByText(page.result(), "Use in Decode").click();
+    elementByText(page.result(), "Use in Decrypt").click();
     expect(texts(page.result())).toContain(BUSY);
     await end();
   });
 
-  it("repairs as before when the repair words are typed, and hands a repair to Decode on request", async () => {
+  it("repairs as before when the repair words are typed, and hands a repair to Decrypt on request", async () => {
     const page = setup(MARKED, MHFE_ZERO_12.repairWords);
     const result = await page.repair();
     expect(page.calls).toEqual([
       { name: "repairContainer", request: { container: MARKED, card: MHFE_ZERO_12.repairWords } },
     ]);
     expect(page.element(`#${M}`).hidden).toBe(true);
-    elementByText(result, "Use in Decode").click();
+    elementByText(result, "Use in Decrypt").click();
     expect(page.decode.useContainer).toHaveBeenCalledExactlyOnceWith(CONTAINER);
-    // While a long operation runs, Decode refuses and its refusal is said here.
+    // While a long operation runs, Decrypt refuses and its refusal is said here.
     const end = page.longJob();
-    elementByText(result, "Use in Decode").click();
+    elementByText(result, "Use in Decrypt").click();
     expect(texts(result)).toContain(BUSY);
     await end();
   });

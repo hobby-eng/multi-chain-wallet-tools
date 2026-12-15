@@ -21,8 +21,8 @@ export const BITCOIN_COIN: RecoveryCoinFacts = {
     ],
   },
   standardScan: {
-    receiveLabel: "Receive addresses per Bitcoin family",
-    changeLabel: "Change addresses per Bitcoin family",
+    receiveLabel: "Receive minimum per Bitcoin family",
+    changeLabel: "Change minimum per Bitcoin family",
     note: "Bitcoin discovery includes legacy, nested SegWit, native SegWit, and Taproot, extending every receive/change chain through a 20-address post-use gap.",
     startLabel: "Scan Bitcoin holdings",
     estimate: bitcoinScanEstimate,

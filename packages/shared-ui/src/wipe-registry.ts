@@ -58,10 +58,18 @@ export class WipeRegistry {
   /**
    * Registers `wipe` under the tab around `owner`, read now: a part keeps its tab when it later
    * leaves the page. Anything else than an element inside a tab, such as the document, is wiped by
-   * Clear all alone.
+   * Clear all alone. A part that ends before the page does disposes the result, which takes its
+   * wipe off the list.
    */
-  register(owner: EventTarget, wipe: () => void): void {
-    this.#registrations.push({ scope: clearScopeOf(owner), wipe });
+  register(owner: EventTarget, wipe: () => void): Disposable {
+    const registration: Registration = { scope: clearScopeOf(owner), wipe };
+    this.#registrations.push(registration);
+    return {
+      [Symbol.dispose]: () => {
+        const index = this.#registrations.indexOf(registration);
+        if (index !== -1) this.#registrations.splice(index, 1);
+      },
+    };
   }
 
   /** Runs every wipe of the tab named `scope`. Throws a WipeError once all ran if any failed. */

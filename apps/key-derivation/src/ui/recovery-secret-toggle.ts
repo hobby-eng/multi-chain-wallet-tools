@@ -1,12 +1,7 @@
 import { QrActionLifecycle } from "@ckd/ui/qr-action-lifecycle.js";
 import { QR_IMAGE_CLASS } from "@ckd/ui/qr-image-view.js";
+import { SecretToggle, type SecretToggleWording } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-
-interface ToggleLabels {
-  readonly reveal: string;
-  readonly hide: string;
-  readonly subject?: string | undefined;
-}
 
 /** Owns one Show/Hide control and the Copy/QR presentation of its current secret targets. */
 export class RecoverySecretToggle {
@@ -15,16 +10,16 @@ export class RecoverySecretToggle {
   readonly #button: HTMLButtonElement;
   readonly #scope: HTMLElement;
   readonly #targets: string;
-  readonly #labels: ToggleLabels;
+  readonly #wording: SecretToggleWording;
   #revealed: boolean;
 
   /** Targets are queried live because one control can outlive several replacement result cards. */
-  constructor(button: HTMLButtonElement, targets: string, labels: ToggleLabels) {
+  constructor(button: HTMLButtonElement, targets: string, wording: SecretToggleWording) {
     this.#button = button;
     this.#scope =
       button.closest<HTMLElement>(RecoverySecretToggle.SCOPE) ?? button.ownerDocument.body;
     this.#targets = targets;
-    this.#labels = labels;
+    this.#wording = wording;
     this.#revealed = button.getAttribute("aria-pressed") === "true";
     button.addEventListener("click", () => {
       this.#revealed = !this.#revealed;
@@ -50,13 +45,7 @@ export class RecoverySecretToggle {
     }
     for (const action of this.#scope.querySelectorAll<HTMLButtonElement>(".secret-copy-action"))
       if (this.#copiesTarget(action, targets)) action.disabled = !this.#revealed;
-    this.#button.textContent = this.#revealed ? this.#labels.hide : this.#labels.reveal;
-    if (this.#labels.subject !== undefined)
-      this.#button.setAttribute(
-        "aria-label",
-        `${this.#revealed ? "Hide" : "Show"} ${this.#labels.subject}`,
-      );
-    this.#button.setAttribute("aria-pressed", String(this.#revealed));
+    SecretToggle.present(this.#button, this.#revealed, this.#wording);
   }
 
   #copiesTarget(action: HTMLElement, targets: readonly HTMLElement[]): boolean {

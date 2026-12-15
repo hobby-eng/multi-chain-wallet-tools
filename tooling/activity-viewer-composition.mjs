@@ -367,9 +367,10 @@ export function applyActivityCoinTemplate(template, options) {
   rendered = applyReleasePassport(rendered, "activity-viewer", options);
   if (!options.hasCoin("dash")) {
     const providerSummary = activityProviderSummary(options);
+    // Without Dash the input type is always detected: the Input type row and its choice go.
     rendered = replaceBalancedElement(
       rendered,
-      /<div\b[^>]*class=["'][^"']*\bviewer-detection-tabs\b[^"']*["'][^>]*>/iu,
+      /<div\b[^>]*id=["']viewer-input-type-row["'][^>]*>/iu,
       '<div class="viewer-detection-tabs" hidden></div>',
     );
     rendered = replaceBalancedElement(
@@ -410,14 +411,6 @@ export function applyActivityCoinTemplate(template, options) {
         "<strong>Public addresses remain privacy-sensitive.</strong> This viewer sends each locally validated public address only to the fixed provider for its selected network. Mnemonics, passphrases, private keys, WIF, xprv, descriptors, and extended public keys are rejected.",
       )
       .replace(
-        /<div class="viewer-control-heading">\s*<strong>Input type<\/strong>[\s\S]*?<\/div>/u,
-        "",
-      )
-      .replace(
-        '<label for="viewer-network">Dash network</label>',
-        '<label for="viewer-network">Network</label>',
-      )
-      .replace(
         /<label id="viewer-input-label"[\s\S]*?<\/label>/u,
         '<label id="viewer-input-label" for="full-viewing-key">Public address</label>',
       )
@@ -439,11 +432,6 @@ export function applyActivityCoinTemplate(template, options) {
       rendered,
       /<code\b[^>]*id=["']viewer-runtime["'][^>]*>/iu,
       '<code id="viewer-runtime">Selected public-provider modules · public-address input boundary</code>',
-    );
-    rendered = replaceBalancedElement(
-      rendered,
-      /<span\b[^>]*id=["']viewer-crypto-self-test-status["'][^>]*>/iu,
-      '<span id="viewer-crypto-self-test-status" class="self-test-badge pass">Public-input checks active</span>',
     );
     const residualDashCopy = rendered.match(/.{0,80}\b(?:Dash|Orchard)\b.{0,120}/gu);
     if (residualDashCopy !== null) {

@@ -87,4 +87,15 @@
   --shadow-27: var(--shadow);
   --shadow-28: var(--shadow);
   --shadow-selected: 0 0 0 1px #64676f;
+
+  /* The selected tab of a nested tab list (Recover & back up, an operation): light fill, its own
+     blue under the top level's filled tab */
+  --nested-tab-active-bg: color-mix(in srgb, var(--selection-border) 16%, transparent);
+  --nested-tab-active-fg: #d7e7ff;
+  --nested-tab-active-rule: #5b8fd6;
+
+  /* The primary button: a grey one, as every button of the theme */
+  --surface-button-2: var(--surface-button);
+  --surface-button-hover-2: var(--surface-button-hover);
+  --fg-16: var(--fg);
 }

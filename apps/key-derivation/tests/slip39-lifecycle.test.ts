@@ -17,6 +17,8 @@ vi.mock("@noble/hashes/pbkdf2.js", () => ({
     (_h: unknown, _p: Uint8Array, _s: Uint8Array, o: { dkLen: number }) => new Uint8Array(o.dkLen),
   ),
 }));
+// The share tabs' decoy QR form needs MnemoCode's page, which this fixture does not build.
+vi.mock("../src/ui/recovery-hidden-share-qr-selection.js", () => ({ hiddenShareQrs: undefined }));
 /** What Restore asks before the exponent-15 work of the passive share. */
 const COST_WARNING =
   "These shares request more work than a default SLIP-39 backup: 327,680,000 hash iterations. This can take a long time. Press Restore anyway to run it in a cancellable worker.";

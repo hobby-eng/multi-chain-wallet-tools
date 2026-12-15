@@ -27,13 +27,11 @@
   --surface-bad-3: var(--surface-bad);
   --surface-bad-4: var(--surface-bad);
   --surface-bad-5: var(--surface-bad);
-  --surface-button-2: var(--surface-button);
   --surface-button-3: var(--surface-button);
   --surface-button-4: var(--surface-button);
   --surface-button-5: var(--surface-button);
   --surface-button-6: var(--surface-button);
   --surface-button-7: var(--surface-button);
-  --surface-button-hover-2: var(--surface-button-hover);
   --surface-field-2: var(--surface-field);
   --surface-field-3: var(--surface-field);
   --surface-good-2: var(--surface-good);
@@ -144,7 +142,6 @@
   --fg-13: var(--fg);
   --fg-14: var(--fg);
   --fg-15: var(--fg);
-  --fg-16: var(--fg);
   --fg-17: var(--fg);
   --fg-18: var(--fg);
   --fg-19: var(--fg);
@@ -196,7 +193,6 @@
   --fg-muted-11: var(--fg-muted);
   --fg-muted-12: var(--fg-muted);
   --fg-muted-13: var(--fg-muted);
-  --fg-muted-14: var(--fg-muted);
   --fg-muted-15: var(--fg-muted);
   --fg-muted-16: var(--fg-muted);
   --fg-muted-17: var(--fg-muted);

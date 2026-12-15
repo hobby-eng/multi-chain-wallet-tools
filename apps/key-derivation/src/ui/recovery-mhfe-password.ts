@@ -77,13 +77,10 @@ export class MhfePasswordTab {
           ),
         );
     });
-    installSecretToggle(
-      "#toggle-mhfe-password-rolls",
-      "#mhfe-password-rolls",
-      "Show",
-      "Hide",
-      "dice rolls",
-    );
+    installSecretToggle("#toggle-mhfe-password-rolls", "#mhfe-password-rolls", {
+      subject: "dice rolls",
+      short: true,
+    });
     required<HTMLSelectElement>("#mhfe-password-kind").addEventListener("change", () => {
       this.#result.replaceChildren();
       this.#showKind();
@@ -188,7 +185,7 @@ export class MhfePasswordTab {
    * under it and the note that it is not stored.
    */
   #show(password: string, strength: string, shown: boolean): void {
-    // No Copy: typing the password from the written copy into Encode, twice, also tests the copy,
+    // No Copy: typing the password from the written copy into Encrypt, twice, also tests the copy,
     // and the clipboard keeps nothing.
     const { output, actions } = concealedValue(
       password,

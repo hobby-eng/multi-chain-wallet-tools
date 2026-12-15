@@ -5,6 +5,9 @@
 
 /** The passport's texts of the self-test, in one place. */
 export const SELF_TEST_TEXT = Object.freeze({
+  /** The badge beside the passport's title, the same in every tool, once the startup checks end. */
+  badgePassed: "Self-test passed",
+  badgeFailed: "Self-test failed",
   /** Leads the full self-test's line of the Self-test cell. */
   fullLabel: "Full: ",
   notRun: "not run",

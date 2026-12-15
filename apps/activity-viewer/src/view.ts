@@ -1,5 +1,8 @@
+import { ReleasePassport } from "@ckd/ui/release-passport.js";
 import { DashHistoryBudget } from "@ckd/dash-network/history-budget.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
+import { installArrowKeys, markRadio } from "@ckd/ui/tabs.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import {
   PassportSelfTest,
   SELF_TEST_TEXT,
@@ -60,7 +63,6 @@ function viewerElements(document: Document) {
     scanButton: required<HTMLButtonElement>("scan-button"),
     scanButtonLabel: required<HTMLSpanElement>("scan-button-label"),
     cancelButton: required<HTMLButtonElement>("cancel-button"),
-    clearButton: required<HTMLButtonElement>("clear-viewer"),
     errorBox: required<HTMLDivElement>("viewer-error"),
     statusBox: required<HTMLDivElement>("viewer-status"),
     results: required<HTMLElement>("viewer-results"),
@@ -97,23 +99,6 @@ function viewerElements(document: Document) {
 }
 
 type ViewerElements = ReturnType<typeof viewerElements>;
-
-/** Shows the build's version, date, edition, profile, fingerprint and checksum file. */
-function showBuildInfo(document: Document, buildInfo: typeof BUILD_INFO): void {
-  const text = (id: string, value: string): void => {
-    requireIdElement<HTMLElement>(document, id, "Activity Viewer template").textContent = value;
-  };
-  text("viewer-build-version", buildInfo.version);
-  text("viewer-build-date", buildInfo.releaseDate);
-  text("viewer-build-edition", buildInfo.edition);
-  text("viewer-build-profile", buildInfo.profile);
-  text("viewer-build-fingerprint", buildInfo.fingerprint);
-  text("viewer-artifact-checksum-file", buildInfo.checksumFile);
-  text(
-    "viewer-build-footer",
-    `Build ${buildInfo.version} · ${buildInfo.releaseDate} · ${buildInfo.fingerprint.slice(0, 16)}…`,
-  );
-}
 
 /**
  * The diagnostics panel: a query's state, mode, source, requests, proof, remote time and timing.
@@ -307,7 +292,7 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
   const blocked = (): void => {
     selfTestStatus.classList.remove("checking", "passed");
     selfTestStatus.classList.add("failed");
-    selfTestStatus.textContent = "Cryptographic self-test failed";
+    selfTestStatus.textContent = SELF_TEST_TEXT.badgeFailed;
     runtimeStatus.textContent = "Blocked · self-test failure";
   };
   return {
@@ -325,7 +310,7 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
       if (failure.checks.length > 0) return;
       selfTestStatus.classList.remove("checking", "failed");
       selfTestStatus.classList.add("passed");
-      selfTestStatus.textContent = "Cryptographic self-test passed";
+      selfTestStatus.textContent = SELF_TEST_TEXT.badgePassed;
       runtimeStatus.textContent =
         "Core, Platform, Identity & Orchard network reads · Orchard key processing local · Blob Worker verified";
     },
@@ -360,10 +345,12 @@ function createConcealment(elements: ViewerElements, fields: OrchardBoundaryFiel
     state.batch = batch;
     fields.setConcealed(single, batch);
   };
-  const setButton = (button: HTMLButtonElement, revealed: boolean): void => {
-    button.textContent = revealed ? "Hide" : "Show";
-    button.setAttribute("aria-pressed", String(revealed));
-  };
+  const setSingle = (revealed: boolean): void =>
+    SecretToggle.present(revealButton, revealed, { subject: "viewing key", short: true });
+  const setBatch = (revealed: boolean): void =>
+    SecretToggle.present(revealBatchButton, revealed, { subject: "batch input", short: true });
+  setSingle(false);
+  setBatch(false);
   return {
     state,
     conceal,
@@ -371,22 +358,22 @@ function createConcealment(elements: ViewerElements, fields: OrchardBoundaryFiel
     revealed: (button: HTMLButtonElement): boolean =>
       button.getAttribute("aria-pressed") === "true",
     /** Puts the batch field's button back to Show. */
-    resetBatchButton: (): void => setButton(revealBatchButton, false),
+    resetBatchButton: (): void => setBatch(false),
     /** Puts both buttons back to Show. */
     resetButtons(): void {
-      setButton(revealButton, false);
-      setButton(revealBatchButton, false);
+      setSingle(false);
+      setBatch(false);
     },
     /** Shows or hides what the field of `queryMode` holds. */
     toggle(queryMode: ViewerQueryMode): void {
       if (queryMode === "batch") {
         const revealing = state.batch;
         conceal(state.single, !revealing);
-        setButton(revealBatchButton, revealing);
+        setBatch(revealing);
       } else {
         const revealing = state.single;
         conceal(!revealing, state.batch);
-        setButton(revealButton, revealing);
+        setSingle(revealing);
       }
     },
   };
@@ -428,15 +415,12 @@ function applyPresentation(
   elements.scanButtonLabel.textContent = presentation.scanLabel;
 }
 
-/** Marks the one button of `buttons` that `active` names as pressed. */
-function pressOnly(
+/** Checks the one choice of `buttons` that `active` names, in its radio group. */
+function checkOnly(
   buttons: readonly HTMLButtonElement[],
   active: (button: HTMLButtonElement) => boolean,
 ): void {
-  for (const button of buttons) {
-    button.classList.toggle("active", active(button));
-    button.setAttribute("aria-pressed", String(active(button)));
-  }
+  for (const button of buttons) markRadio(button, active(button));
 }
 
 /**
@@ -571,7 +555,7 @@ function createModeView(
     setDetectionMode(mode: ViewerDetectionMode, viewerMode: ViewerMode): void {
       detectionMode = mode;
       elements.advancedModes.hidden = mode !== "advanced";
-      pressOnly(elements.detectionModeButtons, (button) => button.dataset.detectionMode === mode);
+      checkOnly(elements.detectionModeButtons, (button) => button.dataset.detectionMode === mode);
       updateInputMode(viewerMode);
     },
     setQueryMode(mode: ViewerQueryMode, viewerMode: ViewerMode): void {
@@ -579,11 +563,11 @@ function createModeView(
       fields.setQueryMode(mode);
       elements.boundaryFrame.classList.toggle("batch", mode === "batch");
       elements.batchControls.hidden = mode !== "batch";
-      pressOnly(elements.queryModeButtons, (button) => button.dataset.queryMode === mode);
+      checkOnly(elements.queryModeButtons, (button) => button.dataset.queryMode === mode);
       updateInputMode(viewerMode);
     },
     setViewerMode(mode: ViewerMode): void {
-      pressOnly(elements.modeButtons, (button) => button.dataset.viewerMode === mode);
+      checkOnly(elements.modeButtons, (button) => button.dataset.viewerMode === mode);
     },
     updateInputMode,
     canStartQuery: (): boolean => cryptoReady && !queryRunning,
@@ -629,6 +613,12 @@ export function createActivityViewerView(
   fields: OrchardBoundaryFields,
 ) {
   const elements = viewerElements(document);
+  for (const group of [
+    elements.modeButtons,
+    elements.queryModeButtons,
+    elements.detectionModeButtons,
+  ])
+    installArrowKeys(group);
   const { historyLimitInput } = elements;
   historyLimitInput.min = String(DashHistoryBudget.minimum);
   historyLimitInput.max = String(DashHistoryBudget.maximum);
@@ -648,11 +638,22 @@ export function createActivityViewerView(
   };
   const activityResults = createActivityResultsView(resultElements);
   const transactionResults = createCoreTransactionResultsView(resultElements);
-  showBuildInfo(document, buildInfo);
+  new ReleasePassport(document, "viewer-").populate(buildInfo);
   const diagnostics = createDiagnostics(elements);
   const selfTests = createSelfTestView(document, elements);
+  // Clear all is the Dash queries' until the external lookups take it over (handOverClear).
+  let clearOwnedElsewhere = (): boolean => false;
   return {
     document,
+    /**
+     * Gives Clear all to the external lookups while `owns()` holds: the Dash queries' own wipe
+     * leaves the page alone then (`clearHandedOver`).
+     */
+    handOverClear(owns: () => boolean): void {
+      clearOwnedElsewhere = owns;
+    },
+    /** True while Clear all belongs to the external lookups. */
+    clearHandedOver: (): boolean => clearOwnedElsewhere(),
     form: elements.form,
     networkInput: elements.networkInput,
     keyCapabilityInput: elements.keyCapabilityInput,
@@ -662,7 +663,6 @@ export function createActivityViewerView(
     revealButton: elements.revealButton,
     revealBatchButton: elements.revealBatchButton,
     cancelButton: elements.cancelButton,
-    clearButton: elements.clearButton,
     exportCsvButton: elements.exportCsvButton,
     exportXlsxButton: elements.exportXlsxButton,
     exportJsonButton: elements.exportJsonButton,

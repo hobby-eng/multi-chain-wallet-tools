@@ -399,7 +399,7 @@ export class MhfeRekeyTab {
         ...(sealed.walletCheck === true
           ? { recovered: rekeyPassesWalletCheck(walletCheckBits) }
           : {}),
-        next: "rehearse the new container phrase in Decode or Check, best on another day",
+        next: "rehearse the new container phrase in Decrypt or Check, best on another day",
         ...(typed.made === undefined ? {} : { password: typed.made }),
       },
       run,

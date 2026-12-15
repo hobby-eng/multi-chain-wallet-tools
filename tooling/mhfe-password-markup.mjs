@@ -1,8 +1,8 @@
 // The markup of a new container password in the MHFE tabs that the build writes: the "?" of the
 // kind of password, the "?" of the password field with what Generate made, and the length and
-// kinds of characters of random characters (recovery-mhfe-character-options.ts), in Encode, Change
+// kinds of characters of random characters (recovery-mhfe-character-options.ts), in Encrypt, Change
 // password and the Password tab, with the note of the mhfe command on them; and the password of a
-// container to open, with its check word review (ContainerPassword), in Decode, Check, Change
+// container to open, with its check word review (ContainerPassword), in Decrypt, Check, Change
 // password and the Repair tab's search.
 import { escapeHtml, optionHelp } from "./help-markup.mjs";
 import { CHECK_WORD_HELP } from "./mhfe-field-help.mjs";
@@ -23,7 +23,7 @@ const SYMBOLS = spaced(
     .join(""),
 );
 
-/** The kind of a new container password, in Encode and Change password. */
+/** The kind of a new container password, in Encrypt and Change password. */
 function mhfePasswordKindHelp(anchor) {
   return optionHelp(
     anchor,
@@ -114,7 +114,7 @@ export function mhfePasswordField(id, label, help, { doc, searched = false } = {
   return [
     `<div class="mhfe-password-field"${searchedBy(searched)}>`,
     `<div class="field-heading-row"><label for="${id}">${label}</label>${help}`,
-    `<button id="toggle-${id}" class="secondary compact" type="button" aria-pressed="false">Show</button></div>`,
+    `<button id="toggle-${id}" class="secret-toggle" type="button" aria-pressed="false">Show</button></div>`,
     `<input id="${id}" data-word-list="eff" type="password" autocomplete="off"${doc === undefined ? "" : ` data-doc="${doc}"`} />`,
     "</div>",
   ].join("");
@@ -138,7 +138,7 @@ export function mhfeContainerPassword(prefix, label, { doc, searched = false } =
     "<legend>Repair the password with its check word?</legend>",
     '<p class="field-note mhfe-review-explanation"></p>',
     '<div class="mhfe-review-answers concealed"></div>',
-    `<button id="toggle-${id}-review" class="danger-outline compact" type="button" aria-pressed="false">Show words</button>`,
+    `<button id="toggle-${id}-review" class="secret-toggle" type="button" aria-pressed="false">Show words</button>`,
     "</fieldset>",
   ].join("");
 }

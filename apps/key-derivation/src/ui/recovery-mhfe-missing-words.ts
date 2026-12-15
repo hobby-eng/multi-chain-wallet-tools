@@ -7,7 +7,7 @@
 // candidate, one missing word, the time said first). An address and a fingerprint are answers of
 // their own, so that the field asks for one form only. A refusal, a search that finds nothing, a
 // Cancel or "Not now" keep the person in the search with every answer given: the container phrase
-// is typed once, and only its own edit leaves the search. Decode, Check, Change password and Hidden
+// is typed once, and only its own edit leaves the search. Decrypt, Check, Change password and Hidden
 // wallets host the block in a marked container's (MarkedContainer); the Repair tab hosts it alone.
 //
 // While the block is open its tab shows only what the chosen search needs (main.css, "a search for

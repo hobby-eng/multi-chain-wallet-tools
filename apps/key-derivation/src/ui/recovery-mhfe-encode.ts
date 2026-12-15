@@ -1,4 +1,4 @@
-// The Encode tab of the MHFE panel: a BIP39 phrase into a container as long as a 12- to 21-word
+// The Encrypt tab of the MHFE panel: a BIP39 phrase into a container as long as a 12- to 21-word
 // phrase, or on the user's choice into one of 24 words, with optional repair words for the
 // container phrase. Both extras start off: the person chooses 24 words and repair words.
 // It asks nothing about a BIP39 passphrase, as the command-line tool asks nothing: in a tool that

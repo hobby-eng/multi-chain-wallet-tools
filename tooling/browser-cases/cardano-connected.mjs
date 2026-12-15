@@ -66,6 +66,19 @@ async function dashHistoryMode(page, step) {
   await page.locator('[data-detection-mode="advanced"]').click();
   await page.locator('[data-viewer-mode="shielded"]').click();
   assert.equal(await page.locator("#viewer-history-limit").isDisabled(), true);
+  // The Show button beside the viewing key says Show or Hide, and its name says the whole action.
+  const reveal = page.locator("#reveal-viewing-key");
+  const state = () =>
+    reveal.evaluate((button) => [
+      button.textContent.trim(),
+      button.getAttribute("aria-label"),
+      button.getAttribute("aria-pressed"),
+    ]);
+  assert.deepEqual(await state(), ["Show", "Show viewing key", "false"]);
+  await reveal.click();
+  assert.deepEqual(await state(), ["Hide", "Hide viewing key", "true"]);
+  await reveal.click();
+  assert.deepEqual(await state(), ["Show", "Show viewing key", "false"]);
 }
 
 /** The note under the history limit. */

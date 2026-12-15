@@ -164,6 +164,8 @@ async function bip38(context, profile, run) {
   const verifierBefore = await storageSnapshot(verifier);
   await verifySignature(verifier, proof.address, proof.signature, chain);
   await verifier.locator('[data-mode="bip38"]').click();
+  // BIP38 keys opens on Encrypt; Decrypt is the second sub-tab.
+  await verifier.locator('[data-bip38-tab][aria-controls="bip38-decrypt-panel"]').click();
   await verifier.locator("#bip38-chain").selectOption(chain);
   await verifier.locator("#bip38-encrypted-key").fill(encrypted.join("\n"));
   await verifier.locator("#bip38-password").fill(encryptionPassphrase);

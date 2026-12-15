@@ -116,7 +116,7 @@ async function open(context, profile, tool, run) {
   if (tool === "discovery-scanner")
     await page
       .frameLocator("#recovery-secret-vault")
-      .locator("#recovery-self-test.passed")
+      .locator("#recovery-crypto-self-test-status.passed")
       .waitFor();
   if (tool === "psbt-inspector") await page.locator("#psbt-self-test-status.passed").waitFor();
   return page;

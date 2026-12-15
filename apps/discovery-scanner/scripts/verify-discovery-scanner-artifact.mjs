@@ -219,6 +219,7 @@ for (const requiredId of [
   "start-recovery-scan-label",
   "cancel-recovery-scan",
   "clear-recovery",
+  "clear-status",
   "recovery-progress",
   "recovery-wallet-progress",
   "recovery-results",
@@ -227,7 +228,6 @@ for (const requiredId of [
   "export-recovery-csv",
   "export-recovery-json",
   "export-recovery-xlsx",
-  "recovery-self-test",
   "recovery-build-footer",
   "recovery-crypto-self-test-status",
   "recovery-crypto-self-test-details",
@@ -415,7 +415,6 @@ for (const marker of [
   "No funded Dash Mobile CoinJoin · DIP9 address was found in this section and scanned range.",
   "core.address-info",
   "Release passport",
-  "Cryptographic self-test running",
   "Run the full self-test",
   "Full self-test results",
   // The full self-test's note: the Scanner has no slower checks than its startup ones.

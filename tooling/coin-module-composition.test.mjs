@@ -30,21 +30,30 @@ describe("coin-owned modules and known answers in selective builds", () => {
     expect(bitcoinWorker).toContain(
       "startupSelfTests: [runSilentPaymentSelfTest, runBip85SelfTest, runBitcoinMessageSigningSelfTest]",
     );
-    expect(bitcoinWorker).toContain(
-      "fullSelfTests: [runBip322FullSelfTest, runBitcoinBip38FullSelfTest]",
-    );
+    expect(bitcoinWorker).toContain("fullSelfTests: [runBip322FullSelfTest, runBip38FullSelfTest]");
+    expect(bitcoinWorker).toContain('new Bip38Encrypter([[BITCOIN_BIP38, ["bitcoin-legacy"]]])');
     // A coin's vectors come only with the coin (AUD-023-BLD001).
     expect(bitcoinWorker).not.toContain("-dash.ts");
     const dashWorker = selectedWorkerEntry("/workspace", profile, options(["dash"], all));
     expect(dashWorker).toContain("message-signer-self-test-dash.ts");
-    expect(dashWorker).toContain("bip38-self-test-dash.ts");
+    expect(dashWorker).toContain("bip38-dash.ts");
     expect(dashWorker).toContain("masternode-self-test-dash.ts");
     expect(dashWorker).not.toContain("-bitcoin.ts");
     expect(dashWorker).not.toContain("runBip322FullSelfTest");
     const both = selectedWorkerEntry("/workspace", profile, options(["bitcoin", "dash"], all));
     expect(both).toContain(
-      "fullSelfTests: [runBip322FullSelfTest, runBitcoinBip38FullSelfTest, runDashBip38FullSelfTest, runDashMasternodeFullSelfTest]",
+      "fullSelfTests: [runBip322FullSelfTest, runDashMasternodeFullSelfTest, runBip38FullSelfTest]",
     );
+    // Litecoin, Dogecoin and Bitcoin Cash bring their own BIP38 bindings, and nothing of Bitcoin's.
+    const p2pkh = selectedWorkerEntry(
+      "/workspace",
+      profile,
+      options(["litecoin", "dogecoin", "bitcoin-cash"], ["bip38-encrypt"]),
+    );
+    expect(p2pkh).toContain(
+      'new Bip38Encrypter([[LITECOIN_BIP38, ["litecoin-legacy"]], [DOGECOIN_BIP38, ["dogecoin"]], [BITCOIN_CASH_BIP38, ["bitcoin-cash","bitcoin-cash-coin-type-0"]]])',
+    );
+    expect(p2pkh).not.toContain("bip38-bitcoin.ts");
     // The masternode keys are Dash's own protocol: they come with the coin, without a feature.
     const bare = selectedWorkerEntry("/workspace", profile, options(["dash"], []));
     expect(bare).toContain("startupSelfTests: [], fullSelfTests: [runDashMasternodeFullSelfTest]");

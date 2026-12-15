@@ -1,4 +1,5 @@
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
+import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { WalletMatcherPlan, type MatcherFinding } from "@ckd/recovery/matcher-plan.js";
 import { MatcherSecrets } from "@ckd/recovery/matcher-secrets.js";
 import { DerivationWorkerClient } from "../workers/derive-client.js";
@@ -8,6 +9,7 @@ import { defined } from "@ckd/core/defined.js";
 import { ResultMode } from "@ckd/ui/result-mode.js";
 
 const TSV = "text/tab-separated-values";
+const PRIVATE_KEYS = { subject: "private keys" } as const;
 
 /** One result's public table, private worker and byte-owned optional private values. */
 export class MatcherResults implements Disposable {
@@ -50,11 +52,8 @@ export class MatcherResults implements Disposable {
     const document = root.ownerDocument;
     this.#toolbar = document.createElement("div");
     this.#toolbar.className = "matcher-result-actions";
-    this.#reveal = this.#button(
-      "Show private keys",
-      "danger-outline compact",
-      () => void this.#show(),
-    );
+    this.#reveal = this.#button("", "secret-toggle", () => void this.#show());
+    SecretToggle.present(this.#reveal, false, PRIVATE_KEYS);
     const publicTsv = WalletMatcherPlan.publicTsv(findings);
     const copyPublic = this.#button("Copy public matches", "secondary compact", () => {
       if (this.#permitted()) void CopyFeedback.after(copyPublic, context.writeClipboard(publicTsv));
@@ -159,7 +158,7 @@ export class MatcherResults implements Disposable {
       if (this.#worker === worker) this.#worker = undefined;
       if (current()) {
         this.#reveal.disabled = false;
-        this.#reveal.textContent = this.#visible ? "Hide private keys" : "Show private keys";
+        SecretToggle.present(this.#reveal, this.#visible, PRIVATE_KEYS);
       }
     }
   }
@@ -185,7 +184,7 @@ export class MatcherResults implements Disposable {
     }
     this.#visible = true;
     this.#root.classList.add("revealed");
-    this.#reveal.textContent = "Hide private keys";
+    SecretToggle.present(this.#reveal, true, PRIVATE_KEYS);
     if (this.#copy !== undefined) this.#copy.disabled = false;
     if (this.#save !== undefined) this.#save.disabled = false;
   }
@@ -227,7 +226,7 @@ export class MatcherResults implements Disposable {
     for (const cell of this.#privateCells) cell.replaceChildren();
     if (this.#copy !== undefined) this.#copy.disabled = true;
     if (this.#save !== undefined) this.#save.disabled = true;
-    this.#reveal.textContent = "Show private keys";
+    SecretToggle.present(this.#reveal, false, PRIVATE_KEYS);
     this.#reveal.disabled = !this.#permitted();
   }
 
