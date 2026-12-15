@@ -7,6 +7,8 @@ const identityHash = "00112233445566778899aabbccddeeff00112233";
 const identityAdapter = {
   id: "dash-identity",
   batchSize: 5,
+  // As the Dash Identity type: keys, and no address field.
+  fieldRoles: { addresses: [], publicKeys: ["key0PublicKey"], privateKeys: [] },
   derive: ({ start }: { start: number }) => ({
     id: "dash-identity",
     title: "Identity",

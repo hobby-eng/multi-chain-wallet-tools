@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createKeyDerivationController } from "../src/ui/controller.js";
 import type { KeyDerivationView } from "../src/ui/view.js";
 import { AddressSearch } from "../src/ui/address-search-feature.js";
+import { detectMultiChainMatcherTargets } from "@ckd/recovery/matcher-targets-multichain.js";
 import { generationViews } from "./fake-generation-view.js";
 import { settlePromises } from "./fake-recovery-page.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
@@ -162,7 +163,7 @@ function fixture() {
     downloadBlob: vi.fn(),
     downloadText: vi.fn(),
     createWorker,
-    addressSearch: new AddressSearch(),
+    addressSearch: new AddressSearch(detectMultiChainMatcherTargets),
   } as unknown as Parameters<typeof createKeyDerivationController>[1];
   createKeyDerivationController(view, dependencies).start();
   return { fields, controls, method, worker, resolve, reject, seed, createWorker, mnemonicToSeed };

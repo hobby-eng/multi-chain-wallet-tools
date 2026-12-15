@@ -1,4 +1,4 @@
-import type { MatcherCoin } from "./matcher-targets.js";
+import { UnsearchableAddressError, type MatcherCoin } from "./matcher-targets.js";
 import type { NetworkName } from "@ckd/core/types.js";
 import { normalizeBitcoinAddress } from "@ckd/public-data-providers/address-normalization.js";
 
@@ -43,12 +43,17 @@ export function detectBitcoinAddressTarget(
   } catch {
     return invalid();
   }
+  // A version 0 program of 32 bytes is P2WSH: a script's, which no single key of a phrase derives.
+  if (/^(?:bc|tb)1q[ac-hj-np-z02-9]{58}$/iu.test(normalized))
+    throw new UnsearchableAddressError(
+      "a P2WSH address of a script, such as a multisig wallet, which no single key of a recovery phrase derives.",
+    );
   if (network === "mainnet") {
     if (/^1[1-9A-HJ-NP-Za-km-z]{25,34}$/u.test(normalized))
       return { input, normalized, adapterId: "bitcoin-legacy", network };
     if (/^3[1-9A-HJ-NP-Za-km-z]{25,34}$/u.test(normalized))
       return { input, normalized, adapterId: "bitcoin-nested-segwit", network };
-    if (/^bc1q[ac-hj-np-z02-9]{38,87}$/iu.test(normalized))
+    if (/^bc1q[ac-hj-np-z02-9]{38}$/iu.test(normalized))
       return { input, normalized, adapterId: "bitcoin-native-segwit", network };
     if (/^bc1p[ac-hj-np-z02-9]{58}$/iu.test(normalized))
       return { input, normalized, adapterId: "bitcoin-taproot", network };
@@ -57,7 +62,7 @@ export function detectBitcoinAddressTarget(
       return { input, normalized, adapterId: "bitcoin-legacy", network };
     if (/^2[1-9A-HJ-NP-Za-km-z]{25,34}$/u.test(normalized))
       return { input, normalized, adapterId: "bitcoin-nested-segwit", network };
-    if (/^tb1q[ac-hj-np-z02-9]{38,87}$/iu.test(normalized))
+    if (/^tb1q[ac-hj-np-z02-9]{38}$/iu.test(normalized))
       return { input, normalized, adapterId: "bitcoin-native-segwit", network };
     if (/^tb1p[ac-hj-np-z02-9]{58}$/iu.test(normalized))
       return { input, normalized, adapterId: "bitcoin-taproot", network };
@@ -76,7 +81,8 @@ export const BITCOIN_MATCHER: MatcherCoin = {
         network,
         adapterIds: [target.adapterId],
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof UnsearchableAddressError) throw error;
       return null;
     }
   },

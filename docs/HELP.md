@@ -1935,13 +1935,13 @@ Advanced cards of BIP32 coins show the row's child xprv, which holds the private
 
 #### Find a known address
 
-Checks whether a known address belongs to the phrase with the selected coin, type, account and passphrase. Its fields sit in step 03, directly above the address table. The worker derives the branches the results show (receive, change when ticked, or the two CoinJoin branches) over the index range and compares each address by the coin's own rule, so the letter case of a 0x address does not matter; nothing leaves the page. Tabs with keys but no address keep Search off: Dash's two multisig cosigner tabs, Identity DIP13 and TON's Telegram wallet. Silent Payments replaces the main results with a panel of its own and has no search; the search stays usable while the [Child seeds](#bip85-child-seeds) block is open, and it searches the main phrase, not the child. For several phrases, accounts or coins, use the [Wallet Matcher](#wallet-matcher).
+Checks whether a known address belongs to the phrase with the selected coin, type, account and passphrase. Its fields sit in step 03, directly above the address table. The worker derives the branches the results show (receive, change when ticked, or the two CoinJoin branches) over the index range and compares each with the typed address, read by the coin's own address rules, the ones the Wallet Matcher uses: a CashAddr may be typed with or without `bitcoincash:` and a Bech32 address in capitals, the letter case of a 0x address does not matter, and a Base58 address must match letter for letter; nothing leaves the page. Tabs with keys but no address keep Search off: Dash's two multisig cosigner tabs, Identity DIP13 and TON's Telegram wallet. Silent Payments replaces the main results with a panel of its own and has no search; the search stays usable while the [Child seeds](#bip85-child-seeds) block is open, and it searches the main phrase, not the child. For several phrases, accounts or coins, use the [Wallet Matcher](#wallet-matcher).
 
 <a id="deriver-expected-address"></a>
 
 #### Expected address
 
-The address as your wallet or a block explorer shows it, without a payment URI prefix such as `bitcoin:`. An address of another coin, network or derivation type is simply not found, so check those settings first.
+The address as your wallet or a block explorer shows it, without a payment URI prefix such as `bitcoin:`; a Bitcoin Cash address may keep its `bitcoincash:`. An address of another coin, network or derivation type is simply not found, so check those settings first.
 
 <a id="deriver-search-start"></a>
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detectBitcoinAddressTarget } from "../src/address-targets.js";
+import { BITCOIN_MATCHER, detectBitcoinAddressTarget } from "../src/address-targets.js";
+import { UnsearchableAddressError } from "../src/matcher-targets.js";
 
 describe("Bitcoin recovery target detection", () => {
   it("selects the adapter family from the address encoding", () => {
@@ -27,5 +28,16 @@ describe("Bitcoin recovery target detection", () => {
     expect(() =>
       detectBitcoinAddressTarget("1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA", "testnet"),
     ).toThrow();
+  });
+
+  it("names a P2WSH address as a script's, which no single key derives", () => {
+    // BIP173's P2WSH example (mainnet) and its testnet one.
+    for (const [address, network] of [
+      ["bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3", "mainnet"],
+      ["tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q0sl5k7", "testnet"],
+    ] as const) {
+      expect(() => detectBitcoinAddressTarget(address, network)).toThrow(UnsearchableAddressError);
+      expect(() => BITCOIN_MATCHER.recognize(address, network)).toThrow(UnsearchableAddressError);
+    }
   });
 });

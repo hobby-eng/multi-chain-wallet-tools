@@ -2,12 +2,18 @@
 // derivation type, with the account and branches of the main derivation, over a range of indexes,
 // in the derivation worker, and says where the address is or that the range does not hold it.
 // Which types can be searched is the library's rule (addressSearchRefusal); which branches are
-// searched is the main derivation's own plan (DerivationRequest).
+// searched is the main derivation's own plan (DerivationRequest); the typed address is read as the
+// build's Wallet Matcher reads it (searchedAddress).
 import { DerivationRequest } from "@ckd/coins/derivation-request.js";
 import type { ResultBranchPlan } from "@ckd/coins/derivation-branches.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
-import { addressSearchRefusal, type AddressSearchResult } from "@ckd/recovery/address-search.js";
+import {
+  addressSearchRefusal,
+  searchedAddress,
+  type AddressSearchResult,
+} from "@ckd/recovery/address-search.js";
+import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js";
 import {
   LocalSearchAdmission,
   LocalSearchAdmissionError,
@@ -99,10 +105,16 @@ function integerField(input: HTMLInputElement): number {
 
 /** Owns the active search, mutable seed, queued jobs and revocable page publication together. */
 export class AddressSearch implements AddressSearchRunner, Disposable {
+  readonly #detect: WalletMatcherTargetDetector;
   #revision = 0;
   #active: AddressSearchOperation | null = null;
   #lastView: KeyDerivationView | null = null;
   #pageBound = false;
+
+  /** `detect` reads a typed address as the build's Wallet Matcher does, with the build's coins. */
+  constructor(detect: WalletMatcherTargetDetector) {
+    this.#detect = detect;
+  }
 
   #bindPage(document: Document): void {
     if (this.#pageBound || document.defaultView === undefined || document.defaultView === null)
@@ -171,7 +183,12 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
       const start = integerField(fields.searchStart);
       const count = integerField(fields.searchCount);
       LocalSearchAdmission.range(start, count, adapter.limits?.startMax);
-      const address = expectedAddress(fields);
+      const address = searchedAddress(
+        this.#detect,
+        expectedAddress(fields),
+        values.network,
+        adapter,
+      );
       const plans = new DerivationRequest(adapter, values, params.featureTab).branches;
       search.seed = params.seedOf(params.mnemonic.value, params.passphrase.value);
       search.worker = params.createWorker();

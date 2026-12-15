@@ -194,6 +194,19 @@ describe("generated protocol metadata", () => {
     },
   );
 
+  it("composes the coins' address readers for Find a known address with or without the Matcher", () => {
+    // The search reads a typed address with them (searchedAddress) in every build that has the coin.
+    for (const features of [[], ["wallet-matcher"]]) {
+      const source = keySource(
+        options(["bitcoin", "bitcoin-cash"], features),
+        "ckd:selected-matcher-targets",
+      );
+      expect(source).toContain("detectMatcherTargets(input, network, forceAllProfiles, COINS)");
+      expect(source).toContain("const COINS = [BITCOIN_MATCHER, BITCOIN_CASH_MATCHER];");
+      expect(source).not.toContain("not included in this build");
+    }
+  });
+
   it("keeps Dash dispatch out of non-Dash builds and uses Bitcoin's profile owner", () => {
     const source = keySource(options(["bitcoin"]), "ckd:selected-runtime-registry");
     expect(source).not.toContain("/coins/dash/");

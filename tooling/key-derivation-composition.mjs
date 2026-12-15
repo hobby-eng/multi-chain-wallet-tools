@@ -178,11 +178,9 @@ const MATCHER_COINS = {
 };
 
 function selectedMatcherSource(root, features) {
-  if (!features.has("wallet-matcher")) {
-    return `export function detectSelectedMatcherTargets() { throw new Error('Wallet Matcher is not included in this build.'); }`;
-  }
   // Each coin brings its recognizer and its address profiles (packages/wallet-recovery); a
-  // stablecoin's addresses are its host coins'.
+  // stablecoin's addresses are its host coins'. Every build has them, with the Wallet Matcher or
+  // without it: Find a known address reads a typed address with them too.
   const coins = keyCoins(features.coins);
   const imports = coins.map(
     (coin) =>

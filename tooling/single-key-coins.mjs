@@ -296,8 +296,9 @@ export const SHARED_MODULES = Object.freeze({
     marker: "/message-signing-policy-evm.ts",
     ownCoins: ["ethereum"],
   },
-  // The Wallet Matcher's reading of a 0x address for the coins whose rows show it, only with
-  // wallet-matcher; Ethereum keeps its own, which also reads testnet addresses.
+  // The reading of a 0x address for the coins whose rows show it, in every build with such a coin:
+  // the Wallet Matcher and Find a known address use it; Ethereum keeps its own, which also reads
+  // testnet addresses.
   "matcher-targets-evm": {
     marker: "/wallet-recovery/src/matcher-targets-evm.ts",
     ownCoins: [],

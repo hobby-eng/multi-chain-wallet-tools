@@ -21,7 +21,7 @@ import { installTopLevelModes } from "./top-level-modes.js";
 import { installFullSelfTest } from "./full-self-test.js";
 import { runStartupSelfTests } from "./startup-self-test.js";
 import { RecoveryDeriverHandoff } from "./recovery-deriver-handoff.js";
-import { ClearButtons } from "./clear-buttons.js";
+import { ClearButtons } from "@ckd/ui/clear-buttons.js";
 
 export function startKeyDerivationApp(
   registry: CoinRegistry,
@@ -35,7 +35,7 @@ export function startKeyDerivationApp(
   const getCoinAdapter = registry.getCoinAdapter.bind(registry);
   const getDefaultCoinAdapter = registry.getDefaultCoinAdapter.bind(registry);
   // The search for one known address under the results, for every derivation type with addresses.
-  const addressSearch = new AddressSearch();
+  const addressSearch = new AddressSearch(detectTargets);
   const view = createKeyDerivationView(
     document,
     { COIN_FAMILIES: registry.COIN_FAMILIES, getAdapterFamilyId, getCoinFamily },

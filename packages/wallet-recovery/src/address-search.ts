@@ -3,7 +3,8 @@ import type { RuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
-import type { DerivationResult, ResultField } from "@ckd/core/types.js";
+import type { DerivationResult, NetworkName, ResultField } from "@ckd/core/types.js";
+import type { WalletMatcherTargetDetector } from "./matcher-types.js";
 
 export interface AddressSearchMatch {
   index: number;
@@ -73,25 +74,75 @@ export function rowFields(row: DerivationResult["rows"][number]): ResultField[] 
 }
 
 /**
- * The field of `fields` that holds `target`: a payment address compared by the coin's own rule
- * (its addressesEqual, else exactly), named fields without regard to case. The one comparison of
- * the search and of the reveal that re-derives what it found (AUD-024 family 26).
+ * The typed `address` in the form the rows of `adapter` write it, as the build's Wallet Matcher
+ * reads it for that type (a CashAddr with its prefix, a Bech32 address or a Hedera alias in lower
+ * case), and a Zcash unified address, which the Matcher splits into its receivers, in lower case;
+ * the text as typed when no recognizer reads it for that type, such as an address of another type
+ * or a text with a wrong checksum, which then matches only by the coin's own rule where it has one
+ * (Ethereum's case-free hex), else letter for letter. The rows of a stablecoin entry, and the
+ * Matcher's targets, are its host coin's.
+ */
+export function searchedAddress(
+  detect: WalletMatcherTargetDetector,
+  address: string,
+  network: NetworkName,
+  adapter: { readonly id: string; readonly token?: { readonly hostAdapterId: string } },
+): string {
+  const adapterId = adapter.token?.hostAdapterId ?? adapter.id;
+  let targets: readonly { normalized: string; adapterIds: readonly string[]; receiver?: string }[];
+  try {
+    targets = detect(address, network, false);
+  } catch {
+    return address;
+  }
+  // A unified address gives one target per receiver: none of them is the text the rows show, which
+  // write the address itself in lower case, as Bech32m allows.
+  if (
+    targets.length > 0 &&
+    targets.every(({ receiver }) => receiver !== undefined) &&
+    targets.some(({ adapterIds }) => adapterIds.includes(adapterId))
+  )
+    return address.toLowerCase();
+  const own = targets.filter(
+    ({ adapterIds, receiver }) => receiver === undefined && adapterIds.includes(adapterId),
+  );
+  const [only, ...more] = own;
+  return only !== undefined && more.length === 0 ? only.normalized : address;
+}
+
+/**
+ * Whether the derived `value` is `address`: by the coin's own rule where it has one (Ethereum's
+ * case-free hex, TON's forms), otherwise letter for letter. A typed address that a recognizer of the
+ * build reads arrives in the form the rows write it (searchedAddress), and a Matcher target too.
+ */
+function sameAddress(
+  adapter: Pick<RuntimeCoinAdapter, "addressesEqual">,
+  value: string,
+  address: string,
+): boolean {
+  return adapter.addressesEqual?.(value, address) ?? value === address;
+}
+
+/**
+ * The field of `fields` that holds `target`: the payment address, or with `fieldKeys` any field it
+ * names (a masternode's owner and voting addresses, a Dash identity's key hash). An address field
+ * is compared by sameAddress; any other field is a hex value, such as a key hash or a fingerprint,
+ * whose letter case carries nothing. The one comparison of the search and of the reveal that
+ * re-derives what it found (AUD-024 family 26).
  */
 export function matchedTargetField(
-  adapter: Pick<RuntimeCoinAdapter, "addressesEqual">,
+  adapter: Pick<RuntimeCoinAdapter, "addressesEqual" | "fieldRoles">,
   fields: readonly ResultField[],
   target: ResultTarget,
 ): ResultField | undefined {
   const { fieldKeys, address } = target;
-  if (fieldKeys === undefined)
-    return fields.find(
-      ({ role, value }) =>
-        role === "paymentAddress" &&
-        (adapter.addressesEqual?.(value, address) ?? value === address),
-    );
-  return fields.find(
-    ({ key, value }) => fieldKeys.includes(key) && value.toLowerCase() === address.toLowerCase(),
-  );
+  return fields.find(({ key, role, value }) => {
+    if (fieldKeys === undefined ? role !== "paymentAddress" : !fieldKeys.includes(key))
+      return false;
+    return role === "paymentAddress" || adapter.fieldRoles.addresses.includes(key)
+      ? sameAddress(adapter, value, address)
+      : value.toLowerCase() === address.toLowerCase();
+  });
 }
 
 /**
@@ -124,10 +175,7 @@ export async function findDerivedAddress(
   await visitDerivedRows(adapter, baseInput, start, count, signal, (rows) => {
     for (const row of rows) {
       const address = row.basic.find(({ key }) => key === "address")?.value;
-      if (
-        address !== undefined &&
-        (adapter.addressesEqual?.(address, expected) ?? address === expected)
-      ) {
+      if (address !== undefined && sameAddress(adapter, address, expected)) {
         match = { index: row.index, path: row.path, address };
         return true;
       }
