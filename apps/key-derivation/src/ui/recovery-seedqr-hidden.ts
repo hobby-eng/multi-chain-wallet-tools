@@ -8,33 +8,28 @@ import type { HiddenQrReader } from "@ckd/ui/qr-image-import.js";
 import type { QrImageView } from "@ckd/ui/qr-image-view.js";
 import type { InputRevision } from "./recovery-input-revision.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
-import { DecoyFields } from "./recovery-decoy-fields.js";
+import { HiddenQrForm } from "./recovery-hidden-qr-form.js";
 import { renderHiddenQrCard } from "./recovery-hidden-qr-card.js";
 import { required } from "./recovery-workspace-shared.js";
 
 /** Encode's hidden SeedQR: the choice of QR form, the decoy, and the one PNG shown. */
 export class HiddenSeedQrEncode {
-  readonly #hidden = required<HTMLInputElement>("#seedqr-qr-form-hidden");
   readonly #format = required<HTMLSelectElement>("#seedqr-format");
   readonly #compact = required<HTMLOptionElement>('#seedqr-format option[value="compact"]');
-  readonly #decoy = required<HTMLElement>("#seedqr-decoy");
-  readonly #fields = new DecoyFields();
+  readonly #form = new HiddenQrForm("seedqr", () => this.#synchronize());
   #shown: HiddenSeedQr | undefined;
   #image: QrImageView | undefined;
 
   /** Installs the choice and the decoy's fields; `inputs` counts their edits as the tab's. */
   constructor(inputs: InputRevision) {
-    const form = required<HTMLElement>("#seedqr-qr-form");
-    inputs.watch(form);
-    inputs.watch(this.#decoy);
-    form.addEventListener("change", () => this.#synchronize());
+    for (const element of this.#form.watched) inputs.watch(element);
     this.#synchronize();
     mnemoCodeSelfTest.addCheck(HIDDEN_SEEDQR_CHECK);
   }
 
   /** Whether Encode makes a SeedQR hidden in a decoy QR rather than an ordinary one. */
   get chosen(): boolean {
-    return this.#hidden.checked;
+    return this.#form.chosen;
   }
 
   /**
@@ -44,16 +39,14 @@ export class HiddenSeedQrEncode {
    */
   show(result: HTMLElement, mnemonic: string, current: () => boolean): void {
     this.wipe();
-    const kind = this.#fields.kind;
-    const shown = new HiddenSeedQr(mnemonic, this.#fields.text());
+    const kind = this.#form.fields.kind;
+    const shown = new HiddenSeedQr(mnemonic, this.#form.fields.text());
     this.#shown = shown;
     this.#image = renderHiddenQrCard(
       result,
       shown,
       {
         title: "Standard SeedQR in a decoy QR",
-        visibleNote: `Decoy: ${kind.label}.`,
-        recordNote: "Hidden record, the Standard SeedQR:",
         fileName: `${kind.id}-qr.png`,
         saveLabel: "Save the decoy QR as PNG",
       },
@@ -75,7 +68,6 @@ export class HiddenSeedQrEncode {
 
   /** Only a Standard SeedQR is hidden: CompactSeedQR closes while the hidden form is chosen. */
   #synchronize(): void {
-    this.#decoy.hidden = !this.chosen;
     this.#compact.disabled = this.chosen;
     if (this.chosen) this.#format.value = "standard";
   }

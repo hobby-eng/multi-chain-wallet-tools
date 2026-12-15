@@ -1,5 +1,6 @@
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { MnemoCodeHelpTemplate } from "./mnemocode-help-template.mjs";
+import { ShareQrFormTemplate } from "./share-qr-form-template.mjs";
 import { MnemoCodeCardSettingsTemplate } from "./mnemocode-card-settings-template.mjs";
 import { applyHelpLinks } from "./help-links.mjs";
 import { derivationTypeHelp } from "./derivation-type-help.mjs";
@@ -447,6 +448,8 @@ const PASSPORT_NOTES_SUMMARY = "MIT licence · third-party licences";
 export class ProfileTemplate {
   static render(template, profile, tool, selection) {
     template = new MnemoCodeWalletTemplate().expand(template);
+    // The share QR form holds a MnemoCode help marker of its own: expanded before those marks.
+    template = new ShareQrFormTemplate().expand(template);
     template = new MnemoCodeHelpTemplate().expand(template);
     template = new MnemoCodeCardSettingsTemplate().expand(template);
     const coins = selectedCoins(profile, selection);

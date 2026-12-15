@@ -9,6 +9,17 @@ import { STABLECOIN_IDS } from "./stablecoins.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
 import { commaOptionValues, requestedArtifact } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
+import { SHARE_QR_TAB_FEATURES } from "./share-qr-form-template.mjs";
+
+/** `rendered` without the share tabs' decoy QR forms, which need MnemoCode's hidden QR. */
+function withoutShareQrForms(rendered, features) {
+  if (features.has("mnemocode")) return rendered;
+  for (const [feature, tab] of SHARE_QR_TAB_FEATURES)
+    if (features.has(feature))
+      for (const id of [`${tab}-qr-form`, `${tab}-decoy`])
+        rendered = removeBalancedElement(rendered, id);
+  return rendered;
+}
 
 export const KEY_DERIVATION_COINS = TOOL_MANIFESTS["key-derivation"].coins;
 export const KEY_DERIVATION_FEATURES = TOOL_MANIFESTS["key-derivation"].features;
@@ -266,6 +277,8 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (features.has("seedqr") && !features.has("mnemocode"))
     for (const id of ["seedqr-qr-form", "seedqr-decoy", "seedqr-hidden-decode-note"])
       rendered = removeBalancedElement(rendered, id);
+  // So do the shares of the share tabs in decoy QR codes: without MnemoCode, ordinary QR codes only.
+  rendered = withoutShareQrForms(rendered, features);
   // A TON phrase's option and note come with TON (tooling/single-key-coins.mjs TON_PHRASE_MODULES),
   // and so does the link of its "?". The option's mark beside the MHFE wallet check, which names
   // MHFE, comes with MHFE as well.

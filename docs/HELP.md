@@ -409,7 +409,7 @@ For BIP39 entropy, "Recovery-phrase backup": the original words come back, and a
 
 ##### Create records (Codex32)
 
-Checks the identifier, makes one unsplit record or the shares, and says "One unsplit Codex32 … record created." or "t-of-n Codex32 … shares created. Store the complete shares separately." Each record is a concealed card ("Share 1" …) holding an `ms1…` string with Copy and QR, plus "Copy all"; strings are 48 to 74 characters for 16 to 32 bytes and 127 for a 64-byte seed. "Show records" or "Hide records" toggles them. Write each share by hand in full: the checksum corrects a missing character only within its limits. Two runs give incompatible random sets.
+Checks the identifier, makes one unsplit record or the shares, and says "One unsplit Codex32 … record created." or "t-of-n Codex32 … shares created. Store the complete shares separately." Each record is a concealed card ("Share 1" …) holding an `ms1…` string and its QR code with Copy and Save PNG, plus "Copy all"; strings are 48 to 74 characters for 16 to 32 bytes and 127 for a 64-byte seed. "Show records" or "Hide records" toggles them. Write each share by hand in full: the checksum corrects a missing character only within its limits. Two runs give incompatible random sets.
 
 <a id="deriver-codex32-shares"></a>
 
@@ -451,7 +451,7 @@ Encode turns a BIP39 phrase into the panel's backup form; Decode reads that form
 
 ##### Show and Hide buttons
 
-Phrase fields, share fields and created records start concealed, each with its own Show button that toggles it. Copy and QR are disabled while a result is concealed. Resetting the page's shared reveal state conceals everything again.
+Phrase fields, share fields and created records start concealed, each with its own Show button that toggles it. Copy and Save PNG are disabled, and QR codes hidden, while a result is concealed. Resetting the page's shared reveal state conceals everything again.
 
 <a id="deriver-recovery-seed-diagnostic"></a>
 
@@ -463,9 +463,33 @@ While the source phrase is shown and the self-test has passed, a [Seed Diagnosti
 
 ##### Created shares and records
 
-Encode shows each share or record as a card with its label, concealed text, Copy and QR. "Copy all" copies several cards one per line, only while all are shown. New inputs empty the cards, so no old set stays beside new fields.
+Encode shows each share or record as a card with its label, its concealed text and QR code, Copy and Save PNG; Show reveals the text and the QR code together. "Copy all" copies several cards one per line, only while all are shown. New inputs empty the cards, so no old set stays beside new fields.
 
 **⚠ Clipboard contents and on-screen QR codes can be read by other programs or cameras. Prefer writing shares by hand on an offline computer.**
+
+<a id="deriver-slip39-qr-form"></a>
+
+<a id="deriver-sskr-qr-form"></a>
+
+<a id="deriver-codex32-qr-form"></a>
+
+<a id="deriver-envelope-qr-form"></a>
+
+##### QR codes of shares and records
+
+"Ordinary QR codes" puts each share's or record's own QR code in its card, in SLIP-39, Shamir shares (SSKR), Codex32 and Seed Envelope. "Hidden in decoy QR codes", only in builds with [MnemoCode](#mnemocode), keeps each one as the hidden record of its own MnemoCode QR showing a decoy, as the [hidden SeedQR](#qr-form-seedqr) does: scanners show the decoy, and this Deriver, or MnemoCode's `qr-open`, reads the share. Its card then shows that decoy QR in place of its own QR code, and Save PNG saves the PNG as MnemoCode made it. **Import QR images** under a restore field reads the hidden share of such a PNG. It is camouflage, not encryption: anyone who knows the format reads each share. Put nothing private in the decoys, and print each saved PNG at actual size: a QR rebuilt from the visible text loses the share.
+
+<a id="deriver-slip39-decoy"></a>
+
+<a id="deriver-sskr-decoy"></a>
+
+<a id="deriver-codex32-decoy"></a>
+
+<a id="deriver-envelope-decoy"></a>
+
+##### Decoys of shares and records
+
+The decoy's kind and fields, as for the [hidden SeedQR](#decoy-seedqr): contact card, website, plain text, Wi-Fi network, email, phone number or location. **Generate** fills the fields with invented values and gives every other share its own invented values of the same kind, so that the QR codes differ. A kind repeats a value only when a set has more shares than it has values: plain text, with its 20 notes, beyond 20 shares, Location, with its 29 landmarks, beyond 29, a website beyond about 100 and an email beyond about 160 (an SSKR set may have 256 shares, a Codex32 set 31); the other kinds draw from far more values. Values you type are the decoy of every share. Each decoy and its share must fit one QR code (at most 2,324 bytes at version 40-M), which a long Seed Envelope record may not.
 
 <a id="deriver-recovery-qr-import"></a>
 
@@ -565,7 +589,7 @@ The phrase and BIP39 passphrase of another wallet, which together form the 64-by
 
 ###### Derive recipient key pair
 
-Derives the X25519 key pair from the chosen source as two concealed cards, "Recipient private key" and "Recipient public key", UR strings with Copy and QR, and adds the public key to "Recipient public keys" if missing. "Show keys" or "Hide keys" toggles them. Only a new key source, phrase or passphrase derives the pair again. The private key opens every envelope made for this recipient, so keep it as secret as a recovery phrase; the public key can go to whoever makes envelopes for you.
+Derives the X25519 key pair from the chosen source as two concealed cards, "Recipient private key" and "Recipient public key", UR strings with their QR codes, Copy and Save PNG, and adds the public key to "Recipient public keys" if missing. "Show keys" or "Hide keys" toggles them. Only a new key source, phrase or passphrase derives the pair again. The private key opens every envelope made for this recipient, so keep it as secret as a recovery phrase; the public key can go to whoever makes envelopes for you.
 
 <a id="deriver-envelope-include-passphrase"></a>
 
@@ -583,7 +607,7 @@ Stores the passphrase typed in "BIP39 passphrase to protect" as an extra asserti
 
 ##### Create envelope
 
-Builds the envelope: without a permit a plain, unencrypted Seed Envelope; with permits the seed encrypted once and the content key wrapped by each permit. The result is one concealed card "Seed Envelope record", or with SSKR groups one "SSKR Envelope record n" per share, each a `ur:envelope/…` string with Copy and QR; keep SSKR records apart like shares. "Show records" or "Hide records" toggles them, and a record is only as safe to show as its permits are strong. Errors appear here instead.
+Builds the envelope: without a permit a plain, unencrypted Seed Envelope; with permits the seed encrypted once and the content key wrapped by each permit. The result is one concealed card "Seed Envelope record", or with SSKR groups one "SSKR Envelope record n" per share, each a `ur:envelope/…` string and its QR code with Copy and Save PNG; keep SSKR records apart like shares. "Show records" or "Hide records" toggles them, and a record is only as safe to show as its permits are strong. Errors appear here instead.
 
 <a id="deriver-envelope-records"></a>
 
@@ -1347,7 +1371,7 @@ The English BIP39 phrase to encode, 12, 15, 18, 21 or 24 words, or a [linked phr
 
 The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi network, email, phone number or location, each with its fields. Decoy and record must fit one QR code (at most 2,324 bytes at version 40-M). A hidden SeedQR is camouflage, not encryption: a raw-codeword tool can detect its padding, and anyone who knows the public format reads the record and so has the phrase. Protect the phrase first, for example by hiding the container phrase of an MHFE backup instead of the seed phrase. Only this Deriver, or MnemoCode's qr-open followed by SeedQR decoding, reads the record; SeedSigner and other wallets show the decoy or reject the code, and some scanners reject the nonstandard padding. Only Standard SeedQR can be hidden, because CompactSeedQR is raw bytes rather than text. Put nothing private in the decoy, and print the saved PNG at actual size: a QR rebuilt from the visible text loses the record.
 
-**Generate**, beside the decoy's kind, fills every field of that kind with invented values and replaces what was there; each click draws a new set. A contact gets a whole name, a company and a job title that suits it, from the invented identities that MnemoCode prints on its business cards. Websites and email addresses end in `.example`, which RFC 2606 reserves for examples, so no real company can own them. Phone numbers come from the ranges that the UK regulator Ofcom keeps for TV and radio drama: London 020 7946 0000 to 0999 and mobile 07700 900000 to 900999. A plain text is a short everyday note. A Wi-Fi network has a home or router-style name and a password like a router sticker's, or is an open network without one; WEP, which phones warn about, is never drawn. A location lies within 0.01 degree of latitude and of longitude, a kilometre or so, from a large city's centre. The lists ship with this open-source tool, so anyone can check a decoy against them, and anyone who knows the `.example` ending or the drama ranges can tell that such an address or number is invented. Change at least one field to make the decoy harder to recognise.
+**Generate**, beside the decoy's kind, fills every field of that kind with invented values and replaces what was there; each click draws a new set. A contact gets a whole name, a company and a job title that suits it, from the invented identities that MnemoCode prints on its business cards. Websites and email addresses end in `.example`, which RFC 2606 reserves for examples, so no real company can own them. Phone numbers come from the ranges that the UK regulator Ofcom keeps for TV and radio drama: London 020 7946 0000 to 0999 and mobile 07700 900000 to 900999. A plain text is a short everyday note. A Wi-Fi network has a home or router-style name and a password like a router sticker's, or is an open network without one; WEP, which phones warn about, is never drawn. A location is a well-known landmark, such as the Eiffel Tower or the Sydney Opera House, at the coordinates of its Wikipedia article. The lists ship with this open-source tool, so anyone can check a decoy against them, and anyone who knows the `.example` ending or the drama ranges can tell that such an address or number is invented. Change at least one field to make the decoy harder to recognise.
 
 <a id="deriver-seedqr-create"></a>
 
@@ -1433,7 +1457,7 @@ An optional passphrase, unrelated to the BIP39 passphrase, that encrypts the mas
 
 ##### Create shares (SLIP-39)
 
-Splits the phrase and shows "t-of-n SLIP-39 shares created. Store the shares separately." above one concealed [card](#created-shares-and-records) per share ("Share 1", "Share 2" …), each 20 words for 16 bytes of entropy or 33 for 32 bytes, and "Copy all". "Show shares" or "Hide shares" toggles them; Copy and QR work only while they are visible. Each run draws new random values, so never mix shares of two runs. Errors, such as a threshold above the count, appear here instead.
+Splits the phrase and shows "t-of-n SLIP-39 shares created. Store the shares separately." above one concealed [card](#created-shares-and-records) per share ("Share 1", "Share 2" …), each 20 words for 16 bytes of entropy or 33 for 32 bytes, and "Copy all". "Show shares" or "Hide shares" toggles them, with their QR codes; Copy and Save PNG work only while they are visible. Each run draws new random values, so never mix shares of two runs. Errors, such as a threshold above the count, appear here instead.
 
 <a id="deriver-slip39-shares"></a>
 

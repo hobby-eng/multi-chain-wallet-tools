@@ -1,3 +1,4 @@
+import { SHARE_QR_IMPORT, ShareQrChoice } from "./recovery-share-qr-choice.js";
 import { RenderedSecrets } from "./secrets.js";
 import { englishMnemonicToEntropy, entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
 import { BIP39_ENTROPY_BYTES } from "@ckd/core/bip39-parameters.js";
@@ -18,7 +19,6 @@ import {
   required,
   type RecoveryFeatureContext,
   installFieldImports,
-  QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { SectionOutput } from "./recovery-section-output.js";
@@ -37,6 +37,8 @@ export class Codex32Feature {
   readonly #codex32CreateResult: HTMLElement;
   readonly #codex32RestoreResult: HTMLElement;
   readonly #creation: SectionOutput;
+  /** The shares' QR codes: their own, or each in its own decoy QR. */
+  readonly #qrs = new ShareQrChoice("codex32");
   /** Bind controls; every secret operation admits the current readiness gate. */
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
@@ -55,19 +57,20 @@ export class Codex32Feature {
       context.jobs,
       required("#codex32-create-panel"),
       this.#codex32CreateResult,
-      { source: "codex32", toggle: required("#toggle-codex32-created") },
+      {
+        source: "codex32",
+        toggle: required("#toggle-codex32-created"),
+        onRetire: () => this.#qrs.wipe(),
+      },
     );
     new SectionOutput(context.jobs, required("#codex32-restore-panel"), this.#codex32RestoreResult);
     this.#installControls();
   }
   #installControls(): void {
-    installSecretToggle(
-      "#toggle-codex32-source",
-      "#codex32-source",
-      "Show",
-      "Hide",
-      "recovery phrase",
-    );
+    installSecretToggle("#toggle-codex32-source", "#codex32-source", {
+      subject: "recovery phrase",
+      short: true,
+    });
     installMnemonicSourceDiagnostic(
       this.#context,
       "codex32",
@@ -75,17 +78,17 @@ export class Codex32Feature {
       "#toggle-codex32-source",
       "#codex32-passphrase",
     );
-    installSecretToggle("#toggle-codex32-shares", "#codex32-shares", "Show", "Hide", "records");
-    installSecretToggle(
-      "#toggle-codex32-created",
-      "#codex32-create-result .share-secret",
-      "Show records",
-      "Hide records",
-    );
+    installSecretToggle("#toggle-codex32-shares", "#codex32-shares", {
+      subject: "records",
+      short: true,
+    });
+    installSecretToggle("#toggle-codex32-created", "#codex32-create-result .share-secret", {
+      subject: "records",
+    });
     installFieldImports(
       required<HTMLTextAreaElement>("#codex32-shares"),
       (message) => RenderedSecrets.text(this.#codex32RestoreResult, message),
-      { qr: QR_IMAGES_IMPORT },
+      { qr: SHARE_QR_IMPORT },
     );
     this.#codex32SecretType.addEventListener("change", this.#synchronizeCodex32SecretType);
     this.#synchronizeCodex32SecretType();
@@ -177,6 +180,7 @@ export class Codex32Feature {
             " Codex32 " +
             contentLabel +
             " shares created. Store the complete shares separately.";
+      const qr = this.#qrs.qrFor(created.shares);
       this.#codex32CreateResult.append(heading);
       renderSensitiveShares(
         this.#codex32CreateResult,
@@ -185,6 +189,7 @@ export class Codex32Feature {
         [],
         [],
         current,
+        { qr },
       );
     } catch (cause) {
       this.#codex32CreateResult.textContent =

@@ -1,4 +1,5 @@
 import { MhfeIntegrationModules } from "./mhfe-integration.mjs";
+import { HIDDEN_QR_SOURCE_MARKERS, requireHiddenQrInputs } from "./hidden-qr-composition.mjs";
 import {
   COMBINED_SELF_TEST_MODULE,
   DERIVATION_SELF_TESTS,
@@ -636,16 +637,6 @@ const featureSourceMarkers = {
   ],
 };
 
-/**
- * The SeedQR tab's hidden form and its library, which only seedqr with mnemocode builds. Its decoy
- * fields are MnemoCode's hidden QR's visible text, which come with mnemocode.
- */
-const HIDDEN_SEEDQR_MARKERS = [
-  "/recovery-seedqr-hidden.ts",
-  "/recovery-backup/src/hidden-seedqr.ts",
-  "/recovery-backup/src/hidden-seedqr-self-test.ts",
-];
-
 /** Re-encode's and Restore's share jobs, which need MnemoCode and SSKR both. */
 const MNEMOCODE_SHARES_MARKERS = [
   "/recovery-mnemocode-shares.ts",
@@ -712,12 +703,7 @@ const sharedSourceMarkers = [
     needed: (features) => features.has("mnemocode") && features.has("sskr"),
     markers: MNEMOCODE_SHARES_MARKERS,
   },
-  {
-    // A Standard SeedQR kept as the hidden record of MnemoCode's hidden QR behind a decoy.
-    label: "Hidden SeedQR (seedqr with mnemocode)",
-    needed: (features) => features.has("seedqr") && features.has("mnemocode"),
-    markers: HIDDEN_SEEDQR_MARKERS,
-  },
+  ...HIDDEN_QR_SOURCE_MARKERS,
 ];
 
 const QR_IMAGE_IMPORT_SOURCE = "packages/shared-ui/src/qr-image-import.ts";
@@ -786,7 +772,5 @@ export function assertKeyDerivationComposition(features, inputPaths) {
       "/recovery-mnemocode-reencode-shares.ts",
     ])
       requireInput("MnemoCode shares (mnemocode with sskr)", marker);
-  if (features.has("seedqr") && features.has("mnemocode"))
-    for (const marker of HIDDEN_SEEDQR_MARKERS)
-      requireInput("Hidden SeedQR (seedqr with mnemocode)", marker);
+  requireHiddenQrInputs(features, requireInput);
 }

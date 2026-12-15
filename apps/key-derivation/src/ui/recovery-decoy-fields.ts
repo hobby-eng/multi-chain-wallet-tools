@@ -11,7 +11,7 @@ import {
   type DecoyKind,
   type DecoyValues,
 } from "@ckd/recovery-backup/decoy-qr-text.js";
-import { decoySample } from "@ckd/recovery-backup/decoy-samples.js";
+import { decoySample, sameValues, shareDecoyTexts } from "@ckd/recovery-backup/decoy-samples.js";
 import { required } from "./recovery-workspace-shared.js";
 
 type DecoyControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -98,9 +98,12 @@ class DecoyKindFields {
  * The decoy's kind, its fields and Generate: #{prefix}-decoy-kind, #{prefix}-decoy-fields and
  * #{prefix}-decoy-generate.
  */
+
 export class DecoyFields {
   readonly #choice: HTMLSelectElement;
   readonly #kinds: readonly DecoyKindFields[];
+  /** The kind and values that Generate last filled in, while no field has been edited since. */
+  #generated: { readonly kind: DecoyKind; readonly values: DecoyValues } | undefined;
 
   /** `prefix` names the tab's fields: "seedqr" for the SeedQR tab's decoy. */
   constructor(prefix = "seedqr") {
@@ -132,6 +135,26 @@ export class DecoyFields {
     return this.#chosen().text();
   }
 
+  /**
+   * The visible texts of `count` QR codes of one backup, such as its shares. While the fields hold
+   * what Generate filled in, the first is that text and each other one a new invented set of the
+   * same kind, so that the shares do not look alike; values a person typed are the text of all.
+   */
+  texts(count: number): readonly string[] {
+    const chosen = this.#chosen();
+    const texts = [chosen.text()];
+    const generated = this.#generated;
+    if (
+      generated === undefined ||
+      generated.kind !== chosen.kind ||
+      !sameValues(generated.values, chosen.values())
+    )
+      return Array.from({ length: count }, () => texts[0] ?? "");
+    return shareDecoyTexts(chosen.kind.id, generated.values, count, (values) =>
+      chosen.kind.text(values),
+    );
+  }
+
   #chosen(): DecoyKindFields {
     // decoyKind refuses a value that names no kind; the select offers exactly the kinds.
     const kind = decoyKind(this.#choice.value);
@@ -143,7 +166,9 @@ export class DecoyFields {
   /** Replaces the chosen kind's values with a new set of samples, other than those shown. */
   #generate(): void {
     const chosen = this.#chosen();
-    chosen.fill(decoySample(chosen.kind.id, chosen.values()));
+    const values = decoySample(chosen.kind.id, chosen.values());
+    chosen.fill(values);
+    this.#generated = { kind: chosen.kind, values };
   }
 
   #showChosen(): void {

@@ -107,15 +107,18 @@ function renderOrdinarySeedQr(
 }
 
 function installSeedQr(context: RecoveryFeatureContext): void {
-  installSecretToggle("#toggle-seedqr-source", "#seedqr-source", "Show", "Hide", "recovery phrase");
+  installSecretToggle("#toggle-seedqr-source", "#seedqr-source", {
+    subject: "recovery phrase",
+    short: true,
+  });
   installMnemonicSourceDiagnostic(context, "seedqr", "#seedqr-source", "#toggle-seedqr-source");
-  installSecretToggle(
-    "#toggle-seedqr-created",
-    "#seedqr-create-result .share-secret",
-    "Show payload",
-    "Hide payload",
-  );
-  installSecretToggle("#toggle-seedqr-payload", "#seedqr-payload", "Show", "Hide", "payload");
+  installSecretToggle("#toggle-seedqr-created", "#seedqr-create-result .share-secret", {
+    subject: "payload",
+  });
+  installSecretToggle("#toggle-seedqr-payload", "#seedqr-payload", {
+    subject: "payload",
+    short: true,
+  });
   const seedQrCreateResult = required<HTMLElement>("#seedqr-create-result");
   const savePng = required<HTMLButtonElement>("#save-seedqr-png");
   /** The ordinary SeedQR shown; a hidden one's PNG has its own Save PNG on its card. */

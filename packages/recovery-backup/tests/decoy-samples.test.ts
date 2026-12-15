@@ -12,14 +12,14 @@ import {
   type DecoyValues,
 } from "../src/decoy-qr-text.js";
 import {
-  CITIES,
+  LANDMARKS,
   COMMON_ROLES,
   NOTES,
   PERSON_NAMES,
   SECTORS,
   STICKER_CHARACTERS,
 } from "../src/decoy-sample-data.js";
-import { decoySample } from "../src/decoy-samples.js";
+import { decoySample, shareDecoyTexts } from "../src/decoy-samples.js";
 
 /** Samples drawn of each kind with the browser's generator. */
 const DRAWS = 400;
@@ -113,7 +113,7 @@ describe("decoy samples", () => {
     expect(numbers.some((number) => number.startsWith("+44 7700 900"))).toBe(true);
   });
 
-  it("place a location within 0.01 degree of a listed city, within the fields' ranges", () => {
+  it("place a location exactly on a listed landmark, within the fields' ranges", () => {
     for (const sample of samples("location")) {
       const [latitude, longitude] = [value(sample, "latitude"), value(sample, "longitude")];
       expect(latitude).toMatch(DEGREES);
@@ -121,13 +121,24 @@ describe("decoy samples", () => {
       const [north, east] = [Number(latitude), Number(longitude)];
       expect(Math.abs(north)).toBeLessThanOrEqual(90);
       expect(Math.abs(east)).toBeLessThanOrEqual(180);
-      const near = CITIES.some(
-        (city) =>
-          Math.abs(north * 10_000 - city.latitude) <= 100.5 &&
-          Math.abs(east * 10_000 - city.longitude) <= 100.5,
+      const on = LANDMARKS.some(
+        (landmark) =>
+          Math.round(north * 10_000) === landmark.latitude &&
+          Math.round(east * 10_000) === landmark.longitude,
       );
-      expect(near).toBe(true);
+      expect(on).toBe(true);
     }
+  });
+
+  it("list landmarks by literal coordinates, among them the Eiffel Tower and the Sydney Opera House", () => {
+    // From the English Wikipedia articles' primary coordinates, as the list says.
+    expect(LANDMARKS).toContainEqual({ name: "Eiffel Tower", latitude: 488582, longitude: 22945 });
+    expect(LANDMARKS).toContainEqual({
+      name: "Sydney Opera House",
+      latitude: -338568,
+      longitude: 1512151,
+    });
+    expect(new Set(LANDMARKS.map(({ name }) => name)).size).toBe(LANDMARKS.length);
   });
 
   it("give a Wi-Fi network a sticker's password for WPA and none when open, and never WEP", () => {
@@ -181,5 +192,29 @@ describe("decoy samples", () => {
   it("give a contact other than the one shown, with the browser's generator", () => {
     const shown = decoySample("contact", {});
     expect(decoySample("contact", shown)).not.toEqual(shown);
+  });
+});
+
+describe("the decoys of a backup's shares", () => {
+  const where = (values: Readonly<Record<string, string | undefined>>): string =>
+    `${values.latitude ?? ""},${values.longitude ?? ""}`;
+  const first = decoySample("location", {});
+
+  it("gives every share a location of its own while landmarks remain, then repeats", () => {
+    const count = LANDMARKS.length;
+    const texts = shareDecoyTexts("location", first, count, where);
+    expect(texts[0]).toBe(where(first));
+    expect(new Set(texts).size).toBe(count);
+    const more = shareDecoyTexts("location", first, count + 3, where);
+    expect(more).toHaveLength(count + 3);
+    expect(new Set(more).size).toBe(count);
+  });
+
+  it("gives as many texts as shares, the first being the generated decoy", () => {
+    const contact = decoySample("contact", {});
+    const texts = shareDecoyTexts("contact", contact, 5, (values) => JSON.stringify(values));
+    expect(texts).toHaveLength(5);
+    expect(texts[0]).toBe(JSON.stringify(contact));
+    expect(new Set(texts).size).toBe(5);
   });
 });

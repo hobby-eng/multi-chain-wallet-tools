@@ -1,6 +1,7 @@
 // The Shamir shares (SSKR) panel: standard SSKR shares of a BIP39 phrase in groups, made and read
 // by MnemoCode's WebAssembly (packages/recovery-backup/src/sskr.ts). Shares are written as Compact
 // UR or Bytewords; Decode reads shares in any form MnemoCode reads, mixed.
+import { SHARE_QR_IMPORT, ShareQrChoice } from "./recovery-share-qr-choice.js";
 import { RenderedSecrets } from "./secrets.js";
 import { describeUnknownError, freeThrownValue } from "@ckd/core/error-handling.js";
 import { SskrGroupPolicy } from "@ckd/recovery-backup/sskr-groups.js";
@@ -20,7 +21,6 @@ import {
   type RecoveryFeatureContext,
   installFieldImports,
   paragraph,
-  QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import { installThresholdGroupEditor } from "./recovery-threshold-groups.js";
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
@@ -48,19 +48,21 @@ function installSskr(context: RecoveryFeatureContext): void {
     minimumRows: 1,
     layout: "table",
   });
-  installSecretToggle("#toggle-sskr-source", "#sskr-source", "Show", "Hide", "recovery phrase");
+  installSecretToggle("#toggle-sskr-source", "#sskr-source", {
+    subject: "recovery phrase",
+    short: true,
+  });
   installMnemonicSourceDiagnostic(context, "sskr", "#sskr-source", "#toggle-sskr-source");
-  installSecretToggle("#toggle-sskr-shares", "#sskr-shares", "Show", "Hide", "shares");
-  installSecretToggle(
-    "#toggle-sskr-created",
-    "#sskr-create-result .share-secret",
-    "Show shares",
-    "Hide shares",
-  );
+  installSecretToggle("#toggle-sskr-shares", "#sskr-shares", { subject: "shares", short: true });
+  installSecretToggle("#toggle-sskr-created", "#sskr-create-result .share-secret", {
+    subject: "shares",
+  });
   const created = required<HTMLElement>("#sskr-create-result");
+  const qrs = new ShareQrChoice("sskr");
   const creation = new SectionOutput(context.jobs, required("#sskr-create-panel"), created, {
     source: "sskr",
     toggle: required("#toggle-sskr-created"),
+    onRetire: () => qrs.wipe(),
   });
   required<HTMLButtonElement>("#create-sskr").addEventListener("click", () => {
     const current = creation.begin();
@@ -71,7 +73,8 @@ function installSskr(context: RecoveryFeatureContext): void {
         groupEditor.read(),
         selectedFormat("#sskr-create-encoding"),
       );
-      renderSensitiveShares(created, shares, context.writeClipboard, [], [], current);
+      const qr = qrs.qrFor(shares);
+      renderSensitiveShares(created, shares, context.writeClipboard, [], [], current, { qr });
     } catch (e) {
       created.textContent = displayFailure(e, "SSKR creation failed.");
     }
@@ -99,7 +102,7 @@ function installSskr(context: RecoveryFeatureContext): void {
   installFieldImports(
     required<HTMLTextAreaElement>("#sskr-shares"),
     (message) => RenderedSecrets.text(restored, message),
-    { qr: QR_IMAGES_IMPORT },
+    { qr: SHARE_QR_IMPORT },
   );
 }
 

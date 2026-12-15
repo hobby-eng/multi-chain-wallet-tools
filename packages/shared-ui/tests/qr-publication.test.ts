@@ -74,8 +74,18 @@ function repairWords(access: Parameters<typeof repairCard>[2]): {
   return { grid, actions };
 }
 
-function expectCleared(): void {
-  for (const canvas of page.canvases) {
+/** The card's Save PNG of its QR code. */
+function savePng(root: HTMLElement): HTMLButtonElement {
+  const save = [...root.querySelectorAll<HTMLButtonElement>(".secret-copy-action")].find(
+    (button) => button.textContent === "Save PNG",
+  );
+  if (save === undefined) throw new Error("The share card has no Save PNG.");
+  return save;
+}
+
+/** Every canvas drawn from `start` on, such as a PNG export's, is cleared. */
+function expectCleared(start = 0): void {
+  for (const canvas of page.canvases.slice(start)) {
     expect(canvas.width).toBe(0);
     expect(canvas.height).toBe(0);
   }
@@ -108,22 +118,43 @@ it.each(["blur", "hidden", "pagehide"] as const)(
   },
 );
 
-it.each(["blur", "hidden", "pagehide"] as const)(
-  "closes an open QR code of a revealed share after %s",
-  (event) => {
-    const container = page.add("public-share-result");
-    renderSensitiveShares(container as unknown as HTMLElement, [PUBLIC_PAYLOAD], async () => {});
-    const root = container as unknown as HTMLElement;
-    root.querySelector<HTMLElement>(".share-secret")!.classList.remove("concealed");
-    control(root, ".qr-trigger").click();
-    const popover = root.querySelector<HTMLElement>(".payment-qr-popover")!;
-    expect(popover.hidden).toBe(false);
-    if (event === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
-    else page.hideOrBlur(event);
-    expect(popover.hidden).toBe(true);
-    expect(control(root, ".qr-trigger").getAttribute("aria-expanded")).toBe("false");
-  },
-);
+it("shows a share's QR code inside its card, concealed with its text, with a Save PNG that waits for Show", () => {
+  const container = page.add("public-share-result");
+  renderSensitiveShares(container as unknown as HTMLElement, [PUBLIC_PAYLOAD], async () => {});
+  const root = container as unknown as HTMLElement;
+  const card = root.querySelector<HTMLElement>("article")!;
+  expect(card.querySelector(".qr-trigger, .payment-qr-action")).toBeNull();
+  const image = card.querySelector<HTMLElement>(".qr-image")!;
+  expect(image.classList.contains("concealed")).toBe(true);
+  expect(card.querySelector(".share-secret")!.classList.contains("concealed")).toBe(true);
+  const save = savePng(card);
+  expect(save.getAttribute("aria-label")).toBe("Save the QR code of share 1 as PNG");
+  expect(save.disabled).toBe(true);
+});
+
+it("keeps the text of a record too long for one QR code, with a note in place of its QR and Save PNG", () => {
+  const container = page.add("public-long-record");
+  // 2,332 bytes, one more than version 40 holds in byte mode at error correction M (ISO/IEC 18004
+  // table 7: 2,331).
+  const long = `ur:envelope/${"x".repeat(2332 - "ur:envelope/".length)}`;
+  renderSensitiveShares(
+    container as unknown as HTMLElement,
+    // 2,331 bytes still fit; one more does not.
+    [long.slice(1), long],
+    async () => {},
+  );
+  const cards = [...(container as unknown as HTMLElement).querySelectorAll<HTMLElement>("article")];
+  expect(cards).toHaveLength(2);
+  expect(cards[0]!.querySelector(".qr-image")).not.toBeNull();
+  expect(cards[1]!.querySelector(".qr-image")).toBeNull();
+  expect(cards[1]!.querySelector(".share-secret")!.textContent).toBe(long);
+  expect(cards[1]!.querySelector(".field-note")!.textContent).toBe(
+    "Too long for one QR code: keep the text.",
+  );
+  expect(
+    [...cards[1]!.querySelectorAll("button")].some((button) => button.textContent === "Save PNG"),
+  ).toBe(false);
+});
 
 it("registers one Window lifecycle for repeated public widgets and disposes detached results", () => {
   const add = vi.spyOn(page.window, "addEventListener");
@@ -315,9 +346,10 @@ it.each(["concealed", "owner", "detached", "pagehide"])(
     const root = container as unknown as HTMLElement;
     const text = root.querySelector<HTMLElement>(".share-secret")!;
     text.classList.remove("concealed");
-    control(root, ".qr-trigger").click();
-    const save = control(root, ".payment-qr-save");
-    save.click();
+    // The card's own QR image stays drawn while the card does; the export's canvas is cleared.
+    const exported = page.canvases.length;
+    const save = savePng(root);
+    save.dispatchEvent(new Event("click"));
     if (reason === "concealed") text.classList.add("concealed");
     else if (reason === "owner") allowed = false;
     else if (reason === "pagehide") page.window.dispatchEvent(new Event("pagehide"));
@@ -325,12 +357,11 @@ it.each(["concealed", "owner", "detached", "pagehide"])(
     page.pending[0]!(PUBLIC_BLOB);
     await settlePromises();
     expect(trace.download).not.toHaveBeenCalled();
-    expect(save.textContent).not.toBe("Saved PNG");
-    expectCleared();
+    expectCleared(exported);
   },
 );
 
-it("guards sensitive Copy, Copy all and QR against unrevealed or stale cards", async () => {
+it("guards sensitive Copy, Copy all and Save PNG against unrevealed or stale cards", async () => {
   let allowed = true;
   const copy = vi.fn(async () => undefined);
   const container = page.add("public-share-result");
@@ -345,15 +376,23 @@ it("guards sensitive Copy, Copy all and QR against unrevealed or stale cards", a
   const root = container as unknown as HTMLElement;
   const cards = [...root.querySelectorAll<HTMLElement>("article")];
   const texts = [...root.querySelectorAll<HTMLElement>(".share-secret")];
-  const buttons = [...root.querySelectorAll<HTMLButtonElement>(".secret-copy-action")];
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>(".secret-copy-action")].filter(
+    (button) => button.textContent !== "Save PNG",
+  );
+  const saves = [...root.querySelectorAll<HTMLButtonElement>(".secret-copy-action")].filter(
+    (button) => button.textContent === "Save PNG",
+  );
+  expect(saves).toHaveLength(2);
   // Dispatch bypasses disabled buttons to prove the callback's predicate, not presentation alone.
   const pressCopy = (): void => {
     for (const button of buttons) button.dispatchEvent(new Event("click"));
   };
+  const encodedBefore = trace.encode.mock.calls.length;
   pressCopy();
-  control(root, ".qr-trigger").click();
+  for (const save of saves) save.dispatchEvent(new Event("click"));
   expect(copy).not.toHaveBeenCalled();
-  expect(trace.encode).not.toHaveBeenCalled();
+  // Each card drew its own QR code once; a concealed card's Save PNG encodes nothing more.
+  expect(trace.encode.mock.calls.length).toBe(encodedBefore);
   texts[0]!.classList.remove("concealed");
   pressCopy();
   await settlePromises();

@@ -123,7 +123,8 @@ export class SeedQrHiddenCase {
     await page.locator("#create-seedqr").click();
     const card = page.locator(`${result} article`);
     await card.waitFor();
-    assert.equal(await card.locator(".decoy-text").textContent(), VCARD);
+    // The card repeats no decoy text: its words and its QR code, concealed until Show.
+    assert.equal(await card.locator(".decoy-text, .field-note").count(), 0);
     const record = card.locator(".share-secret");
     assert.match((await record.getAttribute("class")) ?? "", /\bconcealed\b/u);
     // MnemoCode's PNG itself, concealed with its record and shown with it, Save PNG under it.
@@ -168,9 +169,12 @@ export class SeedQrHiddenCase {
     for (const kind of ["contact", "website", "text", "wifi", "email", "phone", "location"]) {
       const values = await decoy.generate(kind);
       await page.locator("#create-seedqr").click();
-      const shown = page.locator(`${result} article .decoy-text`);
-      await shown.waitFor();
-      assert.equal(await shown.textContent(), decoyText(kind, values), kind);
+      // Ordinary scanners read the decoy from the QR code itself, shown with the record.
+      const image = page.locator(`${result} article .qr-image`);
+      await image.waitFor({ state: "attached" });
+      await page.locator("#toggle-seedqr-created").click();
+      assert.equal(decodeQr(await qrImagePixels(image)), decoyText(kind, values), kind);
+      await page.locator("#toggle-seedqr-created").click();
     }
     await page.locator("#seedqr-qr-form-ordinary").check();
   }
@@ -185,7 +189,9 @@ export class SeedQrHiddenCase {
       await page.locator("#seedqr-format").selectOption(format);
       await page.locator("#create-seedqr").click();
       const image = page.locator(`${result} article .qr-image`);
-      await image.waitFor();
+      // Concealed, the card shows no QR code at all; Show reveals it with the payload.
+      await image.waitFor({ state: "attached" });
+      assert.equal(await image.isVisible(), false, format);
       assert.equal(await qrImageState(image), "concealed", format);
       await page.locator("#toggle-seedqr-created").click();
       assert.equal(await qrImageState(image), "shown", format);

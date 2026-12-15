@@ -8,7 +8,6 @@ import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
 import type { RecoverySourceReference, RecoverySourceTarget } from "./recovery-source-link.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { createQrAction } from "@ckd/ui/payment-qr.js";
 import {
   installQrImageImport,
   type DecodedQrImage,
@@ -20,6 +19,7 @@ import { SeedDiagnosticView } from "./seed-diagnostic-view.js";
 import { RecoveryMnemonicDiagnostic } from "./recovery-mnemonic-diagnostic.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { APART_CODES, RECOVERED_SECRET } from "./secrets.js";
+import { ordinaryShareQrs, type ShareQrSource } from "./recovery-share-qr.js";
 
 /**
  * A status line that fills after a typing pause keeps its height with this text while it is empty,
@@ -152,12 +152,13 @@ export function shownTextsIn(result: string): string {
 }
 
 /**
- * Shows each share or record as a concealed card with Copy and QR. Returns the row of buttons that
+ * Shows each share or record as a concealed card with its QR code, Copy and Save PNG. Returns the row of buttons that
  * follows the cards, so that a caller can add its own button there instead of on a line of its own:
  * with several cards it is a row holding "Copy all"; with one card, whose Copy already copies
  * everything, it is that card's own row. A card with codes in `apart` shows them apart above its
- * joined text (appendApartCodes); its Show button then needs shownTextsIn. With `qr` false the
- * cards offer no QR code, where the result shows its QR codes apart.
+ * joined text (appendApartCodes); its Show button then needs shownTextsIn. The QR code shows
+ * beside the text and is concealed with it; `qr` names where it comes from, the share's own QR
+ * by default or its decoy QR, and false leaves it out where the result shows its QR codes apart.
  * @help deriver-recovery-share-cards
  */
 export function renderSensitiveShares(
@@ -167,8 +168,9 @@ export function renderSensitiveShares(
   labels: readonly string[] = [],
   apart: readonly (readonly string[] | undefined)[] = [],
   current: () => boolean = () => true,
-  { qr = true }: { readonly qr?: boolean } = {},
+  { qr = true }: { readonly qr?: boolean | ShareQrSource } = {},
 ): HTMLElement {
+  const source = qr === true ? ordinaryShareQrs(shares) : qr === false ? undefined : qr;
   let lastActions: HTMLElement | undefined;
   const revealedCards: (() => boolean)[] = [];
   shares.forEach((share, index) => {
@@ -197,18 +199,39 @@ export function renderSensitiveShares(
     const actions = document.createElement("div");
     actions.className = "share-secret-actions";
     actions.append(copyButton);
-    // A MnemoCode backup's QR codes are its own block, made as Encode's QR choice says.
-    if (qr) {
-      const action = createQrAction(document, share, label.toLowerCase(), share, {
-        heading: `${label} QR`,
-        description: "Sensitive payload:",
-        ecc: "M",
-        current: revealed,
+    // The QR code holds what the text holds: shown and saved only while the text is.
+    const image = source?.image(index, label);
+    const tooLong =
+      source !== undefined && image === undefined
+        ? paragraph("Too long for one QR code: keep the text.", "field-note")
+        : undefined;
+    if (source !== undefined && image !== undefined) {
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "secret-action compact secret-copy-action";
+      save.textContent = "Save PNG";
+      save.setAttribute("aria-label", `Save the QR code of ${label.toLowerCase()} as PNG`);
+      save.disabled = true;
+      // Leaving the page wipes the image (QrActionLifecycle), which also ends a save still drawing.
+      const saving = (): boolean => revealed() && image.element.isConnected;
+      save.addEventListener("click", () => {
+        if (!saving()) return;
+        save.textContent = "Save PNG";
+        save.removeAttribute("title");
+        source.save(index, label, saving).catch(() => {
+          if (!card.isConnected) return;
+          save.textContent = "Save failed";
+          save.title = "The browser could not make the PNG.";
+        });
       });
-      action.classList.add("share-qr-action");
-      actions.append(action);
+      actions.append(save);
     }
-    card.append(text, actions);
+    card.append(
+      text,
+      ...(image === undefined ? [] : [image.element]),
+      ...(tooLong === undefined ? [] : [tooLong]),
+      actions,
+    );
     container.append(card);
     lastActions = actions;
   });

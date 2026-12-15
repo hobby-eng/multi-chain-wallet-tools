@@ -28,6 +28,17 @@ export function qrMatrix(payload: QrPayload, ecc: QrEcc = "M"): boolean[][] {
   return encode(payload, { ecc, border: 4 }).data;
 }
 
+/** The bytes that version 40, the largest QR code, holds in byte mode at each error correction. */
+const VERSION_40_BYTES: Readonly<Record<QrEcc, number>> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+
+/**
+ * Whether text `payload` fits one QR code at `ecc` in byte mode, which holds any text: decided
+ * from its UTF-8 length alone, so that no matrix of a secret is drawn only to be measured.
+ */
+export function fitsOneQrCode(payload: string, ecc: QrEcc): boolean {
+  return new TextEncoder().encode(payload).length <= VERSION_40_BYTES[ecc];
+}
+
 function qrFileStem(label: string): string {
   const normalized = label
     .normalize("NFKD")

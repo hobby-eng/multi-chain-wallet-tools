@@ -1,3 +1,4 @@
+import { SHARE_QR_IMPORT, ShareQrChoice } from "./recovery-share-qr-choice.js";
 import { RenderedSecrets } from "./secrets.js";
 import { englishMnemonicToEntropy, entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
 import { describeUnknownError, freeThrownValue } from "@ckd/core/error-handling.js";
@@ -15,7 +16,6 @@ import {
   required,
   type RecoveryFeatureContext,
   installFieldImports,
-  QR_IMAGES_IMPORT,
 } from "./recovery-workspace-shared.js";
 import { installThresholdGroupEditor } from "./recovery-threshold-groups.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
@@ -54,6 +54,8 @@ export class GordianEnvelopeFeature {
   readonly #restored: HTMLElement;
   /** The records Create made from the create section. */
   readonly #creation: SectionOutput;
+  /** The records' QR codes: their own, or each in its own decoy QR. */
+  readonly #qrs = new ShareQrChoice("envelope");
   /**
    * The recipient key pair Derive made. It is made only from the key source, the phrase and the
    * passphrase, so an edit of the name, note, password or groups leaves it shown (R64 L-4).
@@ -76,7 +78,11 @@ export class GordianEnvelopeFeature {
       context.jobs,
       required("#gordian-envelope-create-panel"),
       this.#result,
-      { source: "gordian-envelope", toggle: required("#toggle-envelope-created") },
+      {
+        source: "gordian-envelope",
+        toggle: required("#toggle-envelope-created"),
+        onRetire: () => this.#qrs.wipe(),
+      },
     );
     this.#recipient = new SectionOutput(
       context.jobs,
@@ -93,24 +99,18 @@ export class GordianEnvelopeFeature {
     this.#installControls();
   }
   #installControls(): void {
-    installSecretToggle(
-      "#toggle-envelope-recipient-mnemonic",
-      "#envelope-recipient-mnemonic",
-      "Show",
-      "Hide",
-      "recipient recovery phrase",
-    );
+    installSecretToggle("#toggle-envelope-recipient-mnemonic", "#envelope-recipient-mnemonic", {
+      subject: "recipient recovery phrase",
+      short: true,
+    });
     this.#recipientSource.addEventListener("change", this.#synchronizeRecipientSource);
     this.#synchronizeRecipientSource();
     this.#includePassphrase.addEventListener("change", this.#synchronizeIncludedPassphrase);
     this.#synchronizeIncludedPassphrase();
-    installSecretToggle(
-      "#toggle-envelope-source",
-      "#envelope-source",
-      "Show",
-      "Hide",
-      "recovery phrase",
-    );
+    installSecretToggle("#toggle-envelope-source", "#envelope-source", {
+      subject: "recovery phrase",
+      short: true,
+    });
     installMnemonicSourceDiagnostic(
       this.#context,
       "gordian-envelope",
@@ -118,24 +118,17 @@ export class GordianEnvelopeFeature {
       "#toggle-envelope-source",
       "#envelope-bip39-passphrase",
     );
-    installSecretToggle(
-      "#toggle-envelope-records",
-      "#envelope-records, #envelope-private-key",
-      "Show",
-      "Hide",
-      "records and private key",
-    );
-    installSecretToggle(
-      "#toggle-envelope-created",
-      "#envelope-create-result .share-secret",
-      "Show records",
-      "Hide records",
-    );
+    installSecretToggle("#toggle-envelope-records", "#envelope-records, #envelope-private-key", {
+      subject: "records and private key",
+      short: true,
+    });
+    installSecretToggle("#toggle-envelope-created", "#envelope-create-result .share-secret", {
+      subject: "records",
+    });
     installSecretToggle(
       "#toggle-envelope-recipient-keys",
       "#envelope-recipient-result .share-secret",
-      "Show keys",
-      "Hide keys",
+      { subject: "keys" },
     );
     required<HTMLButtonElement>("#create-envelope").addEventListener("click", this.#create);
     required<HTMLButtonElement>("#derive-envelope-recipient").addEventListener(
@@ -146,7 +139,7 @@ export class GordianEnvelopeFeature {
     installFieldImports(
       required<HTMLTextAreaElement>("#envelope-records"),
       (message) => RenderedSecrets.text(this.#restored, message),
-      { qr: QR_IMAGES_IMPORT },
+      { qr: SHARE_QR_IMPORT },
     );
   }
   readonly #synchronizeRecipientSource = (): void => {
@@ -185,6 +178,7 @@ export class GordianEnvelopeFeature {
           sskrGroups: specs,
         },
       );
+      const qr = this.#qrs.qrFor(records);
       renderSensitiveShares(
         this.#result,
         records,
@@ -194,6 +188,7 @@ export class GordianEnvelopeFeature {
           : records.map((_, index) => `SSKR Envelope record ${index + 1}`),
         [],
         current,
+        { qr },
       );
     } catch (e) {
       RenderedSecrets.text(this.#result, displayFailure(e, "Envelope creation failed."));

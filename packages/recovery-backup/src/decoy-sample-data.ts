@@ -311,42 +311,49 @@ export const EMAILS: readonly SampleEmail[] = [
   },
 ];
 
-/** A large city: its centre in ten-thousandths of a degree, north and east positive. */
-export interface SampleCity {
+/** A well-known landmark: its coordinates in ten-thousandths of a degree, north and east positive. */
+export interface SampleLandmark {
   readonly name: string;
   readonly latitude: number;
   readonly longitude: number;
 }
 
-/**
- * How far a location may lie from its city's centre, in ten-thousandths of a degree on each axis:
- * 0.01 degree, about a kilometre.
- */
-export const CITY_OFFSET = 100;
 /** Decimals of a drawn latitude or longitude: ten-thousandths, about ten metres. */
 export const DEGREE_DECIMALS = 4;
 
-/** Large cities, by their commonly given centres. */
-export const CITIES: readonly SampleCity[] = [
-  { name: "London", latitude: 515074, longitude: -1278 },
-  { name: "Paris", latitude: 488566, longitude: 23522 },
-  { name: "Berlin", latitude: 525200, longitude: 134050 },
-  { name: "Madrid", latitude: 404168, longitude: -37038 },
-  { name: "Rome", latitude: 419028, longitude: 124964 },
-  { name: "Istanbul", latitude: 410082, longitude: 289784 },
-  { name: "Cairo", latitude: 300444, longitude: 312357 },
-  { name: "Nairobi", latitude: -12921, longitude: 368219 },
-  { name: "Johannesburg", latitude: -262041, longitude: 280473 },
-  { name: "Mumbai", latitude: 190760, longitude: 728777 },
-  { name: "Bangkok", latitude: 137563, longitude: 1005018 },
-  { name: "Singapore", latitude: 13521, longitude: 1038198 },
-  { name: "Tokyo", latitude: 356762, longitude: 1396503 },
-  { name: "Seoul", latitude: 375665, longitude: 1269780 },
-  { name: "Sydney", latitude: -338688, longitude: 1512093 },
-  { name: "New York", latitude: 407128, longitude: -740060 },
-  { name: "Chicago", latitude: 418781, longitude: -876298 },
-  { name: "Toronto", latitude: 436532, longitude: -793832 },
-  { name: "Mexico City", latitude: 194326, longitude: -991332 },
-  { name: "São Paulo", latitude: -235505, longitude: -466333 },
-  { name: "Buenos Aires", latitude: -346037, longitude: -583816 },
+/**
+ * Well-known landmarks on land, by the primary coordinates of their English Wikipedia articles
+ * (retrieved on 2026-12-15), rounded to ten-thousandths of a degree: a location decoy is a place
+ * many people photograph, never a point in a river or the sea.
+ */
+export const LANDMARKS: readonly SampleLandmark[] = [
+  { name: "Acropolis of Athens", latitude: 379717, longitude: 237261 },
+  { name: "Angkor Wat", latitude: 134125, longitude: 1038667 },
+  { name: "Big Ben", latitude: 515007, longitude: -1245 },
+  { name: "Brandenburg Gate", latitude: 525163, longitude: 133777 },
+  { name: "Burj Khalifa", latitude: 251972, longitude: 552742 },
+  { name: "CN Tower", latitude: 436426, longitude: -793871 },
+  { name: "Chichen Itza", latitude: 206831, longitude: -885686 },
+  { name: "Christ the Redeemer, Rio de Janeiro", latitude: -229519, longitude: -432106 },
+  { name: "Colosseum", latitude: 418903, longitude: 124922 },
+  { name: "Eiffel Tower", latitude: 488582, longitude: 22945 },
+  { name: "Empire State Building", latitude: 407483, longitude: -739856 },
+  { name: "Forbidden City", latitude: 399158, longitude: 1163908 },
+  { name: "Great Pyramid of Giza", latitude: 299792, longitude: 311342 },
+  { name: "Gyeongbokgung Palace, Seoul", latitude: 375799, longitude: 1269768 },
+  { name: "Hagia Sophia", latitude: 410083, longitude: 289800 },
+  { name: "Leaning Tower of Pisa", latitude: 437231, longitude: 103964 },
+  { name: "Machu Picchu", latitude: -131633, longitude: -725456 },
+  { name: "Marina Bay Sands", latitude: 12825, longitude: 1038600 },
+  { name: "Mount Rushmore", latitude: 438789, longitude: -1034592 },
+  { name: "Neuschwanstein Castle", latitude: 475575, longitude: 107494 },
+  { name: "Obelisco de Buenos Aires", latitude: -346036, longitude: -583817 },
+  { name: "Petronas Towers", latitude: 31578, longitude: 1017117 },
+  { name: "Sagrada Família", latitude: 414037, longitude: 21743 },
+  { name: "Statue of Liberty", latitude: 406892, longitude: -740444 },
+  { name: "Sydney Opera House", latitude: -338568, longitude: 1512151 },
+  { name: "Table Mountain, Cape Town", latitude: -339622, longitude: 184099 },
+  { name: "Taj Mahal", latitude: 271750, longitude: 780419 },
+  { name: "Tokyo Tower", latitude: 356586, longitude: 1397456 },
+  { name: "Tower Bridge", latitude: 515056, longitude: -753 },
 ];

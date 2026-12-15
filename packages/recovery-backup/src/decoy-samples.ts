@@ -13,8 +13,7 @@ import { secureRandomBytes } from "@ckd/core/secure-random.js";
 import { UniformDraw } from "@ckd/core/uniform-draw.js";
 import type { DecoyKindId, DecoyValues } from "./decoy-qr-text.js";
 import {
-  CITIES,
-  CITY_OFFSET,
+  LANDMARKS,
   COMMON_ROLES,
   CONTACT_MAILBOX,
   DEGREE_DECIMALS,
@@ -127,11 +126,6 @@ function degrees(units: number): string {
   return `${units < 0 ? "-" : ""}${Math.trunc(magnitude / scale)}.${fraction}`;
 }
 
-/** A shift from a city's centre, in ten-thousandths of a degree. */
-function cityOffset(draw: UniformDraw): number {
-  return draw.below(2 * CITY_OFFSET + 1) - CITY_OFFSET;
-}
-
 /** Each kind's sample, by the names of its fields. */
 const SAMPLERS: { readonly [Kind in DecoyKindId]: Sampler } = {
   contact: (draw) => {
@@ -160,16 +154,13 @@ const SAMPLERS: { readonly [Kind in DecoyKindId]: Sampler } = {
   },
   phone: (draw) => ({ number: dramaNumber(draw) }),
   location: (draw) => {
-    const city = draw.pick(CITIES);
-    return {
-      latitude: degrees(city.latitude + cityOffset(draw)),
-      longitude: degrees(city.longitude + cityOffset(draw)),
-    };
+    const landmark = draw.pick(LANDMARKS);
+    return { latitude: degrees(landmark.latitude), longitude: degrees(landmark.longitude) };
   },
 };
 
 /** Whether `sample` holds the values `shown`, field by field; a field not shown is empty. */
-function sameValues(sample: DecoyValues, shown: DecoyValues): boolean {
+export function sameValues(sample: DecoyValues, shown: DecoyValues): boolean {
   return Object.entries(sample).every(([name, value]) => value === (shown[name] ?? ""));
 }
 
@@ -190,4 +181,33 @@ export function decoySample(
   for (let drawn = 1; drawn < MOST_SAMPLE_DRAWS && sameValues(sample, shown); drawn += 1)
     sample = sampler(draw);
   return sample;
+}
+
+/** The draws of one more share's decoy before a text already given is kept. */
+const MOST_SHARE_DRAWS = 1000;
+
+/**
+ * `first` and `count - 1` more samples of `kind` for the shares of one backup, each a text that
+ * `text` writes and none given before while the kind has others: a kind with few values, such as
+ * Location's landmarks, repeats one only when the shares outnumber them. `randomBytes` as for
+ * decoySample.
+ */
+export function shareDecoyTexts(
+  kind: DecoyKindId,
+  first: DecoyValues,
+  count: number,
+  text: (values: DecoyValues) => string,
+  randomBytes: RandomBytes = secureRandomBytes,
+): string[] {
+  const texts = [text(first)];
+  let shown = first;
+  while (texts.length < count) {
+    let next = "";
+    for (let draw = 0; draw < MOST_SHARE_DRAWS && (draw === 0 || texts.includes(next)); draw += 1) {
+      shown = decoySample(kind, shown, randomBytes);
+      next = text(shown);
+    }
+    texts.push(next);
+  }
+  return texts;
 }

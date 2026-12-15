@@ -49,22 +49,9 @@ footer {
 .qr-trigger {
   min-width: 35px;
 }
-.share-qr-action .qr-trigger {
-  min-width: 54px;
-  min-height: 34px;
-  padding: 8px 11px;
-  font-size: 11px;
-  font-weight: 750;
-}
 .share-secret-actions {
   display: flex;
   align-items: stretch;
-}
-.share-secret-actions > .payment-qr-action {
-  align-self: stretch;
-}
-.share-secret-actions .qr-trigger {
-  height: 100%;
 }
 .payment-qr-popover {
   position: fixed;
@@ -3275,14 +3262,9 @@ details.result-block > summary {
   font-family: inherit;
 }
 
-/* The visible text of a decoy QR, such as a contact card, with its lines as a scanner shows them. */
-.decoy-text {
-  white-space: pre-wrap;
-}
-
 /* A QR code shown in a result (packages/shared-ui/src/qr-image-view.ts): a light frame keeps its
    quiet zone in every theme, and its modules stay sharp at any size. A QR code of a secret is
-   blurred until its Show control reveals it. */
+   not shown until its Show control reveals it (below). */
 .qr-image {
   width: min(264px, 100%);
   margin: 12px 0;
@@ -3304,6 +3286,11 @@ details.result-block > summary {
 }
 .qr-image.concealed canvas {
   visibility: hidden;
+}
+/* A share's or record's card shows no QR code at all while its text is concealed: Show reveals the
+   words and the code together, so the concealed card holds no empty square. */
+.share-results article > .qr-image.concealed {
+  display: none;
 }
 /* The QR images of a card export, each with its Save button under it. */
 .qr-image-list {
@@ -4221,9 +4208,6 @@ details.result-block > summary {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-.share-secret-actions .qr-trigger {
-  height: auto;
 }
 
 /* Checkboxes: the box lines up with the first line of its label; a hint sits below in smaller text. */

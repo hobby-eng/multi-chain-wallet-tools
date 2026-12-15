@@ -1,6 +1,7 @@
-// The card of a QR code with a hidden record (MnemoCode's hidden QR) as a result shows it, for every
-// tab that makes one: what ordinary scanners show, the hidden record and MnemoCode's PNG itself,
-// both concealed until shown, and Save PNG, which saves that PNG as it is, never a QR made again.
+// The card of a QR code with a hidden record (MnemoCode's hidden QR) as a result shows it, as a share
+// card shows its own: the hidden record and MnemoCode's PNG itself, both concealed until shown, and
+// Save PNG, which saves that PNG as it is, never a QR made again. The decoy's text is not repeated:
+// it is what the fields above hold, and the PNG shows it to scanners.
 import type { HiddenQr } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { QrImageView } from "@ckd/ui/qr-image-view.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
@@ -9,10 +10,6 @@ import { paragraph } from "./recovery-workspace-shared.js";
 /** What a card says of its QR and how its PNG is named. */
 export interface HiddenQrCardText {
   readonly title: string;
-  /** What the visible text is, as "Decoy: Website.". */
-  readonly visibleNote: string;
-  /** What the hidden record is, as "Hidden record, the Standard SeedQR:". */
-  readonly recordNote: string;
   readonly fileName: string;
   /** The Save button's accessible name, as "Save the decoy QR as PNG". */
   readonly saveLabel: string;
@@ -53,15 +50,7 @@ export function renderHiddenQrCard(
   actions.className = "share-secret-actions";
   actions.append(save);
   const image = QrImageView.ofPng(document, shown.png, { label: text.title, concealed: true });
-  card.append(
-    title,
-    paragraph(`${text.visibleNote} Ordinary scanners show:`, "field-note"),
-    paragraph(shown.visible, "decoy-text"),
-    paragraph(text.recordNote, "field-note"),
-    record,
-    image.element,
-    actions,
-  );
+  card.append(title, record, image.element, actions);
   result.append(card);
   return image;
 }

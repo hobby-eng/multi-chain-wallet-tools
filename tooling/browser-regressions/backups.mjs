@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { ShareDecoyQrCase } from "../browser-cases/share-decoy-qr.mjs";
 import { Slip39LifecycleCase } from "../browser-cases/slip39-lifecycle.mjs";
 import { BrowserHarness } from "./host.mjs";
 const { open, storageSnapshot, waitPanelReady, waitText } = BrowserHarness;
@@ -11,7 +12,6 @@ async function recoveryBackupRoundTrips(context, profile, run) {
   await recoveryHelp(page);
   await mhfeWorkerCycle(page);
 
-  let checkedQrPopoverInteractions = false;
   for (const method of BACKUP_METHODS) {
     await clickStep(
       page.locator(`[data-recovery-tab][aria-controls="${method.panel}"]`),
@@ -27,15 +27,23 @@ async function recoveryBackupRoundTrips(context, profile, run) {
     await clickStep(page.locator(method.create), `Create records in ${method.panel}`);
     const created = page.locator(`${method.createResult} .share-secret`);
     await created.nth(method.needed - 1).waitFor();
-    const qrActions = page.locator(`${method.createResult} .share-qr-action`);
-    if (method.qrAction === false) assert.equal(await qrActions.count(), 0);
-    else assert.ok((await qrActions.count()) >= method.needed);
-    // Concealed records show neither a QR code nor an enabled copy action until they are revealed.
-    if (method.qrAction !== false && !checkedQrPopoverInteractions) {
-      await qrActions.first().locator(".qr-trigger").hover();
-      assert.equal(await qrActions.first().locator(".payment-qr-popover").isVisible(), false);
-      await page.mouse.move(1, 1);
+    // Each card shows its QR code beside its text, with Save PNG: no QR button or popover.
+    const cardQrs = page.locator(`${method.createResult} article:has(.share-secret) .qr-image`);
+    const savePngs = page.locator(
+      `${method.createResult} button[aria-label^="Save the QR code of"]`,
+    );
+    if (method.qrAction === false) assert.equal(await savePngs.count(), 0);
+    else {
+      assert.ok((await savePngs.count()) >= method.needed);
+      assert.equal(await cardQrs.count(), await savePngs.count());
+      // Concealed records show neither their QR code nor an enabled Save PNG until revealed.
+      assert.ok(
+        (
+          await cardQrs.evaluateAll((qrs) => qrs.map((qr) => qr.classList.contains("concealed")))
+        ).every(Boolean),
+      );
     }
+    assert.equal(await page.locator(`${method.createResult} .share-qr-action`).count(), 0);
     const copyActions = page.locator(`${method.createResult} .secret-copy-action`);
     if ((await copyActions.count()) > 0) {
       assert.ok(
@@ -53,48 +61,13 @@ async function recoveryBackupRoundTrips(context, profile, run) {
         ).every((disabled) => !disabled),
       );
     }
-    if (method.qrAction !== false && !checkedQrPopoverInteractions) {
-      const qrAction = qrActions.first();
-      const qrTrigger = qrAction.locator(".qr-trigger");
-      const qrPopover = qrAction.locator(".payment-qr-popover");
-      await qrTrigger.hover();
-      await qrPopover.waitFor({ state: "visible" });
-      await page.mouse.move(1, 1);
-      await qrPopover.waitFor({ state: "hidden" });
-      await clickStep(qrTrigger, "Pin QR popover");
-      await qrPopover.waitFor({ state: "visible" });
-      assert.equal(await qrTrigger.getAttribute("aria-expanded"), "true");
-      await clickStep(qrPopover.locator(".payment-qr-close"), "Close QR popover");
-      await qrPopover.waitFor({ state: "hidden" });
-      assert.equal(await qrTrigger.getAttribute("aria-expanded"), "false");
-      const originalViewport = page.viewportSize();
-      for (const viewport of [
-        { width: 1024, height: 720 },
-        { width: 800, height: 720 },
-        { width: 390, height: 720 },
-        { width: 390, height: 480 },
-      ]) {
-        await page.setViewportSize(viewport);
-        await clickStep(qrTrigger, `Open QR at ${viewport.width}px`);
-        const bounds = await qrPopover.boundingBox();
-        assert.ok(bounds !== null);
-        assert.ok(
-          bounds.x >= 0 && bounds.y >= 0,
-          "QR popover must not extend beyond the top or left edge",
-        );
-        assert.ok(
-          bounds.x + bounds.width <= viewport.width && bounds.y + bounds.height <= viewport.height,
-        );
-        await clickStep(qrPopover.locator(".payment-qr-close"), `Close QR at ${viewport.width}px`);
-        await qrPopover.waitFor({ state: "hidden" });
-      }
-      await page.setViewportSize(originalViewport);
-      await clickStep(qrTrigger, "Reopen QR popover");
-      await qrPopover.waitFor({ state: "visible" });
-      await clickStep(qrTrigger, "Toggle QR popover closed");
-      await qrPopover.waitFor({ state: "hidden" });
-      checkedQrPopoverInteractions = true;
-    }
+    if (method.qrAction !== false)
+      assert.ok(
+        (
+          await cardQrs.evaluateAll((qrs) => qrs.map((qr) => qr.classList.contains("concealed")))
+        ).every((concealed) => !concealed),
+        `Show reveals the QR codes in ${method.panel}`,
+      );
     await clickStep(
       page.locator(`[aria-controls="${method.restorePanel}"][data-operation-tab]`),
       `Open ${method.restorePanel}`,
@@ -126,6 +99,8 @@ async function recoveryBackupRoundTrips(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   await Slip39LifecycleCase.run(page);
+  const decoyQr = await ShareDecoyQrCase.run(page);
+  run.checks.push(`Share QR codes: ${decoyQr}`);
   run.checks.push(
     "Recovery help popovers; MHFE Worker initialization/PIM/Stop; SeedQR, MnemoCode, SLIP-39 (native worker Cancel/edit/Clear), and Codex32 exact browser round trips; QR actions; reveal-gated copy; in-memory return to Derive; storage/no HTTP",
   );
@@ -182,7 +157,7 @@ async function recoveryHelp(page) {
     (selector) => document.querySelector(selector)?.hasAttribute("open"),
     recoveryHelp,
   );
-  await page.locator("#recovery-workspace > .section-head").hover();
+  await page.locator("#recovery-workspace .recovery-tabs-panel > .section-head").hover();
   await page.waitForFunction(
     (selector) => !document.querySelector(selector)?.hasAttribute("open"),
     recoveryHelp,
@@ -192,7 +167,7 @@ async function recoveryHelp(page) {
   await page.mouse.click(1, 1);
   assert.equal(await firstHelp.getAttribute("open"), null);
   // A help pinned open from the keyboard closes once Tab leaves it, so that it covers nothing the
-  // keyboard reaches next, such as the tab's Clear page.
+  // keyboard reaches next, such as the tab's Clear tab.
   await firstHelp.locator("summary").focus();
   await page.keyboard.press("Enter");
   assert.notEqual(await firstHelp.getAttribute("open"), null, "Enter opens the help");

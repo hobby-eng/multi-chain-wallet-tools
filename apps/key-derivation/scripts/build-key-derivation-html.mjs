@@ -31,7 +31,6 @@ import {
 } from "../../../tooling/key-derivation-features.mjs";
 import { parseRequestedOutput } from "../../../tooling/tool-feature-options.mjs";
 import {
-  DESKTOP_VERSION_MARKER,
   desktopVersionNote,
   LAUNCHER_PLATFORMS,
   launcherName,
@@ -43,6 +42,7 @@ import {
   getToolBuild,
   parseBuildProfile,
 } from "../../../tooling/build-profiles.mjs";
+import { bip38ResultIds } from "../../../tooling/bip38-encrypt-coins.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const profile = parseBuildProfile();
@@ -64,12 +64,9 @@ const template = applyProfileTemplate(
   features,
 );
 // The page says how to get its executable version, from the one note of its edition: in the MHFE
-// help (the template's marker, as HTML) and in the slow-mode notice (a define, as text).
+// panel's Slow mode notice (a define, as text).
 const desktopNote = desktopVersionNote(profile);
-const featuredTemplate = applyKeyDerivationFeatureTemplate(template, features).replaceAll(
-  DESKTOP_VERSION_MARKER,
-  desktopNote.html,
-);
+const featuredTemplate = applyKeyDerivationFeatureTemplate(template, features);
 const css = await toolCss(root, profile);
 const entryContext = { root, profile, options: features };
 const workerBuild = await build({
@@ -154,12 +151,7 @@ const bundled = await build({
             .join("\n");
           let bip38 = "";
           if (features.has("bip38-encrypt")) {
-            const supportedResultIds = [
-              ...(features.hasCoin("bitcoin") ? ["bitcoin-legacy"] : []),
-              ...(features.hasCoin("dash")
-                ? ["dash-core", "dash-legacy-mobile", "dash-core-coinjoin"]
-                : []),
-            ];
+            const supportedResultIds = bip38ResultIds(features.hasCoin);
             bip38 = `import { createBip38EncryptionInstaller } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/bip38-encryption-feature.ts"))};
 export const installBip38EncryptionFeature = createBip38EncryptionInstaller(${JSON.stringify(supportedResultIds)});`;
           }
@@ -182,6 +174,18 @@ export const installBip38EncryptionFeature = createBip38EncryptionInstaller(${JS
           contents: hiddenSeedQr
             ? `export { hiddenSeedQr } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-seedqr-hidden.ts"))};`
             : "export const hiddenSeedQr = undefined;",
+        }));
+        // The share tabs' decoy QR codes keep each share with MnemoCode's hidden QR as well.
+        buildContext.onResolve({ filter: /recovery-hidden-share-qr-selection\.js$/ }, () => ({
+          path: "hidden-share-qr-selection",
+          namespace: "ckd-hidden-share-qr-selection",
+        }));
+        buildContext.onLoad({ filter: /.*/, namespace: "ckd-hidden-share-qr-selection" }, () => ({
+          loader: "ts",
+          resolveDir: root,
+          contents: features.has("mnemocode")
+            ? `export { hiddenShareQrs } from ${JSON.stringify(resolve(root, "apps/key-derivation/src/ui/recovery-hidden-share-qrs.ts"))};`
+            : "export const hiddenShareQrs = undefined;",
         }));
         // MHFE's Check and Change password search an address of a coin that MHFE does not compare
         // with the Wallet Matcher's search: only a build with the Matcher has it.

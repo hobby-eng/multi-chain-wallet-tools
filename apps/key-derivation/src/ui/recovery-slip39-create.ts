@@ -1,6 +1,7 @@
 import { englishMnemonicToEntropy } from "@ckd/core/bip39.js";
 import { Slip39 } from "@ckd/recovery-backup/slip39.js";
 import { defined } from "@ckd/core/defined.js";
+import { ShareQrChoice } from "./recovery-share-qr-choice.js";
 import { SectionOutput } from "./recovery-section-output.js";
 import {
   integer,
@@ -15,10 +16,12 @@ export class Slip39Create {
   readonly #context: RecoveryFeatureContext;
   readonly #result = required<HTMLElement>("#slip39-create-result");
   readonly #output: SectionOutput;
+  readonly #qrs = new ShareQrChoice("slip39");
 
   constructor(context: RecoveryFeatureContext) {
     this.#context = context;
     this.#output = new SectionOutput(context.jobs, required("#slip39-create-panel"), this.#result, {
+      onRetire: () => this.#qrs.wipe(),
       source: "slip39",
       toggle: required("#toggle-slip39-created"),
       clearFields: () => {
@@ -62,10 +65,14 @@ export class Slip39Create {
         })[0],
       );
       if (!current()) return;
+      // The decoy QR codes are made first: a decoy that MnemoCode refuses shows no share at all.
+      const qr = this.#qrs.qrFor(shares);
       this.#result.append(
         paragraph(`${threshold}-of-${count} SLIP-39 shares created. Store the shares separately.`),
       );
-      renderSensitiveShares(this.#result, shares, this.#context.writeClipboard, [], [], current);
+      renderSensitiveShares(this.#result, shares, this.#context.writeClipboard, [], [], current, {
+        qr,
+      });
     } catch (cause) {
       if (current())
         this.#result.textContent =
