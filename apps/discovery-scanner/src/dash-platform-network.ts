@@ -264,14 +264,26 @@ export class DashPlatformNetworkService {
               signal,
             ).then((value) => platformPageTimestamp(value, "last address transition")),
           ]);
+    const incomingCount = platformUnsignedInteger(
+      info.incomingTxs,
+      "incoming address transition count",
+    );
+    const outgoingCount = platformUnsignedInteger(
+      info.outgoingTxs,
+      "outgoing address transition count",
+    );
     return {
       resource: address,
       balance: platformDecimal(info.balance, "address balance"),
       transactionCount,
-      incomingCount: platformUnsignedInteger(info.incomingTxs, "incoming address transition count"),
-      outgoingCount: platformUnsignedInteger(info.outgoingTxs, "outgoing address transition count"),
-      totalReceived: platformDecimal(info.totalIncomingAmount, "total incoming amount", true),
-      totalSent: platformDecimal(info.totalOutgoingAmount, "total outgoing amount", true),
+      incomingCount,
+      outgoingCount,
+      totalReceived: platformDecimal(
+        info.totalIncomingAmount,
+        "total incoming amount",
+        incomingCount,
+      ),
+      totalSent: platformDecimal(info.totalOutgoingAmount, "total outgoing amount", outgoingCount),
       totalFees: null,
       firstSeen,
       lastSeen,
@@ -407,7 +419,11 @@ export class DashPlatformNetworkService {
       outgoingCount,
       totalReceived: totalReceived.toString(),
       totalSent: totalSent.toString(),
-      totalFees: platformDecimal(info.totalGasSpent, "identity fees", true),
+      // Fees the explorer does not report stay unknown, as in the Viewer.
+      totalFees:
+        info.totalGasSpent === null || info.totalGasSpent === undefined
+          ? null
+          : platformDecimal(info.totalGasSpent, "identity fees"),
       firstSeen,
       lastSeen,
       indexedHeight,

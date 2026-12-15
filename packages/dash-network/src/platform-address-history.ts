@@ -173,8 +173,16 @@ async function queryPlatformExplorer(
     totalTransitions,
     incomingTransitions,
     outgoingTransitions,
-    totalIncomingCredits: exactCredits(info.totalIncomingAmount, "total incoming amount", true),
-    totalOutgoingCredits: exactCredits(info.totalOutgoingAmount, "total outgoing amount", true),
+    totalIncomingCredits: exactCredits(
+      info.totalIncomingAmount,
+      "total incoming amount",
+      incomingTransitions,
+    ),
+    totalOutgoingCredits: exactCredits(
+      info.totalOutgoingAmount,
+      "total outgoing amount",
+      outgoingTransitions,
+    ),
     explorerBalanceCredits: exactCredits(info.balance, "current address balance"),
     explorerNonce: requiredInteger(info.nonce, "address nonce"),
     transitions,

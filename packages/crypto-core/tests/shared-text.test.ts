@@ -68,7 +68,9 @@ describe("the checks of a provider's answers", () => {
   it("accepts well-formed values", () => {
     expect(values.record({ a: 1 }, "page")).toEqual({ a: 1 });
     expect(values.decimal(12, "amount")).toBe("12");
-    expect(values.decimal(null, "amount", true)).toBe("0");
+    // A null total is zero only when nothing it sums was counted.
+    expect(values.decimal(null, "amount", 0)).toBe("0");
+    expect(() => values.decimal(null, "amount", 2)).toThrow("invalid amount");
     expect(values.unsignedInteger("7", "count")).toBe(7);
     expect(values.timestamp(undefined, "date")).toBeNull();
   });
