@@ -30,6 +30,11 @@ import {
   messageSigningCoinsOf,
   messageSigningModules,
 } from "./message-signing-coins.mjs";
+import {
+  BIP38_ENCRYPT_COINS,
+  bip38BindingModule,
+  bip38WorkerEntry,
+} from "./bip38-encrypt-coins.mjs";
 
 const adapterModules = {
   bitcoin: ["BITCOIN_COIN_ADAPTERS", "packages/coin-protocols/src/coins/adapters/bitcoin.ts"],
@@ -303,11 +308,6 @@ export function selectedWorkerEntry(root, profile, features) {
   const optional = [
     ["silent-payments", "deriveSilentPayment", "silent-payment.ts"],
     [
-      "bip38-encrypt",
-      "encryptDerivedP2pkhKey",
-      features.hasCoin("bitcoin") ? "bip38-encrypter.ts" : "bip38-encrypter-dash.ts",
-    ],
-    [
       "multisig",
       "deriveMultisigWallet",
       // Each coin's schemes come only with the coin.
@@ -359,14 +359,6 @@ export function selectedWorkerEntry(root, profile, features) {
     ["bip85", null, "startup", "runBip85SelfTest", "bip85-self-test.ts"],
     ...messageSigningSelfTests("startup"),
     ...messageSigningSelfTests("full"),
-    [
-      "bip38-encrypt",
-      "bitcoin",
-      "full",
-      "runBitcoinBip38FullSelfTest",
-      "bip38-self-test-bitcoin.ts",
-    ],
-    ["bip38-encrypt", "dash", "full", "runDashBip38FullSelfTest", "bip38-self-test-dash.ts"],
     // A coin's own protocols carry no feature name; they come and go with the coin.
     [null, "dash", "full", "runDashMasternodeFullSelfTest", "masternode-self-test-dash.ts"],
     [null, "ton", "full", "runTonKeyFullSelfTest", "ton-key-self-test.ts"],
@@ -384,6 +376,15 @@ export function selectedWorkerEntry(root, profile, features) {
   const listed = (stage) =>
     selfTests.filter(([, , when]) => when === stage).map(([, , , symbol]) => symbol);
   const startup = listed("startup");
+  const full = listed("full");
+  // Each coin's BIP38 binding comes with the coin (tooling/bip38-encrypt-coins.mjs).
+  if (features.has("bip38-encrypt")) {
+    const bip38 = bip38WorkerEntry(root, features.hasCoin);
+    imports.push(...bip38.imports);
+    prelude.push(...bip38.prelude);
+    properties.push(bip38.property);
+    full.push(bip38.fullSelfTest);
+  }
   if (features.has("wallet-matcher")) {
     imports.push(
       `import { ${LOCAL_SEARCH_SELF_TEST.symbol} } from ${JSON.stringify(resolve(root, LOCAL_SEARCH_SELF_TEST.module))};`,
@@ -404,7 +405,7 @@ export function selectedWorkerEntry(root, profile, features) {
   }
   properties.push(
     `startupSelfTests: [${startup.join(", ")}]`,
-    `fullSelfTests: [${listed("full").join(", ")}]`,
+    `fullSelfTests: [${full.join(", ")}]`,
   );
   return `${[...imports, ...prelude].join("\n")}\nstartDerivationWorker({ ${properties.join(", ")} });`;
 }
@@ -463,7 +464,6 @@ const coinSourceMarkers = {
     "/adapters/bitcoin.ts",
     "derivation-self-test-bitcoin.ts",
     // A coin's self-test vectors come only with the coin (AUD-023-BLD001).
-    "/bip38-self-test-bitcoin.ts",
     "btcutil-js",
     "/wallet-recovery/src/address-targets.ts",
   ],
@@ -471,7 +471,6 @@ const coinSourceMarkers = {
     "/coins/dash/",
     "/adapters/dash.ts",
     "derivation-self-test-dash.ts",
-    "/bip38-self-test-dash.ts",
     "/masternode-self-test-dash.ts",
     "dash-shielded-wasm",
     "/wallet-recovery/src/matcher-targets-dash.ts",
@@ -484,6 +483,9 @@ const coinSourceMarkers = {
   ],
   ...Object.fromEntries(SINGLE_KEY_COIN_IDS.map((coin) => [coin, singleKeyCoinMarkers(coin)])),
 };
+// Each coin's BIP38 binding, with its known answer, comes only with the coin.
+for (const coin of Object.keys(BIP38_ENCRYPT_COINS))
+  coinSourceMarkers[coin] = [...coinSourceMarkers[coin], `/${basename(bip38BindingModule(coin))}`];
 // Each signing coin's page policy and known answers come only with the coin.
 for (const coin of Object.keys(MESSAGE_SIGNING_COINS))
   coinSourceMarkers[coin] = [...coinSourceMarkers[coin], ...messageSigningCoinMarkers(coin)];
@@ -507,10 +509,8 @@ const featureSourceMarkers = {
   "bip38-encrypt": [
     "/bip38-encryption-feature.ts",
     "/bip38-encrypter.ts",
-    "/bip38-encrypter-dash.ts",
     "/bip38-self-test.ts",
-    "/bip38-self-test-bitcoin.ts",
-    "/bip38-self-test-dash.ts",
+    ...Object.keys(BIP38_ENCRYPT_COINS).map((coin) => `/${basename(bip38BindingModule(coin))}`),
   ],
   "message-signing": MESSAGE_SIGNING_FEATURE_MARKERS,
   "wallet-matcher": [

@@ -21,6 +21,7 @@ import {
 } from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import { psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
+import { bip38CoinNames, bip38ResultIds } from "./bip38-encrypt-coins.mjs";
 
 class InvalidBuildSelection extends Error {}
 
@@ -99,8 +100,9 @@ export class ToolBuildPolicy {
       if (feature === "silent-payments")
         return this.#profile.capabilities.bitcoinSilentPayments && coins.includes("bitcoin");
       if (feature === "message-signing") return signsMessages(coins);
-      if (feature === "bip38-encrypt" || feature === "multisig")
-        return coins.includes("bitcoin") || coins.includes("dash");
+      if (feature === "bip38-encrypt")
+        return bip38ResultIds((coin) => coins.includes(coin)).length > 0;
+      if (feature === "multisig") return coins.includes("bitcoin") || coins.includes("dash");
       return true;
     });
   }
@@ -189,8 +191,11 @@ export class ToolBuildPolicy {
         refuse(
           'The "silent-payments" feature requires Bitcoin in the general multi-chain profile.',
         );
-      if (selected.has("bip38-encrypt") && !coins.includes("bitcoin") && !coins.includes("dash"))
-        refuse("BIP38 encryption requires Bitcoin or Dash.");
+      if (
+        selected.has("bip38-encrypt") &&
+        bip38ResultIds((coin) => coins.includes(coin)).length === 0
+      )
+        refuse(`BIP38 encryption requires ${bip38CoinNames()}.`);
       if (selected.has("message-signing") && !signsMessages(coins))
         refuse("Message signing needs a coin with a message-signing standard.");
       if (selected.has("multisig") && !coins.includes("bitcoin") && !coins.includes("dash"))

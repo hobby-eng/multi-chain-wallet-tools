@@ -45,6 +45,8 @@ export function base58Hash(value: string, version: readonly number[]): Uint8Arra
 }
 
 export function encodeP2pkh(hash: Uint8Array, prefix: number): string {
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 0xff)
+    throw new Error("A P2PKH version must be one byte.");
   if (hash.length !== ADDRESS_HASH_BYTES)
     throw new Error(`P2PKH hash must be ${ADDRESS_HASH_BYTES} bytes.`);
   return encodeBase58Check(concatBytes(Uint8Array.of(prefix), hash));
@@ -58,6 +60,8 @@ export function p2pkhScriptHex(hash: Uint8Array): string {
 }
 
 export function encodeP2sh(hash: Uint8Array, prefix: number): string {
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 0xff)
+    throw new Error("A P2SH version must be one byte.");
   if (hash.length !== ADDRESS_HASH_BYTES)
     throw new Error(`P2SH hash must be ${ADDRESS_HASH_BYTES} bytes.`);
   return encodeBase58Check(concatBytes(Uint8Array.of(prefix), hash));

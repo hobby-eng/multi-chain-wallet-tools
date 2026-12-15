@@ -1,9 +1,11 @@
 """Independent reimplementation (standard library only) of BIP38's encryption without EC
-multiplication, to check the literals of the PSBT Inspector's BIP38 known answers for Dash,
-Litecoin, Dogecoin and Bitcoin Cash (apps/psbt-inspector/src/self-test-vectors-*.ts). It first
-reproduces BIP38's published uncompressed and compressed vectors (bitcoin/bips bip-0038.mediawiki,
-"No compression, no EC multiply" test 1 and "Compression, no EC multiply" test 2), then encrypts
-the same key for each coin's own P2PKH address: the address hash is the only coin-specific part."""
+multiplication, to check the literals of the BIP38 known answers for Dash, Litecoin, Dogecoin and
+Bitcoin Cash: the PSBT Inspector's (apps/psbt-inspector/src/self-test-vectors-*.ts), the Deriver's
+(apps/key-derivation/src/workers/bip38-<coin>.ts) and the Inspector's Encrypt tests
+(apps/psbt-inspector/tests/bip38-encrypt.test.ts). It first reproduces BIP38's published
+uncompressed and compressed vectors (bitcoin/bips bip-0038.mediawiki, "No compression, no EC
+multiply" test 1 and "Compression, no EC multiply" test 2), then encrypts the same key for each
+coin's own P2PKH address: the address hash is the only coin-specific part."""
 import hashlib
 import sys
 
@@ -79,7 +81,7 @@ COINS = {
     "bitcoin-cash": (0x00, 0x80),
 }
 
-# The literals of the Inspector's known answers: BIP38's two keys encrypted for each coin, as
+# The literals of the known answers: BIP38's two keys encrypted for each coin, as
 # (encrypted key, P2PKH address, WIF). The PyPI package bip38 1.5.1 (talonlab) gives the same
 # encrypted keys and addresses; its Dogecoin mainnet WIF prefix is Dogecoin Core's testnet one.
 EXPECTED = {

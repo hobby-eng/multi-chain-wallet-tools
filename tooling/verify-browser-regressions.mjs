@@ -35,6 +35,7 @@ import { CardanoScannerCase } from "./browser-cases/cardano-scanner.mjs";
 import { RecoveryTabStartCase } from "./browser-cases/recovery-tab-start.mjs";
 import { WalletMatcherCase } from "./browser-cases/wallet-matcher.mjs";
 import { MessageSigningCoinsCase } from "./browser-cases/message-signing-coins.mjs";
+import { Bip38CoinsCase } from "./browser-cases/bip38-coins.mjs";
 import { EvmNetworkCandidatesCase } from "./browser-cases/evm-network-candidates.mjs";
 import { AccountCoinCandidatesCase } from "./browser-cases/account-coin-candidates.mjs";
 import { CoinJoinPartialCase } from "./browser-cases/coinjoin-partial.mjs";
@@ -315,6 +316,14 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
           execute: async (context, run) => {
             const page = await open(context, profile, "key-derivation", run);
             run.checks.push(await StablecoinNetworksCase.run(page));
+          },
+        });
+        cases.push({
+          name: "bip38-coins",
+          execute: async (context, run) => {
+            const deriver = await open(context, profile, "key-derivation", run);
+            const inspector = await open(context, profile, "psbt-inspector", run);
+            run.checks.push(await Bip38CoinsCase.run(deriver, inspector));
           },
         });
         cases.push({

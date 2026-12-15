@@ -71,7 +71,11 @@ const DESCRIPTIONS = Object.freeze([
   [/^Web Crypto randomness/u, () => "Two draws of the random source differ and are not empty."],
   [/^Blob Worker execution$/u, () => "Code runs in a Blob Worker as the page's CSP allows."],
   [/encode\/decode|round trip/iu, () => "Encodes a public vector and decodes it back unchanged."],
-  [/\bBIP38\b/u, () => "Encrypts or decrypts a private key and compares it with BIP38's vectors."],
+  [
+    /\bBIP38\b/u,
+    () =>
+      "Encrypts or decrypts a private key and compares it with a known answer: BIP38's vectors, or for another coin an answer computed independently.",
+  ],
   [/^Descriptor checksum/u, () => "Computes BIP380's checksum and refuses a changed descriptor."],
   [/decoding/iu, () => "Decodes a known input and compares the fields it reads."],
   [/message verification/iu, () => "Verifies a known signed message."],

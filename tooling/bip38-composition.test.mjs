@@ -10,6 +10,9 @@ const inputs = [
   "bip38-input",
   "bip38-batch",
   "bip38-results",
+  "bip38-result-list",
+  "bip38-encryptor",
+  "bip38-encryption-results",
 ].map((name) => `apps/psbt-inspector/src/${name}.ts`);
 
 describe("Inspector BIP38 composition", () => {

@@ -221,15 +221,15 @@ Some rules hold for every method. Except in Seed Envelope and Codex32's master-s
 
 #### BIP38 encryption of private keys
 
-This option encrypts the private keys shown in the derivation results under a password, as [BIP38](#bip38-passphrase-protected-private-key) strings (`6P…`) of the non-EC-multiplied kind with a compressed public key (flag 0xE0). It applies to Bitcoin Legacy P2PKH and to Dash Core, legacy mobile and Dash Mobile CoinJoin results, and is hidden for others. The derivation worker computes each displayed key again and encrypts it, with a visible count; nothing is stored.
+This option encrypts the private keys shown in the derivation results under a password, as [BIP38](#bip38-passphrase-protected-private-key) strings (`6P…`) of the non-EC-multiplied kind with a compressed public key (flag 0xE0). It applies to the P2PKH results: Bitcoin Legacy, Dash Core, legacy mobile and Dash Mobile CoinJoin, Litecoin Legacy, Dogecoin, and Bitcoin Cash under coin type 145 or 0; it is hidden for others. BIP38 hashes the key's P2PKH address into the string, so each coin's string differs; for Bitcoin Cash that is the legacy form of the address, which is Bitcoin's, as Bitcoin Cash wallets with BIP38 read it. The derivation worker computes each displayed key again and encrypts it, with a visible count; nothing is stored.
 
-BIP38 suits single keys: a paper wallet, a key for a BIP38 importer, a sweep key kept apart from the phrase, which itself gets no protection. scrypt slows each guess but cannot save a weak password. The string's 4-byte address hash lets anyone check, without the password, whether it belongs to a given address and then look up that address's balance. A forgotten password loses that copy of the key, which the phrase can still derive again. The Inspector's [BIP38 decryption](#decrypt-bip38) and other importers of non-EC-multiplied BIP38 keys read the strings. A tool that switches to uncompressed keys in its BIP38 mode, such as Ian Coleman's BIP39 tool, shows different Legacy P2PKH addresses for the same key.
+BIP38 suits single keys: a paper wallet, a key for a BIP38 importer, a sweep key kept apart from the phrase, which itself gets no protection. scrypt slows each guess but cannot save a weak password. The string's 4-byte address hash lets anyone check, without the password, whether it belongs to a given address and then look up that address's balance. A forgotten password loses that copy of the key, which the phrase can still derive again. The Inspector's [BIP38 decryption](#bip38-keys) and other importers of non-EC-multiplied BIP38 keys read the strings. A tool that switches to uncompressed keys in its BIP38 mode, such as Ian Coleman's BIP39 tool, shows different Legacy P2PKH addresses for the same key.
 
 <a id="deriver-bip38-enable"></a>
 
 ##### Encrypt private keys using BIP38 and this password
 
-Turns encryption on for the current result and shows the password field; turning it off stops a running encryption. It is offered only for Bitcoin Legacy P2PKH and the Dash Core P2PKH families.
+Turns encryption on for the current result and shows the password field; turning it off stops a running encryption. It is offered only for P2PKH keys: Bitcoin Legacy, the Dash Core P2PKH families, Litecoin Legacy, Dogecoin and Bitcoin Cash under both of its coin types, on the networks each derives.
 
 <a id="deriver-bip38-passphrase"></a>
 
@@ -3299,7 +3299,7 @@ TON's 24-word phrase has no proposal document; its reference implementation, [to
 
 [BIP38](https://github.com/bitcoin/bips/blob/master/bip-0038.mediawiki) encrypts one secp256k1 private key under a passphrase. The passphrase, normalised to Unicode NFC, goes through scrypt (N = 16384, r = 8, p = 8) to 64 bytes, salted with the address hash: the first 4 bytes of SHA-256(SHA-256) of the key's P2PKH address. The first 32 bytes mask the key, the other 32 encrypt it with AES-256, and decryption checks the address hash, which catches a wrong passphrase or network. The result is 58 characters of Base58Check beginning 6P: the type bytes 0x01 0x42, a flag (0xE0 compressed, 0xC0 uncompressed), the address hash and 32 bytes of ciphertext. The EC-multiplied form (0x01 0x43) of some paper-wallet generators is refused.
 
-The Deriver's [BIP38 encryption](#bip38-encryption-of-private-keys) writes compressed Bitcoin and Dash P2PKH keys and the Inspector's [BIP38 decryption](#decrypt-bip38) reads either flag, in both editions, for every coin it reads, each with its own address. The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be found despite scrypt. **⚠ Losing the passphrase loses the key: there is no recovery path.**
+The Deriver's [BIP38 encryption](#bip38-encryption-of-private-keys) writes compressed P2PKH keys of Bitcoin, Dash, Litecoin, Dogecoin and Bitcoin Cash, and the Inspector's [BIP38 keys](#bip38-keys) tab decrypts keys of either flag and encrypts keys of either, in both editions, for every coin it reads, each with its own address. The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be found despite scrypt. **⚠ Losing the passphrase loses the key: there is no recovery path.**
 
 <a id="standard-bip39"></a>
 

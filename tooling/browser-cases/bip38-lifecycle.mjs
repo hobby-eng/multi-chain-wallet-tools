@@ -33,6 +33,8 @@ export class Bip38LifecycleCase {
   async run() {
     const page = this.#page;
     await page.locator('[data-mode="bip38"]').click();
+    // BIP38 keys opens on Encrypt; Decrypt is the second sub-tab.
+    await page.locator('[data-bip38-tab][aria-controls="bip38-decrypt-panel"]').click();
     const bitcoin = (await page.locator('#bip38-chain option[value="bitcoin"]').count()) > 0;
     const chain = bitcoin ? "bitcoin" : "dash";
     const answer = ANSWERS[chain];
