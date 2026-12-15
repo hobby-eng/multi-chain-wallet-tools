@@ -21,7 +21,20 @@ export function recoveryWorkbookRows(text: string): { summary: string[][]; resou
     ),
   ];
   const summary = [
-    ["source", "coin", "network", "section", "status", "scanned", "provider", "proof", "warnings"],
+    [
+      "source",
+      "coin",
+      "network",
+      "section",
+      "status",
+      "scanned",
+      "provider",
+      "proof",
+      "warnings",
+      // The section's metrics, such as a spendable balance or lifetime totals, which the CSV and
+      // JSON carry too.
+      "metrics",
+    ],
   ];
   const resources = [
     [
@@ -65,6 +78,7 @@ export function recoveryWorkbookRows(text: string): { summary: string[][]; resou
         section.source,
         section.proof,
         [...result.warnings, section.warning ?? ""].filter(Boolean).join(" | "),
+        section.metrics.map(({ label, value }) => `${label}: ${value}`).join(" | "),
       ]);
       for (const finding of section.findings) {
         const history = finding.history;

@@ -1073,6 +1073,93 @@ describe("explicit source selection and both batch modes", () => {
     h.controls.startButton.click();
     await vi.waitFor(() => expect(h.scanSeed).toHaveBeenCalledOnce());
   });
+  it("keeps a candidate coin's found balance on Cancel before its history and marks it stopped", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const { view, controls } = testView();
+    const state = {
+      ...snapshot(),
+      automaticCandidates: true,
+      candidateCoinIds: ["bitcoin"],
+      batchMnemonics: "valid candidate",
+      batchPassphrases: "",
+    };
+    vi.mocked(view.readInputs).mockImplementation(() => ({ ...state }));
+    const dependencies = {
+      ...ALL_DISCOVERY_FEATURES,
+      RecoveryConcurrencyLimiter,
+      SecretEgressGuard,
+      mapRecoveryTasks,
+      scanCandidates,
+      assertValidMnemonic: (text: string) => text,
+      getRecoveryCoin: (id: string) => ({
+        id,
+        label: id,
+        networks: ["mainnet"],
+        minimumSeedLookups: minimumSeedLookups(id),
+        scan: async (input: import("../src/types.js").RecoverySeedInput) => {
+          // Discovery has finished when Cancel comes: only the finding's history is left.
+          controls.cancelButton.click();
+          return {
+            ...result(),
+            inputId: input.id,
+            label: input.label,
+            coinId: id,
+            coinLabel: id,
+            sections: [
+              {
+                id: "core",
+                title: "Addresses",
+                description: "",
+                state: "complete",
+                balanceAvailable: true,
+                metrics: [],
+                findings: [
+                  {
+                    id: "funded",
+                    title: "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH",
+                    subtitle: "",
+                    balanceAtomic: 1n,
+                    balanceLabel: "0.00000001 BTC",
+                    fields: [],
+                  },
+                ],
+                scanned: 1,
+                source: "",
+                proof: "",
+              },
+            ],
+          };
+        },
+      }),
+      listRecoveryCoins: () => [{ id: "bitcoin" }],
+      recoveryNetworkApi: async () => ({ ping: async () => "isolated-network-worker-v1" }),
+      createRecoveryExport: (_results: RecoveryWalletResult[], format: string) => ({
+        filename: `report.${format}`,
+        mimeType: "text/csv",
+        text: "public report",
+      }),
+      runRecoverySelfTest: async () => ({ checks: [], durationMs: 1 }),
+      describeUnknownError: String,
+    } as unknown as Parameters<typeof createDiscoveryScannerController>[1];
+    createDiscoveryScannerController(view, dependencies).start();
+    await settle();
+    controls.batchMode.click();
+    controls.startButton.click();
+    await vi.waitFor(() =>
+      expect(view.setStatus).toHaveBeenCalledWith(
+        expect.stringContaining("Candidate scan stopped"),
+      ),
+    );
+    const reports = vi.mocked(view.renderResults).mock.calls.at(-1)![0];
+    const bitcoin = reports.find(({ coinId }) => coinId === "bitcoin");
+    expect(bitcoin?.sections[0]?.findings[0]?.balanceAtomic).toBe(1n);
+    const progress = vi.mocked(view.renderWalletProgress).mock.calls.at(-1)![0];
+    expect(progress.get("candidate-1-bitcoin")).toMatchObject({
+      state: "failed",
+      stage: "Stopped",
+    });
+  });
+
   it("applies the same limit to automatic candidate batches", async () => {
     vi.stubGlobal("window", { addEventListener: vi.fn() });
     const h = publicHarness();

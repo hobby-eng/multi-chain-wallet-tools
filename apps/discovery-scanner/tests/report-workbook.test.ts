@@ -99,6 +99,18 @@ describe("Discovery XLSX export", () => {
     expect(cell("history_decimals")).toBe("8");
     expect(cell("pending_transaction_count")).toBe("2");
   });
+  it("keeps each section's metrics, such as a spendable balance and lifetime totals, as the CSV does", () => {
+    const withMetrics = JSON.parse(report) as { results: { sections: { metrics: unknown[] }[] }[] };
+    withMetrics.results[0]!.sections[0]!.metrics = [
+      { label: "Spendable balance", value: "1.5 DASH", tone: "positive" },
+      { label: "Lifetime received", value: "2 DASH", tone: "neutral" },
+    ];
+    const rows = recoveryWorkbookRows(JSON.stringify(withMetrics));
+    const header = rows.summary[0]!;
+    expect(rows.summary[1]![header.indexOf("metrics")]).toBe(
+      "Spendable balance: 1.5 DASH | Lifetime received: 2 DASH",
+    );
+  });
   it("rejects reports not marked public", () =>
     expect(() => recoveryWorkbookRows(report.replace("false", "true"))).toThrow(/Unsupported/u));
 });

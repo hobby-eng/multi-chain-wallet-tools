@@ -1,4 +1,5 @@
 import { enrichRecoveryHistory } from "./history.js";
+import { CANCELLED_SCAN } from "./wallet-result.js";
 import type {
   RecoveryCoinAdapter,
   RecoveryScanConfig,
@@ -163,8 +164,11 @@ export async function scanCandidates(
               coinConfig(config, adapter),
               pass === undefined ? context : { ...context, preparedSections: pass },
             );
-            await enrichRecoveryHistory(adapter, result, context);
-            if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+            const history = await enrichRecoveryHistory(adapter, result, context);
+            // Cancel after the coin's discovery stops only its history: what it found stays in
+            // the report, as in a seed scan, with its history unknown; the queue stops below.
+            if (history === "cancelled" || context.signal.aborted)
+              result.warnings.push(CANCELLED_SCAN);
             onResult(result);
           } catch {
             const cancelled = context.signal.aborted;
@@ -184,6 +188,7 @@ export async function scanCandidates(
             input.mnemonic = "";
             input.passphrase = "";
           }
+          if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
         });
         // Await every coin before releasing the shared candidate or export guard.
         const settled = await Promise.allSettled(coinChecks);

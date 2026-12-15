@@ -1,6 +1,6 @@
 import { textLines } from "@ckd/core/text-lines.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
-import { resultIncomplete } from "./wallet-result.js";
+import { CANCELLED_SCAN, resultIncomplete } from "./wallet-result.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
 import { enrichRecoveryHistory } from "./history.js";
 import type {
@@ -35,9 +35,6 @@ import {
   seedScanLookupEstimate,
 } from "./scan-estimate.js";
 import { ValidatedRecoveryExports } from "./validated-exports.js";
-
-const CANCELLED_SCAN =
-  "Scan cancelled. Available reports remain exportable; unfinished checks and history are unknown.";
 
 interface DiscoveryScannerDependencies {
   RecoveryConcurrencyLimiter: typeof import("./concurrency.js").RecoveryConcurrencyLimiter;
@@ -396,7 +393,12 @@ export function createDiscoveryScannerController(
             if (result.coinId === "input") {
               for (const adapter of adapters)
                 walletProgress.finish(`${result.inputId}-${adapter.id}`, true);
-            } else walletProgress.finish(result.inputId, resultIncomplete(result));
+            } else
+              // A coin whose history Cancel stopped keeps its report but did not finish.
+              walletProgress.finish(
+                result.inputId,
+                resultIncomplete(result) || result.warnings.includes(CANCELLED_SCAN),
+              );
             renderResults();
           },
         );

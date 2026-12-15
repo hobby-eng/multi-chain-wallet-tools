@@ -2382,7 +2382,7 @@ A finding shows the address or identity, the balance and a **Copy** button, with
 
 #### Export (Scanner)
 
-Saves all results as one report, built locally. **JSON** has format `wallet-discovery-report`, version 1, `containsSecrets: false`, and every section, metric, finding and history summary. **CSV** has a row per finding or empty section (wallet label, coin, network, section, state, resource, balance in atomic units and as text, history, path, branch, index, warnings, proof) and starts with a byte-order mark. **XLSX** has a **Summary** sheet per section and a **Resources** sheet per finding. Before saving, the page checks that no phrase, passphrase, seed, private, spending or viewing key, or Demeter key is in the report. File names carry the time, as in `wallet-discovery-report-<time>.csv`.
+Saves all results as one report, built locally. **JSON** has format `wallet-discovery-report`, version 1, `containsSecrets: false`, and every section, metric, finding and history summary. **CSV** has a row per finding or empty section (wallet label, coin, network, section, state, resource, balance in atomic units and as text, history, path, branch, index, warnings, proof) and starts with a byte-order mark; its atomic amounts are exact integers for programs, and a spreadsheet keeps only 15 significant digits of them, so use XLSX there. **XLSX** has a **Summary** sheet with a row per section and its metrics, and a **Resources** sheet with a row per finding. Before saving, the page checks that no phrase, passphrase, seed, private, spending or viewing key, or Demeter key is in the report. File names carry the time, as in `wallet-discovery-report-<time>.csv`.
 
 <a id="scanner-handoff"></a>
 
@@ -2880,7 +2880,7 @@ The heading names what was read, such as "Bitcoin address activity" or "Recovere
 
 #### Export (Viewer)
 
-**CSV**, **XLSX** and **JSON** save what is loaded, built locally. For Dash they hold each lookup's query, proofs, balances and history, with **Summary**, **Addresses**, **Transactions** (transactions and masternodes, with every input and output), **Identities**, **Orchard** and **Errors** sheets, the last for failed batch values. For other coins they hold one row per address with balance, nonce, history totals, first and last seen and source, plus a **Transactions** sheet for Cardano. JSON adds the proof details. Amounts stay exact integers in atomic units with their decimals; no private or viewing-key input is included.
+**CSV**, **XLSX** and **JSON** save what is loaded, built locally. For Dash they hold each lookup's query, proofs, balances and history, with **Summary**, **Addresses**, **Transactions** (transactions and masternodes, with every input and output), **Identities**, **Orchard** and **Errors** sheets, the last for failed batch values. For other coins they hold one row per address with balance, nonce, history totals, first and last seen and source, plus a **Transactions** sheet for Cardano. JSON adds the proof details. Amounts stay exact integers in atomic units with their decimals; no private or viewing-key input is included. A spreadsheet keeps only 15 significant digits of a number it reads from CSV, so open the XLSX file, whose amounts are text, where a larger amount must stay exact.
 
 <a id="viewer-orchard-results"></a>
 

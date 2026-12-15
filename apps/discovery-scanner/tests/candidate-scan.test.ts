@@ -191,6 +191,42 @@ describe("automatic ready-candidate scanning", () => {
       true,
     );
   });
+  it("keeps a coin's found balance when Cancel comes after its discovery, before its history", async () => {
+    const abort = new AbortController();
+    const coin = adapter("bitcoin");
+    coin.scan = vi.fn(async (input, cfg) => {
+      const report = candidateFailure(input, cfg, "bitcoin", "Bitcoin", "");
+      report.warnings = [];
+      const section = report.sections[0]!;
+      section.state = "complete";
+      section.balanceAvailable = true;
+      section.findings = [
+        {
+          id: "funded",
+          title: "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH",
+          subtitle: "",
+          balanceAtomic: 1n,
+          balanceLabel: "0.00000001 BTC",
+          fields: [],
+        },
+      ];
+      // Cancel arrives once discovery has finished, before the history of the finding is read.
+      abort.abort();
+      return report;
+    });
+    const later = adapter("dash");
+    const results = vi.fn();
+    await expect(
+      scanCandidates(inputs(), [coin, later], config, context(abort.signal), (s) => s, results),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(later.scan).not.toHaveBeenCalled();
+    expect(results).toHaveBeenCalledTimes(1);
+    const [published] = results.mock.calls[0]!;
+    expect(published.coinId).toBe("bitcoin");
+    expect(published.sections[0].findings[0].balanceAtomic).toBe(1n);
+    expect(published.sections[0].findings[0].history?.status).not.toBe("complete");
+    expect(published.warnings.join(" ")).toMatch(/cancelled/iu);
+  });
   it("does not confuse missing balances, skipped coverage, zero balances and funded partial findings", () => {
     const report = candidateFailure(inputs()[0]!, config, "dash", "Dash", "failed");
     expect(candidateSummary(report)).toContain("unknown");

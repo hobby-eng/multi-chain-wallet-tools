@@ -63,6 +63,10 @@ export class WalletScan {
   }
 }
 
+/** What a scan stopped by Cancel says: what it found stays, what it did not finish is unknown. */
+export const CANCELLED_SCAN =
+  "Scan cancelled. Available reports remain exportable; unfinished checks and history are unknown.";
+
 /** Whether a wallet's scan left a section failed or partial, so that its report is not complete. */
 export function resultIncomplete(result: Pick<RecoveryWalletResult, "sections">): boolean {
   return result.sections.some(({ state }) => state === "failed" || state === "partial");
