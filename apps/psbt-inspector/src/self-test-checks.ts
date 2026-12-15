@@ -1,5 +1,7 @@
 // What the Inspector's known-answer checks share: one check is a name and a function that throws
 // when the answer differs, and a failure names the check.
+import { encryptBip38Key } from "./bip38-encryptor.js";
+import type { PsbtChain } from "./psbt-types.js";
 
 /** One known-answer check; `run` throws when the answer differs. */
 export interface InspectorCheck {
@@ -42,6 +44,19 @@ export const DESCRIPTOR_VECTOR = {
 /** BIP38's test key, and the passphrase of its second compressed vector. */
 export const BIP38_KEY = "09c2686880095b1a4c249ee3ac4eea8a014f11e6f986d0b5025ac1f39afbd9ae";
 export const BIP38_PASSPHRASE = "Satoshi";
+
+/**
+ * Encrypts BIP38's test key for `chain` as the Encrypt sub-tab does, which reads its string back
+ * before it returns, and compares it with the encrypted key of the coin's decryption check.
+ */
+export async function expectBip38Encryption(
+  coin: string,
+  chain: PsbtChain,
+  encrypted: string,
+): Promise<void> {
+  const result = await encryptBip38Key(BIP38_KEY, BIP38_PASSPHRASE, chain, "mainnet");
+  expectSame(`${coin} BIP38 encryption`, result.encryptedKey, encrypted);
+}
 /** The message of the compact signatures, signed with the public test key 1. */
 export const SIGNED_MESSAGE = "Offline message signing self-test";
 /**

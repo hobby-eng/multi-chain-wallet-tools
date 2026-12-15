@@ -128,7 +128,7 @@ The Inspector is an offline review and test-policy utility for Bitcoin, Bitcoin 
 - Builds concrete or ranged public-key-only multisig/watch-only policies, addresses, scripts, checksummed descriptors, and Core import data for supported Bitcoin, Dash and Litecoin cases; Bitcoin Cash gets descriptors and addresses without an import command, and Dogecoin P2SH multisig is built in the policy builder.
 - Supports timelock, hashlock, staged recovery, Taproot script-path, and MuSig2 inspection/construction only within the explicitly documented Bitcoin scope.
 - Verifies supported Bitcoin BIP322 proofs and the compact-message proofs of Bitcoin Cash, Dash, Dogecoin and Litecoin.
-- Locally decrypts supported Bitcoin and Dash BIP38 keys in batches; recovered private material stays masked until revealed.
+- Locally decrypts and encrypts BIP38 keys of Bitcoin, Dash, Litecoin, Dogecoin and Bitcoin Cash in batches; recovered and typed private material stays masked until revealed.
 
 It does not sign, finalize, fund, query UTXOs, persist data, or broadcast transactions. This is the newest and most experimental tool. Use valueless examples or testnet funds until the complete wallet workflow and recovery procedure have been independently verified.
 

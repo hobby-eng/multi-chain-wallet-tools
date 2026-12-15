@@ -461,89 +461,202 @@
 
       <!-- ckd-feature:message-verification:end -->
       <!-- ckd-feature:bip38-decrypt:start -->
-      <section id="bip38-panel" hidden>
-        <section class="panel psbt-control-panel">
+      <section id="bip38-panel" role="tabpanel" aria-labelledby="bip38-tab" data-clear-scope="BIP38 keys" hidden>
+        <section class="panel psbt-control-panel bip38-tabs-panel">
           <div class="section-head psbt-section-head">
             <div>
               <span class="step">01</span>
-              <h2>Decrypt a BIP38 private key</h2>
-              <details class="recovery-help option-help tab-help" data-help="feature-bip38-decrypt">
-                <summary class="help-mark" aria-label="What Decrypt BIP38 does">?</summary>
+              <h2>BIP38 keys</h2>
+              <details class="recovery-help" data-help="feature-bip38-decrypt">
+                <summary>What is this?</summary>
                 <div class="recovery-help-popover">
-                  <h3>Decrypt a BIP38 private key</h3>
+                  <h3>BIP38 keys</h3>
                   <p>
-                    Recover one encrypted <code>6P…</code> key locally. The encrypted key, password, and recovered
-                    private key never leave this page.
+                    Decrypt recovers private keys from password-protected <code>6P…</code> keys, such as those of paper
+                    wallets; Encrypt makes such keys from WIF or hexadecimal keys. Each key is checked against its
+                    address, and the keys and the password never leave this page.
                   </p>
                 </div>
               </details>
             </div>
             <div class="section-head-actions">
-              <span class="local-only-chip"><i></i> Local secret operation</span>
+              <span class="status-chip"><i></i> Local secret operation</span>
+              <button id="clear-bip38" class="secondary compact" type="button" data-clear-tab>Clear tab</button>
             </div>
           </div>
-          <div class="psbt-selector-grid">
-            <div>
-              <div class="field-heading-row">
-                <label for="bip38-chain">Coin</label>
-                <details class="recovery-help option-help" data-help="inspector-bip38-inputs">
-                  <summary class="help-mark" aria-label="Which coin and network to choose">?</summary>
-                  <div class="recovery-help-popover">
-                    <h3>Coin and network</h3>
-                    <p>
-                      Choose the original coin and network. A wrong password or network cannot satisfy the BIP38
-                      address-hash check.
-                    </p>
-                  </div>
-                </details>
-              </div>
-              <select id="bip38-chain">
-                __PSBT_BIP38_CHAIN_OPTIONS__
-              </select>
-            </div>
-            <div>
-              <label for="bip38-network">Address network</label
-              ><select id="bip38-network">
-                __PSBT_NETWORK_OPTIONS__
-              </select>
-            </div>
-          </div>
-          <label for="bip38-encrypted-key">Encrypted private keys · BIP38 · one per line</label>
-          <textarea
-            id="bip38-encrypted-key"
-            rows="6"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            placeholder="6P…&#10;6P…&#10;6P…"
-          ></textarea>
-          <label for="bip38-password">BIP38 password</label>
-          <div class="secret-field">
-            <input id="bip38-password" type="password" autocomplete="off" spellcheck="false" />
-            <button id="toggle-bip38-password" class="secret-toggle" type="button" aria-pressed="false">Show</button>
-          </div>
-          <div class="actions">
-            <button id="decrypt-bip38" class="primary" type="button">Decrypt keys</button
-            ><button id="clear-bip38" class="secondary" type="button">Clear</button>
-          </div>
-          <div id="bip38-progress" class="status" role="status" aria-live="polite" hidden></div>
-          <div id="bip38-error" class="error" role="alert" hidden></div>
-        </section>
-        <section id="bip38-results" class="panel policy-results" hidden data-doc="inspector-bip38-results">
-          <div class="section-head">
-            <div>
-              <span class="step">02</span>
-              <h2>Recovered keys</h2>
-            </div>
-            <button id="toggle-bip38-result" class="secondary compact" type="button" aria-pressed="false" disabled>
-              Show private keys
+          <nav class="backup-mode-tabs" role="tablist" aria-label="BIP38 operation">
+            <button
+              class="backup-mode-tab active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              id="bip38-encrypt-tab"
+              aria-controls="bip38-encrypt-panel"
+              data-bip38-tab
+            >
+              Encrypt
             </button>
-          </div>
-          <div id="bip38-result-list" class="bip38-result-list"></div>
-          <p class="field-note">
-            Verify the recovered address against your backup before importing. Prefer sweeping the WIF into a new wallet
-            address.
-          </p>
+            <button
+              class="backup-mode-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              id="bip38-decrypt-tab"
+              aria-controls="bip38-decrypt-panel"
+              data-bip38-tab
+            >
+              Decrypt
+            </button>
+          </nav>
+        </section>
+        <section id="bip38-encrypt-panel" role="tabpanel" aria-labelledby="bip38-encrypt-tab" data-bip38-panel>
+          <section class="panel psbt-control-panel">
+            <div class="psbt-selector-grid">
+              <div>
+                <div class="field-heading-row">
+                  <label for="bip38-encrypt-chain">Coin</label>
+                  <details class="recovery-help option-help" data-help="inspector-bip38-encrypt-inputs">
+                    <summary class="help-mark" aria-label="Which coin and network to choose">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Coin and network</h3>
+                      <p>
+                        BIP38 hashes the key's P2PKH address of this coin and network into the encrypted key, so a
+                        wallet of another coin reads it as a wrong password. A WIF key must belong to the coin and
+                        network chosen; 64 hexadecimal digits are read as a key with a compressed public key.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <select id="bip38-encrypt-chain">
+                  __PSBT_BIP38_CHAIN_OPTIONS__
+                </select>
+              </div>
+              <div>
+                <label for="bip38-encrypt-network">Network</label
+                ><select id="bip38-encrypt-network">
+                  __PSBT_NETWORK_OPTIONS__
+                </select>
+              </div>
+            </div>
+            <div class="field-heading-row">
+              <label for="bip38-plain-keys">Private keys · WIF or hexadecimal · one per line</label
+              ><button id="toggle-bip38-plain-keys" class="secret-toggle" type="button" aria-pressed="false">
+                Show
+              </button>
+            </div>
+            <textarea
+              id="bip38-plain-keys"
+              class="concealed"
+              rows="6"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              data-doc="inspector-bip38-plain-keys"
+            ></textarea>
+            <div class="field-heading-row">
+              <label for="bip38-encrypt-password">BIP38 password</label>
+              <button id="toggle-bip38-encrypt-password" class="secret-toggle" type="button" aria-pressed="false">
+                Show
+              </button>
+            </div>
+            <div class="secret-field">
+              <input id="bip38-encrypt-password" type="password" autocomplete="off" spellcheck="false" />
+            </div>
+            <label for="bip38-encrypt-repeat">Confirm password</label>
+            <div class="secret-field">
+              <input id="bip38-encrypt-repeat" type="password" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="actions">
+              <button id="encrypt-bip38" class="primary" type="button">Encrypt keys</button>
+            </div>
+            <div id="bip38-encrypt-progress" class="status" role="status" aria-live="polite" hidden></div>
+            <div id="bip38-encrypt-error" class="error" role="alert" hidden></div>
+          </section>
+          <section
+            id="bip38-encrypt-results"
+            class="panel policy-results"
+            hidden
+            data-doc="inspector-bip38-encrypt-results"
+          >
+            <div class="section-head">
+              <div>
+                <span class="step">02</span>
+                <h2>Encrypted keys</h2>
+              </div>
+            </div>
+            <div id="bip38-encrypt-result-list" class="bip38-result-list"></div>
+            <p class="field-note">
+              Each encrypted key was decrypted again and gave back its key before it showed. Keep the password apart
+              from the encrypted key: losing the password loses the key.
+            </p>
+          </section>
+        </section>
+        <section id="bip38-decrypt-panel" role="tabpanel" aria-labelledby="bip38-decrypt-tab" data-bip38-panel hidden>
+          <section class="panel psbt-control-panel">
+            <div class="psbt-selector-grid">
+              <div>
+                <div class="field-heading-row">
+                  <label for="bip38-chain">Coin</label>
+                  <details class="recovery-help option-help" data-help="inspector-bip38-inputs">
+                    <summary class="help-mark" aria-label="Which coin and network to choose">?</summary>
+                    <div class="recovery-help-popover">
+                      <h3>Coin and network</h3>
+                      <p>
+                        Choose the original coin and network. A wrong password or network cannot satisfy the BIP38
+                        address-hash check.
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <select id="bip38-chain">
+                  __PSBT_BIP38_CHAIN_OPTIONS__
+                </select>
+              </div>
+              <div>
+                <label for="bip38-network">Network</label
+                ><select id="bip38-network">
+                  __PSBT_NETWORK_OPTIONS__
+                </select>
+              </div>
+            </div>
+            <label for="bip38-encrypted-key">Encrypted private keys · BIP38 · one per line</label>
+            <textarea
+              id="bip38-encrypted-key"
+              rows="6"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="6P…&#10;6P…&#10;6P…"
+            ></textarea>
+            <div class="field-heading-row">
+              <label for="bip38-password">BIP38 password</label>
+              <button id="toggle-bip38-password" class="secret-toggle" type="button" aria-pressed="false">Show</button>
+            </div>
+            <div class="secret-field">
+              <input id="bip38-password" type="password" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="actions">
+              <button id="decrypt-bip38" class="primary" type="button">Decrypt keys</button>
+            </div>
+            <div id="bip38-progress" class="status" role="status" aria-live="polite" hidden></div>
+            <div id="bip38-error" class="error" role="alert" hidden></div>
+          </section>
+          <section id="bip38-results" class="panel policy-results" hidden data-doc="inspector-bip38-results">
+            <div class="section-head">
+              <div>
+                <span class="step">02</span>
+                <h2>Recovered keys</h2>
+              </div>
+              <button id="toggle-bip38-result" class="secret-toggle" type="button" aria-pressed="false" disabled>
+                Show private keys
+              </button>
+            </div>
+            <div id="bip38-result-list" class="bip38-result-list"></div>
+            <p class="field-note">
+              Verify the recovered address against your backup before importing. Prefer sweeping the WIF into a new
+              wallet address.
+            </p>
+          </section>
         </section>
       </section>
 

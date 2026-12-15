@@ -14,6 +14,20 @@ const PAYLOAD_BYTES = CIPHERTEXT_OFFSET + 32;
 const UNCOMPRESSED_FLAG = 0xc0;
 const COMPRESSED_FLAG = 0xe0;
 
+/**
+ * A BIP38 string refused for its form, before any password work: a broken Base58Check checksum
+ * (`checksum`), another BIP38 kind such as an EC-multiplied `6Pf…` key or a payload of another size
+ * (`unsupported`), or a compression flag BIP38 does not define (`flag`). Its messages hold no input.
+ */
+export class Bip38FormatError extends Error {
+  readonly code: "checksum" | "unsupported" | "flag";
+  constructor(code: Bip38FormatError["code"], message: string) {
+    super(message);
+    this.name = "Bip38FormatError";
+    this.code = code;
+  }
+}
+
 interface Bip38Network {
   p2pkh: number;
 }
@@ -81,17 +95,20 @@ export async function decryptBip38(
   try {
     payload = base58check.decode(encryptedKey.trim());
   } catch {
-    throw new Error("Invalid BIP38 Base58Check value.");
+    throw new Bip38FormatError("checksum", "Invalid BIP38 Base58Check value.");
   }
   try {
     if (
       payload.length !== PAYLOAD_BYTES ||
       !TYPE_BYTES.every((value, index) => payload[index] === value)
     )
-      throw new Error("Only non-EC-multiplied BIP38 private keys are supported.");
+      throw new Bip38FormatError(
+        "unsupported",
+        "Only non-EC-multiplied BIP38 private keys are supported.",
+      );
     const flag = payload[FLAG_OFFSET];
     if (flag !== UNCOMPRESSED_FLAG && flag !== COMPRESSED_FLAG)
-      throw new Error("Invalid BIP38 compression flag.");
+      throw new Bip38FormatError("flag", "Invalid BIP38 compression flag.");
     const compressed = flag === COMPRESSED_FLAG;
     // Views share payload's lifetime; no unowned salt or ciphertext copies survive a failed KDF.
     const salt = payload.subarray(ADDRESS_HASH_OFFSET, CIPHERTEXT_OFFSET);

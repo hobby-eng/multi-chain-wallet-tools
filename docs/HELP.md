@@ -51,7 +51,7 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
 - [PSBT & Multisig Inspector](#psbt--multisig-inspector)
   - [Build multisig policy](#build-multisig-policy)
   - [Decode script or descriptor](#decode-script-or-descriptor)
-  - [Decrypt BIP38](#decrypt-bip38)
+  - [BIP38 keys](#bip38-keys)
   - [Inspect PSBT](#inspect-psbt)
   - [Multisig wallet from public keys](#multisig-wallet-from-public-keys)
   - [Release passport (Inspector)](#release-passport-inspector)
@@ -2900,7 +2900,7 @@ Public lookups go to fixed providers: Bitcoin to Blockstream, Mempool.space, Blo
 
 ## PSBT & Multisig Inspector
 
-The PSBT & Multisig Inspector decodes and builds Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin scripts inside the page; its policy blocks network requests. The tabs **Inspect PSBT**, **Decode script**, **Build multisig policy**, **Multisig wallet**, **Verify message** and **Decrypt BIP38** (a build may omit some) read PSBTs, scripts and descriptors, build multisig and timelocked policies and watch-only wallets, verify messages and decrypt BIP38 keys. It never signs or broadcasts. The Multi-Chain Edition handles [Bitcoin](#bitcoin), [Bitcoin Cash](#bitcoin-cash), [Dash](#dash), [Dogecoin](#dogecoin) and [Litecoin](#litecoin); the Dash Community Edition only Dash, with PSBT version 0, legacy Script and P2SH on Mainnet and Testnet, without SegWit, Taproot, Schnorr or MuSig2. Each coin has the tabs its rules allow: Decrypt BIP38 is offered for Bitcoin and Dash only, and Multisig wallet for every coin but Dogecoin, whose node has no descriptor wallet.
+The PSBT & Multisig Inspector decodes and builds Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin scripts inside the page; its policy blocks network requests. The tabs **Inspect PSBT**, **Decode script**, **Build multisig policy**, **Multisig wallet**, **Verify message** and **BIP38 keys** (a build may omit some) read PSBTs, scripts and descriptors, build multisig and timelocked policies and watch-only wallets, verify messages and decrypt and encrypt BIP38 keys. It never signs or broadcasts. The Multi-Chain Edition handles [Bitcoin](#bitcoin), [Bitcoin Cash](#bitcoin-cash), [Dash](#dash), [Dogecoin](#dogecoin) and [Litecoin](#litecoin); the Dash Community Edition only Dash, with PSBT version 0, legacy Script and P2SH on Mainnet and Testnet, without SegWit, Taproot, Schnorr or MuSig2. Each coin has the tabs its rules allow: BIP38 keys is offered for every coin, and Multisig wallet for every coin but Dogecoin, whose node has no descriptor wallet.
 
 **⚠ Experimental. Test only with valueless examples or testnet funds until the scripts, descriptors, imports and recovery procedure have been checked independently. Decode a PSBT before signing it: it can hide a high fee, disguised change or misleading key paths.**
 
@@ -3075,21 +3075,37 @@ One raw script in hex, or one output descriptor, preferably with its 8-character
 
 <a id="feature-bip38-decrypt"></a>
 
-### Decrypt BIP38
+### BIP38 keys
 
-Recovers private keys from [BIP38](#bip38-passphrase-protected-private-key) encrypted keys, the `6P…` strings of paper wallets and some exports ([format](#bip38-passphrase-protected-private-key)). The encrypted keys, password and recovered keys stay in this page, and scrypt takes about 16 MiB of memory per key. The page derives the address and checks it against the address hash in the key, so a wrong password, coin or network fails instead of giving a wrong key. Only keys without EC multiplication (prefix bytes `0x01 0x42`) are supported; keys made from an intermediate code are refused. Sweep a recovered key into a new wallet address rather than importing it.
+Two sub-tabs, Encrypt first. **Encrypt** makes [BIP38](#bip38-passphrase-protected-private-key) encrypted keys, the `6P…` strings of paper wallets and some exports, from private keys under a password; **Decrypt** recovers the private keys from such strings. The keys and the password stay in this page, and scrypt takes about 16 MiB of memory per key. The page derives the address and checks it against the address hash in the key, so a wrong password, coin or network fails instead of giving a wrong key. Only keys without EC multiplication (prefix bytes `0x01 0x42`) are supported; keys made from an intermediate code are refused. Sweep a recovered key into a new wallet address rather than importing it.
 
 <a id="inspector-bip38-inputs"></a>
 
 #### Coin, network, keys and password
 
-**Coin** (Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin; Dash Core alone in the Dash Community Edition) and **Address network** are the original ones, which set the address and WIF version: BIP38 hashes the coin's own P2PKH address, so on mainnet a Litecoin or Dogecoin key fails as a Bitcoin one. Coins that share an address version decrypt each other's keys: Bitcoin Cash, whose legacy address is Bitcoin's, and the testnets of Bitcoin, Bitcoin Cash and Litecoin. A Bitcoin Cash key is taken to hash the legacy address, as BIP38's paper wallets wrote it; a key whose generator hashed the CashAddr text is refused as a wrong password. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear** empties the fields and results.
+**Coin** (Bitcoin, Bitcoin Cash, Dash Core, Dogecoin or Litecoin; Dash Core alone in the Dash Community Edition) and **Network** are the original ones, which set the address and WIF version: BIP38 hashes the coin's own P2PKH address, so on mainnet a Litecoin or Dogecoin key fails as a Bitcoin one. Coins that share an address version decrypt each other's keys: Bitcoin Cash, whose legacy address is Bitcoin's, and the testnets of Bitcoin, Bitcoin Cash and Litecoin. A Bitcoin Cash key is taken to hash the legacy address, as BIP38's paper wallets wrote it; a key whose generator hashed the CashAddr text is refused as a wrong password. **Encrypted private keys · BIP38 · one per line** takes up to 200 keys starting with `6P`, separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is masked until **Show**. **Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear tab** in the heading empties the fields and results of both sub-tabs and puts their settings back.
 
 <a id="inspector-bip38-results"></a>
 
 #### Recovered keys (BIP38)
 
 One card per key, with **Verified P2PKH address** (for Bitcoin Cash its CashAddr, with the **Legacy address** that BIP38 hashed below it), **Public-key encoding** (compressed or uncompressed), **Private key · WIF** ([format](#wif-wallet-import-format)) and **Private key · hexadecimal**, each with a copy button; the private keys stay hidden until **Show private keys**. A failed key shows "could not be decrypted with this password and network". Check the address against your backup before importing.
+
+<a id="inspector-bip38-encrypt-inputs"></a>
+
+#### Encrypt: coin, keys and password
+
+**Coin** and **Network** choose the P2PKH address that BIP38 hashes into the encrypted key, as on Decrypt: a key encrypted for Litecoin reads as a wrong password in a Bitcoin wallet. Bitcoin Cash keys hash the legacy form of the address, as Bitcoin Cash wallets with BIP38 read them. **BIP38 password** and **Confirm password** must match, and both are masked until **Show**, as the private keys are. **Encrypt keys** works one key at a time ("Encrypting 3 of 10…"), and each encrypted key is decrypted again before it shows: one that does not give back its key is refused. When it ends, the passwords are emptied and the key field is masked again; **Clear tab** in the heading empties the fields and results of both sub-tabs and puts their settings back. A weak password is the weak point: anyone with the encrypted key can test guesses against its address hash, slowed only by scrypt. Losing the password loses the key.
+
+<a id="inspector-bip38-plain-keys"></a>
+
+**Private keys · WIF or hexadecimal · one per line** takes up to 200 keys, masked until **Show**. A [WIF](#wif-wallet-import-format) key must carry the WIF version of the coin and network chosen, and its last byte says whether its public key is compressed; the encrypted key keeps that choice, so it gives the same address. A key of 64 hexadecimal digits is read as one with a compressed public key, the form wallets make today.
+
+<a id="inspector-bip38-encrypt-results"></a>
+
+#### Encrypted keys (BIP38)
+
+One card per key, with **Encrypted private key · BIP38** (`6P…`), the **Verified P2PKH address** it encrypts for (for Bitcoin Cash its CashAddr, with the **Legacy address** that BIP38 hashed below it) and **Public-key encoding**, each with a copy button. An encrypted key needs its password, so the cards show openly. A failed key shows why: a key in another form, a WIF of another coin or network, or "could not be encrypted".
 
 <a id="feature-psbt-decoder"></a>
 
@@ -3984,7 +4000,7 @@ A Tron address is Base58Check over the byte 0x41 and the 20 Keccak-256 account b
 
 ### WIF (Wallet Import Format)
 
-WIF writes a secp256k1 private key for the UTXO coins: a version byte, the 32-byte key and a 0x01 byte if the wallet uses the compressed public key, in [Base58Check](#base58check). The Deriver always writes the compressed form (52 characters); the Inspector's [BIP38 decryption](#decrypt-bip38) also writes the uncompressed form (51 characters) when the encrypted key says so.
+WIF writes a secp256k1 private key for the UTXO coins: a version byte, the 32-byte key and a 0x01 byte if the wallet uses the compressed public key, in [Base58Check](#base58check). The Deriver always writes the compressed form (52 characters); the Inspector's [BIP38 decryption](#bip38-keys) also writes the uncompressed form (51 characters) when the encrypted key says so.
 
 | Coin and network                     | Version byte | Compressed WIF starts with | Uncompressed starts with |
 | ------------------------------------ | ------------ | -------------------------- | ------------------------ |
@@ -4166,7 +4182,7 @@ Path `m/86'/coin_type'/account'/branch/index` ([BIP86](#bip86-single-key-taproot
 
 ### Bitcoin Cash
 
-Only the Deriver offers Bitcoin Cash, on mainnet, with Bitcoin's kind of keys: [secp256k1](#secp256k1) BIP32 keys at `m/44'/coin_type'/account'/branch/index`, `xpub`/`xprv` versions and WIF version 0x80. Addresses are P2PKH in [CashAddr](#cashaddr) form (`bitcoincash:q…`); Advanced mode adds the legacy Base58Check form of the same key hash (`1…`), which Bitcoin Cash wallets still accept. Message signing follows Electron Cash and Trezor. The coin split from Bitcoin in 2017 and wallets differ in the coin type they kept, so the Deriver has two tabs.
+The Deriver offers Bitcoin Cash on mainnet, and the [PSBT & Multisig Inspector](#psbt--multisig-inspector) handles its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet (Chipnet shares its prefixes) and regtest. Its keys are Bitcoin's: [secp256k1](#secp256k1) BIP32 keys at `m/44'/coin_type'/account'/branch/index`, `xpub`/`xprv` versions and WIF version 0x80. Addresses are P2PKH in [CashAddr](#cashaddr) form (`bitcoincash:q…`); Advanced mode adds the legacy Base58Check form of the same key hash (`1…`), which Bitcoin Cash wallets still accept. Message signing follows Electron Cash and Trezor. The coin split from Bitcoin in 2017 and wallets differ in the coin type they kept, so the Deriver has two tabs.
 
 <a id="coin-bitcoin-cash-coin-type-0"></a>
 
@@ -4308,7 +4324,7 @@ Path `m/9'/coin_type'/15'/account'/(your identity ID)/(contact's identity ID)/in
 
 ### Dogecoin
 
-Only the Deriver offers Dogecoin, on mainnet. Its single tab, BIP44, derives [secp256k1](#secp256k1) keys at `m/44'/3'/account'/branch/index` (coin type 3) and gives the `D…` P2PKH addresses ([Base58Check](#base58check) version 30, as in Dogecoin Core's chain parameters) of wallets that derive Dogecoin from a BIP39 phrase. Extended keys use Dogecoin's own versions, `dgpv` (0x02fac398) and `dgub` (0x02facafd), not `xpub`; private keys are [WIF](#wif-wallet-import-format) with version 158. Message signing follows Dogecoin Core's `signmessage`.
+The Deriver offers Dogecoin on mainnet, and the [PSBT & Multisig Inspector](#psbt--multisig-inspector) handles its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet and testnet. The Deriver's single tab, BIP44, derives [secp256k1](#secp256k1) keys at `m/44'/3'/account'/branch/index` (coin type 3) and gives the `D…` P2PKH addresses ([Base58Check](#base58check) version 30, as in Dogecoin Core's chain parameters) of wallets that derive Dogecoin from a BIP39 phrase. Extended keys use Dogecoin's own versions, `dgpv` (0x02fac398) and `dgub` (0x02facafd), not `xpub`; private keys are [WIF](#wif-wallet-import-format) with version 158. Message signing follows Dogecoin Core's `signmessage`.
 
 <a id="coin-ethereum"></a>
 
@@ -4364,7 +4380,7 @@ PublicNode's REST gateway `injective-rest.publicnode.com` gives, one address per
 
 ### Litecoin
 
-Only the Deriver offers Litecoin, on mainnet: [secp256k1](#secp256k1) BIP32 keys at `m/purpose'/2'/account'/branch/index` under coin type 2, extended keys with Bitcoin's `xpub`/`xprv` versions and [WIF](#wif-wallet-import-format) private keys with version 176. The address versions are those of Litecoin Core's mainnet parameters. Message verification also reads Electrum-LTC's signatures on SegWit addresses. Three tabs match three address types; Native SegWit is selected first.
+The Deriver offers Litecoin on mainnet, and the [PSBT & Multisig Inspector](#psbt--multisig-inspector) handles its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet and regtest. Keys are [secp256k1](#secp256k1) BIP32 keys at `m/purpose'/2'/account'/branch/index` under coin type 2, extended keys with Bitcoin's `xpub`/`xprv` versions and [WIF](#wif-wallet-import-format) private keys with version 176. The address versions are those of Litecoin Core's mainnet parameters. Message verification also reads Electrum-LTC's signatures on SegWit addresses. Three tabs match three address types; Native SegWit is selected first.
 
 <a id="coin-litecoin-legacy"></a>
 

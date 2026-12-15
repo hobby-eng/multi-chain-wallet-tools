@@ -8,7 +8,7 @@ import { decodeDescriptor } from "./descriptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { buildConcreteMultisigWallet } from "./multisig-wallet.js";
 import { buildPolicy, policyHex } from "./policy.js";
-import { parsePsbt, transactionId } from "./psbt.js";
+import { parsedTransactionId, parsePsbt } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
 import { readTransaction } from "./transaction.js";
@@ -31,6 +31,7 @@ import {
   expectRefused,
   expectSame,
   type InspectorCheck,
+  expectBip38Encryption,
 } from "./self-test-checks.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -68,7 +69,7 @@ export const dashPsbtDecoder: InspectorCheck = {
     );
     expectSame(
       "Dash asset-lock transaction ID",
-      transactionId(assetLock.raw),
+      parsedTransactionId(assetLock),
       DASH_ASSET_LOCK_TXID,
     );
     const baseline = parsePsbt(DASH_MINIMAL_PSBT, "dash");
@@ -171,7 +172,7 @@ export const dashMessageVerification: InspectorCheck = {
 };
 
 export const dashBip38Decrypt: InspectorCheck = {
-  name: "Dash BIP38 decryption",
+  name: "Dash BIP38 decryption and encryption",
   async run() {
     const decrypted = await decryptBip38Key(
       "6PYMfcjoDw2h66ho6AkKVzv9tQVv5dbeBG4mUQEaTzVQtJ2A2Ts4Sn4BpH",
@@ -181,5 +182,10 @@ export const dashBip38Decrypt: InspectorCheck = {
     );
     expectSame("Dash BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
     expectSame("Dash BIP38 address", decrypted.address, "XsTESCXpDo3tCFuFptBnH6CVS6beCGeKVh");
+    await expectBip38Encryption(
+      "Dash",
+      "dash",
+      "6PYMfcjoDw2h66ho6AkKVzv9tQVv5dbeBG4mUQEaTzVQtJ2A2Ts4Sn4BpH",
+    );
   },
 };

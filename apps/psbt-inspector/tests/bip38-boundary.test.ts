@@ -57,17 +57,38 @@ describe("BIP38 operation admission", () => {
     expect(Bip38Input.message(changedMessage)).not.toContain("synthetic secret");
   });
 
+  it("names a key of another BIP38 kind and a mistyped key instead of blaming the password", async () => {
+    // BIP38's first EC-multiplied test vector (passphrase TestingOneTwoThree), and its first
+    // non-EC-multiplied vector with the last character changed, which breaks its checksum.
+    await expect(
+      decryptBip38Key(
+        "6PfQu77ygVyJLZjfvMLyhLMQbYnu5uguoJJ4kMCLqWwPEdfpwANVS76gTX",
+        "TestingOneTwoThree",
+        "bitcoin",
+        "mainnet",
+      ),
+    ).rejects.toMatchObject({ code: "ecMultiplied" });
+    await expect(
+      decryptBip38Key(
+        "6PRVWUbkzzsbcVac2qwfssoUJAN1Xhrg6bNk8J7Nzm5H7kxEbn2Nh2ZoGh",
+        "TestingOneTwoThree",
+        "bitcoin",
+        "mainnet",
+      ),
+    ).rejects.toMatchObject({ code: "mistyped" });
+  });
+
   it("owns exact snapshots, refuses invalid indexes and retires all later reads", () => {
-    const batch = new Bip38Batch("6Pone;6Ptwo", "synthetic", "dash", "testnet");
+    const batch = Bip38Batch.decryption("6Pone;6Ptwo", "synthetic", "dash", "testnet");
     expect(batch.count).toBe(2);
     expect(batch.matches("6Pone;6Ptwo", "synthetic", "dash", "testnet")).toBe(true);
     expect(batch.matches("6Pone;6Ptwo ", "synthetic", "dash", "testnet")).toBe(false);
     for (const index of [-1, 0.5, 2, Number.NaN])
-      expect(() => batch.decrypt(index)).toThrow(expect.objectContaining({ code: "index" }));
+      expect(() => batch.run(index)).toThrow(expect.objectContaining({ code: "index" }));
     batch.wipe();
     batch.wipe();
     expect(batch.matches("6Pone;6Ptwo", "synthetic", "dash", "testnet")).toBe(false);
-    expect(() => batch.decrypt(0)).toThrow(expect.objectContaining({ code: "released" }));
+    expect(() => batch.run(0)).toThrow(expect.objectContaining({ code: "released" }));
     expect(JSON.stringify(batch)).not.toContain("synthetic");
   });
 });
@@ -105,9 +126,9 @@ describe("BIP38 result disclosure lifetime", () => {
   );
 
   it("accepts the offered Bitcoin regtest choice and refuses unsupported Dash regtest", () => {
-    using batch = new Bip38Batch("6Psynthetic", "synthetic", "bitcoin", "regtest");
+    using batch = Bip38Batch.decryption("6Psynthetic", "synthetic", "bitcoin", "regtest");
     expect(batch.matches("6Psynthetic", "synthetic", "bitcoin", "regtest")).toBe(true);
-    expect(() => new Bip38Batch("6Psynthetic", "synthetic", "dash", "regtest")).toThrow();
+    expect(() => Bip38Batch.decryption("6Psynthetic", "synthetic", "dash", "regtest")).toThrow();
   });
 
   it("clears retained fields and aborts detached copy handlers before replacement", async () => {

@@ -5,6 +5,7 @@
 import type { InspectorCheck } from "./self-test-checks.js";
 import {
   PassportSelfTest,
+  SELF_TEST_TEXT,
   SelfTestFailureLine,
   announceSelfTestPassed,
 } from "@ckd/ui/passport-self-test.js";
@@ -53,7 +54,7 @@ export class InspectorSelfTest {
     try {
       const milliseconds = await runChecks(this.#checks.startup);
       this.#badge.className = "self-test-badge passed";
-      this.#badge.textContent = "Self-test passed";
+      this.#badge.textContent = SELF_TEST_TEXT.badgePassed;
       this.#summary.passed(this.#checks.startup.length, milliseconds);
       announceSelfTestPassed(
         document,
@@ -64,7 +65,7 @@ export class InspectorSelfTest {
       return true;
     } catch (cause) {
       this.#badge.className = "self-test-badge failed";
-      this.#badge.textContent = "Self-test failed";
+      this.#badge.textContent = SELF_TEST_TEXT.badgeFailed;
       this.#summary.failed([this.#failure.add(cause)]);
       return false;
     }

@@ -290,30 +290,9 @@
   grid-template-columns: minmax(90px, 1fr) minmax(130px, 0.8fr);
   gap: 8px;
 }
-.secret-field {
-  position: relative;
-}
-.secret-field input {
-  width: 100%;
-  padding-right: 74px;
-}
-.secret-toggle {
-  position: absolute;
-  right: 7px;
-  top: 50%;
-  transform: translateY(-50%);
-  min-width: 58px;
-  padding: 7px 9px;
-  border: 1px solid var(--rule-control-5);
-  border-radius: 7px;
-  color: var(--fg-soft-22);
-  background: var(--surface-button-6);
-  font-size: 12px;
-  font-weight: 800;
-}
-.secret-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent2);
+/* A second field under a password, such as Encrypt's Confirm password, keeps the gap of a row. */
+.secret-field + label {
+  margin-top: 14px;
 }
 .bip38-secret-output {
   display: grid;

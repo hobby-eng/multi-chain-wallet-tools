@@ -7,11 +7,16 @@ const BIP38_INPUTS = [
   "/bip38-input.ts",
   "/bip38-batch.ts",
   "/bip38-results.ts",
+  "/bip38-result-list.ts",
+  "/bip38-encryptor.ts",
+  "/bip38-encryption-results.ts",
 ];
 
 const disabled = {
   "./bip38-decryptor.js":
     "export async function decryptBip38Key(){ throw new Error('BIP38 decryption is not included in this build.'); }",
+  "./bip38-encryptor.js":
+    "export async function encryptBip38Key(){ throw new Error('BIP38 encryption is not included in this build.'); }",
   "./descriptor.js":
     "const unavailable=()=>{throw new Error('Descriptor decoding is not included in this build.');}; export const decodeDescriptor=unavailable; export class DescriptorDecoder { constructor(){ unavailable(); } static selection(){ return unavailable(); } }",
   "./multisig-wallet.js":
@@ -21,7 +26,7 @@ const disabled = {
   "./preimage.js":
     "export function calculatePhrasePreimage(){ throw new Error('Policy preimage tools are not included in this build.'); }",
   "./psbt.js":
-    "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const describeScript=unavailable, pairName=unavailable, pairSummary=unavailable, parsePsbt=unavailable, parsedTransactionId=unavailable, transactionId=unavailable;",
+    "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const describeScript=unavailable, pairName=unavailable, pairSummary=unavailable, parsePsbt=unavailable, parsedTransactionId=unavailable;",
   "./script.js":
     "export function decodeScript(){ throw new Error('Script decoding is not included in this build.'); }",
   "./message-verifier.js":
@@ -46,7 +51,10 @@ function includesPolicyEngine(options) {
 function selectedAliases(root, options) {
   const aliases = new Map();
   const disable = (path) => aliases.set(path, disabled[path]);
-  if (!options.has("bip38-decrypt")) disable("./bip38-decryptor.js");
+  if (!options.has("bip38-decrypt")) {
+    disable("./bip38-decryptor.js");
+    disable("./bip38-encryptor.js");
+  }
   if (!options.has("descriptor-decoder")) disable("./descriptor.js");
   if (!includesPolicyEngine(options)) disable("./policy.js");
   if (!options.has("policy-builder")) disable("./preimage.js");
@@ -239,7 +247,7 @@ export function createPsbtCompositionPlugin(root, options, basePlugin) {
       build.onResolve(
         {
           filter:
-            /^\.\/(?:bip38-decryptor|descriptor|multisig-wallet|policy|preimage|psbt|script|message-verifier|signing-commitments|transaction-display|dash-import)\.js$/,
+            /^\.\/(?:bip38-decryptor|bip38-encryptor|descriptor|multisig-wallet|policy|preimage|psbt|script|message-verifier|signing-commitments|transaction-display|dash-import)\.js$/,
         },
         ({ path, importer }) => {
           if (!importer.replaceAll("\\", "/").includes("/apps/psbt-inspector/src/"))

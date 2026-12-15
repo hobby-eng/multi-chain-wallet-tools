@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BIP38_PUBLIC_ANSWER, Bip38TestPage } from "./bip38-page.js";
 import { decryptBip38Key } from "../src/bip38-decryptor.js";
+import { clearAll } from "@ckd/test-support/clear-all.js";
 
 let page: Bip38TestPage | undefined;
 afterEach(() => {
@@ -46,7 +47,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
     expect(fields.every((field) => field.type === "text")).toBe(true);
     page.window.dispatchEvent(new Event("blur"));
     expect(fields.every((field) => field.type === "password")).toBe(true);
-    page.require("clear-bip38").click();
+    clearAll(page);
     expect(fields.every((field) => field.value === "")).toBe(true);
   });
 
@@ -66,7 +67,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
     expect(page.require("bip38-password").type).toBe("text");
     page.window.dispatchEvent(new Event("blur"));
     expect(page.require("bip38-password").type).toBe("password");
-    page.require("clear-bip38").click();
+    clearAll(page);
     expect(page.require("bip38-password").value).toBe("");
     page.start();
     await page.feature.whenIdle();
@@ -77,7 +78,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
   it("shows nothing of a key that arrives after Clear", async () => {
     page = new Bip38TestPage();
     page.start();
-    page.require("clear-bip38").click();
+    clearAll(page);
     await page.feature.whenIdle();
     expect(page.secrets()).toBe(0);
     expect(page.require("toggle-bip38-result").disabled).toBe(true);
@@ -87,7 +88,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
   it("shows no refusal of a key that arrives after Clear either", async () => {
     page = new Bip38TestPage();
     page.start("synthetic", "6Psynthetic");
-    page.require("clear-bip38").click();
+    clearAll(page);
     await page.feature.whenIdle();
     expect(page.require("bip38-result-list").children).toHaveLength(0);
   });
@@ -95,7 +96,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
   it("leaves a newer run's password and results alone when an older key arrives", async () => {
     page = new Bip38TestPage();
     page.start("synthetic old password");
-    page.require("clear-bip38").click();
+    clearAll(page);
     page.start();
     expect(page.require("decrypt-bip38").textContent).toContain("preceding");
     expect(page.secrets()).toBe(0);
@@ -108,7 +109,7 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
   it("does not capture changed literal fields when an earlier queued request reaches the KDF slot", async () => {
     page = new Bip38TestPage();
     page.start("synthetic old password");
-    page.require("clear-bip38").click();
+    clearAll(page);
     page.start();
     page.require("bip38-password").value = "synthetic password typed after queueing";
     await page.feature.whenIdle();

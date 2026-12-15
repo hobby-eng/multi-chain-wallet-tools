@@ -7,7 +7,7 @@ import { decodeDescriptor } from "./descriptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { buildConcreteMultisigWallet } from "./multisig-wallet.js";
 import { buildPolicy, policyHex } from "./policy.js";
-import { parsePsbt, transactionId } from "./psbt.js";
+import { parsedTransactionId, parsePsbt } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import { BITCOIN_ADDRESS_VECTORS } from "./self-test-vectors-bitcoin.js";
 import { bech32 } from "@scure/base";
@@ -22,6 +22,7 @@ import {
   expectRefused,
   expectSame,
   type InspectorCheck,
+  expectBip38Encryption,
 } from "./self-test-checks.js";
 
 /** BIP174's creator vector: the unsigned PSBT of two inputs and two outputs. */
@@ -42,7 +43,7 @@ export const bitcoinPsbtDecoder: InspectorCheck = {
     expectSame("BIP174 first output", parsed.outputValues[0], 149_990_000n);
     expectSame(
       "BIP174 transaction id",
-      parsed.transaction === null ? "" : transactionId(parsed.transaction.raw),
+      parsed.transaction === null ? "" : parsedTransactionId(parsed.transaction),
       "82efd652d7ab1197f01a5f4d9a30cb4c68bb79ab6fec58dfa1bf112291d1617b",
     );
   },
@@ -174,7 +175,7 @@ export const bitcoinBip322Verification: InspectorCheck = {
 
 /** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
 export const bitcoinBip38Decrypt: InspectorCheck = {
-  name: "BIP38 decryption vector",
+  name: "BIP38 decryption and encryption vector",
   async run() {
     const decrypted = await decryptBip38Key(
       "6PYLtMnXvfG3oJde97zRyLYFZCYizPU5T3LwgdYJz1fRhh16bU7u6PPmY7",
@@ -184,5 +185,10 @@ export const bitcoinBip38Decrypt: InspectorCheck = {
     );
     expectSame("BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
     expectSame("BIP38 address", decrypted.address, "1HmPbwsvG5qJ3KJfxzsZRZWhbm1xBMuS8B");
+    await expectBip38Encryption(
+      "Bitcoin",
+      "bitcoin",
+      "6PYLtMnXvfG3oJde97zRyLYFZCYizPU5T3LwgdYJz1fRhh16bU7u6PPmY7",
+    );
   },
 };

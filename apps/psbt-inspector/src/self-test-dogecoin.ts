@@ -4,7 +4,7 @@
 import { decryptBip38Key } from "./bip38-decryptor.js";
 import { verifySignedMessage } from "./message-verifier.js";
 import { buildPolicy } from "./policy.js";
-import { describeScript, parsePsbt, transactionId } from "./psbt.js";
+import { describeScript, parsedTransactionId, parsePsbt } from "./psbt.js";
 import { decodeScript } from "./script.js";
 import {
   BIP38_KEY,
@@ -15,6 +15,7 @@ import {
   expectRefused,
   expectSame,
   type InspectorCheck,
+  expectBip38Encryption,
 } from "./self-test-checks.js";
 import {
   BITCOINJS_DOGECOIN_MESSAGE,
@@ -31,7 +32,7 @@ export const dogecoinPsbtDecoder: InspectorCheck = {
     const transaction = parsed.transaction;
     expectSame(
       "Dogecoin transaction ID",
-      transaction && transactionId(transaction.raw),
+      transaction && parsedTransactionId(transaction),
       DOGECOIN_PSBT.transactionId,
     );
     expectSame("Dogecoin UTXO binding", parsed.inputUtxos[0]?.binding, "non-witness");
@@ -90,7 +91,7 @@ export const dogecoinMessageVerification: InspectorCheck = {
 
 /** BIP38's scrypt takes a noticeable moment, so it runs in the full self-test only. */
 export const dogecoinBip38Decrypt: InspectorCheck = {
-  name: "Dogecoin BIP38 decryption",
+  name: "Dogecoin BIP38 decryption and encryption",
   async run() {
     const decrypted = await decryptBip38Key(
       DOGECOIN_BIP38.encrypted,
@@ -101,5 +102,6 @@ export const dogecoinBip38Decrypt: InspectorCheck = {
     expectSame("Dogecoin BIP38 key", decrypted.privateKeyHex, BIP38_KEY);
     expectSame("Dogecoin BIP38 address", decrypted.address, DOGECOIN_BIP38.address);
     expectSame("Dogecoin BIP38 WIF", decrypted.wif, DOGECOIN_BIP38.wif);
+    await expectBip38Encryption("Dogecoin", "dogecoin", DOGECOIN_BIP38.encrypted);
   },
 };

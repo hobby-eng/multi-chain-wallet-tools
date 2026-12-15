@@ -1,4 +1,4 @@
-import { decryptBip38 } from "@ckd/core/bip38.js";
+import { Bip38FormatError, decryptBip38 } from "@ckd/core/bip38.js";
 import { bytesToHex, concatBytes, encodeBase58Check, wipe } from "@ckd/core/crypto.js";
 import { InspectorNetworkProfile, type EncodedAddress } from "./network-profile.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
@@ -33,7 +33,14 @@ export class Bip38KeyRecovery {
     return decryptBip38(key, password, network)
       .then((decrypted) => this.#format(decrypted, network.wif, profile))
       .catch((cause: unknown) => {
-        throw new Bip38InputError("failed", { cause });
+        // A key refused for its form says so; any other refusal reads as a wrong password or network.
+        const code =
+          cause instanceof Bip38FormatError
+            ? cause.code === "unsupported"
+              ? "ecMultiplied"
+              : "mistyped"
+            : "failed";
+        throw new Bip38InputError(code, { cause });
       });
   }
 

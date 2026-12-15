@@ -96,7 +96,7 @@ A compromised browser, extension, operating system, firmware, build host, or alr
 
 ### PSBT & Multisig Inspector
 
-- Optional BIP38 decryption accepts encrypted private keys/passwords and reveals recovered WIF/hex only on request; it is a local secret-handling workflow, separate from public PSBT/policy inspection.
+- Optional BIP38 decryption accepts encrypted private keys/passwords and reveals recovered WIF/hex only on request, and optional BIP38 encryption accepts typed WIF or hexadecimal private keys with a password and shows only the encrypted `6P…` keys and their addresses; both are local secret-handling workflows, separate from public PSBT/policy inspection.
 - The artifact is offline: its CSP sets `connect-src 'none'`, blocks remote assets, and authorizes the immutable inline application script by a build-time hash. Its first module removes WebRTC, which no CSP directive covers, and the other transports from the page's realm; another realm's, such as that of a frame without `src` that code in the page opened, stays open to that code, as do link hints (`dns-prefetch`, `preconnect`), which no directive names and no browser case probes.
 - The PSBT parser accepts Bitcoin PSBT v0/v2 and Dash Core PSBT v0, rejects duplicate map keys, non-minimal CompactSize integers, unsupported versions, trailing data, and unreasonably large collections.
 - The Script and descriptor workflows display user-provided public transaction/script/descriptor material with DOM nodes and `textContent`; they do not sign, finalize, fund, broadcast, or query UTXOs.

@@ -1,4 +1,5 @@
-import { Bip38Feature } from "../src/bip38-feature.js";
+import { BIP38_DECRYPTION, Bip38Feature } from "../src/bip38-feature.js";
+import type { Bip38Decryption } from "../src/bip38-decryptor.js";
 import { CompleteIdPage } from "../../../test/support/complete-id-page.js";
 
 /** Published BIP38 compressed vector and its independently encoded compressed mainnet WIF. */
@@ -11,12 +12,12 @@ export const BIP38_PUBLIC_ANSWER = {
 
 /** Real feature and decryptor, with only the native DOM supplied by this test boundary. */
 export class Bip38TestPage extends CompleteIdPage {
-  readonly feature: Bip38Feature;
+  readonly feature: Bip38Feature<Bip38Decryption>;
   constructor() {
     super();
     this.require("bip38-chain").value = "bitcoin";
     this.require("bip38-network").value = "mainnet";
-    this.feature = new Bip38Feature();
+    this.feature = new Bip38Feature(BIP38_DECRYPTION);
   }
 
   start(

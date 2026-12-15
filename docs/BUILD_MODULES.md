@@ -81,7 +81,7 @@ Coins: `bitcoin`, `dash`. At least one workflow feature is required.
 | `policy-builder`       | Construct supported multisig, hashlock and timelock output policies. |
 | `multisig-wallet`      | Build concrete or ranged watch-only multisig wallet artifacts.       |
 | `message-verification` | Verify supported Bitcoin or Dash signed-message formats.             |
-| `bip38-decrypt`        | Decrypt and validate BIP38 private keys locally.                     |
+| `bip38-decrypt`        | Decrypt and validate BIP38 private keys locally, and encrypt them.   |
 
 The current policy builder does not create a PSBT. A future real PSBT constructor will use the separate feature id `psbt-builder`.
 
