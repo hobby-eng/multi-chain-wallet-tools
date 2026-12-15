@@ -35,9 +35,7 @@ function formatSignedPlatformCredits(value: bigint): string {
   return formatPlatformCredits(0n);
 }
 
-// One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
-// after the release.
-// oxlint-disable-next-line max-lines-per-function
+// oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
 export function createActivityRenderers(document: Document) {
   function valueElement(className: string, value: string): HTMLSpanElement {
     const element = document.createElement("span");
@@ -377,9 +375,7 @@ export function createActivityRenderers(document: Document) {
     return empty;
   }
 
-  // Part of the page factory below, kept whole for 0.2.0; it is split with the factory after the
-  // release.
-  // oxlint-disable-next-line max-lines-per-function
+  // oxlint-disable-next-line max-lines-per-function -- part of the page factory below, split with it after 0.2.0
   function renderIdentityTabs(
     identity: PlatformIdentitySnapshot,
     historyResult: PlatformIdentityHistoryResult | undefined,

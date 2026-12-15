@@ -322,7 +322,7 @@ async function mnemocodeShares(context, profile, run) {
   assert.doesNotMatch(await page.locator("#mnemocode-restore-status").innerText(), /#/u);
 
   // Shares in Unicode codes show their codes apart above the joined text, behind the section's Show
-  // button, and the restore shows the backup so too (MnemoCode, owner 2026-10-13).
+  // button, and the restore shows the backup so too, as MnemoCode does.
   await tab("create");
   await page.locator("#mnemocode-split-form").selectOption("unicode");
   await page.locator("#mnemocode-create-backup").click();

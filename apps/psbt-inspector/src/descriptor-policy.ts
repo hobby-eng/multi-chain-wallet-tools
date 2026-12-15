@@ -513,11 +513,6 @@ export class DescriptorPolicy {
   }
 }
 
-/** Compatibility entry point; the policy owner also exposes its complete tree and description. */
-export function descriptorPathCards(node: ExpressionNode): DescriptorPathCard[] {
-  return new DescriptorPolicy(node).cards();
-}
-
 function leavesAtDepth(tree: string, depth: number): string[] {
   if (depth > CONSENSUS_LIMITS.maximumTaprootTreeDepth) throw new DescriptorPolicyError("depth");
   if (tree.startsWith("{") && tree.endsWith("}")) {

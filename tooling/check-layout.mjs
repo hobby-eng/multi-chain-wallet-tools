@@ -65,8 +65,7 @@ const TAB_SELECTOR = [
  * Runs in the page. Returns the findings of one state; `allowlist` entries whose selector contains
  * the offending element are left out.
  */
-// Playwright serializes this function into the page, so it cannot call helpers outside itself.
-// oxlint-disable-next-line max-lines-per-function
+// oxlint-disable-next-line max-lines-per-function -- Playwright serializes this function into the page, so it calls no helper outside itself
 function inspectPage({ allowlist, buttonFontSizes }) {
   const findings = [];
   // Runs in the page, so it imports nothing: the order of a sort without a comparator.

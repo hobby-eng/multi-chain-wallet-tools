@@ -76,9 +76,7 @@ function bitcoinWrapperOf(value: string): "p2sh" | "p2tr" | "p2tr-musig2" | "p2w
   return value === "p2sh" || value === "p2tr" || value === "p2tr-musig2" ? value : "p2wsh";
 }
 
-// One closure holds the page's DOM and state; it is kept whole for 0.2.0 and split into modules
-// after the release.
-// oxlint-disable-next-line max-lines-per-function
+// oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
 export function installPolicyBuilderFeature(): void {
   let dashImportArtifacts: DashCoreImportArtifacts | null = null;
   const preimagePhrase = required<HTMLInputElement>("preimage-phrase");

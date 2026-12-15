@@ -38,7 +38,6 @@ beforeEach(() => {
   native.packet.mockReset();
   native.verify.mockReset();
   cleared.length = 0;
-  // oxlint-disable-next-line typescript/unbound-method -- Native fill is called with its explicit receiver below.
   const fill = Uint8Array.prototype.fill;
   // Observe the native mutable-buffer boundary without replacing an application module.
   vi.spyOn(Uint8Array.prototype, "fill").mockImplementation(function (

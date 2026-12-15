@@ -132,8 +132,8 @@ export const JOINED_CODES_CAPTION = "Joined, for copying:";
 
 /**
  * Codes that their form writes joined, such as MnemoCode's Unicode codes, shown apart and separated
- * by spaces, so that a person sees where each code ends and which one to mark with ? (MnemoCode,
- * owner 2026-10-13); then the caption that leads to the joined text, which the caller shows next.
+ * by spaces, so that a person sees where each code ends and which one to mark with ? (as MnemoCode
+ * shows them); then the caption that leads to the joined text, which the caller shows next.
  * Concealed like that text; returns the codes' element for the caller's Show button.
  */
 export function appendApartCodes(container: HTMLElement, codes: readonly string[]): HTMLElement {

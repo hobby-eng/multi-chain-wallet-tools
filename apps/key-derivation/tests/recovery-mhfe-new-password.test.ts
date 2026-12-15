@@ -374,8 +374,7 @@ describe("no password made in Encrypt at a memory level the browser cannot run",
       arrive = resolve;
     });
     page.engine.passwords = (async () => ({
-      // The double keeps the own fields; the page calls only `make`, which it replaces.
-      // oxlint-disable-next-line typescript/no-misused-spread
+      // oxlint-disable-next-line typescript/no-misused-spread -- the double keeps the own fields; the page calls only `make`, which it replaces
       ...passwords,
       make: async (options: Record<string, unknown>) => {
         page.made.push(options);

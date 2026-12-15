@@ -47,8 +47,7 @@ function guardClass(type: abstract new (...args: never[]) => unknown): void {
       if (typeof descriptor.value === "function") {
         Object.defineProperty(target, key, { ...descriptor, value: guard(descriptor.value) });
       } else if (descriptor.get !== undefined) {
-        // guard() calls the getter on the receiver it is read from, so it stays bound.
-        // oxlint-disable-next-line typescript/unbound-method
+        // oxlint-disable-next-line typescript/unbound-method -- guard() calls the getter on the receiver it is read from, so it stays bound
         Object.defineProperty(target, key, { ...descriptor, get: guard(descriptor.get) });
       }
     }
