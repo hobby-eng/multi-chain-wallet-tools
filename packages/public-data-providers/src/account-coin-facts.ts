@@ -153,7 +153,7 @@ const NUMBERED_ACCOUNT_KEYS = ["balance", "id"];
  * with a non-negative integer balance and nothing else, in ascending order without repeats, at
  * most MAX_NUMBERED_ACCOUNTS.
  */
-function isAccountList(value: unknown, balance: string): value is NumberedAccountView[] {
+export function isAccountList(value: unknown, balance: string): value is NumberedAccountView[] {
   if (!Array.isArray(value) || value.length > MAX_NUMBERED_ACCOUNTS) return false;
   let previous = -1n;
   let sum = 0n;

@@ -80,6 +80,13 @@ export interface TokenBalanceView {
    * record (ERC-20, TRC-20, a bank balance) shows only a balance held now.
    */
   used: boolean;
+  /**
+   * On a network that numbers its accounts (Hedera's 0.0.N), the live accounts the address finds,
+   * in ascending order, each with its balance of the token, zero where it holds none (`balance` is
+   * their sum), so that a total counts an account two addresses find once, its history too; absent
+   * on other networks.
+   */
+  accounts?: NumberedAccountView[];
 }
 export interface TokenBalancesView {
   /** The token's id, such as "usdc". */

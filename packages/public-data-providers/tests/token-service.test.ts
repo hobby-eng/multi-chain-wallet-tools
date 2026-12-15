@@ -56,6 +56,7 @@ describe("the token rows", () => {
       endpoint: "https://toncenter.com",
       operator: "toncenter.com",
       pace: 1100,
+      incomplete: expect.stringMatching(/mint or a burn is no transfer/u),
     });
     expect(tokenNetwork("usdc", "arbitrum").history).toBeUndefined();
     expect(tokenNetwork("usdc", "solana").history).toBeUndefined();

@@ -194,6 +194,16 @@ async function readNetwork(
     coin: facts.network,
     address: entry.address,
     balanceAtomic: rescaleAtomic(BigInt(entry.balance), view.decimals, decimals),
+    // Hedera's live accounts the lookup found, with their balances of the token: the summary counts
+    // each once, its balance and its history (loadedBalance, distinctHistories).
+    ...(entry.accounts === undefined
+      ? {}
+      : {
+          accounts: entry.accounts.map(({ id, balance }) => ({
+            id,
+            balance: rescaleAtomic(BigInt(balance), view.decimals, decimals),
+          })),
+        }),
     decimals,
     nonce: null,
     blockHeight: view.height === null ? null : BigInt(view.height),

@@ -3,8 +3,11 @@
 // and for each live one its relationship with the token (GET /api/v1/accounts/{id}/tokens with the
 // token's id), which exists once the account was associated with the token, by hand or through an
 // automatic association slot. A value's balance is the sum over its accounts; an association marks
-// it used. The mirror node reports no height with these.
+// it used. Every live account is listed, one without a relationship at zero, so that a summary
+// knows two values that reach one account even after it left the token. The mirror node reports no
+// height with these.
 import {
+  byAccountNumber,
   hederaMirrorAccounts,
   type MirrorAccount,
   type MirrorRead,
@@ -48,15 +51,17 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
       .filter(({ deleted }) => !deleted)
       .map((account) => [account.id, account]),
   );
-  let balance = 0n;
+  // Each live account with its balance of the token, zero without a relationship: a total counts
+  // an account once, and its history too, whether or not it still holds the token.
+  const accounts: { id: string; balance: bigint }[] = [];
   let used = false;
-  for (const account of live.values()) {
+  for (const account of [...live.values()].sort(byAccountNumber)) {
     const held = await relationship(account, read);
-    if (held === null) continue;
-    used = true;
-    balance += held;
+    if (held !== null) used = true;
+    accounts.push({ id: account.id, balance: held ?? 0n });
   }
-  return { balance, decimals: facts.decimals ?? 0, used, height: null };
+  const balance = accounts.reduce((sum, account) => sum + account.balance, 0n);
+  return { balance, decimals: facts.decimals ?? 0, used, height: null, accounts };
 }
 
 /** The HTS balance reader of Hedera (api "hedera-hts"). */

@@ -9,7 +9,7 @@
 import { issuerNotice } from "@ckd/coins/stablecoins/issuer.js";
 import type { NetworkRequestInvoker } from "@ckd/network-boundary/recovery-protocol.js";
 import type { NetworkName } from "@ckd/core/types.js";
-import type { TokenBalancesView } from "@ckd/network-boundary/data-types.js";
+import type { TokenBalancesView, TokenBalanceView } from "@ckd/network-boundary/data-types.js";
 import {
   TokenBalancesClient,
   type TokenBalancesReader,
@@ -72,6 +72,8 @@ class TokenHoldings<State> implements TokenSource<State> {
   readonly #reader: TokenBalancesReader | null;
   /** Each token's located total and the places it is written at, in the tokens' order. */
   readonly #totals: { sum: bigint; decimals: number }[];
+  /** Each token's Hedera accounts already in its total, which another address may find again. */
+  readonly #counted: Set<string>[];
 
   /**
    * The tokens `tokens` of the network that `source` reads, read through `gateway` on `network`;
@@ -90,6 +92,7 @@ class TokenHoldings<State> implements TokenSource<State> {
     this.#signal = signal;
     this.#reader = this.#tokens.length === 0 ? null : tokenBalancesReader(gateway.networkApi);
     this.#totals = this.#tokens.map((facts) => ({ sum: 0n, decimals: facts.decimals ?? 0 }));
+    this.#counted = this.#tokens.map(() => new Set<string>());
   }
 
   /** Whether this scan reads any token: none on a testnet. */
@@ -125,7 +128,7 @@ class TokenHoldings<State> implements TokenSource<State> {
           decimals: view.decimals,
           used: entry.used,
         };
-        this.#count(position, held);
+        this.#count(position, { ...held, balance: this.#uncounted(position, entry) });
         return held;
       }),
     }));
@@ -183,6 +186,23 @@ class TokenHoldings<State> implements TokenSource<State> {
       `${names} balances are read too; an address that holds one, or still has a token account, trust line, association or registration of it, counts as used for the post-use gap. Moving them pays fees in ${fee}, the network's own coin.`,
       ...issuers,
     ].join(" ");
+  }
+
+  /**
+   * What `entry` adds to its token's total: its balance, or on Hedera the balances of the accounts
+   * no address before it found, so that an account two addresses reach counts once, as
+   * AccountStates counts the network's own coin.
+   */
+  #uncounted(position: number, entry: TokenBalanceView): bigint {
+    const counted = this.#counted[position];
+    if (entry.accounts === undefined || counted === undefined) return BigInt(entry.balance);
+    let sum = 0n;
+    for (const { id, balance } of entry.accounts) {
+      if (counted.has(id)) continue;
+      counted.add(id);
+      sum += BigInt(balance);
+    }
+    return sum;
   }
 
   /** Adds `held` to its token's total, at the most places any of its answers needed. */

@@ -63,6 +63,8 @@ export interface TokenBalanceRead {
   readonly used: boolean;
   /** The block, ledger or slot read; null where the provider names none. */
   readonly height: bigint | null;
+  /** Where the network numbers its accounts (Hedera), the live ones found, with their balances. */
+  readonly accounts?: readonly { readonly id: string; readonly balance: bigint }[];
 }
 
 /**
@@ -92,6 +94,14 @@ export function tokenBalancesView(
         address,
         balance: rescaleAtomic(read.balance, read.decimals, decimals).toString(),
         used: read.used || read.balance > 0n,
+        ...(read.accounts === undefined
+          ? {}
+          : {
+              accounts: read.accounts.map(({ id, balance }) => ({
+                id,
+                balance: rescaleAtomic(balance, read.decimals, decimals).toString(),
+              })),
+            }),
       };
     }),
   };

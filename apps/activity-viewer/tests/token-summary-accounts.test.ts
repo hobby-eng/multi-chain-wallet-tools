@@ -1,0 +1,219 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TokenService } from "@ckd/public-data-providers/tokens/token-service.js";
+import {
+  allTokensService,
+  TOKEN_BALANCE_PROVIDERS,
+  tokenNetwork,
+} from "@ckd/public-data-providers/tokens/token-networks.js";
+import { hederaLookupOf } from "@ckd/coins/hedera/account.js";
+import { createTokenActivityAdapter } from "../src/activity-token.js";
+import {
+  atCommonScale,
+  countedOnce,
+  distinctHistories,
+  loadedBalance,
+  resultHelpText,
+  summaryStats,
+} from "../src/external-result-summary.js";
+import type { AddressResult, ExternalActivityAdapter } from "../src/external-activity.js";
+
+// The recorded mirror-node answers for the Hedera account 0.0.439909, which holds 162,296,466 USDC
+// base units; its long-zero EVM address names the same account.
+const FIXTURE = JSON.parse(
+  readFileSync(new URL("../../../test/fixtures/tokens/usdc-hedera.json", import.meta.url), "utf8"),
+) as { exchanges: { response: { body: unknown } }[] };
+const LONG_ZERO = "0x000000000000000000000000000000000006b665";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("a stablecoin summary", () => {
+  it("counts a Hedera account two lookups reach once", async () => {
+    const [account, tokens] = FIXTURE.exchanges.map(({ response }) => response.body);
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/tokens?token.id=")) return Response.json(tokens);
+      if (url.includes("/api/v1/accounts/0.0.439909?") || url.includes(`/accounts/${LONG_ZERO}?`))
+        return Response.json(account);
+      throw new Error(`Unexpected request ${url}`);
+    });
+    const service = new TokenService([tokenNetwork("usdc", "hedera")], TOKEN_BALANCE_PROVIDERS, {});
+    const usdc = createTokenActivityAdapter({ id: "usdc", label: "USDC", symbol: "USDC" }, service);
+    const signal = new AbortController().signal;
+    const loaded = [
+      ...(await usdc.queryAll!("0.0.439909", "mainnet", signal, {})),
+      ...(await usdc.queryAll!(LONG_ZERO, "mainnet", signal, {})),
+    ];
+    expect(loaded.map(({ accounts }) => accounts)).toEqual([
+      [{ id: "0.0.439909", balance: 162_296_466n }],
+      [{ id: "0.0.439909", balance: 162_296_466n }],
+    ]);
+    const total = loadedBalance(countedOnce(atCommonScale(usdc, loaded).loaded));
+    expect(total).toEqual({ balance: 162_296_466n, repeated: 1 });
+  });
+
+  it("adds the history of a Hedera account two lookups reach once after it left the token (B1-V-API001)", async () => {
+    // Synthetic mirror-node answers: the account 0.0.5000, typed by its number and by its Ed25519
+    // key alias, received 300 and sent 300 base units of USDC, then dissociated the token.
+    const ACCOUNT = "0.0.5000";
+    const ALIAS = `0.0.302a300506032b6570032100${"5a".repeat(32)}`;
+    const lookup = hederaLookupOf(ALIAS);
+    if (lookup?.kind !== "key") throw new Error("The alias must name a key.");
+    const account = {
+      account: ACCOUNT,
+      deleted: false,
+      balance: { balance: 100, timestamp: "1700000000.000000000", tokens: [] },
+      created_timestamp: "1700000000.000000000",
+      evm_address: null,
+      key: { _type: "ED25519", key: lookup.publicKey },
+    };
+    const transfer = (seconds: number, amount: number) => ({
+      consensus_timestamp: `${seconds}.000000000`,
+      result: "SUCCESS",
+      token_transfers: [{ token_id: "0.0.456858", account: ACCOUNT, amount }],
+    });
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes(`/api/v1/accounts/${ACCOUNT}/tokens?`))
+        return Response.json({ tokens: [], links: { next: null } });
+      if (url.includes(`/api/v1/accounts/${ACCOUNT}?`)) return Response.json(account);
+      if (url.includes("/api/v1/accounts?account.publickey="))
+        return Response.json({ accounts: [account], links: { next: null } });
+      if (url.includes("/api/v1/transactions?"))
+        return Response.json({
+          transactions: [transfer(1_700_000_100, 300), transfer(1_700_000_200, -300)],
+          links: { next: null },
+        });
+      throw new Error(`Unexpected request ${url}`);
+    });
+    const usdc = createTokenActivityAdapter(
+      { id: "usdc", label: "USDC", symbol: "USDC" },
+      allTokensService(),
+    );
+    const signal = new AbortController().signal;
+    const loaded = [
+      ...(await usdc.queryAll!(ACCOUNT, "mainnet", signal, {})),
+      ...(await usdc.queryAll!(usdc.normalize(ALIAS, "mainnet"), "mainnet", signal, {})),
+    ];
+    // Each lookup names the account it found, holding none of the token now.
+    expect(loaded.map(({ accounts }) => accounts)).toEqual([
+      [{ id: ACCOUNT, balance: 0n }],
+      [{ id: ACCOUNT, balance: 0n }],
+    ]);
+    const counted = countedOnce(atCommonScale(usdc, loaded).loaded);
+    expect(distinctHistories(counted)).toHaveLength(1);
+    const { balance, repeated } = loadedBalance(counted);
+    expect({ balance, repeated }).toEqual({ balance: 0n, repeated: 1 });
+    const cards = summaryStats(page, usdc, counted, counted, balance).map((card) =>
+      (card as unknown as CardElement).children.slice(1).map(({ textContent }) => textContent),
+    );
+    expect(cards).toEqual(
+      expect.arrayContaining([
+        ["Current balance", "0 USDC"],
+        ["Total received", "0.0003 USDC"],
+        ["Total sent", "0.0003 USDC"],
+        ["Transactions", "2"],
+      ]),
+    );
+  });
+
+  it("counts a stablecoin account once on its network, whichever form reached it", () => {
+    const result = (network: string, address: string, balance: bigint) =>
+      ({
+        address,
+        balanceAtomic: balance,
+        token: { networkName: network },
+      }) as unknown as AddressResult;
+    // An Injective account typed as 0x… and as inj1… is read, and named, as its canonical inj1… form.
+    const total = loadedBalance([
+      result("Injective", "inj1account", 5n),
+      result("Injective", "inj1account", 5n),
+      result("Ethereum", "0xabc", 7n),
+      result("Polygon", "0xabc", 11n),
+    ]);
+    expect(total).toEqual({ balance: 23n, repeated: 1 });
+  });
+
+  it("adds the history of an account two lookups reached once, and none of a partial overlap", () => {
+    const result = (accounts: string[], received: string) =>
+      ({
+        address: accounts.join("+"),
+        balanceAtomic: 1n,
+        accounts: accounts.map((id) => ({ id, balance: 1n })),
+        history: { totalReceivedAtomic: received },
+      }) as unknown as AddressResult;
+    // The account's number and its key alias reach the one account 0.0.5: one history.
+    expect(distinctHistories([result(["0.0.5"], "300"), result(["0.0.5"], "300")])).toHaveLength(1);
+    // A key that also reaches 0.0.6: no sum of the two histories counts 0.0.5 once.
+    expect(distinctHistories([result(["0.0.5"], "300"), result(["0.0.5", "0.0.6"], "400")])).toBe(
+      null,
+    );
+    expect(distinctHistories([result(["0.0.5"], "300"), result(["0.0.7"], "400")])).toHaveLength(2);
+  });
+});
+
+/** An element as the summary cards build it: its text and its children, nothing else. */
+class CardElement {
+  className = "";
+  textContent = "";
+  readonly children: CardElement[] = [];
+  constructor(readonly tagName: string) {}
+  append(...nodes: CardElement[]): void {
+    this.children.push(...nodes);
+  }
+}
+const page = {
+  createElement: (tagName: string) => new CardElement(tagName),
+} as unknown as Document;
+
+describe("the summary balance of a stablecoin's networks (AUD-035-FUN006)", () => {
+  const usdt = { asset: "USDT", decimals: 6, readsHistory: true } as ExternalActivityAdapter;
+  const network = (networkName: string, balanceAtomic: bigint | null) =>
+    ({
+      address: "0xabc",
+      balanceAtomic,
+      token: { networkName },
+      history: {
+        status: "unavailable",
+        note: "",
+        transactionCount: null,
+        totalReceivedAtomic: null,
+        totalSentAtomic: null,
+      },
+    }) as unknown as AddressResult;
+  const balanceCard = (loaded: AddressResult[]) => {
+    const [card] = summaryStats(page, usdt, loaded, loaded, loadedBalance(loaded).balance);
+    return (card as unknown as CardElement).children.slice(1).map(({ textContent }) => textContent);
+  };
+
+  it("shows no number when no network supplied a balance, and says none was read", () => {
+    const none = [network("Ethereum", null), network("Avalanche", null), network("BNB", null)];
+    expect(loadedBalance(none).balance).toBe(null);
+    expect(balanceCard(none)).toEqual(["Current balance", "Unavailable"]);
+    expect(resultHelpText(none, 0, 0)).toContain(
+      "No balance could be read for Ethereum, Avalanche, BNB",
+    );
+    expect(resultHelpText(none, 0, 0)).not.toContain("leaves out");
+  });
+
+  it("shows a measured zero or amount as partial while another network is unknown", () => {
+    expect(balanceCard([network("Ethereum", 0n), network("Avalanche", null)])).toEqual([
+      "Partial balance",
+      "0 USDT",
+    ]);
+    expect(balanceCard([network("Ethereum", 1_500_000n), network("Avalanche", null)])).toEqual([
+      "Partial balance",
+      "1.5 USDT",
+    ]);
+    expect(resultHelpText([network("Ethereum", 0n), network("Avalanche", null)], 0, 0)).toContain(
+      "The balance leaves out Avalanche, whose balance could not be read",
+    );
+  });
+
+  it("shows the current balance when every network supplied one", () => {
+    expect(balanceCard([network("Ethereum", 0n), network("Avalanche", 2_000_000n)])).toEqual([
+      "Current balance",
+      "2 USDT",
+    ]);
+  });
+});

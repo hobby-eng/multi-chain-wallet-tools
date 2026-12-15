@@ -26,31 +26,38 @@ export function lookupProof(
 
 /**
  * The current balance of `loaded` lookups: their sum, except that an account two lookups reached
- * (a Hedera account by its number and by its key, say) counts once, with its latest balance read,
- * and a lookup whose balance is unknown is left out (unreadBalances names it). How many distinct
- * accounts more than one loaded lookup reached comes with it.
+ * (a Hedera account by its number and by its key, say, or a stablecoin's account on one network by
+ * two of its address forms) counts once, with its latest balance read, and a lookup whose balance
+ * is unknown is left out (unreadBalances names it); null when no lookup read one, since no number
+ * was measured then. How many distinct accounts more than one loaded lookup reached comes with it.
  */
 export function loadedBalance(
-  loaded: readonly Pick<AddressResult, "balanceAtomic" | "accounts">[],
+  loaded: readonly Pick<AddressResult, "balanceAtomic" | "accounts" | "token" | "address">[],
 ): {
-  balance: bigint;
+  balance: bigint | null;
   repeated: number;
 } {
   const accounts = new Map<string, bigint>();
   const repeats = new Set<string>();
+  const count = (id: string, held: bigint): void => {
+    if (accounts.has(id)) repeats.add(id);
+    accounts.set(id, held);
+  };
   let balance = 0n;
+  let read = false;
   for (const result of loaded) {
-    if (result.accounts === undefined) {
+    if (result.balanceAtomic !== null) read = true;
+    if (result.accounts !== undefined) {
+      for (const { id, balance: held } of result.accounts) count(id, held);
+    } else if (result.token !== undefined && result.balanceAtomic !== null) {
+      // A stablecoin's result names the canonical account its network read, whatever form was typed.
+      count(`${result.token.networkName}\u0000${result.address}`, result.balanceAtomic);
+    } else {
       balance += result.balanceAtomic ?? 0n;
-      continue;
-    }
-    for (const { id, balance: held } of result.accounts) {
-      if (accounts.has(id)) repeats.add(id);
-      accounts.set(id, held);
     }
   }
   for (const held of accounts.values()) balance += held;
-  return { balance, repeated: repeats.size };
+  return { balance: read ? balance : null, repeated: repeats.size };
 }
 
 /** What the summary calls a lookup: a stablecoin's network, or the address. */
@@ -64,11 +71,48 @@ export function unreadBalances(
   return loaded.filter(({ balanceAtomic }) => balanceAtomic === null).map(lookupName);
 }
 
+/** The accounts a lookup reached, as loadedBalance keys them; null where it names none. */
+function accountKeys(result: AddressResult): readonly string[] | null {
+  if (result.accounts !== undefined && result.accounts.length > 0)
+    return result.accounts.map(({ id }) => id).sort();
+  if (result.token !== undefined) return [`${result.token.networkName}\u0000${result.address}`];
+  return null;
+}
+
+/**
+ * The lookups of `loaded` whose histories the summary adds: one of each group that reached the
+ * same accounts, since their histories are the same transfers (loadedBalance counts their balance
+ * once too); or null when two lookups share only some of their accounts, which no sum of their
+ * histories counts once.
+ */
+export function distinctHistories(loaded: readonly AddressResult[]): AddressResult[] | null {
+  const byAccounts = new Map<string, AddressResult>();
+  const owner = new Map<string, string>();
+  const distinct: AddressResult[] = [];
+  for (const result of loaded) {
+    const keys = accountKeys(result);
+    if (keys === null) {
+      distinct.push(result);
+      continue;
+    }
+    const group = keys.join("\u0001");
+    if (byAccounts.has(group)) continue;
+    for (const key of keys) {
+      if (owner.has(key)) return null;
+      owner.set(key, group);
+    }
+    byAccounts.set(group, result);
+    distinct.push(result);
+  }
+  return distinct;
+}
+
 /** The sum of `read` over `loaded` histories, or null when one of them is unknown. */
 function knownTotal<Value extends string | number>(
-  loaded: readonly AddressResult[],
+  loaded: readonly AddressResult[] | null,
   read: (history: RecoveryHistory) => Value | null,
 ): bigint | null {
+  if (loaded === null) return null;
   let total = 0n;
   for (const { history } of loaded) {
     const value = read(history);
@@ -93,19 +137,25 @@ export function summaryStats(
   metadata: ExternalActivityAdapter,
   loaded: readonly AddressResult[],
   counted: readonly AddressResult[],
-  balance: bigint,
+  balance: bigint | null,
 ): HTMLElement[] {
   const { asset, decimals } = metadata;
-  const transactions = knownTotal(counted, (history) => history.transactionCount);
+  // An account two lookups reached adds its history once, as its balance (distinctHistories).
+  const histories = distinctHistories(counted);
+  const transactions = knownTotal(histories, (history) => history.transactionCount);
   // A sum that leaves out a lookup of unknown balance is no current balance; the help says which.
-  const label = unreadBalances(counted).length === 0 ? "Current balance" : "Partial balance";
+  // With none read there is no sum: the card says the current balance is unavailable.
+  const label =
+    balance === null || unreadBalances(counted).length === 0
+      ? "Current balance"
+      : "Partial balance";
   return [
     stat(document, label, formatAtomic(balance, asset, decimals), "◎", true),
     stat(
       document,
       "Total received",
       formatAtomic(
-        knownTotal(counted, (history) => history.totalReceivedAtomic),
+        knownTotal(histories, (history) => history.totalReceivedAtomic),
         asset,
         decimals,
       ),
@@ -115,7 +165,7 @@ export function summaryStats(
       document,
       "Total sent",
       formatAtomic(
-        knownTotal(counted, (history) => history.totalSentAtomic),
+        knownTotal(histories, (history) => history.totalSentAtomic),
         asset,
         decimals,
       ),
@@ -191,9 +241,11 @@ export function resultHelpText(
   return [
     ...(unread.length === 0
       ? []
-      : [
-          `The balance leaves out ${unread.join(", ")}, whose balance could not be read, so it is not a complete total.`,
-        ]),
+      : unread.length === loaded.length
+        ? [`No balance could be read for ${unread.join(", ")}, so the summary shows none.`]
+        : [
+            `The balance leaves out ${unread.join(", ")}, whose balance could not be read, so it is not a complete total.`,
+          ]),
     ...new Set(loaded.map(({ history }) => history.note)),
     ...(repeated === 0
       ? []

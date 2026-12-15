@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HDKey } from "@scure/bip32";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { HEDERA_ADDRESSES } from "@ckd/coins/hedera/index.js";
 import { TRON_ADDRESSES } from "@ckd/coins/tron/index.js";
 import type {
   AccountStatesView,
@@ -280,5 +281,62 @@ describe("the development network worker's token.balances admission", () => {
         payload: { network: "mainnet", token: "usdc", coin: "base", addresses: [EVM_FIRST] },
       }).operation,
     ).toBe("token.balances");
+  });
+});
+
+describe("tokens in a Hedera seed scan", () => {
+  const usdc = tokenNetwork("usdc", "hedera");
+  const hedera = createAccountSeedRecoveryAdapter(
+    accountCoin("hedera"),
+    HEDERA_ADDRESSES,
+    tokenScan([usdc]),
+  );
+  /**
+   * The first two addresses asked find the one account 0.0.5, which holds 3 USDC (a key changed to
+   * another key of the seed); every other address finds none.
+   */
+  const finders = new Set<string>();
+  const shared = vi.fn<TokenBalancesNetworkApi["tokenBalances"]>(
+    async (token, coin, _network, addresses): Promise<TokenBalancesView> => ({
+      token,
+      coin,
+      id: usdc.id,
+      decimals: usdc.decimals ?? 0,
+      height: null,
+      entries: addresses.map((address) => {
+        if (finders.size < 2) finders.add(address);
+        const finds = finders.has(address);
+        return {
+          address,
+          balance: finds ? "3000000" : "0",
+          used: finds,
+          accounts: finds ? [{ id: "0.0.5", balance: "3000000" }] : [],
+        };
+      }),
+    }),
+  );
+  const noHbar = vi.fn<RecoveryNetworkApi["accountStates"]>(
+    async (coin, _network, addresses): Promise<AccountStatesView> => ({
+      coin,
+      height: null,
+      entries: addresses.map((address) => ({
+        address,
+        exists: false,
+        used: false,
+        balance: "0",
+        sequence: null,
+        accounts: [],
+      })),
+    }),
+  );
+
+  it("counts an account that several addresses find once in the located total", async () => {
+    const result = await hedera.scan(
+      seed,
+      config,
+      context({ accountStates: noHbar, tokenBalances: shared }),
+    );
+    expect(finders.size).toBe(2);
+    expect(metric(result, "USDC located")).toBe("3 USDC");
   });
 });

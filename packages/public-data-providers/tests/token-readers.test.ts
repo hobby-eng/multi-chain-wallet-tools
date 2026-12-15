@@ -57,6 +57,8 @@ function replay(
 interface Known {
   readonly balance: string;
   readonly used: boolean;
+  /** On a network that numbers its accounts, the live ones found, with their token balances. */
+  readonly accounts?: readonly { readonly id: string; readonly balance: string }[];
   readonly decimals: number;
   readonly history?: {
     readonly status: string;
@@ -122,19 +124,15 @@ const KNOWN: Readonly<Record<string, Known>> = {
       last: "2026-03-10T01:23:11.950Z",
     },
   },
+  // TON Center lists jetton transfers, not mints or burns: read to its end, the history stays
+  // partial (the row's incomplete note).
   "usdt-ton": {
     balance: "1060",
     used: true,
     decimals: 6,
-    history: {
-      status: "complete",
-      count: 3,
-      received: "162000000",
-      sent: "0",
-      first: "2026-12-12T08:21:26.000Z",
-      last: "2026-12-12T13:31:49.000Z",
-    },
+    history: { status: "partial" },
   },
+
   "usdc-ethereum": {
     balance: "55390364",
     used: true,
@@ -226,6 +224,8 @@ const KNOWN: Readonly<Record<string, Known>> = {
   "usdc-hedera": {
     balance: "162296466",
     used: true,
+    // Hedera numbers its accounts: the entry names the one that holds the token.
+    accounts: [{ id: "0.0.439909", balance: "162296466" }],
     decimals: 6,
     history: { status: "complete", count: 0, received: "0", sent: "0" },
   },
@@ -271,7 +271,12 @@ describe("each token network's recorded answers", () => {
     expect(view).toMatchObject({ token: facts.token, coin: facts.network, id: facts.id });
     expect(view.decimals).toBe(known.decimals);
     expect(view.entries).toEqual([
-      { address: recording.address, balance: known.balance, used: known.used },
+      {
+        address: recording.address,
+        balance: known.balance,
+        used: known.used,
+        ...(known.accounts === undefined ? {} : { accounts: known.accounts }),
+      },
     ]);
     expect(service.readsHistory(facts)).toBe(known.history !== undefined);
     if (known.history !== undefined) {

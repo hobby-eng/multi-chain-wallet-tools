@@ -72,6 +72,12 @@ function mirrorAccount(checks: AccountAnswerChecks, value: unknown): MirrorAccou
 /** The number of a canonical account ID, for ordering. */
 const numberOf = (id: string): bigint => BigInt(id.slice("0.0.".length));
 
+/** Orders two canonical account numbers (0.0.N) by N, as a numbered account list is ordered. */
+export function byAccountNumber(left: { id: string }, right: { id: string }): number {
+  const difference = numberOf(left.id) - numberOf(right.id);
+  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
+}
+
 /**
  * The state of `address` from the accounts it found: the live ones in ascending order of their
  * numbers, each with its balance, and their sum; an account found twice is listed once.
@@ -81,10 +87,7 @@ function stateOf(address: string, found: readonly MirrorAccount[]): AddressRead 
     found.filter(({ deleted }) => !deleted).map((account) => [account.id, account]),
   );
   const accounts = [...live.values()]
-    .sort((left, right) => {
-      const difference = numberOf(left.id) - numberOf(right.id);
-      return difference < 0n ? -1 : difference > 0n ? 1 : 0;
-    })
+    .sort(byAccountNumber)
     .map(({ id, balance }) => ({ id, balance }));
   return {
     state: {

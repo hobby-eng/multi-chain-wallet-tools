@@ -9,6 +9,7 @@ import type { TokenBalancesView, TokenBalanceView } from "@ckd/network-boundary/
 import {
   accountAnswerChecks,
   hasExactKeys,
+  isAccountList,
   type AccountAnswerChecks,
 } from "../account-coin-facts.js";
 
@@ -160,11 +161,18 @@ export function tokenAnswerChecks(facts: TokenNetworkFacts): AccountAnswerChecks
 
 const VIEW_KEYS = ["coin", "decimals", "entries", "height", "id", "token"];
 const ENTRY_KEYS = ["address", "balance", "used"];
+/** The keys of an entry on a network that numbers its accounts (TokenBalanceView.accounts). */
+const NUMBERED_ENTRY_KEYS = ["accounts", ...ENTRY_KEYS];
 
 /** Whether `value` is the balance of `address`: a held balance marks the address used. */
-function isBalanceOf(value: unknown, address: string): value is TokenBalanceView {
+function isBalanceOf(
+  value: unknown,
+  address: string,
+  numbered: boolean,
+): value is TokenBalanceView {
   return (
-    hasExactKeys(value, ENTRY_KEYS) &&
+    hasExactKeys(value, numbered ? NUMBERED_ENTRY_KEYS : ENTRY_KEYS) &&
+    (!numbered || isAccountList(value.accounts, String(value.balance))) &&
     value.address === address &&
     typeof value.used === "boolean" &&
     isUint256Decimal(value.balance) &&
@@ -185,10 +193,14 @@ function admitsDecimals(facts: TokenNetworkFacts, decimals: unknown): decimals i
   );
 }
 
+/** The balance reader of a network that numbers its accounts: Hedera's token service. */
+export const NUMBERED_TOKEN_API = "hedera-hts";
+
 /**
  * The balances of `addresses` that `view` holds, checked wherever they arrive: the token, network
  * and identifier of `facts`, the table's decimals, one entry per address in order, each naming its
- * address with a non-negative integer balance, a held balance marked used, nothing else. Anything
+ * address with a non-negative integer balance, a held balance marked used, on Hedera the accounts
+ * that sum to it, nothing else. Anything
  * else fails as a provider error, never as an empty balance (CORE-22).
  */
 export function assertTokenBalancesView(
@@ -209,7 +221,8 @@ export function assertTokenBalancesView(
   )
     throw TOKEN_ERRORS.response(what, "an incomplete balance batch");
   const { entries } = view;
-  if (!addresses.every((address, index) => isBalanceOf(entries[index], address)))
+  const numbered = facts.balance.api === NUMBERED_TOKEN_API;
+  if (!addresses.every((address, index) => isBalanceOf(entries[index], address, numbered)))
     throw TOKEN_ERRORS.response(what, "malformed balance data");
   // The keys and every value were checked above.
   return view as unknown as TokenBalancesView;
