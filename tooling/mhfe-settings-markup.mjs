@@ -31,7 +31,7 @@ const MHFE_BROWSER_LEVEL_LIMIT =
 const MHFE_COMMAND_BELOW = "whose command appears below once a PIM or a higher MEM is chosen";
 
 /**
- * What each kind of MHFE tab runs at memory level 0 and where a higher one runs: Encode, the tabs
+ * What each kind of MHFE tab runs at memory level 0 and where a higher one runs: Encrypt, the tabs
  * that open a container, and Change password. Each is a paragraph of its memory level's "?".
  * @help deriver-mhfe-memory-note
  */
@@ -244,7 +244,7 @@ export const MHFE_COMMAND_MARKUP = Object.freeze({
     readme: "several-passwords-and-hidden-wallets",
     asks: "mhfe asks for the container phrase and the passwords when it runs, so none of them reaches the shell history; it also asks whether the main wallet has a BIP39 passphrase.",
     fixed: [
-      "mhfe 0.8.0 opens hidden wallets with mhfe decrypt, so this is Decode's command: type a hidden wallet's password at its prompt, and choose Add another password for several. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
+      "mhfe 0.8.0 opens hidden wallets with mhfe decrypt, so this is Decrypt's command: type a hidden wallet's password at its prompt, and choose Add another password for several. Unlike this tab, mhfe also shows a reading that passes a check, marked, and opens a same-length container too.",
     ],
     kept: "its PIM and MEM",
   }),

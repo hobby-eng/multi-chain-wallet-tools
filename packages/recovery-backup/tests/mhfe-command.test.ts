@@ -18,7 +18,7 @@ const LIMITS: MhfeCommandLimits = {
 };
 const COMMAND = new MhfeCommand(LIMITS);
 
-/** The defaults of the Encode form: PIM 0, level 0, 24 words, one's own password, 4 repair words. */
+/** The defaults of the Encrypt form: PIM 0, level 0, 24 words, one's own password, 4 repair words. */
 const DEFAULTS: MhfeEncryptChoices = {
   pim: 0,
   memoryLevel: 0,
@@ -86,7 +86,7 @@ describe("the memory of each MHFE memory level, as mhfe writes it", () => {
   });
 });
 
-describe("the mhfe encrypt command for the Encode form's settings", () => {
+describe("the mhfe encrypt command for the Encrypt form's settings", () => {
   it("writes the owner's example exactly", () => {
     expect(
       COMMAND.encrypt({
@@ -188,7 +188,7 @@ describe("the mhfe encrypt command for the Encode form's settings", () => {
   });
 });
 
-describe("the mhfe decrypt command of Decode and of Hidden wallets", () => {
+describe("the mhfe decrypt command of Decrypt and of Hidden wallets", () => {
   it("states the settings always and the length only where one is chosen", () => {
     expect(COMMAND.decrypt({ work: { pim: 3, memoryLevel: 2 }, words: 24 })).toBe(
       "mhfe decrypt --pim 3 --mem 2 --words 24",

@@ -727,7 +727,7 @@ The memory level's "?" in each tab says it: a browser gives WebAssembly at most 
 
 ###### The mhfe command with these settings
 
-Encode, Decode, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy**; the "?" beside its title says what mhfe will ask, with the tab's notes. With random characters chosen, the "?" adds that mhfe makes its own sixteen characters, letters and digits without look-alike characters, since it has no option for the length and kinds chosen here; with only **a–z**, **A–Z** and **0–9** ticked and **Avoid look-alike characters** on, the page uses the same characters. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and MEM, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
+Encrypt, Decrypt, Check, Change password and Hidden wallets show it once the PIM or the memory level is above 0: the [mhfe program's](https://github.com/hobby-eng/mhfe#getting-started) command for the tab's settings, such as `mhfe encrypt --pim 1 --mem 0 --new-password words --repair-words 4`, with **Copy**; the "?" beside its title says what mhfe will ask, with the tab's notes. With random characters chosen, the "?" adds that mhfe makes its own sixteen characters, letters and digits without look-alike characters, since it has no option for the length and kinds chosen here; with only **a–z**, **A–Z** and **0–9** ticked and **Avoid look-alike characters** on, the page uses the same characters. It carries settings only, since mhfe asks for the phrase, container, password, passphrase, address or fingerprint at its own prompts; the command itself, with its PIM and MEM, does stay in the shell history. In mhfe 0.8.0, hidden wallets are part of `mhfe decrypt`. Run it as mhfe recommends: on a trusted, non-persistent live system from a USB stick, network disconnected.
 
 <a id="deriver-mhfe-encrypt"></a>
 
@@ -870,7 +870,7 @@ Puts the same phrase into a new container with a new password, new settings or b
 
 ###### Old container, its words and its password
 
-The old container (with `?` marks, repair words or the search, as in Decode), the original phrase's length or detection, the old password, and the old container's PIM and memory level.
+The old container (with `?` marks, repair words or the search, as in Decrypt), the original phrase's length or detection, the old password, and the old container's PIM and memory level.
 
 <a id="deriver-mhfe-rekey-reference"></a>
 
@@ -882,7 +882,7 @@ By **a receiving address** (recommended), **the master key fingerprint**, or **S
 
 ###### New container password, PIM, memory level and repair words
 
-The new password comes the same four ways as in Encode and must differ from the old one. The new PIM and memory level are chosen apart from the old ones, and the new container gets new repair words, since the old card does not fit it.
+The new password comes the same four ways as in Encrypt and must differ from the old one. The new PIM and memory level are chosen apart from the old ones, and the new container gets new repair words, since the old card does not fit it.
 
 <a id="deriver-mhfe-rekey-run"></a>
 

@@ -12,7 +12,7 @@ import { installPage, settle, withPackageValues } from "./fake-mhfe-page.js";
 // A new container password made on Generate, as mhfe offers it where one is set (made_password.rs):
 // words made by MHFE, or random characters of the length and kinds chosen made by the page itself;
 // put into the password field itself, read-only and concealed, typed back into the second field,
-// and named in the result by how it was made, never by its words. Driven through the real Encode
+// and named in the result by how it was made, never by its words. Driven through the real Encrypt
 // tab with a synthetic package.
 
 // The public BIP39 test phrase.
@@ -129,7 +129,7 @@ function commandShown(page: ReturnType<typeof setup>): string {
     .join("");
 }
 
-describe("a container password made by MHFE in Encode", () => {
+describe("a container password made by MHFE in Encrypt", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -303,7 +303,7 @@ describe("a container password made by MHFE in Encode", () => {
   });
 });
 
-describe("no password made in Encode at a memory level the browser cannot run", () => {
+describe("no password made in Encrypt at a memory level the browser cannot run", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

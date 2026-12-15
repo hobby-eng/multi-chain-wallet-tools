@@ -1,4 +1,4 @@
-// A new container password where one is set (Encode, the new password of Change password), as
+// A new container password where one is set (Encrypt, the new password of Change password), as
 // `mhfe` offers it (mhfe src/bin/mhfe/made_password.rs): the person's own, typed twice, or one made
 // when the person presses Generate: five dice words or five words and a check word, which
 // MhfePasswords.make() makes, or random characters of the length and kinds chosen, which the page
@@ -74,7 +74,7 @@ export class NewPasswordChoice implements Disposable {
   /**
    * `prefix` names the fields, as in `#mhfe-{prefix}-password-kind`; `own` are the password field
    * and its repetition, and `status` is the tab's line. `madeHere` says whether the page may make a
-   * password now: where its operation cannot run, such as Encode at a memory level the browser
+   * password now: where its operation cannot run, such as Encrypt at a memory level the browser
    * cannot run, a made kind is only a setting of the mhfe command, Generate is off, and a password
    * made before is dropped. Without it a password can always be made.
    */

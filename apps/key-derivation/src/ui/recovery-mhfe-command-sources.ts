@@ -4,7 +4,7 @@
 // passphrase, address or fingerprint field, nor whether one is empty: mhfe asks for each at its
 // prompts. The view (recovery-mhfe-command.ts) shows what a source builds. Some choices follow the
 // format facts that the container preview reads once a container phrase is typed: the lengths
-// Decode and Change password offer, Decode's one password for a length with a built-in check, and
+// Decrypt and Change password offer, Decrypt's one password for a length with a built-in check, and
 // whether Change password confirms by that check, unasked. They are format metadata the page shows
 // anyway, not a secret, and the command may change with them (accepted in review 1, 2026-11-13).
 import {
@@ -63,7 +63,7 @@ class OneWork {
 type NewPasswordKind = Pick<NewPasswordChoice, "kind" | "reconsider">;
 
 /**
- * The settings of Encode that are not secret: the PIM, the memory level, the container length,
+ * The settings of Encrypt that are not secret: the PIM, the memory level, the container length,
  * the kind of the new password and the repair words. The memory level decides whether the browser
  * runs the encryption at all (runsHere), which the new password's choice asks before it makes a
  * password.
@@ -75,7 +75,7 @@ export class EncryptSettings implements MhfeCommandSource {
   readonly #length: Pick<ContainerLengthChoice, "sameLength">;
   readonly #newPassword: NewPasswordKind;
 
-  /** `length` is Encode's container length, which a 24-word phrase locks at 24 words. */
+  /** `length` is Encrypt's container length, which a 24-word phrase locks at 24 words. */
   constructor(newPassword: NewPasswordKind, length: Pick<ContainerLengthChoice, "sameLength">) {
     this.#newPassword = newPassword;
     this.#length = length;
@@ -148,7 +148,7 @@ export class DecryptCommandSource implements MhfeCommandSource {
   readonly #pims: () => readonly PimSetting[];
   readonly #length: Pick<PhraseLengthChoice, "chosen"> | undefined;
 
-  /** `pims` are the PIM fields of the passwords used, the first first; `length` is Decode's. */
+  /** `pims` are the PIM fields of the passwords used, the first first; `length` is Decrypt's. */
   constructor(
     operation: "decrypt" | "wallets",
     level: MemoryLevelField,
@@ -178,7 +178,7 @@ export class DecryptCommandSource implements MhfeCommandSource {
   }
 
   /**
-   * Decode's note on more passwords: mhfe offers them, and asks about a BIP39 passphrase for a
+   * Decrypt's note on more passwords: mhfe offers them, and asks about a BIP39 passphrase for a
    * 24-word reading, except where a stated length of 12 to 21 words has a built-in check, where it
    * takes one password (mhfe decrypt.rs: `checked`). Hidden wallets state no length.
    */

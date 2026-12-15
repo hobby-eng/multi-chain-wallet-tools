@@ -19,7 +19,7 @@ import {
 } from "./fake-mhfe-page.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
 
-// The Encode tab asks nothing about a BIP39 passphrase, as mhfe encrypt asks nothing (MHFE 0.6.0):
+// The Encrypt tab asks nothing about a BIP39 passphrase, as mhfe encrypt asks nothing (MHFE 0.6.0):
 // it leaves walletHasPassphrase out, and the list of what to keep
 // that the package returns names any passphrase of the wallet. A phrase linked from Generate &
 // Derive with a passphrase is known to have one: then the tab says so. Driven through the real tab
@@ -133,7 +133,7 @@ function choose(
   element("#mhfe-create-panel").dispatchEvent(new Event("change"));
 }
 
-describe("MHFE Encode's note on the word count, from the container chosen", () => {
+describe("MHFE Encrypt's note on the word count, from the container chosen", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -153,7 +153,7 @@ describe("MHFE Encode's note on the word count, from the container chosen", () =
     });
 });
 
-describe("MHFE Encode without a question about the BIP39 passphrase", () => {
+describe("MHFE Encrypt without a question about the BIP39 passphrase", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -217,7 +217,7 @@ describe("MHFE Encode without a question about the BIP39 passphrase", () => {
     });
 });
 
-describe("MHFE Encode's memory level and the mhfe command for settings the page does not run", () => {
+describe("MHFE Encrypt's memory level and the mhfe command for settings the page does not run", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

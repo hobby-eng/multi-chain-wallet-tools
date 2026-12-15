@@ -115,12 +115,12 @@ async function mhfeMadePassword(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE made password: offered in Encode and Change password; nothing made before Generate, random characters made by the page from the length and kinds chosen, five dice words put concealed into the password field, one Show for both fields, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; random characters in the Password tab; storage/no HTTP",
+    "MHFE made password: offered in Encrypt and Change password; nothing made before Generate, random characters made by the page from the length and kinds chosen, five dice words put concealed into the password field, one Show for both fields, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; random characters in the Password tab; storage/no HTTP",
   );
 }
 
 /**
- * Encode's random characters: the length and kinds show for that kind only, all four kinds at 16
+ * Encrypt's random characters: the length and kinds show for that kind only, all four kinds at 16
  * characters first; Generate makes a password with each kind, and digits alone move the length up
  * to 22 without look-alikes, keep their one checkbox ticked and drop the password made before.
  * Look-alikes are avoided at first; allowed again, digits alone start at 20.
@@ -331,7 +331,7 @@ async function mhfeMissingWords(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE Decode: word 24 marked ? not found with a passphrase the container phrase lacks, found by its own fingerprint without one and used only after Use it; two missing words offered only the container's own wallet, its address searched in the first 50 of each chain; a wrong first word said and repaired with four repair words; storage/no HTTP",
+    "MHFE Decrypt: word 24 marked ? not found with a passphrase the container phrase lacks, found by its own fingerprint without one and used only after Use it; two missing words offered only the container's own wallet, its address searched in the first 50 of each chain; a wrong first word said and repaired with four repair words; storage/no HTTP",
   );
 }
 
@@ -632,7 +632,7 @@ export class MhfeBrowserCases {
     const { page } = await openBackupPanel(context, profile, run, "mhfe-panel");
     await new MhfeInputLifecycleCase(page).run();
     run.checks.push(
-      "MHFE exact public repair and raw Encode/repair admission without an Argon2 recovery",
+      "MHFE exact public repair and raw Encrypt/repair admission without an Argon2 recovery",
     );
   };
   /** The memory level and the mhfe command on every MHFE tab, without an Argon2 run. */
@@ -642,7 +642,7 @@ export class MhfeBrowserCases {
     assert.deepEqual(await storageSnapshot(page), before);
     assert.equal(run.requests.length, 0);
     run.checks.push(
-      "MHFE's mhfe command on Encode, Decode, Check, Change password and Hidden wallets: shown only for a PIM or memory level other than 0, exact for every choice, copied exactly, no secret and no passphrase answer in it, each tab's work closed above level 0, Hidden wallets with Decode's command; storage/no HTTP",
+      "MHFE's mhfe command on Encrypt, Decrypt, Check, Change password and Hidden wallets: shown only for a PIM or memory level other than 0, exact for every choice, copied exactly, no secret and no passphrase answer in it, each tab's work closed above level 0, Hidden wallets with Decrypt's command; storage/no HTTP",
     );
   };
   /** Shared checkedMnemonic boundary for the native browser cases. */

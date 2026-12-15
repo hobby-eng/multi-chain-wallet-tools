@@ -27,11 +27,11 @@ function noteShown(page, id) {
 }
 
 /**
- * The mhfe command on every MHFE tab: Encode's steps (MhfeEncryptCommandCase), then Decode, Check,
+ * The mhfe command on every MHFE tab: Encrypt's steps (MhfeEncryptCommandCase), then Decrypt, Check,
  * Change password and Hidden wallets. On each: every memory level offered, no command at the
  * defaults, the exact command for a PIM and a higher level, copied exactly, the tab's work closed
  * above level 0, and nothing typed into a secret field in a command or a copy. Hidden wallets
- * shows Decode's command. Copy writes to a recording stand-in for the clipboard; no Argon2 runs.
+ * shows Decrypt's command. Copy writes to a recording stand-in for the clipboard; no Argon2 runs.
  */
 export class MhfeCommandCase {
   #page;
@@ -161,7 +161,7 @@ export class MhfeCommandCase {
     await this.#open("wallets", "wallets");
     await page.locator("#mhfe-wallets-main-passphrase").fill(SECRETS.passphrase);
     await this.#settings("wallets", { pim: "3", level: "2" });
-    // Decode's command at the same settings, so a shell history cannot tell them apart.
+    // Decrypt's command at the same settings, so a shell history cannot tell them apart.
     const line = "mhfe decrypt --pim 3 --mem 2";
     await this.#expect("wallets", line, "#mhfe-wallets-start", false);
     await this.#copy("wallets", line);
