@@ -13,6 +13,34 @@ function readProviderJson(response: Response, signal: AbortSignal): Promise<unkn
 
 export const { record, decimal, unsignedInteger } = providerValues("Public provider");
 
+/**
+ * Runs `read` under the caller's `signal` and a total deadline of `seconds`, for a lookup of many
+ * requests such as an address history. The readers report any abort as a cancellation, so a
+ * deadline that passes fails here as "<what> did not finish within N seconds", never as the
+ * person's Cancel.
+ */
+export async function withinDeadline<T>(
+  what: string,
+  seconds: number,
+  signal: AbortSignal | undefined,
+  read: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const deadline = new AbortController();
+  const timer = setTimeout(
+    () => deadline.abort(new DOMException(`${what} timed out.`, "TimeoutError")),
+    seconds * 1000,
+  );
+  try {
+    return await read(AbortSignal.any([...(signal ? [signal] : []), deadline.signal]));
+  } catch (cause) {
+    if (deadline.signal.aborted && signal?.aborted !== true)
+      throw new Error(`${what} did not finish within ${seconds} seconds.`, { cause });
+    throw cause;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The time one provider request may take, headers and body together. */
 const PROVIDER_TIMEOUT_MS = 30_000;
 

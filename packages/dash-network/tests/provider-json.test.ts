@@ -63,8 +63,15 @@ it("asks a Dash provider without cache, redirect, credentials or referrer", asyn
     return Response.json({ ok: true });
   };
   await createProviderHttp("Test").fetchJson(fetcher, "https://provider.invalid/status");
+  // The signal is the request deadline's (provider-http.test.ts).
   expect(seen).toEqual([
-    { cache: "no-store", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" },
+    {
+      cache: "no-store",
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: expect.any(AbortSignal),
+    },
   ]);
 });
 

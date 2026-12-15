@@ -537,6 +537,10 @@ class ExternalLookup {
       this.#document.querySelector<HTMLInputElement>("#viewer-history-limit")?.value;
     const values = await this.#read(selected, network, mode);
     if (values === null || operation.controller.signal.aborted) return;
+    // Coin and Network stay open while the input is read: a change there ends this lookup, so that
+    // the page never shows one coin's results under another selection.
+    if (this.#elements.coin.value !== selected.id || this.#elements.network.value !== network)
+      return;
     const limit = this.#options(selected, limitText);
     if (limit === null) return;
     const options: QueryOptions = {

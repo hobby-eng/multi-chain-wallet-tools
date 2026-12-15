@@ -14,6 +14,9 @@ export class ProviderHttpError extends Error {
   }
 }
 
+/** The time one request may take, headers and body together, as for every other provider. */
+export const PROVIDER_REQUEST_DEADLINE_MS = 30_000;
+
 export function createProviderHttp(provider: string) {
   function object(value: unknown, context: string): Record<string, unknown> {
     return requireRecord(value, `${provider} returned malformed ${context}.`);
@@ -32,8 +35,9 @@ export function createProviderHttp(provider: string) {
     return number;
   }
 
-  function exactInteger(value: unknown, context: string, nullAsZero = false): bigint {
-    if (nullAsZero && (value === null || value === undefined)) return 0n;
+  /** An exact integer; a total left null or absent is 0 only when `countedItems`, what it sums, is 0. */
+  function exactInteger(value: unknown, context: string, countedItems?: number): bigint {
+    if (countedItems === 0 && (value === null || value === undefined)) return 0n;
     if (
       typeof value === "bigint" &&
       value >= -MAX_PROVIDER_INTEGER &&
@@ -52,21 +56,37 @@ export function createProviderHttp(provider: string) {
     });
   }
 
+  /**
+   * Runs `request` under the caller's `signal` and the request deadline: a provider that never
+   * answers fails after PROVIDER_REQUEST_DEADLINE_MS instead of holding the lookup until Cancel.
+   */
+  async function bounded<T>(
+    signal: AbortSignal | undefined,
+    request: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    const deadline = AbortSignal.timeout(PROVIDER_REQUEST_DEADLINE_MS);
+    try {
+      return await request(signal === undefined ? deadline : AbortSignal.any([signal, deadline]));
+    } catch (cause) {
+      if (deadline.aborted && signal?.aborted !== true)
+        throw new Error(`${provider} did not answer within 30 seconds.`, { cause });
+      throw cause;
+    }
+  }
+
   function failed(status: number): ProviderHttpError {
     return new ProviderHttpError(status, `${provider} request failed with HTTP ${status}.`);
   }
 
-  async function fetchJson(
-    fetcher: FetchLike,
-    url: string,
-    signal?: AbortSignal,
-  ): Promise<unknown> {
-    const response = await send(fetcher, url, signal);
-    if (!response.ok) {
-      void response.body?.cancel().catch(() => {});
-      throw failed(response.status);
-    }
-    return readProviderJson(response, signal);
+  function fetchJson(fetcher: FetchLike, url: string, signal?: AbortSignal): Promise<unknown> {
+    return bounded(signal, async (bound) => {
+      const response = await send(fetcher, url, bound);
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => {});
+        throw failed(response.status);
+      }
+      return readProviderJson(response, bound);
+    });
   }
 
   /**
@@ -74,26 +94,28 @@ export function createProviderHttp(provider: string) {
    * its own answer for an unknown resource. A 404 with another body, such as a renamed route's or
    * a proxy's, fails as ProviderHttpError, as every other failed status does.
    */
-  async function fetchJsonOrMissing(
+  function fetchJsonOrMissing(
     fetcher: FetchLike,
     url: string,
     signal: AbortSignal | undefined,
     missing: (body: unknown) => boolean,
   ): Promise<unknown> {
-    const response = await send(fetcher, url, signal);
-    if (response.status !== 404) {
-      if (!response.ok) {
-        void response.body?.cancel().catch(() => {});
-        throw failed(response.status);
+    return bounded(signal, async (bound) => {
+      const response = await send(fetcher, url, bound);
+      if (response.status !== 404) {
+        if (!response.ok) {
+          void response.body?.cancel().catch(() => {});
+          throw failed(response.status);
+        }
+        return readProviderJson(response, bound);
       }
-      return readProviderJson(response, signal);
-    }
-    const body = await readProviderJson(response, signal).catch((cause: unknown) => {
-      if (signal?.aborted === true) throw cause;
-      return undefined;
+      const body = await readProviderJson(response, bound).catch((cause: unknown) => {
+        if (bound.aborted) throw cause;
+        return undefined;
+      });
+      if (missing(body)) return null;
+      throw failed(response.status);
     });
-    if (missing(body)) return null;
-    throw failed(response.status);
   }
 
   return { object, optionalInteger, requiredInteger, exactInteger, fetchJson, fetchJsonOrMissing };

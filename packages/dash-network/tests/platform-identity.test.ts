@@ -250,6 +250,7 @@ describe("Platform Identity lookups by DPNS name and registration transition", (
         redirect: "error",
         credentials: "omit",
         referrerPolicy: "no-referrer",
+        signal: expect.any(AbortSignal),
       },
     );
     expect(decoder).toHaveBeenCalledWith("encoded-registration-transition", transactionHash);

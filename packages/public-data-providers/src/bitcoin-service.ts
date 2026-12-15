@@ -1,7 +1,7 @@
 import { normalizeBitcoinAddress } from "./address-normalization.js";
 import { bitcoinAddressHistory } from "./history.js";
 import { networkCancelledError, isAbortError } from "@ckd/core/error-handling.js";
-import { decimal, fetchJson, record, unsignedInteger } from "./http.js";
+import { decimal, fetchJson, record, unsignedInteger, withinDeadline } from "./http.js";
 import {
   RECOVERY_UTXO_ADDRESS_BATCH,
   type PublicDataNetwork,
@@ -267,14 +267,9 @@ export class BitcoinPublicDataService {
   ): Promise<RecoveryHistory> {
     if (network !== "mainnet" && network !== "testnet")
       throw new Error("Network Worker rejected an unsupported network.");
-    const historySignal = AbortSignal.any([
-      ...(signal ? [signal] : []),
-      AbortSignal.timeout(60_000),
-    ]);
-    return bitcoinAddressHistory(
-      normalizeBitcoinAddress(address, network),
-      BITCOIN_ENDPOINTS[network],
-      historySignal,
+    const normalized = normalizeBitcoinAddress(address, network);
+    return withinDeadline("Bitcoin address history", 60, signal, (bound) =>
+      bitcoinAddressHistory(normalized, BITCOIN_ENDPOINTS[network], bound),
     );
   }
 

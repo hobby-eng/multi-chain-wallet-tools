@@ -1,10 +1,12 @@
 import { normalizeEthereumAddress } from "./address-normalization.js";
 import { evmAmountUnit, EvmNetworkRows, type EvmNetworkFacts } from "./evm-network-facts.js";
 import { evmAddressHistory } from "./history.js";
+import { withinDeadline } from "./http.js";
 import type { PublicDataNetwork, RecoveryHistory } from "./types.js";
 
 /** How long one address history may take, all its pages together. */
-const HISTORY_TOTAL_TIMEOUT_MS = 60_000;
+/** How long one address's history may take, all its pages together, in seconds. */
+const HISTORY_TOTAL_SECONDS = 60;
 
 /**
  * The address histories of the EVM networks whose rows of the EVM network table name a Blockscout
@@ -33,11 +35,11 @@ export class EvmHistoryService {
     const endpoint = chain.history;
     if (endpoint === undefined) throw new Error(`${facts.label} has no history provider.`);
     normalizeEthereumAddress(address);
-    return evmAddressHistory(
-      address,
-      endpoint,
-      evmAmountUnit(facts),
-      AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(HISTORY_TOTAL_TIMEOUT_MS)]),
+    return withinDeadline(
+      `${facts.label} address history`,
+      HISTORY_TOTAL_SECONDS,
+      signal,
+      (bound) => evmAddressHistory(address, endpoint, evmAmountUnit(facts), bound),
     );
   }
 }
