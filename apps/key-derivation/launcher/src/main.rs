@@ -12,6 +12,7 @@ mod server;
 use digest::sha256_hex;
 use std::io::{self, BufRead};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpListener};
+use std::path::Path;
 use std::process::{Command, ExitCode};
 
 /// The page and its SHA-256, embedded by build.rs.
@@ -61,7 +62,8 @@ fn run() -> Result<(), String> {
         .port();
     let address = format!("http://127.0.0.1:{port}/");
     // --no-browser prints the address instead, for tests and for opening another browser.
-    let no_browser = std::env::args()
+    // args_os: an argument that is not valid Unicode is simply not this option, not an abort.
+    let no_browser = std::env::args_os()
         .skip(1)
         .any(|argument| argument == "--no-browser");
     if no_browser || open_browser(&address).is_err() {
@@ -85,7 +87,10 @@ fn open_browser(address: &str) -> io::Result<()> {
     let mut command = if cfg!(target_os = "macos") {
         Command::new("open")
     } else if cfg!(windows) {
-        let mut command = Command::new("cmd");
+        // The system's own cmd.exe: a bare "cmd" is looked up in the program's folder first, which
+        // is often the download folder.
+        let system = std::env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?;
+        let mut command = Command::new(Path::new(&system).join("System32").join("cmd.exe"));
         command.args(["/C", "start", ""]);
         command
     } else {

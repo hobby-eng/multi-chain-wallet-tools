@@ -1,8 +1,9 @@
 //! The local web server, from the `mhfe serve` command of the MHFE tool by the same author: it
 //! answers GET and HEAD for "/" only, checks the Host header against DNS rebinding, ignores request
 //! bodies, logs nothing, and gives each connection its own thread and fixed times, so a slow client
-//! cannot hold up the page.
+//! cannot hold a connection past its deadline.
 
+use std::borrow::Cow;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -39,9 +40,17 @@ const SECURITY_HEADERS: [(&str, &str); 9] = [
 ];
 
 /// The powerful features the page is denied, for itself and anything it could embed: it reads no
-/// camera, microphone, location, screen, clipboard or device, and makes no payment.
+/// camera, microphone, location, screen, clipboard, sensor, gamepad or device, makes no payment,
+/// shares nothing and asks for no credential, font, window or wake lock. The page uses only
+/// clipboard-write, for its Copy buttons, which is left as it is.
 const PERMISSIONS_POLICY: &str = "camera=(), microphone=(), geolocation=(), usb=(), serial=(), \
-    hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=()";
+    hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=(), accelerometer=(), \
+    gyroscope=(), magnetometer=(), midi=(), fullscreen=(), autoplay=(), encrypted-media=(), \
+    picture-in-picture=(), publickey-credentials-get=(), otp-credentials=(), \
+    screen-wake-lock=(), xr-spatial-tracking=(), idle-detection=(), local-fonts=(), \
+    window-management=(), storage-access=(), web-share=(), gamepad=(), \
+    publickey-credentials-create=(), identity-credentials-get=(), ambient-light-sensor=(), \
+    compute-pressure=()";
 
 /// Serves `page` until the program ends.
 pub fn serve(listener: TcpListener, host: String, page: &'static [u8]) {
@@ -75,8 +84,14 @@ fn serve_with_deadline(
     }
 }
 
-/// Reads one request and writes one response, then closes the connection.
-fn answer(stream: TcpStream, host: &str, page: &[u8], deadline: Duration) -> io::Result<()> {
+/// Reads one request and writes one response, then closes the connection. The page is written
+/// from the program's own bytes: a connection holds no copy of it.
+fn answer(
+    stream: TcpStream,
+    host: &str,
+    page: &'static [u8],
+    deadline: Duration,
+) -> io::Result<()> {
     let mut reader = BufReader::new(UntilDeadline {
         stream: stream.try_clone()?,
         deadline: Instant::now() + deadline,
@@ -85,11 +100,9 @@ fn answer(stream: TcpStream, host: &str, page: &[u8], deadline: Duration) -> io:
         Ok(head) => respond(&head, host, page),
         Err(_) => Response::status(400, "Bad Request"),
     };
-    write_until(
-        &stream,
-        &response.into_bytes(),
-        Instant::now() + RESPONSE_DEADLINE,
-    )
+    let deadline = Instant::now() + RESPONSE_DEADLINE;
+    write_until(&stream, &response.head(), deadline)?;
+    write_until(&stream, response.body(), deadline)
 }
 
 /// Writes all of `bytes`, but gives up at `deadline`; the connection is then closed.
@@ -148,7 +161,8 @@ struct Response {
     status: u16,
     reason: &'static str,
     content_type: &'static str,
-    body: Vec<u8>,
+    /// The page's own bytes, or a short error text.
+    body: Cow<'static, [u8]>,
     /// For HEAD: the length of the body a GET would receive, sent without the body.
     head_only: bool,
 }
@@ -159,12 +173,13 @@ impl Response {
             status,
             reason,
             content_type: "text/plain; charset=utf-8",
-            body: format!("{status} {reason}\n").into_bytes(),
+            body: Cow::Owned(format!("{status} {reason}\n").into_bytes()),
             head_only: false,
         }
     }
 
-    fn into_bytes(self) -> Vec<u8> {
+    /// The status line and the headers, ending with the blank line.
+    fn head(&self) -> Vec<u8> {
         let mut bytes = format!(
             "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n",
             self.status,
@@ -177,17 +192,23 @@ impl Response {
             bytes.extend_from_slice(format!("{name}: {value}\r\n").as_bytes());
         }
         bytes.extend_from_slice(b"\r\n");
-        if !self.head_only {
-            bytes.extend_from_slice(&self.body);
-        }
         bytes
+    }
+
+    /// What follows the head: the body, or nothing for HEAD.
+    fn body(&self) -> &[u8] {
+        if self.head_only {
+            &[]
+        } else {
+            &self.body
+        }
     }
 }
 
 /// The whole routing: GET or HEAD of "/" with the exact Host header gets the page, anything
 /// else an error. The Host check stops DNS rebinding: a web page on another site whose name
 /// was made to resolve to 127.0.0.1 would send its own name as Host.
-fn respond(head: &str, host: &str, page: &[u8]) -> Response {
+fn respond(head: &str, host: &str, page: &'static [u8]) -> Response {
     let mut lines = head.lines();
     let request_line = lines.next().unwrap_or_default();
     let mut parts = request_line.split(' ');
@@ -217,7 +238,7 @@ fn respond(head: &str, host: &str, page: &[u8]) -> Response {
             status: 200,
             reason: "OK",
             content_type: "text/html; charset=utf-8",
-            body: page.to_vec(),
+            body: Cow::Borrowed(page),
             head_only: method == "HEAD",
         },
         _ => Response::status(405, "Method Not Allowed"),
@@ -237,7 +258,7 @@ mod tests {
     }
 
     fn text(response: Response) -> String {
-        String::from_utf8(response.into_bytes()).unwrap()
+        String::from_utf8([response.head(), response.body().to_vec()].concat()).unwrap()
     }
 
     #[test]
@@ -251,7 +272,13 @@ mod tests {
         for header in [
             "Cross-Origin-Resource-Policy: same-origin",
             "Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), \
-             hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=()",
+             hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=(), \
+             accelerometer=(), gyroscope=(), magnetometer=(), midi=(), fullscreen=(), \
+             autoplay=(), encrypted-media=(), picture-in-picture=(), \
+             publickey-credentials-get=(), otp-credentials=(), screen-wake-lock=(), \
+             xr-spatial-tracking=(), idle-detection=(), local-fonts=(), window-management=(), \
+             storage-access=(), web-share=(), gamepad=(), publickey-credentials-create=(), \
+             identity-credentials-get=(), ambient-light-sensor=(), compute-pressure=()",
         ] {
             assert!(response.contains(&format!("\r\n{header}\r\n")), "{header}");
         }

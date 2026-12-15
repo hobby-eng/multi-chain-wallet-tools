@@ -102,14 +102,15 @@ async function checkHttp(port) {
     "Cross-Origin-Opener-Policy: same-origin",
     "Cross-Origin-Embedder-Policy: require-corp",
     "Cross-Origin-Resource-Policy: same-origin",
-    "Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=()",
+    // Every denied feature, as server.rs writes them: the whole line, not a prefix of it.
+    "Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), display-capture=(), clipboard-read=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), fullscreen=(), autoplay=(), encrypted-media=(), picture-in-picture=(), publickey-credentials-get=(), otp-credentials=(), screen-wake-lock=(), xr-spatial-tracking=(), idle-detection=(), local-fonts=(), window-management=(), storage-access=(), web-share=(), gamepad=(), publickey-credentials-create=(), identity-credentials-get=(), ambient-light-sensor=(), compute-pressure=()",
     "Content-Security-Policy: frame-ancestors 'none'",
     "X-Frame-Options: DENY",
     "X-Content-Type-Options: nosniff",
     "Referrer-Policy: no-referrer",
     "Cache-Control: no-store",
   ]) {
-    assert.ok(page.head.includes(`\r\n${header}`), `missing header ${header}`);
+    assert.ok(page.head.includes(`\r\n${header}\r\n`), `missing header ${header}`);
   }
   const head = splitAnswer(await rawRequest(port, `HEAD / HTTP/1.1\r\nHost: ${host}\r\n\r\n`));
   assert.equal(head.status, "HTTP/1.1 200 OK");
