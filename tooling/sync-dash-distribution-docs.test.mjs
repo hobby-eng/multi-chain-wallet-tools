@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RELEASE_LEGAL_NAMES } from "./release-legal-documents.mjs";
-import { renderDashDistributionDocs } from "./sync-dash-distribution-docs.mjs";
+import { cleanSourceCommit, renderDashDistributionDocs } from "./sync-dash-distribution-docs.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const sha = "1234567890abcdef1234567890abcdef12345678";
@@ -56,4 +56,22 @@ describe("Dash distribution documentation", () => {
       expect(() => renderDashDistributionDocs(root, ref)).toThrow("full Git commit SHA");
     },
   );
+});
+
+describe("the documents name only a commit that holds their sources (AUD-035-BLD005)", () => {
+  const head = "a".repeat(40);
+  const git = (status) => (args) => (args[0] === "status" ? status : `${head}\n`);
+
+  it("refuses a tree with a changed tracked file before anything is rendered", () => {
+    expect(() => cleanSourceCommit(".", git(" M THIRD_PARTY_NOTICES.md\n"))).toThrow(
+      /Commit or stash the tracked changes first[\s\S]*THIRD_PARTY_NOTICES\.md/u,
+    );
+    expect(() =>
+      cleanSourceCommit(".", git("M  docs/distributions/dash-community/README.md\n")),
+    ).toThrow(/tracked changes/u);
+  });
+
+  it("gives HEAD for a clean tree, untracked files aside", () => {
+    expect(cleanSourceCommit(".", git(""))).toBe(head);
+  });
 });

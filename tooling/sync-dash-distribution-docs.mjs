@@ -2,7 +2,7 @@ import { isMainScript } from "./run-script.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { replaceFile } from "./replace-file.mjs";
+import { replaceFiles } from "./replace-file.mjs";
 import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
@@ -77,6 +77,23 @@ export function renderDashDistributionDocs(sourceRoot, sourceSha) {
   return files;
 }
 
+/**
+ * The commit the documents are rendered from, refused while a tracked file differs from it: the
+ * documents and their documentation-source.json would otherwise name a commit that never held
+ * the bytes they were made from (AUD-035-BLD005). Untracked files are no input of the documents.
+ */
+export function cleanSourceCommit(
+  sourceRoot,
+  git = (args) => execFileSync("git", args, { cwd: sourceRoot, encoding: "utf8" }),
+) {
+  const changed = git(["status", "--porcelain", "--untracked-files=no"]).trim();
+  if (changed !== "")
+    throw new Error(
+      `Commit or stash the tracked changes first: the documents name the commit they come from.\n${changed}`,
+    );
+  return git(["rev-parse", "HEAD"]).trim();
+}
+
 if (isMainScript(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args[0] !== "--output" || !args[1]) {
@@ -87,14 +104,14 @@ if (isMainScript(import.meta.url)) {
   const output = resolve(args[1]);
   if (output === root)
     throw new Error("Distribution output must not overwrite the canonical source root.");
-  const sourceSha = execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).trim();
+  const sourceSha = cleanSourceCommit(root);
   const files = renderDashDistributionDocs(root, sourceSha);
   mkdirSync(output, { recursive: true });
-  // Each file is written as a new file that takes its name, never through a link at its place
-  // (AUD-036-BLD001).
-  for (const [name, content] of files) replaceFile(resolve(output, name), content);
+  // Every file or none, each as a new file that takes its name, never through a link at its place
+  // or in a folder above it under the output (AUD-036-BLD001, AUD-037-BLD003).
+  replaceFiles(
+    [...files].map(([name, content]) => ({ path: resolve(output, name), data: content })),
+    { root: output },
+  );
   console.log(`Synchronized ${files.size} Dash documentation files from ${sourceSha}.`);
 }
