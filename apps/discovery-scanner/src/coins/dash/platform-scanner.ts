@@ -17,6 +17,7 @@ import {
   AddressGapTracker,
   formatDashFromCredits,
   object,
+  platformSectionCounts,
 } from "./util.js";
 import { defined } from "@ckd/core/defined.js";
 import type { HDKey } from "@scure/bip32";
@@ -270,19 +271,15 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
     root.wipePrivateData();
   }
 
+  const counts = platformSectionCounts(gap, totalBalance, fundedCount);
   return {
     id: "platform",
     title: "Dash Platform addresses",
     description:
       "DIP17 receive (0') and internal/change (1') addresses are derived locally and queried through proof-verified Platform DAPI batches.",
-    state: gap.truncated ? "partial" : "complete",
+    state: counts.state,
     metrics: [
-      {
-        label: "Address balance",
-        value: formatDashFromCredits(totalBalance),
-        tone: totalBalance > 0n ? "positive" : "neutral",
-      },
-      { label: "Funded addresses", value: String(fundedCount) },
+      ...counts.metrics,
       { label: "Previously used · empty", value: String(usedCount - fundedCount) },
       {
         label: "Addresses checked",

@@ -21,6 +21,31 @@ export {
   extendAddressTarget,
   AddressGapTracker,
 } from "../../address-gap.js";
+import type { AddressGapTracker } from "../../address-gap.js";
+import { formatDashCredits } from "@ckd/core/dash-units.js";
+
+/**
+ * The state of a Dash Platform address section, by seed or by public key, and its first counts:
+ * partial once the end of the index space cut a post-use gap short (AUD-035-FUN006), then the
+ * balance proved and the funded addresses.
+ */
+export function platformSectionCounts(
+  gap: AddressGapTracker,
+  totalBalance: bigint,
+  fundedCount: number,
+): Pick<RecoverySection, "state"> & { readonly metrics: RecoveryMetric[] } {
+  return {
+    state: gap.state,
+    metrics: [
+      {
+        label: "Address balance",
+        value: formatDashCredits(totalBalance),
+        tone: totalBalance > 0n ? "positive" : "neutral",
+      },
+      { label: "Funded addresses", value: String(fundedCount) },
+    ],
+  };
+}
 
 export function object(value: unknown, context: string): Record<string, unknown> {
   return requireRecord(value, `${context} returned malformed data.`);

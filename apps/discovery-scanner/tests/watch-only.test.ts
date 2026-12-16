@@ -12,6 +12,8 @@ import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
 import { DASH_RECOVERY_ADAPTER } from "../src/coins/dash/index.js";
 import { assertWatchOnlyBatchInput, parseWatchOnlyLines } from "@ckd/recovery/watch-only.js";
 import { createRecoveryExport } from "../src/export.js";
+import { AddressGapTracker } from "../src/address-gap.js";
+import { resultIncomplete } from "../src/wallet-result.js";
 
 const {
   publicKey,
@@ -596,5 +598,48 @@ it.each(["m/7'", "m/9'/5'/4'/7'"])(
     )[0]!;
     expect(target.material.kind).toBe(path === "m/7'" ? "dash-legacy-xpub" : "dash-coinjoin-xpub");
     expect(target.material.value).toBe(account.deriveChild(0).publicExtendedKey);
+  },
+);
+
+it.each([
+  ["Bitcoin account xpub", () => BITCOIN_RECOVERY_ADAPTER, () => account.publicExtendedKey],
+  [
+    "Dash Core branch xpub",
+    () => DASH_RECOVERY_ADAPTER,
+    () =>
+      `dash-core-xpub:${HDKey.fromMasterSeed(new Uint8Array(32).fill(10)).derive("m/44'/5'/0'/0").publicExtendedKey}`,
+  ],
+])(
+  "reports a %s scan whose post-use gap was cut short as partial, in exports too (AUD-035-FUN006)",
+  async (_name, adapter, input) => {
+    // A watch-only key's addresses start at index 0, so a test cannot reach the end of the index
+    // space without deriving 2^31 of them: the tracker says that it was, as it does for a used
+    // address at 2,147,483,647 (discovery-scanner-security.test.ts), and as an EVM seed scan from
+    // account 2^31 − 25 reaches it (evm-networks.test.ts). What this checks is each section's report.
+    const truncated = vi
+      .spyOn(AddressGapTracker.prototype, "truncated", "get")
+      .mockReturnValue(true);
+    try {
+      const result = await scan(
+        adapter(),
+        input(),
+        context({
+          utxoAddresses: async (_network, addresses) =>
+            addresses.map((address) => ({ address, balance: "0", transactionCount: 0 })),
+          coreStatus: async () => ({ status: "ok" }),
+          coreTip: async () => ({ resultSet: [{ height: 1 }] }),
+          coreAddressInfo: async (_network, addresses) =>
+            addresses.map((address) => ({ address, balance: "0", txCount: 0 })),
+        }),
+      );
+      expect(result.sections[0]?.state).toBe("partial");
+      expect(resultIncomplete(result)).toBe(true);
+      expect(JSON.parse(createRecoveryExport([result], "json").text)).toMatchObject({
+        results: [{ sections: [{ state: "partial" }] }],
+      });
+      expect(createRecoveryExport([result], "csv").text).toContain("partial");
+    } finally {
+      truncated.mockRestore();
+    }
   },
 );

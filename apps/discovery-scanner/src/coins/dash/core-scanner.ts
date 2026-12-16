@@ -148,7 +148,7 @@ export const scanDashCore: DashSectionScan<RecoveryNetworkGateway> = async (
     id: "core",
     title: "Dash Core · L1",
     description: `BIP44 receive and change branches${config.scanCustomPath === true ? " plus the selected custom P2PKH path are" : " are"} derived locally; only public addresses are sent in batches to DashScan.`,
-    state: "complete",
+    state: addresses.book.gap.state,
     metrics: addresses.metrics({
       label: "Addresses checked",
       value: `R ${scannedCounts[0]} · C ${scannedCounts[1]}${config.scanCustomPath === true ? ` · custom ${completed - scannedCounts[0] - scannedCounts[1]}` : ""}`,

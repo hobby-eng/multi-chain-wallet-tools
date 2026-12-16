@@ -196,7 +196,9 @@ export class CardanoStakeReads {
           const state = states[position];
           if (state?.seen !== true) return;
           seen.push({ account, stakeIndex, state });
-          target = Math.max(target, Math.min(offset + 1 + span, BIP32_BRANCH_SIZE - 1));
+          // The last stake key /2/2147483647 cuts its look-ahead short, and the section says so
+          // (AUD-036-FUN006).
+          target = this.gap.extend(target, offset, BIP32_BRANCH_SIZE - 1, span);
         });
         return { target, shown: [] };
       },

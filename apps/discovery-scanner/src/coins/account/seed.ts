@@ -190,7 +190,7 @@ function accountSeedScan(
         id: "core",
         title: `${label} addresses`,
         description: `Scans ${profiles.length} wallet path profile${profiles.length === 1 ? "" : "s"} through independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps.`,
-        state: book.gap.truncated ? "partial" : "complete",
+        state: book.gap.state,
         metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
         findings: found.list,
         scanned,

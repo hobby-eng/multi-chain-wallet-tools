@@ -200,7 +200,8 @@ export function evmWatchOnlyScan(
       id: "core",
       title: `${label} watch-only EOA addresses`,
       description: descriptionText,
-      state: "complete",
+      // A used address too near the end of the index space leaves its gap unchecked (AUD-035-FUN006).
+      state: book.gap.state,
       metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
       findings,
       scanned,

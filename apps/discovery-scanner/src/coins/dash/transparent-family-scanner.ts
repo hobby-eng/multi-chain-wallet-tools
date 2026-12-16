@@ -112,7 +112,8 @@ export function familyScan(
       id: spec.id,
       title: spec.title,
       description: spec.description,
-      state: "complete",
+      // A used address too near the end of the index space leaves its gap unchecked (AUD-035-FUN006).
+      state: addresses.book.gap.state,
       metrics: addresses.metrics({
         label: "Addresses checked",
         value: spec.branches

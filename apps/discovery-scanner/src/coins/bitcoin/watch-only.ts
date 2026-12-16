@@ -33,6 +33,7 @@ import {
   BITCOIN_SOURCES,
   formatBitcoin,
   type BitcoinMode,
+  bitcoinSectionCounts,
 } from "./shared.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -167,12 +168,7 @@ function buildResult(
     id: "core",
     title: "Bitcoin watch-only addresses",
     description,
-    state: "complete",
-    metrics: [
-      ...book.metrics(formatBitcoin),
-      { label: "Unique addresses queried", value: String(book.queried) },
-      { label: "Derivation candidates", value: String(scanned) },
-    ],
+    ...bitcoinSectionCounts(book, scanned),
     findings,
     scanned,
     source: BITCOIN_SOURCES[config.network],

@@ -26,6 +26,7 @@ import {
   BITCOIN_SOURCES,
   formatBitcoin,
   type BitcoinMode,
+  bitcoinSectionCounts,
 } from "./shared.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -143,12 +144,7 @@ async function scanBitcoin(
       id: "core",
       title: "Bitcoin wallet addresses",
       description: `Scans BIP44 legacy, BIP49 nested SegWit, BIP84 native SegWit, BIP86 Taproot${config.scanCustomPath === true ? ", and the selected custom path" : ""}.`,
-      state: book.gap.truncated ? "partial" : "complete",
-      metrics: [
-        ...book.metrics(formatBitcoin),
-        { label: "Unique addresses queried", value: String(book.queried) },
-        { label: "Derivation candidates", value: String(scanned) },
-      ],
+      ...bitcoinSectionCounts(book, scanned),
       findings: found.list,
       scanned,
       source: BITCOIN_SOURCES[config.network],

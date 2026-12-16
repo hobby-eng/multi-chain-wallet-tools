@@ -5,6 +5,7 @@ import {
   ethereumClassicDerivation,
 } from "@ckd/coins/ethereum-classic/index.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { evmAddressOfKey } from "@ckd/coins/keccak-account.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { EVM_NETWORKS } from "@ckd/public-data-providers/evm-networks.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
@@ -402,6 +403,31 @@ describe("Ethereum Classic's scans of its layouts", () => {
     expect(vi.mocked(ctx.onProgress).mock.calls.map(([event]) => event.message)).toContain(
       "Custom path · EVM: checked 1 of 1 derivation candidates",
     );
+  });
+});
+
+describe("an EVM seed scan at the end of the index space (AUD-035-FUN006)", () => {
+  // Ledger Live's accounts counted from 2^31 − 25 end after 25 of them, at 2^31 − 1.
+  const first = 2 ** 31 - 25;
+  const root = HDKey.fromMasterSeed(mnemonicToSeed(MNEMONIC));
+  const ledgerLive = (offset: number) =>
+    evmAddressOfKey(root.derive(`m/44'/60'/${first + offset}'/0/0`).publicKey!);
+
+  it.each([
+    [4, "complete"],
+    [5, "partial"],
+  ] as const)("reports a scan whose last use is %i accounts in as %s", async (offset, state) => {
+    const used = ledgerLive(offset);
+    const result = await adapter("base").scan(
+      seed("seed-1"),
+      // Six accounts first, so that both uses are reached before any gap extends the scan.
+      { ...config, account: first, coreReceiveCount: 6 },
+      context(evmAccounts((_coin, address) => address === used)),
+    );
+    const section = result.sections[0]!;
+    expect(section.findings.map(({ title }) => title)).toEqual([used]);
+    expect(section.state).toBe(state);
+    expect(section.warning?.includes("end of the BIP32 index space")).toBe(state === "partial");
   });
 });
 

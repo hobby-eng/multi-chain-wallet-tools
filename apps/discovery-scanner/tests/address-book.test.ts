@@ -63,7 +63,7 @@ describe("the address book of a scan section", () => {
     expect(book.gap.truncated).toBe(true);
     expect(book.gap.warning).toMatch(/profile's maximum/u);
     await book.batch([{ address: "z", index: 2 ** 31 - 1 }], 1, { includeUsedZeroBalance: false });
-    expect(book.gap.warning).toMatch(/20-address post-use gap/u);
+    expect(book.gap.warning).toMatch(/post-use gap \(20 addresses\)/u);
   });
 
   it("refuses a provider answer that drops an address", async () => {

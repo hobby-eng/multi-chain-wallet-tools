@@ -24,6 +24,8 @@ import {
 } from "@ckd/dash-network/shielded-stream-policy.js";
 import { DASH_SEED_RECOVERY_ADAPTER } from "../src/coins/dash/seed.js";
 import { extendAddressTarget } from "../src/coins/dash/util.js";
+import { AddressGapTracker } from "../src/address-gap.js";
+import { BIP32_BRANCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { createRecoveryExport } from "../src/export.js";
 import { RecoveryNetworkGateway } from "../src/network-gateway.js";
 import type {
@@ -1284,6 +1286,24 @@ describe("dynamic recovery discovery gap and history filter", () => {
   it("calculates an index-space-bounded 20-address extension", () => {
     expect(extendAddressTarget(100, 99)).toEqual({ target: 120, truncated: false });
     expect(extendAddressTarget(140, 99)).toEqual({ target: 140, truncated: false });
+  });
+
+  it("reports a gap that the end of the index space cut short as partial (AUD-035-FUN006)", () => {
+    const last = BIP32_BRANCH_SIZE - 1;
+    // A use 21 places before the end still leaves its whole gap.
+    const whole = new AddressGapTracker();
+    expect(whole.extend(1, last - 20)).toBe(BIP32_BRANCH_SIZE);
+    expect([whole.truncated, whole.state, whole.warning]).toEqual([false, "complete", undefined]);
+    // One place later, and at the last index 2,147,483,647, the gap is cut short.
+    for (const used of [last - 19, last]) {
+      const cut = new AddressGapTracker();
+      expect(cut.extend(1, used)).toBe(BIP32_BRANCH_SIZE);
+      expect([cut.truncated, cut.state]).toEqual([true, "partial"]);
+      expect(cut.warning).toMatch(/end of the BIP32 index space/u);
+      // A later, whole gap does not make the section complete again.
+      cut.extend(BIP32_BRANCH_SIZE, 10);
+      expect(cut.state).toBe("partial");
+    }
   });
 });
 

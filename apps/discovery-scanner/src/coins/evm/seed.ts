@@ -167,7 +167,7 @@ function evmSeedScan(
         id: "core",
         title: `${label} EOA addresses`,
         description: `Scans ${evmLayouts(own).length} standard EOA profiles${config.scanCustomPath ? " and the selected custom paths" : ""} through independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps.`,
-        state: book.gap.truncated ? "partial" : "complete",
+        state: book.gap.state,
         metrics: [...book.scanMetrics(format, scanned), ...holdings.metrics()],
         findings: found.list,
         scanned,

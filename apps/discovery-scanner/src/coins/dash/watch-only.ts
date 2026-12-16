@@ -40,6 +40,7 @@ import {
   fetchDashScanIndexedHeight,
   formatDashFromCredits,
   formatDashFromDuffs,
+  platformSectionCounts,
 } from "./util.js";
 
 function rejectMasterXpub(node: HDKey, kindLabel: string): void {
@@ -165,7 +166,8 @@ async function scanTransparentXpub(
         : namedBranch !== null
           ? `The descriptor names its account's ${namedBranch === 0 ? "external" : "internal"} branch (/${namedBranch}/i), whose address indices derive without a seed.`
           : `The branch xpub at depth ${branchDepth} derives its relative /i address indices without a seed. The xpub does not reveal whether this is the external or internal branch.`,
-    state: "complete",
+    // A used address too near the end of the index space leaves its gap unchecked (AUD-035-FUN006).
+    state: addresses.book.gap.state,
     metrics: addresses.metrics({
       label: "Unique addresses queried",
       value: String(addresses.book.queried),
@@ -288,19 +290,15 @@ async function scanPlatformXpub(
     totalBalance += info.balance;
     if (info.balance > 0n) fundedCount += 1;
   }
+  const counts = platformSectionCounts(gap, totalBalance, fundedCount);
   const section: RecoverySection = {
     id: "platform",
     title: "Dash Platform watch-only addresses",
     description:
       "A DIP17 key-class xpub (depth 5, hardened through the key-class level) can derive its non-hardened leaf indices without a seed.",
-    state: "complete",
+    state: counts.state,
     metrics: [
-      {
-        label: "Address balance",
-        value: formatDashFromCredits(totalBalance),
-        tone: totalBalance > 0n ? "positive" : "neutral",
-      },
-      { label: "Funded addresses", value: String(fundedCount) },
+      ...counts.metrics,
       { label: "Addresses checked", value: `${scanned} · minimum ${config.minimumCount}` },
     ],
     findings,

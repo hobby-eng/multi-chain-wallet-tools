@@ -3,7 +3,7 @@ import { BitcoinPurposeProfile, type BitcoinMode } from "@ckd/coins/bitcoin/prof
 import type { UtxoAddressView } from "@ckd/network-boundary/protocol.js";
 import type { AddressBook, AddressSource, BatchAddress } from "../../address-book.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
-import type { RecoveryNetwork } from "../../types.js";
+import type { RecoveryNetwork, RecoverySection } from "../../types.js";
 import { amountFormatter } from "../../wallet-result.js";
 import { getBitcoinNetwork } from "@ckd/core/networks.js";
 import { BITCOIN_SINGLE_KEY_ENCODINGS } from "@ckd/coins/bitcoin/single-key-addresses.js";
@@ -81,5 +81,24 @@ export function bitcoinAddressSource(
     },
     balance: (entry) => BigInt(entry.balance),
     used: (entry) => entry.transactionCount > 0 || BigInt(entry.balance) > 0n,
+  };
+}
+
+/**
+ * The state and the counts of a Bitcoin address section, by seed or by public key: partial once
+ * the end of the index space cut a post-use gap short (AUD-035-FUN006), then the book's balance and
+ * address counts, the addresses asked and the paths derived.
+ */
+export function bitcoinSectionCounts(
+  book: AddressBook<UtxoAddressView>,
+  scanned: number,
+): Pick<RecoverySection, "state" | "metrics"> {
+  return {
+    state: book.gap.state,
+    metrics: [
+      ...book.metrics(formatBitcoin),
+      { label: "Unique addresses queried", value: String(book.queried) },
+      { label: "Derivation candidates", value: String(scanned) },
+    ],
   };
 }
