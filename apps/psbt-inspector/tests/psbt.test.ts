@@ -192,6 +192,27 @@ describe("PSBT inspector core", () => {
     ).toBe("BIP-394 raw Taproot output descriptor");
   });
 
+  it("says that a rawtr() output key may hide a script tree, as BIP-394 recommends (AUD-035-FUN005)", () => {
+    const rawtr = decodeDescriptor(
+      "rawtr(a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd)",
+    );
+    expect(rawtr.spendingPaths).toHaveLength(2);
+    expect(rawtr.spendingPaths[0]).toMatch(
+      /^Taproot key path: one signature .*the output key itself/u,
+    );
+    expect(rawtr.spendingPaths[1]).toMatch(/^Unknown script paths: .*cannot be ruled out/u);
+    expect(rawtr.rows).toContainEqual(
+      expect.objectContaining({ label: "Script tree", value: rawtr.spendingPaths[1] }),
+    );
+    // tr() shows its tree, or has none: neither gets the warning.
+    const key = "a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd";
+    for (const source of [`tr(${key})`, `tr(${key},pk(${key}))`]) {
+      const decoded = decodeDescriptor(source);
+      expect(decoded.spendingPaths.join(" ")).not.toContain("Unknown script paths");
+      expect(decoded.rows.some((row) => row.label === "Script tree")).toBe(false);
+    }
+  });
+
   it.each([
     "raw(deadbeef)#",
     "raw(deadbeef)#89f8spxmx",

@@ -35,6 +35,13 @@ import { IntegerInput } from "@ckd/core/validation.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { MAX_SCRIPT_TEXT_UNITS } from "./script-text-limit.js";
 
+/**
+ * What a rawtr() descriptor cannot tell: whether its output key commits to a script tree, whose
+ * leaves would be further spending paths (BIP-394).
+ */
+const RAWTR_UNKNOWN_TREE =
+  "Unknown script paths: a raw Taproot output key can commit to a script tree that the descriptor does not show, so other spending conditions cannot be ruled out. Trust such a descriptor only from someone who knows how its key was made.";
+
 /** Seconds of a block, about ten minutes: only for an estimate of a block-based lock. */
 const APPROXIMATE_BLOCK_SECONDS = 600;
 const SECONDS_PER_MINUTE = 60;
@@ -555,6 +562,20 @@ export class DescriptorDecoder {
         cards = policy.cards();
         tree = policy.tree();
       }
+    } else if (type === "rawtr") {
+      // BIP-394: the key is the output key itself, which may commit to a script tree nobody can
+      // see from the descriptor; it recommends saying so for an untrusted descriptor (AUD-035-FUN005).
+      const outer = this.#parsed;
+      if (outer !== null) {
+        spendingPaths.push(
+          `Taproot key path: ${describeCondition(outer)}, the output key itself; available without a script timelock if the corresponding private key is spendable.`,
+          RAWTR_UNKNOWN_TREE,
+        );
+        const policy = new DescriptorPolicy(outer);
+        cards = policy.cards();
+        tree = policy.tree();
+      }
+      rows.push({ label: "Script tree", value: RAWTR_UNKNOWN_TREE });
     } else {
       const outer = this.#parsed;
       if (outer !== null) {
