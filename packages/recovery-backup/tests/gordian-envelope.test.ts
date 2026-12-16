@@ -72,4 +72,74 @@ describe("Gordian Seed Envelope", () => {
     expect(() => recoverProtectedGordianSeedEnvelope([records[0]!], "wrong")).toThrow();
     expect(() => recoverProtectedGordianSeedEnvelope([records[0]!])).toThrow();
   });
+
+  describe("a valid permit opens the Envelope whatever else is typed (AUD-035-FUN001)", () => {
+    const owner = deriveGordianRecipientKeys(new Uint8Array(64).fill(7));
+    const stranger = deriveGordianRecipientKeys(new Uint8Array(64).fill(9));
+    const shares = createProtectedGordianSeedEnvelope(entropy, "", "", {
+      sskrGroupThreshold: 1,
+      sskrGroups: [{ threshold: 1, count: 1 }],
+    });
+    const locked = createProtectedGordianSeedEnvelope(entropy, "", "", {
+      password: "correct horse",
+      recipientPublicKeys: [owner.publicKey],
+    });
+
+    it("opens valid SSKR shares beside an unrelated password", () => {
+      expect(recoverProtectedGordianSeedEnvelope(shares, "unrelated")).toEqual(entropy);
+      expect(recoverProtectedGordianSeedEnvelope(shares, "", stranger.privateKey)).toEqual(entropy);
+    });
+
+    it("opens with the right password beside a stale recipient key", () => {
+      expect(
+        recoverProtectedGordianSeedEnvelope(locked, "correct horse", stranger.privateKey),
+      ).toEqual(entropy);
+    });
+
+    it("opens with the right recipient key beside a wrong password", () => {
+      expect(recoverProtectedGordianSeedEnvelope(locked, "wrong", owner.privateKey)).toEqual(
+        entropy,
+      );
+    });
+
+    it("refuses with the recipient's refusal when every permit is wrong", () => {
+      let refusal: unknown;
+      try {
+        recoverProtectedGordianSeedEnvelope(locked, "wrong", stranger.privateKey);
+      } catch (cause) {
+        refusal = cause;
+      }
+      let recipientOnly: unknown;
+      try {
+        recoverProtectedGordianSeedEnvelope(locked, "", stranger.privateKey);
+      } catch (cause) {
+        recipientOnly = cause;
+      }
+      expect(refusal).toBeDefined();
+      expect(String(refusal)).toBe(String(recipientOnly));
+    });
+  });
+
+  it("zeroes the parsed entropy numbers once the bundle owns its bytes (AUD-035-SEC005)", () => {
+    const records = createProtectedGordianSeedEnvelope(entropy, "", "", {
+      password: "container password",
+    });
+    const parse = JSON.parse;
+    const parsed: unknown[] = [];
+    const spy = vi.spyOn(JSON, "parse").mockImplementation((text: string) => {
+      const value: unknown = parse(text);
+      parsed.push(value);
+      return value;
+    });
+    try {
+      const bundle = recoverProtectedGordianSeedEnvelopeBundle(records, "container password");
+      expect(bundle.entropy).toEqual(entropy);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(parsed).toHaveLength(1);
+    const numbers = (parsed[0] as { entropy: number[] }).entropy;
+    expect(numbers).toHaveLength(entropy.length);
+    expect(numbers.every((value) => value === 0)).toBe(true);
+  });
 });

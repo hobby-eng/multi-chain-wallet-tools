@@ -68,13 +68,44 @@ export function createProtectedGordianSeedEnvelope(
     packedGroups,
   ).split("\n");
 }
+/**
+ * Opens the records with each permit the person supplied on its own: the recipient key first, then
+ * the password, then the records alone (SSKR shares, or an Envelope with no protection). The first
+ * that opens the content wins, so that a stale recipient key or an unrelated password no longer
+ * hides a valid permit (AUD-035-FUN001). When none opens it, the refusal is that of the first
+ * permit tried, which names what the person most likely meant.
+ */
+function openWithEachPermit<T>(
+  password: string,
+  recipientPrivateKey: string,
+  open: (password: string, recipientPrivateKey: string) => T,
+): T {
+  const permits: (readonly [string, string])[] = [];
+  if (recipientPrivateKey !== "") permits.push(["", recipientPrivateKey]);
+  if (password !== "") permits.push([password, ""]);
+  permits.push(["", ""]);
+  let refusal: unknown;
+  for (const [permitPassword, permitKey] of permits) {
+    try {
+      return open(permitPassword, permitKey);
+    } catch (cause) {
+      refusal ??= cause;
+    }
+  }
+  // The Envelope module's own refusal, passed on unchanged for displayFailure.
+  throw refusal;
+}
+
 export function recoverProtectedGordianSeedEnvelope(
   records: readonly string[],
   password = "",
   recipientPrivateKey = "",
 ): Uint8Array {
   initializeEnvelopeWasm();
-  return recover_seed_envelope_advanced(records.join("\n"), password, recipientPrivateKey);
+  const joined = records.join("\n");
+  return openWithEachPermit(password, recipientPrivateKey, (permitPassword, permitKey) =>
+    recover_seed_envelope_advanced(joined, permitPassword, permitKey),
+  );
 }
 
 interface RecoveredGordianSeedBundle {
@@ -88,11 +119,19 @@ export function recoverProtectedGordianSeedEnvelopeBundle(
   recipientPrivateKey = "",
 ): RecoveredGordianSeedBundle {
   initializeEnvelopeWasm();
+  const joined = records.join("\n");
   const parsed = JSON.parse(
-    recover_seed_envelope_bundle_advanced(records.join("\n"), password, recipientPrivateKey),
+    openWithEachPermit(password, recipientPrivateKey, (permitPassword, permitKey) =>
+      recover_seed_envelope_bundle_advanced(joined, permitPassword, permitKey),
+    ),
   ) as { entropy: number[]; bip39Passphrase: string | null };
-  return {
-    entropy: Uint8Array.from(parsed.entropy),
-    ...(parsed.bip39Passphrase === null ? {} : { bip39Passphrase: parsed.bip39Passphrase }),
-  };
+  try {
+    return {
+      entropy: Uint8Array.from(parsed.entropy),
+      ...(parsed.bip39Passphrase === null ? {} : { bip39Passphrase: parsed.bip39Passphrase }),
+    };
+  } finally {
+    // The parsed numbers are a working copy of the entropy; only the returned bytes stay (SEC005).
+    parsed.entropy.fill(0);
+  }
 }
