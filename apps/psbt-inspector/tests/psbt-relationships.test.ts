@@ -178,6 +178,64 @@ describe("PSBT cross-field relationship regressions", () => {
     expect(covered.globalVerification[0]?.status).toBe("verified");
   });
 
+  describe("an input total above MAX_MONEY fails the fee check (AUD-035-FUN002)", () => {
+    const MAX_MONEY = 2_100_000_000_000_000n;
+    const p2wpkh = Buffer.concat([Buffer.from([0, 20]), Buffer.alloc(20, 0x11)]);
+    const amount = (value: bigint): Buffer => {
+      const bytes = Buffer.alloc(8);
+      bytes.writeBigUInt64LE(value);
+      return bytes;
+    };
+    const witnessUtxo = (value: bigint): Buffer =>
+      field(1, Buffer.concat([amount(value), compact(22), p2wpkh]));
+    // An unsigned transaction with two inputs and one 900-sat output.
+    const twoInputs = Buffer.concat([
+      u32(2),
+      Buffer.from([2]),
+      ...[0, 1].flatMap((index) => [
+        Buffer.alloc(32, index),
+        u32(0),
+        Buffer.from([0]),
+        u32(0xffffffff),
+      ]),
+      Buffer.from([1]),
+      amount(900n),
+      Buffer.from([1, 0x51]),
+      u32(0),
+    ]);
+    const psbt = (first: bigint, second: bigint): string =>
+      Buffer.concat([
+        magic,
+        map([field(0, twoInputs)]),
+        map([witnessUtxo(first)]),
+        map([witnessUtxo(second)]),
+        map([]),
+      ]).toString("base64");
+
+    it("fails two inputs that are each MAX_MONEY", () => {
+      const parsed = parsePsbt(psbt(MAX_MONEY, MAX_MONEY), "bitcoin");
+      expect(parsed.fee).toBe(2n * MAX_MONEY - 900n);
+      expect(parsed.globalVerification[0]).toEqual({
+        relationship: "Supplied inputs cover the outputs",
+        status: "failed",
+        detail: `The supplied input values total ${2n * MAX_MONEY} sat, more than Bitcoin's MAX_MONEY of ${MAX_MONEY}, so this transaction cannot be valid.`,
+      });
+    });
+
+    it("fails a total one over MAX_MONEY and verifies one at it", () => {
+      expect(parsePsbt(psbt(MAX_MONEY, 1n), "bitcoin").globalVerification[0]?.status).toBe(
+        "failed",
+      );
+      expect(parsePsbt(psbt(MAX_MONEY - 1n, 1n), "bitcoin").globalVerification[0]?.status).toBe(
+        "verified",
+      );
+    });
+
+    it("still refuses a single input above MAX_MONEY", () => {
+      expect(() => parsePsbt(psbt(MAX_MONEY + 1n, 0n), "bitcoin")).toThrow(/MAX_MONEY/u);
+    });
+  });
+
   it("marks official structurally valid but mismatched BIP174 scripts as failed relationships", () => {
     for (const name of [
       "redeemScript with non-witness UTXO does not match the scriptPubKey",

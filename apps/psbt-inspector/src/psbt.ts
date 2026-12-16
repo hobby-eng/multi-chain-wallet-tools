@@ -72,7 +72,15 @@ export function feeUnavailableReason(inputCount: number): string {
 }
 
 // BIP174 does not make a negative fee a parse error, so the PSBT is decoded and the check fails.
-function feeCheck(fee: bigint | null, chain: PsbtChain, inputCount: number): PsbtVerificationCheck {
+// Inputs that are each in range can still total more than the coin's MAX_MONEY, which Bitcoin
+// Core's CheckTxInputs refuses (bad-txns-inputvalues-outofrange): the check fails then too. The fee
+// is at most that total, as the output total is never negative, so its range follows.
+function feeCheck(
+  fee: bigint | null,
+  inputTotal: bigint | null,
+  chain: PsbtChain,
+  inputCount: number,
+): PsbtVerificationCheck {
   const relationship = "Supplied inputs cover the outputs";
   if (fee === null) {
     const reason = feeUnavailableReason(inputCount);
@@ -82,6 +90,13 @@ function feeCheck(fee: bigint | null, chain: PsbtChain, inputCount: number): Psb
       detail: `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
     };
   }
+  const coin = InspectorNetworkChoice.coin(chain);
+  if (inputTotal !== null && inputTotal > coin.maxMoney)
+    return {
+      relationship,
+      status: "failed",
+      detail: `The supplied input values total ${inputTotal} ${coin.atomicUnit}, more than ${coin.name}'s MAX_MONEY of ${coin.maxMoney}, so this transaction cannot be valid.`,
+    };
   return fee < 0n
     ? {
         relationship,
@@ -103,10 +118,11 @@ function globalChecks(
   registry: PsbtFieldRegistry,
   global: readonly PsbtPair[],
   fee: bigint | null,
+  inputTotal: bigint | null,
   chain: PsbtChain,
   inputCount: number,
 ): PsbtVerificationCheck[] {
-  const checks: PsbtVerificationCheck[] = [feeCheck(fee, chain, inputCount)];
+  const checks: PsbtVerificationCheck[] = [feeCheck(fee, inputTotal, chain, inputCount)];
   // A format without BIP370's global 0x06, such as one that reads PSBT v0 only, has no flags to
   // check.
   if (registry.defines("global", 0x06n))
@@ -239,11 +255,9 @@ export function parsePsbt(text: string, chain: PsbtChain): ParsedPsbt {
   validateMoney(outputTotal, chain, "Transaction output total");
   const knownInputs =
     inputs.length > 0 && inputValues.every((value): value is bigint => value !== null);
-  const fee = knownInputs
-    ? inputValues.reduce((total, value) => total + value, 0n) -
-      outputValues.reduce((total, value) => total + value, 0n)
-    : null;
-  const globalVerification = globalChecks(registry, global, fee, chain, inputs.length);
+  const inputTotal = knownInputs ? inputValues.reduce((total, value) => total + value, 0n) : null;
+  const fee = inputTotal === null ? null : inputTotal - outputTotal;
+  const globalVerification = globalChecks(registry, global, fee, inputTotal, chain, inputs.length);
   const inputVerificationRows = inputs.map((map, index) =>
     inputVerification(
       map,
