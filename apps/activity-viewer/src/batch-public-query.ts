@@ -20,8 +20,11 @@ async function measured<T>(options: CommonQueryOptions, run: () => Promise<T>): 
   try {
     return await run();
   } finally {
-    options.view.addRemoteDuration(performance.now() - startedAt);
-    options.onFinished();
+    // A query that settles after Cancel or Clear changes no figure and no progress (AUD-037-API003).
+    if (!options.isCancellationRequested()) {
+      options.view.addRemoteDuration(performance.now() - startedAt);
+      options.onFinished();
+    }
   }
 }
 
@@ -42,6 +45,7 @@ export function queryCoreBatchItem(
       options.limit,
       options.signal,
     );
+    cancelled(options, "Core");
     options.view.recordRequests(snapshot.requests);
     return { mode: "core", network: snapshot.network, snapshot };
   });
@@ -60,6 +64,7 @@ export function queryTransactionBatchItem(
       options.limit,
       options.signal,
     );
+    cancelled(options, "Transaction");
     options.view.recordRequests(snapshot.requests);
     return coreHashState(snapshot);
   });
@@ -73,6 +78,7 @@ export function queryPlatformBatchItem(
   return measured(options, async () => {
     cancelled(options, "Platform");
     const snapshot = await source.query(address);
+    cancelled(options, "Platform");
     options.view.recordRequest();
     const history = await options.dependencies.queryPlatformAddressHistory(
       address,
@@ -80,6 +86,7 @@ export function queryPlatformBatchItem(
       options.limit,
       options.signal,
     );
+    cancelled(options, "Platform");
     options.view.recordRequests(history.requests);
     return { mode: "platform", network: snapshot.network, snapshot, history };
   });
@@ -93,6 +100,7 @@ export function queryIdentityBatchItem(
   return measured(options, async () => {
     cancelled(options, "Identity");
     const snapshot = await source.query(lookup);
+    cancelled(options, "Identity");
     options.view.recordRequests(snapshot.requests);
     const histories: Extract<ViewerSingleExportState, { mode: "identity" }>["histories"][number][] =
       [];
@@ -105,6 +113,7 @@ export function queryIdentityBatchItem(
           options.limit,
           options.signal,
         );
+        cancelled(options, "Identity");
         options.view.recordRequests(history.requests);
         histories.push({ identifier: identity.identifier, history, error: null });
       } catch (cause) {

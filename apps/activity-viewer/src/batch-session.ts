@@ -254,7 +254,9 @@ export class BatchSession {
         throw cause;
       };
     } finally {
-      this.view.addRemoteDuration(performance.now() - startedAt);
+      // A connection that settles after Cancel or Clear changes no figure (AUD-037-API003).
+      if (!this.options.isCancellationRequested())
+        this.view.addRemoteDuration(performance.now() - startedAt);
     }
   }
 }

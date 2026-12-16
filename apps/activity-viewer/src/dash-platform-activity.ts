@@ -31,8 +31,8 @@ export async function runDashPlatformActivity(
   options.view.setRequestCount(1);
   const queryStartedAt = performance.now();
   const snapshot = await source.query(value);
-  options.view.addRemoteDuration(performance.now() - queryStartedAt);
   options.checkCancellation();
+  options.view.addRemoteDuration(performance.now() - queryStartedAt);
   options.view.setStatus(
     "Platform state verified. Checking Platform Explorer synchronization and loading address history…",
   );
@@ -41,9 +41,10 @@ export async function runDashPlatformActivity(
   );
   const historyStartedAt = performance.now();
   const history = await options.queryHistory(value, network, limit, signal);
+  // A cleared lookup writes no figure either (AUD-036-API004).
+  options.checkCancellation();
   options.view.addRemoteDuration(performance.now() - historyStartedAt);
   options.view.setRequestCount(1 + history.requests);
-  options.checkCancellation();
   options.view.renderPlatform(snapshot, history);
   options.view.setDiagnosticSource(`Proof DAPI + ${history.endpoint}`);
   options.view.setDiagnosticProof(

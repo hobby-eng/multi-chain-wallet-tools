@@ -44,10 +44,11 @@ export async function runDashTransactionActivity(
   );
   const started = performance.now();
   const snapshot = await options.queryCoreTransaction(value, network, limit, signal);
+  const state = coreHashState(snapshot);
+  // A lookup that settles after Cancel or Clear writes no figure either (AUD-037-API003).
+  if (options.cancelled()) return state;
   view.addRemoteDuration(performance.now() - started);
   view.setRequestCount(snapshot.requests);
-  const state = coreHashState(snapshot);
-  if (options.cancelled()) return state;
   view.renderTransaction(snapshot);
   view.setDiagnosticSource(snapshot.endpoint);
   view.setDiagnosticProof(`DashScan ok · Core height ${snapshot.indexedHeight.toLocaleString()}`);

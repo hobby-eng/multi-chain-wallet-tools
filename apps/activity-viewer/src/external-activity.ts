@@ -535,7 +535,7 @@ class ExternalLookup {
     // The limit as submitted: the coin menu stays open while the input is read.
     const limitText =
       this.#document.querySelector<HTMLInputElement>("#viewer-history-limit")?.value;
-    const values = await this.#read(selected, network, mode);
+    const values = await this.#read(selected, network, mode, operation);
     if (values === null || operation.controller.signal.aborted) return;
     // Coin and Network stay open while the input is read: a change there ends this lookup, so that
     // the page never shows one coin's results under another selection.
@@ -613,7 +613,15 @@ class ExternalLookup {
     selected: ExternalActivityAdapter,
     network: PublicDataNetwork,
     mode: QueryScope,
+    operation: { readonly controller: AbortController; readonly cleared: boolean },
   ): Promise<string[] | null> {
+    // Clear, Cancel or another coin or network ends the lookup while its input is read: what the
+    // read gives then belongs to no lookup on the page and shows nothing (AUD-035-API002).
+    const ended = (): boolean =>
+      operation.cleared ||
+      operation.controller.signal.aborted ||
+      this.#elements.coin.value !== selected.id ||
+      this.#elements.network.value !== network;
     let values: string[];
     try {
       const input = await this.#host.fields.lookupText(network, mode);
@@ -623,7 +631,9 @@ class ExternalLookup {
       if (mode === "batch") assertBatchWithinLimit(distinctViewerBatchInputs(input).length);
     } catch (cause) {
       const privateMaterial = isPrivateMaterialError(cause);
+      // Private material is erased from the fields even when the lookup has ended.
       if (privateMaterial) this.#host.fields.clear();
+      if (ended()) return null;
       const hint =
         privateMaterial && selected.privateMaterialHint !== undefined
           ? ` ${selected.privateMaterialHint}`
@@ -634,6 +644,7 @@ class ExternalLookup {
       return null;
     }
     if (values.length === 0) {
+      if (ended()) return null;
       this.#elements.error.textContent = `Enter a ${selected.label} ${inputName(selected)}.`;
       this.#elements.error.hidden = false;
       return null;

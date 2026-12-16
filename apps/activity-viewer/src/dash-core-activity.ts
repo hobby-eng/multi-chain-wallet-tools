@@ -24,10 +24,11 @@ export async function runDashCoreActivity(
   );
   const remoteStarted = performance.now();
   const snapshot = await options.queryCoreAddress(value, network, limit, signal);
+  const state = { mode: "core" as const, network: snapshot.network, snapshot };
+  // A lookup that settles after Cancel or Clear writes no figure either (AUD-037-API003).
+  if (options.cancelled()) return state;
   options.view.addRemoteDuration(performance.now() - remoteStarted);
   options.view.setRequestCount(snapshot.requests);
-  const state = { mode: "core" as const, network: snapshot.network, snapshot };
-  if (options.cancelled()) return state;
   options.view.renderCore(snapshot);
   options.view.setDiagnosticSource(snapshot.endpoint);
   options.view.setDiagnosticProof(

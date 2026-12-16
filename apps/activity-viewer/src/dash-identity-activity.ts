@@ -31,9 +31,10 @@ export async function runDashIdentityActivity(
   options.view.addRemoteDuration(performance.now() - connectStarted);
   const lookupStarted = performance.now();
   const snapshot = await source.query(input);
+  // A cleared lookup writes no figure either (AUD-036-API004).
+  options.checkCancellation();
   options.view.addRemoteDuration(performance.now() - lookupStarted);
   options.view.setRequestCount(snapshot.requests);
-  options.checkCancellation();
   options.view.setStatus(
     snapshot.identities.length === 0
       ? "Identity lookup proof verified. No matching Identity was found."
@@ -45,11 +46,13 @@ export async function runDashIdentityActivity(
     const historyStarted = performance.now();
     try {
       const history = await options.queryHistory(identity.identifier, network, limit, signal);
+      // A history that settles after Clear or a newer lookup shows nothing (AUD-036-API004).
+      options.checkCancellation();
       options.view.addRemoteDuration(performance.now() - historyStarted);
       histories.push({ identifier: identity.identifier, history, error: null });
     } catch (cause) {
-      options.view.addRemoteDuration(performance.now() - historyStarted);
       options.checkCancellation();
+      options.view.addRemoteDuration(performance.now() - historyStarted);
       histories.push({
         identifier: identity.identifier,
         history: null,
@@ -65,6 +68,7 @@ export async function runDashIdentityActivity(
     (total, result) => total + (result.history?.requests ?? 0),
     0,
   );
+  options.checkCancellation();
   options.view.setRequestCount(snapshot.requests + historyRequests);
   options.view.renderIdentity(snapshot, histories);
   const highestProof = snapshot.proofs.reduce(
