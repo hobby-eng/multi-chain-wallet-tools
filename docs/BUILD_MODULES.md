@@ -71,7 +71,7 @@ Batch processing, progress, cancellation and base export are always included.
 
 ## PSBT Inspector
 
-Coins: `bitcoin`, `dash`. At least one workflow feature is required.
+Coins: `bitcoin`, `bitcoin-cash`, `dash`, `dogecoin`, `litecoin`. At least one workflow feature is required.
 
 | Feature                | Purpose                                                              |
 | ---------------------- | -------------------------------------------------------------------- |
