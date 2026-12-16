@@ -1,5 +1,6 @@
+import { replaceFile } from "./replace-file.mjs";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -616,7 +617,7 @@ if (isMainScript(import.meta.url)) {
   const at = process.argv.indexOf("--registry");
   if (at < 0 || process.argv[at + 1] === undefined)
     throw new Error("Name the folder of the crates' sources: --registry <folder>.");
-  writeFileSync(
+  replaceFile(
     resolve(defaultRoot, DASH_WASM_SDK_LICENSES),
     dashWasmSdkLicensesText({ registry: resolve(process.argv[at + 1]) }),
   );

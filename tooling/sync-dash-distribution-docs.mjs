@@ -1,7 +1,8 @@
 import { isMainScript } from "./run-script.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { replaceFile } from "./replace-file.mjs";
 import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
@@ -92,6 +93,8 @@ if (isMainScript(import.meta.url)) {
   }).trim();
   const files = renderDashDistributionDocs(root, sourceSha);
   mkdirSync(output, { recursive: true });
-  for (const [name, content] of files) writeFileSync(resolve(output, name), content);
+  // Each file is written as a new file that takes its name, never through a link at its place
+  // (AUD-036-BLD001).
+  for (const [name, content] of files) replaceFile(resolve(output, name), content);
   console.log(`Synchronized ${files.size} Dash documentation files from ${sourceSha}.`);
 }

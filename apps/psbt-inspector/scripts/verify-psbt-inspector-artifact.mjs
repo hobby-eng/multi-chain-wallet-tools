@@ -11,12 +11,13 @@ import {
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { profileOfCommand } from "../../../tooling/build-profiles.mjs";
 import { scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { compileFunction } from "node:vm";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
-const profile = parseBuildProfile();
+// The whole command line first: a misspelled option verified Multi-Chain's page (AUD-037-BLD002).
+const profile = profileOfCommand();
 const { tool, html, pagePath } = currentArtifact(
   root,
   profile,

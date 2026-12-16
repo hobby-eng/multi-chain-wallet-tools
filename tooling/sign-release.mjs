@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { CHECKSUM_MANIFEST_NAME, parseBuildProfile } from "./build-profiles.mjs";
 import { assertPublishedManifestMatches } from "./github-release-assets.mjs";
 import { readReleaseMetadata } from "./project-metadata.mjs";
+import { assertUnlinkedFolders } from "./replace-file.mjs";
 import { isMainScript, runCommand } from "./run-script.mjs";
 
 // The optional OpenPGP approval of a published release: signs the release's own SHA256SUMS, the
@@ -26,16 +27,24 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export function signingArguments(args, defaultTag) {
   let tag;
   let signer;
+  // A second --profile or --tag is refused, not read as the first (AUD-037-BLD002).
+  const seen = new Set();
+  const once = (name) => {
+    if (seen.has(name)) throw new Error(`${name} is given more than once.`);
+    seen.add(name);
+  };
   // pnpm passes the "--" that separates a script's arguments on to it.
   const rest = args.filter((arg) => arg !== "--");
   for (let index = 0; index < rest.length; index += 1) {
     const arg = rest[index];
     if (arg === "--profile" || arg === "--tag") {
+      once(arg);
       const value = rest[index + 1];
       if (value === undefined || value.startsWith("--")) throw new Error(`${arg} needs a value.`);
       if (arg === "--tag") tag = value;
       index += 1;
     } else if (arg.startsWith("--profile=")) {
+      once("--profile");
       continue;
     } else if (arg.startsWith("--")) {
       throw new Error(`Unknown option ${arg}: give the tag as --tag v<version>, two arguments.`);
@@ -53,8 +62,9 @@ export function signingArguments(args, defaultTag) {
 }
 
 function signPublishedManifest(args) {
-  const profile = parseBuildProfile(args.filter((arg) => arg !== "--"));
+  // The command line is admitted whole before the profile is read from it.
   const { tag, signer } = signingArguments(args, readReleaseMetadata(root).tag);
+  const profile = parseBuildProfile(args.filter((arg) => arg !== "--"));
   const release = resolve(root, profile.releaseDirectory);
   if (!existsSync(resolve(release, CHECKSUM_MANIFEST_NAME))) {
     throw new Error(
@@ -62,6 +72,9 @@ function signPublishedManifest(args) {
     );
   }
   const folder = resolve(root, "dist", profile.outputDirectory, "signature");
+  // The signature folder lies behind no linked folder: removing and writing it would reach
+  // wherever the link leads (AUD-036-BLD001).
+  assertUnlinkedFolders(root, folder);
   rmSync(folder, { force: true, recursive: true });
   mkdirSync(folder, { recursive: true });
   runCommand("gh", [

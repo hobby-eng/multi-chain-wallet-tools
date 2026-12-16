@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DASH_PLATFORM_REVIEWED_RELEASE } from "../../../packages/coin-protocols/src/coins/dash/platform-release.ts";
-import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { profileOfCommand } from "../../../tooling/build-profiles.mjs";
 import {
   assertTonWalletCheckMark,
   vendoredMnemoCodeVersion,
@@ -27,7 +27,8 @@ import { SelfTestVerifier } from "./self-test-check.mjs";
 import { StartupSelfTestCatalog } from "../../../tooling/startup-self-test-catalog.mjs";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
-const profile = parseBuildProfile();
+// The whole command line first: a misspelled option verified Multi-Chain's page (AUD-037-BLD002).
+const profile = profileOfCommand();
 const { tool, html, pagePath } = currentArtifact(root, profile, "key-derivation", "Standalone");
 const wasmPaths = [
   ["Orchard", resolve(root, "packages/dash-shielded-wasm/generated/dash_shielded_wasm_bg.wasm")],

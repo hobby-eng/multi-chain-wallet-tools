@@ -10,6 +10,8 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
   try {
     const paths = [
       "tooling/sync-project-metadata.mjs",
+      "tooling/build-arguments.mjs",
+      "tooling/replace-file.mjs",
       "tooling/project-metadata.mjs",
       "tooling/wasm-modules.mjs",
       "packages/crypto-core/src/listing.ts",

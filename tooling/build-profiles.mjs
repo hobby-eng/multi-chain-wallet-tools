@@ -1,3 +1,4 @@
+import { admitBuildArguments } from "./build-arguments.mjs";
 import { BUILD_PROFILES, TOOL_DEFINITIONS } from "./build-profile-definitions.mjs";
 import { mnemocodeWasmFiles } from "./sync-mnemocode-wasm.mjs";
 export {
@@ -6,18 +7,44 @@ export {
   VERIFICATION_RECORD_NAME,
 } from "./build-profile-definitions.mjs";
 
+/**
+ * The build profile `args` name with one --profile, `--profile <id>` or `--profile=<id>`;
+ * multi-chain without one. A second --profile, one without a value and a misspelling of it
+ * (`--profil`, `-profile`, `--Profile`) are refused rather than read as the first or as the
+ * default, so that a command which forgets to admit its arguments still never builds Multi-Chain in
+ * place of the edition asked for; a command line's other options are admitted by its own command,
+ * with admitBuildArguments (AUD-037-BLD002).
+ */
 export function parseBuildProfile(args = process.argv.slice(2)) {
-  const inline = args.find((arg) => arg.startsWith("--profile="));
-  const index = args.indexOf("--profile");
-  const id =
-    inline?.slice("--profile=".length) ??
-    (index >= 0 ? args[index + 1] : undefined) ??
-    "multi-chain";
+  const given = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (argument === "--profile") {
+      given.push(args[index + 1]);
+      index += 1;
+    } else if (argument.startsWith("--profile=")) given.push(argument.slice("--profile=".length));
+    else if (/^-{1,2}prof/iu.test(argument))
+      throw new Error(`Unknown option ${argument}: give the edition as --profile <id>.`);
+  }
+  if (given.length > 1) throw new Error("--profile is repeated: give it once.");
+  const id = given.length === 0 ? "multi-chain" : given[0];
+  if (id === undefined || id === "" || id.startsWith("--"))
+    throw new Error("--profile requires a value.");
   const profile = BUILD_PROFILES[id];
   if (profile === undefined) {
     throw new Error(`Unknown build profile "${id}". Expected multi-chain or dash-community.`);
   }
   return profile;
+}
+
+/**
+ * The profile of a command whose one option is --profile: its whole command line is admitted first,
+ * so that a misspelled or repeated option fails before any work instead of choosing Multi-Chain
+ * (AUD-036-BLD002, AUD-037-BLD002).
+ */
+export function profileOfCommand(args = process.argv.slice(2)) {
+  admitBuildArguments(args, { values: ["--profile"] });
+  return parseBuildProfile(args);
 }
 
 export function getToolBuild(profile, toolId) {

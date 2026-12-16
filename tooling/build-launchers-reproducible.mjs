@@ -1,4 +1,5 @@
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { assertUnlinkedFolders, replaceFile } from "./replace-file.mjs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,11 @@ import { runCommand } from "./run-script.mjs";
 // around the Deriver pages already in dist/ from `pnpm build:reproducible`, puts them next to those
 // pages and makes the release assets of both editions again with them. Usage:
 //   node tooling/build-launchers-reproducible.mjs
+
+// It takes no option: it builds both editions, so an option given, misspelled or not, is refused
+// rather than passed over (AUD-037-BLD002).
+if (process.argv.slice(2).some((argument) => argument !== "--"))
+  throw new Error("Usage: build-launchers-reproducible.mjs (no options: it builds both editions)");
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = resolve(root, "dist");
@@ -42,7 +48,11 @@ try {
     for (const platform of CONTAINER_PLATFORMS) {
       const name = launcherName(basename(page), platform);
       const built = resolve(temporary, "dist", relative(dist, resolve(page, "..")), name);
-      copyFileSync(built, resolve(page, "..", name));
+      // Written as a new executable file that takes the name, never through a link
+      // (AUD-036-BLD001).
+      const destination = resolve(page, "..", name);
+      assertUnlinkedFolders(root, destination);
+      replaceFile(destination, readFileSync(built), 0o755);
       console.log(`Copied ${relative(root, resolve(page, "..", name))}`);
     }
     runCommand(process.execPath, [

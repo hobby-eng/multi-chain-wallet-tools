@@ -1,14 +1,6 @@
+import { assertUnlinkedFolders, replaceFile } from "./replace-file.mjs";
 import { createHash } from "node:crypto";
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import {
   CHECKSUM_MANIFEST_NAME,
@@ -22,6 +14,7 @@ import {
   LAUNCHER_PLATFORMS,
   launcherName,
 } from "./key-derivation-launchers.mjs";
+import { recoverInterruptedSwap, replaceFolder } from "./folder-swap.mjs";
 import { sidecarRecords } from "./page-sidecar.mjs";
 import {
   assertReleaseLegalDocuments,
@@ -86,34 +79,6 @@ function copyAsset(source, release, name) {
 }
 
 /**
- * Puts back the folder `target` that a swap (replaceFolder) cut off between its two renames left
- * under `<target>.previous`, and removes a `<target>.previous` that a finished swap left behind.
- */
-function recoverInterruptedSwap(target) {
-  const previous = `${target}.previous`;
-  if (existsSync(previous) && !existsSync(target)) renameSync(previous, target);
-  rmSync(previous, { force: true, recursive: true });
-}
-
-/**
- * Puts the complete folder `next` in the place of `target`. Each rename is atomic; between the two,
- * the previous folder waits under `<target>.previous`, from where recoverInterruptedSwap restores it
- * if the swap was cut off there.
- */
-function replaceFolder(next, target) {
-  const previous = `${target}.previous`;
-  recoverInterruptedSwap(target);
-  if (existsSync(target)) renameSync(target, previous);
-  try {
-    renameSync(next, target);
-  } catch (error) {
-    if (existsSync(previous)) renameSync(previous, target);
-    throw error;
-  }
-  rmSync(previous, { force: true, recursive: true });
-}
-
-/**
  * Makes `release` hold exactly the release assets of `profile` from its build in `dist`: the
  * standalone pages, the Desktop executables built next to the Deriver page (only for an edition that
  * has them), the verification record, the legal documents of `root`, and the one checksum file. The
@@ -123,6 +88,9 @@ function replaceFolder(next, target) {
  * as it was, also after an earlier run was cut off in the middle of its swap.
  */
 export function createReleaseAssets(root, dist, profile, release) {
+  // Before anything moves: the release folder and its staging and previous folders lie behind no
+  // linked folder (AUD-036-BLD001).
+  assertUnlinkedFolders(root, release);
   recoverInterruptedSwap(release);
   const pages = profilePages(dist, profile);
   for (const page of pages) assertPageMatchesSidecar(page);
@@ -152,7 +120,7 @@ export function createReleaseAssets(root, dist, profile, release) {
       copyAsset(record, staging, VERIFICATION_RECORD_NAME),
       ...copyReleaseLegalDocuments(root, staging),
     ];
-    writeFileSync(
+    replaceFile(
       resolve(staging, CHECKSUM_MANIFEST_NAME),
       `${manifest.sort(byFileName).join("\n")}\n`,
     );

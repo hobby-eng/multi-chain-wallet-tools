@@ -2,12 +2,13 @@
 // its pinned version into a staging folder, and the glue reduced to its synchronous offline API, so
 // that no page can fetch or instantiate a module from the network. A module's own build script
 // keeps only what is its own.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { writeOfflineWasmDeclarations } from "./offline-wasm-declarations.mjs";
+import { offlineWasmDeclarations } from "./offline-wasm-declarations.mjs";
+import { replaceFiles } from "./replace-file.mjs";
 import {
   assertExactToolVersion,
   assertRustToolVersion,
@@ -163,12 +164,16 @@ export async function buildOfflineWasm(
       offlineGlue(readFileSync(resolve(staging, `${module.stem}.js`), "utf8"), module.label),
     );
     mkdirSync(generated, { recursive: true });
-    copyFileSync(
-      resolve(staging, `${module.stem}_bg.wasm`),
-      resolve(generated, `${module.stem}_bg.wasm`),
-    );
-    await writeOfflineWasmDeclarations(staging, generated, module.stem, module.label);
-    writeFileSync(resolve(generated, `${module.stem}.js`), glue);
+    // The module, its glue and their declarations replace the previous ones together or not at
+    // all, through no linked folder (AUD-037-BLD003, AUD-036-BLD001).
+    replaceFiles([
+      {
+        path: resolve(generated, `${module.stem}_bg.wasm`),
+        data: readFileSync(resolve(staging, `${module.stem}_bg.wasm`)),
+      },
+      ...(await offlineWasmDeclarations(staging, generated, module.stem, module.label)),
+      { path: resolve(generated, `${module.stem}.js`), data: glue },
+    ]);
   });
   console.log(`Generated pinned ${description} browser WASM.`);
 }

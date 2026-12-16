@@ -1,10 +1,12 @@
-import { basename, isAbsolute, relative, resolve } from "node:path";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { ACCOUNT_COIN_IDS, accountProviderOrigins } from "./account-coins.mjs";
 import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { tokenProviderOrigins } from "./stablecoins.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
+import { admitBuildArguments, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
 
@@ -38,6 +40,7 @@ export function commaOptionValues(args, name) {
 }
 
 export function parseToolFeatureOptions(toolId, profile, args = process.argv.slice(2)) {
+  admitBuildArguments(args, { values: TOOL_BUILD_OPTIONS });
   const policy = new ToolBuildPolicy(toolId, profile);
   const definition = policy.definition;
   const includedCoins = policy.normalize(commaOptionValues(args, "--coins"), "--coins");
@@ -147,6 +150,40 @@ export function assertSafeCustomOutput(root, output) {
         `--output cannot write inside ${relative(root, canonicalRoot)}. Canonical release artifacts are reserved for full profile builds.`,
       );
     }
+  }
+}
+
+/** `path` with its nearest existing folder resolved through every link, the rest as given. */
+function realPathOf(path) {
+  const rest = [];
+  let existing = path;
+  while (!existsSync(existing) && dirname(existing) !== existing) {
+    rest.unshift(basename(existing));
+    existing = dirname(existing);
+  }
+  return join(realpathSync(existing), ...rest);
+}
+
+/**
+ * The check of assertSafeCustomOutput on the disk: the page must not be a symbolic link, and its
+ * real path, every link on the way followed, must lie outside the real release folders, a linked
+ * dist/ included, so that no link leads a custom build over a canonical artifact. It holds before
+ * the output's folders are made, from the nearest folder that exists (AUD-035-BLD002).
+ */
+export function assertSafeCustomOutputOnDisk(root, output) {
+  if (lstatSync(output, { throwIfNoEntry: false })?.isSymbolicLink() === true)
+    throw new Error("--output must not name a symbolic link.");
+  const realOutput = realPathOf(output);
+  for (const directory of ["multi-chain-edition", "dash-community-edition"]) {
+    const canonicalRoot = realPathOf(resolve(root, "dist", directory));
+    const pathFromCanonicalRoot = relative(canonicalRoot, realOutput);
+    if (
+      pathFromCanonicalRoot === "" ||
+      (!pathFromCanonicalRoot.startsWith("..") && !isAbsolute(pathFromCanonicalRoot))
+    )
+      throw new Error(
+        `--output cannot write inside ${relative(root, resolve(root, "dist", directory))}. Canonical release artifacts are reserved for full profile builds.`,
+      );
   }
 }
 

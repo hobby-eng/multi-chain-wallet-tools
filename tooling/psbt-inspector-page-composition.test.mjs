@@ -13,11 +13,13 @@ const SOURCE = readFileSync(
   "utf8",
 );
 
-/** The page markup that `pnpm build:html -- --tool psbt-inspector ...args` starts from. */
+/**
+ * The page markup that `pnpm build:html -- --tool psbt-inspector ...args` starts from: the profile
+ * builder hands `args`, without `--tool`, to the Inspector's builder.
+ */
 function inspectorPage(...args) {
-  const command = ["--tool", "psbt-inspector", ...args];
-  const profile = parseBuildProfile(command);
-  const options = parseToolFeatureOptions("psbt-inspector", profile, command);
+  const profile = parseBuildProfile(args);
+  const options = parseToolFeatureOptions("psbt-inspector", profile, args);
   const tool = getToolBuild(profile, "psbt-inspector");
   return applyPsbtCompositionTemplate(
     applyProfileTemplate(SOURCE, profile, tool, options),

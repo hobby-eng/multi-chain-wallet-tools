@@ -10,6 +10,7 @@ mod digest;
 mod server;
 
 use digest::sha256_hex;
+use std::ffi::OsString;
 use std::io::{self, BufRead};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpListener};
 use std::path::Path;
@@ -41,7 +42,25 @@ fn main() -> ExitCode {
     }
 }
 
+/// Whether the command line asks for --no-browser, its only option, given at most once. Any other
+/// argument is refused before the page is checked or a port is opened, so that a typo is not
+/// ignored (AUD-036-BLD002). An argument that is not valid Unicode is refused like any other.
+fn no_browser_option(arguments: impl IntoIterator<Item = OsString>) -> Result<bool, String> {
+    let mut no_browser = false;
+    for argument in arguments {
+        if argument == "--no-browser" && !no_browser {
+            no_browser = true;
+        } else {
+            return Err(format!(
+                "unknown or repeated argument {argument:?}; the only option is --no-browser."
+            ));
+        }
+    }
+    Ok(no_browser)
+}
+
 fn run() -> Result<(), String> {
+    let no_browser = no_browser_option(std::env::args_os().skip(1))?;
     if PAGE.starts_with(PLACEHOLDER_PREFIX) {
         return Err("this launcher was built without the tool's page; nothing was served.".into());
     }
@@ -62,10 +81,6 @@ fn run() -> Result<(), String> {
         .port();
     let address = format!("http://127.0.0.1:{port}/");
     // --no-browser prints the address instead, for tests and for opening another browser.
-    // args_os: an argument that is not valid Unicode is simply not this option, not an abort.
-    let no_browser = std::env::args_os()
-        .skip(1)
-        .any(|argument| argument == "--no-browser");
     if no_browser || open_browser(&address).is_err() {
         println!("Open {address} in your browser.");
     } else {
@@ -101,7 +116,30 @@ fn open_browser(address: &str) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::sha256_hex;
+    use super::{no_browser_option, sha256_hex};
+    use std::ffi::OsString;
+
+    fn arguments(values: &[&str]) -> Vec<OsString> {
+        values.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn admits_no_option_or_no_browser_once() {
+        assert_eq!(no_browser_option(arguments(&[])), Ok(false));
+        assert_eq!(no_browser_option(arguments(&["--no-browser"])), Ok(true));
+    }
+
+    #[test]
+    fn refuses_an_unknown_or_repeated_argument() {
+        for values in [
+            &["--no-browsr"][..],
+            &["--no-browser", "--no-browser"],
+            &["--no-browser", "extra"],
+            &["-h"],
+        ] {
+            assert!(no_browser_option(arguments(values)).is_err(), "{values:?}");
+        }
+    }
 
     /// Published SHA-256 test vectors (FIPS 180-4 examples and the empty string), which also pin
     /// the hex form that build.rs writes.

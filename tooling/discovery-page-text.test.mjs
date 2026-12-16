@@ -12,11 +12,13 @@ const VAULT = readFileSync(
   "utf8",
 );
 
-/** The vault markup that `pnpm build:html -- --tool discovery-scanner ...args` starts from. */
+/**
+ * The vault markup that `pnpm build:html -- --tool discovery-scanner ...args` starts from: the
+ * profile builder hands `args`, without `--tool`, to the Scanner's builder.
+ */
 function vaultPage(...args) {
-  const command = ["--tool", "discovery-scanner", ...args];
-  const profile = parseBuildProfile(command);
-  const options = parseToolFeatureOptions("discovery-scanner", profile, command);
+  const profile = parseBuildProfile(args);
+  const options = parseToolFeatureOptions("discovery-scanner", profile, args);
   const vault = applyProfileTemplate(
     VAULT,
     profile,

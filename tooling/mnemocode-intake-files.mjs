@@ -1,5 +1,5 @@
 /** Bounded, regular-file-only I/O for explicit, reviewed MnemoCode intake paths. */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   constants,
   closeSync,
@@ -10,9 +10,12 @@ import {
   openSync,
   readSync,
   realpathSync,
+  renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
+import { restoreStaged } from "./replace-file.mjs";
 
 const FILE_BYTES = 16 * 1024 * 1024;
 const TOTAL_BYTES = 64 * 1024 * 1024;
@@ -214,32 +217,51 @@ export class IntakeDirectory {
     return IntakeIdentity.hash(this.read(file));
   }
 
-  /** Rechecks the destination; callers have already validated every source and destination. */
-  write(file, bytes, expected) {
-    return nativeIO(() => this.#write(file, bytes, expected));
+  /**
+   * Writes `bytes` to a new file beside `file`, for IntakeWritePlan.apply to put in its place, and
+   * answers where each lies. It rechecks the destination: its bytes must still be `expected`, and
+   * neither it nor a folder above it may be a link; callers have validated every source already.
+   */
+  stage(file, bytes, expected) {
+    return nativeIO(() => this.#stage(file, bytes, expected));
   }
 
-  #write(file, bytes, expected) {
+  #stage(file, bytes, expected) {
     if (!(bytes instanceof Uint8Array)) throw new MnemoCodeIntakeError("identity");
     if (bytes.length > FILE_BYTES) throw new MnemoCodeIntakeError("limit");
     if (this.capture(file) !== expected) throw new MnemoCodeIntakeError("changed");
     const path = this.#path(file, true);
     mkdirSync(dirname(path), { recursive: true });
     this.#path(file, true);
+    const temporary = resolve(
+      dirname(path),
+      `.${basename(path)}.${process.pid}.${randomBytes(6).toString("hex")}.partial`,
+    );
     const fd = openSync(
-      path,
-      constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW,
+      temporary,
+      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
       0o644,
     );
     try {
-      writeFileSync(fd, bytes);
-    } finally {
-      closeSync(fd);
+      try {
+        writeFileSync(fd, bytes);
+      } finally {
+        closeSync(fd);
+      }
+    } catch (cause) {
+      // A write that failed part way leaves no partial file beside the destination (R4-BLD-01).
+      rmSync(temporary, { force: true });
+      throw cause;
     }
+    return { file, path, temporary };
   }
 }
 
-/** Validates all destinations before changing any; metadata entries are applied last. */
+/**
+ * Validates all destinations before changing any, then writes them all or none: every new file is
+ * written beside its place first, and only then do they take their names, each previous file kept
+ * until the last one did and put back if one cannot (AUD-037-BLD003). Metadata entries come last.
+ */
 export class IntakeWritePlan {
   #directory;
   #entries;
@@ -262,10 +284,40 @@ export class IntakeWritePlan {
     });
   }
 
-  /** A filesystem failure can leave a partial write; unchanged manifest gates then refuse it. */
-  apply() {
+  /**
+   * Puts every entry in its place, or none: a failure leaves each destination as it was. `rename`
+   * stands in for renameSync in the tests that make it fail.
+   */
+  apply(rename = renameSync) {
     for (const { path, before } of this.#entries)
       if (this.#directory.capture(path) !== before) throw new MnemoCodeIntakeError("changed");
-    for (const { path, bytes, before } of this.#entries) this.#directory.write(path, bytes, before);
+    const staged = [];
+    nativeIO(() => {
+      try {
+        for (const { path, bytes, before } of this.#entries)
+          staged.push({
+            ...this.#directory.stage(path, bytes, before),
+            before,
+            previous: null,
+            placed: false,
+          });
+        for (const entry of staged) {
+          // Checked again just before its place is taken: a change since stops every write.
+          if (this.#directory.capture(entry.file) !== entry.before)
+            throw new MnemoCodeIntakeError("changed");
+          if (entry.before !== null) {
+            const previous = `${entry.temporary.slice(0, -".partial".length)}.previous`;
+            rename(entry.path, previous);
+            entry.previous = previous;
+          }
+          rename(entry.temporary, entry.path);
+          entry.placed = true;
+        }
+      } catch (cause) {
+        restoreStaged(staged, rename);
+        throw cause;
+      }
+      for (const { previous } of staged) if (previous !== null) rmSync(previous, { force: true });
+    });
   }
 }

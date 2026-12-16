@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { admitBuildArguments, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
@@ -53,6 +54,7 @@ export function vendoredMnemoCodeVersion() {
 }
 
 export function parseKeyDerivationFeatures(profile, args = process.argv.slice(2)) {
+  admitBuildArguments(args, { values: TOOL_BUILD_OPTIONS });
   const policy = new ToolBuildPolicy("key-derivation", profile);
   const included = policy.normalize(commaOptionValues(args, "--features"), "--features");
   const excluded = policy.normalize(commaOptionValues(args, "--exclude"), "--exclude");

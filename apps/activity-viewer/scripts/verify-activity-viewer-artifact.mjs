@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBuildProfile } from "../../../tooling/build-profiles.mjs";
+import { profileOfCommand } from "../../../tooling/build-profiles.mjs";
 import { scanHelpLinks } from "../../../tooling/help-links.mjs";
 import { DASH_MARK_CREDIT } from "../../../tooling/profile-template.mjs";
 import { assertEvoSdkReadOnly } from "../../../tooling/verify-evo-read-only.mjs";
@@ -28,7 +28,8 @@ import { compileFunction } from "node:vm";
 import { SELF_TEST_TEXT } from "../../../packages/shared-ui/src/passport-self-test.ts";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
-const profile = parseBuildProfile();
+// The whole command line first: a misspelled option verified Multi-Chain's page (AUD-037-BLD002).
+const profile = profileOfCommand();
 const { tool, html, pagePath } = currentArtifact(root, profile, "activity-viewer", "Viewer");
 const orchardWasmPath = resolve(
   root,

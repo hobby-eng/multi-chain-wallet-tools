@@ -13,16 +13,19 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertUnlinkedFolders, replaceFiles } from "./replace-file.mjs";
 import { isMainScript } from "./run-script.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -266,25 +269,31 @@ export function syncMnemoCodeWasm({
       throw new Error(`MnemoCode WASM: tag ${tag} is not version ${version}.`);
     // Every file is read before the folder is touched, so that a refusal leaves it as it was.
     const legal = LEGAL_FILES.map((name) => [name, commit.file(name)]);
-    const target = resolve(root, MNEMOCODE_WASM_DIRECTORY, "generated");
-    rmSync(target, { recursive: true, force: true });
+    const directory = resolve(root, MNEMOCODE_WASM_DIRECTORY);
+    const target = resolve(directory, "generated");
+    // The vendored folder lies behind no linked folder (AUD-036-BLD001).
+    assertUnlinkedFolders(root, target);
+    // The new generated folder is made whole beside the old one, which it replaces only with the
+    // legal files and source.json, or not at all (AUD-037-BLD003).
+    const next = `${target}.next`;
+    rmSync(next, { recursive: true, force: true });
     // Exactly the checked files, read and written as bytes: nothing else of the archive is copied.
     for (const profile of MNEMOCODE_PROFILES) {
-      mkdirSync(resolve(target, profile), { recursive: true });
+      mkdirSync(resolve(next, profile), { recursive: true });
       for (const name of PROFILE_MEMBERS)
         writeFileSync(
-          resolve(target, profile, name),
+          resolve(next, profile, name),
           readFileSync(resolve(staging, "wasm", profile, name)),
+          { flag: "wx" },
         );
     }
-    for (const [name, bytes] of legal)
-      writeFileSync(resolve(root, MNEMOCODE_WASM_DIRECTORY, name), bytes);
-    const files = Object.fromEntries(
-      [...LEGAL_FILES, ...listFiles(target).map((path) => `generated/${path}`)].map((path) => [
-        path,
-        sha256(readFileSync(resolve(root, MNEMOCODE_WASM_DIRECTORY, path))),
+    const files = Object.fromEntries([
+      ...legal.map(([name, bytes]) => [name, sha256(bytes)]),
+      ...listFiles(next).map((path) => [
+        `generated/${path}`,
+        sha256(readFileSync(resolve(next, path))),
       ]),
-    );
+    ]);
     const record = {
       schemaVersion: 1,
       repository: MNEMOCODE_REPOSITORY,
@@ -299,11 +308,50 @@ export function syncMnemoCodeWasm({
       sums: { sha256: hashes.sums },
       files,
     };
-    writeFileSync(resolve(root, MNEMOCODE_WASM_SOURCE), `${JSON.stringify(record, null, 2)}\n`);
+    installTogether(target, next, [
+      ...legal.map(([name, bytes]) => ({ path: resolve(directory, name), data: bytes })),
+      {
+        path: resolve(root, MNEMOCODE_WASM_SOURCE),
+        data: `${JSON.stringify(record, null, 2)}\n`,
+      },
+    ]);
     return record;
   } finally {
     rmSync(staging, { recursive: true, force: true });
+    rmSync(`${resolve(root, MNEMOCODE_WASM_DIRECTORY, "generated")}.next`, {
+      recursive: true,
+      force: true,
+    });
   }
+}
+
+/**
+ * Puts the complete folder `next` in the place of `target` and writes `entries` with it: the
+ * previous folder waits under `<target>.previous` until every file is written, and comes back if
+ * one is not, so that a failure the process survives leaves the vendored folder and the record
+ * that names its files as they were (AUD-037-BLD003). A process killed meanwhile leaves
+ * `<target>.previous`, and no next run guesses which side was whole: it refuses until a person
+ * kept one of the two, while the record's checks refuse the folder as it stands.
+ */
+function installTogether(target, next, entries) {
+  const previous = `${target}.previous`;
+  if (existsSync(previous))
+    throw new Error(
+      `MnemoCode WASM: ${previous} is left from an install that was cut off; keep it or ${target}, remove the other and run the sync again.`,
+    );
+  const existed = existsSync(target);
+  if (existed) renameSync(target, previous);
+  let placed = false;
+  try {
+    renameSync(next, target);
+    placed = true;
+    replaceFiles(entries);
+  } catch (error) {
+    if (placed) rmSync(target, { recursive: true, force: true });
+    if (existed) renameSync(previous, target);
+    throw error;
+  }
+  rmSync(previous, { recursive: true, force: true });
 }
 
 /** The vendored files, source.json first, from the repository root. */

@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { replaceFile } from "./replace-file.mjs";
+import { admitBuildArguments } from "./build-arguments.mjs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { keptLicenseTexts, takenLicense, takenLicenseFiles } from "./linked-licenses.mjs";
@@ -204,11 +206,13 @@ export function assertJavaScriptLicenses({ root = defaultRoot } = {}) {
 }
 
 if (isMainScript(import.meta.url)) {
+  // Every option is known and given once: a typo fails before any work (AUD-036-BLD002).
+  admitBuildArguments(process.argv.slice(2), { flags: ["--check"] });
   if (process.argv.includes("--check")) {
     assertJavaScriptLicenses();
     console.log(`${JAVASCRIPT_LICENSES} holds the license of every bundled npm package.`);
   } else {
-    writeFileSync(resolve(defaultRoot, JAVASCRIPT_LICENSES), javascriptLicensesText());
+    replaceFile(resolve(defaultRoot, JAVASCRIPT_LICENSES), javascriptLicensesText());
     console.log(`Wrote ${JAVASCRIPT_LICENSES}.`);
   }
 }

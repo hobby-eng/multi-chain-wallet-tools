@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { resolveRustToolchain } from "./rust-toolchain.mjs";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { assertUnlinkedFolders, replaceFile } from "./replace-file.mjs";
 import { basename, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { admitBuildArguments } from "./build-arguments.mjs";
 import { parseBuildProfile } from "./build-profiles.mjs";
 import { sidecarPath, sidecarRecords } from "./page-sidecar.mjs";
 import {
@@ -25,6 +27,9 @@ import {
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = resolve(root, "dist");
 const crate = resolve(root, "apps/key-derivation/launcher");
+// Every option is known and given once: a typo fails before any work instead of choosing a
+// narrower check (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), { values: ["--profile", "--platforms"] });
 const profile = parseBuildProfile();
 
 function requestedPlatforms() {
@@ -88,7 +93,9 @@ for (const platform of requestedPlatforms()) {
   if (result.status !== 0) process.exit(result.status ?? 1);
   const output = resolve(crate, "target", target, "release", `key-derivation-launcher${extension}`);
   const destination = resolve(page, "..", launcherName(basename(page), platform));
-  copyFileSync(output, destination);
+  // Written as a new executable file that takes the name, never through a link (AUD-036-BLD001).
+  assertUnlinkedFolders(root, destination);
+  replaceFile(destination, readFileSync(output), 0o755);
   assertLauncherFileEmbedsPage(destination, page);
   const launcherDigest = createHash("sha256").update(readFileSync(destination)).digest("hex");
   console.log(`Built ${relative(root, destination)}`);

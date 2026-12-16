@@ -1,6 +1,7 @@
+import { replaceFile } from "./replace-file.mjs";
 import { isMainScript } from "./run-script.mjs";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WASM_MODULES } from "./wasm-modules.mjs";
@@ -172,9 +173,17 @@ export function assertCanonicalManifestWriter(environment = process.env, workspa
 }
 
 if (isMainScript(import.meta.url)) {
+  // --write, given at most once, is its one option: a typo fails instead of verifying and
+  // passing (AUD-036-BLD002). Checked here, without an import, so that the canonical container
+  // needs no other file.
+  const args = process.argv.slice(2);
+  if (args.some((argument) => argument !== "--write") || args.length > 1)
+    throw new Error(
+      `Unknown or repeated argument in ${JSON.stringify(args)}; the only option is --write.`,
+    );
   if (process.argv.includes("--write")) {
     assertCanonicalManifestWriter();
-    writeFileSync(manifestPath, new WasmIntegrityRecord(createWasmIntegrityManifest()).bytes());
+    replaceFile(manifestPath, new WasmIntegrityRecord(createWasmIntegrityManifest()).bytes());
     console.log(`Recorded canonical generated-WASM integrity in ${relative(root, manifestPath)}.`);
   } else {
     verifyWasmIntegrityManifest();

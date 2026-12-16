@@ -2,8 +2,11 @@
 node_modules/
 .pnpm-store/
 
-# Reproducible build and test outputs. Release HTML is built by CI from tags.
+# Reproducible build and test outputs. Release HTML is built by CI from tags. The copy of a
+# canonical build waits beside dist/ while it replaces it (tooling/folder-swap.mjs).
 dist/
+/dist.next/
+/dist.previous/
 coverage/
 test-results/
 playwright-report/

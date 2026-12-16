@@ -4,10 +4,14 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { admitBuildArguments } from "./build-arguments.mjs";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const wasmFiles = WASM_MODULES.map((module) => resolve(root, module.wasmPath));
+// Every option is known and given once: a typo fails before any work instead of choosing a
+// narrower check (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), { flags: ["--reuse-generated-wasm"] });
 const reuseGeneratedWasm = process.argv.includes("--reuse-generated-wasm");
 
 function digest(path) {

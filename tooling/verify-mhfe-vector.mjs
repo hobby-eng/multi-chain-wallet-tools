@@ -10,6 +10,7 @@
 // equal the one the mhfe repository's own tests give at that cost (REDUCED_COST_CONTAINER and
 // REDUCED_COST_SAME_LENGTH_CONTAINER in mhfe/src/mhfe.rs). The full check reproduces the published
 // zero-12 vectors of suites 3 and 4.
+import { admitBuildArguments } from "./build-arguments.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -254,6 +255,9 @@ console.log(
     "container phrase repair, the search for missing words, the wallet check and fingerprints.",
 );
 
+// --full is the one option: a typo fails instead of passing on the short vectors
+// (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), { flags: ["--full"] });
 if (process.argv.includes("--full")) {
   assert.equal(encrypt(engine, false).container, FULL_SIZE_CONTAINER);
   assert.equal(encrypt(engine, true).container, FULL_SIZE_SAME_LENGTH_CONTAINER);

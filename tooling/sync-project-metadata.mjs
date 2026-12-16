@@ -1,10 +1,14 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { replaceFiles } from "./replace-file.mjs";
+import { admitBuildArguments } from "./build-arguments.mjs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WASM_MODULES } from "./wasm-modules.mjs";
 import { ProjectMetadata } from "./project-metadata.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Every option is known and given once: a typo fails before any work (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), { flags: ["--check"] });
 const checkOnly = process.argv.includes("--check");
 const release = new ProjectMetadata(root).release;
 const changes = new Map();
@@ -114,6 +118,9 @@ if (changes.size === 0) {
     `Project metadata is out of sync with package.json: ${[...changes.keys()].join(", ")}. Run pnpm metadata:sync.`,
   );
 } else {
-  for (const [relativePath, text] of changes) writeFileSync(resolve(root, relativePath), text);
+  // All of them or none (AUD-037-BLD003), through no linked folder (AUD-036-BLD001).
+  replaceFiles(
+    [...changes].map(([relativePath, text]) => ({ path: resolve(root, relativePath), data: text })),
+  );
   console.log(`Synchronized ${changes.size} file(s) to ${release.tag} (${release.releaseDate}).`);
 }

@@ -1,6 +1,8 @@
+import { replaceFiles } from "./replace-file.mjs";
+import { admitBuildArguments } from "./build-arguments.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LAUNCHER_PLATFORMS } from "./key-derivation-launchers.mjs";
@@ -471,6 +473,8 @@ export function assertLinkedLicenses({ root = defaultRoot } = {}) {
 
 if (isMainScript(import.meta.url)) {
   const args = process.argv.slice(2);
+  // Every option is known and given once: a typo fails before any work (AUD-036-BLD002).
+  admitBuildArguments(args, { flags: ["--check-locks", "--check"] });
   if (args.includes("--check-locks")) {
     assertLinkedLicenseLocks();
     console.log("Every license file of the linked crates matches its Cargo.lock.");
@@ -478,11 +482,21 @@ if (isMainScript(import.meta.url)) {
     assertLinkedLicenses();
     console.log("The license files of the linked crates are current.");
   } else {
-    writeFileSync(resolve(defaultRoot, RUST_LIBRARY_NOTICE), toolchainLibraryNotice(defaultRoot));
-    console.log(`Wrote ${RUST_LIBRARY_NOTICE}.`);
-    for (const product of LINKED_LICENSE_PRODUCTS) {
-      writeFileSync(resolve(defaultRoot, product.output), linkedLicensesText(product));
-      console.log(`Wrote ${product.output}.`);
-    }
+    // All of them or none (AUD-037-BLD003), through no linked folder (AUD-036-BLD001).
+    replaceFiles([
+      {
+        path: resolve(defaultRoot, RUST_LIBRARY_NOTICE),
+        data: toolchainLibraryNotice(defaultRoot),
+      },
+      ...LINKED_LICENSE_PRODUCTS.map((product) => ({
+        path: resolve(defaultRoot, product.output),
+        data: linkedLicensesText(product),
+      })),
+    ]);
+    for (const output of [
+      RUST_LIBRARY_NOTICE,
+      ...LINKED_LICENSE_PRODUCTS.map(({ output }) => output),
+    ])
+      console.log(`Wrote ${output}.`);
   }
 }

@@ -8,8 +8,9 @@
 //
 //   node tooling/blockfrost-openapi-excerpt.mjs <openapi.json>           writes the excerpt
 //   node tooling/blockfrost-openapi-excerpt.mjs <openapi.json> --check   fails if the excerpt differs
+import { replaceFile } from "./replace-file.mjs";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMainScript } from "./run-script.mjs";
@@ -120,7 +121,7 @@ if (isMainScript(import.meta.url)) {
       throw new Error(`${EXCERPT_FILE} differs from the excerpt of the pinned document.`);
     console.log(`${EXCERPT_FILE} matches the pinned document.`);
   } else {
-    writeFileSync(path, text);
+    replaceFile(path, text);
     console.log(`Wrote ${EXCERPT_FILE}.`);
   }
 }

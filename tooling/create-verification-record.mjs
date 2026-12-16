@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { assertUnlinkedFolders, replaceFile } from "./replace-file.mjs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,6 +10,7 @@ import {
   profileToolIds,
   VERIFICATION_RECORD_NAME,
 } from "./build-profiles.mjs";
+import { admitBuildArguments, optionValue } from "./build-arguments.mjs";
 import { createBuildInfo } from "./build-metadata.mjs";
 import { sidecarRecords } from "./page-sidecar.mjs";
 import { pinnedPnpm, SOURCE_REPOSITORY_URL, readReleaseMetadata } from "./project-metadata.mjs";
@@ -17,8 +19,10 @@ import { VendoredMhfePackage } from "./vendored-mhfe-package.mjs";
 import { WASM_MODULES } from "./wasm-modules.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const modeIndex = process.argv.indexOf("--mode");
-const mode = modeIndex >= 0 ? process.argv[modeIndex + 1] : "full";
+// Every option is known and given once: a typo fails before any work instead of choosing a
+// narrower check (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), { values: ["--mode"] });
+const mode = optionValue(process.argv.slice(2), "--mode") ?? "full";
 if (!["full", "ci", "bundle"].includes(mode))
   throw new Error("Verification record mode must be full, ci, or bundle.");
 const release = readReleaseMetadata(root);
@@ -143,7 +147,9 @@ const record = {
   },
 };
 const target = resolve(root, "dist", VERIFICATION_RECORD_NAME);
-writeFileSync(target, `${JSON.stringify(record, null, 2)}\n`);
+// Written as a new file that takes the name, never through a link (AUD-036-BLD001).
+assertUnlinkedFolders(root, target);
+replaceFile(target, `${JSON.stringify(record, null, 2)}\n`);
 console.log(
   `Created ${basename(target)} for ${artifacts.length} HTML artifacts and ${wasm.length} generated WASM files.`,
 );

@@ -3,13 +3,13 @@
 // document which checks passed (self-test-events.mjs). A page
 // built from other sources than the checkout's is refused, so the document matches the code.
 // CHROMIUM_EXECUTABLE_PATH names a Chromium other than Playwright's own.
-import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { format, resolveConfig } from "prettier";
 
 import { BUILD_PROFILES, getToolBuild } from "./build-profiles.mjs";
 import { createBuildInfo } from "./build-metadata.mjs";
+import { replaceFile } from "./replace-file.mjs";
 import { loadPlaywright } from "./playwright-loader.mjs";
 import {
   SELF_TESTS_DOCUMENT_PATH,
@@ -105,5 +105,5 @@ try {
 }
 const path = resolve(root, SELF_TESTS_DOCUMENT_PATH);
 const markdown = renderSelfTestsDocument(selfTestSourceFingerprint(root), tools);
-writeFileSync(path, await format(markdown, { ...(await resolveConfig(path)), filepath: path }));
+replaceFile(path, await format(markdown, { ...(await resolveConfig(path)), filepath: path }));
 console.log(`Wrote ${SELF_TESTS_DOCUMENT_PATH}.`);

@@ -8,8 +8,10 @@
 //
 //   node tooling/generate-unicode-nfkd.mjs           writes the module
 //   node tooling/generate-unicode-nfkd.mjs --check   fails if the module differs from the data
+import { replaceFile } from "./replace-file.mjs";
+import { admitBuildArguments } from "./build-arguments.mjs";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -93,12 +95,14 @@ export const COMBINING_CLASSES =
 if (isMainScript(import.meta.url)) {
   const text = nfkdModule();
   const path = resolve(ROOT, NFKD_MODULE);
+  // Every option is known and given once: a typo fails before any work (AUD-036-BLD002).
+  admitBuildArguments(process.argv.slice(2), { flags: ["--check"] });
   if (process.argv.includes("--check")) {
     if (readFileSync(path, "utf8") !== text)
       throw new Error(`${NFKD_MODULE} differs from Unicode ${UNICODE_VERSION}'s data.`);
     console.log(`${NFKD_MODULE} matches UnicodeData.txt of Unicode ${UNICODE_VERSION}.`);
   } else {
-    writeFileSync(path, text);
+    replaceFile(path, text);
     console.log(`Wrote ${NFKD_MODULE} from Unicode ${UNICODE_VERSION}.`);
   }
 }

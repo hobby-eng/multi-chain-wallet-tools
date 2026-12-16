@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { format } from "prettier";
 import { assertOfflineWasmDeclarations } from "./verify-wasm-producers.mjs";
@@ -25,14 +25,20 @@ function removeAsyncInitializer(source, label) {
   return `${source.slice(0, documentation).trimEnd()}\n`;
 }
 
-export async function writeOfflineWasmDeclarations(staging, generated, stem, label) {
+/**
+ * The two declaration files of a module's offline glue, made from wasm-bindgen's in `staging`, as
+ * replaceFiles writes them into `generated` with the module and its glue.
+ */
+export async function offlineWasmDeclarations(staging, generated, stem, label) {
   const apiSource = readFileSync(resolve(staging, `${stem}.d.ts`), "utf8");
   const api = removeAsyncInitializer(apiSource, label);
   assertOfflineWasmDeclarations("", api, label);
   const bindings = readFileSync(resolve(staging, `${stem}_bg.wasm.d.ts`), "utf8");
-  writeFileSync(resolve(generated, `${stem}.d.ts`), await format(api, prettierOptions));
-  writeFileSync(
-    resolve(generated, `${stem}_bg.wasm.d.ts`),
-    await format(bindings, prettierOptions),
-  );
+  return [
+    { path: resolve(generated, `${stem}.d.ts`), data: await format(api, prettierOptions) },
+    {
+      path: resolve(generated, `${stem}_bg.wasm.d.ts`),
+      data: await format(bindings, prettierOptions),
+    },
+  ];
 }

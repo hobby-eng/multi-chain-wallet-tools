@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   bindgenStaged,
@@ -8,6 +8,7 @@ import {
   wasmModule,
   wasmToolchain,
 } from "./wasm-build.mjs";
+import { replaceFiles } from "./replace-file.mjs";
 
 const module = wasmModule("dash-shielded-wasm");
 const toolchain = wasmToolchain();
@@ -94,12 +95,12 @@ export function initSync(module: { module: SyncInitInput } | SyncInitInput): Ini
 `,
   );
   mkdirSync(generated, { recursive: true });
-  for (const file of [
-    "dash_shielded_wasm_bg.wasm",
-    "dash_shielded_wasm.js",
-    "dash_shielded_wasm.d.ts",
-  ]) {
-    copyFileSync(resolve(staging, file), resolve(generated, file));
-  }
+  // The module, its glue and its declarations replace the previous ones together or not at all,
+  // through no linked folder (AUD-037-BLD003, AUD-036-BLD001).
+  replaceFiles(
+    ["dash_shielded_wasm_bg.wasm", "dash_shielded_wasm.js", "dash_shielded_wasm.d.ts"].map(
+      (file) => ({ path: resolve(generated, file), data: readFileSync(resolve(staging, file)) }),
+    ),
+  );
 });
 console.log("Generated pinned Dash Orchard browser WASM.");

@@ -12,7 +12,8 @@ import {
   VendoredMhfePackage,
 } from "./vendored-mhfe-package.mjs";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, readdirSync, mkdirSync } from "node:fs";
+import { assertUnlinkedFolders, replaceFile } from "./replace-file.mjs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -410,7 +411,9 @@ export async function verifyDependencyProvenance({
   if (writeReport) {
     const target = resolve(root, "dist/dependency-provenance.json");
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, JSON.stringify(report, null, 2) + "\n");
+    // Written as a new file that takes the name, never through a link (AUD-036-BLD001).
+    assertUnlinkedFolders(root, target);
+    replaceFile(target, JSON.stringify(report, null, 2) + "\n");
   }
   logger.log(
     "Validated package-manager integrity pins for " +

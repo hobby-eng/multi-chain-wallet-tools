@@ -21,12 +21,19 @@ import { readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { basename, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { admitBuildArguments, optionValue } from "./build-arguments.mjs";
 import { parseBuildProfile } from "./build-profiles.mjs";
 import { findLaunchers, hostPlatform, launcherName } from "./key-derivation-launchers.mjs";
 import { loadPlaywright } from "./playwright-loader.mjs";
 import { MHFE_ZERO_12 } from "../test/support/mhfe-zero-12.ts";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+// Every option is known and given once: a typo fails before any work instead of choosing a
+// narrower check (AUD-036-BLD002).
+admitBuildArguments(process.argv.slice(2), {
+  values: ["--profile", "--launcher"],
+  flags: ["--full"],
+});
 const profile = parseBuildProfile();
 const full = process.argv.includes("--full");
 const { page: pagePath } = findLaunchers(resolve(root, "dist"), profile);
@@ -41,8 +48,8 @@ const { phrase: PHRASE, password: PASSWORD, container: CONTAINER } = MHFE_ZERO_1
 const FULL_TIMEOUT_MS = 30 * 60 * 1000;
 
 function launcherArgument() {
-  const index = process.argv.indexOf("--launcher");
-  return index >= 0 ? resolve(process.argv[index + 1]) : undefined;
+  const path = optionValue(process.argv.slice(2), "--launcher");
+  return path === undefined ? undefined : resolve(path);
 }
 
 /** Starts the launcher and resolves with its port once it prints the address. */

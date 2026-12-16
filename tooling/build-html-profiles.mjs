@@ -1,14 +1,21 @@
 import { runNodeScript } from "./run-script.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 import { createBuildMatrixPlan, createBuildMatrixSmokePlan } from "./build-matrix-plan.mjs";
+import { admitBuildArguments, admitBuildModes, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
+import { replaceFile } from "./replace-file.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+admitBuildArguments(process.argv.slice(2), {
+  values: ["--tool", ...TOOL_BUILD_OPTIONS],
+  flags: ["--matrix", "--smoke", "--check", "--plan"],
+});
+admitBuildModes(process.argv.slice(2));
 const requested = process.argv.includes("--profile")
   ? process.argv[process.argv.indexOf("--profile") + 1]
   : process.argv.find((arg) => arg.startsWith("--profile="))?.slice("--profile=".length);
@@ -111,7 +118,8 @@ function runBuildMatrix({ checkOnly = false, planOnly = false, smoke = false } =
     }
     const index = resolve(root, "dist", "build-matrix", "matrix-index.json");
     mkdirSync(resolve(index, ".."), { recursive: true });
-    writeFileSync(index, `${JSON.stringify({ schemaVersion: 1, artifacts: records }, null, 2)}\n`);
+    // Written as a new file that takes the name, never through a link at its place.
+    replaceFile(index, `${JSON.stringify({ schemaVersion: 1, artifacts: records }, null, 2)}\n`);
     console.log(`Built ${records.length} matrix artifacts; index: ${relative(root, index)}`);
   } finally {
     if (temporaryRoot !== null) rmSync(temporaryRoot, { recursive: true, force: true });

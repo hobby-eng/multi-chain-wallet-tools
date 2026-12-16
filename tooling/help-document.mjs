@@ -13,7 +13,8 @@
 // (markdown-anchors.mjs), which every Markdown previewer understands; the anchor lines are for the
 // tools' "More" links.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { replaceFile } from "./replace-file.mjs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -234,6 +235,6 @@ export function withStubs(markdown, tags) {
 export function appendHelpStubs(root) {
   const path = resolve(root, HELP_DOCUMENT_PATH);
   const { missing, markdown } = withStubs(readFileSync(path, "utf8"), readHelpTags(root));
-  if (missing.length > 0) writeFileSync(path, markdown);
+  if (missing.length > 0) replaceFile(path, markdown);
   return missing;
 }

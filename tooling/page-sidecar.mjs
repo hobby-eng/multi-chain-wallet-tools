@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { replaceFile } from "./replace-file.mjs";
 
 // The HTML build writes a checksum file next to every page it builds in dist/: one line, the page's
 // SHA-256 and the name it is published under, as `sha256sum -c` reads it. The later steps (the
@@ -15,7 +16,7 @@ export function sidecarPath(pagePath) {
 
 /** Writes the checksum file of the page at `pagePath`: its SHA-256 `digest` under `name`. */
 export function writeSidecar(pagePath, digest, name) {
-  writeFileSync(sidecarPath(pagePath), `${digest}  ${name}\n`);
+  replaceFile(sidecarPath(pagePath), `${digest}  ${name}\n`);
 }
 
 /**

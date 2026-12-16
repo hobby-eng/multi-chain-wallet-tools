@@ -53,7 +53,8 @@ function directoryMembers(path, expected) {
 /**
  * Owns a pre-build source/destination snapshot and validates the complete fixed WASM export.
  * Uses the existing bounded regular-file reader and write plan; no project directory is removed.
- * File-system failure during writes can leave a partial update; metadata is last and gates refuse it.
+ * A file-system failure during the writes leaves every file as it was: IntakeWritePlan writes all of
+ * them or none (AUD-037-BLD003), the manifest last.
  */
 export class CanonicalWasmImport {
   #root;
@@ -135,7 +136,7 @@ export class CanonicalWasmImport {
       for (const [name, bytes] of payloads)
         entries.push({ path: `${module.generatedDirectory}/${name}`, bytes });
     }
-    // Keep the previous manifest until every new generated file has been written.
+    // The manifest last: it takes its place only with every generated file it names.
     entries.push({ path: MANIFEST_PATH, bytes: record.bytes() });
     return entries.map((entry) => ({ ...entry, expectedBefore: this.#before.get(entry.path) }));
   }

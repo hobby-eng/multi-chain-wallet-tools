@@ -1,5 +1,6 @@
+import { replaceFile } from "./replace-file.mjs";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RUST_LIBRARY_NOTICE } from "./linked-licenses.mjs";
 import { JAVASCRIPT_LICENSES } from "./javascript-licenses.mjs";
@@ -85,7 +86,7 @@ export function copyReleaseLegalDocuments(root, release) {
   return RELEASE_LEGAL_DOCUMENTS.map(({ name, source }) => {
     // The copy and its checksum come from the same bytes.
     const bytes = readSource(root, source);
-    writeFileSync(resolve(release, name), bytes);
+    replaceFile(resolve(release, name), bytes);
     return `${createHash("sha256").update(bytes).digest("hex")}  ${name}`;
   });
 }

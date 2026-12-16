@@ -1,10 +1,11 @@
 import { BUILD_PROFILES, CHECKSUM_MANIFEST_NAME } from "./build-profiles.mjs";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DockerBuildLimits } from "./docker-build-limits.mjs";
+import { replaceFolderWithCopy } from "./folder-swap.mjs";
 import { CanonicalWasmImport } from "./canonical-wasm-import.mjs";
 import { runNodeScript } from "./run-script.mjs";
 import { createWasmIntegrityManifest } from "./verify-wasm-integrity.mjs";
@@ -100,8 +101,12 @@ try {
     if (manifests.some((path) => !existsSync(resolve(exported, path)))) {
       throw new Error("The reproducible build did not contain the verified release bundle.");
     }
-    rmSync(destination, { recursive: true, force: true });
-    cpSync(exported, destination, { recursive: true });
+    // The copy is made complete beside dist/ first and then takes its place: a failed or cut-off
+    // copy leaves the previous dist/ as it was.
+    replaceFolderWithCopy(exported, destination, (copy) => {
+      if (manifests.some((path) => !existsSync(resolve(copy, path))))
+        throw new Error("The copy of the reproducible build is incomplete.");
+    });
     for (const path of manifests)
       console.log(readFileSync(resolve(destination, path), "utf8").trim());
     console.log("Copied the canonical container build to dist/.");

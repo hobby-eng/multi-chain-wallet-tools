@@ -2,11 +2,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBuildProfile, profileArtifacts } from "./build-profiles.mjs";
+import { profileArtifacts, profileOfCommand } from "./build-profiles.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = resolve(root, "dist");
-const profile = parseBuildProfile();
+const profile = profileOfCommand();
 const manifest = readFileSync(resolve(root, profile.manifestPath), "utf8").trim().split("\n");
 const prefix = `${profile.outputDirectory}/`;
 const expectedNames = new Set(
