@@ -25,6 +25,7 @@ import { admitBuildArguments, optionValue } from "./build-arguments.mjs";
 import { parseBuildProfile } from "./build-profiles.mjs";
 import { findLaunchers, hostPlatform, launcherName } from "./key-derivation-launchers.mjs";
 import { loadPlaywright } from "./playwright-loader.mjs";
+import { headerLines, withBrowserAndLauncher } from "./launcher-session.mjs";
 import { MHFE_ZERO_12 } from "../test/support/mhfe-zero-12.ts";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -52,7 +53,15 @@ function launcherArgument() {
   return path === undefined ? undefined : resolve(path);
 }
 
-/** Starts the launcher and resolves with its port once it prints the address. */
+/** The last line the launcher prints when it starts; nothing follows it while it serves. */
+const LAST_STARTUP_LINE =
+  "Closing this window does not close the page: close its browser tab as well.";
+
+/**
+ * Starts the launcher and resolves with its port once it printed its whole startup record, the
+ * address and the lines after it: the record is complete before anything compares output with it
+ * (AUD-036-BLD004).
+ */
 function startLauncher() {
   const child = spawn(launcherPath, ["--no-browser"], { stdio: ["pipe", "pipe", "pipe"] });
   const output = { text: "" };
@@ -65,7 +74,7 @@ function startLauncher() {
     );
     child.stdout.on("data", () => {
       const match = /Open http:\/\/127\.0\.0\.1:(\d+)\/ in your browser\./u.exec(output.text);
-      if (match !== null) {
+      if (match !== null && output.text.includes(`${LAST_STARTUP_LINE}\n`)) {
         clearTimeout(timer);
         resolvePort(Number(match[1]));
       }
@@ -117,7 +126,7 @@ async function checkHttp(port) {
     "Referrer-Policy: no-referrer",
     "Cache-Control: no-store",
   ]) {
-    assert.ok(page.head.includes(`\r\n${header}\r\n`), `missing header ${header}`);
+    assert.ok(headerLines(page.head).includes(header), `missing header ${header}`);
   }
   const head = splitAnswer(await rawRequest(port, `HEAD / HTTP/1.1\r\nHost: ${host}\r\n\r\n`));
   assert.equal(head.status, "HTTP/1.1 200 OK");
@@ -188,87 +197,86 @@ async function decryptVector(page) {
 }
 
 const { chromium } = await loadPlaywright();
-const launcher = startLauncher();
-const browser = await chromium.launch();
-try {
-  const port = await launcher.port;
-  const startupText = launcher.output.text;
-  assert.ok(
-    startupText.includes(`SHA-256 of the embedded page verified: ${pageDigest}`),
-    startupText,
-  );
-  await checkHttp(port);
+await withBrowserAndLauncher(
+  () => chromium.launch(),
+  startLauncher,
+  async (browser, launcher) => {
+    const port = await launcher.port;
+    const startupText = launcher.output.text;
+    assert.ok(
+      startupText.includes(`SHA-256 of the embedded page verified: ${pageDigest}`),
+      startupText,
+    );
+    await checkHttp(port);
 
-  const context = await browser.newContext();
-  const requests = [];
-  context.on("request", (request) => requests.push(request.url()));
-  const page = await context.newPage();
-  const pageErrors = [];
-  page.on("pageerror", (error) => pageErrors.push(String(error)));
-  await page.goto(`http://127.0.0.1:${port}/`);
-  const before = await storageSnapshot(page);
-  assert.deepEqual(before, {
-    localStorage: [],
-    sessionStorage: [],
-    caches: [],
-    indexedDB: [],
-    cookie: "",
-  });
-  assert.deepEqual(
-    await page.evaluate(() => [globalThis.crossOriginIsolated, typeof SharedArrayBuffer]),
-    [true, "function"],
-    "the served page is cross-origin isolated and has shared memory",
-  );
-  await openMhfe(page);
-  await page.waitForFunction(() =>
-    /Fast mode/u.test(document.querySelector("#mhfe-mode")?.textContent ?? ""),
-  );
-  await page.locator("#mhfe-source").fill(PHRASE);
-  await page.locator("#mhfe-encrypt-password").fill(PASSWORD);
-  await page.locator("#mhfe-encrypt-password-confirm").fill(PASSWORD);
-  await page.locator("#mhfe-encrypt").click();
-  await page.waitForFunction(() =>
-    /round 1 of 12/u.test(document.querySelector("#mhfe-encrypt-status")?.textContent ?? ""),
-  );
-  await page.locator("#mhfe-encrypt-stop").click();
-  await page.waitForFunction(() =>
-    /worker and its memory were discarded/u.test(
-      document.querySelector("#mhfe-encrypt-status")?.textContent ?? "",
-    ),
-  );
+    const context = await browser.newContext();
+    const requests = [];
+    context.on("request", (request) => requests.push(request.url()));
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await page.goto(`http://127.0.0.1:${port}/`);
+    const before = await storageSnapshot(page);
+    assert.deepEqual(before, {
+      localStorage: [],
+      sessionStorage: [],
+      caches: [],
+      indexedDB: [],
+      cookie: "",
+    });
+    assert.deepEqual(
+      await page.evaluate(() => [globalThis.crossOriginIsolated, typeof SharedArrayBuffer]),
+      [true, "function"],
+      "the served page is cross-origin isolated and has shared memory",
+    );
+    await openMhfe(page);
+    await page.waitForFunction(() =>
+      /Fast mode/u.test(document.querySelector("#mhfe-mode")?.textContent ?? ""),
+    );
+    await page.locator("#mhfe-source").fill(PHRASE);
+    await page.locator("#mhfe-encrypt-password").fill(PASSWORD);
+    await page.locator("#mhfe-encrypt-password-confirm").fill(PASSWORD);
+    await page.locator("#mhfe-encrypt").click();
+    await page.waitForFunction(() =>
+      /round 1 of 12/u.test(document.querySelector("#mhfe-encrypt-status")?.textContent ?? ""),
+    );
+    await page.locator("#mhfe-encrypt-stop").click();
+    await page.waitForFunction(() =>
+      /worker and its memory were discarded/u.test(
+        document.querySelector("#mhfe-encrypt-status")?.textContent ?? "",
+      ),
+    );
 
-  let times;
-  if (full) {
-    const fast = await decryptVector(page);
-    const filePage = await context.newPage();
-    await filePage.goto(pathToFileURL(pagePath).href);
-    assert.equal(await filePage.evaluate(() => globalThis.crossOriginIsolated), false);
-    await openMhfe(filePage);
-    const slow = await decryptVector(filePage);
-    await filePage.close();
-    assert.ok(fast < slow, `fast mode took ${fast} s, the file page ${slow} s`);
-    times = { fastSeconds: fast, fileSeconds: slow };
-  }
+    let times;
+    if (full) {
+      const fast = await decryptVector(page);
+      const filePage = await context.newPage();
+      await filePage.goto(pathToFileURL(pagePath).href);
+      assert.equal(await filePage.evaluate(() => globalThis.crossOriginIsolated), false);
+      await openMhfe(filePage);
+      const slow = await decryptVector(filePage);
+      await filePage.close();
+      assert.ok(fast < slow, `fast mode took ${fast} s, the file page ${slow} s`);
+      times = { fastSeconds: fast, fileSeconds: slow };
+    }
 
-  assert.deepEqual(await storageSnapshot(page), before, "the page stored nothing");
-  assert.equal(
-    new URL(page.url()).search + new URL(page.url()).hash,
-    "",
-    "nothing was put in the URL",
-  );
-  const httpRequests = requests.filter((url) => url.startsWith("http"));
-  // Chromium itself asks for /favicon.ico; the page asks for nothing but itself.
-  assert.deepEqual(
-    httpRequests.filter((url) => url !== `http://127.0.0.1:${port}/favicon.ico`),
-    [`http://127.0.0.1:${port}/`],
-  );
-  assert.deepEqual(pageErrors, []);
-  assert.equal(launcher.output.text, startupText, "the launcher printed nothing after starting");
-  console.log(
-    `Verified ${basename(launcherPath)}: embedded page ${pageDigest}, headers, refusals, isolation, fast mode, ` +
-      `MHFE worker, no requests or storage${times ? `, full vector (${JSON.stringify(times)})` : ""}.`,
-  );
-} finally {
-  await browser.close();
-  launcher.child.kill();
-}
+    assert.deepEqual(await storageSnapshot(page), before, "the page stored nothing");
+    assert.equal(
+      new URL(page.url()).search + new URL(page.url()).hash,
+      "",
+      "nothing was put in the URL",
+    );
+    const httpRequests = requests.filter((url) => url.startsWith("http"));
+    // Chromium itself asks for /favicon.ico; the page asks for nothing but itself.
+    assert.deepEqual(
+      httpRequests.filter((url) => url !== `http://127.0.0.1:${port}/favicon.ico`),
+      [`http://127.0.0.1:${port}/`],
+    );
+    assert.deepEqual(pageErrors, []);
+    assert.equal(launcher.output.text, startupText, "the launcher printed nothing after starting");
+    console.log(
+      `Verified ${basename(launcherPath)}: embedded page ${pageDigest}, headers, refusals, isolation, fast mode, ` +
+        `MHFE worker, no requests or storage${times ? `, full vector (${JSON.stringify(times)})` : ""}.`,
+    );
+  },
+);
