@@ -146,7 +146,8 @@ footer {
   padding: 12px 16px;
   background: transparent;
   color: var(--fg-muted-4);
-  font-size: 13px;
+  /* The one size of every button's text, as their peers below (AUD-035-UI005). */
+  font-size: 12px;
   font-weight: 800;
 }
 .top-mode-tab.active {
@@ -980,10 +981,13 @@ textarea.concealed {
   background: var(--surface-well-12);
   overflow-x: visible;
 }
+/* A tab is as wide as its one-line label and never wider than its row: a label longer than a narrow
+   window, such as Cardano's Icarus at 390 pixels, wraps inside its tile instead of spilling out. */
 .protocol-tabs .protocol-tab {
   position: relative;
-  flex: 1 0 max-content;
-  min-width: max-content;
+  flex: 1 1 max-content;
+  min-width: 0;
+  max-width: 100%;
   min-height: 34px;
   padding: 6px 10px;
   border: 0;
@@ -993,7 +997,7 @@ textarea.concealed {
   box-shadow: none;
   font-size: 12px;
   font-weight: 700;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .protocol-tabs .protocol-tab small {
   margin-top: 1px;

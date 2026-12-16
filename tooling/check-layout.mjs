@@ -490,6 +490,9 @@ async function deriverStates(page, recorder, state) {
   await eachCoin(page, "#bip85-wallet-coin", recorder, `${state} child`);
 }
 
+/** The longest wait for MHFE's search for missing words to open. */
+const MHFE_SEARCH_MS = 60_000;
+
 /** The answers of MHFE's search for missing words, which name its states. */
 const MHFE_KNOWN = [
   "container-address",
@@ -524,7 +527,8 @@ async function mhfeSearchStates(page, recorder, state) {
       await page.locator(field).fill(container.join(" "));
       await page.locator(start).click();
       if (prefix === "decrypt") await page.locator("#mhfe-decrypt-marked-no-card").click();
-      await page.locator(id).waitFor();
+      // MHFE first counts every word the checksum allows, seconds for two missing words.
+      await page.locator(id).waitFor({ timeout: MHFE_SEARCH_MS });
       await settle(page);
       await recorder.record(page, `${state} MHFE ${prefix} search, ${count} missing`);
       for (const known of MHFE_KNOWN) {
