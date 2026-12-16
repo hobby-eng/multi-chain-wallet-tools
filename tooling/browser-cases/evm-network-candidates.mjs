@@ -112,6 +112,40 @@ function evmRoute(requests, chains, funded) {
 }
 
 /** The EVM networks of the actual Scanner and Viewer, served only synthetic JSON-RPC answers. */
+/**
+ * The shell writes to the clipboard what a press of a Copy button in the vault asks for, and
+ * refuses a copy that a script of the vault starts once no press is fresh: a click in the vault
+ * activates the shell too, and that activation is what the shell's broker checks
+ * (AUD-035-SEC007). The shell's clipboard is a recorder here.
+ */
+async function copiesOnlyOnPress(page, frame) {
+  await page.evaluate(() => {
+    const copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: (text) => (copied.push(text), Promise.resolve()) },
+    });
+    Object.defineProperty(window, "copiedForTest", { configurable: true, value: copied });
+  });
+  await frame.locator(".recovery-result-tab", { hasText: /^Base$/u }).click();
+  // The shown result's first finding: Base's first account.
+  const copy = frame.locator(".compact-copy:visible").first();
+  await copy.click();
+  await frame.waitForFunction(() =>
+    [...document.querySelectorAll(".compact-copy")].some((button) =>
+      button.textContent.startsWith("Copied"),
+    ),
+  );
+  assert.deepEqual(await page.evaluate(() => window.copiedForTest), [FIRST_ACCOUNT]);
+  // A click that a script of the vault makes once the activation of the last press has lapsed
+  // (five seconds in both engines) copies nothing. Playwright runs each of its own calls as a press,
+  // so the vault times the click itself, and nothing touches the page until it has been answered.
+  await copy.evaluate((button) => void setTimeout(() => button.click(), 7000));
+  await new Promise((resolve) => setTimeout(resolve, 9000));
+  assert.equal(await frame.locator("#recovery-error").textContent(), "Clipboard access failed.");
+  assert.deepEqual(await page.evaluate(() => window.copiedForTest), [FIRST_ACCOUNT]);
+}
+
 export class EvmNetworkCandidatesCase {
   /**
    * A candidate scan of Ethereum, Base, BNB Chain and Ethereum Classic: own endpoints and units, a
@@ -201,7 +235,8 @@ export class EvmNetworkCandidatesCase {
       assert.equal(etcFinding.history.status, "complete");
       assert.equal(etcFinding.history.asset, "ETC");
       assert.equal(etcFinding.history.totalReceivedAtomic, ONE_UNIT_DECIMAL);
-      return "Ethereum, Base, BNB Chain and Ethereum Classic candidates: own endpoints and units, a wrong chain id refused, Testnet offered only where it exists, Ethereum Classic's coin type 61 account with its Blockscout history";
+      await copiesOnlyOnPress(page, frame);
+      return "Ethereum, Base, BNB Chain and Ethereum Classic candidates: own endpoints and units, a wrong chain id refused, Testnet offered only where it exists, Ethereum Classic's coin type 61 account with its Blockscout history; the shell copies a pressed Copy and refuses a scripted one";
     } finally {
       await context.unroute(HTTP, route);
     }

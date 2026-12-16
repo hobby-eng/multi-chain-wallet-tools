@@ -362,6 +362,22 @@ describe("Scanner without a local address search", () => {
     );
   });
 
+  it("starts the vault with the transport removal, then its own clipboard's (AUD-035-SEC007)", () => {
+    for (const profile of Object.values(BUILD_PROFILES)) {
+      const app = discoveryAppEntry(
+        "/workspace",
+        parseToolFeatureOptions("discovery-scanner", profile, []),
+      );
+      const imports = app.split("\n").filter((line) => line.startsWith("import "));
+      expect(imports[0], profile.id).toBe(
+        'import "/workspace/packages/network-boundary/src/remove-transports.ts";',
+      );
+      expect(imports[1], profile.id).toBe(
+        'import "/workspace/apps/discovery-scanner/src/remove-vault-clipboard.ts";',
+      );
+    }
+  });
+
   it("each edition's canonical Scanner composes neither the runner nor its startup check", () => {
     for (const profile of Object.values(BUILD_PROFILES)) {
       const selection = parseToolFeatureOptions("discovery-scanner", profile, []);

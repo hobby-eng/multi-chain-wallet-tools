@@ -16,6 +16,8 @@ import {
   type RecoveryVaultHeight,
 } from "@ckd/network-boundary/iframe-protocol.js";
 import { brokerRecoveryExport, type RecoveryExportEffects } from "./export-broker.js";
+import { brokerPublicCopy, userActivated } from "./copy-broker.js";
+import { writeClipboard } from "@ckd/export/clipboard.js";
 import { startsOnlyAtTopLevel } from "@ckd/ui/top-level-guard.js";
 import { bootstrapSelectedBoundary } from "./selected-boundary-bootstrap.js";
 
@@ -107,8 +109,9 @@ function startRecoveryShell(): void {
   });
   networkWorker.postMessage({ type: RECOVERY_NETWORK_ATTACH }, [networkChannel.port1]);
 
-  // Height reports size the vault; export requests go to the export broker, which answers here.
+  // Height reports size the vault; Copy and export requests go to their brokers, which answer here.
   const exportEffects: RecoveryExportEffects = {
+    active: userActivated,
     createWorkbook: createRecoveryWorkbook,
     download: downloadBlob,
     // The deadline crosses from the vault's document: both read it on HR-Time's shared timeline.
@@ -118,6 +121,7 @@ function startRecoveryShell(): void {
   shellPort.onmessage = (event: MessageEvent<unknown>) => {
     const data = event.data;
     if (typeof data !== "object" || data === null || sizesVault(data, vault)) return;
+    if (brokerPublicCopy(data, (result) => shellPort.postMessage(result), writeClipboard)) return;
     void brokerRecoveryExport(data, (result) => shellPort.postMessage(result), exportEffects);
   };
 

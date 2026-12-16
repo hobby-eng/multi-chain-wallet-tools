@@ -401,6 +401,8 @@ export function discoveryAppEntry(root, options) {
   const lines = [
     // The vault holds the phrase and the keys: the other transports leave its realm first.
     `import ${JSON.stringify(resolve(root, "packages/network-boundary/src/remove-transports.ts"))};`,
+    // Then its own ways to write the clipboard: its Copy buttons ask the shell.
+    `import ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/remove-vault-clipboard.ts"))};`,
     `import * as registry from 'ckd:selected-discovery-registry';`,
     `import { startDiscoveryScanner } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/start.ts"))};`,
     `import { installVaultViewportBridge } from ${JSON.stringify(resolve(root, "apps/discovery-scanner/src/viewport-client.ts"))};`,

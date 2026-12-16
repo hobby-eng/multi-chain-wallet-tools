@@ -71,7 +71,9 @@ if (typeof window !== "undefined") {
 /**
  * Sends report text to the trusted top-level shell. The Secret Vault cannot
  * create a URL or navigate/download by itself because its sandbox omits
- * allow-downloads and its CSP denies every network connection. The request
+ * allow-downloads and its CSP denies every network connection. The shell saves
+ * a request only right after a press (export-broker.ts), so it is sent as the
+ * Export button is pressed. The request
  * carries its deadline: the shell saves nothing after it and answers then, and
  * the vault waits a little longer for that answer. When the vault gives up
  * (RECOVERY_EXPORT_LATE_ERROR) and the shell's answer that it saved the file

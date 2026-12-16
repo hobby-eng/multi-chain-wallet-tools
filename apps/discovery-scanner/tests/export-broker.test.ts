@@ -9,7 +9,7 @@ import {
   RECOVERY_EXPORT_TIMEOUT_MS,
   type RecoveryExportBrokerResult,
 } from "@ckd/network-boundary/protocol.js";
-import { brokerRecoveryExport } from "../src/export-broker.js";
+import { brokerRecoveryExport, EXPORT_WITHOUT_PRESS_ERROR } from "../src/export-broker.js";
 
 const START = Date.UTC(2026, 0, 2, 3, 4, 5);
 const STAMP = "2026-01-02T03-04-05-000Z";
@@ -37,6 +37,7 @@ function harness(workbook: number | "released" = 0) {
       }),
   );
   const effects = {
+    active: () => true,
     createWorkbook,
     download: (file: Blob, filename: string) => downloads.push({ file, filename }),
     now: () => Date.now(),
@@ -93,6 +94,7 @@ describe("the shell's export broker", () => {
       request("json", timeline + RECOVERY_EXPORT_TIMEOUT_MS),
       (result) => answers.push(result),
       {
+        active: () => true,
         createWorkbook: async () => new Blob([]),
         download: (_file, filename) => filenames.push(filename),
         now: () => timeline,
@@ -177,6 +179,30 @@ describe("the shell's export broker", () => {
         { type: RECOVERY_EXPORT_RESULT, id: "export-1", ok: false, error },
       ]);
     }
+  });
+
+  it("saves nothing for a request that no press started (AUD-035-SEC007)", async () => {
+    const answers: RecoveryExportBrokerResult[] = [];
+    const download = vi.fn();
+    const createWorkbook = vi.fn(async () => new Blob([]));
+    for (const format of ["csv", "json", "xlsx"])
+      await brokerRecoveryExport(request(format), (result) => answers.push(result), {
+        active: () => false,
+        createWorkbook,
+        download,
+        now: () => Date.now(),
+        wallClockNow: () => Date.now(),
+      });
+    expect(download).not.toHaveBeenCalled();
+    expect(createWorkbook).not.toHaveBeenCalled();
+    expect(answers).toEqual(
+      Array.from({ length: 3 }, () => ({
+        type: RECOVERY_EXPORT_RESULT,
+        id: "export-1",
+        ok: false,
+        error: EXPORT_WITHOUT_PRESS_ERROR,
+      })),
+    );
   });
 
   it("answers a malformed request and ignores every other message", async () => {

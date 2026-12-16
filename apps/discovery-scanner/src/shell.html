@@ -56,12 +56,11 @@
   </head>
   <body spellcheck="false">
     <noscript>The Wallet Discovery Scanner requires JavaScript and network access.</noscript>
-    <!-- clipboard-write: the vault's Copy buttons write public results, but it can write any text (SECURITY_AUDIT.md). -->
+    <!-- No clipboard grant: the vault's Copy buttons ask this shell to write public results (SECURITY_AUDIT.md). -->
     <iframe
       id="recovery-secret-vault"
       title="__EDITION_NAME__ Wallet Discovery Secret Vault"
       sandbox="allow-scripts"
-      allow="clipboard-write"
       referrerpolicy="no-referrer"
     ></iframe>
     <div id="recovery-shell-error" role="alert" hidden></div>

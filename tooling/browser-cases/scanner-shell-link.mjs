@@ -59,8 +59,17 @@ export class ScannerShellLinkCase {
       "The vault stopped working",
     );
     assert.equal(page.url(), pathToFileURL(artifact(profile, "discovery-scanner")).href);
+    // AUD-035-SEC007: the vault's realm keeps no way to write the clipboard; the shell keeps its own.
+    const vaultFrame = page.frames().find((frame) => frame.parentFrame() === page.mainFrame());
+    assert.deepEqual(
+      await vaultFrame.evaluate(() => [typeof document.execCommand, "clipboard" in navigator]),
+      ["undefined", false],
+      "The vault keeps a way to write the clipboard",
+    );
+    assert.equal(await page.evaluate(() => "clipboard" in navigator), true);
+    const clipboard = "the vault's realm has neither the Clipboard API nor execCommand";
     return engine === "chromium"
-      ? "Scanner shell: a window message from the frame exports nothing and gets no answer; frame-src 'none' refuses any document but the vault"
-      : `Scanner shell: a window message from the frame exports nothing and gets no answer; ${engine} loads a local file into a frame despite frame-src 'none'`;
+      ? `Scanner shell: a window message from the frame exports nothing and gets no answer; frame-src 'none' refuses any document but the vault; ${clipboard}`
+      : `Scanner shell: a window message from the frame exports nothing and gets no answer; ${engine} loads a local file into a frame despite frame-src 'none'; ${clipboard}`;
   }
 }

@@ -185,6 +185,8 @@ const vaultJavascript = bundleText(vaultBundle, "Recovery Secret Vault");
 // bundle names none of them anywhere else.
 assertTransportsRemoved(vaultJavascript, "Recovery Secret Vault", 1);
 const vaultInputs = Object.keys(vaultBundle.metafile.inputs);
+// esbuild names its inputs from the repository root, without a leading slash.
+const vaultHas = (path) => vaultInputs.includes(path);
 if (profile.id === "dash-community") {
   assertDashOnlyGraph(vaultInputs, "Dash Community Recovery Secret Vault");
 }
@@ -200,7 +202,12 @@ if (
 ) {
   throw new Error("Recovery Secret Vault bundle unexpectedly contains the network SDK/service.");
 }
-if (vaultInputs.some((input) => input.endsWith("/packages/export-core/src/download.ts"))) {
+// The vault removes its own clipboard (vault-clipboard.ts): nothing in it may write one.
+if (!vaultHas("apps/discovery-scanner/src/remove-vault-clipboard.ts"))
+  throw new Error("Recovery Secret Vault bundle does not remove its own clipboard.");
+if (vaultHas("packages/export-core/src/clipboard.ts"))
+  throw new Error("Recovery Secret Vault bundle unexpectedly contains a clipboard writer.");
+if (vaultHas("packages/export-core/src/download.ts")) {
   throw new Error(
     "Recovery Secret Vault bundle unexpectedly contains direct browser download capability.",
   );
@@ -249,6 +256,9 @@ const shellJavascript = bundleText(shellBundle, "Recovery isolation shell");
 const allowedShellInputs = new Set([
   "apps/discovery-scanner/src/shell.ts",
   "apps/discovery-scanner/src/export-broker.ts",
+  // The vault's Copy buttons ask the shell to write public values (AUD-035-SEC007).
+  "apps/discovery-scanner/src/copy-broker.ts",
+  "packages/export-core/src/clipboard.ts",
   "apps/discovery-scanner/src/report-workbook.ts",
   WORKBOOK_ZIP_MODULE,
   "packages/export-core/src/download.ts",

@@ -2,6 +2,10 @@ export const RECOVERY_VAULT_CHANNEL = "ckd-recovery-vault-channel-v1";
 export const RECOVERY_EXPORT_REQUEST = "ckd-recovery-export-request-v1";
 export const RECOVERY_EXPORT_RESULT = "ckd-recovery-export-result-v1";
 export const RECOVERY_VAULT_HEIGHT = "ckd-recovery-vault-height-v1";
+export const RECOVERY_COPY_REQUEST = "ckd-recovery-copy-request-v1";
+export const RECOVERY_COPY_RESULT = "ckd-recovery-copy-result-v1";
+/** The longest public value a Copy button of the vault asks the shell to copy, in UTF-16 units. */
+export const MAX_RECOVERY_COPY_CHARS = 65_536;
 
 /** The file formats of a recovery export: the one list the vault and the shell admit. */
 export const RECOVERY_EXPORT_FORMATS = Object.freeze(["csv", "json", "xlsx"] as const);
@@ -47,6 +51,20 @@ export interface RecoveryExportBrokerResult {
   ok: boolean;
   filename?: string;
   error?: string;
+}
+/**
+ * A Copy button of the vault asks the shell to write a public result value, such as a found address
+ * or path, to the clipboard: the vault itself has no clipboard grant (AUD-035-SEC007).
+ */
+export interface RecoveryCopyRequest {
+  type: typeof RECOVERY_COPY_REQUEST;
+  id: string;
+  text: string;
+}
+export interface RecoveryCopyResult {
+  type: typeof RECOVERY_COPY_RESULT;
+  id: string;
+  ok: boolean;
 }
 export interface RecoveryVaultHeight {
   type: typeof RECOVERY_VAULT_HEIGHT;

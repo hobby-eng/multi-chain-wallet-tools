@@ -14,8 +14,17 @@ import {
 const MAX_EXPORT_BYTES = 268_435_456;
 const EXPORT_SIZE_ERROR = `The export exceeds the ${MAX_EXPORT_BYTES / 1024 ** 2} MiB safety ceiling.`;
 
+/** Why an export that no press started saves nothing. */
+export const EXPORT_WITHOUT_PRESS_ERROR =
+  "An export is saved only right after a press of its button: press it again.";
+
 /** What the broker does outside itself: build a workbook, save a file, read the clock. */
 export interface RecoveryExportEffects {
+  /**
+   * Whether the page has the transient activation of a press now (userActivated in
+   * copy-broker.ts): the vault's Export buttons send their request as they are pressed.
+   */
+  active(): boolean;
   createWorkbook(text: string): Promise<Blob>;
   download(file: Blob, filename: string): void;
   /** The time on the vault's deadline's timeline (exportClockNow), in milliseconds. */
@@ -26,7 +35,9 @@ export interface RecoveryExportEffects {
 
 /**
  * Answers the export request `data` of the vault once, with `answer`: the name of the saved file, or
- * why no file was saved. Any other message of the shell link is ignored.
+ * why no file was saved. Any other message of the shell link is ignored. A request that no press
+ * started saves nothing, so that code in the vault, which holds phrases and keys, cannot have the
+ * shell save text of its choice at any time, as the copy broker already refuses (AUD-035-SEC007).
  */
 export async function brokerRecoveryExport(
   data: object,
@@ -49,6 +60,10 @@ export async function brokerRecoveryExport(
     !Number.isFinite(request.deadline)
   ) {
     answer(refusal("Malformed export request."));
+    return;
+  }
+  if (!effects.active()) {
+    answer(refusal(EXPORT_WITHOUT_PRESS_ERROR));
     return;
   }
   const receivedAt = effects.now();

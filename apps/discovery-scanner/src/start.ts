@@ -1,8 +1,8 @@
 import { BUILD_INFO } from "@ckd/build-info";
-import { writeClipboard } from "@ckd/export/clipboard.js";
 import { mapRecoveryTasks, RecoveryConcurrencyLimiter } from "./concurrency.js";
 import { createDiscoveryScannerController } from "./controller.js";
 import { requestRecoveryExport } from "./download-client.js";
+import { requestPublicCopy } from "./copy-client.js";
 import { describeUnknownError } from "@ckd/core/error-handling.js";
 import { createRecoveryExport } from "./export.js";
 import {
@@ -58,7 +58,7 @@ export function startDiscoveryScanner(
   const view = createDiscoveryScannerView(
     document,
     BUILD_INFO,
-    writeClipboard,
+    requestPublicCopy,
     resolveWatchOnlyTargets === undefined ? features : { ...features, resolveWatchOnlyTargets },
   );
   new ThemeSwitch().install(document);

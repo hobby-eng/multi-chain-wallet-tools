@@ -15,11 +15,15 @@ import UNLISTED_TRANSPORT_NAMES from "./unlisted-transports.json";
 const UNLISTED_TRANSPORTS: readonly string[] = UNLISTED_TRANSPORT_NAMES;
 
 /**
- * Shows, on a page whose realm keeps a transport, why its tool does not start: the throw ends the
- * page's only script, which would otherwise leave the reason in the console alone. A worker's realm
- * has no document; the page that started it shows its error.
+ * Shows, on a page whose realm keeps something its tool removes before it starts, why the tool
+ * does not start: the throw that follows ends the page's only script, which would otherwise leave
+ * the reason in the console alone. A worker's realm has no document; the page that started it shows
+ * its error.
  */
-function showStopped(scope: { document?: Document }, reason: string): void {
+export function showStopped(
+  scope: { document?: Pick<Document, "body" | "createElement"> },
+  reason: string,
+): void {
   const { document } = scope;
   if (document === undefined || document.body === null) return;
   const notice = document.createElement("p");

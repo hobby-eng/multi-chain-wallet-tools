@@ -140,7 +140,8 @@ const progressSectionLabels: Record<RecoveryProgress["section"], string> = {
 export function createDiscoveryScannerView(
   document: Document,
   buildInfo: typeof BUILD_INFO,
-  writeClipboard: typeof import("@ckd/export/clipboard.js").writeClipboard,
+  /** Writes a public result value to the clipboard through the shell (requestPublicCopy). */
+  writeClipboard: (text: string) => Promise<void>,
   features: DiscoveryFeatureRuntime,
 ) {
   const required = <T extends HTMLElement>(selector: string): T =>

@@ -65,7 +65,8 @@ function groupSummary(sections: readonly RecoverySection[]): {
 // oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
 export function createDiscoveryRenderers(
   document: Document,
-  writeClipboard: typeof import("@ckd/export/clipboard.js").writeClipboard,
+  /** Writes a public result value to the clipboard through the shell (requestPublicCopy). */
+  writeClipboard: (text: string) => Promise<void>,
   showError: (message: string) => void,
 ) {
   function copyButton(value: string, label = "Copy"): HTMLButtonElement {
