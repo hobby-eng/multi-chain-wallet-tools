@@ -3,6 +3,7 @@
 // type and of the form the chain allows; a field they do not use, documented or new, is ignored,
 // so that a deprecated field (tx_index) or a later one does not break a read. Anything else fails
 // as cardano.response, named from a fixed description and never with the provider's own text.
+import { isExactRecord } from "@ckd/core/records.js";
 import { bech32 } from "@scure/base";
 import { isUint256Decimal, MAX_UINT256 } from "@ckd/core/numeric-limits.js";
 import {
@@ -342,16 +343,18 @@ export function seenAddressOf(
   };
 }
 
+/** The message of Blockfrost's documented 404 answer, word for word. */
+const NOT_FOUND_MESSAGE = "The requested component has not been found.";
+
 /**
- * Whether `body` is Blockfrost's documented 404 answer (`status_code` 404, `error` and `message`),
- * which alone means that the chain has never seen an account or an address; any other 404, such as
- * a page of a proxy, is no answer about the chain.
+ * Whether `body` is Blockfrost's documented 404 answer, exactly (`status_code` 404, `error`
+ * "Not Found" and its message), which alone means that the chain has never seen an account or an
+ * address. Any other 404, such as a page of a proxy or a JSON error of a route that is not there,
+ * is no answer about the chain (AUD-036-FUN001).
  */
 export function isNotFoundAnswer(body: unknown): boolean {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) return false;
-  // An object that is neither null nor an array, as checked above.
-  const { status_code: status, error, message } = body as Record<string, unknown>;
-  return status === 404 && typeof error === "string" && typeof message === "string";
+  // The three fields and no other: one beside them is another answer (AUD-035-FUN003's variant).
+  return isExactRecord(body, { status_code: 404, error: "Not Found", message: NOT_FOUND_MESSAGE });
 }
 
 /** The latest time a JavaScript Date holds, in seconds: 8.64 × 10^15 ms after the epoch. */

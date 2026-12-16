@@ -1,8 +1,9 @@
+import { isExactRecord } from "@ckd/core/records.js";
 import { DashHistoryBudget } from "./history-budget.js";
 import { PlatformAddressHistoryAdmission } from "./platform-address-history-admission.js";
 import { validateAddressHistoryPage } from "./provider-json.js";
 import { validatePlatformAddress } from "./address-forms.js";
-import { ProviderHttpError, type FetchLike } from "./provider-http.js";
+import { MISSING_RESOURCE, type FetchLike } from "./provider-http.js";
 import {
   PLATFORM_EXPLORER_ENDPOINTS,
   PLATFORM_EXPLORER_HTTP,
@@ -65,7 +66,18 @@ const {
   requiredInteger,
   exactInteger: exactCredits,
   fetchJson,
+  fetchJsonOrMissing,
 } = PLATFORM_EXPLORER_HTTP;
+
+/**
+ * Platform Explorer's own answer for a Platform address it holds no row for: 404 with exactly this
+ * body (PlatformAddressesController.getPlatformAddressInfo). A missing route answers 404 too, with
+ * "Route GET:… not found", and a proxy with a page of its own: both fail instead of reading as an
+ * unused address, as does the documented field beside any other (AUD-035-FUN003).
+ */
+function platformAddressNotFound(body: unknown): boolean {
+  return isExactRecord(body, { message: "not found" });
+}
 
 function transitionView(value: unknown): PlatformAddressTransition {
   const transition = object(value, "address transition");
@@ -101,15 +113,13 @@ async function queryPlatformExplorer(
   const { indexedHeight, indexedTimeMs } = await platformExplorerTip(fetcher, network, signal);
 
   requests += 1;
-  const infoValue = await fetchJson(
+  const infoValue = await fetchJsonOrMissing(
     fetcher,
     `${endpoint}/platformAddress/${encodeURIComponent(address)}/info`,
     signal,
-  ).catch((cause: unknown) => {
-    if (cause instanceof ProviderHttpError && cause.status === 404) return null;
-    throw cause;
-  });
-  if (infoValue === null) {
+    platformAddressNotFound,
+  );
+  if (infoValue === MISSING_RESOURCE) {
     return {
       provider: PLATFORM_EXPLORER_PROVIDER.displayName,
       address,

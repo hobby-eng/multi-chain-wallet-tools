@@ -292,6 +292,13 @@ describe("Core transaction lookup", () => {
     expect(special(snapshot).payout_address).toBe("7cEazdDDHzD5ZcpQtwWwBu3nQMkAC81kEK");
   });
 
+  it("fails on JSON null with 200 instead of reporting nothing found (AUD-035-FUN003)", async () => {
+    const fixture = new Fixture();
+    const nullAnswer: FetchLike = async (input) =>
+      input.includes("/transaction/") ? Response.json(null) : fixture.fetch(input);
+    await expect(query(fixture, `txid:${Fixture.coinbase}`, 3, nullAnswer)).rejects.toThrow();
+  });
+
   it("tells DashScan's own not-found answer from a 404 of another kind", async () => {
     const fixture = new Fixture();
     const renamedRoute: FetchLike = async (input) =>

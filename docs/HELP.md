@@ -2692,7 +2692,7 @@ One value, or one per line for a batch. The label, placeholder and help text fol
 
 #### Dash Core address (Viewer)
 
-`X…` or `7…` on mainnet, `y…` or `8…` on testnet. Any Core address works, whatever path made it: a BIP44 account, CoinJoin (DIP9), a legacy mobile wallet, a masternode's collateral or an identity's funding. The Viewer reads the address, not the path that derived it. After checking DashScan's synchronisation status and latest indexed block, the page reads the balance, totals and newest transactions there. See [Dash](#dash).
+`X…` or `7…` on mainnet, `y…` or `8…` on testnet. Any Core address works, whatever path made it: a BIP44 account, CoinJoin (DIP9), a legacy mobile wallet, a masternode's collateral or an identity's funding. The Viewer reads the address, not the path that derived it. After checking DashScan's synchronisation status and latest indexed block, the page reads the balance, totals and newest transactions there. An address DashScan has not seen shows a zero balance only when DashScan says so in its own answer (`Address not found`), and a Platform address only on Platform Explorer's own `not found`; any other failed answer, such as a proxy's page, fails the lookup. See [Dash](#dash).
 
 <a id="viewer-input-dash-transaction"></a>
 

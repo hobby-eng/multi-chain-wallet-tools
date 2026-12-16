@@ -69,6 +69,71 @@ describe("public Dash address viewer", () => {
     expect(fetcher).toHaveBeenCalledTimes(4);
   });
 
+  describe("only DashScan's own not-found answer is an unused address (AUD-035-FUN003)", () => {
+    /** The fixture, with the address summary answered by `summary` instead. */
+    function withSummary(summary: () => Response) {
+      const fixture = new DashScanCoreFixture();
+      return vi.fn(async (input: string) =>
+        new URL(input).pathname.startsWith("/address/") ? summary() : fixture.fetch(input),
+      );
+    }
+
+    it("reads DashScan's 404 for an address it has not seen as an empty address", async () => {
+      const fetcher = withSummary(
+        () => new Response(JSON.stringify({ error: "Address not found" }), { status: 404 }),
+      );
+      const snapshot = await queryCoreAddress(CORE_ADDRESS, "mainnet", 20, undefined, fetcher);
+      expect(snapshot.balanceDuffs).toBe(0n);
+      expect(snapshot.transactionCount).toBe(0);
+      expect(snapshot.transactions).toEqual([]);
+    });
+
+    it.each([
+      ["a proxy's page", () => new Response("404 proxy: route missing", { status: 404 })],
+      [
+        "a missing route",
+        () =>
+          new Response(
+            JSON.stringify({
+              message: "Route GET:/address/x not found",
+              error: "Not Found",
+              statusCode: 404,
+            }),
+            { status: 404 },
+          ),
+      ],
+      [
+        "another JSON error",
+        () => new Response(JSON.stringify({ error: "Not found" }), { status: 404 }),
+      ],
+      [
+        "the documented field beside a route's error (AUD-035-FUN003)",
+        () =>
+          new Response(
+            JSON.stringify({ error: "Address not found", message: "Route GET:/missing not found" }),
+            { status: 404 },
+          ),
+      ],
+      ["an empty 404", () => new Response("", { status: 404 })],
+    ])("fails on %s instead of showing a zero balance", async (_name, summary) => {
+      await expect(
+        queryCoreAddress(CORE_ADDRESS, "mainnet", 20, undefined, withSummary(summary)),
+      ).rejects.toThrow(/HTTP 404/u);
+    });
+
+    it("fails on JSON null with 200 instead of showing a zero balance (AUD-035-FUN003)", async () => {
+      await expect(
+        queryCoreAddress(
+          CORE_ADDRESS,
+          "mainnet",
+          20,
+          undefined,
+          withSummary(() => Response.json(null)),
+        ),
+      ).rejects.toThrow();
+    });
+  });
+
   it("fails closed when DashScan reports an unsynchronized index", async () => {
     const fetcher = vi.fn(
       async () =>

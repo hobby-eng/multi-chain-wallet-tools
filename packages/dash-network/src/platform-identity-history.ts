@@ -1,7 +1,7 @@
 import { IDENTITY_CREATION_KINDS } from "./identity-transition-types.js";
 import { DashHistoryBudget } from "./history-budget.js";
 import { IdentityPageIntegrity } from "./identity-pagination.js";
-import { ProviderHttpError, type FetchLike } from "./provider-http.js";
+import type { FetchLike } from "./provider-http.js";
 import {
   PLATFORM_EXPLORER_ENDPOINTS,
   PLATFORM_EXPLORER_HTTP,
@@ -629,16 +629,14 @@ export class PlatformIdentityHistory {
         ),
         (async (): Promise<unknown> => {
           request();
+          // The explorer answers an identity without withdrawals with an empty page, never with
+          // 404 (IdentitiesController.getWithdrawalsByIdentity): a 404 here is a missing route or
+          // a proxy's, and fails like any other status (AUD-035-FUN003).
           return fetchJson(
             fetcher,
             `${endpoint}/identity/${encodeURIComponent(identifier)}/withdrawals?order=desc`,
             signal,
-          ).catch((cause: unknown) => {
-            if (cause instanceof ProviderHttpError && cause.status === 404) {
-              return { resultSet: [], pagination: { page: null, limit: null, total: 0 } };
-            }
-            throw cause;
-          });
+          );
         })(),
       ]);
     const withdrawals = page(withdrawalsValue, "identity withdrawals").items.slice(0, historyLimit);

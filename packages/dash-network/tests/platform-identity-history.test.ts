@@ -251,4 +251,77 @@ describe("Platform Identity Explorer history", () => {
     expect(snapshot.fundingCoreTransactionError).toBeNull();
     expect(fundingDecoder).toHaveBeenCalledWith("public-create-transition");
   });
+
+  describe("a 404 of the withdrawals route is a failure, not an empty list (AUD-035-FUN003)", () => {
+    /** A synchronized explorer whose identity has no history and whose withdrawals answer `withdrawals`. */
+    function explorer(withdrawals: () => Response) {
+      return vi.fn(async (input: string) => {
+        if (input.endsWith("/status"))
+          return response({
+            network: "evo1",
+            indexer: { status: "synced" },
+            api: { block: { height: 100, timestamp: "2026-09-05T00:00:00.000Z" } },
+          });
+        if (input.endsWith(`/identity/${identityId}`))
+          return response({
+            identifier: identityId,
+            owner: identityId,
+            revision: "0",
+            balance: "0",
+            nonce: "0",
+            timestamp: null,
+            txHash: null,
+            fundingCoreTx: null,
+            isSystem: false,
+            aliases: [],
+            totalTxs: 0,
+            totalTransfers: 0,
+            totalDocuments: 0,
+            totalDataContracts: 0,
+            totalGasSpent: "0",
+            averageGasSpent: "0",
+            totalTopUps: 0,
+            totalTopUpsAmount: "0",
+            totalWithdrawals: 0,
+            totalWithdrawalsAmount: "0",
+            lastWithdrawalHash: null,
+            lastWithdrawalTimestamp: null,
+          });
+        if (input.includes("/withdrawals?")) return withdrawals();
+        return response({ resultSet: [], pagination: { page: 1, limit: 10, total: 0 } });
+      });
+    }
+
+    it("reads the explorer's empty page, whose total is -1, as no withdrawals", async () => {
+      const snapshot = await queryPlatformIdentityHistory(
+        identityId,
+        "mainnet",
+        1,
+        undefined,
+        explorer(() =>
+          response({ resultSet: [], pagination: { page: null, limit: null, total: -1 } }),
+        ),
+      );
+      expect(snapshot.identifier).toBe(identityId);
+    });
+
+    it.each([
+      ["a proxy's page", () => new Response("404 proxy: route missing", { status: 404 })],
+      [
+        "a missing route",
+        () =>
+          new Response(
+            JSON.stringify({
+              message: "Route GET:/identity/x/withdrawals not found",
+              statusCode: 404,
+            }),
+            { status: 404 },
+          ),
+      ],
+    ])("fails on %s", async (_name, withdrawals) => {
+      await expect(
+        queryPlatformIdentityHistory(identityId, "mainnet", 1, undefined, explorer(withdrawals)),
+      ).rejects.toThrow(/HTTP 404/u);
+    });
+  });
 });

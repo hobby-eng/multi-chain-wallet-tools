@@ -369,6 +369,41 @@ const REFUSED_ANSWERS: readonly (readonly [
     { [ACCOUNT]: { status: 404, body: { status_code: 404, error: "Not Found" } } },
     "account",
   ],
+  // AUD-036-FUN001: a proxy's or a renamed route's JSON 404 has the documented answer's shape.
+  [
+    "a 404 in Blockfrost's shape with another message, as a missing route answers",
+    {
+      [ACCOUNT]: {
+        status: 404,
+        body: { status_code: 404, error: "Not Found", message: "Route GET:/missing not found" },
+      },
+    },
+    "account",
+  ],
+  [
+    "a 404 in Blockfrost's shape with another error",
+    {
+      [ACCOUNT]: {
+        status: 404,
+        body: {
+          status_code: 404,
+          error: "Gone",
+          message: "The requested component has not been found.",
+        },
+      },
+    },
+    "account",
+  ],
+  [
+    "an address's 404 in Blockfrost's shape with another message",
+    {
+      [ADDRESS_PATH]: {
+        status: 404,
+        body: { status_code: 404, error: "Not Found", message: "Route GET:/missing not found" },
+      },
+    },
+    "address",
+  ],
 ];
 
 describe("Blockfrost answers the reader refuses", () => {

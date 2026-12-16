@@ -1,5 +1,6 @@
+import { isExactRecord } from "@ckd/core/records.js";
 import { DashHistoryBudget } from "./history-budget.js";
-import { ProviderHttpError, type FetchLike } from "./provider-http.js";
+import { MISSING_RESOURCE, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
 import {
   DASHSCAN_ENDPOINTS,
@@ -46,7 +47,17 @@ interface CoreAddressProvider {
 
 export { DASHSCAN_ENDPOINTS } from "./dashscan-index.js";
 
-const { object, requiredInteger, exactInteger: exactDuffs, fetchJson } = DASHSCAN_HTTP;
+const { object, requiredInteger, exactInteger: exactDuffs, fetchJsonOrMissing } = DASHSCAN_HTTP;
+
+/**
+ * DashScan's own answer for an address its index has not seen on chain: 404 with exactly this body
+ * (AddressesController.getAddress), and no other field. Any other 404, such as a proxy's page, a
+ * missing route or the same field beside a route's error, is a failure, never an empty address
+ * (AUD-035-FUN003).
+ */
+function addressNotFound(body: unknown): boolean {
+  return isExactRecord(body, { error: "Address not found" });
+}
 
 async function queryDashScan(
   address: string,
@@ -63,15 +74,15 @@ async function queryDashScan(
   requests += 2;
   const [{ indexedHeight, indexedTimeMs }, summaryValue] = await Promise.all([
     readDashScanTip(fetcher, network, signal),
-    fetchJson(fetcher, `${endpoint}/address/${encodeURIComponent(address)}`, signal).catch(
-      (cause: unknown) => {
-        if (cause instanceof ProviderHttpError && cause.status === 404) return null;
-        throw cause;
-      },
+    fetchJsonOrMissing(
+      fetcher,
+      `${endpoint}/address/${encodeURIComponent(address)}`,
+      signal,
+      addressNotFound,
     ),
   ]);
 
-  if (summaryValue === null) {
+  if (summaryValue === MISSING_RESOURCE) {
     return {
       kind: "core",
       provider: DASHSCAN_CORE_PROVIDER.displayName,

@@ -37,6 +37,76 @@ function historyFixture(resource: unknown, statusNetwork = "evo1", infoNetwork?:
   });
 }
 
+describe("only Platform Explorer's own not-found answer is an unused address (AUD-035-FUN003)", () => {
+  /** A synchronized explorer whose info route answers with `info`. */
+  function withInfo(info: () => Response) {
+    const fixture = historyFixture(PLATFORM_ADDRESS);
+    return vi.fn(async (input: string) =>
+      new URL(input).pathname.endsWith("/info") ? info() : fixture(input),
+    );
+  }
+
+  it("reads the explorer's 404 for an address it holds no row for as an unused address", async () => {
+    const snapshot = await queryPlatformAddressHistory(
+      PLATFORM_ADDRESS,
+      "mainnet",
+      20,
+      undefined,
+      withInfo(() => new Response(JSON.stringify({ message: "not found" }), { status: 404 })),
+    );
+    expect(snapshot.explorerBalanceCredits).toBe(0n);
+    expect(snapshot.totalTransitions).toBe(0);
+    expect(snapshot.transitions).toEqual([]);
+  });
+
+  it.each([
+    [
+      "the documented field beside a route's error (AUD-035-FUN003)",
+      () =>
+        new Response(
+          JSON.stringify({ message: "not found", route: "GET:/missing", statusCode: 404 }),
+          { status: 404 },
+        ),
+    ],
+    [
+      "a proxy's page",
+      () => new Response("<html>404 proxy: route missing</html>", { status: 404 }),
+    ],
+    [
+      "a renamed route",
+      () =>
+        new Response(
+          JSON.stringify({
+            message: `Route GET:/platformAddress/${PLATFORM_ADDRESS}/info not found`,
+            error: "Not Found",
+            statusCode: 404,
+          }),
+          { status: 404 },
+        ),
+    ],
+    [
+      "another JSON error",
+      () => new Response(JSON.stringify({ error: "not found" }), { status: 404 }),
+    ],
+  ])("fails on %s instead of showing zero totals", async (_name, info) => {
+    await expect(
+      queryPlatformAddressHistory(PLATFORM_ADDRESS, "mainnet", 20, undefined, withInfo(info)),
+    ).rejects.toThrow(/HTTP 404/u);
+  });
+
+  it("fails on JSON null with 200 instead of showing zero totals (AUD-035-FUN003)", async () => {
+    await expect(
+      queryPlatformAddressHistory(
+        PLATFORM_ADDRESS,
+        "mainnet",
+        20,
+        undefined,
+        withInfo(() => Response.json(null)),
+      ),
+    ).rejects.toThrow();
+  });
+});
+
 describe("Dash Platform Explorer address history", () => {
   it("requires a synchronized index and parses exact-credit totals and transitions", async () => {
     const fetcher = vi.fn(async (url: string) => {

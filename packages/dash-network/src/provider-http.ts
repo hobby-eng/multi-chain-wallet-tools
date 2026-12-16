@@ -17,6 +17,13 @@ export class ProviderHttpError extends Error {
 /** The time one request may take, headers and body together, as for every other provider. */
 export const PROVIDER_REQUEST_DEADLINE_MS = 30_000;
 
+/**
+ * What fetchJsonOrMissing answers for a resource that the provider says it does not have: a value
+ * of its own, so that JSON null, which a provider or a proxy may send with 200, is never taken for
+ * it and fails as a malformed answer instead (AUD-035-FUN003).
+ */
+export const MISSING_RESOURCE: unique symbol = Symbol("missing provider resource");
+
 export function createProviderHttp(provider: string) {
   function object(value: unknown, context: string): Record<string, unknown> {
     return requireRecord(value, `${provider} returned malformed ${context}.`);
@@ -90,9 +97,9 @@ export function createProviderHttp(provider: string) {
   }
 
   /**
-   * The JSON at `url`, or null where the provider answers 404 with a body that `missing` reads as
-   * its own answer for an unknown resource. A 404 with another body, such as a renamed route's or
-   * a proxy's, fails as ProviderHttpError, as every other failed status does.
+   * The JSON at `url`, or MISSING_RESOURCE where the provider answers 404 with a body that
+   * `missing` reads as its own answer for an unknown resource. A 404 with another body, such as a
+   * renamed route's or a proxy's, fails as ProviderHttpError, as every other failed status does.
    */
   function fetchJsonOrMissing(
     fetcher: FetchLike,
@@ -113,7 +120,7 @@ export function createProviderHttp(provider: string) {
         if (bound.aborted) throw cause;
         return undefined;
       });
-      if (missing(body)) return null;
+      if (missing(body)) return MISSING_RESOURCE;
       throw failed(response.status);
     });
   }

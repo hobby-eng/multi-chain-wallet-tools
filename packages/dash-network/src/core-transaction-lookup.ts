@@ -2,6 +2,7 @@
 // masternode's ProTx hash is the ID of its registration (ProRegTx), so both read that transaction;
 // for a ProRegTx the masternode's current state and the newest transactions of its addresses come
 // with it. Only the hash leaves the page.
+import { isExactRecord } from "@ckd/core/records.js";
 import { normalizeCoreHashLookupInput, type CoreHashLookupKind } from "./core-hash-lookup-input.js";
 import {
   PROVIDER_REGISTRATION,
@@ -21,7 +22,7 @@ import {
   type MasternodeSnapshot,
 } from "./dashscan-masternode.js";
 import { DashHistoryBudget } from "./history-budget.js";
-import type { FetchLike } from "./provider-http.js";
+import { MISSING_RESOURCE, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
 
 /** A transaction or masternode lookup; a null transaction is one DashScan's index does not hold. */
@@ -47,13 +48,12 @@ export interface CoreTransactionLookupSnapshot {
   readonly requests: number;
 }
 
-/** DashScan's answer for a transaction its index does not hold. */
+/**
+ * DashScan's answer for a transaction its index does not hold: exactly this body, no other field
+ * (AUD-035-FUN003).
+ */
 function transactionNotFound(body: unknown): boolean {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    (body as Record<string, unknown>).error === "Transaction not found"
-  );
+  return isExactRecord(body, { error: "Transaction not found" });
 }
 
 /**
@@ -84,7 +84,7 @@ export async function queryCoreTransaction(
     ),
   ]);
   const transaction =
-    answer === null ? null : readCoreTransactionDetail(answer, lookup.hash, network);
+    answer === MISSING_RESOURCE ? null : readCoreTransactionDetail(answer, lookup.hash, network);
   const registration = transaction?.type === PROVIDER_REGISTRATION;
   if (lookup.kind === "masternode" && transaction !== null && !registration)
     throw new MasternodeError("core.masternode.registration");
