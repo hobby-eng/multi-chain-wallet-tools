@@ -12,6 +12,13 @@ import {
   type PngInflateReader,
 } from "../src/png-admission.js";
 import { installQrImageImport } from "../src/qr-image-import.js";
+import {
+  IMAGE_FORMAT_REFUSED,
+  IMAGE_HEADER_INVALID,
+  IMAGE_TOO_LARGE,
+  MAX_IMAGE_DIMENSION,
+} from "../src/image-admission.js";
+import { bmp, gif, jpeg, webp } from "./image-headers.js";
 
 vi.mock("qr/decode.js", () => ({ default: () => "public synthetic QR result" }));
 
@@ -354,18 +361,78 @@ describe("QR importer PNG admission boundary", () => {
     },
   );
 
+  /**
+   * The decoder got the bytes the admission read, in a copy of their own with the file's type, not
+   * the file, which it would read a second time (AUD-035-SEC004).
+   */
+  async function expectDecodedAsAdmitted(
+    decode: ReturnType<typeof fakeImageDecoder>["decode"],
+    file: File,
+    admitted: Uint8Array,
+  ): Promise<void> {
+    expect(decode).toHaveBeenCalledOnce();
+    const decoded: unknown = decode.mock.calls[0]?.[0];
+    expect(decoded).not.toBe(file);
+    expect(decoded).toBeInstanceOf(Blob);
+    expect((decoded as Blob).type).toBe(file.type);
+    expect(new Uint8Array(await (decoded as Blob).arrayBuffer())).toEqual(admitted);
+  }
+
   it("preserves the non-PNG decoder path without a deflate capability", async () => {
     vi.stubGlobal("DecompressionStream", undefined);
     const { decode, bitmap, canvas, pixels } = fakeImageDecoder();
-    const bytes = Uint8Array.of(0xff, 0xd8, 0xff, 0xd9);
+    const bytes = Uint8Array.from(jpeg(1, 1));
     const file = new File([bytes], "public-test.jpg", { type: "image/jpeg" });
     vi.spyOn(file, "arrayBuffer").mockResolvedValue(bytes.buffer);
     await expect(importFile(file)).resolves.toEqual({ text: "public synthetic QR result" });
-    expect(decode).toHaveBeenCalledExactlyOnceWith(file);
+    await expectDecodedAsAdmitted(decode, file, jpeg(1, 1));
     expect(bytes.every((byte) => byte === 0)).toBe(true);
     expect(bitmap.close).toHaveBeenCalledOnce();
     expect([canvas.width, canvas.height]).toEqual([0, 0]);
     expect(pixels.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it.each([
+    ["JPEG", "image/jpeg", jpeg],
+    ["WebP", "image/webp", webp.lossy],
+    ["GIF", "image/gif", gif],
+    ["BMP", "image/bmp", bmp],
+  ] as const)(
+    "never decodes a %s that declares more than the documented side (AUD-035-SEC004)",
+    async (_name, type, make) => {
+      const { decode } = fakeImageDecoder();
+      const bytes = Uint8Array.from(make(MAX_IMAGE_DIMENSION + 1, 1));
+      const file = new File([bytes], "public-test-image", { type });
+      vi.spyOn(file, "arrayBuffer").mockResolvedValue(bytes.buffer);
+      await expect(importFile(file)).resolves.toEqual({ error: IMAGE_TOO_LARGE });
+      expect(decode).not.toHaveBeenCalled();
+      expect(bytes.every((byte) => byte === 0)).toBe(true);
+    },
+  );
+
+  it.each([
+    ["a malformed JPEG", "image/jpeg", Uint8Array.of(0xff, 0xd8, 0x00), IMAGE_HEADER_INVALID],
+    [
+      "an AVIF",
+      "image/avif",
+      Uint8Array.of(0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70),
+      IMAGE_FORMAT_REFUSED,
+    ],
+  ] as const)("never decodes %s", async (_name, type, bytes, error) => {
+    const { decode } = fakeImageDecoder();
+    await expect(importFile(new File([bytes], "public-test-image", { type }))).resolves.toEqual({
+      error,
+    });
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it("decodes a JPEG at the documented side", async () => {
+    const { decode } = fakeImageDecoder();
+    const file = new File([jpeg(MAX_IMAGE_DIMENSION, 3)], "public-test.jpg", {
+      type: "image/jpeg",
+    });
+    await expect(importFile(file)).resolves.toEqual({ text: "public synthetic QR result" });
+    await expectDecodedAsAdmitted(decode, file, jpeg(MAX_IMAGE_DIMENSION, 3));
   });
 
   it("refuses stream overflow before reaching the bitmap decoder", async () => {

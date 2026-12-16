@@ -3,6 +3,7 @@ import { MEBIBYTE } from "@ckd/core/byte-units.js";
 import { FieldImportRevision, type FieldImportCapture } from "./field-import-revision.js";
 import { SecretValue } from "@ckd/core/secret-value.js";
 import { FileChoice } from "./file-choice.js";
+import { ImageAdmissionError, ImageHeaderAdmission } from "./image-admission.js";
 import { BrowserPngAdmission, PNG_MIME_TYPE } from "./png-admission.js";
 import { qrText } from "./qr-text.js";
 import { WipeRegistry } from "./wipe-registry.js";
@@ -91,17 +92,17 @@ async function decodeQrImage(
   current: () => boolean,
   readHidden?: HiddenQrReader,
 ): Promise<DecodedQrImage | undefined> {
-  if (!file.type.startsWith("image/"))
-    throw new Error("Choose a PNG, JPEG, WebP, or other browser-readable image.");
+  if (!file.type.startsWith("image/")) throw new ImageAdmissionError("image.format");
   if (file.size === 0 || file.size > MAX_IMAGE_BYTES)
     throw new Error("QR image must be between 1 byte and 20 MiB.");
 
-  let bytes: Uint8Array;
+  let bytes: Uint8Array<ArrayBuffer>;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
     throw new Error("The QR image could not be read.");
   }
+  let admitted: Blob;
   try {
     if (!current()) return undefined;
     if (file.type === PNG_MIME_TYPE || BrowserPngAdmission.hasSignature(bytes)) {
@@ -115,10 +116,15 @@ async function decodeQrImage(
       const [reason] = unread;
       return reason === undefined ? decoding : readWithoutHidden(decoding, reason);
     }
+    // The browser allocates the whole bitmap before the canvas below is bounded, so the size the
+    // header declares is admitted first (AUD-035-SEC004). The bytes admitted are the bytes
+    // decoded: the file is not read a second time, when it could have changed.
+    ImageHeaderAdmission.admit(bytes);
+    admitted = new Blob([bytes], { type: file.type });
   } finally {
     bytes.fill(0);
   }
-  return decodeQrBlob(file, current);
+  return decodeQrBlob(admitted, current);
 }
 
 async function decodeQrBlob(

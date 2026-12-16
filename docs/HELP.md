@@ -495,7 +495,7 @@ The decoy's kind and fields, as for the [hidden SeedQR](#decoy-seedqr): contact 
 
 ##### Import QR images
 
-On Decode tabs, "Import QR images" ("Import QR image" in SeedQR) reads QR codes from image files chosen on this computer, decodes them locally and fills the field, one share or record per line. A refusal, such as a file without a QR code, appears in the result area.
+On Decode tabs, "Import QR images" ("Import QR image" in SeedQR) reads QR codes from image files chosen on this computer, decodes them locally and fills the field, one share or record per line. It takes JPEG, WebP, GIF and BMP files of up to 20 MiB and 4,096 pixels a side, which it reads from the file's header before the browser decodes the picture, and PNG files of up to 16 MiB, 4,096 pixels a side and 8 megapixels; scale a larger photo down first. A refusal, such as a file without a QR code, appears in the result area.
 
 <a id="deriver-recovery-restored-phrase"></a>
 

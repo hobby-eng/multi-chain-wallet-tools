@@ -6,6 +6,7 @@ import { QrImageBoundary } from "../../../test/support/qr-image-boundary.js";
 import { syntheticQrPng } from "../../../test/support/synthetic-png.mjs";
 import { edit, settlePromises } from "../../../apps/key-derivation/tests/fake-recovery-page.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
+import { jpeg } from "./image-headers.js";
 
 const OLD = "existing public input";
 const IMPORTED = "public imported QR";
@@ -43,7 +44,8 @@ function mount(multiple = false) {
         configurable: true,
         value: Array.from(
           { length: count },
-          () => new File(["synthetic bitmap boundary"], "public.jpg", { type: "image/jpeg" }),
+          // A one-pixel JPEG header, which the size admission reads before the decoder.
+          () => new File([jpeg(1, 1)], "public.jpg", { type: "image/jpeg" }),
         ),
       });
       chooser.dispatchEvent(new Event("change"));
