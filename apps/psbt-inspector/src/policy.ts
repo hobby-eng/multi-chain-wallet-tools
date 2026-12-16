@@ -14,19 +14,11 @@ import type { InspectorCoin, PolicyWrapper } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
 export type { LockKind } from "./policy-lock.js";
-export type PolicyMode =
-  | "locked-multisig"
-  | "delayed-recovery"
-  | "delayed-recovery-multisig"
-  | "backup-committee"
-  | "escalating-recovery"
-  | "decaying-multisig"
-  | "expanding-multisig"
-  | "staged-recovery"
-  | "htlc"
-  | "custom-miniscript";
+import { admitPolicyChoices, type PolicyMode } from "./policy-choices.js";
 
-interface PolicyRequest {
+export type { PolicyMode } from "./policy-choices.js";
+
+export interface PolicyRequest {
   readonly chain: PsbtChain;
   readonly network: PsbtNetwork;
   readonly required: number;
@@ -669,7 +661,10 @@ function admitCoinPolicy(coin: InspectorCoin, request: PolicyRequest): void {
 }
 
 export function buildPolicy(request: PolicyRequest): BuiltPolicy {
-  const keyOrder = request.keyOrder ?? "supplied";
+  admitPolicyChoices(request);
+  // MuSig2's keys are sorted by KeySort, so its default order is the sorted one.
+  const keyOrder =
+    request.keyOrder ?? (request.bitcoinWrapper === "p2tr-musig2" ? "bip67" : "supplied");
   const mode = request.mode ?? "locked-multisig";
   const coin = InspectorNetworkChoice.coin(request.chain);
   if (mode === "custom-miniscript") {

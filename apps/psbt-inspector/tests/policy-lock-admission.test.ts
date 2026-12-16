@@ -67,3 +67,41 @@ describe("Policy lock kind admission", () => {
     );
   });
 });
+
+describe("unknown policy choices are refused before any key is read (AUD-035-API001)", () => {
+  const request = {
+    chain: "bitcoin",
+    network: "mainnet",
+    required: 1,
+    publicKeys: [PRIMARY],
+    lockKind: "none",
+    lockValue: 0,
+    bitcoinWrapper: "p2wsh",
+  } as const;
+  const build = (changes: Record<string, unknown>) => () =>
+    Reflect.apply(buildPolicy, undefined, [{ ...request, ...changes }]);
+
+  it.each([
+    ["mode", "not-a-mode", "policy mode"],
+    ["mode", null, "policy mode"],
+    ["mode", 3, "policy mode"],
+    ["keyOrder", "sorted", "key order"],
+    ["keyOrder", null, "key order"],
+    ["bitcoinWrapper", "p2wpkh", "wrapper"],
+    ["bitcoinWrapper", undefined, "wrapper"],
+    ["customContext", "p2sh", "custom Miniscript context"],
+  ])("refuses %s %j", (field, value, name) => {
+    expect(build({ [field]: value })).toThrow(`The ${name} is not one the policy builder offers.`);
+  });
+
+  it("keeps an absent mode and key order at their defaults, with the same bytes", () => {
+    const implicit = buildPolicy(request);
+    const explicit = buildPolicy({ ...request, mode: "locked-multisig", keyOrder: "supplied" });
+    expect(implicit.descriptor).toBe(explicit.descriptor);
+    expect(implicit.scriptPubKey).toEqual(explicit.scriptPubKey);
+  });
+
+  it("refuses P2WSH for a coin without SegWit instead of building P2SH", () => {
+    expect(build({ chain: "dash", network: "testnet" })).toThrow(/supports Legacy P2SH only/u);
+  });
+});

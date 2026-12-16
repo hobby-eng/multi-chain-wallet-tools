@@ -77,6 +77,9 @@ export class InspectorNetworkChoice {
    */
   static cliFlag(network: PsbtNetwork): string {
     if (network === "mainnet") return "";
-    return network === "regtest" ? " -regtest" : " -testnet";
+    if (network === "testnet") return " -testnet";
+    if (network === "regtest") return " -regtest";
+    // A network outside the list never selects testnet's flag (AUD-036-API002).
+    throw new Error("The network is not one the Inspector offers.");
   }
 }

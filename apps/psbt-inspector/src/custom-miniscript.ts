@@ -29,6 +29,9 @@ export function buildCustomMiniscriptPolicy(
   context: CustomMiniscriptContext,
   network: PsbtNetwork,
 ): CustomMiniscriptPolicy {
+  // An unknown context is refused, never built as Tapscript (AUD-036-API002).
+  if (context !== "p2wsh" && context !== "tapscript")
+    throw new Error("The custom Miniscript context is not one the policy builder offers.");
   const miniscript = miniscriptInput.trim().replaceAll("\\_", "_").replaceAll(/\s+/gu, "");
   if (miniscript.length === 0) throw new Error("Enter a Miniscript fragment.");
   if (miniscript.length > 100_000) throw new Error("Miniscript is unreasonably large.");

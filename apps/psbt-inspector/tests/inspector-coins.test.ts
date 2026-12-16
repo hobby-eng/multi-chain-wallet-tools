@@ -329,7 +329,15 @@ describe("the tabs refuse what a coin cannot do", () => {
     // Litecoin Core v0.21 has no descriptor wallets: its import is importmulti (watch-only).
     expect(litecoin.importText).toMatch(/^litecoin-cli -testnet importmulti '/u);
     expect(litecoin.address).toMatch(/^tltc1q/u);
-    const bitcoinCash = buildConcreteMultisigWallet({ ...request, chain: "bitcoin-cash" });
+    // Bitcoin Cash has no SegWit: P2WSH is refused, never turned into P2SH (AUD-035-API001).
+    expect(() => buildConcreteMultisigWallet({ ...request, chain: "bitcoin-cash" })).toThrow(
+      expect.objectContaining({ code: "multisig.wrapper" }),
+    );
+    const bitcoinCash = buildConcreteMultisigWallet({
+      ...request,
+      chain: "bitcoin-cash",
+      wrapper: "p2sh",
+    });
     expect(bitcoinCash.address).toMatch(/^bchtest:p/u);
     expect(bitcoinCash.importJson).toBe("");
     expect(bitcoinCash.importText).toMatch(/^# Bitcoin Cash Node has no descriptor wallet/u);

@@ -120,8 +120,10 @@ export function installMultisigWalletFeature(): void {
         chain,
         network: selectedNetwork(walletNetwork, chain),
         required: Number(walletRequired.value),
-        keyOrder: walletOrder.value === "bip67" ? ("bip67" as const) : ("supplied" as const),
-        wrapper: walletWrapper.value === "p2sh" ? ("p2sh" as const) : ("p2wsh" as const),
+        // The menus' values as they are: MultisigInput refuses one outside its list instead of
+        // building another wallet (AUD-036-API002).
+        keyOrder: MultisigInput.order(walletOrder.value),
+        wrapper: MultisigInput.wrapper(chain, walletWrapper.value),
       };
       const inputs = nonEmptyLines(walletKeys.value);
       const kinds = inputs.map((input) => MultisigInput.keyKind(input));

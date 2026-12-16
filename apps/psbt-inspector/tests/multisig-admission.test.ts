@@ -98,3 +98,26 @@ describe("multisig wallet admission preserves the requested public derivation", 
       }).toThrow(expect.objectContaining({ code: "multisig.branch" }));
   });
 });
+
+describe("the multisig wallet builds only the wrapper asked for (AUD-035-API001)", () => {
+  it.each([
+    ["dash", "p2wsh"],
+    ["bitcoin-cash", "p2wsh"],
+    ["bitcoin", "p2tr"],
+    ["bitcoin", null],
+    ["bitcoin", 1],
+  ])("refuses %s with %j", (chain, wrapper) => {
+    expect(() => MultisigInput.wrapper(chain as "bitcoin", wrapper)).toThrow(
+      expect.objectContaining({ code: "multisig.wrapper" }),
+    );
+  });
+
+  it.each([
+    ["dash", "p2sh"],
+    ["bitcoin", "p2wsh"],
+    ["bitcoin", "p2sh"],
+    ["litecoin", "p2wsh"],
+  ] as const)("keeps %s with %s", (chain, wrapper) => {
+    expect(MultisigInput.wrapper(chain, wrapper)).toBe(wrapper);
+  });
+});

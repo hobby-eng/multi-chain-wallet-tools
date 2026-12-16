@@ -365,18 +365,31 @@ describe("PSBT inspector core", () => {
     expect(p2wsh.address).toMatch(/^tb1q/u);
     expect(p2wsh.descriptor).toContain("wsh(and_v(");
 
-    const tapscript = buildPolicy({
+    const tapscriptRequest = {
       chain: "bitcoin",
       network: "testnet",
       required: 1,
       publicKeys: [],
       lockKind: "none",
       lockValue: 0,
-      bitcoinWrapper: "p2wsh",
+      bitcoinWrapper: "p2tr",
       mode: "custom-miniscript",
       customContext: "tapscript",
       customMiniscript: `multi_a(2,${compressed[0]!.slice(2)},${compressed[1]!.slice(2)})`,
-    });
+    } as const;
+    const tapscript = buildPolicy(tapscriptRequest);
+    // A wrapper that names another output than the context is refused (AUD-037-API007).
+    for (const bitcoinWrapper of ["p2wsh", "p2sh", "p2tr-musig2"] as const)
+      expect(() => buildPolicy({ ...tapscriptRequest, bitcoinWrapper })).toThrow(/disagree/u);
+    for (const bitcoinWrapper of ["p2tr", "p2sh"] as const)
+      expect(() =>
+        buildPolicy({
+          ...tapscriptRequest,
+          bitcoinWrapper,
+          customContext: "p2wsh",
+          customMiniscript: `multi(1,${compressed[0]})`,
+        }),
+      ).toThrow(/disagree/u);
     expect(tapscript.address).toMatch(/^tb1p/u);
     expect(tapscript.descriptor).toContain("tr(");
     expect(tapscript.miniscriptAsm).toContain("OP_CHECKSIGADD");
@@ -1105,7 +1118,7 @@ describe("PSBT inspector core", () => {
       network: "testnet",
       required: 2,
       keyOrder: "bip67",
-      wrapper: "p2wsh",
+      wrapper: "p2sh",
       accountXpubs: accounts.map(
         (account, index) =>
           `[${String(index + 1).repeat(8)}/48h/5h/0h/0h]${account.publicExtendedKey}`,

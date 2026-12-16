@@ -11,7 +11,8 @@ const REFUSALS = {
   "multisig.key": "Enter a valid public key or account xpub with a valid BIP32 origin.",
   "multisig.key-text": `Keep each public key expression within ${PARAMETERS.maxKeyCodeUnits} characters.`,
   "multisig.order": "Select supplied key order or BIP67 key order.",
-  "multisig.wrapper": "Select P2SH or P2WSH for this multisig wallet.",
+  "multisig.wrapper":
+    "Select a wrapper this coin offers for the multisig wallet: P2SH, or P2WSH where the coin has SegWit.",
   "multisig.chain":
     "The multisig wallet builds descriptor wallets, which this coin's node does not have; build its P2SH multisig in the policy builder.",
   "multisig.mainnet-xpub":
@@ -110,13 +111,15 @@ export class MultisigInput {
   }
 
   /**
-   * A coin without P2WSH uses its legacy P2SH wrapper; other unknown choices, and a coin without
-   * descriptors, are refused.
+   * The wrapper asked for, when the coin offers it. An unknown wrapper, one the coin lacks (P2WSH
+   * on a coin without SegWit) and a coin without descriptors are refused: nothing exports another
+   * output than the one asked for (AUD-035-API001).
    */
   static wrapper(chain: PsbtChain, value: unknown): "p2sh" | "p2wsh" {
     const coin = InspectorNetworkChoice.coin(chain);
     if (coin.descriptorScope === null) throw new MultisigWalletError("multisig.chain");
-    if (value !== "p2sh" && value !== "p2wsh") throw new MultisigWalletError("multisig.wrapper");
-    return coin.policyWrappers.includes(value) ? value : "p2sh";
+    if ((value !== "p2sh" && value !== "p2wsh") || !coin.policyWrappers.includes(value))
+      throw new MultisigWalletError("multisig.wrapper");
+    return value;
   }
 }

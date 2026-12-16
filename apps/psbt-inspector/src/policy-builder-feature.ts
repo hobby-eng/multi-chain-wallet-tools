@@ -5,31 +5,20 @@ import { downloadText } from "@ckd/export/download.js";
 import { isRangedDescriptorKey, materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
 import { buildDashCoreImport, type DashCoreImportArtifacts } from "./dash-import.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
-import { buildPolicy, policyHex, type PolicyMode, type PolicyThreshold } from "./policy.js";
+import {
+  buildPolicy,
+  policyHex,
+  type PolicyMode,
+  type PolicyRequest,
+  type PolicyThreshold,
+} from "./policy.js";
+import type { CustomMiniscriptContext } from "./custom-miniscript.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
-
-/** The presets the Mode menu offers besides the plain locked multisig. */
-const POLICY_MODES: readonly PolicyMode[] = [
-  "delayed-recovery",
-  "delayed-recovery-multisig",
-  "backup-committee",
-  "decaying-multisig",
-  "expanding-multisig",
-  "escalating-recovery",
-  "staged-recovery",
-  "htlc",
-  "custom-miniscript",
-];
-
-/** The preset a Mode menu value names; any other value is the plain locked multisig. */
-function policyModeOf(value: string): PolicyMode {
-  return POLICY_MODES.find((mode) => mode === value) ?? "locked-multisig";
-}
 
 /** One threshold row; a policy with a single branch shows its bare count. */
 function thresholdText(thresholds: readonly PolicyThreshold[]): string {
@@ -71,9 +60,20 @@ function offerCoinChoices(
   offerOnly(secondLockKind, lockOffered, "height");
 }
 
-/** The Bitcoin wrapper a Wrapper menu value names; any other value is P2WSH. */
-function bitcoinWrapperOf(value: string): "p2sh" | "p2tr" | "p2tr-musig2" | "p2wsh" {
-  return value === "p2sh" || value === "p2tr" || value === "p2tr-musig2" ? value : "p2wsh";
+/**
+ * The multipath branch and wildcard index of staged ranged keys, as the menu and the field give
+ * them: a branch other than 0 or 1, or an index that is not a whole number, is refused, never read
+ * as 0 (AUD-036-API002).
+ */
+function stagedPosition(
+  branch: string,
+  index: string,
+): { multipathChoice: 0 | 1; wildcardIndex: number } {
+  if (branch !== "0" && branch !== "1")
+    throw new Error("The multipath branch is not one the policy builder offers.");
+  const text = index.trim();
+  if (!/^\d+$/u.test(text)) throw new Error("Enter the wildcard index as a whole number.");
+  return { multipathChoice: branch === "1" ? 1 : 0, wildcardIndex: Number(text) };
 }
 
 // oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
@@ -443,13 +443,11 @@ export function installPolicyBuilderFeature(): void {
         [...enteredKeys, ...enteredRecoveryKeys, ...enteredEmergencyKeys].some(
           isRangedDescriptorKey,
         );
+      const { multipathChoice, wildcardIndex } = stagedRanged
+        ? stagedPosition(stagedMultipathChoice.value, stagedWildcardIndex.value)
+        : { multipathChoice: 0 as const, wildcardIndex: 0 };
       const materialize = (value: string): string =>
-        materializeDescriptorKey(
-          value,
-          network,
-          stagedMultipathChoice.value === "1" ? 1 : 0,
-          Number(stagedWildcardIndex.value),
-        );
+        materializeDescriptorKey(value, network, multipathChoice, wildcardIndex);
       const keys = stagedRanged ? enteredKeys.map(materialize) : enteredKeys;
       const recoveryKeys = stagedRanged
         ? enteredRecoveryKeys.map(materialize)
@@ -469,15 +467,23 @@ export function installPolicyBuilderFeature(): void {
         network,
         required: Number(requiredSignatures.value),
         publicKeys: keys,
-        keyOrder: builderKeyOrder.value === "bip67" ? "bip67" : "supplied",
+        // The menus' values as they are: buildPolicy refuses one it does not offer instead of
+        // building another policy (AUD-036-API002).
+        keyOrder: builderKeyOrder.value as "supplied" | "bip67",
         lockKind: PolicyLock.kind(lockKind.value),
         lockValue: PolicyLock.normalizeInputValue(
           lockKind.value,
           Number(lockValue.value),
           timeUnit.value,
         ),
-        bitcoinWrapper: bitcoinWrapperOf(builderWrapper.value),
-        mode: policyModeOf(policyMode.value),
+        // A custom Miniscript's output is the one its context names; the wrapper menu is hidden then.
+        bitcoinWrapper:
+          policyMode.value === "custom-miniscript"
+            ? customMiniscriptContext?.value === "tapscript"
+              ? "p2tr"
+              : "p2wsh"
+            : (builderWrapper.value as PolicyRequest["bitcoinWrapper"]),
+        mode: policyMode.value as PolicyMode,
         recoveryPublicKey: recoveryKeys[0] ?? "",
         recoveryPublicKeys: recoveryKeys,
         recoveryRequired: Number(recoveryRequired.value),
@@ -492,7 +498,7 @@ export function installPolicyBuilderFeature(): void {
         hashKind: htlcHashKind.value as HashlockKind,
         hashDigest: htlcHashDigest.value,
         customMiniscript: customMiniscript?.value ?? "",
-        customContext: customMiniscriptContext?.value === "tapscript" ? "tapscript" : "p2wsh",
+        customContext: (customMiniscriptContext?.value ?? "p2wsh") as CustomMiniscriptContext,
         ...(stagedDescriptorKeys === null ? {} : { stagedDescriptorKeys }),
       });
       const hex = policyHex(policy);
