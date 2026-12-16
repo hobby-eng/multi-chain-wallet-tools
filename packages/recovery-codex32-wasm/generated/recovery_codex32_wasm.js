@@ -1,6 +1,8 @@
 /* @ts-self-types="./recovery_codex32_wasm.d.ts" */
 
 /**
+ * The record's limits as JSON, for the page's fields: the seed lengths, the share indices and the
+ * threshold range, with the refusal of a seed of another length.
  * @returns {string}
  */
 export function codex32_parameters_json() {
@@ -21,6 +23,8 @@ export function codex32_parameters_json() {
 }
 
 /**
+ * The data of the Codex32 string `value`, the seed of a secret; refuses a string that is not
+ * valid Codex32 with the `ms1` prefix.
  * @param {string} value
  * @returns {Uint8Array}
  */
@@ -46,6 +50,7 @@ export function decode_codex32_seed(value) {
 }
 
 /**
+ * A random share of a new set from the host's `random` bytes, which are wiped before it returns.
  * @param {Uint8Array | number[]} random
  * @param {number} threshold
  * @param {string} identifier
@@ -95,6 +100,8 @@ export function encode_codex32_random_share(random, threshold, identifier, share
 }
 
 /**
+ * The Codex32 string of `seed` with `threshold`, `identifier` and `share_index`; the seed's bytes
+ * are wiped before it returns. Refuses a seed length, threshold, identifier or index Codex32 lacks.
  * @param {Uint8Array | number[]} seed
  * @param {number} threshold
  * @param {string} identifier
@@ -142,6 +149,9 @@ export function encode_codex32_seed(seed, threshold, identifier, share_index) {
 }
 
 /**
+ * The share at `target_index`, or the secret at `s`, from the newline-separated `shares_text` of
+ * one threshold set. Refuses an invalid share, an invalid index and shares that the reference
+ * implementation cannot interpolate.
  * @param {string} shares_text
  * @param {string} target_index
  * @returns {string}

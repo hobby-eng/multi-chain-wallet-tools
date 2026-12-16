@@ -96,10 +96,7 @@ fn answer(
         stream: stream.try_clone()?,
         deadline: Instant::now() + deadline,
     });
-    let response = match read_request_head(&mut reader) {
-        Ok(head) => respond(&head, host, page),
-        Err(_) => Response::status(400, "Bad Request"),
-    };
+    let response = response_to(&mut reader, host, page);
     let deadline = Instant::now() + RESPONSE_DEADLINE;
     write_until(&stream, &response.head(), deadline)?;
     write_until(&stream, response.body(), deadline)
@@ -142,6 +139,16 @@ impl Read for UntilDeadline {
     }
 }
 
+/// The response to the request that `reader` gives: its head, read within MAX_REQUEST_HEAD bytes,
+/// as respond routes it; a head that ends early, is too long or is not UTF-8 is a bad request. The
+/// server answers every connection with it, and the fuzz target of the parser calls it on any bytes.
+pub(crate) fn response_to(reader: &mut impl BufRead, host: &str, page: &'static [u8]) -> Response {
+    match read_request_head(reader) {
+        Ok(head) => respond(&head, host, page),
+        Err(_) => Response::status(400, "Bad Request"),
+    }
+}
+
 fn read_request_head(reader: &mut impl BufRead) -> io::Result<String> {
     let mut head = String::new();
     let mut limited = reader.take(MAX_REQUEST_HEAD as u64);
@@ -157,7 +164,7 @@ fn read_request_head(reader: &mut impl BufRead) -> io::Result<String> {
     }
 }
 
-struct Response {
+pub(crate) struct Response {
     status: u16,
     reason: &'static str,
     content_type: &'static str,
@@ -179,7 +186,7 @@ impl Response {
     }
 
     /// The status line and the headers, ending with the blank line.
-    fn head(&self) -> Vec<u8> {
+    pub(crate) fn head(&self) -> Vec<u8> {
         let mut bytes = format!(
             "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n",
             self.status,
@@ -196,7 +203,7 @@ impl Response {
     }
 
     /// What follows the head: the body, or nothing for HEAD.
-    fn body(&self) -> &[u8] {
+    pub(crate) fn body(&self) -> &[u8] {
         if self.head_only {
             &[]
         } else {

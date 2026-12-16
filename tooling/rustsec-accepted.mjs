@@ -33,23 +33,31 @@ export const ACCEPTED_RUSTSEC = Object.freeze({
     CHRONO_UNMAINTAINED,
     PASTE_UNMAINTAINED,
   ]),
+  // The fuzz crates of those two modules: the same crates, for the reasons of their own section.
+  "packages/dash-shielded-wasm/fuzz/Cargo.lock": Object.freeze([
+    ...HEAPLESS_0_7,
+    ATOMIC_POLYFILL_UNMAINTAINED,
+  ]),
+  "packages/recovery-envelope-wasm/fuzz/Cargo.lock": Object.freeze([
+    CURVE25519_AVX512,
+    CHRONO_UNMAINTAINED,
+    PASTE_UNMAINTAINED,
+  ]),
 });
 
 /**
- * The matrix of the RustSec job: one entry per native crate, its lockfile, and the accepted
- * advisories of that lockfile as the comma-separated `ignore` input of actions-rust-lang/audit.
- * Refuses an accepted lockfile that no native crate has, so that a moved lock cannot keep a stale
- * list.
+ * The matrix of the RustSec job: one entry per crate with a lockfile, fuzz crates included, and the
+ * accepted advisories of that lockfile as the comma-separated `ignore` input of
+ * actions-rust-lang/audit. Refuses an accepted lockfile that no crate has, so that a moved lock
+ * cannot keep a stale list.
  */
-export function rustsecMatrix(nativeCrates) {
-  const lockPaths = new Set(nativeCrates.map(({ lockPath }) => lockPath));
+export function rustsecMatrix(lockedCrates) {
+  const lockPaths = new Set(lockedCrates.map(({ lockPath }) => lockPath));
   for (const lockPath of Object.keys(ACCEPTED_RUSTSEC))
     if (!lockPaths.has(lockPath))
-      throw new Error(
-        `Accepted RustSec advisories name a lockfile of no native crate: ${lockPath}.`,
-      );
+      throw new Error(`Accepted RustSec advisories name a lockfile of no crate: ${lockPath}.`);
   return {
-    include: nativeCrates.map(({ label, lockPath }) => ({
+    include: lockedCrates.map(({ label, lockPath }) => ({
       crate: label,
       lockfile: lockPath,
       ignore: (ACCEPTED_RUSTSEC[lockPath] ?? []).join(","),

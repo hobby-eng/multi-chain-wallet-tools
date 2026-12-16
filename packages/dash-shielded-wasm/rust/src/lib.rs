@@ -5,6 +5,14 @@
 //! official Dash-pinned `orchard` APIs, and serializes their canonical raw
 //! key/address encodings for the TypeScript presentation layer.
 
+/// Every block the module frees is wiped first, so that the copies of a secret that wasm-bindgen,
+/// the libraries and the module itself leave in its memory do not stay there once freed: a result
+/// handed to the page was copied out of a block freed unwiped before (AUD-037-SEC005).
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: secret_protection_core::ZeroingAllocator =
+    secret_protection_core::ZeroingAllocator;
+
 use orchard::keys::{FullViewingKey, Scope, SpendingKey};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -106,6 +114,42 @@ pub fn derive_shielded_json(
     let result = derive_json(seed, coin_type, account, start, count);
     seed.fill(0);
     result.map_err(error)
+}
+
+/// The crate's page reader as a plain Rust function, for its fuzz targets (`fuzz/`, RUST-18): the
+/// code of the exported scans, with refusals as text.
+pub mod fuzzing {
+    /// One DAPI page of `count` notes at `start_position`, its four fields side by side.
+    pub struct Page<'a> {
+        /// The position of the page's first note in the pool.
+        pub start_position: u64,
+        /// The note commitments, 32 bytes each.
+        pub cmx: &'a [u8],
+        /// The action nullifiers, 32 bytes each.
+        pub nullifiers: &'a [u8],
+        /// The value commitments, 32 bytes each.
+        pub cv_net: &'a [u8],
+        /// The encrypted notes, 216 bytes each.
+        pub encrypted_notes: &'a [u8],
+    }
+
+    /// Scans `page` with `key`, a full (`kind` 0), incoming (1) or outgoing (2) viewing key, as the
+    /// exported scans do; the JSON of what it found, or the refusal.
+    pub fn scan(kind: u8, key: &[u8], page: &Page<'_>) -> Result<String, String> {
+        let scanner = match kind % 3 {
+            0 => crate::scan::scan_full_batch_json,
+            1 => crate::scan::scan_incoming_batch_json,
+            _ => crate::scan::scan_outgoing_batch_json,
+        };
+        scanner(
+            key,
+            page.start_position,
+            page.cmx,
+            page.nullifiers,
+            page.cv_net,
+            page.encrypted_notes,
+        )
+    }
 }
 
 #[cfg(test)]

@@ -371,7 +371,7 @@ export async function verifyDependencyProvenance({
     verifyMhfePackage(root);
   }
   const pnpmPackages = verifyPnpmLock(readFileSync(resolve(root, "pnpm-lock.yaml"), "utf8"));
-  const cargoLockPaths = WASM_CATALOG.nativeCrates().map(({ lockPath }) => lockPath);
+  const cargoLockPaths = WASM_CATALOG.lockedCrates().map(({ lockPath }) => lockPath);
   const cargoPackages = cargoLockPaths.reduce(
     (count, path) => count + verifyCargoLock(readFileSync(resolve(root, path), "utf8"), path),
     0,

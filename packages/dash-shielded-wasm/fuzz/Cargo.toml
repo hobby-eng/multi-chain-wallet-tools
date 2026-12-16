@@ -1,0 +1,38 @@
+[package]
+name = "dash-shielded-wasm-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+dash-shielded-wasm = { path = "../rust" }
+
+# Any bytes as a viewing key and a DAPI page: refused, or the JSON of what it found.
+[[bin]]
+name = "scan_page"
+path = "fuzz_targets/scan_page.rs"
+test = false
+doc = false
+bench = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The table of every crate (RUST-01). A fuzz target answers by stopping the run: it expects its
+# unwraps at its top, with the reason (RUST-05).
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+too_many_lines = "deny"
+mod_module_files = "deny"
+undocumented_unsafe_blocks = "deny"
+
+# Its own workspace, outside the crate it fuzzes: it is no input of that crate's build, and it
+# builds with the nightly toolchain that cargo-fuzz needs.
+[workspace]

@@ -12,3 +12,6 @@
 
 # Licence texts kept byte for byte as the crates ship them; some use CRLF line endings.
 LINKED_LICENSES.txt -text
+
+# Fuzz seeds are exact byte inputs, such as HTTP requests with CRLF line endings.
+**/fuzz/seeds/** -text

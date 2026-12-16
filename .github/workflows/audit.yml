@@ -5,8 +5,12 @@ on:
     paths:
       - "packages/**/rust/Cargo.toml"
       - "packages/**/rust/Cargo.lock"
+      - "packages/**/fuzz/Cargo.toml"
+      - "packages/**/fuzz/Cargo.lock"
       - "apps/key-derivation/launcher/Cargo.toml"
       - "apps/key-derivation/launcher/Cargo.lock"
+      - "apps/key-derivation/launcher/fuzz/Cargo.toml"
+      - "apps/key-derivation/launcher/fuzz/Cargo.lock"
       - ".github/workflows/audit.yml"
       - "tooling/wasm-modules.mjs"
       - "tooling/wasm-catalog.mjs"
@@ -15,8 +19,12 @@ on:
     paths:
       - "packages/**/rust/Cargo.toml"
       - "packages/**/rust/Cargo.lock"
+      - "packages/**/fuzz/Cargo.toml"
+      - "packages/**/fuzz/Cargo.lock"
       - "apps/key-derivation/launcher/Cargo.toml"
       - "apps/key-derivation/launcher/Cargo.lock"
+      - "apps/key-derivation/launcher/fuzz/Cargo.toml"
+      - "apps/key-derivation/launcher/fuzz/Cargo.lock"
       - ".github/workflows/audit.yml"
       - "tooling/wasm-modules.mjs"
       - "tooling/wasm-catalog.mjs"
@@ -46,7 +54,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: Project native crates from the build catalog
+      - name: Project the crates with lockfiles from the build catalog
         id: catalog
         run: echo "matrix=$(node tooling/wasm-catalog.mjs audit)" >> "$GITHUB_OUTPUT"
 

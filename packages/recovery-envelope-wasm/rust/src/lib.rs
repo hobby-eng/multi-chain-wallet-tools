@@ -1,4 +1,13 @@
-#![deny(unsafe_code)]
+//! The Gordian Seed Envelope of a BIP39 phrase's entropy, written and read for the browser:
+//! password, recipient and SSKR protection, through the pinned Blockchain Commons crates.
+
+/// Every block the module frees is wiped first, so that the copies of a secret that wasm-bindgen,
+/// the libraries and the module itself leave in its memory do not stay there once freed: a result
+/// handed to the page was copied out of a block freed unwiped before (AUD-037-SEC005).
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: secret_protection_core::ZeroingAllocator =
+    secret_protection_core::ZeroingAllocator;
 
 mod recipient;
 
@@ -12,17 +21,25 @@ use recipient::ValidatedRecipient;
 use wasm_bindgen::prelude::*;
 use zeroize::{Zeroize, Zeroizing};
 
-fn message(error: impl std::fmt::Display) -> JsValue {
-    JsValue::from_str(&error.to_string())
+/// The text of a refusal. Errors stay text inside the crate and become a JavaScript value only at
+/// the boundary (refusal), so that the crate's code also runs off wasm32, as its fuzz targets do.
+fn message(error: impl std::fmt::Display) -> String {
+    error.to_string()
 }
 
-fn validate_entropy(entropy: &[u8]) -> Result<(), JsValue> {
+/// The JavaScript value of a refusal, at the boundary of an exported function.
+fn refusal(error: String) -> JsValue {
+    JsValue::from_str(&error)
+}
+
+fn validate_entropy(entropy: &[u8]) -> Result<(), String> {
     if matches!(entropy.len(), 16 | 20 | 24 | 28 | 32) {
         Ok(())
     } else {
-        Err(JsValue::from_str(
-            "A Seed Envelope requires standard 128, 160, 192, 224, or 256-bit BIP39 entropy.",
-        ))
+        Err(
+            "A Seed Envelope requires standard 128, 160, 192, 224, or 256-bit BIP39 entropy."
+                .to_owned(),
+        )
     }
 }
 
@@ -42,7 +59,7 @@ fn seed_envelope(data: &[u8], name: &str, note: &str, bip39_passphrase: Option<&
     envelope
 }
 
-fn extract_seed_entropy(envelope: &Envelope) -> Result<Vec<u8>, JsValue> {
+fn extract_seed_entropy(envelope: &Envelope) -> Result<Vec<u8>, String> {
     envelope
         .check_type_value(&known_values::SEED_TYPE)
         .map_err(message)?;
@@ -61,6 +78,8 @@ fn extract_seed_entropy(envelope: &Envelope) -> Result<Vec<u8>, JsValue> {
     Ok(data)
 }
 
+/// The `ur:envelope` record of `entropy` with its `name` and `note`, locked with `password` when
+/// one is given. The entropy and the password are wiped before it returns.
 #[wasm_bindgen]
 pub fn create_seed_envelope(
     mut entropy: Vec<u8>,
@@ -83,9 +102,11 @@ pub fn create_seed_envelope(
     })();
     entropy.zeroize();
     password.zeroize();
-    result
+    result.map_err(refusal)
 }
 
+/// The entropy of the Seed Envelope `record`, unlocked with `password` when it is locked. The
+/// record and the password are wiped before it returns.
 #[wasm_bindgen]
 pub fn recover_seed_envelope(mut record: String, mut password: String) -> Result<Vec<u8>, JsValue> {
     bc_envelope::register_tags();
@@ -93,7 +114,7 @@ pub fn recover_seed_envelope(mut record: String, mut password: String) -> Result
         let envelope = Envelope::from_ur_string(record.trim()).map_err(message)?;
         let envelope = if envelope.is_locked_with_password() {
             if password.is_empty() {
-                return Err(JsValue::from_str("This Seed Envelope is password-locked."));
+                return Err("This Seed Envelope is password-locked.".to_owned());
             }
             envelope.unlock(password.as_bytes()).map_err(message)?
         } else {
@@ -103,10 +124,17 @@ pub fn recover_seed_envelope(mut record: String, mut password: String) -> Result
     })();
     record.zeroize();
     password.zeroize();
-    result
+    result.map_err(refusal)
 }
 
+/// The records of a protected Seed Envelope, one per line: the content encrypted with a new key
+/// that a password, each recipient public key and an SSKR split can each open, with the BIP39
+/// passphrase inside when one is given. The secrets are wiped before it returns.
 #[wasm_bindgen]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the browser binding takes each field of the Create form as its own wasm-bindgen argument"
+)]
 pub fn create_seed_envelope_advanced(
     mut entropy: Vec<u8>,
     name: String,
@@ -132,9 +160,10 @@ pub fn create_seed_envelope_advanced(
             && recipients.is_empty()
             && !wants_sskr
         {
-            return Err(JsValue::from_str(
-                "Including the BIP39 passphrase requires password, recipient, or SSKR protection.",
-            ));
+            return Err(
+                "Including the BIP39 passphrase requires password, recipient, or SSKR protection."
+                    .to_owned(),
+            );
         }
         if password.is_empty() && recipients.is_empty() && !wants_sskr {
             return Ok(seed_envelope(&entropy, &name, &note, None).ur_string());
@@ -159,15 +188,14 @@ pub fn create_seed_envelope_advanced(
         }
 
         let records = if wants_sskr {
-            if group_specs.len() % 2 != 0 {
-                return Err(JsValue::from_str(
-                    "SSKR groups must contain threshold/count pairs.",
-                ));
+            let (pairs, rest) = group_specs.as_chunks::<2>();
+            if !rest.is_empty() {
+                return Err("SSKR groups must contain threshold/count pairs.".to_owned());
             }
-            let groups = group_specs
-                .chunks_exact(2)
-                .map(|pair| {
-                    SSKRGroupSpec::new(usize::from(pair[0]), usize::from(pair[1])).map_err(message)
+            let groups = pairs
+                .iter()
+                .map(|&[threshold, count]| {
+                    SSKRGroupSpec::new(usize::from(threshold), usize::from(count)).map_err(message)
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             let spec = SSKRSpec::new(usize::from(group_threshold), groups).map_err(message)?;
@@ -186,14 +214,14 @@ pub fn create_seed_envelope_advanced(
     entropy.zeroize();
     password.zeroize();
     bip39_passphrase.zeroize();
-    result
+    result.map_err(refusal)
 }
 
 fn open_seed_envelope_advanced(
     records: &str,
     password: &str,
     recipient_private_key: &str,
-) -> Result<Envelope, JsValue> {
+) -> Result<Envelope, String> {
     let envelopes = records
         .lines()
         .map(str::trim)
@@ -201,7 +229,7 @@ fn open_seed_envelope_advanced(
         .map(|value| Envelope::from_ur_string(value).map_err(message))
         .collect::<Result<Vec<_>, _>>()?;
     if envelopes.is_empty() {
-        return Err(JsValue::from_str("Enter a Gordian Envelope."));
+        return Err("Enter a Gordian Envelope.".to_owned());
     }
     if !recipient_private_key.is_empty() {
         let key =
@@ -218,6 +246,9 @@ fn open_seed_envelope_advanced(
     }
 }
 
+/// The entropy of protected Seed Envelope `records` opened with one permit: the recipient private
+/// key, else the password, else the records alone (an SSKR quorum or an unprotected record).
+/// Every argument is wiped before it returns.
 #[wasm_bindgen]
 pub fn recover_seed_envelope_advanced(
     mut records: String,
@@ -232,14 +263,14 @@ pub fn recover_seed_envelope_advanced(
     records.zeroize();
     password.zeroize();
     recipient_private_key.zeroize();
-    result
+    result.map_err(refusal)
 }
 
 /// The recovered bundle as JSON: `{"entropy":[…],"bip39Passphrase":"…"|null}`. It is written
 /// straight into one buffer sized for its longest form, so that neither an intermediate JSON value
 /// nor a reallocation leaves an unwiped copy of the entropy or the passphrase behind; the buffer
 /// itself becomes the returned string, and is wiped if writing fails.
-fn bundle_json(entropy: &[u8], passphrase: Option<&str>) -> Result<String, JsValue> {
+fn bundle_json(entropy: &[u8], passphrase: Option<&str>) -> Result<String, String> {
     // Up to "255," per entropy byte, and up to six bytes ("\u001f") per passphrase byte once
     // escaped, plus the quotes; "null" without one.
     let capacity = 48 + entropy.len() * 4 + passphrase.map_or(4, |text| text.len() * 6 + 2);
@@ -250,16 +281,16 @@ fn bundle_json(entropy: &[u8], passphrase: Option<&str>) -> Result<String, JsVal
     serde_json::to_writer(&mut *buffer, &passphrase).map_err(message)?;
     buffer.push(b'}');
     if buffer.len() > capacity {
-        return Err(JsValue::from_str(
-            "The recovered bundle outgrew its buffer.",
-        ));
+        return Err("The recovered bundle outgrew its buffer.".to_owned());
     }
     String::from_utf8(std::mem::take(&mut *buffer)).map_err(|error| {
         error.into_bytes().zeroize();
-        JsValue::from_str("The recovered bundle is not UTF-8.")
+        "The recovered bundle is not UTF-8.".to_owned()
     })
 }
 
+/// What recover_seed_envelope_advanced opens, with the BIP39 passphrase the content holds, as the
+/// JSON that bundle_json writes. Every argument is wiped before it returns.
 #[wasm_bindgen]
 pub fn recover_seed_envelope_bundle_advanced(
     mut records: String,
@@ -282,17 +313,17 @@ pub fn recover_seed_envelope_bundle_advanced(
     records.zeroize();
     password.zeroize();
     recipient_private_key.zeroize();
-    result
+    result.map_err(refusal)
 }
 
+/// The X25519 recipient key pair derived from a 64-byte BIP39 seed, as JSON with the private and
+/// the public key in UR form. The seed is wiped before it returns.
 #[wasm_bindgen]
 pub fn derive_seed_recipient_keys(mut bip39_seed: Vec<u8>) -> Result<String, JsValue> {
     bc_envelope::register_tags();
     let result = (|| {
         if bip39_seed.len() != 64 {
-            return Err(JsValue::from_str(
-                "Recipient derivation requires the 64-byte BIP39 seed.",
-            ));
+            return Err("Recipient derivation requires the 64-byte BIP39 seed.".to_owned());
         }
         // PrivateKeyBase applies the standard Blockchain Commons domain-separated
         // X25519 derivation. This intentionally includes the BIP39 passphrase
@@ -313,7 +344,20 @@ pub fn derive_seed_recipient_keys(mut bip39_seed: Vec<u8>) -> Result<String, JsV
         Ok(answer)
     })();
     bip39_seed.zeroize();
-    result
+    result.map_err(refusal)
+}
+
+/// The crate's readers as plain Rust functions, for its fuzz targets (`fuzz/`, RUST-18): the code
+/// of the exported functions, with refusals as text.
+pub mod fuzzing {
+    /// The entropy that the Envelope `records` give with `recipient_private_key`, or alone, as
+    /// recover_seed_envelope_advanced opens them without a password. A password lock is left out:
+    /// its Argon2id run would spend the fuzzer's time on one memory-hard function.
+    pub fn open(records: &str, recipient_private_key: &str) -> Result<Vec<u8>, String> {
+        bc_envelope::register_tags();
+        let envelope = crate::open_seed_envelope_advanced(records, "", recipient_private_key)?;
+        crate::extract_seed_entropy(&envelope)
+    }
 }
 
 #[cfg(test)]

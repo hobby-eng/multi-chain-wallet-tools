@@ -1,6 +1,10 @@
 /* tslint:disable */
 /* eslint-disable */
 
+/**
+ * The `ur:envelope` record of `entropy` with its `name` and `note`, locked with `password` when
+ * one is given. The entropy and the password are wiped before it returns.
+ */
 export function create_seed_envelope(
   entropy: Uint8Array | number[],
   name: string,
@@ -8,6 +12,11 @@ export function create_seed_envelope(
   password: string,
 ): string;
 
+/**
+ * The records of a protected Seed Envelope, one per line: the content encrypted with a new key
+ * that a password, each recipient public key and an SSKR split can each open, with the BIP39
+ * passphrase inside when one is given. The secrets are wiped before it returns.
+ */
 export function create_seed_envelope_advanced(
   entropy: Uint8Array | number[],
   name: string,
@@ -19,16 +28,33 @@ export function create_seed_envelope_advanced(
   group_specs: Uint8Array | number[],
 ): string;
 
+/**
+ * The X25519 recipient key pair derived from a 64-byte BIP39 seed, as JSON with the private and
+ * the public key in UR form. The seed is wiped before it returns.
+ */
 export function derive_seed_recipient_keys(bip39_seed: Uint8Array | number[]): string;
 
+/**
+ * The entropy of the Seed Envelope `record`, unlocked with `password` when it is locked. The
+ * record and the password are wiped before it returns.
+ */
 export function recover_seed_envelope(record: string, password: string): Uint8Array;
 
+/**
+ * The entropy of protected Seed Envelope `records` opened with one permit: the recipient private
+ * key, else the password, else the records alone (an SSKR quorum or an unprotected record).
+ * Every argument is wiped before it returns.
+ */
 export function recover_seed_envelope_advanced(
   records: string,
   password: string,
   recipient_private_key: string,
 ): Uint8Array;
 
+/**
+ * What recover_seed_envelope_advanced opens, with the BIP39 passphrase the content holds, as the
+ * JSON that bundle_json writes. Every argument is wiped before it returns.
+ */
 export function recover_seed_envelope_bundle_advanced(
   records: string,
   password: string,

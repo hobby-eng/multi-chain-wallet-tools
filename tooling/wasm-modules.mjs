@@ -29,6 +29,45 @@ const FIRST_PARTY_MODULES = [
   }),
 ];
 
+/** The fuzz crates of the repository (RUST-18), each with its own lockfile. */
+const FUZZ_CRATES = Object.freeze(
+  [
+    {
+      label: "Zcash Orchard receiver fuzz targets",
+      directory: "packages/zcash-orchard-wasm/fuzz",
+      targets: ["receivers"],
+    },
+    {
+      label: "Dash Orchard page fuzz targets",
+      directory: "packages/dash-shielded-wasm/fuzz",
+      targets: ["scan_page"],
+    },
+    {
+      label: "Codex32 fuzz targets",
+      directory: "packages/recovery-codex32-wasm/fuzz",
+      targets: ["decode", "interpolate"],
+    },
+    {
+      label: "Gordian Envelope fuzz targets",
+      directory: "packages/recovery-envelope-wasm/fuzz",
+      targets: ["open"],
+    },
+    {
+      label: "Executable request fuzz targets",
+      directory: "apps/key-derivation/launcher/fuzz",
+      targets: ["request_head"],
+    },
+  ].map(({ label, directory, targets }) =>
+    Object.freeze({
+      label,
+      manifestPath: `${directory}/Cargo.toml`,
+      lockPath: `${directory}/Cargo.lock`,
+      fuzzDirectory: directory,
+      targets: Object.freeze(targets),
+    }),
+  ),
+);
+
 /** Catalog roles distinguish locally built WASM from native crates and vendored MHFE. */
 export class WasmModuleCatalog {
   #modules;
@@ -70,6 +109,17 @@ export class WasmModuleCatalog {
   }
   nativeCrates() {
     return this.#native;
+  }
+  /** The fuzz crates: their own workspaces and lockfiles, built with the nightly cargo-fuzz needs. */
+  fuzzCrates() {
+    return FUZZ_CRATES;
+  }
+  /**
+   * Every crate with a Cargo lockfile, the fuzz crates' included: what the provenance, RustSec and
+   * fetch checks read, so that no lockfile escapes them (AUD-035-BLD007).
+   */
+  lockedCrates() {
+    return [...this.#native, ...FUZZ_CRATES];
   }
 }
 

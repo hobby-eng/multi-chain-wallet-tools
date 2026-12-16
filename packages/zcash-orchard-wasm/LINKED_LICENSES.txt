@@ -1,7 +1,7 @@
 Licenses of the crates linked into the Zcash Orchard WebAssembly (zcash-orchard-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 3ec880ceab124f4322b2d35bcb7ea154a8bf9df4aaa5ce6dadce1a2fde8eab96
+Cargo.lock SHA-256: 2d89442b3f80fad4c7ce14a83fa4212a0eec2dbda96409eb755138cab985e29b
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
@@ -51,6 +51,7 @@ radium 0.7.0: MIT
 rand 0.10.5: MIT
 rand_core 0.10.1: MIT
 reddsa 0.6.1: MIT
+secret-protection-core 0.4.1: MIT
 serde 1.0.230: MIT
 serde_core 1.0.230: MIT
 sinsemilla 0.2.1: MIT
@@ -2100,6 +2101,34 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+secret-protection-core 0.4.1: MIT
+==============================================================================
+
+--- LICENSE-MIT
+
+MIT License
+
+Copyright (c) 2026 hobby-eng contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==============================================================================
 serde 1.0.230: MIT

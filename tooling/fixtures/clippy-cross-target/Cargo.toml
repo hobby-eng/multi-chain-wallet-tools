@@ -1,0 +1,14 @@
+# The planted crate of tooling/check-rust.mjs: its one Clippy warning stands in test code that only
+# wasm32 compiles, so Clippy with the arguments of a wasm32 row must refuse it, and a row that lints
+# library code alone would pass it (AUD-036-ARC001). Not built or shipped.
+[package]
+name = "clippy-cross-target"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints.clippy]
+# The planted warning, named so that a change of Clippy's defaults cannot silence it.
+needless_return = "warn"
+
+[workspace]

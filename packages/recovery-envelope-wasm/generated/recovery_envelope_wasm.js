@@ -1,6 +1,8 @@
 /* @ts-self-types="./recovery_envelope_wasm.d.ts" */
 
 /**
+ * The `ur:envelope` record of `entropy` with its `name` and `note`, locked with `password` when
+ * one is given. The entropy and the password are wiped before it returns.
  * @param {Uint8Array | number[]} entropy
  * @param {string} name
  * @param {string} note
@@ -50,6 +52,9 @@ export function create_seed_envelope(entropy, name, note, password) {
 }
 
 /**
+ * The records of a protected Seed Envelope, one per line: the content encrypted with a new key
+ * that a password, each recipient public key and an SSKR split can each open, with the BIP39
+ * passphrase inside when one is given. The secrets are wiped before it returns.
  * @param {Uint8Array | number[]} entropy
  * @param {string} name
  * @param {string} note
@@ -113,6 +118,8 @@ export function create_seed_envelope_advanced(entropy, name, note, password, bip
 }
 
 /**
+ * The X25519 recipient key pair derived from a 64-byte BIP39 seed, as JSON with the private and
+ * the public key in UR form. The seed is wiped before it returns.
  * @param {Uint8Array | number[]} bip39_seed
  * @returns {string}
  */
@@ -144,6 +151,8 @@ export function derive_seed_recipient_keys(bip39_seed) {
 }
 
 /**
+ * The entropy of the Seed Envelope `record`, unlocked with `password` when it is locked. The
+ * record and the password are wiped before it returns.
  * @param {string} record
  * @param {string} password
  * @returns {Uint8Array}
@@ -179,6 +188,9 @@ export function recover_seed_envelope(record, password) {
 }
 
 /**
+ * The entropy of protected Seed Envelope `records` opened with one permit: the recipient private
+ * key, else the password, else the records alone (an SSKR quorum or an unprotected record).
+ * Every argument is wiped before it returns.
  * @param {string} records
  * @param {string} password
  * @param {string} recipient_private_key
@@ -218,6 +230,8 @@ export function recover_seed_envelope_advanced(records, password, recipient_priv
 }
 
 /**
+ * What recover_seed_envelope_advanced opens, with the BIP39 passphrase the content holds, as the
+ * JSON that bundle_json writes. Every argument is wiped before it returns.
  * @param {string} records
  * @param {string} password
  * @param {string} recipient_private_key

@@ -58,12 +58,12 @@ if (isMainScript(import.meta.url)) {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const [operation, path] = process.argv.slice(2);
   if (operation === "audit")
-    console.log(JSON.stringify(rustsecMatrix(WASM_CATALOG.nativeCrates())));
+    console.log(JSON.stringify(rustsecMatrix(WASM_CATALOG.lockedCrates())));
   else if (operation === "fetch") {
     // Audit/snapshot need only Node built-ins, including before pnpm dependencies are installed.
     const { runTool } = await import("./wasm-build.mjs");
     const { cargo, environment } = resolveRustToolchain(root);
-    for (const { manifestPath } of WASM_CATALOG.nativeCrates())
+    for (const { manifestPath } of WASM_CATALOG.lockedCrates())
       runTool(
         cargo,
         ["fetch", "--manifest-path", resolve(root, manifestPath), "--locked"],

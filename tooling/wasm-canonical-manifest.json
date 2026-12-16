@@ -3,38 +3,38 @@
   "generator": "Dockerfile.reproducible wasm-artifacts",
   "modules": {
     "dash-shielded-wasm": {
-      "sourceSha256": "5c5773db0c019030ea269e51d0552499886a867791d2913ebc371a7c45b3d563",
+      "sourceSha256": "af05c6d88e092aae26bc6f8e066182ca85517894c06f59cb82c269c8993204e3",
       "generated": {
         "dash_shielded_wasm.d.ts": "e38d08ed2d86940ba89f2c53ffc36cb5cf1b83c5a2603b8749e9d859d87b0153",
         "dash_shielded_wasm.js": "3fafbc005bd92f2e25ca969f309bb321047b765d714fee7dca17c66a57843a66",
-        "dash_shielded_wasm_bg.wasm": "af7c736fd456c8acda286597b5ffcfbcdb274b7c30c7f646545a6c9234a16ac1",
+        "dash_shielded_wasm_bg.wasm": "57befb437f56bc345b69bb3368d59ca4284b2d05ffc7835c7efadb1b8dddb804",
         "dash_shielded_wasm_bg.wasm.d.ts": "9b3908298e96d3ef185465eff22748cffe84316e388ede0a055fccc9e631d8bb"
       }
     },
     "recovery-codex32-wasm": {
-      "sourceSha256": "f70feaf1d4ce7edb577a88dc5b9e2fa9eb12fdfb564b11dc4d588415f3e57e11",
+      "sourceSha256": "27d594511d0d92f22d9d9bd3a47f67a04de0a81f09b561ed5111c6bc7ec353cd",
       "generated": {
-        "recovery_codex32_wasm.d.ts": "0528d2addff032682c46c6bc6a248b6d979962d21a9624dfe471dd896e3da4ec",
-        "recovery_codex32_wasm.js": "4a5892881ea938f17d623231ca529bdfc3a2f5aa2a2cce5db29565884feb588f",
-        "recovery_codex32_wasm_bg.wasm": "902f2d2c249b4078547b1c1ef9f02a8d7cbdeb64cfbe61aba97a466a623781d3",
+        "recovery_codex32_wasm.d.ts": "23049eadc0c35a0e5c52ea7ab039f2cd895f7689dc7301ac152f8c0e4b08bd7c",
+        "recovery_codex32_wasm.js": "979c2caadea8e08557b3d99c2781e909450ef44fa002ecc7cfb819415fdb9817",
+        "recovery_codex32_wasm_bg.wasm": "41af67ddc8bdf5f09065dab5f3426efc34e014f357d4a050cc935dc056e907a5",
         "recovery_codex32_wasm_bg.wasm.d.ts": "2077293e9505e372f72b61c999297815c3f09950e970c0282b2002f991edc8e3"
       }
     },
     "recovery-envelope-wasm": {
-      "sourceSha256": "21edd11e4926dbc04935857c82358f412f9122e6bd54568fe3d52a0c24b45afc",
+      "sourceSha256": "e5b8429d03c2cffecfa8a096d119680ded846d7c851cd9f35644651d2a735dc3",
       "generated": {
-        "recovery_envelope_wasm.d.ts": "8d83e31feea1886fe25ba691f72e8b2a4321fede493f1758d913af3e1bde8fa3",
-        "recovery_envelope_wasm.js": "d9cffcc6c163ea10b54ea6733ebaf9bb86e566c84d0ff79c16f092878bae189a",
-        "recovery_envelope_wasm_bg.wasm": "3813dc332abcc9407b414540dabf4b15551a4b357b502fac1f58aed88fce3949",
+        "recovery_envelope_wasm.d.ts": "209fbc4f57a371342f58b3f9df0c4ad682739c542ccf00ec58187798bb19aa39",
+        "recovery_envelope_wasm.js": "4331afa8214f3db9f7c4ee57bf916b66ef501cb2cf1a2e6de6f4bcc10bfd8d6d",
+        "recovery_envelope_wasm_bg.wasm": "a872c851b6d1104db48a3f8fdfc59ab177544411dbfd1d8a8f741ab074f2c541",
         "recovery_envelope_wasm_bg.wasm.d.ts": "68b5060c9c2a997d73522dae610d00a48da76baca5de8d96b13c3c80cc32ea91"
       }
     },
     "zcash-orchard-wasm": {
-      "sourceSha256": "39cc3e6ccd83a31c87e4f0db62fc5bb93ae642526169e34fb5c24ae771e5c927",
+      "sourceSha256": "a4f996d7c2718dae2baa28e9497cb62661e906ab14207366c47a9f539c92f566",
       "generated": {
         "zcash_orchard_wasm.d.ts": "737c9cc01e783af56682ad97317b99f2b357ee546bc3f7bc9409b4a9d18e2aee",
         "zcash_orchard_wasm.js": "904bfc0fbc335a5325fff3e0da859e6fd2b7a427f23c5ada6ae7f42d55341eed",
-        "zcash_orchard_wasm_bg.wasm": "10b004ae5ea00aa8f8547c1378c45cf5d7378b698ade2efa1660321148d16e8d",
+        "zcash_orchard_wasm_bg.wasm": "28f68b209458c8567e081b96e764e59fcce55796f41122ee464503ac6700b53d",
         "zcash_orchard_wasm_bg.wasm.d.ts": "6855a078690efbcb496b68b01b6481c6b607475ce7079bfab871d4b8eb460ae6"
       }
     }

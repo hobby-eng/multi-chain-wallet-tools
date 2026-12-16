@@ -4,21 +4,23 @@ import { join, resolve } from "node:path";
 import { CHECKSUM_MANIFEST_NAME } from "./build-profile-definitions.mjs";
 import { readReleaseMetadata } from "./project-metadata.mjs";
 import { byCodeUnits } from "./code-unit-order.mjs";
+import { WASM_CATALOG } from "./wasm-modules.mjs";
 
 const ignoredDirectoryNames = new Set([".git", ".pnpm-store", "node_modules", "target"]);
 
 /**
- * The folders in which a local run of the Zcash Orchard fuzz target leaves its corpus, its crash
- * artifacts and its coverage, as cargo-fuzz names them. Git ignores them, so a tree that holds them
- * still counts as clean. The source fingerprint leaves them out, and so must .dockerignore, which
- * the container check holds to this list (reproducible-container.mjs): a fuzz run then changes
- * neither a page nor the canonical build's context.
+ * The folders in which a local run of a fuzz crate's targets leaves its corpus, its crash artifacts
+ * and its coverage, as cargo-fuzz names them, for every fuzz crate of the catalog. Git ignores
+ * them, so a tree that holds them still counts as clean. The source fingerprint leaves them out,
+ * and so must .dockerignore, which the container check holds to this list
+ * (reproducible-container.mjs): a fuzz run then changes neither a page nor the canonical build's
+ * context.
  */
-export const FUZZ_OUTPUT_FOLDERS = Object.freeze([
-  "packages/zcash-orchard-wasm/fuzz/corpus",
-  "packages/zcash-orchard-wasm/fuzz/artifacts",
-  "packages/zcash-orchard-wasm/fuzz/coverage",
-]);
+export const FUZZ_OUTPUT_FOLDERS = Object.freeze(
+  WASM_CATALOG.fuzzCrates().flatMap(({ fuzzDirectory }) =>
+    ["corpus", "artifacts", "coverage"].map((folder) => `${fuzzDirectory}/${folder}`),
+  ),
+);
 const ignoredFolders = new Set(FUZZ_OUTPUT_FOLDERS);
 
 function collectFiles(root, relativePath, output) {

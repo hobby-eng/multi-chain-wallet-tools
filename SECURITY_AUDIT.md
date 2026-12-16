@@ -135,7 +135,7 @@ A compromised browser, extension, operating system, firmware, build host, or alr
 4. **Watch-only material is privacy-sensitive.** Account xpubs/descriptors reveal address graphs, and Dash Orchard viewing keys reveal shielded activity even though neither can spend funds.
 5. **Large requests can exhaust resources.** Bounded batches and DOM windows reduce stalls, but large scans still consume CPU, memory, bandwidth, time, and provider quota.
 6. **Provider truth is limited.** External indexes can lag, omit history, throttle, or fail. Every funded path and any claimed zero balance should be verified with a standard wallet or independent provider before recovery decisions.
-7. **Orchard WASM panic cleanup is incomplete (Dash and Zcash modules).** The release uses `panic=abort`; Rust destructors do not run after an internal panic, so derived bytes may remain in that module's linear memory until its instance is discarded. Even without a panic, copies inside dependencies are not all wiped: in the Zcash Orchard module the BLAKE2b states that held the seed or the spending key (`blake2b_simd`), field and scalar temporaries on the WebAssembly stack and the freed output buffer stay in the derivation worker's linear memory until they are overwritten or the worker ends; the seed buffer the module is given is zeroed, and orchard and zip32 wipe the spending key, the spend authorizing key and the extended key on drop. No Orchard spending key, chain code or seed byte crosses into JavaScript.
+7. **Orchard WASM panic cleanup is incomplete (Dash and Zcash modules).** The release uses `panic=abort`; Rust destructors do not run after an internal panic, so derived bytes may remain in that module's linear memory until its instance is discarded. Even without a panic, copies inside dependencies are not all wiped: every block the four modules built here free is wiped first by their allocator (secret-protection-core's `ZeroingAllocator`, as MnemoCode's and MHFE's modules do), so a freed output buffer and wasm-bindgen's copies of a result and of an argument hold nothing once freed, but in the Zcash Orchard module the BLAKE2b states that held the seed or the spending key (`blake2b_simd`) and field and scalar temporaries on the WebAssembly stack stay in the derivation worker's linear memory until they are overwritten or the worker ends; the seed buffer the module is given is zeroed, and orchard and zip32 wipe the spending key, the spend authorizing key and the extended key on drop. No Orchard spending key, chain code or seed byte crosses into JavaScript.
 8. **Secret egress pattern matching is incomplete by design.** A transformed, encrypted, compressed, or meaningfully re-encoded secret may evade the guard. Security depends on the network-denied vault and fixed protocol boundary, not the pattern matcher alone.
 9. **Embedding protection depends on delivery.** A CSP supplied through `<meta>` cannot enforce `frame-ancestors`. Each tool page starts only as the top document and inside another page's frame shows a short message instead of the tool; an HTTP host should still send `Content-Security-Policy: frame-ancestors 'none'`, preferably with `X-Frame-Options: DENY`, so that a framed page is never even loaded.
 10. **Checksums do not establish authenticity.** The release's `SHA256SUMS` detects transfer corruption of the files it lists. GitHub provenance attestations or a separately trusted signature bind artifacts to a publisher/build identity, but do not prove the software is safe.
@@ -151,7 +151,7 @@ A compromised browser, extension, operating system, firmware, build host, or alr
 
 ## Accepted RustSec advisories
 
-The RustSec job (`.github/workflows/audit.yml`) runs cargo-audit on the `Cargo.lock` of every native crate and ignores, in each lockfile, only the advisories listed for it below; `tooling/rustsec-accepted.mjs` holds the same list, and its test keeps the two equal. Any other advisory still reaches the job: a vulnerability fails it, and an informational advisory (unsound, unmaintained) shows as a warning. Of those below, only RUSTSEC-2026-0620 is a vulnerability; cargo-audit reports the others as warnings.
+The RustSec job (`.github/workflows/audit.yml`) runs cargo-audit on the `Cargo.lock` of every crate, the fuzz crates' included, and ignores, in each lockfile, only the advisories listed for it below; `tooling/rustsec-accepted.mjs` holds the same list, and its test keeps the two equal. Any other advisory still reaches the job: a vulnerability fails it, and an informational advisory (unsound, unmaintained) shows as a warning. Of those below, only RUSTSEC-2026-0620 is a vulnerability; cargo-audit reports the others as warnings.
 
 ### `packages/dash-shielded-wasm/rust/Cargo.lock`
 
@@ -160,9 +160,20 @@ The RustSec job (`.github/workflows/audit.yml`) runs cargo-audit on the `Cargo.l
 
 ### `packages/recovery-envelope-wasm/rust/Cargo.lock`
 
-- RUSTSEC-2026-0620: vulnerability, `curve25519-dalek` 4.1.3. Accepted: the advisory affects only the AVX-512 backend on x86_64 (`arch = ["x86_64"]` in the advisory), which curve25519-dalek 4.1.3 compiles only on nightly Rust (`cfg(nightly)`), and the Gordian Envelope module is built only for `wasm32-unknown-unknown`, with stable Rust. The fix, curve25519-dalek 5.1.0, is a major version that ed25519-dalek 2.2.0 and x25519-dalek 2.0.1, through which the lockfile holds it, do not take.
-- RUSTSEC-2026-0543: unmaintained, `chrono` 0.4.45. Accepted: informational; it comes through dcbor 0.25.2, the latest release.
+- RUSTSEC-2026-0620: vulnerability, `curve25519-dalek` 4.1.3. Accepted: the advisory affects only the AVX-512 backend on x86_64 (`arch = ["x86_64"]` in the advisory), which curve25519-dalek 4.1.3 compiles only on nightly Rust (`cfg(nightly)`), and the Gordian Envelope module is built only with stable Rust: for `wasm32-unknown-unknown`, and on the host by its tests and Clippy. The fix, curve25519-dalek 5.1.0, is a major version that ed25519-dalek 2.2.0 and x25519-dalek 2.0.1, through which the lockfile holds it, do not take.
+- RUSTSEC-2026-0543: unmaintained, `chrono` 0.4.46. Accepted: informational; it comes through dcbor 0.25.2, the latest release.
 - RUSTSEC-2024-0436: unmaintained, `paste` 1.0.15. Accepted: informational; paste is a procedural macro, which runs only while the module is built, and it comes through dcbor, bc-tags, bc-envelope and known-values.
+
+### `packages/dash-shielded-wasm/fuzz/Cargo.lock`
+
+- RUSTSEC-2026-0574, RUSTSEC-2026-0575, RUSTSEC-2026-0576, RUSTSEC-2026-0577, RUSTSEC-2026-0578, RUSTSEC-2026-0579, RUSTSEC-2026-0580, RUSTSEC-2026-0581, RUSTSEC-2026-0582: unsound, `heapless` 0.7.17. Accepted: the fuzz crate builds the module's code with the module's dependencies, and its build compiles heapless no more than the module's does (`cargo tree --manifest-path packages/dash-shielded-wasm/fuzz/Cargo.toml --target x86_64-unknown-linux-gnu -e normal,build -i heapless` prints nothing).
+- RUSTSEC-2023-0089: unmaintained, `atomic-polyfill` 1.0.3. Accepted: informational, and it comes only with heapless 0.7, which the fuzz build does not compile either.
+
+### `packages/recovery-envelope-wasm/fuzz/Cargo.lock`
+
+- RUSTSEC-2026-0620: vulnerability, `curve25519-dalek` 4.1.3. Accepted: the fuzz targets are built with nightly Rust for x86_64, where curve25519-dalek would compile the AVX-512 backend, so `tooling/fuzz-rust.mjs`, the release workflow's runner, builds them with `--cfg curve25519_dalek_backend="serial"`, the serial backend the module runs on wasm32, and no build of this repository compiles the affected backend; a run by hand, to reproduce a crash, passes the same flag in `RUSTFLAGS`, as the target's own comment shows. The fuzz targets ship in no artifact and read only the fuzzer's inputs.
+- RUSTSEC-2026-0543: unmaintained, `chrono` 0.4.46. Accepted: informational, as for the module.
+- RUSTSEC-2024-0436: unmaintained, `paste` 1.0.15. Accepted: informational, as for the module; it runs only while the targets are built.
 
 ## Verification evidence and limits
 

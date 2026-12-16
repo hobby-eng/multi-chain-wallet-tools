@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { WASM_CATALOG } from "./wasm-modules.mjs";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -203,13 +204,8 @@ function fixtureRoot() {
     join(root, "pnpm-lock.yaml"),
     "lockfileVersion: '9.0'\npackages:\n  example@1.0.0:\n    resolution: {integrity: sha512-YWJjZA==}\nsnapshots:\n",
   );
-  for (const path of [
-    "packages/dash-shielded-wasm/rust/Cargo.lock",
-    "packages/recovery-codex32-wasm/rust/Cargo.lock",
-    "packages/recovery-envelope-wasm/rust/Cargo.lock",
-    "packages/zcash-orchard-wasm/rust/Cargo.lock",
-    "apps/key-derivation/launcher/Cargo.lock",
-  ]) {
+  // Every lockfile the verifier reads, taken from the catalog so that the fixture never drifts.
+  for (const { lockPath: path } of WASM_CATALOG.lockedCrates()) {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(
       join(root, path),

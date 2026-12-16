@@ -92,10 +92,13 @@ describe("the RustSec advisories the audit job ignores", () => {
   });
 
   it("go to the job as each lockfile's ignore input, and no other lockfile ignores any", () => {
-    const { include } = rustsecMatrix(WASM_CATALOG.nativeCrates());
+    const { include } = rustsecMatrix(WASM_CATALOG.lockedCrates());
     expect(include.map(({ lockfile }) => lockfile)).toEqual(
-      WASM_CATALOG.nativeCrates().map(({ lockPath }) => lockPath),
+      WASM_CATALOG.lockedCrates().map(({ lockPath }) => lockPath),
     );
+    // The fuzz crates' lockfiles reach the job too (AUD-035-BLD007).
+    for (const { lockPath } of WASM_CATALOG.fuzzCrates())
+      expect(include.map(({ lockfile }) => lockfile)).toContain(lockPath);
     for (const { lockfile, ignore } of include)
       expect(ignore === "" ? [] : ignore.split(","), lockfile).toEqual(
         ACCEPTED_RUSTSEC[lockfile] ?? [],
@@ -109,17 +112,52 @@ describe("the RustSec advisories the audit job ignores", () => {
     expect(auditConfigFiles()).toEqual([]);
   });
 
-  it("refuses an accepted lockfile that no native crate has", () => {
-    const crates = WASM_CATALOG.nativeCrates().filter(
+  it("refuses an accepted lockfile that no crate has", () => {
+    // The whole catalog is admitted; without one accepted lockfile's crate, its list is refused.
+    expect(() => rustsecMatrix(WASM_CATALOG.lockedCrates())).not.toThrow();
+    const crates = WASM_CATALOG.lockedCrates().filter(
       ({ lockPath }) => lockPath !== "packages/recovery-envelope-wasm/rust/Cargo.lock",
     );
-    expect(() => rustsecMatrix(crates)).toThrow(/lockfile of no native crate/u);
+    expect(() => rustsecMatrix(crates)).toThrow(
+      "Accepted RustSec advisories name a lockfile of no crate: packages/recovery-envelope-wasm/rust/Cargo.lock.",
+    );
   });
 
   it("names each advisory once per lockfile, in RustSec's ID form", () => {
     for (const [lock, ids] of Object.entries(ACCEPTED_RUSTSEC)) {
       expect(new Set(ids).size, lock).toBe(ids.length);
       for (const id of ids) expect(id, lock).toMatch(/^RUSTSEC-\d{4}-\d{4}$/u);
+    }
+  });
+
+  it("start on a change of any lockfile or manifest the catalog lists, fuzz crates included", () => {
+    const workflow = readFileSync(
+      new URL("../.github/workflows/audit.yml", import.meta.url),
+      "utf8",
+    );
+    for (const trigger of ["push", "pull_request"]) {
+      const block = new RegExp(
+        `^  ${trigger}:\\n    paths:\\n((?:      - "[^"]+"\\n)+)`,
+        "mu",
+      ).exec(workflow);
+      expect(block, trigger).not.toBeNull();
+      const globs = [...(block?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map(
+        ([, glob]) =>
+          new RegExp(
+            `^${glob
+              .replace(/[.+?^${}()|[\]\\]/gu, "\\$&")
+              .replaceAll("**", "\u0000")
+              .replaceAll("*", "[^/]*")
+              .replaceAll("\u0000", ".*")}$`,
+            "u",
+          ),
+      );
+      for (const { manifestPath, lockPath } of WASM_CATALOG.lockedCrates())
+        for (const path of [manifestPath, lockPath])
+          expect(
+            globs.some((glob) => glob.test(path)),
+            `${trigger} ${path}`,
+          ).toBe(true);
     }
   });
 });

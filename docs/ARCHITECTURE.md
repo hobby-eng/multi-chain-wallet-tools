@@ -1,6 +1,6 @@
 # Repository architecture
 
-This repository is a pnpm monorepo with four independently runnable browser applications and a shared package layer. A single root `package.json`, `pnpm-lock.yaml`, TypeScript configuration, Rust lockfile, and release pipeline prevent dependency copies from drifting between applications.
+This repository is a pnpm monorepo with four independently runnable browser applications and a shared package layer. A single root `package.json`, `pnpm-lock.yaml`, TypeScript configuration and release pipeline prevent dependency copies from drifting between applications. Each Rust crate, the four WASM modules, the executable and each fuzz crate, has its own Cargo lockfile, which `tooling/wasm-modules.mjs` lists for the provenance, RustSec and fetch checks.
 
 Original project code is MIT licensed. Third-party source, generated integration inputs and the Dash brand asset remain governed by the licenses and attribution recorded in the root notices.
 

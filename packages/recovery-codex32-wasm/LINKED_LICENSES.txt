@@ -1,13 +1,14 @@
 Licenses of the crates linked into the Codex32 WebAssembly (recovery-codex32-wasm)
 
 Written by tooling/linked-licenses.mjs from the crates' own sources; do not edit it.
-Cargo.lock SHA-256: 732c62f0b7ff0965b68d0568b63b189d90cf6d3fccb42113f0924a135ab9b2bd
+Cargo.lock SHA-256: 966bac19ea4cfd4f442ee7d966b37636a8356119e4704b699f5c19a4c486e909
 Targets: wasm32-unknown-unknown
 Of a crate offered under several licenses, MIT is taken where it is one of them.
 A crate under CC0-1.0 asks for no notice and is only listed.
 
 cfg-if 1.0.5: MIT
 codex32 0.1.0: CC0-1.0
+secret-protection-core 0.4.1: MIT
 unicode-ident 1.0.27: MIT AND Unicode-3.0
 wasm-bindgen 0.2.130: MIT
 wasm-bindgen-shared 0.2.130: MIT
@@ -44,6 +45,34 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+secret-protection-core 0.4.1: MIT
+==============================================================================
+
+--- LICENSE-MIT
+
+MIT License
+
+Copyright (c) 2026 hobby-eng contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==============================================================================
 unicode-ident 1.0.27: MIT AND Unicode-3.0

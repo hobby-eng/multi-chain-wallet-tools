@@ -25,6 +25,14 @@
 //! numbers of type number, an account below 2^31 and a start and a count below 2^32, and refuses
 //! any other value before the call.
 
+/// Every block the module frees is wiped first, so that the copies of a secret that wasm-bindgen,
+/// the libraries and the module itself leave in its memory do not stay there once freed: a result
+/// handed to the page was copied out of a block freed unwiped before (AUD-037-SEC005).
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: secret_protection_core::ZeroingAllocator =
+    secret_protection_core::ZeroingAllocator;
+
 mod account;
 mod error;
 mod receivers;

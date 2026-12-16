@@ -14,8 +14,8 @@ use orchard::{
     note_encryption::OrchardDomain,
     value::ValueCommitment,
     zcash_note_encryption::{
-        note_bytes::{NoteBytes, NoteBytesData},
-        try_note_decryption, try_output_recovery_with_ovk, EphemeralKeyBytes, ShieldedOutput,
+        note_bytes::NoteBytesData, try_note_decryption, try_output_recovery_with_ovk,
+        EphemeralKeyBytes, ShieldedOutput,
     },
     Address, Note,
 };
@@ -78,8 +78,11 @@ impl ShieldedOutput<OrchardDomain<DashMemo>> for RecoverableOutput {
     }
 
     fn enc_ciphertext_compact(&self) -> NoteBytesData<COMPACT_NOTE_SIZE> {
-        NoteBytesData::<COMPACT_NOTE_SIZE>::from_slice(&self.enc.as_ref()[..COMPACT_NOTE_SIZE])
-            .expect("the full ciphertext is always longer than its compact prefix")
+        // The compact note is the prefix of the full ciphertext, which is longer by the memo and
+        // the tag: both sizes are constants, so the copy cannot fail (RUST-05).
+        let mut compact = [0u8; COMPACT_NOTE_SIZE];
+        compact.copy_from_slice(&self.enc.0[..COMPACT_NOTE_SIZE]);
+        NoteBytesData(compact)
     }
 }
 
@@ -89,7 +92,7 @@ fn validate_batch_lengths(
     cv_net: &[u8],
     encrypted_notes: &[u8],
 ) -> Result<usize, String> {
-    if cmx.is_empty() || cmx.len() % FIELD_SIZE != 0 {
+    if cmx.is_empty() || !cmx.len().is_multiple_of(FIELD_SIZE) {
         return Err("cmx batch must contain one or more complete 32-byte fields".to_owned());
     }
     let count = cmx.len() / FIELD_SIZE;
@@ -175,10 +178,17 @@ fn recovered_note(
     }
 }
 
+/// What a scan can decrypt with: the prepared incoming viewing keys, the full viewing key that
+/// gives received notes their nullifiers, and the outgoing viewing keys. Each kind of viewing key
+/// fills the parts it has.
+struct ViewingKeys<'a> {
+    prepared_ivks: &'a [PreparedIncomingViewingKey],
+    full_viewing_key: Option<&'a FullViewingKey>,
+    outgoing_viewing_keys: &'a [OutgoingViewingKey],
+}
+
 fn scan_prepared_batch_json(
-    prepared_ivks: &[PreparedIncomingViewingKey],
-    full_viewing_key: Option<&FullViewingKey>,
-    outgoing_viewing_keys: &[OutgoingViewingKey],
+    keys: &ViewingKeys<'_>,
     start_position: u64,
     cmx: &[u8],
     nullifiers: &[u8],
@@ -206,10 +216,11 @@ fn scan_prepared_batch_json(
             continue;
         };
         let domain = OrchardDomain::<DashMemo>::for_nullifier(nf);
-        let incoming = prepared_ivks
+        let incoming = keys
+            .prepared_ivks
             .iter()
             .find_map(|ivk| try_note_decryption(&domain, ivk, &output));
-        let outgoing = outgoing_viewing_keys.iter().find_map(|ovk| {
+        let outgoing = keys.outgoing_viewing_keys.iter().find_map(|ovk| {
             try_output_recovery_with_ovk(&domain, ovk, &output, &cv, &out_ciphertext)
         });
         if incoming.is_none() && outgoing.is_none() {
@@ -218,7 +229,9 @@ fn scan_prepared_batch_json(
 
         let position = start_position + index as u64;
         let incoming = incoming.map(|(note, address, memo)| {
-            let note_nullifier = full_viewing_key.map(|fvk| note.nullifier(fvk).to_bytes());
+            let note_nullifier = keys
+                .full_viewing_key
+                .map(|fvk| note.nullifier(fvk).to_bytes());
             recovered_note(&note, &address, &memo, note_nullifier.as_ref())
         });
         let outgoing =
@@ -235,7 +248,7 @@ fn scan_prepared_batch_json(
         .map_err(|cause| format!("failed to serialize Orchard scan: {cause}"))
 }
 
-fn scan_full_batch_json(
+pub(crate) fn scan_full_batch_json(
     full_viewing_key: &[u8],
     start_position: u64,
     cmx: &[u8],
@@ -250,9 +263,11 @@ fn scan_full_batch_json(
     ];
     let outgoing_viewing_keys = [fvk.to_ovk(Scope::External), fvk.to_ovk(Scope::Internal)];
     scan_prepared_batch_json(
-        &prepared_ivks,
-        Some(&fvk),
-        &outgoing_viewing_keys,
+        &ViewingKeys {
+            prepared_ivks: &prepared_ivks,
+            full_viewing_key: Some(&fvk),
+            outgoing_viewing_keys: &outgoing_viewing_keys,
+        },
         start_position,
         cmx,
         nullifiers,
@@ -261,7 +276,7 @@ fn scan_full_batch_json(
     )
 }
 
-fn scan_incoming_batch_json(
+pub(crate) fn scan_incoming_batch_json(
     incoming_viewing_key: &[u8],
     start_position: u64,
     cmx: &[u8],
@@ -272,9 +287,11 @@ fn scan_incoming_batch_json(
     let ivk = parse_incoming_viewing_key(incoming_viewing_key)?;
     let prepared_ivks = [ivk.prepare()];
     scan_prepared_batch_json(
-        &prepared_ivks,
-        None,
-        &[],
+        &ViewingKeys {
+            prepared_ivks: &prepared_ivks,
+            full_viewing_key: None,
+            outgoing_viewing_keys: &[],
+        },
         start_position,
         cmx,
         nullifiers,
@@ -283,7 +300,7 @@ fn scan_incoming_batch_json(
     )
 }
 
-fn scan_outgoing_batch_json(
+pub(crate) fn scan_outgoing_batch_json(
     outgoing_viewing_key: &[u8],
     start_position: u64,
     cmx: &[u8],
@@ -294,9 +311,11 @@ fn scan_outgoing_batch_json(
     let ovk = parse_outgoing_viewing_key(outgoing_viewing_key)?;
     let outgoing_viewing_keys = [ovk];
     scan_prepared_batch_json(
-        &[],
-        None,
-        &outgoing_viewing_keys,
+        &ViewingKeys {
+            prepared_ivks: &[],
+            full_viewing_key: None,
+            outgoing_viewing_keys: &outgoing_viewing_keys,
+        },
         start_position,
         cmx,
         nullifiers,
@@ -443,8 +462,37 @@ mod tests {
         value::{NoteValue, ValueCommitTrapdoor},
         zcash_note_encryption::Domain,
     };
-    use rand_core::OsRng;
     use serde::Deserialize;
+
+    /// The bytes the fixtures' outgoing encryption draws: a fixed stream (SplitMix64), so that the
+    /// tests need no randomness of the operating system, which wasm32-unknown-unknown lacks, and
+    /// build there too, where Clippy lints them (AUD-036-ARC001). Decryption checks every fixture.
+    struct FixtureRng(u64);
+
+    impl rand_core::RngCore for FixtureRng {
+        fn next_u32(&mut self) -> u32 {
+            (self.next_u64() >> 32) as u32
+        }
+
+        fn next_u64(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            z ^ (z >> 31)
+        }
+
+        fn fill_bytes(&mut self, dest: &mut [u8]) {
+            rand_core::impls::fill_bytes_via_next(self, dest);
+        }
+
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
+            self.fill_bytes(dest);
+            Ok(())
+        }
+    }
+
+    impl rand_core::CryptoRng for FixtureRng {}
 
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -502,7 +550,7 @@ mod tests {
             OrchardNoteEncryption::<DashMemo>::new(Some(fvk.to_ovk(scope)), note, memo);
         let epk = OrchardDomain::<DashMemo>::epk_bytes(encryption.epk());
         let enc = encryption.encrypt_note_plaintext();
-        let out = encryption.encrypt_outgoing_plaintext(&cv, &cmx, &mut OsRng);
+        let out = encryption.encrypt_outgoing_plaintext(&cv, &cmx, &mut FixtureRng(0x0d));
         let mut encrypted_note = Vec::with_capacity(ENCRYPTED_NOTE_SIZE);
         encrypted_note.extend_from_slice(&epk.0);
         encrypted_note.extend_from_slice(enc.as_ref());

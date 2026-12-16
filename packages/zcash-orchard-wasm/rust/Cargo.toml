@@ -2,8 +2,8 @@
 name = "zcash-orchard-wasm"
 version = "0.2.0"
 edition = "2021"
-# orchard 0.16.0's own minimum.
-rust-version = "1.88"
+# secret-protection-core's minimum: the module links its wiping allocator on wasm32 (AUD-037-SEC005).
+rust-version = "1.100"
 license = "MIT"
 publish = false
 
@@ -17,6 +17,11 @@ orchard = { version = "=0.16.0", default-features = false, features = ["std", "z
 wasm-bindgen = "=0.2.130"
 # AccountId only; orchard re-exports DiversifierIndex and Scope.
 zip32 = { version = "=0.3.0", default-features = false }
+
+# The allocator that wipes every block the module frees (AUD-037-SEC005), in the module only:
+# the host builds its tests and fuzz targets with the system allocator.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+secret-protection-core = "=0.4.1"
 
 [dev-dependencies]
 hex = "=0.4.3"

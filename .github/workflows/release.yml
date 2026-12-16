@@ -220,6 +220,74 @@ jobs:
       - name: Run the executable and check the page it serves
         run: node tooling/verify-key-derivation-launcher.mjs
 
+  # RUST-02: rustfmt and Clippy, warnings refused, for every crate on every target of
+  # docs/audits/TARGETS.md (tooling/check-rust.mjs). The canonical container has neither tool.
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Node runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install the pinned Rust toolchain with rustfmt, Clippy and every target
+        run: |
+          set -euo pipefail
+          rust_version="$(node -p 'JSON.parse(require("node:fs").readFileSync("tooling/toolchain-pins.json", "utf8")).rust')"
+          rustup toolchain install "$rust_version" --profile minimal --component rustfmt,clippy \
+            --target wasm32-unknown-unknown --target aarch64-unknown-linux-gnu \
+            --target x86_64-pc-windows-gnu --target aarch64-apple-darwin --target x86_64-apple-darwin
+
+      - name: Check formatting and lints of every crate
+        run: node tooling/check-rust.mjs
+
+  # RUST-18: every fuzz target (tooling/fuzz-rust.mjs, docs/audits/TARGETS.md) runs for its
+  # release budget before anything is assembled; a finding stops the release.
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Node runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install the pinned nightly toolchain and cargo-fuzz
+        run: |
+          set -euo pipefail
+          NIGHTLY="$(node --input-type=module -e 'import { FUZZ_TOOLCHAIN } from "./tooling/fuzz-rust.mjs"; console.log(FUZZ_TOOLCHAIN.nightly)')"
+          CARGO_FUZZ="$(node --input-type=module -e 'import { FUZZ_TOOLCHAIN } from "./tooling/fuzz-rust.mjs"; console.log(FUZZ_TOOLCHAIN.cargoFuzz)')"
+          rustup toolchain install "$NIGHTLY" --profile minimal
+          cargo "+$NIGHTLY" install cargo-fuzz --version "$CARGO_FUZZ" --locked
+
+      - name: Run every fuzz target for its release budget
+        run: node tooling/fuzz-rust.mjs
+
+      # The input that libFuzzer saved for a crash, a leak or a timeout, to become a regression test.
+      - name: Preserve fuzz findings
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings
+          path: |
+            packages/*/fuzz/artifacts/
+            apps/key-derivation/launcher/fuzz/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The release assets, made again with every executable and checked by the repository's scripts
   # in a read-only job, so that no code of the checkout runs beside the publish job's grants.
   assemble:
@@ -227,6 +295,8 @@ jobs:
       - release
       - macos
       - launchers
+      - rust
+      - fuzz
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
