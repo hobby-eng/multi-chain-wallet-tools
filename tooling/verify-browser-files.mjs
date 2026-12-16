@@ -516,10 +516,20 @@ for (const browserName of selectedBrowsers) {
               .fill(profile.id === "dash-community" ? dashPsbt : bitcoinPsbt);
             await page.locator("#inspect-button").click();
             await page.locator("#psbt-results").waitFor({ state: "visible" });
-            assert.match(
-              await page.locator("#transaction-details").innerText(),
-              /Fee \/ current unsigned size[\s\S]*2\.57 (?:sat|duffs)\/vB[\s\S]*Transaction ID[\s\S]*Serialized size[\s\S]*Virtual size[\s\S]*Weight[\s\S]*scriptPubKey ASM/u,
-            );
+            // Dash has no SegWit: its fee is per byte and it has no virtual size or weight, which
+            // Bitcoin's details show (AUD-035-BLD008).
+            const details = await page.locator("#transaction-details").innerText();
+            if (profile.id === "dash-community") {
+              assert.match(
+                details,
+                /Fee \/ current unsigned size[\s\S]*2\.57 duffs\/byte[\s\S]*Transaction ID[\s\S]*Serialized size[\s\S]*scriptPubKey ASM/u,
+              );
+              assert.doesNotMatch(details, /Virtual size|\bWeight\b|\/vB/u);
+            } else
+              assert.match(
+                details,
+                /Fee \/ current unsigned size[\s\S]*2\.57 sat\/vB[\s\S]*Transaction ID[\s\S]*Serialized size[\s\S]*Virtual size[\s\S]*Weight[\s\S]*scriptPubKey ASM/u,
+              );
             assert.match(
               await page.locator("#psbt-summary").innerText(),
               /Signing state[\s\S]*Unsigned[\s\S]*UTXO information/u,

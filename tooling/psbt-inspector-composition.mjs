@@ -12,13 +12,16 @@ const BIP38_INPUTS = [
   "/bip38-encryption-results.ts",
 ];
 
-const disabled = {
+/** The stand-in module of each feature a build leaves out, by the import path that names it. */
+export const DISABLED_INSPECTOR_MODULES = {
   "./bip38-decryptor.js":
     "export async function decryptBip38Key(){ throw new Error('BIP38 decryption is not included in this build.'); }",
   "./bip38-encryptor.js":
     "export async function encryptBip38Key(){ throw new Error('BIP38 encryption is not included in this build.'); }",
+  // The Script decoder imports DescriptorError to tell a descriptor's refusals apart; without the
+  // descriptor decoder none is ever thrown, but the class must exist (AUD-035-BLD006).
   "./descriptor.js":
-    "const unavailable=()=>{throw new Error('Descriptor decoding is not included in this build.');}; export const decodeDescriptor=unavailable; export class DescriptorDecoder { constructor(){ unavailable(); } static selection(){ return unavailable(); } }",
+    "const unavailable=()=>{throw new Error('Descriptor decoding is not included in this build.');}; export const decodeDescriptor=unavailable; export class DescriptorDecoder { constructor(){ unavailable(); } static selection(){ return unavailable(); } } export class DescriptorError extends Error {}",
   "./multisig-wallet.js":
     "const unavailable=()=>{throw new Error('Multisig wallet generation is not included in this build.');}; export const buildConcreteMultisigWallet=unavailable, buildRangedWallet=unavailable; export const branchLabel=unavailable;",
   "./policy.js":
@@ -26,13 +29,13 @@ const disabled = {
   "./preimage.js":
     "export function calculatePhrasePreimage(){ throw new Error('Policy preimage tools are not included in this build.'); }",
   "./psbt.js":
-    "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const describeScript=unavailable, pairName=unavailable, pairSummary=unavailable, parsePsbt=unavailable, parsedTransactionId=unavailable;",
+    "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const describeScript=unavailable, feeUnavailableReason=unavailable, inputOutpoints=unavailable, pairName=unavailable, pairSummary=unavailable, parsePsbt=unavailable, parsedTransactionId=unavailable;",
   "./script.js":
-    "export function decodeScript(){ throw new Error('Script decoding is not included in this build.'); }",
+    "export function decodeScript(){ throw new Error('Script decoding is not included in this build.'); } export class MalformedScriptError extends Error {}",
   "./message-verifier.js":
     "export async function verifySignedMessage(){ throw new Error('Message verification is not included in this build.'); }",
   "./signing-commitments.js":
-    "export function analyzeInputSigning(){ throw new Error('PSBT decoding is not included in this build.'); }",
+    "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const analyzeInputSigning=unavailable, commitmentRows=unavailable, scriptSigSighashLabel=unavailable;",
   "./transaction-display.js":
     "const unavailable=()=>{throw new Error('PSBT transaction display is not included in this build.');}; export const describeOpReturn=unavailable, describePreviousScriptSig=unavailable;",
   "./dash-import.js":
@@ -50,7 +53,7 @@ function includesPolicyEngine(options) {
 
 function selectedAliases(root, options) {
   const aliases = new Map();
-  const disable = (path) => aliases.set(path, disabled[path]);
+  const disable = (path) => aliases.set(path, DISABLED_INSPECTOR_MODULES[path]);
   if (!options.has("bip38-decrypt")) {
     disable("./bip38-decryptor.js");
     disable("./bip38-encryptor.js");
