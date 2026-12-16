@@ -249,8 +249,8 @@ export class MhfeCommandView {
     const line = this.#line;
     if (line === undefined) return;
     try {
-      await CopyFeedback.after(this.#copyButton, this.#context.writeClipboard(line));
-      this.#status.textContent = "Copied to clipboard.";
+      if (await CopyFeedback.after(this.#copyButton, this.#context.writeClipboard(line)))
+        this.#status.textContent = "Copied to clipboard.";
     } catch (cause) {
       this.#status.textContent = describe(cause, "Clipboard access failed.");
     }

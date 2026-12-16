@@ -192,7 +192,7 @@ export function renderSensitiveShares(
     copyButton.setAttribute("aria-label", `Copy ${label.toLowerCase()}`);
     copyButton.disabled = true;
     copyButton.addEventListener("click", () => {
-      if (revealed()) void CopyFeedback.after(copyButton, copy(share));
+      if (revealed()) void CopyFeedback.attempt(copyButton, copy(share));
     });
     const actions = document.createElement("div");
     actions.className = "share-secret-actions";
@@ -250,7 +250,7 @@ export function renderSensitiveShares(
   copyAll.disabled = true;
   copyAll.addEventListener("click", () => {
     if (footer.isConnected && current() && revealedCards.every((revealed) => revealed()))
-      void CopyFeedback.after(copyAll, copy(shares.join("\n")));
+      void CopyFeedback.attempt(copyAll, copy(shares.join("\n")));
   });
   const footer = document.createElement("div");
   footer.className = "share-secret-actions";
@@ -418,7 +418,7 @@ export function renderRecoveredSecret(
   copyButton.addEventListener("click", () => {
     const text = live();
     if (text !== undefined && !copyButton.disabled && copy !== undefined)
-      void CopyFeedback.after(copyButton, copy(text));
+      void CopyFeedback.attempt(copyButton, copy(text));
   });
   container.append(output, actions);
   if (note !== undefined) {

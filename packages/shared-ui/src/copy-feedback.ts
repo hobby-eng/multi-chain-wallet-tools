@@ -1,14 +1,16 @@
 // The confirmation of a copy, the same in every tool: the button takes the class "copied", which the
 // shared styles draw as a check mark in place of an icon, and a text button says "Copied ✓", both
 // for about a second, and a screen reader hears "Copied" from one polite live region of the page.
-// It shows only after the clipboard write succeeded; a refused write shows nothing here, and its
-// caller reports the refusal as before.
+// It shows only after the clipboard write succeeded. A refused write shows nothing through after(),
+// whose caller reports the refusal; attempt() reports it on the button itself.
 
 const COPY_FEEDBACK_MS = 1000;
 /** What a text button says while its copy is confirmed. */
 const COPIED_TEXT = "Copied ✓";
 /** What an icon button's title says, and a screen reader hears, while a copy is confirmed. */
 const COPIED = "Copied";
+/** What a button says, and a screen reader hears, when the browser refused the copy. */
+const COPY_REFUSED = "Copy failed";
 /** Ends a live message that repeats the one before, so that it is announced again. */
 const REPEAT_MARK = "\u00a0";
 
@@ -87,16 +89,41 @@ export class CopyFeedback {
   }
 
   /**
-   * Waits for `write` and then confirms the copy on `button`. A refused write is passed on
-   * unchanged and shows nothing, so that the caller reports it as before.
+   * Waits for `write` and then confirms the copy on `button`, answering true. A refused write is
+   * passed on unchanged and shows nothing, so that the caller reports it as before. An outcome that
+   * comes after the button left the page, on Clear or a new result, shows nothing, is not passed on
+   * and answers false, as attempt() does (AUD-037-API005).
    */
-  static async after(button: HTMLButtonElement, write: Promise<void>): Promise<void> {
-    await write;
+  static async after(button: HTMLButtonElement, write: Promise<void>): Promise<boolean> {
+    try {
+      await write;
+    } catch (cause) {
+      if (!button.isConnected) return false;
+      throw cause;
+    }
+    if (!button.isConnected) return false;
     CopyFeedback.of(button.ownerDocument).flash(button);
+    return true;
   }
 
-  /** Show success until the final timer settles; availability and disclosure stay with the caller. */
-  flash(button: HTMLButtonElement): void {
+  /**
+   * For a button with no status line of its own: waits for `write` and confirms the copy, or says
+   * "Copy failed" on the button when the browser refused it; it never rejects. An outcome that
+   * comes after the button left the page, on Clear or a new result, shows and says nothing
+   * (AUD-035-API003).
+   */
+  static async attempt(button: HTMLButtonElement, write: Promise<void>): Promise<void> {
+    let outcome: "copied" | "refused" = "copied";
+    try {
+      await write;
+    } catch {
+      outcome = "refused";
+    }
+    if (button.isConnected) CopyFeedback.of(button.ownerDocument).flash(button, outcome);
+  }
+
+  /** Show the outcome until the final timer settles; availability and disclosure stay with the caller. */
+  flash(button: HTMLButtonElement, outcome: "copied" | "refused" = "copied"): void {
     const previous = this.#active.get(button);
     if (previous !== undefined) this.#timers.clearTimeout(previous.timer);
     const icon = previous?.icon ?? button.dataset.iconButton === "true";
@@ -116,9 +143,10 @@ export class CopyFeedback {
       }, COPY_FEEDBACK_MS),
     };
     this.#active.set(button, state);
-    button.classList.add("copied");
-    if (icon) button.title = COPIED;
-    else button.textContent = COPIED_TEXT;
-    this.#announcer?.announce(COPIED);
+    const copied = outcome === "copied";
+    button.classList.toggle("copied", copied);
+    if (icon) button.title = copied ? COPIED : COPY_REFUSED;
+    else button.textContent = copied ? COPIED_TEXT : COPY_REFUSED;
+    this.#announcer?.announce(copied ? COPIED : COPY_REFUSED);
   }
 }

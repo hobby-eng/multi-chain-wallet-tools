@@ -124,7 +124,7 @@ function secretActions(
   RecoverySecretLifecycle.register(reveal, () => show(false));
   copyButton.addEventListener("click", () => {
     if (revealed() && released())
-      void CopyFeedback.after(copyButton, access.writeClipboard(copied));
+      void CopyFeedback.attempt(copyButton, access.writeClipboard(copied));
   });
   for (const type of ["copy", "cut"])
     concealed.addEventListener(type, (event) => {

@@ -65,7 +65,8 @@ export class MatcherResults implements Disposable {
     SecretToggle.present(this.#reveal, false, PRIVATE_KEYS);
     const publicTsv = WalletMatcherPlan.publicTsv(findings);
     const copyPublic = this.#button("Copy public matches", "secondary compact", () => {
-      if (this.#permitted()) void CopyFeedback.after(copyPublic, context.writeClipboard(publicTsv));
+      if (this.#permitted())
+        void CopyFeedback.attempt(copyPublic, context.writeClipboard(publicTsv));
     });
     const mode = ResultMode.of(document);
     // Shown private keys follow the mode; concealed ones stay concealed.
@@ -211,7 +212,7 @@ export class MatcherResults implements Disposable {
     }
     const copyPrivate = this.#button("Copy private matches", "secret-action compact", () => {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
-        void CopyFeedback.after(copyPrivate, this.#context.writeClipboard(this.#values.tsv()));
+        void CopyFeedback.attempt(copyPrivate, this.#context.writeClipboard(this.#values.tsv()));
     });
     this.#copy = copyPrivate;
     this.#save = this.#button("Save private matches", "secret-action compact", () => {

@@ -71,6 +71,27 @@ it("confirms only a write that succeeded and passes a refusal on unchanged", asy
   expect(button.classList.contains("copied")).toBe(false);
 });
 
+it("shows and passes on nothing once its button left the page (AUD-037-API005)", async () => {
+  const page = new CompleteIdPage();
+  const button = page.add("copy-gone", "button");
+  button.textContent = "Copy";
+  const nativeButton = page.asDocument().querySelector<HTMLButtonElement>("#copy-gone")!;
+  let deliver!: () => void;
+  let refuse!: (cause: unknown) => void;
+  const success = CopyFeedback.after(nativeButton, new Promise<void>((done) => (deliver = done)));
+  const refusal = CopyFeedback.after(
+    nativeButton,
+    new Promise<void>((_, rejected) => (refuse = rejected)),
+  );
+  button.remove();
+  deliver();
+  refuse(new Error("Clipboard access failed."));
+  await expect(success).resolves.toBe(false);
+  await expect(refusal).resolves.toBe(false);
+  expect(button.textContent).toBe("Copy");
+  expect(button.classList.contains("copied")).toBe(false);
+});
+
 it("changes the live region's text on a repeated copy, so that it is said again", () => {
   vi.useFakeTimers();
   try {
@@ -91,3 +112,51 @@ it("changes the live region's text on a repeated copy, so that it is said again"
     vi.useRealTimers();
   }
 });
+
+it("attempt confirms a copy, says Copy failed on a refusal, and never rejects (AUD-035-API003)", async () => {
+  vi.useFakeTimers();
+  try {
+    const page = new CompleteIdPage();
+    page.add("copy-taken", "button").textContent = "Copy";
+    page.add("copy-refused", "button").textContent = "Copy";
+    const document = page.asDocument();
+    const taken = document.querySelector<HTMLButtonElement>("#copy-taken")!;
+    const refused = document.querySelector<HTMLButtonElement>("#copy-refused")!;
+    const spoken = () => document.querySelector("[data-copy-announcer]")?.textContent;
+    await expect(CopyFeedback.attempt(taken, Promise.resolve())).resolves.toBeUndefined();
+    expect(taken.textContent).toBe("Copied ✓");
+    expect(spoken()).toBe("Copied");
+    await expect(
+      CopyFeedback.attempt(refused, Promise.reject(new Error("Clipboard access failed."))),
+    ).resolves.toBeUndefined();
+    expect(refused.textContent).toBe("Copy failed");
+    expect(refused.classList.contains("copied")).toBe(false);
+    expect(spoken()).toBe("Copy failed");
+    vi.runAllTimers();
+    expect([taken.textContent, refused.textContent, spoken()]).toEqual(["Copy", "Copy", ""]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each(["copied", "refused"] as const)(
+  "attempt shows and says nothing when the write is %s after the button left the page",
+  async (outcome) => {
+    const page = new CompleteIdPage();
+    page.add("copy-cleared", "button").textContent = "Copy";
+    const document = page.asDocument();
+    const button = document.querySelector<HTMLButtonElement>("#copy-cleared")!;
+    let settle: () => void = () => undefined;
+    const write = new Promise<void>((resolve, reject) => {
+      settle = outcome === "copied" ? resolve : () => reject(new Error("Clipboard access failed."));
+    });
+    const attempt = CopyFeedback.attempt(button, write);
+    // Clear removes the result, and its button, while the browser still writes.
+    button.remove();
+    settle();
+    await expect(attempt).resolves.toBeUndefined();
+    expect(button.textContent).toBe("Copy");
+    expect(button.classList.contains("copied")).toBe(false);
+    expect(document.querySelector("[data-copy-announcer]")?.textContent ?? "").toBe("");
+  },
+);

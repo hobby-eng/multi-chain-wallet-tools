@@ -70,7 +70,7 @@ export class EncodeResultView {
     this.#copy.addEventListener("click", () => {
       const shown = this.#shown;
       if (shown !== undefined && this.#ready(this.#codes.querySelector(".share-secret")))
-        void CopyFeedback.after(this.#copy, context.writeClipboard(shown.codes));
+        void CopyFeedback.attempt(this.#copy, context.writeClipboard(shown.codes));
     });
     this.#saveRecord.addEventListener("click", () => {
       const shown = this.#shown;
@@ -80,7 +80,7 @@ export class EncodeResultView {
     this.#maskedCopy.addEventListener("click", () => {
       const masked = this.#shown?.masked;
       if (masked !== undefined && this.#ready(this.#masked.querySelector(".share-secret")))
-        void CopyFeedback.after(this.#maskedCopy, context.writeClipboard(masked));
+        void CopyFeedback.attempt(this.#maskedCopy, context.writeClipboard(masked));
     });
   }
 
