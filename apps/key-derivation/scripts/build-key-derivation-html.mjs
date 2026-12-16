@@ -10,6 +10,7 @@ import {
   bundleText,
   inlineApplication,
   toolCss,
+  withoutUnusedWasmGrant,
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
 import { mnemocodeWasmPlugin } from "../../../tooling/mnemocode-wasm-plugin.mjs";
@@ -290,7 +291,12 @@ if (
 ) {
   throw new Error("Derivation worker client lost its reviewed startup/error lifecycle.");
 }
-const html = inlineApplication(featuredTemplate, css, javascript, "Key Derivation Tool");
+const html = inlineApplication(
+  withoutUnusedWasmGrant(featuredTemplate, javascript),
+  css,
+  javascript,
+  "Key Derivation Tool",
+);
 // The page's first module removes the other transports, WebRTC among them; the page, its workers'
 // embedded sources included, names none of them anywhere else. A custom build is checked here too,
 // as the canonical builds' verifier checks them again.

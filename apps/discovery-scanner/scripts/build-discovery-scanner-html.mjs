@@ -15,6 +15,7 @@ import {
   toolCss,
   withScriptHash,
   withStyleHash,
+  withoutUnusedWasmGrant,
   writeToolArtifact,
 } from "../../../tooling/html-artifact.mjs";
 import { createBuildInfo } from "../../../tooling/build-metadata.mjs";
@@ -212,9 +213,16 @@ if (vaultHas("packages/export-core/src/download.ts")) {
     "Recovery Secret Vault bundle unexpectedly contains direct browser download capability.",
   );
 }
-const vaultHtml = inlineApplication(vaultTemplate, css, vaultJavascript, "Recovery Secret Vault", {
-  cspMarker: "__VAULT_SCRIPT_CSP__",
-});
+// The vault and the shell, whose policy the srcdoc vault and the Network Worker inherit, may compile
+// WebAssembly only where one of them embeds a module.
+const vaultHtml = inlineApplication(
+  withoutUnusedWasmGrant(vaultTemplate, vaultJavascript),
+  css,
+  vaultJavascript,
+  "Recovery Secret Vault",
+  { cspMarker: "__VAULT_SCRIPT_CSP__" },
+);
+shellTemplate = withoutUnusedWasmGrant(shellTemplate, `${vaultJavascript}\n${networkJavascript}`);
 const vaultScriptCsp = scriptCsp(inlineScriptOf(vaultHtml, "Recovery Secret Vault"));
 const vaultStyleCsp = scriptCsp(inlineStyleOf(vaultHtml, "Recovery Secret Vault"));
 

@@ -94,6 +94,20 @@ export function inlineSafeJavascript(javascript) {
 /** Where a page template's CSP takes the hash of its one style element. */
 export const STYLE_CSP_MARKER = "__INLINE_STYLE_CSP__";
 
+/** The CSP source that lets a realm's scripts compile WebAssembly (SECURITY_AUDIT.md). */
+export const WASM_SCRIPT_SOURCE = "'wasm-unsafe-eval'";
+
+/**
+ * `template` without its grant to compile WebAssembly when `javascript`, the bundle the realm runs
+ * with every worker source it embeds, names no WebAssembly: a selective build that embeds no module
+ * gives its scripts no such power (AUD-035-SEC008). WebAssembly is a global that no minifier
+ * renames, so a bundle that compiles a module names it.
+ */
+export function withoutUnusedWasmGrant(template, javascript) {
+  if (javascript.includes("WebAssembly")) return template;
+  return template.replaceAll(` ${WASM_SCRIPT_SOURCE}`, "");
+}
+
 /**
  * Inlines `css` and `javascript` into `template` and sets the CSP hashes of the exact script the
  * page will run and of its one style element, template white space included. `label` names the

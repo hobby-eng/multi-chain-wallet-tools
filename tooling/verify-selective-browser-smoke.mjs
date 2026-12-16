@@ -10,6 +10,18 @@ import { passedChecks, recordSelfTestEvents } from "./self-test-events.mjs";
 /** The startup checks that `page`'s frames reported as passed, one per line. */
 const startupChecks = async (page) => (await passedChecks(page, "startup")).join("\n");
 
+/**
+ * Whether `frame` may compile WebAssembly: "compiled", or the name of the error with which its
+ * policy refused the smallest module, as a build whose scripts embed none must (AUD-035-SEC008).
+ */
+const compiles = (frame) =>
+  frame.evaluate(() =>
+    WebAssembly.compile(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0)).then(
+      () => "compiled",
+      (error) => error.name,
+    ),
+  );
+
 const temporary = mkdtempSync(join(tmpdir(), "ckd-selective-browser-"));
 const variants = [
   ...["bitcoin", "ethereum"].map((coin) => ({
@@ -185,6 +197,37 @@ const variants = [
     inspect: async (page) => {
       assert.equal(await page.locator("#sskr-panel").count(), 1);
       assert.equal(await page.locator("#slip39-panel").count(), 0);
+      // Its modules need the grant, and keep it.
+      assert.equal(await compiles(page), "compiled");
+    },
+  },
+  {
+    // Ethereum alone embeds no WebAssembly: the Deriver's policy then refuses to compile any.
+    id: "deriver-without-webassembly",
+    script: "apps/key-derivation/scripts/build-key-derivation-html.mjs",
+    args: ["--coins", "ethereum", "--features", "derive"],
+    selfTest: "#crypto-self-test-status.passed",
+    fingerprint: "#build-fingerprint",
+    inspect: async (page) => {
+      assert.doesNotMatch(
+        await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content"),
+        /wasm-unsafe-eval/u,
+      );
+      assert.notEqual(await compiles(page), "compiled");
+    },
+  },
+  {
+    // So do the Scanner's shell and its vault for Ethereum's public keys alone.
+    id: "discovery-without-webassembly",
+    script: "apps/discovery-scanner/scripts/build-discovery-scanner-html.mjs",
+    args: ["--coins", "ethereum", "--features", "watch-only-discovery"],
+    selfTest: "#recovery-crypto-self-test-status.passed",
+    fingerprint: "#recovery-build-fingerprint",
+    frame: "#recovery-secret-vault",
+    inspect: async (scope, page) => {
+      assert.equal(await scope.locator("#seed-source-panel").count(), 0);
+      assert.ok(page.frames().length >= 2, "the shell and its vault");
+      for (const frame of page.frames()) assert.notEqual(await compiles(frame), "compiled");
     },
   },
 ].map((variant) => ({ ...variant, path: resolve(temporary, `${variant.id}.html`) }));
