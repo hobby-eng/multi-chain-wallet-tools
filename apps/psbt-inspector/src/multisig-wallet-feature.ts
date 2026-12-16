@@ -18,6 +18,7 @@ import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-
 import { defined } from "@ckd/core/defined.js";
 import { maximumMultisigKeys } from "./consensus-limits.js";
 import { ResultMode } from "@ckd/ui/result-mode.js";
+import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
 
 // oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
 export function installMultisigWalletFeature(): void {
@@ -335,10 +336,14 @@ export function installMultisigWalletFeature(): void {
     walletDerivationDetails.textContent = wallet.derivationDetails;
     walletAdvancedOutput.hidden = resultMode.mode !== "advanced";
     walletBranchTabs.hidden = !("rows" in wallet) || !wallet.rows.some((row) => row.branch === 1);
-    walletReceiveTab.classList.toggle("active", activeWalletBranch === 0);
-    walletChangeTab.classList.toggle("active", activeWalletBranch === 1);
-    walletReceiveTab.setAttribute("aria-selected", String(activeWalletBranch === 0));
-    walletChangeTab.setAttribute("aria-selected", String(activeWalletBranch === 1));
+    // The two branches are tabs of one panel, the address rows, which names the tab it shows
+    // (AUD-035-UI001).
+    markTab(walletReceiveTab, activeWalletBranch === 0);
+    markTab(walletChangeTab, activeWalletBranch === 1);
+    walletAddressRows.setAttribute(
+      "aria-labelledby",
+      activeWalletBranch === 0 ? walletReceiveTab.id : walletChangeTab.id,
+    );
 
     const table = document.createElement("div");
     table.className = "wallet-address-table";
@@ -356,6 +361,8 @@ export function installMultisigWalletFeature(): void {
         const use = document.createElement("td");
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
+        // Each row's box says which address it selects (AUD-036-UI001).
+        checkbox.setAttribute("aria-label", `Use ${row.path} · ${row.address}`);
         checkbox.checked = selectedWalletRows.has(row.id);
         checkbox.addEventListener("change", () => {
           if (checkbox.checked) selectedWalletRows.add(row.id);
@@ -431,6 +438,7 @@ export function installMultisigWalletFeature(): void {
   resultMode.paint();
   walletReceiveTab.addEventListener("click", () => setWalletBranch(0));
   walletChangeTab.addEventListener("click", () => setWalletBranch(1));
+  installArrowKeys([walletReceiveTab, walletChangeTab]);
   walletSelectAll.addEventListener("click", () => {
     if (currentWallet !== null)
       selectedWalletRows = new Set(walletRowRecords(currentWallet).map((row) => row.id));

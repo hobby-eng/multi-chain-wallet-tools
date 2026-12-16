@@ -1385,14 +1385,23 @@
               type="button"
               role="tab"
               aria-selected="true"
+              aria-controls="wallet-address-rows"
             >
               Receive addresses
             </button>
-            <button id="wallet-change-tab" class="result-branch-tab" type="button" role="tab" aria-selected="false">
+            <button
+              id="wallet-change-tab"
+              class="result-branch-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="wallet-address-rows"
+              tabindex="-1"
+            >
               Change addresses
             </button>
           </div>
-          <div id="wallet-address-rows"></div>
+          <div id="wallet-address-rows" role="tabpanel" aria-labelledby="wallet-receive-tab"></div>
           <div id="wallet-advanced-output" hidden data-doc="inspector-wallet-import">
             <div id="wallet-descriptors"></div>
             <div class="policy-row">

@@ -471,7 +471,31 @@ export class InspectorResultLifecycleCase {
       await this.#copied("#wallet-copy-selected"),
       /receive \/0\/1[\s\S]*change \/1\/1/u,
     );
-    await page.locator("#wallet-change-tab").click();
+    // AUD-035-UI001: the arrows, Home and End move between the branch tabs, and the address rows
+    // are the panel of the tab shown.
+    await page.locator("#wallet-receive-tab").focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator("#wallet-change-tab").getAttribute("aria-selected"), "true");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "wallet-change-tab");
+    await page.keyboard.press("Home");
+    assert.equal(await page.locator("#wallet-receive-tab").getAttribute("aria-selected"), "true");
+    await page.keyboard.press("End");
+    assert.deepEqual(
+      await page.evaluate(() =>
+        ["wallet-receive-tab", "wallet-change-tab"].map((id) => {
+          const tab = document.getElementById(id);
+          return [tab.tabIndex, tab.getAttribute("aria-controls")];
+        }),
+      ),
+      [
+        [-1, "wallet-address-rows"],
+        [0, "wallet-address-rows"],
+      ],
+    );
+    assert.equal(
+      await page.locator("#wallet-address-rows").getAttribute("aria-labelledby"),
+      "wallet-change-tab",
+    );
     const change = await this.#copied("#wallet-copy-all-displayed");
     assert.match(change, /change \/1\/0[\s\S]*change \/1\/1/u);
     assert.equal(change.includes("receive"), false);

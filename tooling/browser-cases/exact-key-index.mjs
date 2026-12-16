@@ -210,6 +210,20 @@ export class ExactKeyIndexCase {
       const states = [];
       for (const group of ["core", "platform", "identity"]) {
         await frame.locator(`[data-component-group="${group}"]`).click();
+        // AUD-035-UI002: every tab controls the one panel there is, which names the tab shown.
+        assert.deepEqual(
+          await frame.evaluate(() =>
+            [...document.querySelectorAll("[data-component-group]")].map((tab) => {
+              const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+              return panel?.getAttribute("role") === "tabpanel";
+            }),
+          ),
+          [true, true, true],
+        );
+        assert.equal(
+          await frame.locator(".component-result-panel").getAttribute("aria-labelledby"),
+          await frame.locator(`[data-component-group="${group}"]`).getAttribute("id"),
+        );
         states.push(await frame.locator(".section-state").textContent());
         assert.equal(await frame.locator(".finding-card").count(), 0);
         assert.match(

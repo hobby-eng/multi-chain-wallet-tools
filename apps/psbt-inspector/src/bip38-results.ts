@@ -15,10 +15,13 @@ export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
     this.#toggle = toggle;
   }
 
-  #secret(label: string, value: string, copyLabel: string): HTMLElement {
+  /** A recovered secret's field, named by its kind and its key's place (`card`) for assistive technology. */
+  #secret(label: string, value: string, copyLabel: string, card: string): HTMLElement {
     const row = document.createElement("div");
     row.className = "bip38-secret-output";
     const input = document.createElement("input");
+    // The label beside it names no field, and every card has one: the name says which (AUD-036-UI001).
+    input.setAttribute("aria-label", `${label} · ${card}`);
     input.type = this.#revealed ? "text" : "password";
     input.readOnly = true;
     input.value = value;
@@ -60,11 +63,12 @@ export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
 
   /** Renders a current recovered key; only the DOM field owns its retained textual presentation. */
   success(position: number, value: Bip38Decryption): void {
-    this.card(`Recovered key #${position}`, [
+    const card = `Recovered key #${position}`;
+    this.card(card, [
       ...this.addressRows(value),
       this.compressionRow(value.compressed),
-      this.#secret("Private key · WIF", value.wif, "Copy WIF"),
-      this.#secret("Private key · hexadecimal", value.privateKeyHex, "Copy hex"),
+      this.#secret("Private key · WIF", value.wif, "Copy WIF", card),
+      this.#secret("Private key · hexadecimal", value.privateKeyHex, "Copy hex", card),
     ]);
     this.#toggle.disabled = false;
   }

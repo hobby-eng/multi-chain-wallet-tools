@@ -1,6 +1,6 @@
 import { RECOVERY_SECTION_GROUPS } from "./recovery-section-groups.js";
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
-import { markTab } from "@ckd/ui/tabs.js";
+import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
 import { historyFields } from "./history.js";
 import type {
   RecoveryFinding,
@@ -223,9 +223,14 @@ export function createDiscoveryRenderers(
     tabs.className = "component-result-tabs";
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", "Scan components for this result");
+    // One panel shows the selected group: every tab controls it by its one stable id, and it names
+    // the tab it shows, so that no tab points at a panel that does not exist (AUD-035-UI002).
     const panel = document.createElement("div");
     panel.className = "component-result-panel";
     panel.setAttribute("role", "tabpanel");
+    panel.id = `component-panel-${result.inputId}`;
+    const tabId = (group: { readonly id: string }): string =>
+      `component-tab-${result.inputId}-${group.id}`;
     const available = componentGroups.filter((group) => groupSections(result, group).length > 0);
     if (!available.some(({ id }) => id === activeComponentGroup))
       activeComponentGroup = available[0]?.id ?? "core";
@@ -234,8 +239,7 @@ export function createDiscoveryRenderers(
       const group = available.find(({ id }) => id === activeComponentGroup) ?? available[0];
       panel.replaceChildren();
       if (group === undefined) return;
-      panel.id = `component-panel-${result.inputId}-${group.id}`;
-      panel.setAttribute("aria-label", group.label);
+      panel.setAttribute("aria-labelledby", tabId(group));
       panel.append(...groupSections(result, group).map((section) => renderSection(section)));
       for (const button of tabs.querySelectorAll<HTMLButtonElement>("[data-component-group]")) {
         const active = button.dataset.componentGroup === group.id;
@@ -249,7 +253,8 @@ export function createDiscoveryRenderers(
       button.className = "component-result-tab";
       button.dataset.componentGroup = group.id;
       button.setAttribute("role", "tab");
-      button.setAttribute("aria-controls", `component-panel-${result.inputId}-${group.id}`);
+      button.id = tabId(group);
+      button.setAttribute("aria-controls", panel.id);
       const name = document.createElement("strong");
       name.textContent = group.label;
       const summary = groupSummary(groupSections(result, group));
@@ -261,21 +266,10 @@ export function createDiscoveryRenderers(
         activeComponentGroup = group.id;
         renderPanel();
       });
-      button.addEventListener("keydown", (event) => {
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-        event.preventDefault();
-        const index = available.findIndex(({ id }) => id === activeComponentGroup);
-        const next =
-          available[
-            (index + (event.key === "ArrowRight" ? 1 : available.length - 1)) % available.length
-          ];
-        if (next === undefined) return;
-        activeComponentGroup = next.id;
-        renderPanel();
-        tabs.querySelector<HTMLButtonElement>(`[data-component-group="${next.id}"]`)?.focus();
-      });
       tabs.append(button);
     });
+    // The arrows, Home and End, as on every tab list of the tools.
+    installArrowKeys([...tabs.querySelectorAll<HTMLButtonElement>("[data-component-group]")]);
     renderPanel();
     wrapper.append(heading, tabs, panel);
     return wrapper;
