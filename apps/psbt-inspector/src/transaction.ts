@@ -1,5 +1,5 @@
 import { bytesToHex, concatBytes, sha256 } from "@ckd/core/crypto.js";
-import type { PsbtChain } from "./inspector-coin.js";
+import type { InspectorCoin, PsbtChain } from "./inspector-coin.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { Reader, reverseHex } from "./psbt-binary.js";
 
@@ -29,7 +29,10 @@ export interface TransactionOutput {
 
 export interface ParsedTransaction {
   readonly raw: Uint8Array;
+  /** The version as serialized, unsigned: what consensus rules such as BIP68 compare. */
   readonly version: number;
+  /** The version as the coin's node shows it: signed where the node keeps it signed. */
+  readonly displayVersion: number;
   readonly dashType: number | null;
   readonly hasWitness: boolean;
   readonly inputs: readonly TransactionInput[];
@@ -115,6 +118,7 @@ export function readTransaction(
   return {
     raw: bytes.slice(),
     version,
+    displayVersion: displayedVersion(version, coin),
     dashType,
     hasWitness,
     inputs,
@@ -126,6 +130,15 @@ export function readTransaction(
 
 function signed16(value: number): number {
   return (value << 16) >> 16;
+}
+
+/**
+ * The version as `coin`'s node shows it: Dash Core's int16_t, the int32_t of Litecoin, Bitcoin
+ * Cash and Dogecoin, Bitcoin Core's uint32_t (AUD-035-FUN004).
+ */
+function displayedVersion(version: number, coin: InspectorCoin): number {
+  if (!coin.signedVersion) return version;
+  return coin.specialTransactions ? signed16(version) : version | 0;
 }
 
 /** One serialized output (amount and script), the record `label` names in messages. */

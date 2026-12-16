@@ -173,6 +173,12 @@ export interface InspectorCoin {
   readonly relativeLocks: boolean;
   /** Dash's DIP2 special transactions: a type and an extra payload after the lock time. */
   readonly specialTransactions: boolean;
+  /**
+   * Whether the node keeps the transaction version as a signed integer and shows it so: int32_t, or
+   * Dash's int16_t beside its type. Bitcoin Core keeps an unsigned one. Consensus rules such as
+   * BIP68 compare the unsigned value on every coin.
+   */
+  readonly signedVersion: boolean;
   /** The coin's own signature hash; absent on a coin that signs with Bitcoin's. */
   readonly sighashRule?: SighashRule;
   /** Whether the coin's node replaces a transaction that signals BIP125 replacement. */

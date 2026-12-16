@@ -92,6 +92,7 @@ export const BITCOIN_CASH: InspectorCoin = {
   witness: "none",
   relativeLocks: true,
   specialTransactions: false,
+  signedVersion: true,
   sighashRule: BITCOIN_CASH_SIGHASH,
   // Bitcoin Cash Node keeps the first transaction it sees and replaces none.
   replaceByFee: false,

@@ -185,7 +185,7 @@ export function installPsbtDecoderFeature(): void {
         coinRows(
           [
             ["Transaction ID", parsedTransactionId(transaction)],
-            ["Version", transaction.version.toString()],
+            ["Version", transaction.displayVersion.toString()],
             ["Dash transaction type", specialTypeText(transaction.dashType, chain)],
             ["Serialized size", `${transaction.raw.length} bytes`],
             ["Witness serialization", transaction.hasWitness ? "Present" : "Not present"],
@@ -590,7 +590,7 @@ export function installPsbtDecoderFeature(): void {
               ["Serialized size", `${serializedSize} bytes`],
               ["Virtual size", `${serializedSize} vB (unsigned transaction has no witness data)`],
               ["Weight", `${serializedSize * 4} WU`],
-              ["Transaction version", unsigned.version.toString()],
+              ["Transaction version", unsigned.displayVersion.toString()],
               ["Dash transaction type", specialTypeText(unsigned.dashType, parsed.chain)],
               ["Witness serialization", unsigned.hasWitness ? "Present" : "Not present"],
               ["Locktime", unsigned.lockTime.toString()],

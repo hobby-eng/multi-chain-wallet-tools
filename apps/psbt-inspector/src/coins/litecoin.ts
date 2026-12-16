@@ -60,6 +60,7 @@ export const LITECOIN: InspectorCoin = {
       : null,
   relativeLocks: true,
   specialTransactions: false,
+  signedVersion: true,
   replaceByFee: true,
   psbt: {
     versions: [0],

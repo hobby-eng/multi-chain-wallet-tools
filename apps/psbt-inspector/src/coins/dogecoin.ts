@@ -39,6 +39,7 @@ export const DOGECOIN: InspectorCoin = {
   // Dogecoin's BIP9 deployment of BIP68/112/113 ended in May 2017 without activation.
   relativeLocks: false,
   specialTransactions: false,
+  signedVersion: true,
   replaceByFee: true,
   psbt: {
     versions: [0],

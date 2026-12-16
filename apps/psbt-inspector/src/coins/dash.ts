@@ -83,6 +83,7 @@ export const DASH: InspectorCoin = {
   bareMultisigForms: { pushedCounts: true, anyKeyPush: true },
   relativeLocks: true,
   specialTransactions: true,
+  signedVersion: true,
   replaceByFee: false,
   psbt: {
     versions: [0],

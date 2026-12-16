@@ -36,6 +36,7 @@ export const BITCOIN: InspectorCoin = {
   bareMultisigForms: { pushedCounts: true, anyKeyPush: true },
   relativeLocks: true,
   specialTransactions: false,
+  signedVersion: false,
   replaceByFee: true,
   psbt: {
     versions: [0, 2],
