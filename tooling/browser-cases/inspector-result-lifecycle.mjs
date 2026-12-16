@@ -375,13 +375,18 @@ export class InspectorResultLifecycleCase {
   }
 
   /**
-   * R63 L-5: the UTF-8 bytes spell the phrase out and the preimage is the HTLC secret, so both
-   * are blurred while the phrase is masked and follow Show, Hide and Clear; commitments are public.
+   * R63 L-5 and AUD-035-SEC002: the UTF-8 bytes spell the phrase out and the preimage is the HTLC
+   * secret, so while the phrase is masked both are blurred, say "Hidden" and cannot be copied, and
+   * they follow Show, Hide and Clear; commitments are public.
    */
   async #preimageMasking(phrase) {
     const page = this.#page;
     const hex = Buffer.from(phrase, "utf8").toString("hex");
-    assert.equal(await page.locator("#preimage-raw").textContent(), `12 bytes · ${hex}`);
+    const raw = page.locator("#preimage-raw");
+    const copy = page.locator("#copy-preimage-normalized");
+    assert.equal(await raw.textContent(), "Hidden");
+    assert.equal(await page.locator("#preimage-normalized").textContent(), "Hidden");
+    assert.equal(await copy.isEnabled(), false);
     const blurred = async () =>
       page.evaluate(() =>
         ["preimage-raw", "preimage-normalized", "preimage-sha256"].map((id) => {
@@ -402,8 +407,12 @@ export class InspectorResultLifecycleCase {
     assert.deepEqual(await blurred(), masked, "masked phrase");
     await page.locator("#toggle-preimage-visibility").click();
     await settles(["none text", "none text", "none auto"], "shown phrase");
+    assert.equal(await raw.textContent(), `12 bytes · ${hex}`);
+    assert.equal(await copy.isEnabled(), true);
     await page.locator("#toggle-preimage-visibility").click();
     await settles(masked, "hidden again");
+    assert.equal(await raw.textContent(), "Hidden");
+    assert.equal(await copy.isEnabled(), false);
     await page.locator("#toggle-preimage-visibility").click();
     await page.locator("#clear-preimage").click();
     await page.locator("#preimage-phrase").fill(phrase);

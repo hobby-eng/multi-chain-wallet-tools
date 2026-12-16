@@ -93,6 +93,10 @@ export function installPolicyBuilderFeature(): void {
   const preimageHash256 = required<HTMLElement>("preimage-hash256");
   const preimageRipemd160 = required<HTMLElement>("preimage-ripemd160");
   const preimageHash160 = required<HTMLElement>("preimage-hash160");
+  const copyPreimageButton = required<HTMLButtonElement>("copy-preimage-normalized");
+  /** The phrase's UTF-8 bytes and preimage, written to the page only while the phrase is shown. */
+  let preimageSecrets: { readonly raw: string; readonly preimage: string } | undefined;
+  let preimageRevealed = false;
   const builderChain = required<HTMLSelectElement>("builder-chain");
   const builderNetwork = required<HTMLSelectElement>("builder-network");
   const builderWrapper = required<HTMLSelectElement>("builder-wrapper");
@@ -362,7 +366,9 @@ export function installPolicyBuilderFeature(): void {
   // Commitments and Use in HTLC belong to the phrase they were calculated from: an edit retires
   // them, so the builder never imports the digest of a replaced phrase (R62 M-2).
   function retirePreimage(): void {
+    preimageSecrets = undefined;
     for (const output of preimageOutputs) output.textContent = "";
+    presentPreimageSecrets();
     preimageResults.hidden = true;
     preimageError.hidden = true;
     usePreimageBuilderButton.hidden = true;
@@ -383,12 +389,32 @@ export function installPolicyBuilderFeature(): void {
     builderError.hidden = false;
   }
 
+  /**
+   * The UTF-8 bytes spell the phrase out and the preimage is the hashlock's secret: while the
+   * phrase is masked their fields say "Hidden" and the preimage's Copy is off, so that neither
+   * selection, native copy nor assistive technology reaches them (AUD-035-SEC002).
+   */
+  function presentPreimageSecrets(): void {
+    const shown = preimageRevealed ? preimageSecrets : undefined;
+    for (const [output, value] of [
+      [preimageRaw, shown?.raw],
+      [preimageNormalized, shown?.preimage],
+    ] as const) {
+      output.textContent = value ?? (preimageSecrets === undefined ? "" : "Hidden");
+      output.setAttribute("aria-hidden", String(value === undefined));
+    }
+    copyPreimageButton.disabled = shown === undefined;
+  }
+
   function calculatePreimage(): void {
     retirePreimage();
     try {
       const result = calculatePhrasePreimage(preimagePhrase.value);
-      preimageRaw.textContent = `${result.rawByteLength} bytes · ${result.rawUtf8Hex}`;
-      preimageNormalized.textContent = result.preimageHex;
+      preimageSecrets = {
+        raw: `${result.rawByteLength} bytes · ${result.rawUtf8Hex}`,
+        preimage: result.preimageHex,
+      };
+      presentPreimageSecrets();
       preimageNormalization.textContent = result.normalization;
       preimageSha256.textContent = result.commitments.sha256;
       preimageHash256.textContent = result.commitments.hash256;
@@ -511,6 +537,8 @@ export function installPolicyBuilderFeature(): void {
     (visible) => {
       preimagePhrase.type = visible ? "text" : "password";
       preimageResults.classList.toggle("revealed", visible);
+      preimageRevealed = visible;
+      presentPreimageSecrets();
     },
   );
 
@@ -526,6 +554,9 @@ export function installPolicyBuilderFeature(): void {
     retirePreimage();
   };
   clearPreimageButton.addEventListener("click", clearPreimage);
+  // Leaving the page wipes the phrase and its results, as the BIP38 tab does, so that a page the
+  // browser keeps in its back-forward cache comes back empty (AUD-035-SEC003).
+  window.addEventListener("pagehide", clearPreimage);
   preimagePhrase.addEventListener("input", retirePreimage);
   // The tab's Clear and Clear all (ClearButtons) put every field back as the page writes it, which
   // retires the result through the fields' own events; then the calculator and the result go as
@@ -566,7 +597,12 @@ export function installPolicyBuilderFeature(): void {
     if (dashImportArtifacts !== null)
       downloadText(dashImportArtifacts.rpcJson, "dash-core-import.json", "application/json");
   });
-  new PanelCopyButtons("builder-panel", showBuilderError);
+  const copyButtons = new PanelCopyButtons("builder-panel", showBuilderError);
+  copyPreimageButton.addEventListener("click", () => {
+    // Read again at the click: Hide, blur or a new phrase may have run since the button was drawn.
+    const shown = preimageRevealed ? preimageSecrets : undefined;
+    if (shown !== undefined) copyButtons.copy(copyPreimageButton, shown.preimage);
+  });
 
   syncBuilderControls();
 }
