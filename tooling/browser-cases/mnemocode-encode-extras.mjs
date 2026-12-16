@@ -12,6 +12,7 @@ import {
   qrImagePixels,
   qrImageState,
 } from "../browser-regressions/qr-pixels.mjs";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and synthetic
 // visible texts only. Encode as MnemoCode 0.3.0 asks: the Seedshift dates last, and the codes kept
@@ -81,7 +82,9 @@ export class MnemoCodeEncodeExtrasCase {
     assert.equal(await qrImageState(image), "shown");
     assert.equal(await save.isVisible(), true);
     const written =
-      (await page.locator("#mnemocode-encode-result > .share-secret").first().textContent()) ?? "";
+      (await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+        page.locator("#mnemocode-encode-result > .share-secret").first().textContent(),
+      )) ?? "";
     const [download] = await Promise.all([page.waitForEvent("download"), save.click()]);
     assert.equal(download.suggestedFilename(), "qr-code.png");
     const png = readFileSync(await download.path());
@@ -116,7 +119,7 @@ export class MnemoCodeEncodeExtrasCase {
     await page.locator("#decode-mnemocode").click();
     const phrase = page.locator("#mnemocode-decode-result textarea").first();
     await phrase.waitFor();
-    assert.equal(await phrase.inputValue(), mnemonic);
+    assert.equal(await shownField(phrase), mnemonic);
     // Another choice takes the QR and its pixels away.
     await tab(page, "create");
     await page.locator("#mnemocode-encode-format").selectOption("indexes");

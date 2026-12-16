@@ -3,6 +3,7 @@
 // package's selfTest(), which encrypts the public suite 3 vector and recovers the public suite 4
 // vector at full cost (minutes, 2 GiB) and compares them with the published results. It runs only
 // when the user presses its button. The page's full self-test runs the same full checks.
+import { RenderedSecrets } from "./secrets.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { factsList } from "./recovery-mhfe-cards.js";
 import type { MhfeClient } from "@ckd/recovery-mhfe-wasm/core/client.js";
@@ -67,7 +68,7 @@ export class MhfeSelfTestTab {
     required<HTMLButtonElement>("#mhfe-selftest").addEventListener("click", () => this.#start());
     // MHFE's Clear stops a run (MhfeTask.clear) and removes its report; a wrong answer stays said.
     WipeRegistry.of(document).register(this.#result, () => {
-      this.#result.replaceChildren();
+      RenderedSecrets.replace(this.#result);
       this.#showFailure();
     });
     // The page's full self-test runs the full checks; a failed part fails it.
@@ -85,7 +86,7 @@ export class MhfeSelfTestTab {
 
   #start(): void {
     if (!this.#task.available || !this.#context.jobs.ready) return;
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     void this.#task.run((run) => this.#run(run), {
       failed: (cause) => {
         if (cause instanceof MhfeError && cause.code === "SELF_CHECK_FAILED") this.#fail(cause);

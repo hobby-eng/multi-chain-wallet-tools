@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 /** Confirm an old backup, make a new dated representation, then revoke the old confirmation. */
 export class MnemoCodeReEncodingCase {
@@ -14,7 +15,7 @@ export class MnemoCodeReEncodingCase {
     await page.locator("#mnemocode-reencode-read").click();
     const oldPhrase = page.locator("#mnemocode-reencode-result textarea").first();
     await oldPhrase.waitFor({ state: "attached" });
-    assert.equal(await oldPhrase.inputValue(), expected);
+    assert.equal(await shownField(oldPhrase), expected);
     assert.match(
       await page.locator("#mnemocode-reencode-result").textContent(),
       /They do not reveal the phrase\./u,
@@ -32,7 +33,9 @@ export class MnemoCodeReEncodingCase {
     await page.locator("#mnemocode-create-backup").click();
     const encoded = page.locator("#mnemocode-encode-result > .share-secret").first();
     await encoded.waitFor({ state: "attached" });
-    const text = await encoded.textContent();
+    const text = await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+      encoded.textContent(),
+    );
     assert.ok(typeof text === "string" && text.length > 0);
     await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
     await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
@@ -42,7 +45,7 @@ export class MnemoCodeReEncodingCase {
     await page.locator("#decode-mnemocode").click();
     const recovered = page.locator("#mnemocode-decode-result textarea").first();
     await recovered.waitFor({ state: "attached" });
-    assert.equal(await recovered.inputValue(), expected);
+    assert.equal(await shownField(recovered), expected);
     assert.match(
       await page.locator("#mnemocode-decode-result").textContent(),
       /They do not reveal the phrase\./u,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 const FORMS = ["ur", "words", "indexes", "unicode", "colors", "colors-unicode"];
 // Independent expected wire alphabets; no production formatter classifies its own output.
@@ -24,7 +25,9 @@ export class MnemoCodeShareFormsCase {
       await page.locator("#mnemocode-create-backup").click();
       const split = page.locator("#mnemocode-split-result .share-secret");
       await split.first().waitFor({ state: "attached" });
-      const shares = await split.allTextContents();
+      const shares = await shownSecret(page.locator("#toggle-mnemocode-split-result"), () =>
+        split.allTextContents(),
+      );
       assert.equal(shares.length, 3, form);
       for (const share of shares) this.#assertForm(share, form);
       await this.#restore(page, shares.slice(0, 2), waitText);
@@ -38,7 +41,10 @@ export class MnemoCodeShareFormsCase {
       await page.locator("#mnemocode-forgotten-shares-repair").click();
       await waitText(page, "#mnemocode-forgotten-shares-status", /The shares are written again\./u);
       const result = page.locator("#mnemocode-forgotten-shares-result");
-      const exported = await result.locator(".share-secret").allTextContents();
+      const exported = await shownSecret(
+        page.locator("#toggle-mnemocode-forgotten-shares-result"),
+        () => result.locator(".share-secret").allTextContents(),
+      );
       assert.equal(exported.length, 2, form);
       for (const share of exported) this.#assertForm(share, outputForm);
       const [download] = await Promise.all([
@@ -80,6 +86,6 @@ export class MnemoCodeShareFormsCase {
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
     const phrase = page.locator("#mnemocode-restore-result textarea").last();
-    assert.equal(await phrase.inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(phrase), BrowserFixtures.mnemonic);
   }
 }

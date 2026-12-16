@@ -1,3 +1,4 @@
+import { RenderedSecrets } from "./secrets.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 // The Word table tab of the MnemoCode panel, as MnemoCode's menu offers "Look up a seed word, its
 // number or its Unicode code": one row found from a word, a word number or a Unicode code, or the
@@ -28,7 +29,7 @@ export class MnemoCodeWordTableTab {
     for (const radio of this.#radios())
       radio.addEventListener("change", () => {
         this.#value.placeholder = PLACEHOLDERS[this.#lookup()];
-        this.#result.replaceChildren();
+        RenderedSecrets.replace(this.#result);
       });
     this.#value.placeholder = PLACEHOLDERS[this.#lookup()];
     // A word looked up gets the hints of the BIP39 list; a number or a code gets none.
@@ -88,7 +89,7 @@ export class MnemoCodeWordTableTab {
   }
 
   #lookUp(): void {
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     try {
       const row = WordTable.lookup(this.#lookup(), this.#value.value);
       const list = document.createElement("dl");

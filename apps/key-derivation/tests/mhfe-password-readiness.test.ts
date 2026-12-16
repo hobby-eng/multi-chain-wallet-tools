@@ -173,9 +173,25 @@ it("makes random characters itself, of the length and kinds chosen, without MHFE
   await settlePromises();
   const result = page.require("mhfe-password-result");
   const output = result.querySelectorAll("textarea")[0]!;
+  // Concealed, the field holds no character of the password.
+  expect(output.classList.contains("concealed")).toBe(true);
+  expect(output.value).toBe("Hidden");
+  // Show acts only on a field on the page: the passive elements say so as native ones do.
+  const element = Object.getPrototypeOf(result) as object;
+  Object.defineProperty(element, "isConnected", {
+    configurable: true,
+    get(this: Parameters<typeof page.body.contains>[0]) {
+      return page.body.contains(this);
+    },
+  });
+  try {
+    // The first button of the result is its Show.
+    result.querySelectorAll("button")[0]!.click();
+  } finally {
+    Reflect.deleteProperty(element, "isConnected");
+  }
   // Without look-alikes: no l, no 0 and no 1.
   expect(output.value).toMatch(/^(?=.*[a-z])(?=.*[2-9])[a-km-z2-9]{13}$/u);
-  expect(output.classList.contains("concealed")).toBe(true);
   expect(result.text).toContain("13 characters (a–z, 0–9, no look-alikes), about 65.5 bits.");
   expect(passwords).not.toHaveBeenCalled();
   // Back to words, the count returns and the characters hide.

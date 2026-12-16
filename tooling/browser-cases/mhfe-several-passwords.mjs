@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
+import { shownField } from "./shown-secret.mjs";
 
 // MHFE's published zero-12 vector: the 24-word container of the public BIP39 test phrase under
 // "public test password" at the suite defaults (tooling/verify-mhfe-vector.mjs). The second
@@ -66,8 +67,8 @@ export class MhfeSeveralPasswordsCase {
     ]);
     const phrases = result.locator("textarea");
     assert.ok((await phrases.count()) >= 2);
-    assert.equal(await phrases.first().inputValue(), BrowserFixtures.mnemonic);
-    assert.notEqual(await phrases.nth(1).inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(phrases.first()), BrowserFixtures.mnemonic);
+    assert.notEqual(await shownField(phrases.nth(1)), BrowserFixtures.mnemonic);
     assert.match(await result.innerText(), /Recovered · 12 words · the built-in check passed/u);
     // Both passwords and the passphrase leave their fields once the work starts.
     assert.equal(await page.locator("#mhfe-decrypt-password").inputValue(), "");

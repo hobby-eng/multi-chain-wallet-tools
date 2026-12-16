@@ -3,6 +3,7 @@
 // losses come from a backup written wrongly. The rules and their lines are MnemoCode's
 // (checkBackup, checkShareBackup); one section serves both kinds of backup through its BackupCheck.
 // Codes written with repair words are typed with them, and the check reads them through them.
+import { RenderedSecrets } from "./secrets.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import {
   BackupCheckSession,
@@ -92,7 +93,7 @@ export class BackupCheckSection {
   /** What was typed or offered changed: a verdict shown, or still to come, is of older text. */
   #invalidate(): void {
     this.#revision += 1;
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
   }
 
   #run(): void {

@@ -47,6 +47,7 @@ import {
 import { NewPasswordChoice } from "./recovery-mhfe-new-password.js";
 import { MhfeTask, stopCoreAnd, type MhfeTaskOutcome } from "./recovery-mhfe-task.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /**
  * What detection asks for in a rekey, beside its answer, as `mhfe rekey` says it
@@ -203,7 +204,7 @@ export class MhfeRekeyTab {
       stop: () => stopCoreAnd(engine, this.#matcher),
       inputs: required<HTMLElement>("#mhfe-rekey-panel"),
       onEdit: () => {
-        this.#readBack.replaceChildren();
+        RenderedSecrets.replace(this.#readBack);
         this.#result.reset();
         this.#ownerCheck.dispose();
       },
@@ -302,7 +303,7 @@ export class MhfeRekeyTab {
   #start(): void {
     if (!this.#task.available) return;
     this.#preview.retire();
-    this.#readBack.replaceChildren();
+    RenderedSecrets.replace(this.#readBack);
     this.#result.reset();
     this.#ownerCheck.dispose();
     // What an earlier run confirmed or missed says nothing of this one.

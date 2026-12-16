@@ -1,3 +1,4 @@
+import { RenderedSecrets } from "./secrets.js";
 import { MnemoCodeDisclosureFields } from "./recovery-mnemocode-disclosure.js";
 import { MnemoCodeDisclosure } from "@ckd/recovery-backup/mnemocode-disclosure.js";
 // The Encode tab of the MnemoCode panel: a BIP39 phrase into a record in one of five
@@ -62,8 +63,10 @@ export class MnemoCodeEncodeTab {
     this.#format.append(embroidery);
     installFieldImports(
       required<HTMLTextAreaElement>("#mnemocode-source"),
+      // A refused import retires the shown record first, its fields emptied (AUD-036-SEC002).
       (message) => {
-        this.#result.textContent = message;
+        this.#clear();
+        RenderedSecrets.text(this.#result, message);
       },
       { file: PHRASE_FILE_IMPORT, qr: {} },
     );

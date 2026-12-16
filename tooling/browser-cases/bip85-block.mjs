@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownSecret } from "./shown-secret.mjs";
 
 const PHRASE = `${"abandon ".repeat(11)}about`; // Published BIP39 zero-entropy phrase.
 /** The child wallet's passphrase: the passphrase of the official BIP39 test vectors. */
@@ -46,7 +47,11 @@ export class Bip85BlockCase {
     const first = await mainAddress(page);
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
-    const child = await page.locator("#bip85-output").inputValue();
+    // AUD-035-SEC001: the concealed child holds no secret until Show.
+    assert.equal(await page.locator("#bip85-output").inputValue(), "Hidden");
+    const child = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+      page.locator("#bip85-output").inputValue(),
+    );
     assert.equal(child.split(" ").length, 12);
     assert.equal(await page.locator("#results").isVisible(), true);
     assert.equal(await page.locator("#derive-button").isVisible(), true);
@@ -64,7 +69,12 @@ export class Bip85BlockCase {
       first,
     );
     const second = await mainAddress(page);
-    assert.equal(await page.locator("#bip85-output").inputValue(), child);
+    assert.equal(
+      await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+        page.locator("#bip85-output").inputValue(),
+      ),
+      child,
+    );
 
     // Enter in a field of the block derives its child, not the main results.
     await page.evaluate(() => {
@@ -76,7 +86,9 @@ export class Bip85BlockCase {
       () => document.getElementById("bip85-path")?.textContent === "m/83696968'/39'/0'/12'/1'",
     );
     await page.locator("#bip85-result").waitFor({ state: "visible" });
-    const indexOne = await page.locator("#bip85-output").inputValue();
+    const indexOne = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+      page.locator("#bip85-output").inputValue(),
+    );
     assert.notEqual(indexOne, child);
     assert.equal(await page.evaluate(() => window.__mainRows?.isConnected === true), true);
     assert.equal(await mainAddress(page), second);
@@ -115,7 +127,12 @@ export class Bip85BlockCase {
     // Ticked again, the block derives the phrase above anew, with the index it kept.
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
-    assert.equal(await page.locator("#bip85-output").inputValue(), indexOne);
+    assert.equal(
+      await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+        page.locator("#bip85-output").inputValue(),
+      ),
+      indexOne,
+    );
     await page.locator("#derive-form [data-clear-tab]").click();
     assert.equal(await page.locator("#include-bip85").isChecked(), false);
     assert.equal(await page.locator("#bip85-panel").isHidden(), true);

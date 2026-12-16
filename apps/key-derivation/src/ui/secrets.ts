@@ -7,8 +7,10 @@ const CONCEALED_TEXT = "Hidden";
 export const APART_CODES = "apart-codes";
 /** The read-only field that shows a recovered phrase, seed or passphrase (renderRecoveredSecret). */
 export const RECOVERED_SECRET = "recovered-secret";
+/** Marks every element a RenderedSecrets owns, whatever class styles it. */
+const OWNED_ATTRIBUTE = "data-private-text";
 // Joined and separated backup encodings must retire with owned private values.
-const PRIVATE_TEXT_SELECTOR = `.secret-value, .share-secret, .${APART_CODES}, .${RECOVERED_SECRET}`;
+const PRIVATE_TEXT_SELECTOR = `.secret-value, .share-secret, .${APART_CODES}, .${RECOVERED_SECRET}, [${OWNED_ATTRIBUTE}]`;
 
 /** Input-free refusal of a presentation transition or failure to finish native cleanup. */
 export class RenderedSecretsError extends Error {
@@ -27,6 +29,7 @@ export class RenderedSecretsError extends Error {
 export class RenderedSecrets implements Disposable {
   static readonly #values = new WeakMap<HTMLElement, RenderedSecrets>();
   static readonly #changing = new WeakSet<HTMLElement>();
+  static readonly #presenters = new WeakMap<HTMLElement, (revealed: boolean) => void>();
   readonly #element: HTMLElement;
   #value: SecretValue<readonly string[]> | undefined;
   #retired = false;
@@ -54,8 +57,53 @@ export class RenderedSecrets implements Disposable {
 
   #show(revealed: boolean): void {
     if (this.#retired || this.#value === undefined) return;
-    this.#element.textContent = revealed ? (this.#value.value[0] ?? "") : CONCEALED_TEXT;
+    const text = revealed ? (this.#value.value[0] ?? "") : CONCEALED_TEXT;
+    this.#element.textContent = text;
+    this.#element.setAttribute(OWNED_ATTRIBUTE, "");
+    if (RenderedSecrets.#isField(this.#element)) {
+      // A form field shows its value, which its text no longer reaches once a value was set. It
+      // stays named for assistive technology, as "Hidden" until shown: the aria-hidden a retired
+      // owner left would take a reused field out of the accessibility tree.
+      this.#element.value = text;
+      this.#element.removeAttribute("aria-hidden");
+      return;
+    }
     this.#element.setAttribute("aria-hidden", String(!revealed));
+  }
+
+  /**
+   * Shows or conceals `element` and every owned text inside it: the class that styles concealed
+   * text, and the owned text itself, which holds only "Hidden" while concealed, so that selection,
+   * native copy and assistive technology reach no private text (AUD-035-SEC001).
+   */
+  static present(element: HTMLElement, revealed: boolean): void {
+    element.classList.toggle("concealed", !revealed);
+    this.#presenters.get(element)?.(revealed);
+    this.setVisible(element, revealed);
+  }
+
+  /**
+   * Gives a private element that is not one text, such as a palette of colours, its own way to
+   * show and hide what it holds: present() calls `presenter`, and retiring the element calls it
+   * with false. It starts concealed.
+   */
+  static presentWith(element: HTMLElement, presenter: (revealed: boolean) => void): void {
+    element.setAttribute(OWNED_ATTRIBUTE, "");
+    this.#presenters.set(element, presenter);
+    presenter(false);
+  }
+
+  /** A paragraph of private text with `className`, concealed until present() reveals it. */
+  static paragraph(text: string, className: string): HTMLParagraphElement {
+    const element = document.createElement("p");
+    element.className = `concealed ${className}`;
+    new RenderedSecrets(element, text, false);
+    return element;
+  }
+
+  static #isField(element: HTMLElement): element is HTMLTextAreaElement | HTMLInputElement {
+    const tag = element.tagName.toUpperCase();
+    return (tag === "TEXTAREA" || tag === "INPUT") && "value" in element;
   }
 
   static #elements(root: HTMLElement): HTMLElement[] {
@@ -91,6 +139,11 @@ export class RenderedSecrets implements Disposable {
     try {
       // Lock the whole captured set before native callbacks can replace another owner in it.
       for (const element of removed) {
+        const presenter = this.#presenters.get(element);
+        if (presenter !== undefined) {
+          this.#presenters.delete(element);
+          clean = this.#attempt(() => presenter(false)) && clean;
+        }
         const owner = this.#values.get(element);
         if (owner !== undefined) clean = owner.#retire() && clean;
         else clean = this.#attempt(() => RenderedSecrets.#empty(element)) && clean;
@@ -106,6 +159,23 @@ export class RenderedSecrets implements Disposable {
   static text(root: HTMLElement, text: string): void {
     this.clear(root);
     root.textContent = text;
+  }
+
+  /**
+   * Whether `root` or an element in it still has an owner that holds its text: an action on a
+   * result checks it when it runs, so that one kept from a retired result, put back in the page
+   * or not, acts on nothing (AUD-037-SEC004, review R4-SEC-05).
+   */
+  static holds(root: HTMLElement): boolean {
+    return this.#elements(root).some((element) => this.#values.get(element)?.held !== undefined);
+  }
+
+  /**
+   * The text while this owner holds it; undefined once it was retired. An action on the text reads
+   * it here when it runs, so that one left over from a retired result has nothing to act on.
+   */
+  get held(): string | undefined {
+    return this.#retired ? undefined : this.#value?.value[0];
   }
 
   /** Erase owned bytes as far as JavaScript allows and permanently revoke this node's text. */
@@ -127,8 +197,7 @@ export class RenderedSecrets implements Disposable {
    */
   static #empty(element: HTMLElement): void {
     element.textContent = "";
-    const tag = element.tagName.toUpperCase();
-    if ((tag === "TEXTAREA" || tag === "INPUT") && "value" in element) element.value = "";
+    if (RenderedSecrets.#isField(element)) element.value = "";
   }
 
   static #attempt(operation: () => void): boolean {
@@ -145,9 +214,7 @@ export class RenderedSecrets implements Disposable {
     this.#retired = true;
     this.#value?.wipe();
     this.#value = undefined;
-    const textCleared = RenderedSecrets.#attempt(() => {
-      this.#element.textContent = "";
-    });
+    const textCleared = RenderedSecrets.#attempt(() => RenderedSecrets.#empty(this.#element));
     const attributeCleared = RenderedSecrets.#attempt(() =>
       this.#element.setAttribute("aria-hidden", "true"),
     );

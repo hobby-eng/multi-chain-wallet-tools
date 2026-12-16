@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 const DATES = "23-09-2026\n01-01-2000";
 
@@ -52,7 +53,7 @@ export class MnemoCodeFileInputsCase {
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
     const phrase = page.locator("#mnemocode-restore-result textarea").last();
-    assert.equal(await phrase.inputValue(), BrowserFixtures.sskrPhrase);
+    assert.equal(await shownField(phrase), BrowserFixtures.sskrPhrase);
     assert.deepEqual(run.requests, []);
     run.checks.push(
       "Six date fields typed only, with no file chooser, and a published two-of-three quorum assembled from two local files.",

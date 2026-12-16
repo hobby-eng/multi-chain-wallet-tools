@@ -10,6 +10,7 @@ import { RecoveryUiSelfTest } from "../src/ui/recovery-ui-self-test.js";
 import { PHRASE_ONLY_NOTE } from "../src/ui/recovery-feature.js";
 import { keyDown, settlePromises } from "./fake-recovery-page.js";
 import { installControllerFixture } from "./fake-deriver-controller.js";
+import { RenderedSecrets } from "../src/ui/secrets.js";
 
 /** The real workspace composes actual Decode, manual secret controls and an MHFE PasswordField. */
 function workspaceHarness(enable = true) {
@@ -152,6 +153,46 @@ describe("AUD-028-SEC005 actual workspace automatic concealment", () => {
     expect(copy!.disabled).toBe(false);
     expect(result.querySelector("textarea")!.classList.contains("concealed")).toBe(false);
   });
+
+  it.each(["Clear", "removal"] as const)(
+    "lets a Copy, Use or Show kept after %s act on nothing (AUD-037-SEC004)",
+    async (retirement) => {
+      const harness = workspaceHarness();
+      const result = harness.page.createElement("div");
+      harness.page.body.append(result);
+      const copied: string[] = [];
+      const used: string[] = [];
+      renderRecoveredSecret(
+        result as unknown as HTMLElement,
+        "public recovered test phrase",
+        { subject: "phrase", short: true, copy: "Copy phrase" },
+        async (value) => {
+          copied.push(value);
+        },
+        undefined,
+        (value) => used.push(value),
+      );
+      const [reveal, copy, use] = result.querySelectorAll("button");
+      reveal!.click();
+      copy!.click();
+      use!.click();
+      expect([copied, used]).toEqual([
+        ["public recovered test phrase"],
+        ["public recovered test phrase"],
+      ]);
+      if (retirement === "Clear") RenderedSecrets.clear(result as unknown as HTMLElement);
+      else result.remove();
+      for (const button of [reveal!, copy!, use!]) {
+        button.disabled = false;
+        button.click();
+      }
+      await settlePromises();
+      expect([copied, used]).toEqual([
+        ["public recovered test phrase"],
+        ["public recovered test phrase"],
+      ]);
+    },
+  );
 
   it("keeps the recovery gate closed when the UI startup check fails", () => {
     const harness = workspaceHarness(false);

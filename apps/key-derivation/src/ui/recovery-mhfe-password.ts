@@ -3,6 +3,7 @@
 // from real dice, or of random characters of the length and kinds chosen, which the page makes
 // itself with the browser's generator (CharacterPasswordRecipe). A quick call: nothing to cancel.
 import { concealedValue } from "./recovery-mhfe-cards.js";
+import { RenderedSecrets } from "./secrets.js";
 import { CharacterPasswordOptions, recipeSummary } from "./recovery-mhfe-character-options.js";
 import type { MhfePasswordsParameters } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import { InputRevision } from "./recovery-input-revision.js";
@@ -54,8 +55,10 @@ export class MhfePasswordTab {
   ) {
     this.#context = context;
     this.#engine = engine;
+    // Every replacement of the result goes through RenderedSecrets, which empties the old
+    // password's field too, a detached one included (AUD-036-SEC002).
     this.#inputs = new InputRevision(required<HTMLElement>("#mhfe-password-panel"), () =>
-      this.#result.replaceChildren(),
+      RenderedSecrets.replace(this.#result),
     );
     // Clear goes back to the kinds and length of characters the tab starts with.
     this.#inputs.bindPageLifetime(() => this.#characters.reset());
@@ -69,7 +72,8 @@ export class MhfePasswordTab {
           this.#showKind();
         })
         .catch((cause) =>
-          this.#result.replaceChildren(
+          RenderedSecrets.replace(
+            this.#result,
             paragraph(
               describe(cause, "Password parameters could not be loaded."),
               "warning-callout",
@@ -82,7 +86,7 @@ export class MhfePasswordTab {
       short: true,
     });
     required<HTMLSelectElement>("#mhfe-password-kind").addEventListener("change", () => {
-      this.#result.replaceChildren();
+      RenderedSecrets.replace(this.#result);
       this.#showKind();
     });
     this.#dice.addEventListener("change", () => this.#showKind());
@@ -122,7 +126,7 @@ export class MhfePasswordTab {
     const shown = [...this.#result.querySelectorAll(".share-secret")].some(
       (output) => !output.classList.contains("concealed"),
     );
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     const kind = this.#kind();
     if (kind === "characters") this.#makeCharacters(shown);
     else this.#makeWords(kind, shown);

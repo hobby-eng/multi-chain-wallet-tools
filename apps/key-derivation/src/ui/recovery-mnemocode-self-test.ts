@@ -1,6 +1,7 @@
 // The Self-test tab of the MnemoCode panel, as MnemoCode's menu offers "Check that this copy of
 // MnemoCode works": every check of the library and of this build's parts, on the person's button
 // press only. The other parts of the panel add their checks to the one run below when installed.
+import { RenderedSecrets } from "./secrets.js";
 import { MnemoCodeSelfTestRun } from "@ckd/recovery-backup/mnemocode-self-test.js";
 import { selfTestTable } from "@ckd/ui/full-self-test-report.js";
 import { fullSelfTestParts } from "./full-self-test.js";
@@ -31,7 +32,7 @@ export class MnemoCodeSelfTestTab {
 
   #start(): void {
     if (!this.#context.jobs.ready || this.#context.jobs.runningJob !== null) return;
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     this.#status.classList.remove("warning");
     this.#status.textContent = "Running the self-test…";
     void this.#context.jobs

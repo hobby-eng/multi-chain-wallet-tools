@@ -52,6 +52,11 @@ class FakeElement extends EventTarget {
     return [];
   }
 
+  /** No element of this page holds a concealed output the page owns. */
+  matches(): boolean {
+    return false;
+  }
+
   replaceChildren(...children: FakeElement[]): void {
     this.children = children;
   }

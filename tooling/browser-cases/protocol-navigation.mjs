@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownSecret } from "./shown-secret.mjs";
 
 const PHRASE = `${"abandon ".repeat(11)}about`; // Published BIP39 zero-entropy phrase.
 
@@ -15,7 +16,9 @@ export class ProtocolNavigationCase {
     await page.locator("#mnemonic").fill(PHRASE);
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
-    const child = await page.locator("#bip85-output").inputValue();
+    const child = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+      page.locator("#bip85-output").inputValue(),
+    );
     const silentPayments = (await page.locator("#include-silent-payment").count()) > 0;
     const feature = silentPayments ? "silent-payment" : "coinjoin";
     await page
@@ -45,7 +48,12 @@ export class ProtocolNavigationCase {
       active,
     );
     assert.equal(await page.locator("#bip85-panel").isVisible(), true);
-    assert.equal(await page.locator("#bip85-output").inputValue(), child);
+    assert.equal(
+      await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+        page.locator("#bip85-output").inputValue(),
+      ),
+      child,
+    );
     await page.locator("#clear-all").click();
     return {
       keyboardLeavesSupplementalPanel: feature,

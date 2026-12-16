@@ -6,6 +6,7 @@
 // repair them. A repaired or found container phrase is shown with every change and used only after
 // the person's Use it; the tab's operation then starts again with it. The block's markup is
 // tooling/mhfe-search-markup.mjs.
+import { RenderedSecrets } from "./secrets.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { MhfeClient, MhfeContainerFacts } from "@ckd/recovery-mhfe-wasm/core/client.js";
 import type { MhfeContainerReading } from "@ckd/recovery-mhfe-wasm/repair/repair.js";
@@ -149,7 +150,7 @@ export class MarkedContainer {
     this.#card.addEventListener("input", () => {
       this.#revision += 1;
       this.#inputLifetime.wipe();
-      this.#result.replaceChildren();
+      RenderedSecrets.replace(this.#result);
     });
     WipeRegistry.of(document).register(host.field.textarea, () => this.hide());
     window.addEventListener("pagehide", () => this.hide());
@@ -231,12 +232,12 @@ export class MarkedContainer {
     this.#readings = { card: "", search: "" };
     this.#card.value = "";
     this.#search.hide();
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     this.#status.textContent = "";
   }
 
   async #open(reading: MhfeContainerReading, written: MhfeInputText, run: MhfeRun): Promise<void> {
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     this.#status.textContent = "";
     this.#search.hide();
     if (reading.reading === "marked") {
@@ -283,7 +284,7 @@ export class MarkedContainer {
     if (written === undefined) return;
     const current = (): boolean => revision === this.#revision;
     this.#status.classList.remove("warning");
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     try {
       const repaired = await this.#inputLifetime.hold(written.copy(), (container) =>
         this.#inputLifetime.hold(new MhfeInputText(this.#card.value), async (card) => {
@@ -320,7 +321,7 @@ export class MarkedContainer {
     this.#inputLifetime.wipe();
     const revision = ++this.#revision;
     this.#status.classList.remove("warning");
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     this.#cardField.hidden = true;
     this.#reading.textContent = this.#readings.search;
     try {
@@ -365,11 +366,22 @@ export class MarkedContainer {
     use.type = "button";
     use.className = "primary";
     use.textContent = "Use it";
-    use.addEventListener("click", () => this.#use(container, foundBy));
+    // Only while offered: a Use it kept after the offer was retired, put back in the page or not,
+    // gives nothing (AUD-037-SEC004, review R4-SEC-05).
+    const revision = this.#revision;
+    use.addEventListener("click", () => {
+      if (revision === this.#revision && use.isConnected) this.#use(container, foundBy);
+    });
     const choice = document.createElement("div");
     choice.className = "actions";
     choice.append(use);
-    this.#result.replaceChildren(heading, ...parts, paragraph(useNote, "field-note"), choice);
+    RenderedSecrets.replace(
+      this.#result,
+      heading,
+      ...parts,
+      paragraph(useNote, "field-note"),
+      choice,
+    );
     this.#say("", false);
   }
 

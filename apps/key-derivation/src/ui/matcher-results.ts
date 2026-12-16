@@ -12,6 +12,15 @@ const TSV = "text/tab-separated-values";
 const PRIVATE_KEYS = { subject: "private keys" } as const;
 
 /** One result's public table, private worker and byte-owned optional private values. */
+/**
+ * Empties the private text under `cell` and then removes it, so that a node kept by other code
+ * holds no key (AUD-036-SEC002).
+ */
+function emptyPrivateCell(cell: Element): void {
+  for (const node of cell.querySelectorAll("code")) node.textContent = "";
+  cell.replaceChildren();
+}
+
 export class MatcherResults implements Disposable {
   readonly #context: Pick<RecoveryFeatureContext, "writeClipboard" | "downloadText">;
   readonly #root: HTMLElement;
@@ -171,7 +180,7 @@ export class MatcherResults implements Disposable {
     const mode = ResultMode.of(this.#root.ownerDocument).mode;
     for (let index = 0; index < values.size; index += 1) {
       const cell = defined(this.#privateCells[index]);
-      cell.replaceChildren();
+      emptyPrivateCell(cell);
       for (const field of values.fields(index, mode)) {
         const line = this.#root.ownerDocument.createElement("div");
         const label = this.#root.ownerDocument.createElement("strong");
@@ -223,7 +232,7 @@ export class MatcherResults implements Disposable {
     this.#worker = undefined;
     this.#visible = false;
     this.#root.classList.remove("revealed");
-    for (const cell of this.#privateCells) cell.replaceChildren();
+    for (const cell of this.#privateCells) emptyPrivateCell(cell);
     if (this.#copy !== undefined) this.#copy.disabled = true;
     if (this.#save !== undefined) this.#save.disabled = true;
     SecretToggle.present(this.#reveal, false, PRIVATE_KEYS);
@@ -237,7 +246,7 @@ export class MatcherResults implements Disposable {
     this.#conceal();
     this.#values?.wipe();
     this.#values = undefined;
-    this.#root.replaceChildren();
+    emptyPrivateCell(this.#root);
   }
   /** Ends a replaced or invalidated result. */
   [Symbol.dispose](): void {

@@ -5,7 +5,7 @@
 import type { HiddenQr } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
 import { QrImageView } from "@ckd/ui/qr-image-view.js";
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
-import { paragraph } from "./recovery-workspace-shared.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /** What a card says of its QR and how its PNG is named. */
 export interface HiddenQrCardText {
@@ -30,7 +30,7 @@ export function renderHiddenQrCard(
   const card = document.createElement("article");
   const title = document.createElement("strong");
   title.textContent = text.title;
-  const record = paragraph(shown.record, "concealed share-secret");
+  const record = RenderedSecrets.paragraph(shown.record, "share-secret");
   const save = document.createElement("button");
   save.type = "button";
   save.className = "secret-action compact secret-copy-action";

@@ -18,6 +18,7 @@ import {
   findElement,
   installPage,
   settle,
+  shownTexts,
   texts,
   withPackageValues,
 } from "./fake-mhfe-page.js";
@@ -238,7 +239,7 @@ describe("the Repair tab without repair words", () => {
       reference: { fingerprint: "487a156e" },
       passphrase: "",
     });
-    const shown = texts(page.result());
+    const shown = shownTexts(page.result());
     expect(shown).toContain("Found container phrase, 24 words");
     expect(shown).toContain("Found word 24: peace, with the container's own wallet.");
     expect(shown.join(" ")).toContain(MHFE_ZERO_12.containerFingerprint);
@@ -280,7 +281,7 @@ describe("the Repair tab without repair words", () => {
         }),
       },
     ]);
-    expect(texts(page.result())).toContain(
+    expect(shownTexts(page.result())).toContain(
       "Found word 24: peace, by the original seed phrase's own check.",
     );
     // The password the search took is dropped once it has found the container phrase.

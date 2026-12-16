@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownSecret } from "./shown-secret.mjs";
 
 /**
  * Trezor's public fixture phrase and its first base address (m/1852'/1815'/0'/0/0 with the stake
@@ -77,10 +78,16 @@ async function checkChildWallet(page) {
   await page.locator("#bip85-words").selectOption("12");
   await page.locator("#derive-bip85").click();
   await page.locator("#bip85-result").waitFor({ state: "visible" });
-  await page.waitForFunction(
-    () => document.querySelector("#bip85-output")?.value.trim().split(/\s+/u).length === 12,
+  // AUD-035-SEC001: the concealed child holds no secret until Show, which a new child keeps.
+  assert.equal(
+    await shownSecret(page.locator("#toggle-bip85-secret"), async () => {
+      await page.waitForFunction(
+        () => document.querySelector("#bip85-output")?.value.trim().split(/\s+/u).length === 12,
+      );
+      return page.locator("#bip85-output").inputValue();
+    }),
+    CSL_CHILD_PHRASE,
   );
-  assert.equal(await page.locator("#bip85-output").inputValue(), CSL_CHILD_PHRASE);
   await page.locator("#open-bip85-wallet").click();
   const note = page.locator("#bip85-wallet-cardano-note");
   assert.equal(await note.isHidden(), true, "the Cardano note waits for Cardano");

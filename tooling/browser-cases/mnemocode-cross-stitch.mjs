@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { flatPicture, smoothPicture } from "../../test/support/synthetic-png.mjs";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and synthetic
 // pictures only.
@@ -126,8 +127,17 @@ export class MnemoCodeCrossStitchCase {
       has: page.locator("strong", { hasText: "Word to remember" }),
     });
     // MnemoCode TS 0.1.0's vectors end the Original Seedshift codes of this phrase with "addict".
-    assert.equal(await word.locator(".share-secret").textContent(), "addict");
-    const original = ((await legend.first().textContent()) ?? "").trim();
+    assert.equal(
+      await shownSecret(page.locator("#toggle-mnemocode-stitch-result"), () =>
+        word.locator(".share-secret").textContent(),
+      ),
+      "addict",
+    );
+    const original = (
+      (await shownSecret(page.locator("#toggle-mnemocode-stitch-result"), () =>
+        legend.first().textContent(),
+      )) ?? ""
+    ).trim();
     await page.locator('[data-operation-tab][aria-controls="mnemocode-decode-panel"]').click();
     await page.locator("#mnemocode-decode-mode").selectOption("seedshift-legacy");
     await page.locator("#mnemocode-input").fill(original);
@@ -135,7 +145,7 @@ export class MnemoCodeCrossStitchCase {
     await page.locator("#mnemocode-decode-last-word").fill("addict");
     await page.locator("#decode-mnemocode").click();
     await output.waitFor();
-    assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(output), BrowserFixtures.mnemonic);
     await sharePatterns(page, waitText);
     assert.deepEqual(run.requests, []);
     run.checks.push(
@@ -180,7 +190,7 @@ async function sharePatterns(page, waitText) {
   await page.locator("#mnemocode-restore").click();
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
   assert.equal(
-    await page.locator("#mnemocode-restore-result textarea").last().inputValue(),
+    await shownField(page.locator("#mnemocode-restore-result textarea").last()),
     BrowserFixtures.mnemonic,
   );
 
@@ -218,12 +228,12 @@ async function decodeLegend(page, waitText, { line, pdf, qr }) {
   await page.locator("#decode-mnemocode").click();
   const output = page.locator("#mnemocode-decode-result textarea").first();
   await output.waitFor();
-  assert.notEqual(await output.inputValue(), BrowserFixtures.mnemonic);
+  assert.notEqual(await shownField(output), BrowserFixtures.mnemonic);
   await page.locator("#mnemocode-decode-mode").selectOption("seedshift");
   await page.locator("#mnemocode-decode-dates").fill(DATES);
   await page.locator("#decode-mnemocode").click();
   await output.waitFor();
-  assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+  assert.equal(await shownField(output), BrowserFixtures.mnemonic);
 
   // The saved PDF keeps the legend line on its key page: Decode reads it from the file.
   await page
@@ -244,7 +254,7 @@ async function decodeLegend(page, waitText, { line, pdf, qr }) {
   await page.locator("#mnemocode-decode-format").selectOption("indexes");
   await page.locator("#decode-mnemocode").click();
   await output.waitFor();
-  assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+  assert.equal(await shownField(output), BrowserFixtures.mnemonic);
   // The QR code saved beside it holds the legend line, which Decode's QR import reads.
   await page.locator("#mnemocode-input").fill("");
   await page

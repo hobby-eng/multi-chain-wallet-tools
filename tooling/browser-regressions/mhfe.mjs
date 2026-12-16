@@ -11,6 +11,7 @@ import { BrowserHarness } from "./host.mjs";
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
 const { openBackupPanel, waitText, storageSnapshot, open } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
+import { shownField } from "../browser-cases/shown-secret.mjs";
 const { mnemonic } = BrowserFixtures;
 
 async function mhfeMadePassword(context, profile, run) {
@@ -115,7 +116,7 @@ async function mhfeMadePassword(context, profile, run) {
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(
-    "MHFE made password: offered in Encrypt and Change password; nothing made before Generate, random characters made by the page from the length and kinds chosen, five dice words put concealed into the password field, one Show for both fields, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; random characters in the Password tab; storage/no HTTP",
+    "MHFE made password: offered in Encrypt and Change password; nothing made before Generate, random characters made by the page from the length and kinds chosen, five dice words put concealed into the password field, one Show for both fields, Generate again replaces them, a missing or wrong typed-back copy refused, an exact copy used, both fields emptied once the work starts; random characters in the Password tab, whose field Clear all empties, a kept handle included; storage/no HTTP",
   );
 }
 
@@ -207,7 +208,7 @@ async function mhfePasswordTabCharacters(page) {
   const output = page.locator("#mhfe-password-result textarea");
   await output.waitFor({ state: "attached" });
   assert.match(
-    await output.inputValue(),
+    await shownField(output),
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*[2-9])[a-km-zA-HJ-NP-Z2-9]{12}$/u,
   );
   await waitText(
@@ -215,6 +216,11 @@ async function mhfePasswordTabCharacters(page) {
     "#mhfe-password-result",
     /12 characters \(a–z, A–Z, 0–9, no look-alikes\), about \d+\.\d bits\./u,
   );
+  // AUD-036-SEC002: Clear all empties the shown password's field, a handle kept on it included.
+  const kept = await output.elementHandle();
+  await page.locator("#clear-all").click();
+  assert.equal(await page.locator("#mhfe-password-result textarea").count(), 0);
+  assert.equal(await kept.evaluate((field) => field.value), "");
 }
 
 async function mhfeMissingWords(context, profile, run) {

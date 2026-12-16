@@ -9,6 +9,7 @@ import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { settlePromises } from "./fake-recovery-page.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
+import { jpeg } from "../../../packages/shared-ui/tests/image-headers.js";
 
 // The SeedQR tab of a build without MnemoCode: the build's selection gives it no hidden form
 // (build-key-derivation-html.mjs). The hidden form has its browser case, seedqr-hidden.
@@ -173,6 +174,9 @@ it.each(["source", "format", "clear", "linked", "gate cycle"])(
 it("empties a retired SeedQR's payload text before removing it (R64 L-3)", () => {
   const { page, result } = setup("standard");
   const [payload] = result.querySelectorAll(".share-secret");
+  // AUD-035-SEC001: the concealed payload holds no digits until Show.
+  expect(payload?.textContent).toBe("Hidden");
+  page.require("toggle-seedqr-created").click();
   expect(payload?.textContent).toBe("000000000000000000000000000000000000000000000003");
   page.require("seedqr-source").dispatchEvent(new Event("input", { bubbles: true }));
   expect(result.children).toHaveLength(0);
@@ -190,7 +194,8 @@ it.each([false, true])(
     const chooser = page.body.querySelectorAll("input").find((input) => input.type === "file");
     if (chooser === undefined) throw new Error("The actual SeedQR FileChoice input is missing.");
     Object.defineProperty(chooser, "files", {
-      value: [new File(["synthetic bitmap boundary"], "public.jpg", { type: "image/jpeg" })],
+      // A one-pixel JPEG header, which the size admission reads before the decoder.
+      value: [new File([jpeg(1, 1)], "public.jpg", { type: "image/jpeg" })],
     });
     chooser.dispatchEvent(new Event("change"));
     await settlePromises();

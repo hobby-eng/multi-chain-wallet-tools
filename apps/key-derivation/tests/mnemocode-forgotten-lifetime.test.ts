@@ -150,6 +150,9 @@ it.each(["Clear all", "pagehide", "readiness loss"] as const)(
     const f = mount();
     const list = Uint8Array.of(1, 2, 3, 4);
     await search(f, list);
+    // AUD-035-SEC001: a concealed candidate holds no word until the table's Show.
+    expect(f.found().map((cell) => cell.textContent)).toEqual(["Hidden"]);
+    f.button(/^Show /u)?.click();
     expect(f.found().map((cell) => cell.textContent)).toEqual(["about"]);
     expect(f.button(/^Save candidate list$/u)).toBeDefined();
     // The candidate's phrase is shown with the button that loads it into Generate & Derive.

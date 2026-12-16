@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // Fixed public zero-entropy BIP39 phrases. These exercise host bindings; library known answers
 // independently establish encoded bytes. An inverse through the same engine alone cannot do that.
@@ -44,17 +45,21 @@ export class MnemoCodeModeFormatLengthsCase {
             await page.locator("#mnemocode-create-backup").click();
             const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
             await payload.waitFor({ state: "attached" });
-            const text = await payload.textContent();
+            const text = await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+              payload.textContent(),
+            );
             assert.ok(typeof text === "string" && text.length > 0, label);
             // The Original Seedshift names the word to remember, which Decode asks for.
             const word =
               mode === "seedshift-legacy"
-                ? await page
-                    .locator("#mnemocode-encode-result article", {
-                      has: page.locator("strong", { hasText: "Word to remember" }),
-                    })
-                    .locator(".share-secret")
-                    .textContent()
+                ? await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+                    page
+                      .locator("#mnemocode-encode-result article", {
+                        has: page.locator("strong", { hasText: "Word to remember" }),
+                      })
+                      .locator(".share-secret")
+                      .textContent(),
+                  )
                 : undefined;
             if (mode === "seedshift-legacy") assert.match(word ?? "", /^[a-z]{3,8}$/u, label);
             await page
@@ -73,7 +78,7 @@ export class MnemoCodeModeFormatLengthsCase {
             await page.locator("#decode-mnemocode").click();
             const result = page.locator("#mnemocode-decode-result textarea");
             await result.first().waitFor({ state: "attached" });
-            assert.equal(await result.first().inputValue(), phrase, label);
+            assert.equal(await shownField(result.first()), phrase, label);
             checked += 1;
           }
       } finally {

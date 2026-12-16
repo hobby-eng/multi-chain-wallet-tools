@@ -4,6 +4,7 @@ import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { PasswordControl, PasswordDisclosure } from "./password-control.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
+import { RenderedSecrets } from "./secrets.js";
 // Input fields that the MHFE operation tabs share: the PIM with its checkbox, a password with its
 // Show button, the check word review of a password, its strength warning, a container field, the
 // password and PIM of a container to recover, the length of its original seed phrase and the
@@ -275,7 +276,7 @@ export class PasswordReview {
 
   /** The answers show words of the password, so they stay concealed until the user shows them. */
   #reveal(revealed: boolean): void {
-    this.#answers.classList.toggle("concealed", !revealed);
+    RenderedSecrets.present(this.#answers, revealed);
     SecretToggle.present(this.#toggle, revealed, { subject: "words" });
   }
 
@@ -314,7 +315,7 @@ export class PasswordReview {
     this.#given = new WeakSet();
     this.#pending = undefined;
     this.#box.hidden = true;
-    this.#answers.replaceChildren();
+    RenderedSecrets.replace(this.#answers);
     this.#reveal(false);
     this.#explanation.textContent = "";
   }
@@ -357,10 +358,17 @@ export class PasswordReview {
         radio.checked = index === 0;
         const label = document.createElement("label");
         label.className = "checkbox-row";
+        // The answers name words of the password: on the page only while shown (AUD-035-SEC001).
+        // The radio keeps a name of its own while they are hidden from assistive technology.
+        const name = document.createElement("span");
+        name.className = "visually-hidden";
+        name.textContent = `Answer ${String(index + 1)} of ${String(answers.length)}`;
+        const words = document.createElement("span");
+        new RenderedSecrets(words, answer.label, false);
         const note = document.createElement("span");
         note.className = "answer-note";
-        note.textContent = answer.note;
-        label.append(radio, ` ${answer.label} `, note);
+        new RenderedSecrets(note, answer.note, false);
+        label.append(radio, name, " ", words, " ", note);
         return label;
       }),
     );

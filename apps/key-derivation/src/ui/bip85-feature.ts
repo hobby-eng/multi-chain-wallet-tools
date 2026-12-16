@@ -1,5 +1,6 @@
 import { PasswordControl } from "./password-control.js";
 import { SecretToggle } from "@ckd/ui/secret-toggle.js";
+import { RenderedSecrets } from "./secrets.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
 import { hexToBytes, wipe } from "@ckd/core/crypto.js";
@@ -188,7 +189,8 @@ export class Bip85Feature {
   #setSecretVisibility = (revealed: boolean): void => {
     this.#secretRevealed = revealed;
     this.#element<HTMLElement>("#bip85-result")?.classList.toggle("revealed", revealed);
-    this.#element<HTMLTextAreaElement>("#bip85-output")?.classList.toggle("concealed", !revealed);
+    const output = this.#element<HTMLTextAreaElement>("#bip85-output");
+    if (output !== null) RenderedSecrets.present(output, revealed);
     if (this.#toggleSecretButton !== null)
       SecretToggle.present(this.#toggleSecretButton, revealed, { subject: "secret" });
   };
@@ -234,7 +236,7 @@ export class Bip85Feature {
     using _fields = {
       [Symbol.dispose]: () => {
         const output = this.#element<HTMLTextAreaElement>("#bip85-output");
-        if (output !== null) output.value = "";
+        if (output !== null) RenderedSecrets.clear(output);
         const result = this.#element<HTMLElement>("#bip85-result");
         if (result !== null) result.hidden = true;
         const error = this.#element<HTMLElement>("#bip85-error");
@@ -314,7 +316,8 @@ export class Bip85Feature {
           wipe(entropy);
         }
       }
-      output.value = displayedValue;
+      // Owned, so that the concealed field holds no child secret (AUD-035-SEC001).
+      new RenderedSecrets(output, displayedValue, false);
       this.#setSecretVisibility(this.#options.secretsRevealed() || this.#secretRevealed);
       this.#sourceRevision += 1;
       this.#mnemonic = derived.kind === "bip39" ? displayedValue : null;

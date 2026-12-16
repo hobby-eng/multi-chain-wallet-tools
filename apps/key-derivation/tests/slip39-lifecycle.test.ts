@@ -85,10 +85,8 @@ it("takes Restore anyway back with the cost warning that a refused QR file repla
   expect(warning()).toBe(COST_WARNING);
   // The installer's refusal, as the import says it of a file that is no image.
   const options = vi.mocked(installQrImageImport).mock.lastCall?.[2];
-  options?.onError?.("Choose a PNG, JPEG, WebP, or other browser-readable image.");
-  expect(view.result.textContent).toBe(
-    "Choose a PNG, JPEG, WebP, or other browser-readable image.",
-  );
+  options?.onError?.("Choose a PNG, JPEG, WebP, GIF or BMP image.");
+  expect(view.result.textContent).toBe("Choose a PNG, JPEG, WebP, GIF or BMP image.");
   expect(view.result.children).toHaveLength(0);
   expect(button.textContent).toBe("Restore phrase");
   // The next press asks again instead of starting the costly worker.
@@ -105,7 +103,11 @@ it("publishes a current synthetic worker result and releases its returned entrop
   const entropy = new Uint8Array(16);
   FakeRecoveryWorker.latest.reply({ type: "result", outcome: entropy });
   await settlePromises();
-  expect(view.result.querySelector("textarea")?.value).toBe(`${"abandon ".repeat(11)}about`);
+  const field = view.result.querySelector("textarea");
+  // AUD-035-SEC001: the concealed field holds no phrase until Show.
+  expect(field?.value).toBe("Hidden");
+  view.result.querySelector(".secret-toggle")?.click();
+  expect(field?.value).toBe(`${"abandon ".repeat(11)}about`);
   expect(entropy.every((byte) => byte === 0)).toBe(true);
   expect(view.page.require("restore-slip39-shares").disabled).toBe(false);
   expect(vi.getTimerCount()).toBe(0);

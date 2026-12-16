@@ -35,6 +35,30 @@ class FakeElement extends EventTarget {
   get ownerDocument(): Document {
     return document;
   }
+  /** Every element here is shown as text, none is a form field's value. */
+  readonly tagName = "SPAN";
+  /** Native matching of the class and attribute selectors private presentation cleanup uses. */
+  matches(selector: string): boolean {
+    return selector.split(",").some((part) => {
+      const name = part.trim();
+      if (name.startsWith(".")) return this.classList.contains(name.slice(1));
+      const attribute = /^\[([\w-]+)\]$/u.exec(name)?.[1];
+      return attribute !== undefined && this.#attributes.has(attribute);
+    });
+  }
+  querySelectorAll(selector: string): FakeElement[] {
+    return this.children.flatMap((child) =>
+      typeof child === "string"
+        ? []
+        : [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)],
+    );
+  }
+  contains(node: FakeElement): boolean {
+    return (
+      this === node ||
+      this.children.some((child) => typeof child !== "string" && child.contains(node))
+    );
+  }
 
   setAttribute(name: string, value: string): void {
     this.#attributes.set(name, value);
@@ -184,6 +208,19 @@ describe("a password review drops what belongs to a password no longer typed", (
     expect(t.answers.children).toHaveLength(3);
     expect(t.answers.classList.contains("concealed")).toBe(true);
     expect(t.toggle.textContent).toBe("Show words");
+    // Each radio keeps a name while the hidden words are out of the accessibility tree.
+    const names = t.answers.children.map((label) =>
+      typeof label === "string"
+        ? ""
+        : label.children
+            .flatMap((part) =>
+              typeof part !== "string" && part.className === "visually-hidden"
+                ? [part.textContent]
+                : [],
+            )
+            .join(),
+    );
+    expect(names).toEqual(["Answer 1 of 3", "Answer 2 of 3", "Answer 3 of 3"]);
     // The first answer, word 3 restored, is preselected.
     await expect(t.choose(TYPED)).resolves.toMatchObject({ repair: { repair: 3 } });
     expect(t.box.hidden).toBe(true);

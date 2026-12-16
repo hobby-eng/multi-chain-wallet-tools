@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
+import { shownSecret } from "./shown-secret.mjs";
 
 // MHFE's public full-size zero-12 vector and independently generated four-word repair card.
 const CONTAINER = MHFE_ZERO_12.container;
@@ -33,11 +34,23 @@ export class MhfeInputLifecycleCase {
     await page.locator("#mhfe-repair-words-run").click();
     const card = page.locator("#mhfe-repair-words-result .mhfe-repair-grid");
     await card.waitFor();
+    // AUD-035-SEC001: the concealed card holds no word until Show.
+    assert.ok((await card.locator("span").allTextContents()).every((text) => text === "Hidden"));
     assert.deepEqual(
-      await card.locator("span").allTextContents(),
+      await shownSecret(
+        page
+          .locator("#mhfe-repair-words-result")
+          .getByRole("button", { name: "Show repair words" }),
+        () => card.locator("span").allTextContents(),
+      ),
       CARD.map((word, at) => `${at + 1}/${CARD.length} ${word}`),
     );
-    assert.equal(await card.getAttribute("class"), "mhfe-repair-grid concealed share-secret");
+    // Hide conceals the card again; Show and Hide may leave its classes in another order.
+    assert.deepEqual((await card.getAttribute("class")).split(" ").toSorted(), [
+      "concealed",
+      "mhfe-repair-grid",
+      "share-secret",
+    ]);
     const damaged = CONTAINER.split(" ");
     damaged[2] = "?";
     await page.locator("#mhfe-repair-container").fill(damaged.join(" "));
@@ -45,7 +58,15 @@ export class MhfeInputLifecycleCase {
     await page.locator("#mhfe-repair-container-run").click();
     const recovered = page.locator("#mhfe-repair-container-result textarea");
     await recovered.waitFor();
-    assert.equal(await recovered.inputValue(), CONTAINER);
+    assert.equal(
+      await shownSecret(
+        page
+          .locator("#mhfe-repair-container-result")
+          .getByRole("button", { name: "Show container" }),
+        () => recovered.inputValue(),
+      ),
+      CONTAINER,
+    );
     assert.ok((await recovered.getAttribute("class")).includes("concealed"));
     await page.locator("#mhfe-repair-card").fill("a".repeat(RAW_INPUT_BYTES + 1));
     await page.locator("#mhfe-repair-container-run").click();

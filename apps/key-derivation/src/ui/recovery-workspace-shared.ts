@@ -18,7 +18,7 @@ import { installTextFileImport, type TextFileImportOptions } from "@ckd/ui/text-
 import { SeedDiagnosticView } from "./seed-diagnostic-view.js";
 import { RecoveryMnemonicDiagnostic } from "./recovery-mnemonic-diagnostic.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
-import { APART_CODES, RECOVERED_SECRET } from "./secrets.js";
+import { APART_CODES, RECOVERED_SECRET, RenderedSecrets } from "./secrets.js";
 import { ordinaryShareQrs, type ShareQrSource } from "./recovery-share-qr.js";
 
 /**
@@ -137,7 +137,7 @@ export const JOINED_CODES_CAPTION = "Joined, for copying:";
  * Concealed like that text; returns the codes' element for the caller's Show button.
  */
 export function appendApartCodes(container: HTMLElement, codes: readonly string[]): HTMLElement {
-  const view = paragraph(codes.join(" "), `concealed ${APART_CODES}`);
+  const view = RenderedSecrets.paragraph(codes.join(" "), APART_CODES);
   container.append(view, paragraph(JOINED_CODES_CAPTION, "field-note"));
   return view;
 }
@@ -181,9 +181,7 @@ export function renderSensitiveShares(
     card.append(title);
     const codes = apart[index];
     if (codes !== undefined) appendApartCodes(card, codes);
-    const text = document.createElement("p");
-    text.className = "concealed share-secret";
-    text.textContent = share;
+    const text = RenderedSecrets.paragraph(share, "share-secret");
     const revealed = (): boolean =>
       card.isConnected && current() && !text.classList.contains("concealed");
     revealedCards.push(revealed);
@@ -278,15 +276,15 @@ export function renderRecoveredMnemonic(
 ): void {
   const diagnostic = createSeedDiagnosticElement();
   diagnostic.hidden = true;
-  const updateDiagnostic = (revealed: boolean): void => {
-    if (!revealed) {
+  const updateDiagnostic = (revealed: boolean, phrase: string | undefined): void => {
+    if (!revealed || phrase === undefined) {
       diagnostic.hidden = true;
       SeedDiagnosticView.clear(diagnostic);
       return;
     }
     updateMnemonicDiagnostic(
       diagnostic,
-      mnemonic,
+      phrase,
       diagnosticPassphrase,
       true,
       mnemonicToSeed,
@@ -300,7 +298,7 @@ export function renderRecoveredMnemonic(
     { subject: "phrase", copy: "Copy phrase" },
     copy,
     undefined,
-    () => useInDeriver(mnemonic),
+    useInDeriver,
     updateDiagnostic,
     current,
   );
@@ -358,14 +356,20 @@ export function renderReadBackWords(
   renderRecoveredSecret(container, words, { subject: "words", copy: "Copy words" }, copy, note);
 }
 
+/**
+ * A recovered secret's field, concealed until Show, with its actions. Each action reads the text
+ * from the field's owner when it runs, and only while the result is current, still in the page and
+ * not retired: a Copy, Use or Show button that someone kept after Clear acts on nothing
+ * (AUD-037-SEC004). `useInDeriver` and `onVisibilityChange` get the text the same way.
+ */
 export function renderRecoveredSecret(
   container: HTMLElement,
   value: string,
   labels: SecretToggleWording & Readonly<{ copy: string; copyText?: string }>,
   copy: ((value: string) => Promise<void>) | undefined,
   note?: string,
-  useInDeriver?: () => void,
-  onVisibilityChange?: (revealed: boolean) => void,
+  useInDeriver?: (value: string) => void,
+  onVisibilityChange?: (revealed: boolean, value: string | undefined) => void,
   current: () => boolean = () => true,
 ): void {
   const output = document.createElement("textarea");
@@ -373,7 +377,9 @@ export function renderRecoveredSecret(
   output.readOnly = true;
   // RenderedSecrets empties the field when the result is retired, not only detaches it.
   output.className = `${RECOVERED_SECRET} concealed`;
-  output.value = value;
+  const owner = new RenderedSecrets(output, value, false);
+  /** The text, while the result is current, in the page and held; undefined otherwise. */
+  const live = (): string | undefined => (current() && output.isConnected ? owner.held : undefined);
   const reveal = document.createElement("button");
   reveal.type = "button";
   reveal.className = "secret-toggle";
@@ -394,23 +400,25 @@ export function renderRecoveredSecret(
     useButton.className = "secondary compact";
     useButton.textContent = "Use in Generate & Derive";
     useButton.addEventListener("click", () => {
-      if (current()) useInDeriver();
+      const text = live();
+      if (text !== undefined) useInDeriver(text);
     });
     actions.append(useButton);
   }
   const setVisible = (visible: boolean): void => {
-    output.classList.toggle("concealed", !visible);
+    RenderedSecrets.present(output, visible);
     SecretToggle.present(reveal, visible, labels);
     copyButton.disabled = !visible;
-    onVisibilityChange?.(visible);
+    onVisibilityChange?.(visible, visible ? live() : undefined);
   };
   reveal.addEventListener("click", () => {
-    if (current()) setVisible(output.classList.contains("concealed"));
+    if (live() !== undefined) setVisible(output.classList.contains("concealed"));
   });
   RecoverySecretLifecycle.register(reveal, () => setVisible(false));
   copyButton.addEventListener("click", () => {
-    if (current() && !copyButton.disabled && copy !== undefined)
-      void CopyFeedback.after(copyButton, copy(value));
+    const text = live();
+    if (text !== undefined && !copyButton.disabled && copy !== undefined)
+      void CopyFeedback.after(copyButton, copy(text));
   });
   container.append(output, actions);
   if (note !== undefined) {

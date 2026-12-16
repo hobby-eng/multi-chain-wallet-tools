@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // Published BIP39 zero-entropy phrase; only synthetic SLIP-39 shares are generated.
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -13,14 +14,18 @@ export class Slip39LifecycleCase {
     await page.locator("#create-slip39-shares").click();
     const created = page.locator("#slip39-create-result .share-secret");
     await created.first().waitFor();
-    const shares = (await created.allTextContents()).slice(0, 2).join("\n");
+    const shares = (
+      await shownSecret(page.locator("#toggle-slip39-created"), () => created.allTextContents())
+    )
+      .slice(0, 2)
+      .join("\n");
     assert.equal((await created.count()) >= 2, true);
     await page.locator('[data-operation-tab][aria-controls="slip39-restore-panel"]').click();
     await page.locator("#slip39-shares").fill(shares);
     await page.locator("#restore-slip39-shares").click();
     const recovered = page.locator("#slip39-restore-result textarea");
     await recovered.waitFor();
-    assert.equal(await recovered.inputValue(), PHRASE);
+    assert.equal(await shownField(recovered), PHRASE);
     assert.equal(await page.locator("#slip39-restore-stop").isHidden(), true);
     await page.locator("#slip39-restore-passphrase").fill("changed public fixture");
     assert.equal(await recovered.count(), 0);

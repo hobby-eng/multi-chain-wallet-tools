@@ -36,6 +36,7 @@ import {
   required,
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /** The warning under a new password that the package calls weak. */
 export const weakPasswordText = strengthWarning(
@@ -112,7 +113,7 @@ export class MhfeEncodeTab {
       inputs: required<HTMLElement>("#mhfe-create-panel"),
       source: "mhfe",
       onEdit: () => {
-        this.#readBack.replaceChildren();
+        RenderedSecrets.replace(this.#readBack);
         this.#result.reset();
       },
     });
@@ -133,7 +134,7 @@ export class MhfeEncodeTab {
 
   #start(): void {
     if (!this.#task.available) return;
-    this.#readBack.replaceChildren();
+    RenderedSecrets.replace(this.#readBack);
     this.#result.reset();
     void this.#task.run((run) => this.#encrypt(run), {
       failed: (cause) => this.#result.failed(cause),

@@ -24,6 +24,7 @@ import {
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
 import { renderResults, updateSecretVisibility } from "./results.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /** An account extended public key, optionally with its [fingerprint/path] origin. */
 const EXTENDED_KEY = /^(?:\[[0-9a-fA-F]{8}(?:\/[0-9]+['hH]?)*\])?[xt]pub[1-9A-HJ-NP-Za-km-z]+$/u;
@@ -200,13 +201,18 @@ class MultisigWallet {
     this.#run.revoke(new DerivationCancelledError("Multisig wallet cancelled."));
     if (this.#result !== undefined) clearDerivationResult(this.#result);
     this.#result = undefined;
-    this.#summary.replaceChildren();
-    this.#list.replaceChildren();
     this.#notices.replaceChildren();
     this.#output.hidden = true;
     this.#revealed = false;
     this.#showReveal();
     this.#status.textContent = "";
+    // The cards' owners empty their private fields first, so that a field still referenced after
+    // it left the page holds no key either (AUD-037-SEC003).
+    try {
+      RenderedSecrets.clear(this.#summary);
+    } finally {
+      RenderedSecrets.clear(this.#list);
+    }
   }
 
   async #build(): Promise<void> {

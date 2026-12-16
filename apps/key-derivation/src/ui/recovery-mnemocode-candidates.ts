@@ -136,11 +136,13 @@ export function renderCandidates(
   for (const candidate of outcome.shown) {
     const row = document.createElement("tr");
     // What was found is part of a seed phrase: it is shown with the table's own Show button.
-    row.append(cell(grouped(candidate.number)), cell(candidate.found, "concealed candidate-found"));
+    const found = cell("", "concealed candidate-found");
+    const owner = new RenderedSecrets(found, candidate.found, false);
+    row.append(cell(grouped(candidate.number)), found);
     if (view.evidence !== undefined) row.append(cell(walletAnswer(candidate)));
     const action = document.createElement("td");
     if (useAll || candidate.matched === true)
-      action.append(useButton(candidate, chosen, view, context));
+      action.append(useButton(candidate, owner, chosen, view, context));
     row.append(action);
     body.append(row);
   }
@@ -151,8 +153,8 @@ export function renderCandidates(
   reveal.type = "button";
   reveal.className = "secret-toggle";
   const found = new SecretToggle(reveal, { subject: view.foundLabel.toLowerCase() }, (shown) => {
-    for (const cell of table.querySelectorAll(".candidate-found"))
-      cell.classList.toggle("concealed", !shown);
+    for (const cell of table.querySelectorAll<HTMLElement>(".candidate-found"))
+      RenderedSecrets.present(cell, shown);
   });
   reveal.addEventListener("click", () => found.toggle());
   // Hidden again when the window loses focus, the tab is hidden, on the tab's Clear or Clear all
@@ -167,6 +169,7 @@ export function renderCandidates(
 
 function useButton(
   candidate: ShownCandidate,
+  owner: RenderedSecrets,
   chosen: HTMLElement,
   view: CandidateView,
   context: RecoveryFeatureContext,
@@ -177,6 +180,9 @@ function useButton(
   use.textContent = "Use";
   use.setAttribute("aria-label", `Use candidate ${candidate.number}`);
   use.addEventListener("click", () => {
+    // Only from the shown list, while its row still owns what it found: a Use kept after the list
+    // was retired, put back in the page or not, shows nothing (AUD-037-SEC004, review R4-SEC-05).
+    if (!use.isConnected || owner.held === undefined) return;
     const heading = document.createElement("h3");
     heading.textContent = `Candidate ${grouped(candidate.number)}`;
     RenderedSecrets.replace(

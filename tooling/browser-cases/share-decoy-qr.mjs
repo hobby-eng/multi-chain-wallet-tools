@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import decodeQr from "qr/decode.js";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
 import { pngPixels, qrImageState } from "../browser-regressions/qr-pixels.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 // Published BIP39 zero-entropy phrase; only synthetic shares and records are generated.
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -173,6 +174,6 @@ export class ShareDecoyQrCase {
     await page.locator(tab.restore).click();
     const recovered = page.locator(`#${tab.prefix}-restore-result textarea`).first();
     await recovered.waitFor();
-    assert.equal(await recovered.inputValue(), PHRASE);
+    assert.equal(await shownField(recovered), PHRASE);
   }
 }

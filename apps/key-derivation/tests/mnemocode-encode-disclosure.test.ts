@@ -8,6 +8,13 @@ import { isEncodedFormat, isMaskingMode } from "@ckd/recovery-backup/mnemocode-f
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import type { RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
+import { RenderedSecrets } from "../src/ui/secrets.js";
+
+/** `element` with every concealed output inside it shown, as its Show button would. */
+function shown<Element extends object>(element: Element): Element {
+  RenderedSecrets.setVisible(element as unknown as HTMLElement, true);
+  return element;
+}
 
 vi.mock("@ckd/recovery-backup/fingerprint.js", () => ({
   fingerprintWithoutPassphrase: () => "00000000",
@@ -131,6 +138,9 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
     // Its warning first, inside the same block, then the words.
     expect(masked.firstElementChild?.classList.contains("warning-callout")).toBe(true);
     const words = masked.querySelector(".share-secret");
+    // AUD-035-SEC001: concealed, the words are not on the page until Show.
+    expect(words?.textContent).toBe("Hidden");
+    shown(masked);
     expect(words?.textContent).toBe(MASKED);
     expect(words?.classList.contains("concealed")).toBe(true);
     p.require("mnemocode-show-masked-words").dispatchEvent(new Event("change"));
@@ -145,9 +155,9 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
     p.require("mnemocode-show-masked-words").checked = true;
     p.require("encode-mnemocode").click();
     expect(p.require("mnemocode-masked-output").hidden).toBe(true);
-    expect(p.require("mnemocode-encode-result").querySelector(".share-secret")?.textContent).toBe(
-      MASKED,
-    );
+    expect(
+      shown(p.require("mnemocode-encode-result")).querySelector(".share-secret")?.textContent,
+    ).toBe(MASKED);
   });
 
   it("hides the after-Seedshift choice for Direct", () => {
@@ -165,7 +175,7 @@ describe("Ordinary Encode's separate masked-English opt-in", () => {
       p.require("mnemocode-encode-mode").value = "direct";
       p.require("mnemocode-encode-format").value = format;
       p.require("encode-mnemocode").click();
-      const result = p.require("mnemocode-encode-result");
+      const result = shown(p.require("mnemocode-encode-result"));
       const codes = result.querySelector(".share-secret");
       expect(codes?.textContent).toMatch(/^[0-9A-F]{4}(?: [0-9A-F]{4})+$/u);
       expect(result.textContent).not.toContain("Joined");
@@ -188,7 +198,7 @@ describe("Encode's record lifetime", () => {
       const p = page(jobs);
       p.require("mnemocode-encode-mode").value = "direct";
       p.require("encode-mnemocode").click();
-      const result = p.require("mnemocode-encode-result");
+      const result = shown(p.require("mnemocode-encode-result"));
       const record = result.querySelector(".share-secret");
       expect(record?.textContent).toBe(DIRECT_COLORS);
       expect(p.require("mnemocode-encode-fingerprints").textContent).toMatch(/^Original /u);
@@ -208,6 +218,11 @@ describe("Encode's record lifetime", () => {
     p.require("mnemocode-encode-format").value = "colors-unicode";
     p.require("encode-mnemocode").click();
     const result = p.require("mnemocode-encode-result");
+    // Concealed, the palette shows neither its colours' labels nor its colours (AUD-035-SEC001).
+    expect(
+      [...result.querySelectorAll(".mnemocode-swatch code")].map((label) => label.textContent),
+    ).toEqual(Array.from({ length: 8 }, () => "Hidden"));
+    shown(result);
     const labels = [...result.querySelectorAll(".mnemocode-swatch code")].map(
       (label) => label.textContent,
     );

@@ -2,6 +2,7 @@ import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js"
 import { MnemoCodeDownload } from "./recovery-mnemocode-download.js";
 import { fingerprintWithoutPassphrase } from "@ckd/recovery-backup/fingerprint.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
+import { RenderedSecrets } from "./secrets.js";
 import type { RepairOutcome, RestoreOutcome } from "@ckd/recovery-backup/mnemocode-shares.js";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import {
@@ -335,7 +336,9 @@ class MnemoCodeRestoreTab {
           clipboard,
           undefined,
           undefined,
-          (revealed) => apart?.classList.toggle("concealed", !revealed),
+          (revealed) => {
+            if (apart !== undefined) RenderedSecrets.present(apart, revealed);
+          },
         );
       }
       if (masked !== undefined)

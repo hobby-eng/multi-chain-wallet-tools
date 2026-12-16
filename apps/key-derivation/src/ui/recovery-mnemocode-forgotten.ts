@@ -4,6 +4,7 @@
 // in a worker of their own, compare each candidate with the wallet if the person can say how, and
 // can write a candidate list for the Discovery Scanner. Sizes come from MnemoCode's library before
 // anything starts.
+import { RenderedSecrets } from "./secrets.js";
 import {
   type MnemoCodeWordSearchKind,
   type SearchOutcome,
@@ -164,7 +165,7 @@ export class MnemoCodeForgottenTab {
 
   /** Removes the result and wipes the candidate list it offered to save. */
   #clearResult(): void {
-    this.#result.replaceChildren();
+    RenderedSecrets.replace(this.#result);
     this.#listBytes?.fill(0);
     this.#listBytes = undefined;
   }

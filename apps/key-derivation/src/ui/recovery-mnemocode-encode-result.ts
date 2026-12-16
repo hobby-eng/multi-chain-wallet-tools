@@ -93,7 +93,7 @@ export class EncodeResultView {
       result.repair === undefined
         ? EncodedForm.of(result.format).apartCodes(result.payload)
         : undefined;
-    this.#codes.append(paragraph(apart?.join(" ") ?? codes, "concealed share-secret"));
+    this.#codes.append(RenderedSecrets.paragraph(apart?.join(" ") ?? codes, "share-secret"));
     // The colours of a form written in colours, each labelled as the codes above write it.
     if (result.swatches !== undefined) appendPalette(this.#codes, result.swatches);
     // The Original Seedshift's own last word, which Decode and Restore ask for.
@@ -125,7 +125,7 @@ export class EncodeResultView {
     if (copy !== undefined) {
       this.#masked.append(
         paragraph(copy.note, "warning-callout"),
-        paragraph(copy.apart?.join(" ") ?? copy.text, "concealed share-secret"),
+        RenderedSecrets.paragraph(copy.apart?.join(" ") ?? copy.text, "share-secret"),
       );
       this.#maskedBlock.hidden = false;
     }

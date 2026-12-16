@@ -20,6 +20,7 @@ import {
 } from "@ckd/recovery-backup/gordian-envelope.js";
 import { recoveryFeature } from "../src/ui/recovery-gordian-envelope.js";
 import { LinkedSources } from "../src/ui/recovery-linked-sources.js";
+import { RenderedSecrets } from "../src/ui/secrets.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -81,6 +82,16 @@ function linkedEnvelope(linked: { passphrase: string } | null) {
   return page;
 }
 
+/**
+ * The records the Create result shows once its Show button is pressed: concealed, a record holds no
+ * text (AUD-035-SEC001).
+ */
+function shownRecords(page: ReturnType<typeof linkedEnvelope>): string[] {
+  const result = page.require("envelope-create-result");
+  RenderedSecrets.setVisible(result as unknown as HTMLElement, true);
+  return result.querySelectorAll(".share-secret").map((record) => record.textContent);
+}
+
 it.each([
   { linked: { passphrase: "" }, restored: undefined },
   { linked: { passphrase: "deriver-passphrase" }, restored: "deriver-passphrase" },
@@ -103,10 +114,7 @@ it.each([
           ],
     );
     page.require("create-envelope").dispatchEvent(new Event("click"));
-    const records = page
-      .require("envelope-create-result")
-      .querySelectorAll(".share-secret")
-      .map((record) => record.textContent);
+    const records = shownRecords(page);
     expect(records).toHaveLength(1);
     const bundle = recoverProtectedGordianSeedEnvelopeBundle(records, ENVELOPE_PASSWORD);
     expect(entropyToEnglishMnemonic(bundle.entropy)).toBe(ZERO_PHRASE);
@@ -130,10 +138,7 @@ it.each([
   ({ credential, shown }) => {
     const page = linkedEnvelope(null);
     page.require("create-envelope").dispatchEvent(new Event("click"));
-    const records = page
-      .require("envelope-create-result")
-      .querySelectorAll(".share-secret")
-      .map((record) => record.textContent);
+    const records = shownRecords(page);
     page.require("envelope-records").value = records.join("\n");
     if (credential === "password")
       page.require("envelope-unlock-password").value = "another-public-test-password";

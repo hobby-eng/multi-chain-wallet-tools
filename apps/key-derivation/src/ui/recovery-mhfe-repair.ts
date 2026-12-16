@@ -7,6 +7,7 @@
 // container phrase found, never a seed phrase, with Use in Decrypt to restore it there. Decrypt,
 // Check, Change password and Hidden wallets search the same way in their marked container's block:
 // both host MissingWordsSearch, each with its own fields.
+import { RenderedSecrets } from "./secrets.js";
 import {
   containerHeading,
   factsList,
@@ -48,6 +49,8 @@ export class MhfeRepairTab {
   readonly #reading = required<HTMLElement>("#mhfe-repair-reading");
   readonly #container: ContainerField;
   readonly #inputs: InputRevision;
+  /** Counts the retirements of the results: a hand-over belongs to the results of its count. */
+  #generation = 0;
   readonly #inputLifetime = new MhfeInputLifetime();
   readonly #search: MissingWordsSearch;
   /** The password of a search that recovers candidates, with its check word review and PIM. */
@@ -122,14 +125,20 @@ export class MhfeRepairTab {
    * password it took too.
    */
   #retire(): void {
+    this.#generation += 1;
     this.#inputLifetime.wipe();
     // Clearing the field sends no input, so the review that the password's edit would end is reset
     // with it: its answers are variants of the password.
     this.#password.password.clear();
     this.#password.review.reset();
     this.#closeSearch();
-    this.#repairResult.replaceChildren();
-    this.#wordsResult.replaceChildren();
+    // A found container phrase is owned private text: its owner empties it, even where a reference
+    // outlives the page's copy (AUD-037-SEC003, the variant of the repair results).
+    try {
+      RenderedSecrets.clear(this.#repairResult);
+    } finally {
+      RenderedSecrets.clear(this.#wordsResult);
+    }
   }
 
   #closeSearch(): void {
@@ -154,9 +163,13 @@ export class MhfeRepairTab {
     button.textContent = "Use in Decrypt";
     const refused = paragraph("", "warning-callout");
     refused.hidden = true;
+    const generation = this.#generation;
     button.addEventListener("click", () => {
       try {
-        if (current()) this.#decode.useContainer(container);
+        // A button kept after its result was retired, put back in the page or not, hands nothing
+        // over (AUD-037-SEC004, review R4-SEC-05).
+        if (current() && generation === this.#generation && button.isConnected)
+          this.#decode.useContainer(container);
         refused.hidden = true;
       } catch (cause) {
         refused.textContent = describe(cause, "Decrypt cannot take the container phrase now.");
@@ -176,11 +189,14 @@ export class MhfeRepairTab {
     this.#inputLifetime.wipe();
     const current = this.#inputs.capture();
     button.disabled = true;
-    result.replaceChildren();
+    RenderedSecrets.replace(result);
     operation(current)
       .catch((cause: unknown) => {
         if (!current()) return;
-        result.replaceChildren(paragraph(describe(cause, "The repair failed."), "warning-callout"));
+        RenderedSecrets.replace(
+          result,
+          paragraph(describe(cause, "The repair failed."), "warning-callout"),
+        );
       })
       .finally(() => {
         button.disabled = false;
@@ -268,7 +284,8 @@ export class MhfeRepairTab {
     // The search ran on the fields as they are now: any edit since would have dropped it.
     const useInDecode = this.#handOver(found.container, this.#inputs.capture());
     actions.append(useInDecode.button);
-    this.#repairResult.replaceChildren(
+    RenderedSecrets.replace(
+      this.#repairResult,
       containerHeading("Found container phrase", found.container),
       output,
       actions,

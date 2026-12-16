@@ -91,6 +91,26 @@ it("revokes a partially constructed presentation after its native attribute writ
   expect(node.textContent).toBe("");
 });
 
+it("keeps a reused field named for assistive technology after its owner retired", () => {
+  const document = new PassiveQrPage().asDocument();
+  const root = document.createElement("section");
+  const output = document.createElement("textarea");
+  output.classList.add("recovered-secret");
+  root.append(output);
+  new RenderedSecrets(output, PRIVATE, false);
+  expect(output.value).toBe("Hidden");
+  RenderedSecrets.clear(root);
+  expect(output.value).toBe("");
+  expect(output.getAttribute("aria-hidden")).toBe("true");
+  // The same field holds the next secret: concealed, it reads "Hidden", and stays in the tree.
+  new RenderedSecrets(output, PRIVATE, false);
+  expect(output.value).toBe("Hidden");
+  expect(output.getAttribute("aria-hidden")).toBeNull();
+  RenderedSecrets.setVisible(output, true);
+  expect(output.value).toBe(PRIVATE);
+  expect(output.getAttribute("aria-hidden")).toBeNull();
+});
+
 it("locks every removed owner before a native callback can replace its neighbour", () => {
   const document = new PassiveQrPage().asDocument();
   const root = document.createElement("section");

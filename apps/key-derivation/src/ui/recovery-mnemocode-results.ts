@@ -19,6 +19,7 @@ import {
   renderSensitiveShares,
 } from "./recovery-workspace-shared.js";
 import { defined } from "@ckd/core/defined.js";
+import { RenderedSecrets } from "./secrets.js";
 import {
   MNEMOCODE_FINGERPRINT_NOTICE,
   MNEMOCODE_FINGERPRINT_EXPLANATION,
@@ -59,15 +60,22 @@ export function appendPalette(container: HTMLElement, swatches: readonly MnemoCo
   const palette = document.createElement("div");
   palette.className = "mnemocode-palette concealed share-secret";
   palette.setAttribute("aria-label", "The colours of the codes");
+  const shown: [HTMLElement, string][] = [];
   for (const { color, label } of swatches) {
     const swatch = document.createElement("div");
     swatch.className = "mnemocode-swatch";
-    swatch.style.setProperty("--mnemocode-color", color);
     const reference = document.createElement("code");
-    reference.textContent = label;
+    // The labels and the colours are the codes: on the page only while shown (AUD-035-SEC001).
+    new RenderedSecrets(reference, label, false);
     swatch.append(reference);
     palette.append(swatch);
+    shown.push([swatch, color]);
   }
+  RenderedSecrets.presentWith(palette, (revealed) => {
+    for (const [swatch, color] of shown)
+      if (revealed) swatch.style.setProperty("--mnemocode-color", color);
+      else swatch.style.removeProperty("--mnemocode-color");
+  });
   container.append(palette);
 }
 

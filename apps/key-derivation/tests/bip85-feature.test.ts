@@ -154,7 +154,19 @@ function expectWiped(seed: Uint8Array | undefined): void {
 }
 
 function expectChildShown({ feature, byId }: Harness, child: string): void {
-  expect(byId("bip85-output").value).toBe(child);
+  // AUD-035-SEC001: a concealed field holds no child; Show writes it there, Hide takes it back.
+  const output = byId("bip85-output");
+  const toggle = byId("toggle-bip85-secret");
+  const concealed = output.classList.contains("concealed");
+  if (concealed) {
+    expect(output.value).toBe("Hidden");
+    toggle.click();
+  }
+  expect(output.value).toBe(child);
+  if (concealed) {
+    toggle.click();
+    expect(output.value).toBe("Hidden");
+  }
   expect(byId("bip85-result").hidden).toBe(false);
   expect(byId("bip85-error").hidden).toBe(true);
   expect(feature.childSource().mnemonic).toBe(child);

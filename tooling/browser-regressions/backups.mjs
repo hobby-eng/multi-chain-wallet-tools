@@ -4,6 +4,7 @@ import { Slip39LifecycleCase } from "../browser-cases/slip39-lifecycle.mjs";
 import { BrowserHarness } from "./host.mjs";
 const { open, storageSnapshot, waitPanelReady, waitText } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
+import { shownField } from "../browser-cases/shown-secret.mjs";
 const { mnemonic } = BrowserFixtures;
 
 async function recoveryBackupRoundTrips(context, profile, run) {
@@ -52,8 +53,10 @@ async function recoveryBackupRoundTrips(context, profile, run) {
         ).every(Boolean),
       );
     }
-    const payloads = await created.allTextContents();
+    // AUD-035-SEC001: a concealed record holds no text until Show.
+    assert.ok((await created.allTextContents()).every((text) => text === "Hidden"));
     await clickStep(page.locator(method.revealCreated), `Reveal records in ${method.panel}`);
+    const payloads = await created.allTextContents();
     if ((await copyActions.count()) > 0) {
       assert.ok(
         (
@@ -76,7 +79,8 @@ async function recoveryBackupRoundTrips(context, profile, run) {
     await clickStep(page.locator(method.restore), `Restore records in ${method.panel}`);
     const recovered = page.locator(`${method.restoreResult} textarea`);
     await recovered.waitFor();
-    assert.equal(await recovered.inputValue(), mnemonic);
+    assert.equal(await recovered.inputValue(), "Hidden");
+    assert.equal(await shownField(recovered), mnemonic);
     const recoveredCopy = page.locator(`${method.restoreResult} .secret-action`);
     assert.equal(await recoveredCopy.isDisabled(), true);
     await clickStep(

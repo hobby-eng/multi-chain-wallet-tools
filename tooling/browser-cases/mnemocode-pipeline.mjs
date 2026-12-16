@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { smoothPicture } from "../../test/support/synthetic-png.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures, linked from Generate & Derive, MnemoCode's
 // published date example and a synthetic picture only.
@@ -77,7 +78,7 @@ async function restored(page, waitText, shares) {
   await field.fill(`${(await field.inputValue()).trim()}\n${shares[1]}`);
   await waitText(page, "#mnemocode-restore-count", /^2 of the 2 shares needed are here\.$/u);
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
-  return page.locator("#mnemocode-restore-result textarea").last().inputValue();
+  return shownField(page.locator("#mnemocode-restore-result textarea").last());
 }
 
 /** Encode's pipeline once per form, each with the sheet for heirs, read back to the phrase. */
@@ -185,7 +186,7 @@ export class MnemoCodePipelineCase {
     await page.locator("#decode-mnemocode").click();
     const output = page.locator("#mnemocode-decode-result textarea").first();
     await output.waitFor();
-    assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(output), BrowserFixtures.mnemonic);
     assert.deepEqual(run.requests, []);
     run.checks.push(
       "Encode's pipeline, colors printed as PDF cards with the sheet for heirs: the summary follows stage 3, one ZIP holds the record, the cards and the sheet, and Decode reads the cards back to the phrase.",
@@ -235,7 +236,7 @@ export class MnemoCodePipelineCase {
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
     assert.equal(
-      await page.locator("#mnemocode-restore-result textarea").last().inputValue(),
+      await shownField(page.locator("#mnemocode-restore-result textarea").last()),
       BrowserFixtures.mnemonic,
     );
     assert.deepEqual(run.requests, []);

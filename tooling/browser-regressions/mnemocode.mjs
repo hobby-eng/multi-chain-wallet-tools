@@ -11,6 +11,7 @@ const {
 } = BrowserHarness;
 import { MnemoCodePipeline } from "./mnemocode-pipeline.mjs";
 import { BrowserFixtures } from "./fixtures.mjs";
+import { shownField, shownSecret } from "../browser-cases/shown-secret.mjs";
 const { mnemonic } = BrowserFixtures;
 
 async function mnemocodeLateCards(context, profile, run) {
@@ -244,8 +245,16 @@ async function mnemocodeShares(context, profile, run) {
   await page.locator("#mnemocode-split-form").selectOption("words");
   await page.locator("#mnemocode-create-backup").click();
   const split = page.locator("#mnemocode-split-result");
+  // AUD-035-SEC001: a concealed share holds no text until the section's Show.
+  // What `selector` holds while shown, once an element of `ready`, when given, is there.
+  const shown = (selector, ready) =>
+    shownSecret(page.locator("#toggle-mnemocode-split-result"), async () => {
+      await ready?.first().waitFor();
+      return split.locator(selector).allTextContents();
+    });
   await split.locator(".share-secret").first().waitFor();
-  const shares = await split.locator(".share-secret").allTextContents();
+  assert.ok((await split.locator(".share-secret").allTextContents()).every((t) => t === "Hidden"));
+  const shares = await shown(".share-secret");
   assert.equal(shares.length, 3);
   assert.match(await split.innerText(), /3 shares, any 2 restore it/u);
   assert.match(await split.innerText(), /Original fingerprint 73c5da0a\./u);
@@ -294,13 +303,9 @@ async function mnemocodeShares(context, profile, run) {
   await tab("create");
   await page.locator("#mnemocode-split-form").selectOption("colors");
   await page.locator("#mnemocode-create-backup").click();
-  await page.waitForFunction(() =>
-    document
-      .querySelector("#mnemocode-split-result .share-secret")
-      ?.textContent?.trim()
-      .startsWith("#"),
-  );
-  const colored = await split.locator(".share-secret").allTextContents();
+  // The shares in colours replace the earlier ones: they are read once their codes are colours.
+  const inColours = split.locator(".share-secret", { hasText: /#[0-9A-F]{6}/u });
+  const colored = await shown(".share-secret", inColours);
   const colors = colored[1].trim().split(/\s+/u);
   const place = colors.length - 2;
   const color = colors[place];
@@ -327,8 +332,8 @@ async function mnemocodeShares(context, profile, run) {
   await page.locator("#mnemocode-split-form").selectOption("unicode");
   await page.locator("#mnemocode-create-backup").click();
   await split.locator(".apart-codes").first().waitFor();
-  const unicode = await split.locator(".share-secret").allTextContents();
-  const apartShares = await split.locator(".apart-codes").allTextContents();
+  const unicode = await shown(".share-secret");
+  const apartShares = await shown(".apart-codes");
   assert.equal(apartShares.length, 3);
   apartShares.forEach((codes, index) =>
     assert.equal(codes.replaceAll(" ", ""), unicode[index].replace(/\s/gu, "")),
@@ -352,6 +357,7 @@ async function mnemocodeShares(context, profile, run) {
   assert.match((await backup.getAttribute("class")) ?? "", /\bconcealed\b/u);
   await restored.getByRole("button", { name: "Show backup" }).click();
   assert.doesNotMatch((await backup.getAttribute("class")) ?? "", /\bconcealed\b/u);
+  // "Show backup" has shown the field too.
   assert.equal(
     ((await backup.textContent()) ?? "").replaceAll(" ", ""),
     await restored.locator("textarea").first().inputValue(),
@@ -366,10 +372,12 @@ async function mnemocodeShares(context, profile, run) {
   await page.locator("#mnemocode-forgotten-shares-repair").click();
   await waitText(page, "#mnemocode-forgotten-shares-status", /The shares are written again\./u);
   const repaired = page.locator("#mnemocode-forgotten-shares-result");
-  assert.deepEqual(await repaired.locator(".share-secret").allTextContents(), [
-    shares[0],
-    shares[1],
-  ]);
+  assert.deepEqual(
+    await shownSecret(page.locator("#toggle-mnemocode-forgotten-shares-result"), () =>
+      repaired.locator(".share-secret").allTextContents(),
+    ),
+    [shares[0], shares[1]],
+  );
   assert.doesNotMatch(await repaired.innerText(), /abandon/u, "a repair never shows the phrase");
 
   assert.deepEqual(await storageSnapshot(page), before);
@@ -393,8 +401,14 @@ async function originalSeedshiftShares(page, tab, split, restored) {
     has: page.locator("strong", { hasText: "Word to remember" }),
   });
   await remembered.waitFor();
-  assert.equal(await remembered.locator(".share-secret").textContent(), "addict");
-  const original = (await split.locator(".share-secret").allTextContents()).slice(0, 2);
+  const [word, written] = await shownSecret(page.locator("#toggle-mnemocode-split-result"), () =>
+    Promise.all([
+      remembered.locator(".share-secret").textContent(),
+      split.locator(".share-secret").allTextContents(),
+    ]),
+  );
+  assert.equal(word, "addict");
+  const original = written.slice(0, 2);
   await tab("restore");
   await page.locator("#mnemocode-restore-mode").selectOption("seedshift-legacy");
   assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), true);
@@ -403,7 +417,7 @@ async function originalSeedshiftShares(page, tab, split, restored) {
   await page.locator("#mnemocode-restore-last-word").fill("addict");
   await page.locator("#mnemocode-restore").click();
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
-  assert.equal(await restored.locator("textarea").last().inputValue(), mnemonic);
+  assert.equal(await shownField(restored.locator("textarea").last()), mnemonic);
   await page.locator("#mnemocode-restore-mode").selectOption("direct");
   assert.equal(await page.locator("#mnemocode-restore-last-word-field").isVisible(), false);
 }
@@ -481,7 +495,9 @@ async function encodeRecord(page, mode, format) {
   await page.locator("#mnemocode-create-backup").click();
   const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
   await payload.waitFor();
-  const value = (await payload.textContent()) ?? "";
+  const value =
+    (await shownSecret(page.locator("#toggle-mnemocode-created"), () => payload.textContent())) ??
+    "";
   assert.doesNotMatch(value, /^MNC1:/u);
   assert.match((await payload.getAttribute("class")) ?? "", /\bconcealed\b/u);
   // Codes written joined are shown apart, so that a person sees which code to mark with ?; Copy
@@ -497,7 +513,9 @@ async function encodeRecord(page, mode, format) {
   const words = mode === "seedshift-legacy" ? 1 : 0;
   if (mode === "seedshift-legacy")
     assert.equal(
-      await page.locator("#mnemocode-encode-result article .share-secret").textContent(),
+      await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+        page.locator("#mnemocode-encode-result article .share-secret").textContent(),
+      ),
       "addict",
     );
   assert.equal(await page.locator("#mnemocode-encode-result article").count(), words);
@@ -514,9 +532,9 @@ async function encodeRecord(page, mode, format) {
   // Each swatch is labelled as the codes are written: #RRGGBB in colours, a pair of code points in
   // colour Unicode, so that the labels read in order are the codes themselves.
   if (format === "colors" || format === "colors-unicode") {
-    const labels = await page
-      .locator("#mnemocode-encode-result .mnemocode-swatch code")
-      .allTextContents();
+    const labels = await shownSecret(page.locator("#toggle-mnemocode-created"), () =>
+      page.locator("#mnemocode-encode-result .mnemocode-swatch code").allTextContents(),
+    );
     const label = format === "colors" ? /^#[0-9A-F]{6}$/u : /^[0-9A-F]{4} [0-9A-F]{4}$/u;
     assert.ok(labels.length > 0, `${format} swatches`);
     for (const text of labels) assert.match(text, label, `${format} swatch label`);
@@ -543,6 +561,7 @@ async function decodeRecord(page, record, mode, lastWord) {
   await page.locator("#decode-mnemocode").click();
   const output = page.locator("#mnemocode-decode-result textarea").first();
   await output.waitFor();
-  if (lastWord === "") assert.match(await output.inputValue(), new RegExp(mnemonic, "u"));
-  else assert.equal(await output.inputValue(), mnemonic);
+  const shown = await shownField(output);
+  if (lastWord === "") assert.match(shown, new RegExp(mnemonic, "u"));
+  else assert.equal(shown, mnemonic);
 }

@@ -11,6 +11,7 @@ import {
   qrImagePixels,
   qrImageState,
 } from "../browser-regressions/qr-pixels.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase, linked from Generate & Derive, and a synthetic contact: a made-up
 // name, a domain reserved for examples (RFC 2606) and a London number that Ofcom keeps for drama.
@@ -241,7 +242,7 @@ export class SeedQrHiddenCase {
     await page.locator("#restore-seedqr").click();
     const phrase = page.locator(`${restore} textarea`);
     await phrase.waitFor();
-    assert.equal(await phrase.inputValue(), `${"abandon ".repeat(11)}about`);
+    assert.equal(await shownField(phrase), `${"abandon ".repeat(11)}about`);
 
     const mnemocode = await mnemoCodeInNode();
     await importPng("other-qr.png", Buffer.from(mnemocode.hiddenQrPng(VCARD, OTHER_RECORD)));

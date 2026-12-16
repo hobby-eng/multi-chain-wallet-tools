@@ -19,6 +19,7 @@ import {
   type FakeElement,
   installPage,
   settle,
+  shownTexts,
   texts,
   withPackageValues,
 } from "./fake-mhfe-page.js";
@@ -278,7 +279,7 @@ describe("a search for words marked ? without the repair words", () => {
       passphrase: "",
     });
     expect(page.calls[0]!.request).not.toHaveProperty("scanGap");
-    expect(texts(page.result())).toContain(
+    expect(shownTexts(page.result())).toContain(
       "Found word 24: peace, with the container's own wallet.",
     );
     // The search has closed, and the tab still shows only the search's part until Use it.
@@ -395,7 +396,7 @@ describe("a search for words marked ? without the repair words", () => {
         passphrase: "",
       },
     });
-    expect(texts(page.result())).toContain("Found word 24: peace, with your wallet.");
+    expect(shownTexts(page.result())).toContain("Found word 24: peace, with your wallet.");
   });
 
   it("shows only what the chosen search needs of the tab's form", async () => {
@@ -648,7 +649,7 @@ describe("what a search for words marked ? passes on", () => {
       });
       if ("builtInCheck" in reference)
         expect(page.calls[0]!.request).not.toHaveProperty("passphrase");
-      expect(texts(page.result())).toContain(
+      expect(shownTexts(page.result())).toContain(
         "Found word 24: peace, by the original seed phrase's own check.",
       );
     });

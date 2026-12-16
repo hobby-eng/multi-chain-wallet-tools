@@ -26,6 +26,7 @@ import { installStitchPdfImport } from "./recovery-mnemocode-stitch-pdf.js";
 import { BackupFilePick } from "./recovery-mnemocode-file-pick.js";
 import { CARDS_WORD_COUNT_NOTE } from "@ckd/recovery-backup/mnemocode-files.js";
 import { InputRevision } from "./recovery-input-revision.js";
+import { RenderedSecrets } from "./secrets.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { qrText } from "@ckd/ui/qr-text.js";
@@ -220,7 +221,9 @@ export class MnemoCodeReEncodeTab {
     this.#snapshot = undefined;
     this.#session = undefined;
     this.#revokeLink();
-    this.#result.replaceChildren();
+    // Through RenderedSecrets, which empties the old result's fields too, a detached one included
+    // (AUD-036-SEC002).
+    RenderedSecrets.replace(this.#result);
     this.#confirm.hidden = true;
     this.#person.checked = false;
     this.#continue.disabled = true;
@@ -299,7 +302,7 @@ export class MnemoCodeReEncodeTab {
     if (phrases === undefined || !current()) return;
     const open = (phrase: string): void => {
       if (!current()) return;
-      this.#result.replaceChildren();
+      RenderedSecrets.replace(this.#result);
       try {
         this.#open(MnemoCodeReEncodingDraft.ofRestoredPhrase(phrase));
       } catch (cause) {

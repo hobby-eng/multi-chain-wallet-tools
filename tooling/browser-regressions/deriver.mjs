@@ -11,6 +11,7 @@ const {
   encryptionPassphrase,
 } = BrowserFixtures;
 import { BrowserSigningCases } from "./signing.mjs";
+import { shownSecret } from "../browser-cases/shown-secret.mjs";
 const { sign, verifySignature } = BrowserSigningCases;
 
 async function childWallet(context, profile, run) {
@@ -22,7 +23,12 @@ async function childWallet(context, profile, run) {
   await page.locator("#include-bip85").check();
   // No explicit Derive click: opening the block derives the phrase already entered.
   await page.locator("#bip85-result").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#bip85-output").inputValue(), childMnemonic);
+  assert.equal(
+    await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+      page.locator("#bip85-output").inputValue(),
+    ),
+    childMnemonic,
+  );
   // The main results stay beside the open block.
   await page.locator("#results").waitFor({ state: "visible" });
   await page.locator("#open-bip85-wallet").click();
@@ -42,7 +48,12 @@ async function childWallet(context, profile, run) {
   assert.equal(proof.address, childAddress);
   assert.equal(await page.locator("#mnemonic").inputValue(), mnemonic);
   assert.equal(await page.locator("#passphrase").inputValue(), parentPassphrase);
-  assert.equal(await page.locator("#bip85-output").inputValue(), childMnemonic);
+  assert.equal(
+    await shownSecret(page.locator("#toggle-bip85-secret"), () =>
+      page.locator("#bip85-output").inputValue(),
+    ),
+    childMnemonic,
+  );
   const verifier = await open(context, profile, "psbt-inspector", run);
   await verifySignature(verifier, proof.address, proof.signature, "bitcoin");
   assert.equal(await page.locator("#toggle-bip85-secret").innerText(), "Show secret");

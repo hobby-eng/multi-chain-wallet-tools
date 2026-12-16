@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures and Blockchain Commons' published BCR-2020-011
 // vector only. The Shamir shares (SSKR) panel on MnemoCode's WebAssembly: grouped shares in Compact
@@ -44,7 +45,9 @@ async function created(page, { groupThreshold, groups, form }) {
     () => (document.querySelector("#sskr-create-result")?.textContent ?? "") !== "",
   );
   return {
-    shares: await result.locator(".share-secret").allTextContents(),
+    shares: await shownSecret(page.locator("#toggle-sskr-created"), () =>
+      result.locator(".share-secret").allTextContents(),
+    ),
     text: await result.innerText(),
   };
 }
@@ -60,7 +63,7 @@ async function restored(page, shares) {
   );
   const phrase = result.locator("textarea").first();
   return {
-    phrase: (await phrase.count()) === 0 ? undefined : await phrase.inputValue(),
+    phrase: (await phrase.count()) === 0 ? undefined : await shownField(phrase),
     text: await result.innerText(),
   };
 }

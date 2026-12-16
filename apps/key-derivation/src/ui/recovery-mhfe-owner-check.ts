@@ -8,6 +8,7 @@ import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { fingerprintLine } from "./recovery-mhfe-cards.js";
 import { statedLengthDiffers } from "./recovery-mhfe-status.js";
 import { paragraph } from "./recovery-workspace-shared.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /** What the package hands the owner's check, from its own type. */
 type OwnerCheck = Parameters<Extract<MhfeConfirmation, { owner: unknown }>["owner"]>[0];
@@ -59,12 +60,12 @@ export class OwnerPhraseCheck {
       phrase.rows = 4;
       phrase.readOnly = true;
       phrase.className = "concealed";
-      phrase.value = check.phrase;
+      new RenderedSecrets(phrase, check.phrase, false);
       const reveal = document.createElement("button");
       reveal.type = "button";
       reveal.className = "secret-toggle";
       const shown = new SecretToggle(reveal, { subject: "phrase" }, (revealed) => {
-        phrase.classList.toggle("concealed", !revealed);
+        RenderedSecrets.present(phrase, revealed);
       });
       const conceal = (): void => shown.conceal();
       reveal.addEventListener("click", () => shown.toggle());
@@ -75,8 +76,7 @@ export class OwnerPhraseCheck {
         settled = true;
         if (this.#close === close) this.#close = undefined;
         window.removeEventListener("blur", conceal);
-        phrase.value = "";
-        this.#host.replaceChildren();
+        RenderedSecrets.replace(this.#host);
         if (matches) this.#confirmed = check.fingerprintWithoutPassphrase;
         // Only true is a yes (the package seals nothing before it).
         resolve(matches);

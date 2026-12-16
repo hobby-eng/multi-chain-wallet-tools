@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { MHFE_ZERO_12 } from "../../test/support/mhfe-zero-12.ts";
+import { shownField, shownSecret } from "./shown-secret.mjs";
 
 // The MHFE panel's links with the other backups of a built Deriver, in public data only: MHFE's
 // zero-12 vector, the public BIP39 test phrase under a public test password.
@@ -210,7 +211,10 @@ async function encodeSeedShift(page) {
   await page.locator("#mnemocode-create-backup").click();
   const payload = page.locator("#mnemocode-encode-result > .share-secret").first();
   await payload.waitFor({ state: "attached" });
-  return (await payload.textContent()) ?? "";
+  return (
+    (await shownSecret(page.locator("#toggle-mnemocode-created"), () => payload.textContent())) ??
+    ""
+  );
 }
 
 /** MnemoCode's Decode gives the container back from `record`. */
@@ -222,5 +226,5 @@ async function decodeSeedShift(page, record) {
   await page.locator("#decode-mnemocode").click();
   const output = page.locator("#mnemocode-decode-result textarea").first();
   await output.waitFor();
-  assert.equal(await output.inputValue(), CONTAINER);
+  assert.equal(await shownField(output), CONTAINER);
 }

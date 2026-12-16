@@ -22,6 +22,13 @@ export class RecoveryTestElement extends FakeElement {
         this.style[name] = value;
       },
     });
+    Object.defineProperty(this.style, "removeProperty", {
+      value: (name: string) => {
+        const previous = this.style[name] ?? "";
+        delete this.style[name];
+        return previous;
+      },
+    });
     this.type = tagName === "button" ? "button" : "text";
     let classNames: string[] = [];
     Object.defineProperty(this, "className", {
@@ -176,6 +183,14 @@ export class RecoveryTestElement extends FakeElement {
 
   contains(other: RecoveryTestElement): boolean {
     return other === this || this.descendants().includes(other);
+  }
+
+  /** Whether the element is in its page, as a browser's isConnected says. */
+  get isConnected(): boolean {
+    let parent = this.parentElement;
+    if (parent === null) return this === this.ownerDocument.body;
+    while (parent.parentElement !== null) parent = parent.parentElement;
+    return parent === this.ownerDocument.body;
   }
 
   override closest(selector = "label"): RecoveryTestElement | null {

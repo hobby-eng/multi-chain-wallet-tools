@@ -141,3 +141,18 @@ it.each(["blur", "hidden"] as const)(
     });
   },
 );
+
+it("empties every private field it retires, also one someone kept a reference to (AUD-037-SEC003)", async () => {
+  const { page, list } = mount();
+  page.require("run-multisig").dispatchEvent(new Event("click"));
+  await settlePromises();
+  page.require("toggle-multisig-private").click();
+  const kept = [
+    ...list.querySelectorAll(".secret-value"),
+    ...page.require("multisig-summary").querySelectorAll(".secret-value"),
+  ];
+  expect(kept.length).toBeGreaterThan(0);
+  expect(kept.some((field) => /^[KL5c]\w{50,}$/u.test(field.textContent ?? ""))).toBe(true);
+  edit(page.require("multisig-cosigners"), `${LEGAL}\n${ZERO}`);
+  expect(kept.map((field) => field.textContent)).toEqual(kept.map(() => ""));
+});

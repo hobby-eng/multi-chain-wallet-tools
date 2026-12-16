@@ -39,6 +39,8 @@ import { recoveryFeature as codex32 } from "../src/ui/recovery-codex32.js";
 import { recoveryFeature as envelope } from "../src/ui/recovery-gordian-envelope.js";
 import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
 import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
+import { RenderedSecrets } from "../src/ui/secrets.js";
+import { jpeg } from "../../../packages/shared-ui/tests/image-headers.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 const OTHER = `${"zoo ".repeat(11)}wrong`;
@@ -206,11 +208,14 @@ function mount(panel: Panel, nest?: (page: CompleteIdPage) => void) {
   panel.feature.install(fixture.context);
   fixture.jobs.setReady(true);
   for (const [id, value] of Object.entries(panel.settings)) page.require(id).value = value;
-  const texts = (id: string): string[] =>
-    page
+  // AUD-035-SEC001: concealed, an output holds no text; the test reads it as Show reveals it.
+  const texts = (id: string): string[] => {
+    RenderedSecrets.setVisible(page.require(id) as unknown as HTMLElement, true);
+    return page
       .require(id)
       .querySelectorAll(".share-secret")
       .map((element) => element.textContent ?? "");
+  };
   return {
     page,
     jobs: fixture.jobs,
@@ -279,7 +284,11 @@ function restorePhrase(view: ReturnType<typeof mount>, panel: Panel): RecoveryTe
   const restore = panel.restore!;
   view.page.require(restore.field).value = view.create().join("\n");
   view.page.require(restore.button).dispatchEvent(new Event("click"));
-  const shown = view.page.require(restore.result).querySelector("textarea");
+  const result = view.page.require(restore.result);
+  const shown = result.querySelector("textarea");
+  // AUD-035-SEC001: the concealed field holds no phrase until Show.
+  expect(shown?.value).toBe("Hidden");
+  RenderedSecrets.setVisible(result as unknown as HTMLElement, true);
   expect(shown?.value).toBe(PHRASE);
   return shown!;
 }
@@ -332,7 +341,7 @@ const SLIP39_RESTORE: Panel = {
     result: "slip39-restore-result",
   },
 };
-const NOT_AN_IMAGE = "Choose a PNG, JPEG, WebP, or other browser-readable image.";
+const NOT_AN_IMAGE = "Choose a PNG, JPEG, WebP, GIF or BMP image.";
 const IMPORTED = "public imported share";
 
 it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined), SEEDQR])(
@@ -358,7 +367,8 @@ it.each([SLIP39_RESTORE, ...PANELS.filter((panel) => panel.restore !== undefined
     expect(field.value).toBe(shares);
     if (shown !== undefined) expect(shown.value).toBe("");
 
-    await choose(chooser, new File(["synthetic bitmap"], "share.jpg", { type: "image/jpeg" }));
+    // A one-pixel JPEG header, which the size admission reads before the decoder.
+    await choose(chooser, new File([jpeg(1, 1)], "share.jpg", { type: "image/jpeg" }));
     expect(result.textContent).toBe(NOT_AN_IMAGE);
     pending[0]!.release(IMPORTED);
     await settlePromises();
@@ -408,11 +418,16 @@ it("keeps the Envelope recipient key pair until what it is made from changes (R6
     page.add("envelope-recipient-result", "div", recipient);
   });
   const { page } = view;
-  const keys = () =>
-    page
+  const keys = () => {
+    RenderedSecrets.setVisible(
+      page.require("envelope-recipient-result") as unknown as HTMLElement,
+      true,
+    );
+    return page
       .require("envelope-recipient-result")
       .querySelectorAll(".share-secret")
       .map((element) => element.textContent ?? "");
+  };
   const derive = () => {
     page.require("derive-envelope-recipient").dispatchEvent(new Event("click"));
     return keys();

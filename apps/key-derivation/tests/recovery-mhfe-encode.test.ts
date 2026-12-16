@@ -426,8 +426,10 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       await settle();
       const result = tab.element("#mhfe-encrypt-result");
       const copy = elementByText(result, "Copy");
-      const field = findElement(result, (element) => element.value === SEALED.container);
+      // AUD-035-SEC001: the concealed field holds no container until Show.
+      const field = findElement(result, (element) => element.tagName === "TEXTAREA");
       if (field === undefined) throw new Error("The card is incomplete.");
+      expect(field.value).toBe("Hidden");
       expect(texts(result).join(" ")).toMatch(/unlock once it is verified\./u);
       // A container is never shown as a QR code (mhfe-container-source.test.ts has its menu).
       expect(findElement(result, (element) => element.textContent === "QR")).toBeUndefined();
@@ -435,6 +437,7 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       expect(stops(field, "copy")).toBe(true);
       // Shown, the container can be written down; it cannot be copied.
       elementByText(result, "Show container").click();
+      expect(field.value).toBe(SEALED.container);
       expect(copy.disabled).toBe(true);
       copy.click();
       expect(tab.copied).toEqual([]);

@@ -2,6 +2,7 @@ import { QrActionLifecycle } from "@ckd/ui/qr-action-lifecycle.js";
 import { QR_IMAGE_CLASS } from "@ckd/ui/qr-image-view.js";
 import { SecretToggle, type SecretToggleWording } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /** Owns one Show/Hide control and the Copy/QR presentation of its current secret targets. */
 export class RecoverySecretToggle {
@@ -35,7 +36,7 @@ export class RecoverySecretToggle {
   #synchronize(): void {
     const targets = [...this.#button.ownerDocument.querySelectorAll<HTMLElement>(this.#targets)];
     for (const target of targets) {
-      target.classList.toggle("concealed", !this.#revealed);
+      RenderedSecrets.present(target, this.#revealed);
       const card = target.closest("article");
       if (card === null) continue;
       // The card's QR image holds what its text holds: concealed and revealed with it.

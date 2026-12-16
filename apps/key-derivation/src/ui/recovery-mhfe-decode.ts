@@ -142,7 +142,7 @@ export class MhfeDecodeTab {
       inputs: required<HTMLElement>("#mhfe-restore-panel"),
       onEdit: () => {
         RenderedSecrets.replace(this.#result);
-        this.#readBack.replaceChildren();
+        RenderedSecrets.replace(this.#readBack);
       },
     });
     this.#preview = new MhfeContainerPreview(engine, this.#container, this.#status, (facts) => {
@@ -202,7 +202,7 @@ export class MhfeDecodeTab {
   #clearResults(): void {
     this.#preview.retire();
     RenderedSecrets.replace(this.#result);
-    this.#readBack.replaceChildren();
+    RenderedSecrets.replace(this.#readBack);
   }
 
   async #decrypt(run: MhfeRun): Promise<MhfeTaskOutcome> {
@@ -334,7 +334,7 @@ export class MhfeDecodeTab {
           "field-note",
         ),
       );
-      this.#readBack.replaceChildren();
+      RenderedSecrets.replace(this.#readBack);
     });
     return done;
   }

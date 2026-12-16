@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs";
 import { smoothPicture } from "../../test/support/synthetic-png.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures, MnemoCode's published date example and a synthetic
 // picture only; every file read back is one the page saved itself.
@@ -130,7 +131,7 @@ export class MnemoCodeBackupFilesCase {
     await page.locator("#decode-mnemocode").click();
     const output = page.locator("#mnemocode-decode-result textarea").first();
     await output.waitFor();
-    assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(output), BrowserFixtures.mnemonic);
     // The cards: their last cards are decoys, so the word count is asked.
     const again = await pick(page, "decode", [files.cards, files.qr], waitText);
     await again
@@ -142,7 +143,7 @@ export class MnemoCodeBackupFilesCase {
     await page.locator("#mnemocode-decode-words").selectOption("12");
     await page.locator("#decode-mnemocode").click();
     await output.waitFor();
-    assert.equal(await output.inputValue(), BrowserFixtures.mnemonic);
+    assert.equal(await shownField(output), BrowserFixtures.mnemonic);
 
     // Restore: a complete set of share patterns, and an incomplete one.
     await page.locator('[data-operation-tab][aria-controls="mnemocode-restore-panel"]').click();
@@ -160,7 +161,7 @@ export class MnemoCodeBackupFilesCase {
     await page.locator("#mnemocode-restore").click();
     await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
     assert.equal(
-      await page.locator("#mnemocode-restore-result textarea").last().inputValue(),
+      await shownField(page.locator("#mnemocode-restore-result textarea").last()),
       BrowserFixtures.mnemonic,
     );
     assert.deepEqual(run.requests, []);

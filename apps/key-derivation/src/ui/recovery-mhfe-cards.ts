@@ -106,11 +106,15 @@ function secretActions(
   copyButton.setAttribute("aria-label", `Copy ${labels.subject}`);
   copyButton.disabled = true;
   const permitted = access.jobs.captureReadiness();
-  const current = (): boolean => permitted() && concealed.isConnected;
+  // Only while the shown text still has its owner: Copy and Show kept from a retired card, put back
+  // in the page or not, act on nothing (review R4-SEC-05).
+  const current = (): boolean =>
+    permitted() && concealed.isConnected && RenderedSecrets.holds(concealed);
   const revealed = (): boolean => current() && !concealed.classList.contains("concealed");
   const released = (): boolean => hold?.held !== true;
   const show = (visible: boolean): void => {
-    concealed.classList.toggle("concealed", !visible);
+    // Owned text: while concealed the page holds none of it (AUD-035-SEC001).
+    RenderedSecrets.present(concealed, visible);
     SecretToggle.present(reveal, visible, { subject: labels.subject });
     copyButton.disabled = !visible || !released();
   };
@@ -148,7 +152,7 @@ export function concealedWith(
   element.classList.add("concealed");
   const reveal = actions.querySelector("button");
   const synchronize = (): void => {
-    element.classList.toggle("concealed", output.classList.contains("concealed"));
+    RenderedSecrets.present(element, !output.classList.contains("concealed"));
   };
   reveal?.addEventListener("click", synchronize);
   if (reveal !== null) RecoverySecretLifecycle.onConceal(reveal, synchronize);
@@ -169,7 +173,7 @@ export function concealedValue(
   output.rows = 4;
   output.readOnly = true;
   output.className = "concealed share-secret";
-  output.value = value;
+  new RenderedSecrets(output, value, false);
   return { output, actions: secretActions(output, value, labels, access, copyEnabled, hold) };
 }
 
@@ -316,7 +320,7 @@ export function repairCard(words: string, profile: string, access: SecretAccess)
   grid.className = "mhfe-repair-grid concealed share-secret";
   for (const cell of cells) {
     const element = document.createElement("span");
-    element.textContent = cell;
+    new RenderedSecrets(element, cell, false);
     grid.append(element);
   }
   const actions = secretActions(grid, written, { subject: "repair words" }, access);
@@ -425,7 +429,11 @@ export function repairedContainer(
   for (const change of repaired.changes) {
     const item = document.createElement("li");
     const where = change.onCard ? "Card" : "Container phrase";
-    item.textContent = `${where} word ${change.position} · ${change.read ?? "unreadable"} → ${change.word}`;
+    new RenderedSecrets(
+      item,
+      `${where} word ${change.position} · ${change.read ?? "unreadable"} → ${change.word}`,
+      false,
+    );
     changes.append(item);
   }
   concealedWith(changes, output, actions);
@@ -448,7 +456,7 @@ export function foundContainer(
   access: SecretAccess,
 ): { output: HTMLTextAreaElement; actions: HTMLElement; places: HTMLElement } {
   const { output, actions } = concealedContainer(found.container, access);
-  const places = paragraph(
+  const places = RenderedSecrets.paragraph(
     `Found ${found.words.map(({ position, word }) => `word ${position}: ${word}`).join(", ")}, ${found.how}.`,
     "success-callout",
   );

@@ -51,6 +51,7 @@ import {
   type MhfeTaskOutcome,
 } from "./recovery-mhfe-task.js";
 import { paragraph, required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
+import { RenderedSecrets } from "./secrets.js";
 
 /**
  * What detection may not find in a check, beside its answer, as `mhfe check` says it
@@ -234,8 +235,8 @@ export class MhfeCheckTab {
   }
 
   #clearOutcome(): void {
-    this.#result.replaceChildren();
-    this.#readBack.replaceChildren();
+    RenderedSecrets.replace(this.#result);
+    RenderedSecrets.replace(this.#readBack);
   }
 
   #start(): void {

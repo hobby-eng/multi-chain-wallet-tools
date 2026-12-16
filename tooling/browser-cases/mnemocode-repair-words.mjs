@@ -3,6 +3,7 @@ import { MnemoCodePipeline } from "../browser-regressions/mnemocode-pipeline.mjs
 import { readFileSync } from "node:fs";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
+import { shownField } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures and MnemoCode's published date example only. Repair
 // words, each feature working and refused: Encode with 3 or 6 of them and its MNC2 record, Decode of
@@ -55,7 +56,7 @@ async function decoded(page, text, { mode, repair = "", words = "" }) {
   const phrase = result.locator("textarea").first();
   return {
     text: await result.innerText(),
-    phrase: (await phrase.count()) === 0 ? undefined : await phrase.inputValue(),
+    phrase: (await phrase.count()) === 0 ? undefined : await shownField(phrase),
   };
 }
 
@@ -223,7 +224,7 @@ export class MnemoCodeRepairWordsCase {
     await page.locator("#decode-mnemocode").click();
     const phrase = page.locator("#mnemocode-decode-result textarea").first();
     await phrase.waitFor();
-    assert.equal(await phrase.inputValue(), twentyFour);
+    assert.equal(await shownField(phrase), twentyFour);
     // The same codes typed, written apart, are cut to the word count chosen, as printed cards end
     // with decoys.
     await page.locator("#mnemocode-input").fill(codes.match(/.{4}/gu).join(" "));

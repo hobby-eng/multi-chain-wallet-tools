@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QrPngExport, createPaymentQrAction, createQrAction } from "../src/payment-qr.js";
 import { renderSensitiveShares } from "../../../apps/key-derivation/src/ui/recovery-workspace-shared.js";
+import { RenderedSecrets } from "../../../apps/key-derivation/src/ui/secrets.js";
 import {
   concealedContainer,
   concealedWith,
@@ -147,7 +148,11 @@ it("keeps the text of a record too long for one QR code, with a note in place of
   expect(cards).toHaveLength(2);
   expect(cards[0]!.querySelector(".qr-image")).not.toBeNull();
   expect(cards[1]!.querySelector(".qr-image")).toBeNull();
-  expect(cards[1]!.querySelector(".share-secret")!.textContent).toBe(long);
+  // AUD-035-SEC001: the concealed card holds no record until Show.
+  const text = cards[1]!.querySelector<HTMLElement>(".share-secret")!;
+  expect(text.textContent).toBe("Hidden");
+  RenderedSecrets.present(text, true);
+  expect(text.textContent).toBe(long);
   expect(cards[1]!.querySelector(".field-note")!.textContent).toBe(
     "Too long for one QR code: keep the text.",
   );

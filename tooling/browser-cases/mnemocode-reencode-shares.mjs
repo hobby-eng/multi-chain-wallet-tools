@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { shownSecret } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures and MnemoCode's published date example only.
 // Re-encode from Shamir shares, as MnemoCode 0.3.0's re-encode takes them: shares split from a
@@ -20,7 +21,9 @@ export class MnemoCodeReEncodeSharesCase {
     await page.locator("#mnemocode-create-backup").click();
     const split = page.locator("#mnemocode-split-result .share-secret");
     await split.first().waitFor({ state: "attached" });
-    const shares = await split.allTextContents();
+    const shares = await shownSecret(page.locator("#toggle-mnemocode-split-result"), () =>
+      split.allTextContents(),
+    );
     assert.equal(shares.length, 3);
 
     await tab(page, "reencode");

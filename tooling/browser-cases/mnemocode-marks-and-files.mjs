@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { BrowserFixtures } from "../browser-regressions/fixtures.mjs";
 import { mnemoCodeInNode } from "../browser-regressions/mnemocode-in-node.mjs";
+import { shownSecret } from "./shown-secret.mjs";
 
 // The public BIP39 test phrase of the fixtures and MnemoCode's published date example only. Three
 // behaviours of MnemoCode 0.3.0, each working and refused: a mark that allows one word is searched,
@@ -37,7 +38,12 @@ export class MnemoCodeMarksAndFilesCase {
     await page.locator("#mnemocode-forgotten-search").click();
     await waitText(page, "#mnemocode-forgotten-status", /Search complete/u);
     assert.match(await result.innerText(), /^1 candidate\. A valid checksum/mu);
-    assert.equal(await result.locator(".candidate-found").first().textContent(), "12: about");
+    assert.equal(
+      await shownSecret(result.locator(".secret-toggle").first(), () =>
+        result.locator(".candidate-found").first().textContent(),
+      ),
+      "12: about",
+    );
     await page.locator("#mnemocode-forgotten-phrase").fill(mnemonic.replace(/about$/u, "xyzq*"));
     await page.locator("#mnemocode-forgotten-search").click();
     await waitText(page, "#mnemocode-forgotten-status", /No BIP39 word starts/u);

@@ -34,6 +34,33 @@ class FakeElement extends EventTarget {
     super();
     this.tag = tag;
   }
+  /** The element's name, in capitals as an HTML document gives it. */
+  get tagName(): string {
+    return this.tag.toUpperCase();
+  }
+  /** Native matching of the class and attribute selectors private presentation cleanup uses. */
+  matches(selector: string): boolean {
+    return selector.split(",").some((part) => {
+      const name = part.trim();
+      if (name.startsWith(".")) return this.classList.contains(name.slice(1));
+      const attribute = /^\[([\w-]+)\]$/u.exec(name)?.[1];
+      return attribute !== undefined && this.#attributes.has(attribute);
+    });
+  }
+  querySelectorAll(selector: string): FakeElement[] {
+    return this.children.flatMap((child) =>
+      typeof child === "string"
+        ? []
+        : [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)],
+    );
+  }
+  contains(node: FakeElement): boolean {
+    return (
+      this === node ||
+      this.children.some((child) => typeof child !== "string" && child.contains(node))
+    );
+  }
+
   set className(names: string) {
     for (const name of names.split(" ")) this.classList.add(name);
   }
@@ -133,6 +160,9 @@ describe("the owner's check of a rekey", () => {
       const { host, status, check } = prompt();
       const answered = check.ask(CHECK);
       const phrase = phraseOf(host);
+      // AUD-035-SEC001: the concealed field holds no phrase until Show.
+      expect(phrase.value).toBe("Hidden");
+      buttonNamed(host, "Show phrase").click();
       expect(phrase.value).toBe(CHECK.phrase);
       expect(status.textContent).toBe("Waiting for your answer below.");
       expect(fakeWindow.listeners.get("blur")).toBe(1);

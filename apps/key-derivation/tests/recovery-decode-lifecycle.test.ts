@@ -261,6 +261,9 @@ describe("AUD-028-API006 Decode result ownership", () => {
     harness.page.require("mnemocode-input").value = fixture.phrase;
     harness.page.require("decode-mnemocode").click();
     const output = harness.result.querySelector("textarea")!;
+    // AUD-035-SEC001: the concealed field holds no phrase until Show.
+    expect(output.value).toBe("Hidden");
+    action(harness.result, "Show phrase")?.click();
     expect(output.value).toBe(fixture.phrase);
     harness.context.jobs.setReady(false);
     expect(harness.result.children).toEqual([]);

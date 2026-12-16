@@ -4,6 +4,7 @@
 // No WebAssembly, worker or Argon2 runs in a test that uses it.
 import { vi } from "vitest";
 import type { MhfeEngine } from "../src/ui/recovery-mhfe-engine.js";
+import { RenderedSecrets } from "../src/ui/secrets.js";
 
 /**
  * The package's fixed values as its parameters() give them, the parts the tabs read: the rounds
@@ -58,12 +59,23 @@ export class FakeClassList {
   contains(name: string): boolean {
     return this.#names.has(name);
   }
+  /** The names, space-separated, as an element's className reads them. */
+  get value(): string {
+    return [...this.#names].join(" ");
+  }
+  /** Replaces the names with those of `value`, as setting an element's className does. */
+  set value(value: string) {
+    this.#names.clear();
+    for (const name of value.split(/\s+/u)) if (name !== "") this.#names.add(name);
+  }
 }
 
 /** The parts of an element that the MHFE tabs and their fields use. */
 export class FakeElement extends EventTarget {
   /** Set by code that makes elements of its own, such as a word-count choice. */
   id = "";
+  /** The element's name, in capitals as an HTML document gives it. */
+  tagName = "DIV";
   value = "";
   /** A text field's hint, which a page words for what the field takes. */
   placeholder = "";
@@ -73,7 +85,13 @@ export class FakeElement extends EventTarget {
   readOnly = false;
   rows = 0;
   type = "password";
-  className = "";
+  /** One list with classList, as on a real element. */
+  get className(): string {
+    return this.classList.value;
+  }
+  set className(value: string) {
+    this.classList.value = value;
+  }
   textContent = "";
   onclick: (() => void) | null = null;
   /** A number field's state: badInput while its text is no number. */
@@ -127,13 +145,15 @@ export class FakeElement extends EventTarget {
   closest(): FakeElement | null {
     return this.label;
   }
-  /** Native single-class matching used by private presentation cleanup. */
+  /** Native matching of the class and attribute selectors that private presentation uses. */
   matches(selector: string): boolean {
-    const name = /^\.([\w-]+)$/u.exec(selector)?.[1];
-    return (
-      name !== undefined &&
-      (this.classList.contains(name) || this.className.split(/\s+/u).includes(name))
-    );
+    return selector.split(",").some((part) => {
+      const name = /^\.([\w-]+)$/u.exec(part.trim())?.[1];
+      if (name !== undefined)
+        return this.classList.contains(name) || this.className.split(/\s+/u).includes(name);
+      const attribute = /^\[([\w-]+)\]$/u.exec(part.trim())?.[1];
+      return attribute !== undefined && this.#attributes.has(attribute);
+    });
   }
   contains(node: FakeElement): boolean {
     return (
@@ -176,8 +196,12 @@ export function installPage(
   answers: Readonly<Record<string, readonly [string, string][]>> = {},
 ): (selector: string) => FakeElement {
   const elements = new Map<string, FakeElement>();
-  const makeElement = (): FakeElement =>
-    Object.assign(new FakeElement(), { ownerDocument: page, isConnected: true });
+  const makeElement = (tagName = "div"): FakeElement =>
+    Object.assign(new FakeElement(), {
+      ownerDocument: page,
+      isConnected: true,
+      tagName: tagName.toUpperCase(),
+    });
   const element = (selector: string): FakeElement => {
     let found = elements.get(selector);
     if (found === undefined) {
@@ -214,6 +238,15 @@ export function installPage(
 }
 
 /** Every text under `element`, depth first. */
+/**
+ * The texts of `element` once every concealed output inside it is shown, as its Show buttons
+ * would: concealed, an output holds no text (AUD-035-SEC001).
+ */
+export function shownTexts(element: FakeElement): string[] {
+  RenderedSecrets.setVisible(element as unknown as HTMLElement, true);
+  return texts(element);
+}
+
 export function texts(element: FakeElement | string): string[] {
   if (typeof element === "string") return [element];
   return [element.textContent, ...element.children.flatMap(texts)];

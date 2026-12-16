@@ -90,9 +90,7 @@ function renderOrdinarySeedQr(
     const card = document.createElement("article");
     const title = document.createElement("strong");
     title.textContent = format === "compact" ? "CompactSeedQR" : "Standard SeedQR";
-    const text = document.createElement("p");
-    text.className = "concealed share-secret";
-    text.textContent = displayed;
+    const text = RenderedSecrets.paragraph(displayed, "share-secret");
     const image = QrImageView.ofQrCode(document, encoded, SEEDQR_ECC, {
       label: title.textContent,
       concealed: true,
