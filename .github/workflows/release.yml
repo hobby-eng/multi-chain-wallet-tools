@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - "v*"
+  # CI-05: the release commit runs the whole workflow, every launcher platform included, on a draft
+  # branch before it is tagged. Such a run builds, tests and assembles everything and publishes
+  # nothing: the publish job runs only for a tag (AUD-035-BLD004).
+  workflow_dispatch:
 
 # Read-only by default. Only the publish job, which runs no code of the checkout, of a dependency or
 # of an artifact, may write the release, request an OIDC token and store attestations: a step that
@@ -28,10 +32,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Here, in the first job, so that a wrong tag stops the run before the release job builds.
+      # Here, in the first job, so that a wrong tag stops the run before the release job builds. A
+      # run before the tag, on its draft branch, has no tag to check.
       - name: Require the tag to match package.json
         run: |
           EXPECTED_TAG="v$(jq --raw-output '.version' package.json)"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "Run before the tag of $EXPECTED_TAG on $GITHUB_REF_NAME: nothing is published."
+            exit 0
+          fi
           # A release candidate of the version, such as v0.2.0-rc.1, is published as a pre-release.
           if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ] && [[ ! "$GITHUB_REF_NAME" =~ ^${EXPECTED_TAG//./\\.}-rc\.[0-9]+$ ]]; then
             echo "Tag $GITHUB_REF_NAME does not match package version $EXPECTED_TAG" >&2
@@ -335,7 +344,12 @@ jobs:
       - name: Put the assets and their curated notes together
         run: |
           set -euo pipefail
-          NOTES_FILE="docs/releases/${GITHUB_REF_NAME%-rc.*}.md"
+          # A run before the tag takes the notes of the version it is about to release.
+          RELEASE_NAME="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            RELEASE_NAME="v$(jq --raw-output '.version' package.json)"
+          fi
+          NOTES_FILE="docs/releases/${RELEASE_NAME%-rc.*}.md"
           if [ ! -f "$NOTES_FILE" ]; then
             echo "Missing curated release notes: $NOTES_FILE" >&2
             exit 1
@@ -357,6 +371,8 @@ jobs:
   # no code of the checkout or of an artifact: it admits the assembled release with a fixed check,
   # attests it and publishes it.
   publish:
+    # Only a tag publishes; a run before the tag (workflow_dispatch) ends with the assembled release.
+    if: github.event_name == 'push'
     needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 15
