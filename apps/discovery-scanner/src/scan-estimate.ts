@@ -4,7 +4,8 @@ import {
   RECOVERY_CORE_ADDRESS_BATCH,
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
-import type { RecoveryCoinAdapter } from "./types.js";
+import type { RecoveryCoinAdapter, RecoveryInputMode } from "./types.js";
+import type { RecoveryInputSnapshot } from "./view.js";
 
 const COINJOIN_COIN_TYPE: Record<"mainnet" | "testnet", number> = { mainnet: 5, testnet: 1 };
 
@@ -270,6 +271,26 @@ export function seedScanLookupEstimate(
 
 export function needsLargeScanConfirmation(estimate: LookupEstimate): boolean {
   return estimate.lookups > LARGE_SCAN_LOOKUPS;
+}
+
+/**
+ * Refuses a seed scan above the large-scan limit unless the person confirmed the warning. The same
+ * rule as the view's estimate: one phrase in single mode, one per non-empty line in batch mode.
+ */
+export function assertLargeScanConfirmed(
+  snapshot: RecoveryInputSnapshot,
+  coins: readonly LookupCoin[],
+  inputMode: RecoveryInputMode,
+): void {
+  const phrases =
+    inputMode === "single"
+      ? 1
+      : (snapshot.candidateList?.count ?? countCandidateLines(snapshot.batchMnemonics));
+  const estimate = seedScanLookupEstimate(phrases, coins, snapshot, snapshot.requestConcurrency);
+  if (needsLargeScanConfirmation(estimate) && snapshot.largeScanConfirmed !== true)
+    throw new Error(
+      `This scan needs ${lookupCountText(estimate)} provider lookups. Confirm the warning above the Start button first.`,
+    );
 }
 
 /**

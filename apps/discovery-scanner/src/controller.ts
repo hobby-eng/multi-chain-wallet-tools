@@ -1,4 +1,3 @@
-import { textLines } from "@ckd/core/text-lines.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { CANCELLED_SCAN, resultIncomplete } from "./wallet-result.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
@@ -8,6 +7,7 @@ import type {
   RevealedOnRequest,
 } from "@ckd/network-boundary/protocol.js";
 import { openProviderKeys } from "./provider-keys.js";
+import { typedCandidates } from "./typed-candidates.js";
 import type { RecoveryCoinRegistry } from "./coins/registry.js";
 import type { RecoverySelfTestReport } from "./recovery-self-test.js";
 import { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
@@ -28,12 +28,7 @@ import {
 import { wipeRecoveryInputSnapshot } from "./input-snapshot.js";
 import type { WatchOnlyTarget } from "./watch-only-input.js";
 import { WalletProgressTracker } from "./wallet-progress.js";
-import {
-  countCandidateLines,
-  lookupCountText,
-  needsLargeScanConfirmation,
-  seedScanLookupEstimate,
-} from "./scan-estimate.js";
+import { assertLargeScanConfirmed } from "./scan-estimate.js";
 import { ValidatedRecoveryExports } from "./validated-exports.js";
 
 interface DiscoveryScannerDependencies {
@@ -79,11 +74,12 @@ export function createDiscoveryScannerController(
   let activeResultCoinId: string | null = null;
   let resultTabTouched = false;
   let scanCompleted = false;
-  const sessionSecretGuard = new dependencies.SecretEgressGuard();
-  const validatedExports = new ValidatedRecoveryExports(
-    dependencies.createRecoveryExport,
-    sessionSecretGuard,
-  );
+  // Each run's own secrets guard: a replaced run adds nothing to later work's (AUD-037-API004).
+  let runSecretGuard = new dependencies.SecretEgressGuard();
+  const validatedExports = new ValidatedRecoveryExports(dependencies.createRecoveryExport, {
+    assertPublic: (text, context) => runSecretGuard.assertPublic(text, context),
+    clear: () => runSecretGuard.clear(),
+  });
   const walletProgress = new WalletProgressTracker(view);
   const fullSelfTest = view.installFullSelfTest(fullSelfTestParts());
 
@@ -164,10 +160,18 @@ export function createDiscoveryScannerController(
     view.renderLiveFinding(inputId, section, finding, liveFindingCount);
   }
 
-  /** Clears the last run's results and secrets and opens a new run with its own limiter. */
+  /**
+   * Clears the last run's results and secrets and opens a new run with its own limiter. `owns`
+   * says whether the run is still the current one: a run that Clear, leaving the page or a newer
+   * run replaced changes no result, status, export, cancellation or secrets guard when its work
+   * settles late, and only wipes its own inputs (AUD-036-API003).
+   */
   function openRun(clearInput: boolean, requestConcurrency: number) {
     runGeneration += 1;
-    sessionSecretGuard.clear();
+    const generation = runGeneration;
+    runSecretGuard.clear();
+    const secretGuard = new dependencies.SecretEgressGuard();
+    runSecretGuard = secretGuard;
     validatedExports.clear();
     if (clearInput) clearVisibleSecrets();
     currentResults = [];
@@ -180,7 +184,17 @@ export function createDiscoveryScannerController(
     return {
       runController: currentAbort,
       networkLimiter: new dependencies.RecoveryConcurrencyLimiter(requestConcurrency),
+      owns: (): boolean => generation === runGeneration,
+      secretGuard,
     };
+  }
+
+  /** The Network Worker's API; none for a run replaced while it opened (AUD-037-API004). */
+  async function runNetwork(
+    owns: () => boolean,
+  ): Promise<RecoveryScanContext["networkApi"] | undefined> {
+    const networkApi = await dependencies.recoveryNetworkApi();
+    return owns() ? networkApi : undefined;
   }
 
   /** What every adapter of a run scans with: the run's signal, network and secrets guard. */
@@ -188,14 +202,21 @@ export function createDiscoveryScannerController(
     signal: AbortSignal,
     networkApi: RecoveryScanContext["networkApi"],
     networkLimiter: NonNullable<RecoveryScanContext["networkLimiter"]>,
+    owns: () => boolean,
+    secretGuard: NonNullable<RecoveryScanContext["sessionSecretGuard"]>,
   ): RecoveryScanContext {
     return {
       signal,
       networkApi,
       networkLimiter,
-      sessionSecretGuard,
-      onProgress: (progress) => walletProgress.update(progress),
-      onFinding: renderLiveFinding,
+      sessionSecretGuard: secretGuard,
+      // A replaced run's late progress and findings are not shown (AUD-036-API003).
+      onProgress: (progress) => {
+        if (owns()) walletProgress.update(progress);
+      },
+      onFinding: (inputId, section, finding) => {
+        if (owns()) renderLiveFinding(inputId, section, finding);
+      },
     };
   }
 
@@ -274,7 +295,7 @@ export function createDiscoveryScannerController(
     currentAbort?.abort();
     runGeneration += 1;
     clearVisibleSecrets();
-    sessionSecretGuard.clear();
+    runSecretGuard.clear();
     validatedExports.clear();
     currentResults = [];
     activeResultCoinId = null;
@@ -286,52 +307,6 @@ export function createDiscoveryScannerController(
     view.hideStatus();
     view.clearError();
     setRunning(false);
-  }
-
-  /** Refuses a seed scan above the large-scan limit unless the person confirmed the warning. */
-  function assertLargeScanConfirmed(
-    snapshot: RecoveryInputSnapshot,
-    coinIds: readonly string[],
-  ): void {
-    // The same rule as the view's estimate: one phrase in single mode, one per non-empty line.
-    const phrases =
-      inputMode === "single"
-        ? 1
-        : (snapshot.candidateList?.count ?? countCandidateLines(snapshot.batchMnemonics));
-    const estimate = seedScanLookupEstimate(
-      phrases,
-      coinIds.map((id) => dependencies.getRecoveryCoin(id)),
-      snapshot,
-      snapshot.requestConcurrency,
-    );
-    if (needsLargeScanConfirmation(estimate) && snapshot.largeScanConfirmed !== true)
-      throw new Error(
-        `This scan needs ${lookupCountText(estimate)} provider lookups. Confirm the warning above the Start button first.`,
-      );
-  }
-
-  /** The candidates typed by hand, one per non-empty line, each with its passphrase line. */
-  function typedCandidates(snapshot: RecoveryInputSnapshot): RecoverySeedInput[] {
-    const phrases = textLines(
-      inputMode === "single" ? snapshot.singleMnemonic : snapshot.batchMnemonics,
-    );
-    const passwords =
-      inputMode === "single" ? [snapshot.singlePassphrase] : textLines(snapshot.batchPassphrases);
-    const inputs = phrases.flatMap((mnemonic, line) =>
-      mnemonic.trim()
-        ? [
-            {
-              id: `candidate-${line + 1}`,
-              label: `Candidate · source line ${line + 1}`,
-              mnemonic,
-              passphrase: passwords[line] ?? "",
-            },
-          ]
-        : [],
-    );
-    phrases.fill("");
-    passwords.fill("");
-    return inputs;
   }
 
   function startCandidateScan(snapshot: RecoveryInputSnapshot): void {
@@ -348,17 +323,14 @@ export function createDiscoveryScannerController(
       wipeInputSnapshot(snapshot);
       throw new Error("Select at least one coin for candidate scanning.");
     }
-    assertLargeScanConfirmed(
-      snapshot,
-      adapters.map((adapter) => adapter.id),
-    );
+    assertLargeScanConfirmed(snapshot, adapters, inputMode);
     const inputs =
       inputMode === "batch" && snapshot.candidateList !== undefined
         ? snapshot.candidateList.inputs()
-        : typedCandidates(snapshot);
+        : typedCandidates(snapshot, inputMode);
     wipeInputSnapshot(snapshot);
     if (inputs.length === 0) throw new Error("Enter at least one candidate seed phrase.");
-    const { runController, networkLimiter } = openRun(
+    const { runController, networkLimiter, owns, secretGuard } = openRun(
       snapshot.clearInputOnStart,
       networkConcurrency(snapshot),
     );
@@ -377,16 +349,18 @@ export function createDiscoveryScannerController(
     );
     void (async () => {
       try {
-        const networkApi = await dependencies.recoveryNetworkApi();
+        const networkApi = await runNetwork(owns);
+        if (networkApi === undefined) return;
         if (dependencies.scanCandidates === undefined)
           throw new Error("Seed candidate discovery is not included in this build.");
         await dependencies.scanCandidates(
           inputs,
           adapters,
           config,
-          scanContext(runController.signal, networkApi, networkLimiter),
+          scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
           dependencies.assertValidMnemonic,
           (result) => {
+            if (!owns()) return;
             currentResults.push(result);
             if (result.coinId === "input") {
               for (const adapter of adapters)
@@ -400,28 +374,32 @@ export function createDiscoveryScannerController(
             renderResults();
           },
         );
+        if (!owns()) return;
         scanCompleted = currentResults.length > 0 && !currentResults.some(resultIncomplete);
         view.setStatus(
           "Candidate pass finished. Review each coin outcome; failed or skipped checks do not establish an empty wallet.",
         );
       } catch {
+        if (!owns()) return;
         view.setStatus(
           runController.signal.aborted
             ? "Candidate scan stopped. Completed checks remain available; queued checks were not performed."
             : "Candidate scan could not finish. Remaining checks were not performed.",
         );
       } finally {
-        walletProgress.failPending("Not completed", "No conclusion about balance or activity");
         wipeInputObjects(inputs);
-        try {
-          stageValidatedExports();
-          renderResults();
-        } catch {
-          view.showError("Candidate reports failed the export safety check. Export is disabled.");
+        if (owns()) {
+          walletProgress.failPending("Not completed", "No conclusion about balance or activity");
+          try {
+            stageValidatedExports();
+            renderResults();
+          } catch {
+            view.showError("Candidate reports failed the export safety check. Export is disabled.");
+          }
+          currentAbort = null;
+          setRunning(false);
         }
-        sessionSecretGuard.clear();
-        currentAbort = null;
-        setRunning(false);
+        secretGuard.clear(); // The run's own, owned or not: its work is done.
       }
     })();
   }
@@ -466,7 +444,11 @@ export function createDiscoveryScannerController(
       }
       let providerKeys: Map<string, RevealedOnRequest>;
       try {
-        assertLargeScanConfirmed(snapshot, [snapshot.coinId]);
+        assertLargeScanConfirmed(
+          snapshot,
+          [dependencies.getRecoveryCoin(snapshot.coinId)],
+          inputMode,
+        );
         providerKeys = openProviderKeys(snapshot, [dependencies.getRecoveryCoin(snapshot.coinId)]);
         inputs = recoveryInputs(snapshot);
       } finally {
@@ -485,7 +467,7 @@ export function createDiscoveryScannerController(
       const adapter = dependencies.getRecoveryCoin(snapshot.coinId);
       if (!adapter.networks.includes(config.network))
         throw new Error(`${adapter.label} does not support ${config.network}.`);
-      const { runController, networkLimiter } = openRun(
+      const { runController, networkLimiter, owns, secretGuard } = openRun(
         snapshot.clearInputOnStart,
         requestConcurrency,
       );
@@ -495,14 +477,15 @@ export function createDiscoveryScannerController(
       const run = async (): Promise<void> => {
         let exportStagingAttempted = false;
         try {
-          const networkApi = await dependencies.recoveryNetworkApi();
+          const networkApi = await runNetwork(owns);
+          if (networkApi === undefined) return;
           const orderedResults: Array<RecoveryWalletResult | undefined> = [];
           const preparedSections =
             inputs.length > 1 && config.scanShieldedPool && adapter.prepareBatch !== undefined
               ? adapter.prepareBatch(
                   inputs,
                   config,
-                  scanContext(runController.signal, networkApi, networkLimiter),
+                  scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
                 )
               : undefined;
           // Every phrase's scan awaits the pass and reports its failure; this keeps a pass that a
@@ -515,14 +498,15 @@ export function createDiscoveryScannerController(
             try {
               if (runController.signal.aborted) return undefined;
               const result = await adapter.scan(input, config, {
-                ...scanContext(runController.signal, networkApi, networkLimiter),
+                ...scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
                 ...(preparedSections === undefined ? {} : { preparedSections }),
               });
               const historyOutcome = await enrichRecoveryHistory(
                 adapter,
                 result,
-                scanContext(runController.signal, networkApi, networkLimiter),
+                scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
               );
+              if (!owns()) return undefined;
               showInOrder(orderedResults, index, result);
               const incomplete = resultIncomplete(result);
               if (historyOutcome === "cancelled") result.warnings.push(CANCELLED_SCAN);
@@ -533,7 +517,7 @@ export function createDiscoveryScannerController(
               walletProgress.finish(input.id, incomplete || historyOutcome === "cancelled");
               return result;
             } catch (cause) {
-              walletProgress.finish(input.id, true);
+              if (owns()) walletProgress.finish(input.id, true);
               runController.abort();
               throw cause;
             } finally {
@@ -541,6 +525,7 @@ export function createDiscoveryScannerController(
               input.passphrase = "";
             }
           });
+          if (!owns()) return;
           if (runController.signal.aborted) walletProgress.cancelPending();
           walletProgress.render();
           exportStagingAttempted = true;
@@ -558,6 +543,7 @@ export function createDiscoveryScannerController(
               : "Recovery scan incomplete. Available reports remain exportable; review section warnings and unknown balances.",
           );
         } catch (cause) {
+          if (!owns()) return;
           walletProgress.failPending("Stopped", "This wallet did not produce a complete report");
           reportStoppedRun(
             cause,
@@ -566,15 +552,17 @@ export function createDiscoveryScannerController(
           );
         } finally {
           wipeInputObjects(inputs);
-          sessionSecretGuard.clear();
-          currentAbort = null;
-          setRunning(false);
+          secretGuard.clear(); // The run's own, owned or not: its work is done.
+          if (owns()) {
+            currentAbort = null;
+            setRunning(false);
+          }
         }
       };
       void run();
     } catch (cause) {
       wipeInputObjects(inputs);
-      sessionSecretGuard.clear();
+      runSecretGuard.clear();
       view.showError(dependencies.describeUnknownError(cause));
     }
   }
@@ -600,7 +588,7 @@ export function createDiscoveryScannerController(
         if (!adapter.networks.includes(network ?? config.network))
           throw new Error(`${adapter.label} does not support ${config.network}.`);
       }
-      const { runController, networkLimiter } = openRun(
+      const { runController, networkLimiter, owns, secretGuard } = openRun(
         snapshot.clearInputOnStart,
         requestConcurrency,
       );
@@ -610,11 +598,12 @@ export function createDiscoveryScannerController(
       const run = async (): Promise<void> => {
         let exportStagingAttempted = false;
         try {
-          const networkApi = await dependencies.recoveryNetworkApi();
-          const orderedResults: Array<RecoveryWalletResult | undefined> = [];
+          const networkApi = await runNetwork(owns);
+          if (networkApi === undefined) return;
           view.setStatus(
             `Scanning ${targets.length} watch-only key${targets.length === 1 ? "" : "s"} · up to ${requestConcurrency} at once…`,
           );
+          const orderedResults: Array<RecoveryWalletResult | undefined> = [];
           const failures: string[] = [];
           await dependencies.mapRecoveryTasks(
             targets,
@@ -630,13 +619,14 @@ export function createDiscoveryScannerController(
                 const result = await target.adapter.scanWatchOnly(
                   target.input,
                   { ...config, network: target.network ?? config.network },
-                  scanContext(runController.signal, networkApi, networkLimiter),
+                  scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
                 );
                 const historyOutcome = await enrichRecoveryHistory(
                   target.adapter,
                   result,
-                  scanContext(runController.signal, networkApi, networkLimiter),
+                  scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
                 );
+                if (!owns()) return undefined;
                 if (target.ambiguous)
                   result.warnings.unshift(
                     "This key has no unique coin identifier. This report checks one candidate coin; an empty result does not establish which coin created the key.",
@@ -655,8 +645,8 @@ export function createDiscoveryScannerController(
                 );
                 return result;
               } catch (cause) {
-                walletProgress.finish(target.input.id, true);
-                if (runController.signal.aborted) throw cause;
+                if (owns()) walletProgress.finish(target.input.id, true);
+                if (runController.signal.aborted || !owns()) throw cause;
                 failures.push(
                   `${target.adapter.label}: ${dependencies.describeUnknownError(cause)}`,
                 );
@@ -666,6 +656,7 @@ export function createDiscoveryScannerController(
               }
             },
           );
+          if (!owns()) return;
           if (runController.signal.aborted) walletProgress.cancelPending();
           walletProgress.render();
           for (const report of currentResults) {
@@ -687,6 +678,7 @@ export function createDiscoveryScannerController(
           if (failures.length > 0) view.showError(failures.join("\n"));
           scanCompleted = failures.length === 0;
         } catch (cause) {
+          if (!owns()) return;
           walletProgress.failPending(
             "Stopped",
             "This watch-only key did not produce a complete report",
@@ -698,16 +690,18 @@ export function createDiscoveryScannerController(
           );
         } finally {
           dependencies.wipeWatchOnlyTargets?.(targets);
-          sessionSecretGuard.clear();
-          currentAbort = null;
-          setRunning(false);
+          secretGuard.clear(); // The run's own, owned or not: its work is done.
+          if (owns()) {
+            currentAbort = null;
+            setRunning(false);
+          }
         }
       };
       void run();
     } catch (cause) {
       if (isPrivateMaterialError(cause)) clearVisibleSecrets();
       dependencies.wipeWatchOnlyTargets?.(targets);
-      sessionSecretGuard.clear();
+      runSecretGuard.clear();
       view.showError(dependencies.describeUnknownError(cause));
     }
   }
@@ -763,7 +757,9 @@ export function createDiscoveryScannerController(
         input.addEventListener("input", () => view.updateEstimate());
         input.addEventListener("change", () => view.updateEstimate());
       }
-      window.addEventListener("pagehide", () => sessionSecretGuard.clear());
+      // Leaving the page clears it as Clear all does, so that a page the browser keeps in its
+      // back-forward cache comes back without the phrases and passphrases typed.
+      window.addEventListener("pagehide", () => clearScanner());
       fullSelfTest.onRunningChange(() => setRunning(running));
       fullSelfTest.onFailure((cause) => {
         selfTestPassed = false;

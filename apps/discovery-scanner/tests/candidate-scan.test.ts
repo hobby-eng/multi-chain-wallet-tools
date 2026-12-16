@@ -490,3 +490,32 @@ describe("the Orchard pool in a search across coins", () => {
     },
   );
 });
+
+describe("a candidate scan whose run already ended", () => {
+  it("registers no phrase in any guard and wipes the candidates (AUD-037-API004)", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    const registered: string[] = [];
+    const guard = {
+      registerString: (label: string) => registered.push(label),
+      registerBytes: (label: string) => registered.push(label),
+    };
+    const candidates = inputs();
+    const results = vi.fn();
+    await expect(
+      scanCandidates(
+        candidates,
+        [adapter("dash")],
+        config,
+        { ...context(abort.signal), sessionSecretGuard: guard } as unknown as RecoveryScanContext,
+        (s) => s,
+        results,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(registered).toEqual([]);
+    expect(results).not.toHaveBeenCalled();
+    expect(
+      candidates.every(({ mnemonic, passphrase }) => mnemonic === "" && passphrase === ""),
+    ).toBe(true);
+  });
+});

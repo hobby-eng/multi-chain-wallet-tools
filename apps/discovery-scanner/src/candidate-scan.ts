@@ -107,6 +107,8 @@ export async function scanCandidates(
   onResult: (result: RecoveryWalletResult) => void,
 ): Promise<void> {
   try {
+    // A run that ended before its scan began registers no phrase in any guard (AUD-037-API004).
+    if (context.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     // Every candidate is checked first, so that a pass shared by all of them can start at once.
     const invalid = new Set<RecoverySeedInput>();
     for (const candidate of inputs) {

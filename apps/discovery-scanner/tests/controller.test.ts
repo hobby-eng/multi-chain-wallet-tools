@@ -10,6 +10,7 @@ import { customScanPaths } from "../src/coins/custom-path.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryInputSnapshot, DiscoveryScannerView } from "../src/view.js";
 import type { RecoveryWalletResult } from "../src/types.js";
+import { CANCELLED_SCAN } from "../src/wallet-result.js";
 import { BITCOIN_SEED_RECOVERY_ADAPTER } from "../src/coins/bitcoin/seed.js";
 import { createEvmSeedRecoveryAdapter } from "../src/coins/evm/seed.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
@@ -867,6 +868,100 @@ describe("public-key source integration", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+
+  // AUD-036-API003: a run that Clear or leaving the page replaced settles without effect.
+  describe("a replaced run settling late", () => {
+    /** A scan of each key that settles when the test says, with the signal it was given. */
+    function delayedScans() {
+      const pending: { release: () => void; signal: AbortSignal }[] = [];
+      const scan = (
+        coin: string,
+        input: RecoveryWatchOnlyInput,
+        config: RecoveryWatchOnlyScanConfig,
+        context: RecoveryScanContext,
+      ) =>
+        new Promise<RecoveryWalletResult>((resolve) => {
+          const report = {
+            ...result(),
+            inputId: input.id,
+            label: input.label,
+            coinId: coin,
+            coinLabel: coin,
+            network: config.network,
+          };
+          pending.push({ release: () => resolve(report), signal: context.signal });
+        });
+      return { pending, scan };
+    }
+    async function started() {
+      const listeners = new Map<string, () => void>();
+      vi.stubGlobal("window", {
+        addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+      });
+      const scans = delayedScans();
+      const h = publicHarness(scans.scan);
+      h.controller.start();
+      await settle();
+      h.controls.startButton.click();
+      await vi.waitFor(() => expect(scans.pending).toHaveLength(1));
+      return { ...h, ...scans, leave: () => listeners.get("pagehide")?.() };
+    }
+
+    it("shows no result, status or export after the page was left", async () => {
+      const h = await started();
+      h.leave();
+      vi.mocked(h.view.renderResults).mockClear();
+      vi.mocked(h.view.setStatus).mockClear();
+      h.pending[0]?.release();
+      await settle();
+      await settle();
+      expect(h.view.renderResults).not.toHaveBeenCalled();
+      expect(h.view.setStatus).not.toHaveBeenCalled();
+      h.controls.exportJsonButton.click();
+      await settle();
+      expect(h.requestRecoveryExport).not.toHaveBeenCalled();
+    });
+
+    it("starts no scan and says nothing when the page was left while the Network Worker opened (AUD-037-API004)", async () => {
+      const listeners = new Map<string, () => void>();
+      vi.stubGlobal("window", {
+        addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+      });
+      const h = publicHarness();
+      h.controller.start();
+      await settle();
+      const api = await h.recoveryNetworkApi();
+      let open: (() => void) | undefined;
+      h.recoveryNetworkApi.mockImplementationOnce(
+        () => new Promise((resolve) => (open = () => resolve(api))),
+      );
+      h.controls.startButton.click();
+      await vi.waitFor(() => expect(open).toBeDefined());
+      listeners.get("pagehide")?.();
+      vi.mocked(h.view.setStatus).mockClear();
+      vi.mocked(h.view.renderResults).mockClear();
+      open?.();
+      await settle();
+      await settle();
+      expect(h.scanKey).not.toHaveBeenCalled();
+      expect(h.view.setStatus).not.toHaveBeenCalled();
+      expect(h.view.renderResults).not.toHaveBeenCalled();
+    });
+
+    it("leaves a newer run cancellable when the older one settles", async () => {
+      const h = await started();
+      h.leave();
+      h.controls.startButton.click();
+      await vi.waitFor(() => expect(h.pending).toHaveLength(2));
+      h.pending[0]?.release();
+      await settle();
+      await settle();
+      h.controls.cancelButton.click();
+      expect(h.pending[1]?.signal.aborted).toBe(true);
+      h.pending[1]?.release();
+      await vi.waitFor(() => expect(h.view.setStatus).toHaveBeenCalledWith(CANCELLED_SCAN));
+    });
+  });
   it("scans only the coin selected for public input and ignores the hidden phrase", async () => {
     vi.stubGlobal("window", { addEventListener: vi.fn() });
     const h = publicHarness();
@@ -922,6 +1017,22 @@ describe("public-key source integration", () => {
     );
     expect(h.scanKey.mock.calls.map(([coin]) => coin)).toEqual(["dash"]);
   });
+  it("clears the phrases, passphrases and results when the page is left, as Clear all does", async () => {
+    const addEventListener = vi.fn();
+    vi.stubGlobal("window", { addEventListener });
+    const h = publicHarness();
+    h.controller.start();
+    await settle();
+    const pagehide = addEventListener.mock.calls.find(([type]) => type === "pagehide")?.[1] as
+      (() => void) | undefined;
+    expect(pagehide).toBeDefined();
+    vi.mocked(h.view.clearVisibleSecrets).mockClear();
+    vi.mocked(h.view.resetResults).mockClear();
+    pagehide?.();
+    expect(h.view.clearVisibleSecrets).toHaveBeenCalledOnce();
+    expect(h.view.resetResults).toHaveBeenCalledOnce();
+  });
+
   it("rejects a mixed public/private batch before invoking a scan and erases the input", async () => {
     vi.stubGlobal("window", { addEventListener: vi.fn() });
     const h = publicHarness();
