@@ -1,3 +1,4 @@
+import { isoTime } from "@ckd/core/iso-time.js";
 import {
   emptyRecoveryHistory,
   RECOVERY_HISTORY_DATE_FIELDS,
@@ -17,10 +18,11 @@ function array(value: unknown, limit: number): unknown[] {
   if (!Array.isArray(value) || value.length > limit) throw new Error("Malformed history page.");
   return value;
 }
+/** An explorer's date, read whole as ISO 8601 (AUD-037-FUN002, the Scanner's variant). */
 function timestamp(value: unknown): string {
-  if (typeof value !== "string" || !Number.isFinite(Date.parse(value)))
-    throw new Error("Invalid history timestamp.");
-  return new Date(value).toISOString();
+  const time = isoTime(value);
+  if (time === null) throw new Error("Invalid history timestamp.");
+  return time.toISOString();
 }
 function hash(value: unknown, ethereum = false): string {
   if (

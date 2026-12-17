@@ -8,6 +8,7 @@ import {
   PLATFORM_EXPLORER_ENDPOINTS,
   PLATFORM_EXPLORER_HTTP,
   PLATFORM_EXPLORER_NAME,
+  indexDateMs,
   platformExplorerTip,
 } from "./platform-explorer.js";
 import type { ViewerNetwork } from "./types.js";
@@ -81,8 +82,7 @@ function platformAddressNotFound(body: unknown): boolean {
 
 function transitionView(value: unknown): PlatformAddressTransition {
   const transition = object(value, "address transition");
-  const timestampMs =
-    typeof transition.timestamp === "string" ? Date.parse(transition.timestamp) : Number.NaN;
+  const timestampMs = indexDateMs(transition.timestamp);
   const gasUsed =
     transition.gasUsed === null || transition.gasUsed === undefined
       ? null

@@ -1,3 +1,4 @@
+import { isoTime } from "@ckd/core/iso-time.js";
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { PROVIDER_UNSIGNED_DECIMAL } from "@ckd/core/numeric-limits.js";
 import {
@@ -35,12 +36,10 @@ export function validateHistory(value: RecoveryHistory): RecoveryHistory {
   }
   for (const key of RECOVERY_HISTORY_DATE_FIELDS) {
     const date = value[key];
-    if (
-      date !== null &&
-      (typeof date !== "string" || !date.endsWith("Z") || !Number.isFinite(Date.parse(date)))
-    )
-      throw new Error("Invalid history date.");
-    h[key] = date === null ? null : new Date(date).toISOString();
+    // A UTC date in ISO 8601, read whole: free text that merely ends in Z is none (review R4-SEC-07).
+    const time = typeof date === "string" && date.endsWith("Z") ? isoTime(date) : null;
+    if (date !== null && time === null) throw new Error("Invalid history date.");
+    h[key] = time === null ? null : time.toISOString();
   }
   for (const key of ["transactionCount", "pendingTransactionCount"] as const) {
     if (value[key] !== null && (!Number.isSafeInteger(value[key]) || defined(value[key]) < 0))

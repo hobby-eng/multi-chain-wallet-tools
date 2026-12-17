@@ -3,6 +3,7 @@
 // (/addresses/{address}/token-transfers?type=ERC-20&token=…), newest first, 50 a page, followed by
 // the page's cursor. Each transfer is one log of its transaction, counted once by both. An
 // Injective account (inj1…) is read by its EVM address, the same 20 bytes.
+import { isoTime } from "@ckd/core/iso-time.js";
 import { bech32 } from "@scure/base";
 import { bytesToHex } from "@ckd/core/crypto.js";
 import type { RecoveryHistory } from "../../types.js";
@@ -90,9 +91,9 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const from = item.from === null ? null : hashOf(item.from, read);
       const to = item.to === null ? null : hashOf(item.to, read);
       if (from !== target && to !== target) throw checks.fail("a transfer of another address");
-      const time = typeof item.timestamp === "string" ? new Date(item.timestamp) : null;
-      if (time === null || !TIMESTAMP.test(String(item.timestamp)) || Number.isNaN(time.getTime()))
-        throw checks.fail("an invalid transfer time");
+      // Blockscout's own form, and a day and an hour that exist (review R4-SEC-07).
+      const time = TIMESTAMP.test(String(item.timestamp)) ? isoTime(item.timestamp) : null;
+      if (time === null) throw checks.fail("an invalid transfer time");
       const amount = BigInt(checks.integer(total.value, "a transfer amount"));
       totals.add({
         transaction: hash.toLowerCase(),

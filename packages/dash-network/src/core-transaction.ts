@@ -1,5 +1,6 @@
 import { PROVIDER_UNSIGNED_DECIMAL } from "@ckd/core/numeric-limits.js";
 import { requireRecord } from "@ckd/core/records.js";
+import { indexDateMs } from "./platform-explorer.js";
 import { createProviderHttp } from "./provider-http.js";
 
 /** Exact address flow in duffs; an unavailable whole-transaction fee remains null. */
@@ -136,7 +137,7 @@ export class CoreTransaction {
     const spentInputDuffs = CoreTransaction.#flow(inputs);
     const receivedDuffs = CoreTransaction.#flow(outputs);
     if (typeof tx.hash !== "string") throw new CoreTransactionError("core.transaction.shape");
-    const time = typeof tx.timestamp === "string" ? Date.parse(tx.timestamp) : Number.NaN;
+    const time = indexDateMs(tx.timestamp);
     this.#view = {
       txid: tx.hash,
       type: typeof tx.type === "string" ? tx.type : null,

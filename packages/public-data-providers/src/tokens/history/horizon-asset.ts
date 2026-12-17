@@ -5,6 +5,7 @@
 // only when its first record is the account's creation; otherwise it is partial, and payments
 // before the year are not read. Claimable balances and liquidity pool operations are not payments
 // and are not read.
+import { isoTime } from "@ckd/core/iso-time.js";
 import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import type { RecoveryHistory } from "../../types.js";
 import { fetchJsonAnswer } from "../../http.js";
@@ -113,9 +114,9 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       if (record.transaction_successful === false) continue;
       const { received, sent } = moved(record, address, read);
       if (received === 0n && sent === 0n) continue;
-      const time = typeof record.created_at === "string" ? new Date(record.created_at) : null;
-      if (time === null || Number.isNaN(time.getTime()))
-        throw checks.fail("an invalid payment time");
+      // Read whole as ISO 8601: new Date read free text and local times too (AUD-037-FUN002).
+      const time = isoTime(record.created_at);
+      if (time === null) throw checks.fail("an invalid payment time");
       // Each payment operation has its own paging token, the one a page's cursor names.
       const event = record.paging_token;
       if (typeof event !== "string" || !PAGING_TOKEN.test(event))

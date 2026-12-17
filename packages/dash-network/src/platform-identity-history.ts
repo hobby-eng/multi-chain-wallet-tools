@@ -6,6 +6,7 @@ import {
   PLATFORM_EXPLORER_ENDPOINTS,
   PLATFORM_EXPLORER_HTTP,
   PLATFORM_EXPLORER_NAME,
+  indexDateMs,
   platformExplorerTip,
 } from "./platform-explorer.js";
 import type { ViewerNetwork } from "./types.js";
@@ -75,8 +76,7 @@ function boolean(value: unknown): boolean | null {
 }
 
 function timestamp(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const parsed = Date.parse(value);
+  const parsed = indexDateMs(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 

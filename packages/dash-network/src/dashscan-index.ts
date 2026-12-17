@@ -1,5 +1,6 @@
 // DashScan, the Core-chain index that the Viewer's Core lookups ask: its origins, the check of its
 // synchronization that every lookup starts with, and its latest indexed block.
+import { indexDateMs } from "./platform-explorer.js";
 import { createProviderHttp, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
 import DASH_ENDPOINTS from "./dash-endpoints.json";
@@ -56,7 +57,7 @@ export async function readDashScanTip(
   if (tipItems.length !== 1) throw new Error("DashScan did not return its latest indexed block.");
   const tip = object(tipItems[0], "latest indexed block");
   const indexedHeight = requiredInteger(tip.height, "latest indexed block height");
-  const indexedTimeMs = typeof tip.timestamp === "string" ? Date.parse(tip.timestamp) : Number.NaN;
+  const indexedTimeMs = indexDateMs(tip.timestamp);
   if (!Number.isFinite(indexedTimeMs))
     throw new Error("DashScan returned an invalid latest indexed block time.");
   return { indexedHeight, indexedTimeMs };
