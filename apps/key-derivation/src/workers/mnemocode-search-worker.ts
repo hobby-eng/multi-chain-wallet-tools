@@ -26,10 +26,24 @@ export type MnemoCodeSearchRequest =
 
 const progress = (value: unknown): void => postMessage({ type: "progress", progress: value });
 
+/** Every request type the worker runs: one of another type runs nothing (review R4-SEC-06). */
+const REQUEST_TYPES: ReadonlySet<unknown> = new Set<MnemoCodeSearchRequest["type"]>([
+  "words",
+  "dates",
+  "missing-codes",
+  "restore",
+  "repair",
+  "stitch",
+  "stitch-shares",
+]);
+
 self.onmessage = ({ data }: MessageEvent<MnemoCodeWorkerMessage<MnemoCodeSearchRequest>>) => {
   try {
-    const binding = instantiateMnemoCode(data.module);
     const request = data.request;
+    // Refused before MnemoCode runs: an unknown type ran a share repair before.
+    if (!REQUEST_TYPES.has((request as { type?: unknown } | null | undefined)?.type))
+      throw new Error("This worker does not answer that request.");
+    const binding = instantiateMnemoCode(data.module);
     if (request.type === "stitch") {
       const pattern = makeStitchPattern(binding, request);
       postMessage({ type: "result", outcome: pattern }, { transfer: [pattern.pdf.buffer] });

@@ -91,3 +91,50 @@ describe("derivation worker secret lifetime", () => {
     },
   );
 });
+
+describe("derivation worker requests", () => {
+  it.each([
+    ["an unknown type", { id: 7, type: "not-a-request" }],
+    ["no type", { id: 7 }],
+    ["a type that is no string", { id: 7, type: 3 }],
+  ])("refuses %s without deriving and wipes its seeds (AUD-037-API002)", async (_name, fields) => {
+    let listener: ((event: MessageEvent<WorkerRequest>) => void) | undefined;
+    const messages: WorkerMessage[] = [];
+    vi.stubGlobal("self", {
+      addEventListener: (_type: string, callback: typeof listener) => {
+        listener = callback;
+      },
+      postMessage: (message: WorkerMessage) => messages.push(message),
+    });
+    try {
+      const derive = vi.fn();
+      const getRuntimeCoinAdapter = vi.fn(() => ({ derive }));
+      startDerivationWorker({
+        getRuntimeCoinAdapter: getRuntimeCoinAdapter as never,
+        runDerivationSelfTest: vi.fn(),
+      });
+      const seed = new Uint8Array(64).fill(0x5a);
+      const seeds = [new Uint8Array(64).fill(0x5b)];
+      const data = {
+        ...fields,
+        adapterId: "bitcoin",
+        input: { seed, network: "mainnet", account: 0, branch: 0, start: 0, count: 1 },
+        seeds,
+      };
+      listener?.(new MessageEvent("message", { data: data as unknown as WorkerRequest }));
+      await vi.waitFor(() =>
+        expect(messages).toContainEqual({
+          id: 7,
+          ok: false,
+          error: "This worker does not answer that request.",
+        }),
+      );
+      expect(getRuntimeCoinAdapter).not.toHaveBeenCalled();
+      expect(derive).not.toHaveBeenCalled();
+      expect(seed.every((value) => value === 0)).toBe(true);
+      expect(seeds[0]!.every((value) => value === 0)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

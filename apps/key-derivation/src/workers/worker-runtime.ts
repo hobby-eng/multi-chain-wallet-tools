@@ -150,12 +150,56 @@ async function verifyMessage(
   return await verify(request.request, request.signature);
 }
 
+/** Every request type the worker answers: a message of another type derives nothing. */
+const REQUEST_TYPES: ReadonlySet<unknown> = new Set<WorkerRequest["type"]>([
+  "derive",
+  "search-many",
+  "check-addresses",
+  "sign-message",
+  "verify-message",
+  "silent-payment",
+  "bip85",
+  "multisig",
+  "bip38-encrypt",
+  "self-test",
+]);
+
+/** Wipes the seeds an unanswered message carried, wherever a request would carry them. */
+function wipeCarriedSeeds(message: unknown): void {
+  if (typeof message !== "object" || message === null) return;
+  const { seed, seeds, input } = message as { seed?: unknown; seeds?: unknown; input?: unknown };
+  const carried = [
+    seed,
+    ...(Array.isArray(seeds) ? (seeds as unknown[]) : []),
+    typeof input === "object" && input !== null ? (input as { seed?: unknown }).seed : undefined,
+  ];
+  for (const bytes of carried) if (bytes instanceof Uint8Array) bytes.fill(0);
+}
+
+/**
+ * Refuses a message whose type the worker does not answer, before any adapter runs: it was derived
+ * as a derivation before (AUD-037-API002). Its seeds are wiped all the same. True when refused.
+ */
+function refusedUnknownRequest(workerScope: WorkerScope, message: unknown): boolean {
+  const record = typeof message === "object" && message !== null ? message : undefined;
+  if (REQUEST_TYPES.has((record as { type?: unknown } | undefined)?.type)) return false;
+  wipeCarriedSeeds(message);
+  const id = (record as { id?: unknown } | undefined)?.id;
+  workerScope.postMessage({
+    id: typeof id === "number" ? id : -1,
+    ok: false,
+    error: "This worker does not answer that request.",
+  });
+  return true;
+}
+
 export function startDerivationWorker(dependencies: WorkerDependencies): void {
   const workerScope = self as unknown as WorkerScope;
   workerScope.postMessage({ type: "ready" });
 
   workerScope.addEventListener("message", (event) => {
     const request = event.data;
+    if (refusedUnknownRequest(workerScope, request)) return;
     void (async () => {
       try {
         if (request.type === "self-test") {
