@@ -116,7 +116,11 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const time = typeof record.created_at === "string" ? new Date(record.created_at) : null;
       if (time === null || Number.isNaN(time.getTime()))
         throw checks.fail("an invalid payment time");
-      totals.add({ transaction: hash, time: time.toISOString(), received, sent });
+      // Each payment operation has its own paging token, the one a page's cursor names.
+      const event = record.paging_token;
+      if (typeof event !== "string" || !PAGING_TOKEN.test(event))
+        throw checks.fail("a payment without its paging token");
+      totals.add({ transaction: hash, event, time: time.toISOString(), received, sent });
     }
     const last = records.at(-1) as Record<string, unknown> | undefined;
     ended = records.length < PAGE_SIZE;

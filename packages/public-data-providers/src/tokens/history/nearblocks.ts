@@ -51,6 +51,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const change = BigInt(delta);
       totals.add({
         transaction: hash,
+        event: id,
         time: new Date(Number(BigInt(time) / NANOSECONDS_PER_MILLISECOND)).toISOString(),
         received: change > 0n ? change : 0n,
         sent: change < 0n ? -change : 0n,

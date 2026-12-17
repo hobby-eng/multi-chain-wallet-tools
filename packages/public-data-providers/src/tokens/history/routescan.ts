@@ -9,6 +9,7 @@ import { fetchTokenJson } from "../token-fetch.js";
 import type { TokenHistoryProvider, TokenRead } from "../token-service.js";
 import {
   isoSeconds,
+  PageEvents,
   pageLimitNote,
   startHistory,
   TOKEN_HISTORY_MAX_PAGES,
@@ -31,7 +32,13 @@ async function page(url: string, read: TokenRead): Promise<unknown[]> {
       "a malformed history page",
     );
     if (answer.status === "1" && Array.isArray(answer.result)) return answer.result as unknown[];
-    if (answer.status === "0" && answer.message === NO_TRANSFERS && Array.isArray(answer.result))
+    // The answer of no transfers holds none: one that lists some is no such answer.
+    if (
+      answer.status === "0" &&
+      answer.message === NO_TRANSFERS &&
+      Array.isArray(answer.result) &&
+      answer.result.length === 0
+    )
       return [];
     const limited =
       typeof answer.result === "string" && answer.result.toLowerCase().includes("rate limit");
@@ -52,6 +59,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       read,
     );
     if (items.length > PAGE_SIZE) throw checks.fail("an oversized history page");
+    const events = new PageEvents();
     for (const value of items) {
       const item = checks.record(value, "a malformed transfer");
       const { from, to, hash } = item;
@@ -75,8 +83,12 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const fromAddress = from.toLowerCase() === target;
       if (!toAddress && !fromAddress) throw checks.fail("a transfer of another address");
       const amount = BigInt(checks.integer(item.value, "a transfer amount"));
+      // Routescan gives no log index (PageEvents).
       totals.add({
         transaction: hash.toLowerCase(),
+        event: events.next(
+          `${hash.toLowerCase()}:${from.toLowerCase()}:${to.toLowerCase()}:${amount}`,
+        ),
         time: isoSeconds(read, Number(checks.integer(item.timeStamp, "a transfer time"))),
         received: toAddress ? amount : 0n,
         sent: fromAddress ? amount : 0n,

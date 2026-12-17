@@ -18,6 +18,12 @@ export const TOKEN_HISTORY_MAX_PAGES = 20;
 export interface TokenTransfer {
   /** The transaction it belongs to, as its network writes it: one transaction counts once. */
   readonly transaction: string;
+  /**
+   * The movement's own identity within the history: its transaction with the event's place in it
+   * where the provider gives one. One identity read twice is one movement on two overlapping pages,
+   * and the history fails rather than count it twice (AUD-036-FUN003).
+   */
+  readonly event: string;
   /** Its block time, ISO 8601 in UTC. */
   readonly time: string;
   readonly received: bigint;
@@ -40,10 +46,31 @@ export function isoSeconds(read: TokenRead, seconds: number): string {
   return date.toISOString();
 }
 
+/**
+ * The event identities of one page of a provider that gives no event index (Routescan, TronGrid):
+ * the transfer's own fields and its place among the equal transfers of that page. Equal transfers
+ * of one transaction on one page are distinct movements, such as two zero-value transferFrom calls
+ * that anyone can make to a victim's address, so they never fail a history; the same transfer on a
+ * later page is an overlap and does. Equal transfers of one transaction that a page boundary
+ * splits fail the history too: without an event index they cannot be told from an overlap.
+ */
+export class PageEvents {
+  readonly #counts = new Map<string, number>();
+
+  /** The identity of the next transfer whose fields read `fields`. */
+  next(fields: string): string {
+    const place = this.#counts.get(fields) ?? 0;
+    this.#counts.set(fields, place + 1);
+    return `${fields}#${place}`;
+  }
+}
+
 /** The transfers of one address's history, summed as they arrive. */
 export class TransferTotals {
   readonly #facts: TokenNetworkFacts;
+  readonly #fail: (reason: string) => Error;
   readonly #transactions = new Set<string>();
+  readonly #events = new Set<string>();
   #received = 0n;
   #sent = 0n;
   #first: string | null = null;
@@ -53,8 +80,10 @@ export class TransferTotals {
   #firstSent: string | null = null;
   #lastSent: string | null = null;
 
-  constructor(facts: TokenNetworkFacts) {
+  /** `fail` makes the error of a history that reads one movement twice. */
+  constructor(facts: TokenNetworkFacts, fail: (reason: string) => Error) {
     this.#facts = facts;
+    this.#fail = fail;
   }
 
   /** How many transfers were added. */
@@ -62,9 +91,11 @@ export class TransferTotals {
     return this.#transactions.size;
   }
 
-  /** Adds `transfer`. */
+  /** Adds `transfer`; a transfer whose event was added already fails the history. */
   add(transfer: TokenTransfer): void {
     const { time } = transfer;
+    if (this.#events.has(transfer.event)) throw this.#fail("a transfer read twice");
+    this.#events.add(transfer.event);
     this.#transactions.add(transfer.transaction);
     this.#received += transfer.received;
     this.#sent += transfer.sent;
@@ -137,7 +168,12 @@ export function startHistory(read: TokenRead) {
   const { facts, checks } = read;
   const history = facts.history;
   if (history === undefined) throw checks.fail("no history endpoint");
-  return { facts, checks, history, totals: new TransferTotals(facts) };
+  return {
+    facts,
+    checks,
+    history,
+    totals: new TransferTotals(facts, (reason) => checks.fail(reason)),
+  };
 }
 
 /** The entries of one history page's list `value`, each a plain object, at most `size`. */

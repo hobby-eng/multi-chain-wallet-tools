@@ -6,6 +6,7 @@ import type { RecoveryHistory } from "../../types.js";
 import { fetchTokenJson } from "../token-fetch.js";
 import type { TokenHistoryProvider, TokenRead } from "../token-service.js";
 import {
+  PageEvents,
   pageLimitNote,
   startHistory,
   TOKEN_HISTORY_MAX_PAGES,
@@ -34,6 +35,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
     );
     if (answer.success !== true) throw checks.fail("an error instead of a history page");
     const items = pageEntries(read, answer.data, PAGE_SIZE);
+    const events = new PageEvents();
     for (const item of items) {
       const info = checks.record(item.token_info, "a transfer without its token");
       if (info.address !== facts.id) throw checks.fail("a transfer of another token");
@@ -47,8 +49,10 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const amount = BigInt(checks.integer(item.value, "a transfer amount"));
       const time = new Date(Number(checks.integer(item.block_timestamp, "a transfer time")));
       if (Number.isNaN(time.getTime())) throw checks.fail("an invalid transfer time");
+      // TronGrid gives no event index (PageEvents).
       totals.add({
         transaction: id.toLowerCase(),
+        event: events.next(`${id.toLowerCase()}:${String(from)}:${String(to)}:${amount}`),
         time: time.toISOString(),
         received: to === address ? amount : 0n,
         sent: from === address ? amount : 0n,

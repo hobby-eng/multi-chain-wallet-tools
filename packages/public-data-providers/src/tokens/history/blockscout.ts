@@ -96,6 +96,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       const amount = BigInt(checks.integer(total.value, "a transfer amount"));
       totals.add({
         transaction: hash.toLowerCase(),
+        event: id,
         time: time.toISOString(),
         received: to === target ? amount : 0n,
         sent: from === target ? amount : 0n,

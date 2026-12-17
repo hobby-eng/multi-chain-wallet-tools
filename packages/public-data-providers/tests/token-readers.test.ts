@@ -377,9 +377,16 @@ describe("refused answers", () => {
   it("follows a full Routescan page to the next and ends at a shorter one", async () => {
     const { history, recording } = await read("usdt-avalanche");
     const page = recording.exchanges[2]?.response.body as {
-      result: { value: string; to: string }[];
+      result: { value: string; to: string; hash: string }[];
     };
-    const full = { ...page, result: Array.from({ length: 100 }, (_, i) => page.result[i % 3]) };
+    // A hundred distinct transfers, each of a transaction of its own.
+    const full = {
+      ...page,
+      result: Array.from({ length: 100 }, (_, i) => ({
+        ...(page.result[i % 3] as (typeof page.result)[number]),
+        hash: `0x${(i + 1).toString(16).padStart(64, "0")}`,
+      })),
+    };
     const asked: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -397,7 +404,63 @@ describe("refused answers", () => {
       0n,
     );
     expect(found.totalReceivedAtomic).toBe(received.toString());
-    // A transaction counts once, however many of its transfers the pages list.
-    expect(found.transactionCount).toBe(3);
+    expect(found.transactionCount).toBe(103);
+  });
+
+  // AUD-036-FUN003: a transfer on two overlapping pages is one transfer, never counted twice.
+  it("fails a Routescan history whose next page repeats a transfer", async () => {
+    const { history, recording } = await read("usdt-avalanche");
+    const page = recording.exchanges[2]?.response.body as { result: { hash: string }[] };
+    const full = {
+      ...page,
+      result: Array.from({ length: 100 }, (_, i) => ({
+        ...page.result[i % 3],
+        hash: i < 3 ? page.result[i]?.hash : `0x${(i + 1).toString(16).padStart(64, "0")}`,
+      })),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        return new Response(JSON.stringify(url.includes("&page=1&") ? full : page));
+      }),
+    );
+    await expect(history()).rejects.toThrow(/read twice/u);
+  });
+
+  // AUD-036-FUN003: equal transfers of one transaction on one page, such as two zero-value calls
+  // of transferFrom that anyone can make, are two movements and never fail the history.
+  it("counts equal transfers of one transaction on one Routescan page as two", async () => {
+    const { history, recording } = await read("usdt-avalanche");
+    const page = recording.exchanges[2]?.response.body as {
+      result: { value: string; to: string }[];
+    };
+    const twice = { ...page, result: [...page.result, page.result.at(-1)] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(twice))),
+    );
+    const found = await history();
+    expect(found.status).toBe("complete");
+    const received = twice.result.reduce(
+      (sum, item) => sum + (item?.to === recording.address.toLowerCase() ? BigInt(item.value) : 0n),
+      0n,
+    );
+    expect(found.totalReceivedAtomic).toBe(received.toString());
+  });
+
+  it("fails Routescan's no-transfer answer when it lists transfers", async () => {
+    const { history, recording } = await read("usdt-avalanche");
+    const page = recording.exchanges[2]?.response.body as { result: unknown[] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ status: "0", message: "No transactions found", result: page.result }),
+          ),
+      ),
+    );
+    await expect(history()).rejects.toThrow(/an error instead of a history page/u);
   });
 });

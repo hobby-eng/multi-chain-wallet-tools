@@ -188,8 +188,10 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
   const decimals = xrplDecimals(written.map(({ amount }) => amount));
   for (const { change, amount: size } of written) {
     const amount = xrplUnits(size, decimals);
+    // One change of the trust line per transaction (lineChanges).
     totals.add({
       transaction: change.hash,
+      event: change.hash,
       time: change.time,
       received: change.incoming ? amount : 0n,
       sent: change.incoming ? 0n : amount,

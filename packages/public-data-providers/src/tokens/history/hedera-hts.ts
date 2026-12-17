@@ -87,6 +87,8 @@ async function readAccount(
       if (change !== 0n)
         add({
           transaction: `${id}@${time}`,
+          // A transaction's movements of the token at the account are summed into one.
+          event: `${id}@${time}`,
           time: consensusDate(time),
           received: change > 0n ? change : 0n,
           sent: change < 0n ? -change : 0n,
