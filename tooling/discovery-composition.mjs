@@ -497,8 +497,8 @@ function featureRuntimeSource(root, options) {
     `customPaths: ${options.has("custom-paths")}`,
     `boundaryDescription: ${JSON.stringify(
       options.has("seed-discovery")
-        ? "Opaque-origin Secret Vault · connect-src/worker-src 'none' · isolated network worker · scan-end export tripwire · secret candidates discarded before download · shell export broker · max 5 requests"
-        : "Opaque-origin Public Input Boundary · connect-src/worker-src 'none' · isolated network worker · validated public inputs only · shell export broker · max 5 requests",
+        ? "Opaque-origin Secret Vault\nconnect-src/worker-src 'none'\nisolated network worker\nscan-end export tripwire\nsecret candidates discarded before download\nshell export broker\nmax 5 requests"
+        : "Opaque-origin Public Input Boundary\nconnect-src/worker-src 'none'\nisolated network worker\nvalidated public inputs only\nshell export broker\nmax 5 requests",
     )}`,
   ];
   if (options.has("seed-discovery")) {

@@ -57,6 +57,7 @@ const MARKS = {
       "Transformation mode",
       [
         "Direct writes the phrase itself in another form, which anyone who knows the form reads back. MnemoCode Seedshift and the Original Seedshift shift every word by dates you choose: the result is a valid BIP39 phrase of another wallet until the same dates decode it.",
+        "MnemoCode Seedshift recalculates the checksum, so the dates alone decode it. The Original Seedshift shifts whole words as the original Seedshift program did, for backups made with it: MnemoCode gives the result a checksum-valid last word and shows the original one, which you keep, since without it decoding can give two phrases.",
         "Wrong dates give no error, only another valid phrase, so keep the dates exactly.",
       ],
       "mnemocode:transformation-modes",

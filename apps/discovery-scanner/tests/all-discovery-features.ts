@@ -28,7 +28,7 @@ export const ALL_DISCOVERY_FEATURES: DiscoveryFeatureRuntime = {
   watchOnlyDiscovery: true,
   customPaths: true,
   boundaryDescription:
-    "Opaque-origin Secret Vault · connect-src/worker-src 'none' · isolated network worker · scan-end export tripwire · secret candidates discarded before download · shell export broker · max 5 requests",
+    "Opaque-origin Secret Vault\nconnect-src/worker-src 'none'\nisolated network worker\nscan-end export tripwire\nsecret candidates discarded before download\nshell export broker\nmax 5 requests",
   scanCandidates,
   candidateSummary,
   createRecoverySeedInputs,

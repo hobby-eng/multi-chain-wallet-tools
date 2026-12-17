@@ -311,8 +311,9 @@ function createSelfTestView(document: Document, elements: ViewerElements) {
       selfTestStatus.classList.remove("checking", "failed");
       selfTestStatus.classList.add("passed");
       selfTestStatus.textContent = SELF_TEST_TEXT.badgePassed;
+      // One part a line: the passport shows each on its own (no line starts with a separator).
       runtimeStatus.textContent =
-        "Core, Platform, Identity & Orchard network reads · Orchard key processing local · Blob Worker verified";
+        "Core, Platform, Identity & Orchard network reads\nOrchard key processing local\nBlob Worker verified";
     },
     /** A failed check of the startup core checks or, with `startup` false, of the full self-test. */
     showSelfTestFailed(cause: unknown, startup = true): void {

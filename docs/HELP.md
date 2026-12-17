@@ -2072,7 +2072,7 @@ One cosigner per numbered line, 2 to 20: a BIP39 recovery phrase, or an account 
 
 #### Address type (Multisig)
 
-Dash P2SH (a Core `7…` address and, from the same script hash, a Platform `dash1s…` address), Bitcoin P2WSH (`bc1q…`), P2SH-P2WSH (`3…`), legacy P2SH (`3…`), Taproot `multi_a` (`bc1p…`, script path) or Taproot MuSig2 (`bc1p…`, key path, n-of-n). The same keys give different addresses in each form, so choose the one the wallet used. MuSig2's descriptor standard, BIP390, is still a draft.
+Bitcoin P2WSH (`bc1q…`), the default, P2SH-P2WSH (`3…`), legacy P2SH (`3…`), Taproot `multi_a` (`bc1p…`, script path) or Taproot MuSig2 (`bc1p…`, key path, n-of-n), or Dash P2SH (a Core `7…` address and, from the same script hash, a Platform `dash1s…` address), the only type of the Dash Community Edition. The same keys give different addresses in each form, so choose the one the wallet used. MuSig2's descriptor standard, BIP390, is still a draft.
 
 <a id="deriver-multisig-network"></a>
 

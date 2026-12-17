@@ -75,6 +75,12 @@ export class DashKeysAndMultisigCase {
     // Multisig wallet: 2-of-3 Purpose48 from three public phrases (the research probe's value).
     await page.locator("#recovery-backup-mode").click();
     await page.locator('[data-recovery-tab][aria-controls="multisig-panel"]').click();
+    // Bitcoin is the Multi-Chain Edition's default address type; Dash Community has Dash alone.
+    assert.equal(
+      await page.locator("#multisig-scheme").evaluate((field) => field.value),
+      profile.id === "multi-chain" ? "bitcoin-p2wsh" : "dash-p2sh",
+    );
+    await page.locator("#multisig-scheme").selectOption("dash-p2sh");
     await page
       .locator("#multisig-cosigners")
       .fill([BrowserFixtures.mnemonic, BIRTH, ENEMY].join("\n"));

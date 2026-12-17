@@ -400,8 +400,8 @@ function secondaryToolMarkup(profile, psbtCoins) {
     : '<option value="p2sh">Legacy P2SH</option><option value="p2wsh">Native P2WSH</option>';
   const activityRuntimeDescription =
     profile.id === "dash-community"
-      ? "Dash Core, Platform, Identity and Orchard reads · Orchard processing local · Blob Worker check pending"
-      : "Selected-coin public reads · local sensitive-key processing where required · Blob Worker check pending";
+      ? "Dash Core, Platform, Identity and Orchard reads\nOrchard processing local\nBlob Worker check pending"
+      : "Selected-coin public reads\nlocal sensitive-key processing where required\nBlob Worker check pending";
   const psbtCustomMiniscriptOption = !bitcoinPsbt
     ? ""
     : '<option value="custom-miniscript">Custom Bitcoin Miniscript · P2WSH or Tapscript</option>';

@@ -2122,6 +2122,8 @@ footer p {
   color: var(--fg-19);
   font: 11px/1.5 var(--mono);
   overflow-wrap: anywhere;
+  /* A value of several parts shows one part a line, so no line starts with a separator. */
+  white-space: pre-line;
 }
 .build-passport-grid .build-fingerprint {
   grid-column: 1 / -1;
