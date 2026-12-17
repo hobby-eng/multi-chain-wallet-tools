@@ -79,6 +79,8 @@ export async function verifyCompactSignedMessage(
 ): Promise<MessageVerification> {
   const format = coin.message;
   if (format === null) throw new Error("This build has no verifier for this coin's messages.");
+  // A network the coin lacks is refused before the signature is read (AUD-037-API006).
+  const profile = new InspectorNetworkProfile(coin.id, network);
   const signature = decodedSignature(signatureBase64, coin, format);
   const digest = compactMessageDigest(message, format.magic);
   try {
@@ -90,7 +92,6 @@ export async function verifyCompactSignedMessage(
         "The compact signature contains invalid ECDSA values or a recovery identifier that cannot recover a key.",
       );
     }
-    const profile = new InspectorNetworkProfile(coin.id, network);
     // A CashAddr may be written without its prefix or in upper case, a Bech32 address in upper
     // case; wallets read every such spelling.
     const claimed = profile.canonicalAddress(address.trim());

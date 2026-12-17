@@ -148,9 +148,20 @@ describe("Inspector encoding ownership across policies, scripts and descriptors"
     );
   });
 
+  it("refuses a network the coin does not have instead of reading it as testnet (AUD-037-API006)", () => {
+    for (const network of ["regtest", "signet", undefined, null] as const)
+      expect(() => new InspectorNetworkProfile("dash", network as PsbtNetwork)).toThrow(
+        "Select a network offered for the active Inspector chain.",
+      );
+    expect(new InspectorNetworkProfile("bitcoin", "regtest").signerNetwork.bech32).toBe("bcrt");
+  });
+
   it.each(NETWORKS)("uses crypto-core's Base58 and BIP32 facts on %s", (network) => {
     const coreName = network === "mainnet" ? "mainnet" : "testnet";
-    for (const chain of ["bitcoin", "dash"] as const) {
+    // Dash has no regtest in the Inspector: a profile refuses it (the test above).
+    for (const chain of network === "regtest"
+      ? (["bitcoin"] as const)
+      : (["bitcoin", "dash"] as const)) {
       const facts = chain === "bitcoin" ? getBitcoinNetwork(coreName) : getDashNetwork(coreName);
       const profile = new InspectorNetworkProfile(chain, network);
       expect(profile.versions).toEqual(facts.versions);

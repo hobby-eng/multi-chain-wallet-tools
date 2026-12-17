@@ -10,7 +10,7 @@ import type {
   PsbtChain,
   PsbtNetwork,
 } from "./inspector-coin.js";
-import { InspectorNetworkChoice } from "./network-choice.js";
+import { InspectorNetworkChoice, InspectorNetworkChoiceError } from "./network-choice.js";
 
 const base58check = createBase58check(sha256);
 // BIP173/BIP350: address length, witness versions and program widths.
@@ -44,13 +44,14 @@ export class InspectorNetworkProfile {
     chain: PsbtChain,
     private readonly network: PsbtNetwork,
   ) {
-    if (network !== "mainnet" && network !== "testnet" && network !== "regtest")
-      throw new Error(`Unsupported address network: ${String(network)}.`);
     this.#coin = InspectorNetworkChoice.coin(chain);
-    // Regtest shares testnet's Base58 and BIP32 versions on every coin that has it here; a coin
-    // without regtest reads it as testnet at this level, and the page's choices refuse it.
-    const facts = this.#coin.networks[network] ?? this.#coin.networks.testnet;
-    if (facts === undefined) throw new Error(`Unsupported address network: ${network}.`);
+    // Only a network the coin has: a coin without regtest refuses it here, where every script,
+    // policy, wallet and signature check takes its encoding, rather than reading it as testnet and
+    // labelling testnet's addresses regtest (AUD-037-API006).
+    const facts = InspectorNetworkChoice.offers(chain, network)
+      ? this.#coin.networks[network]
+      : undefined;
+    if (facts === undefined) throw new InspectorNetworkChoiceError("INVALID_NETWORK");
     this.#facts = facts;
   }
 
