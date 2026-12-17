@@ -3,6 +3,7 @@ import { pair, type PsbtPair } from "./psbt-binary.js";
 import type { PsbtChain, PsbtVerificationCheck, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+import { scriptCommitmentDetail } from "./psbt-utxo.js";
 
 type InputFields = ReturnType<PsbtFieldRegistry["interpreted"]>;
 
@@ -54,7 +55,13 @@ export function inputVerification(
   checks.push(utxoBindingCheck(utxo));
   const hasScripts = pair(map, 0x04) !== undefined || pair(map, 0x05) !== undefined;
   checks.push(
-    scriptCommitmentCheck(registry.defines("input", 0x05n), hasScripts, utxo, commitmentFailure),
+    scriptCommitmentCheck(
+      registry.defines("input", 0x05n),
+      hasScripts,
+      utxo,
+      commitmentFailure,
+      (anchor) => scriptCommitmentDetail(rawMap, anchor, chain),
+    ),
   );
   // A format without the hash-preimage fields has none to check; every coin's format defines all
   // four (inputs 10 to 13) or none, so input 10 stands for them.
@@ -112,6 +119,7 @@ function scriptCommitmentCheck(
   hasScripts: boolean,
   utxo: SuppliedUtxo | null,
   failure: string | null,
+  detail: (utxo: SuppliedUtxo) => string,
 ): PsbtVerificationCheck {
   const relationship = witnessScripts
     ? "Redeem/witness script commitments"
@@ -131,13 +139,9 @@ function scriptCommitmentCheck(
       status: "not-verified",
       detail: "Script metadata is present, but no supplied UTXO scriptPubKey anchors it.",
     };
-  return {
-    relationship,
-    status: "verified",
-    detail: witnessScripts
-      ? "HASH160/SHA256 commitments were matched to the supplied UTXO and nested witness program."
-      : "The HASH160 commitment was matched to the supplied UTXO.",
-  };
+  // Only what was compared: a generic sentence claimed a SHA256 and a nested witness program for
+  // a legacy redeemScript too (AUD-037-FUN001).
+  return { relationship, status: "verified", detail: detail(utxo) };
 }
 
 /** Whether every supplied hash preimage matches its hash. */

@@ -85,6 +85,42 @@ function p2wshCommitment(script: Uint8Array): Uint8Array {
   return Uint8Array.of(0x00, 0x20, ...sha256(script));
 }
 
+/** Whether `script` is a version 0 witness program of `bytes` bytes (P2WPKH 20, P2WSH 32). */
+function isV0Program(script: Uint8Array, bytes: number): boolean {
+  return script.length === bytes + 2 && script[0] === 0x00 && script[1] === bytes;
+}
+
+/**
+ * What a passed script commitment check compared, and only that: a legacy redeemScript's hash, a
+ * nested P2WPKH program, a nested or native P2WSH witnessScript. A redeemScript that holds a P2WSH
+ * program without its witnessScript is said to be unchecked there (AUD-037-FUN001). Called for an
+ * input whose metadata passed scriptCommitmentFailure against `utxo`.
+ */
+export function scriptCommitmentDetail(
+  rawMap: readonly PsbtPair[],
+  utxo: SuppliedUtxo,
+  chain: PsbtChain,
+): string {
+  const map = new PsbtFieldRegistry(chain).interpreted(rawMap, "input");
+  const redeem = pair(map, 0x04)?.value;
+  const witness = pair(map, 0x05)?.value;
+  if (redeem === undefined)
+    return "The witnessScript's SHA256 matched the supplied UTXO's P2WSH witness program (native P2WSH).";
+  const coin = InspectorNetworkChoice.coin(chain);
+  const locking = coin.tokenOutput?.(utxo.script)?.lockingBytecode ?? utxo.script;
+  const hash = equalBytes(locking, p2shCommitment(redeem))
+    ? "HASH160"
+    : `${coin.ownScriptHash?.name ?? "script"} hash`;
+  const matched = `The redeemScript's ${hash} matched the supplied UTXO.`;
+  if (witness !== undefined)
+    return `${matched} The witnessScript's SHA256 matched the P2WSH witness program the redeemScript holds (nested P2WSH).`;
+  if (isV0Program(redeem, 20))
+    return `${matched} The redeemScript is a P2WPKH witness program (nested P2WPKH); no script commits further.`;
+  if (isV0Program(redeem, 32))
+    return `${matched} The redeemScript is a P2WSH witness program, but no witnessScript was supplied: its SHA256 commitment was not checked.`;
+  return `${matched} It is a legacy redeemScript; no witness program is involved.`;
+}
+
 export function scriptCommitmentFailure(
   rawMap: readonly PsbtPair[],
   utxo: SuppliedUtxo | null,
