@@ -1,4 +1,4 @@
-import { bytesToHex } from "@ckd/core/crypto.js";
+import { bytesToHex, encodeP2pkh, hash160 } from "@ckd/core/crypto.js";
 import {
   recoverCompactP2pkhPublicKey,
   verifyCompactP2pkhMessage,
@@ -40,14 +40,18 @@ export async function verifyBitcoinSignedMessage(
   if (isCompactSignature(signature)) {
     const compactNetwork = network === "regtest" ? "testnet" : network;
     const valid = verifyCompactP2pkhMessage(address, message, signature, "bitcoin", compactNetwork);
+    // The verification above has refused a signature that recovers no key.
+    const publicKey = recoverCompactP2pkhPublicKey(message, signature, "bitcoin", compactNetwork);
     return {
       valid,
       format: "Bitcoin compact P2PKH (BIP137)",
-      recoveredAddress: address.trim(),
-      // The verification above has refused a signature that recovers no key.
-      recoveredPublicKey: bytesToHex(
-        recoverCompactP2pkhPublicKey(message, signature, "bitcoin", compactNetwork),
+      // The address of the key the signature recovers, never the address it was checked against,
+      // so that a signature of another key names that key's address (AUD-036-FUN007).
+      recoveredAddress: encodeP2pkh(
+        hash160(publicKey),
+        getBitcoinAddressFacts(compactNetwork).p2pkh,
       ),
+      recoveredPublicKey: bytesToHex(publicKey),
       messageMagic: "Bitcoin signed-message domain",
       timeConstraints: "Not applicable",
     };

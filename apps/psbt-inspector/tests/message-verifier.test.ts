@@ -34,6 +34,26 @@ function dashFixture(message: string): { address: string; signature: string } {
 }
 
 describe("signed message verifier", () => {
+  // AUD-036-FUN007: the recovered address is the signing key's, not the one it was checked against.
+  it("names the address of the key a compact signature recovers, not the address checked", async () => {
+    const key = (n: number) => Uint8Array.from({ length: 32 }, (_, i) => (i === 31 ? n : 0));
+    const address = (n: number) =>
+      encodeBase58Check(concat(Uint8Array.of(0x00), hash160(secp256k1.getPublicKey(key(n), true))));
+    const message = "Public compact signature of key 1";
+    const { signature } = signCompactP2pkhMessage(
+      key(1),
+      address(1),
+      message,
+      "bitcoin",
+      "mainnet",
+    );
+    const wrong = await verifySignedMessage(address(2), message, signature, "bitcoin", "mainnet");
+    expect(wrong.valid).toBe(false);
+    expect(wrong.recoveredAddress).toBe(address(1));
+    const right = await verifySignedMessage(address(1), message, signature, "bitcoin", "mainnet");
+    expect(right).toMatchObject({ valid: true, recoveredAddress: address(1) });
+  });
+
   it("uses Bitcoin testnet P2PKH prefixes for compact regtest proofs", async () => {
     const privateKey = new Uint8Array(32);
     privateKey[31] = 1;
