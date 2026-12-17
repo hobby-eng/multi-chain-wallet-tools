@@ -217,10 +217,12 @@ describe("signature protocol from the supplied UTXO and validated script commitm
     expect(scriptCommitmentStatus(mismatched)).toBe("failed");
     const analysis = analyzeInputSigning(mismatched, 0);
     expect(analysis.protocol).toMatch(/^Unknown · the P2SH redeemScript/u);
+    // AUD-036-FUN005: the redeemScript may be a witness program without a signature hash.
     expect(analysis.sighash).toMatchObject({
-      label: "SIGHASH_ALL",
-      known: true,
-      currentInput: "Committed",
+      known: false,
+      currentInput: PROTOCOL_DEPENDENT,
+      otherInputs: PROTOCOL_DEPENDENT,
+      outputs: PROTOCOL_DEPENDENT,
       currentInputAmount: PROTOCOL_DEPENDENT,
     });
     const missing = v2([witnessUtxo(p2sh(P2WPKH)), sighashType(SIGHASH_ALL)]);
@@ -233,6 +235,16 @@ describe("signature protocol from the supplied UTXO and validated script commitm
     expect(analyzeInputSigning(redeemOnly, 0).protocol).toMatch(/^Unknown · no UTXO/u);
     const taprootMetadata = v2([field(0x17, X_ONLY_G), sighashType(SIGHASH_ALL)]);
     expect(analyzeInputSigning(taprootMetadata, 0).protocol).toMatch(/^Unknown · no UTXO/u);
+
+    // AUD-036-FUN005: without the UTXO the output may be a witness program without a signature
+    // hash, so even SIGHASH_ALL commits nothing that every candidate shares.
+    const noUtxo = analyzeInputSigning(v2([sighashType(SIGHASH_ALL)]), 0);
+    expect(noUtxo.sighash).toMatchObject({
+      known: false,
+      currentInput: PROTOCOL_DEPENDENT,
+      otherInputs: PROTOCOL_DEPENDENT,
+      outputs: PROTOCOL_DEPENDENT,
+    });
 
     // SIGHASH_DEFAULT exists only under Taproot, so the candidates disagree on its meaning.
     const sighashDefault = analyzeInputSigning(v2([sighashType(0)]), 0);

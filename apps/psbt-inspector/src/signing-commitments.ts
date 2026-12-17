@@ -102,12 +102,22 @@ function unencumberedWitness(script: Uint8Array): SpendingContext | null {
 
 // Only the supplied UTXO, and a redeemScript whose HASH160 that UTXO commits to, can establish the
 // protocol. Optional metadata (Taproot fields, an unbound redeemScript) never promotes an input.
+// Where they do not, every protocol the coin's scripts allow stays a candidate, a witness program
+// without a signature hash included, so that no commitment is claimed that one of them lacks
+// (AUD-036-FUN005).
 function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
   // Dash and Dogecoin have neither SegWit nor Taproot; their metadata stays as unknown fields.
-  if (InspectorNetworkChoice.coin(parsed.chain).witness === "none") return established("legacy");
+  const { witness } = InspectorNetworkChoice.coin(parsed.chain);
+  if (witness === "none") return established("legacy");
   const utxo = parsed.inputUtxos[index] ?? null;
   if (utxo === null)
-    return { candidates: ["legacy", "segwit-v0", "taproot"], label: NO_UTXO_PROTOCOL };
+    return {
+      candidates:
+        witness === "taproot"
+          ? ["legacy", "segwit-v0", "taproot", "unencumbered-witness"]
+          : ["legacy", "segwit-v0", "unencumbered-witness"],
+      label: NO_UTXO_PROTOCOL,
+    };
   const script = bytesToHex(utxo.script);
   if (TAPROOT_OUTPUT.test(script)) return established("taproot");
   if (WITNESS_V0_PROGRAM.test(script)) return established("segwit-v0");
@@ -116,7 +126,10 @@ function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
   if (!P2SH_OUTPUT.test(script)) return established("legacy");
   const redeem = field(parsed.inputs[index] ?? [], 0x04n)?.value;
   if (redeem === undefined || !redeemScriptMatches(utxo, redeem, parsed.chain))
-    return { candidates: ["legacy", "segwit-v0"], label: UNBOUND_P2SH_PROTOCOL };
+    return {
+      candidates: ["legacy", "segwit-v0", "unencumbered-witness"],
+      label: UNBOUND_P2SH_PROTOCOL,
+    };
   if (WITNESS_V0_PROGRAM.test(bytesToHex(redeem))) return established("segwit-v0");
   return unencumberedWitness(redeem) ?? established("legacy");
 }
