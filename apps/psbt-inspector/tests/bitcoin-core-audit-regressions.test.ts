@@ -34,6 +34,8 @@ describe("Bitcoin Core audit regressions", () => {
           primary: expressions[0]!,
           recovery: expressions[1]!,
           emergency: expressions[2]!,
+          multipathChoice: 0,
+          wildcardIndex: index,
         },
       }).descriptor;
     });
@@ -41,6 +43,43 @@ describe("Bitcoin Core audit regressions", () => {
     expect(decodeDescriptor(descriptors[0]!).ranged).toBe(true);
     for (const key of expressions) expect(descriptors[0]).toContain(key);
   });
+
+  // AUD-036-API001: the address and the descriptor of one policy name the same keys.
+  it.each(["p2wsh", "p2tr"] as const)(
+    "refuses %s staged descriptor keys that are not the address's keys",
+    (bitcoinWrapper) => {
+      const point = (n: number) =>
+        bytesToHex(
+          secp256k1.getPublicKey(
+            Uint8Array.from({ length: 32 }, (_, i) => (i === 31 ? n : 0)),
+            true,
+          ),
+        );
+      const request = (primary: number, recovery: number, emergency: number) => ({
+        chain: "bitcoin" as const,
+        network: "mainnet" as const,
+        bitcoinWrapper,
+        mode: "staged-recovery" as const,
+        required: 1,
+        publicKeys: [point(1)],
+        recoveryPublicKeys: [point(2)],
+        emergencyPublicKeys: [point(3)],
+        lockKind: "relative-blocks" as const,
+        lockValue: 144,
+        secondLockKind: "relative-blocks" as const,
+        secondLockValue: 288,
+        stagedDescriptorKeys: {
+          primary: point(primary),
+          recovery: point(recovery),
+          emergency: point(emergency),
+        },
+      });
+      expect(buildPolicy(request(1, 2, 3)).descriptor).toContain(point(1));
+      expect(() => buildPolicy(request(4, 2, 3))).toThrow(/primary descriptor key/u);
+      expect(() => buildPolicy(request(1, 3, 2))).toThrow(/first recovery descriptor key/u);
+      expect(() => buildPolicy(request(1, 2, 4))).toThrow(/second recovery descriptor key/u);
+    },
+  );
   for (const vector of fixture.taprootPkh) {
     it(`matches the official Taproot pkh leaf: ${vector.descriptor}`, () => {
       expect(decodeDescriptor(vector.descriptor).compiledOutput?.rows).toContainEqual({

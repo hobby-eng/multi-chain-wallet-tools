@@ -460,6 +460,8 @@ export function installPolicyBuilderFeature(): void {
             primary: enteredKeys[0] ?? "",
             recovery: enteredRecoveryKeys[0] ?? "",
             emergency: enteredEmergencyKeys[0] ?? "",
+            multipathChoice,
+            wildcardIndex,
           }
         : null;
       const policy = buildPolicy({

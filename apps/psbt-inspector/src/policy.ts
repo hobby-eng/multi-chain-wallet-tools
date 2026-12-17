@@ -1,6 +1,6 @@
 import { bytesToHex, hash160, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
-import { materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
+import { assertStagedDescriptorKeys, type StagedDescriptorKeys } from "./staged-descriptor-keys.js";
 import { buildCustomMiniscriptPolicy, type CustomMiniscriptContext } from "./custom-miniscript.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
@@ -37,11 +37,7 @@ export interface PolicyRequest {
   readonly emergencyRequired?: number;
   readonly hashKind?: HashlockKind;
   readonly hashDigest?: string;
-  readonly stagedDescriptorKeys?: {
-    readonly primary: string;
-    readonly recovery: string;
-    readonly emergency: string;
-  };
+  readonly stagedDescriptorKeys?: StagedDescriptorKeys;
   readonly customMiniscript?: string;
   readonly customContext?: CustomMiniscriptContext;
 }
@@ -430,8 +426,8 @@ function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
       recovery: request.stagedDescriptorKeys.recovery.trim().replaceAll("\\*", "*"),
       emergency: request.stagedDescriptorKeys.emergency.trim().replaceAll("\\*", "*"),
     };
-    for (const value of Object.values(descriptorKeys))
-      materializeDescriptorKey(value, request.network, 0, 0);
+    const keys = [primaryKey, recoveryKey, emergencyKey] as const;
+    assertStagedDescriptorKeys(request.stagedDescriptorKeys, keys, request.network, tapscript);
     const recoveryFunction = tapscript ? "pk" : "pkh";
     portableDescriptorBody = `or_d(pk(${descriptorKeys.primary}),or_i(and_v(v:${recoveryFunction}(${descriptorKeys.recovery}),${first.fragment}),and_v(v:${recoveryFunction}(${descriptorKeys.emergency}),${second.fragment})))`;
   }

@@ -801,6 +801,8 @@ describe("PSBT inspector core", () => {
         primary: primaryExpression,
         recovery: recoveryExpression,
         emergency: emergencyExpression,
+        multipathChoice: 1,
+        wildcardIndex: 2,
       },
     });
     expect(policy.descriptor).toContain(`${BIP390_XPUBS[0]}/<0;1>/*`);
