@@ -442,6 +442,12 @@ function randomPositionInsertion(wordCount: ChosenWordCount): Drawn {
   return drawn;
 }
 
+/**
+ * The time each statistical dataset may take: about a minute alone, three or more beside the rest
+ * of the suite, which runs its files in parallel. The assertions are unchanged; only the wait is.
+ */
+const STATISTICS_TIMEOUT_MS = 600_000;
+
 describe("chosen-word generator randomness", () => {
   it("sets only the chosen word's own bits, at every position", async () => {
     const stream = new Xorshift32();
@@ -486,33 +492,45 @@ describe("chosen-word generator randomness", () => {
         }
   });
 
-  it("keeps the full 24-word statistical datasets", { timeout: 120_000 }, async () => {
-    const stream = new Xorshift32();
-    for (const request of statisticalRequests(PHRASE_WORDS))
-      assertDistribution(await draw(request, SAMPLES, stream), request, WORDS);
-  });
+  it(
+    "keeps the full 24-word statistical datasets",
+    { timeout: STATISTICS_TIMEOUT_MS },
+    async () => {
+      const stream = new Xorshift32();
+      for (const request of statisticalRequests(PHRASE_WORDS))
+        assertDistribution(await draw(request, SAMPLES, stream), request, WORDS);
+    },
+  );
 
   for (const wordCount of WORD_COUNTS.filter((count) => count !== PHRASE_WORDS))
-    it(`${wordCount}-word conditioned marginals and joints`, { timeout: 120_000 }, async () => {
-      const requests = statisticalRequests(wordCount);
-      for (const [mode, request] of requests.entries()) {
-        const samples = wordCount === 12 && mode !== 1 ? SAMPLES : SMALL_SAMPLES;
-        const bins = samples === SAMPLES ? WORDS : GROUPED_BINS;
-        const stream = new Xorshift32(STREAM_SEED ^ (wordCount << 8) ^ (mode + 1));
-        assertDistribution(await draw(request, samples, stream), request, bins);
-      }
-    });
+    it(
+      `${wordCount}-word conditioned marginals and joints`,
+      { timeout: STATISTICS_TIMEOUT_MS },
+      async () => {
+        const requests = statisticalRequests(wordCount);
+        for (const [mode, request] of requests.entries()) {
+          const samples = wordCount === 12 && mode !== 1 ? SAMPLES : SMALL_SAMPLES;
+          const bins = samples === SAMPLES ? WORDS : GROUPED_BINS;
+          const stream = new Xorshift32(STREAM_SEED ^ (wordCount << 8) ^ (mode + 1));
+          assertDistribution(await draw(request, samples, stream), request, bins);
+        }
+      },
+    );
 
   for (const wordCount of [12, 24] as const) {
-    it(`${wordCount}-word exclusion without a chosen word`, { timeout: 120_000 }, async () => {
-      const request: ChosenWordsRequest = { wordCount, chosen: [], neverUse: ["zoo"] };
-      const stream = new Xorshift32(STREAM_SEED ^ wordCount);
-      assertDistribution(await draw(request, SMALL_SAMPLES, stream), request, GROUPED_BINS);
-    });
+    it(
+      `${wordCount}-word exclusion without a chosen word`,
+      { timeout: STATISTICS_TIMEOUT_MS },
+      async () => {
+        const request: ChosenWordsRequest = { wordCount, chosen: [], neverUse: ["zoo"] };
+        const stream = new Xorshift32(STREAM_SEED ^ wordCount);
+        assertDistribution(await draw(request, SMALL_SAMPLES, stream), request, GROUPED_BINS);
+      },
+    );
 
     it(
       `${wordCount}-word controls reject checksum-valid weak samples`,
-      { timeout: 120_000 },
+      { timeout: STATISTICS_TIMEOUT_MS },
       () => {
         const request = unconstrainedRequest(wordCount);
         const drawn = independentSamples(wordCount, STREAM_SEED ^ (wordCount << 8));
