@@ -6,7 +6,6 @@
 // also yield their child private keys, marked secret; extended public keys yield public keys only.
 import { HDKey } from "@scure/bip32";
 import { assertBatch } from "@ckd/core/bip32.js";
-import { assertIndex } from "@ckd/core/bip32-limits.js";
 import { addDescriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { bytesToHex, concatBytes, wipe } from "@ckd/core/crypto.js";
 import {
@@ -186,8 +185,19 @@ export function multisigDescriptor(request: MultisigWalletRequest): string {
   return addDescriptorChecksum(scheme.descriptor(`${list}(${request.required},${keys.join(",")})`));
 }
 
+/**
+ * Refuses a key order or a branch that no multisig wallet has, before any key is derived: another
+ * value would give the descriptor and addresses of a wallet nobody asked for (AUD-037-API001).
+ */
+function assertChoices(order: unknown, branch: unknown): void {
+  if (order !== "sorted" && order !== "entered")
+    throw new Error("Choose a key order: sorted or as entered.");
+  if (branch !== 0 && branch !== 1) throw new Error("Choose receive (0) or change (1) addresses.");
+}
+
 function assertWallet(request: MultisigWalletRequest): void {
   const { cosigners, scheme } = request;
+  assertChoices(request.order, request.branch);
   if (cosigners.length < 2) throw new Error("A multisig wallet needs at least two cosigners.");
   if (cosigners.length > scheme.maxKeys)
     throw new Error(`${scheme.label} admits at most ${scheme.maxKeys} cosigners.`);
@@ -203,7 +213,6 @@ function assertWallet(request: MultisigWalletRequest): void {
       "Two cosigners have the same account key: the same phrase or xpub was entered twice.",
     );
   assertBatch(request.start, request.count);
-  assertIndex(request.branch, "Branch");
 }
 
 function cosignerGroup(
@@ -428,6 +437,7 @@ export function deriveMultisigWallet(
 ): DerivationResult {
   const cosigners: MultisigCosigner[] = [];
   try {
+    assertChoices(options.order, options.branch);
     const scheme = schemes.find(({ id }) => id === options.schemeId);
     if (scheme === undefined) throw new Error("This multisig type is not in this build.");
     const path = scheme.cosignerPaths.find(({ id }) => id === options.pathId);

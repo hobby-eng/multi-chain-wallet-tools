@@ -21,6 +21,7 @@ import {
 import { DASH_P2SH_MULTISIG, encodePlatformP2sh } from "../src/coins/dash/multisig-wallet.js";
 import {
   buildMultisigWallet,
+  deriveMultisigWallet,
   multisigScript,
   orderMultisigKeys,
   parseCosignerKey,
@@ -219,6 +220,53 @@ describe("multisig wallets from cosigner accounts", () => {
     expect(() =>
       parseCosignerKey(first!.account.privateExtendedKey, DASH_P2SH_MULTISIG.versions("mainnet")),
     ).toThrow();
+  });
+  it("refuses a key order or branch no wallet has, before any key is derived (AUD-037-API001)", () => {
+    const options = {
+      schemeId: DASH_P2SH_MULTISIG.id,
+      network: "mainnet",
+      required: 2,
+      order: "sorted",
+      pathId: DASH_P2SH_MULTISIG.cosignerPaths[0]!.id,
+      account: 0,
+      branch: 0,
+      start: 0,
+      count: 1,
+      cosigners: [{ seed: 0 }, { seed: 1 }],
+    } as const;
+    const seeds = () => MNEMONICS.slice(0, 2).map((mnemonic) => mnemonicToSeed(mnemonic));
+    const valid = deriveMultisigWallet(seeds(), options, [DASH_P2SH_MULTISIG]);
+    for (const [change, message] of [
+      [{ order: "unexpected-order" }, /key order/u],
+      [{ order: null }, /key order/u],
+      [{ order: 1 }, /key order/u],
+      [{ branch: 2 }, /receive \(0\) or change \(1\)/u],
+      [{ branch: "0" }, /receive \(0\) or change \(1\)/u],
+      [{ branch: null }, /receive \(0\) or change \(1\)/u],
+    ] as const) {
+      const given = seeds();
+      expect(() =>
+        deriveMultisigWallet(given, { ...options, ...change } as unknown as typeof options, [
+          DASH_P2SH_MULTISIG,
+        ]),
+      ).toThrow(message);
+      // The seeds are wiped on the refusal too.
+      expect(given.every((seed) => seed.every((byte) => byte === 0))).toBe(true);
+    }
+    expect(() =>
+      buildMultisigWallet({
+        scheme: DASH_P2SH_MULTISIG,
+        network: "mainnet",
+        required: 1,
+        order: "entered",
+        branch: 2 as 0,
+        start: 0,
+        count: 1,
+        cosigners: seedCosigners(() => "m/44'/5'/0'").slice(0, 2),
+      }),
+    ).toThrow(/receive \(0\) or change \(1\)/u);
+    // The valid choices still build the same wallet.
+    expect(deriveMultisigWallet(seeds(), options, [DASH_P2SH_MULTISIG]).rows).toEqual(valid.rows);
   });
 });
 
