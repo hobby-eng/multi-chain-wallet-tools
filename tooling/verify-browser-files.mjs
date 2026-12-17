@@ -187,7 +187,10 @@ for (const browserName of selectedBrowsers) {
             );
             run.checks.push("Opaque vault parent-DOM isolation");
             if (profile.id === "multi-chain")
-              assert.equal(await scope.locator("#recovery-coin").inputValue(), "bitcoin");
+              assert.equal(
+                await scope.locator("#recovery-coin").evaluate((field) => field.value),
+                "bitcoin",
+              );
             await scope.locator('[data-input-mode="batch"]').click();
             if (profile.id === "multi-chain") {
               await scope.locator("#automatic-candidates").check();
@@ -214,29 +217,33 @@ for (const browserName of selectedBrowsers) {
             }
             await scope.locator("#batch-mnemonics").fill(`${phrase}\n${phrase}`);
             await scope.locator("#scan-custom-path").check();
-            const initialPath = await scope.locator("#custom-path-template").inputValue();
+            const initialPath = await scope
+              .locator("#custom-path-template")
+              .evaluate((field) => field.value);
             assert.ok(initialPath.includes("/0'/0/{index}"));
             assert.equal(await scope.locator("#custom-path-range").isChecked(), false);
             await scope.locator("#custom-path-range").check();
             assert.equal(
-              await scope.locator("#custom-path-range-end").inputValue(),
+              await scope.locator("#custom-path-range-end").evaluate((field) => field.value),
               initialPath.replace("/0'/0/{index}", "/1'/0/{index}"),
             );
             await scope.locator("#custom-part-account").fill("7");
             assert.ok(
-              (await scope.locator("#custom-path-template").inputValue()).includes("/7'/0/{index}"),
+              (
+                await scope.locator("#custom-path-template").evaluate((field) => field.value)
+              ).includes("/7'/0/{index}"),
             );
             await scope.locator("#custom-part-finish-account").fill("9");
             assert.ok(
-              (await scope.locator("#custom-path-range-end").inputValue()).includes(
-                "/9'/0/{index}",
-              ),
+              (
+                await scope.locator("#custom-path-range-end").evaluate((field) => field.value)
+              ).includes("/9'/0/{index}"),
             );
             await scope.locator("#custom-path-range").uncheck();
             await scope.locator("#custom-path-template").fill("m/123'/4/{index}'/8");
             assert.equal(await scope.locator("#custom-path-parts").isVisible(), false);
             assert.equal(
-              await scope.locator("#custom-path-template").inputValue(),
+              await scope.locator("#custom-path-template").evaluate((field) => field.value),
               "m/123'/4/{index}'/8",
             );
             await scope.locator("#scan-custom-path").uncheck();
@@ -372,7 +379,10 @@ for (const browserName of selectedBrowsers) {
             assert.equal(await scope.locator(".public-key-scope").isVisible(), true);
             await scope.locator("#recovery-network").selectOption("testnet");
             await scope.locator("#clear-recovery").click();
-            assert.equal(await scope.locator("#watch-only-keys").inputValue(), "");
+            assert.equal(
+              await scope.locator("#watch-only-keys").evaluate((field) => field.value),
+              "",
+            );
             run.checks.push(
               "Seed batch/public-key batch tabs, testnet selection, scope warning and Clear",
             );
@@ -432,11 +442,11 @@ for (const browserName of selectedBrowsers) {
           } else if (toolId === "key-derivation") {
             await page.locator("#crypto-self-test-status.passed").waitFor();
             assert.equal(await page.locator("#path-preview").isVisible(), true);
-            assert.equal(await page.locator("#account").inputValue(), "0");
+            assert.equal(await page.locator("#account").evaluate((field) => field.value), "0");
             assert.match(await page.locator("#path-preview").innerText(), /^m\//);
             run.checks.push("Read-only standard scheme parameters and canonical path preview");
             if (profile.id === "multi-chain")
-              assert.equal(await page.locator("#coin").inputValue(), "bitcoin");
+              assert.equal(await page.locator("#coin").evaluate((field) => field.value), "bitcoin");
             await page.locator("#mnemonic").fill(phrase);
             await page.locator("#count").fill("1");
             await page.locator("#derive-button").click();
@@ -478,14 +488,17 @@ for (const browserName of selectedBrowsers) {
             run.checks.push("Public/private account descriptor downloads and reveal gate");
             await page.locator("#clear-all").click();
             assert.equal(await page.locator("#download-private-descriptors").isDisabled(), true);
-            assert.equal(await page.locator("#mnemonic").inputValue(), "");
+            assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
             assert.equal(await page.locator("#results").isVisible(), false);
             assert.equal(run.requests.length, 0, "Offline derivation attempted HTTP");
             run.checks.push("Startup, synthetic BIP39 derivation, Clear and no HTTP");
           } else if (toolId === "activity-viewer") {
             await page.locator("#viewer-crypto-self-test-status.passed").waitFor();
             if (profile.id === "multi-chain") {
-              assert.equal(await page.locator("#viewer-coin").inputValue(), "bitcoin");
+              assert.equal(
+                await page.locator("#viewer-coin").evaluate((field) => field.value),
+                "bitcoin",
+              );
               for (const [coin, address] of [
                 ["bitcoin", btc],
                 ["ethereum", eth],
@@ -600,7 +613,7 @@ for (const browserName of selectedBrowsers) {
             assert.equal(await preimagePhrase.getAttribute("type"), "text");
             await page.locator("#clear-preimage").click();
             assert.equal(await preimagePhrase.getAttribute("type"), "password");
-            assert.equal(await preimagePhrase.inputValue(), "");
+            assert.equal(await preimagePhrase.evaluate((field) => field.value), "");
             await page.locator("#public-keys").fill(pubkey);
             await page.locator("#required-signatures").fill("1");
             await page.locator("#build-policy").click();
@@ -612,7 +625,10 @@ for (const browserName of selectedBrowsers) {
             assert.equal(await page.locator("#policy-threshold").innerText(), "1 of 1");
             await page.locator("#policy-mode").selectOption("staged-recovery");
             assert.equal(await page.locator("#required-signatures").isDisabled(), true);
-            assert.equal(await page.locator("#required-signatures").inputValue(), "1");
+            assert.equal(
+              await page.locator("#required-signatures").evaluate((field) => field.value),
+              "1",
+            );
             await page.locator("#public-keys").fill(`${pubkey}\n${pubkey}`);
             assert.equal(await page.locator("#build-policy").isDisabled(), true);
             await page.locator("#public-keys").fill(pubkey);
@@ -622,9 +638,15 @@ for (const browserName of selectedBrowsers) {
             assert.equal(await page.locator("#build-policy").isDisabled(), false);
             if (profile.id === "dash-community") {
               assert.equal(await page.locator("#psbt-chain option").count(), 1);
-              assert.equal(await page.locator("#psbt-chain").inputValue(), "dash");
+              assert.equal(
+                await page.locator("#psbt-chain").evaluate((field) => field.value),
+                "dash",
+              );
               assert.equal(await page.locator("#builder-wrapper option").count(), 1);
-              assert.equal(await page.locator("#builder-wrapper").inputValue(), "p2sh");
+              assert.equal(
+                await page.locator("#builder-wrapper").evaluate((field) => field.value),
+                "p2sh",
+              );
               assert.equal(
                 await page.locator('#policy-mode option[value="custom-miniscript"]').count(),
                 0,
@@ -651,7 +673,10 @@ for (const browserName of selectedBrowsers) {
               );
               await page.locator("#builder-wrapper").selectOption("p2tr-musig2");
               assert.equal(await page.locator("#policy-mode").isDisabled(), true);
-              assert.equal(await page.locator("#required-signatures").inputValue(), "2");
+              assert.equal(
+                await page.locator("#required-signatures").evaluate((field) => field.value),
+                "2",
+              );
               await buildPolicyWithoutError(page);
               assert.match(await page.locator("#policy-address").innerText(), /^bc1p/u);
               assert.match(await page.locator("#policy-descriptor").innerText(), /^tr\(musig\(/u);

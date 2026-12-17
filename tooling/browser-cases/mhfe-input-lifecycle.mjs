@@ -23,11 +23,14 @@ export class MhfeInputLifecycleCase {
     await page.locator('#mhfe-panel [aria-controls="mhfe-create-panel"]').click();
     const raw = " ".repeat(RAW_INPUT_BYTES + 1);
     await page.locator("#mhfe-source").fill(raw);
-    assert.equal((await page.locator("#mhfe-source").inputValue()).length, raw.length);
+    assert.equal(
+      (await page.locator("#mhfe-source").evaluate((field) => field.value)).length,
+      raw.length,
+    );
     await page.locator("#mhfe-encrypt").click();
     await this.#refusal("#mhfe-encrypt-status");
     assert.equal(await page.locator("#mhfe-encrypt-result").locator("textarea").count(), 0);
-    assert.equal(await page.locator("#mhfe-source").inputValue(), raw);
+    assert.equal(await page.locator("#mhfe-source").evaluate((field) => field.value), raw);
     await page.locator('#mhfe-panel [aria-controls="mhfe-repair-panel"]').click();
     await page.locator("#mhfe-repair-words-container").fill(CONTAINER);
     await page.locator("#mhfe-repair-words-count").selectOption("4");
@@ -63,7 +66,7 @@ export class MhfeInputLifecycleCase {
         page
           .locator("#mhfe-repair-container-result")
           .getByRole("button", { name: "Show container" }),
-        () => recovered.inputValue(),
+        () => recovered.evaluate((field) => field.value),
       ),
       CONTAINER,
     );

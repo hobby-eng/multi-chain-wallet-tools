@@ -257,7 +257,10 @@ export class EvmNetworkCandidatesCase {
       await page.waitForFunction(
         () => document.querySelector('#viewer-network option[value="testnet"]').disabled,
       );
-      assert.equal(await page.locator("#viewer-network").inputValue(), "mainnet");
+      assert.equal(
+        await page.locator("#viewer-network").evaluate((field) => field.value),
+        "mainnet",
+      );
       await (await viewerField(page)).fill(FIRST_ACCOUNT);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results").waitFor({ state: "visible" });

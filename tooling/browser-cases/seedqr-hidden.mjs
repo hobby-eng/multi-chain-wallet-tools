@@ -93,7 +93,7 @@ export class SeedQrHiddenCase {
     const result = "#seedqr-create-result";
     await page.locator("#seedqr-qr-form-hidden").check();
     await page.locator("#seedqr-decoy").waitFor();
-    assert.equal(await page.locator("#seedqr-format").inputValue(), "standard");
+    assert.equal(await page.locator("#seedqr-format").evaluate((field) => field.value), "standard");
     assert.equal(await page.locator('#seedqr-format option[value="compact"]').isDisabled(), true);
     // What a hidden SeedQR is, and that it is camouflage, is in the option's "?", not on the page.
     assert.equal(await page.locator("#seedqr-decoy .field-note").count(), 0);
@@ -232,8 +232,8 @@ export class SeedQrHiddenCase {
     };
     const imported = async (name, expected, expectedFormat) => {
       await page.waitForFunction(() => document.querySelector("#seedqr-payload").value !== "");
-      assert.equal(await payload.inputValue(), expected, name);
-      assert.equal(await format.inputValue(), expectedFormat, name);
+      assert.equal(await payload.evaluate((field) => field.value), expected, name);
+      assert.equal(await format.evaluate((field) => field.value), expectedFormat, name);
     };
 
     await format.selectOption("compact");
@@ -247,7 +247,7 @@ export class SeedQrHiddenCase {
     const mnemocode = await mnemoCodeInNode();
     await importPng("other-qr.png", Buffer.from(mnemocode.hiddenQrPng(VCARD, OTHER_RECORD)));
     await waitText(page, restore, exactly(NOT_SEEDQR));
-    assert.equal(await payload.inputValue(), "");
+    assert.equal(await payload.evaluate((field) => field.value), "");
 
     // Ordinary SeedQRs in which MnemoCode finds no hidden record, or which it does not admit.
     // Only the screenshot's hidden record goes unread, and a note under the field says so.
@@ -267,7 +267,7 @@ export class SeedQrHiddenCase {
     // A decoy above 2 megapixels gives its visible text only: Decode says why, and fills nothing.
     await importPng("large-decoy-qr.png", screenshot(VCARD));
     await waitText(page, restore, exactly(NO_SEEDQR_UNREAD));
-    assert.equal(await payload.inputValue(), "");
+    assert.equal(await payload.evaluate((field) => field.value), "");
     assert.equal(await note.isVisible(), false);
   }
 

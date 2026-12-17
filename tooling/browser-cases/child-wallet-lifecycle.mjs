@@ -35,7 +35,7 @@ export class ChildWalletLifecycleCase {
     });
     assert.equal(await page.locator("#bip85-wallet-results").isHidden(), true);
     assert.equal(await page.locator("#bip85-wallet-list").textContent(), "");
-    assert.equal(await page.locator("#mnemonic").inputValue(), "");
+    assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
     assert.equal(
       await page.evaluate(() => {
         const retired = window.__retiredChildSecretNodes;

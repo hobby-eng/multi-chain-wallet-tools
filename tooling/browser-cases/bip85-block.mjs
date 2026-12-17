@@ -48,9 +48,9 @@ export class Bip85BlockCase {
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     // AUD-035-SEC001: the concealed child holds no secret until Show.
-    assert.equal(await page.locator("#bip85-output").inputValue(), "Hidden");
+    assert.equal(await page.locator("#bip85-output").evaluate((field) => field.value), "Hidden");
     const child = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-      page.locator("#bip85-output").inputValue(),
+      page.locator("#bip85-output").evaluate((field) => field.value),
     );
     assert.equal(child.split(" ").length, 12);
     assert.equal(await page.locator("#results").isVisible(), true);
@@ -71,7 +71,7 @@ export class Bip85BlockCase {
     const second = await mainAddress(page);
     assert.equal(
       await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-        page.locator("#bip85-output").inputValue(),
+        page.locator("#bip85-output").evaluate((field) => field.value),
       ),
       child,
     );
@@ -87,7 +87,7 @@ export class Bip85BlockCase {
     );
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     const indexOne = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-      page.locator("#bip85-output").inputValue(),
+      page.locator("#bip85-output").evaluate((field) => field.value),
     );
     assert.notEqual(indexOne, child);
     assert.equal(await page.evaluate(() => window.__mainRows?.isConnected === true), true);
@@ -109,8 +109,11 @@ export class Bip85BlockCase {
     });
     await page.locator("#include-bip85").uncheck();
     assert.equal(await page.locator("#bip85-panel").isHidden(), true);
-    assert.equal(await page.locator("#bip85-output").inputValue(), "");
-    assert.equal(await page.locator("#bip85-child-passphrase").inputValue(), "");
+    assert.equal(await page.locator("#bip85-output").evaluate((field) => field.value), "");
+    assert.equal(
+      await page.locator("#bip85-child-passphrase").evaluate((field) => field.value),
+      "",
+    );
     assert.equal(await page.locator("#bip85-wallet-results").isHidden(), true);
     assert.equal(await page.locator("#bip85-wallet-list").textContent(), "");
     assert.equal(
@@ -129,7 +132,7 @@ export class Bip85BlockCase {
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     assert.equal(
       await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-        page.locator("#bip85-output").inputValue(),
+        page.locator("#bip85-output").evaluate((field) => field.value),
       ),
       indexOne,
     );

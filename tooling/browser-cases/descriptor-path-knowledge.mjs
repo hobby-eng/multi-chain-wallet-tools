@@ -69,7 +69,9 @@ export class DescriptorPathKnowledgeCase {
       assert.match(policy, /Taproot key path/u);
       assert.match(policy, /Tapscript path 1: an impossible branch; No satisfying path/u);
       assert.doesNotMatch(policy, /impossible branch; available immediately/u);
-      const originalIndex = await this.#page.locator("#script-wildcard-index").inputValue();
+      const originalIndex = await this.#page
+        .locator("#script-wildcard-index")
+        .evaluate((field) => field.value);
       try {
         for (const vector of AGGREGATES) {
           await this.#page.locator("#script-wildcard-index").fill(String(vector.index));

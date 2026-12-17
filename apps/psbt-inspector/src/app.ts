@@ -3,6 +3,7 @@
 import "@ckd/network-boundary/remove-transports.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { ClearButtons } from "@ckd/ui/clear-buttons.js";
+import { ConcealedFields } from "@ckd/ui/concealed-fields.js";
 import { HelpPopovers } from "@ckd/ui/help-popovers.js";
 import { ReleasePassport } from "@ckd/ui/release-passport.js";
 import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
@@ -46,6 +47,9 @@ function startPsbtInspector(): void {
   }
   installArrowKeys(modeButtons);
 
+  // Every password field and concealed key field holds dots only while hidden (AUD-037-SEC001);
+  // the features that install below read and fill the fields as before.
+  ConcealedFields.install(document);
   // Clear all in the top bar and each tab's Clear; the features register what they wipe.
   ClearButtons.install(document);
   new HelpPopovers().install(document);

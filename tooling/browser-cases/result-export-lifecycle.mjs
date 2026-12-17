@@ -55,7 +55,7 @@ export class ResultExportLifecycleCase {
         assert.equal(downloads, 0);
       }
       assert.equal(await page.locator("#results").isHidden(), true);
-      assert.equal(await page.locator("#mnemonic").inputValue(), "");
+      assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
     } finally {
       page.off("download", downloaded);
       await page.evaluate(() => {

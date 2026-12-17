@@ -98,7 +98,10 @@ export class DashKeysAndMultisigCase {
     if (profile.id === "multi-chain") {
       // Taproot multi_a: a script-path bc1p address under BIP341's unspendable internal key.
       await page.locator("#multisig-scheme").selectOption("bitcoin-p2tr-multi-a");
-      assert.equal(await page.locator("#multisig-path").inputValue(), "bip48-3");
+      assert.equal(
+        await page.locator("#multisig-path").evaluate((field) => field.value),
+        "bip48-3",
+      );
       await page.locator("#run-multisig").click();
       await page.locator("#multisig-summary").filter({ hasText: "sortedmulti_a(2," }).waitFor();
       const [taproot] = await fieldValues(page, "#multisig-results", "address");

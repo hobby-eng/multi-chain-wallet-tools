@@ -1,3 +1,4 @@
+import { ConcealedFields } from "@ckd/ui/concealed-fields.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { runBlobWorkerSelfTest } from "@ckd/dash-network/blob-worker-self-test.js";
 import { DashEvoShieldedSource } from "@ckd/dash-network/dash-source.js";
@@ -22,6 +23,8 @@ import { createActivityViewerView, type ActivityViewerView } from "./view.js";
 import { runPublicInputGuardSelfTest } from "@ckd/secret-boundary/public-input-guard-self-test.js";
 
 export function startActivityViewer(): ActivityViewerView {
+  // Every concealed secret field holds dots only; the page keeps its text (AUD-036-SEC001).
+  ConcealedFields.install(document);
   // The lookup fields and the Orchard scan live in the sandboxed boundary; the page fetches the
   // pool pages it asks for.
   const fields = OrchardBoundaryClient.attach(

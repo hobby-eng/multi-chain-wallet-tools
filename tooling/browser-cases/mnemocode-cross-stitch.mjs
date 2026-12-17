@@ -69,7 +69,10 @@ export class MnemoCodeCrossStitchCase {
     await page.locator("#mnemocode-stitch-size:not([disabled])").waitFor();
     await make.click();
     await waitText(page, refused, /Choose another picture or another size/u);
-    assert.equal(await page.locator("#mnemocode-encode-dates").inputValue(), DATES);
+    assert.equal(
+      await page.locator("#mnemocode-encode-dates").evaluate((field) => field.value),
+      DATES,
+    );
     await picture.setInputFiles({ name: "smooth.png", mimeType: "image/png", buffer: SMOOTH });
     // MnemoCode's sizes for the picture on 14-count Aida: the sheets, then a width typed.
     const size = page.locator("#mnemocode-stitch-size");
@@ -201,7 +204,9 @@ async function sharePatterns(page, waitText) {
   await page.locator("#mnemocode-input").fill(legends[1]);
   await page.locator("#mnemocode-restore-panel").waitFor({ state: "visible" });
   // The share goes first, before those typed earlier.
-  const kept = (await page.locator("#mnemocode-restore-shares").inputValue()).split("\n");
+  const kept = (
+    await page.locator("#mnemocode-restore-shares").evaluate((field) => field.value)
+  ).split("\n");
   assert.equal(kept[0]?.trim(), legends[1]);
 }
 
@@ -250,7 +255,10 @@ async function decodeLegend(page, waitText, { line, pdf, qr }) {
     "#mnemocode-decode-result",
     /The legend line was read from the pattern: the field holds the word numbers of its phrase\./u,
   );
-  assert.match(await page.locator("#mnemocode-input").inputValue(), /^\d+(?: \d+){11}$/u);
+  assert.match(
+    await page.locator("#mnemocode-input").evaluate((field) => field.value),
+    /^\d+(?: \d+){11}$/u,
+  );
   await page.locator("#mnemocode-decode-format").selectOption("indexes");
   await page.locator("#decode-mnemocode").click();
   await output.waitFor();
@@ -264,7 +272,7 @@ async function decodeLegend(page, waitText, { line, pdf, qr }) {
   await page.waitForFunction(() =>
     /^\d+:\d+(?: \d+:\d+)+$/u.test(document.querySelector("#mnemocode-input")?.value ?? ""),
   );
-  assert.equal(await page.locator("#mnemocode-input").inputValue(), line);
+  assert.equal(await page.locator("#mnemocode-input").evaluate((field) => field.value), line);
 
   return output;
 }

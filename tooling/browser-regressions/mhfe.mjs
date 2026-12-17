@@ -26,7 +26,7 @@ async function mhfeMadePassword(context, profile, run) {
       label,
     );
     const kinds = page.locator(`#mhfe-${prefix}-password-kind`);
-    assert.equal(await kinds.inputValue(), "own");
+    assert.equal(await kinds.evaluate((field) => field.value), "own");
     assert.deepEqual(await kinds.locator("option").allTextContents(), [
       "Type my own · typed twice",
       "Five dice words · 64.6 bits",
@@ -64,7 +64,7 @@ async function mhfeMadePassword(context, profile, run) {
   await page.waitForFunction(
     () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "") !== "",
   );
-  const made = await field.inputValue();
+  const made = await field.evaluate((field) => field.value);
   assert.equal(made.split(" ").length, 5);
   // Concealed until Show; what was made, and that it is not stored, are in the field's "?".
   assert.equal(await field.getAttribute("type"), "password");
@@ -89,7 +89,7 @@ async function mhfeMadePassword(context, profile, run) {
     const value = document.querySelector("#mhfe-encrypt-password")?.value ?? "";
     return value !== "" && value !== before;
   }, made);
-  const again = await field.inputValue();
+  const again = await field.evaluate((field) => field.value);
   const copy = page.locator("#mhfe-encrypt-password-confirm");
   await page.locator("#mhfe-encrypt").click();
   await waitText(
@@ -104,12 +104,12 @@ async function mhfeMadePassword(context, profile, run) {
     "#mhfe-encrypt-status",
     /^That is not the password generated: correct your copy/u,
   );
-  assert.equal(await copy.inputValue(), "");
+  assert.equal(await copy.evaluate((field) => field.value), "");
   await copy.fill(again);
   await page.locator("#mhfe-encrypt").click();
   await waitText(page, "#mhfe-encrypt-status", /Encrypting · round 1 of 12/u);
-  assert.equal(await field.inputValue(), "");
-  assert.equal(await copy.inputValue(), "");
+  assert.equal(await field.evaluate((field) => field.value), "");
+  assert.equal(await copy.evaluate((field) => field.value), "");
   await page.locator("#mhfe-encrypt-stop").click();
   await waitText(page, "#mhfe-encrypt-status", /worker and its memory were discarded/u);
   await mhfePasswordTabCharacters(page);
@@ -132,7 +132,7 @@ async function mhfeCharacterPassword(page, field) {
   await page.locator("#mhfe-encrypt-password-kind").selectOption("characters");
   assert.equal(await options.isVisible(), true);
   const length = page.locator("#mhfe-encrypt-chars-length");
-  assert.equal(await length.inputValue(), "16");
+  assert.equal(await length.evaluate((field) => field.value), "16");
   assert.equal(await page.locator("#mhfe-encrypt-chars-lookalikes").isChecked(), true);
   const lengths = await length.locator("option").allTextContents();
   assert.deepEqual([lengths[0], lengths.at(-1), lengths.length], ["11", "64", 54]);
@@ -140,7 +140,7 @@ async function mhfeCharacterPassword(page, field) {
   await page.waitForFunction(
     () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "").length === 16,
   );
-  const made = await field.inputValue();
+  const made = await field.evaluate((field) => field.value);
   for (const kind of [/[a-z]/u, /[A-Z]/u, /[0-9]/u, /[^A-Za-z0-9]/u]) assert.match(made, kind);
   assert.doesNotMatch(made, /[0O1lI|`"]/u);
   assert.equal(
@@ -149,15 +149,15 @@ async function mhfeCharacterPassword(page, field) {
   );
   for (const kind of ["lower", "upper", "symbols"])
     await page.locator(`#mhfe-encrypt-chars-${kind}`).uncheck();
-  assert.equal(await field.inputValue(), "");
-  assert.equal(await length.inputValue(), "22");
+  assert.equal(await field.evaluate((field) => field.value), "");
+  assert.equal(await length.evaluate((field) => field.value), "22");
   assert.equal(await page.locator("#mhfe-encrypt-chars-digits").isDisabled(), true);
   await page.locator("#mhfe-encrypt-generate").click();
   await page.waitForFunction(() =>
     /^[2-9]{22}$/u.test(document.querySelector("#mhfe-encrypt-password")?.value ?? ""),
   );
   await page.locator("#mhfe-encrypt-chars-lookalikes").uncheck();
-  assert.equal(await field.inputValue(), "");
+  assert.equal(await field.evaluate((field) => field.value), "");
   assert.equal(await length.locator("option").first().textContent(), "20");
 }
 
@@ -180,7 +180,7 @@ async function mhfeOtherPasswordPairs(page) {
     () => (document.querySelector("#mhfe-rekey-new-password")?.value ?? "").length === 16,
   );
   await page.locator("#mhfe-rekey-new-chars-symbols").uncheck();
-  assert.equal(await page.locator("#mhfe-rekey-new-password").inputValue(), "");
+  assert.equal(await page.locator("#mhfe-rekey-new-password").evaluate((field) => field.value), "");
   const show = page.locator("#toggle-mhfe-rekey-new-passwords");
   await show.click();
   await pairShown(page, "mhfe-rekey-new-password", true);
@@ -266,11 +266,11 @@ async function mhfeMissingWords(context, profile, run) {
   );
   // Nothing is used before Use it.
   assert.equal(
-    await page.locator("#mhfe-container").inputValue(),
+    await page.locator("#mhfe-container").evaluate((field) => field.value),
     [...words.slice(0, 23), "?"].join(" "),
   );
   await result.getByRole("button", { name: "Use it" }).click();
-  assert.equal(await page.locator("#mhfe-container").inputValue(), container);
+  assert.equal(await page.locator("#mhfe-container").evaluate((field) => field.value), container);
 
   // Two missing words: only the container's own wallet can tell them, so only it is offered.
   await openMarkedMhfeWithoutCard(
@@ -295,7 +295,10 @@ async function mhfeMissingWords(context, profile, run) {
   await page.locator("#mhfe-decrypt-missing-reference").fill("3FWJwUxDaXoGrxZQHT4EHBDZCZw7iHUaRn");
   await page.locator("#mhfe-decrypt-missing-coin-field").waitFor();
   assert.equal(await page.locator("#mhfe-decrypt-missing-gap-field").isVisible(), true);
-  assert.equal(await page.locator("#mhfe-decrypt-missing-gap").inputValue(), "50");
+  assert.equal(
+    await page.locator("#mhfe-decrypt-missing-gap").evaluate((field) => field.value),
+    "50",
+  );
   if (profile.id === "dash-community") {
     // The Dash edition offers Dash alone, so a Bitcoin address of the container is not searched.
     await page.waitForFunction(
@@ -332,7 +335,7 @@ async function mhfeMissingWords(context, profile, run) {
   await page.locator("#mhfe-decrypt-marked-repair").click();
   await waitText(page, "#mhfe-decrypt-marked-result", /Repaired word 1 of the container phrase\./u);
   await result.getByRole("button", { name: "Use it" }).click();
-  assert.equal(await page.locator("#mhfe-container").inputValue(), container);
+  assert.equal(await page.locator("#mhfe-container").evaluate((field) => field.value), container);
 
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
@@ -410,7 +413,7 @@ async function mhfeCustomPath(context, profile, run) {
     "#mhfe-decrypt-marked-status",
     /^No candidate's own wallet has this address or fingerprint\./u,
   );
-  assert.equal(await page.locator("#mhfe-container").inputValue(), marked);
+  assert.equal(await page.locator("#mhfe-container").evaluate((field) => field.value), marked);
 
   await page.locator("#mhfe-decrypt-missing-path").fill(enteredPath);
   await waitText(page, "#mhfe-decrypt-missing-search", /m\/123'\/4\/9'\/8/u);
@@ -423,7 +426,7 @@ async function mhfeCustomPath(context, profile, run) {
   const result = page.locator("#mhfe-decrypt-marked-result");
   await result.getByRole("button", { name: "Show container" }).click();
   assert.match(await result.innerText(), /Found word 24: peace/u);
-  assert.equal(await page.locator("#mhfe-container").inputValue(), marked);
+  assert.equal(await page.locator("#mhfe-container").evaluate((field) => field.value), marked);
 
   // A completed search closes its questions. Reopen them to test a reference-kind change.
   await openMarkedMhfeWithoutCard(page, marked);
@@ -433,7 +436,10 @@ async function mhfeCustomPath(context, profile, run) {
   await page.locator("#mhfe-decrypt-missing-reference").fill("487a156e");
   assert.equal(await page.locator("#mhfe-decrypt-missing-path-field").isVisible(), false);
   assert.equal(await page.locator("#mhfe-decrypt-missing-use-path").isChecked(), false);
-  assert.equal(await page.locator("#mhfe-decrypt-missing-path").inputValue(), "");
+  assert.equal(
+    await page.locator("#mhfe-decrypt-missing-path").evaluate((field) => field.value),
+    "",
+  );
   await page.locator("#mhfe-decrypt-missing-known").selectOption("container-address");
   await page.locator("#mhfe-decrypt-missing-reference").fill(address);
   assert.equal(await page.locator("#mhfe-decrypt-missing-use-path").isChecked(), false);
@@ -482,8 +488,15 @@ async function checkedMnemonic(context, profile, run) {
   for (const count of [12, 15, 18, 21, 24]) {
     await page.locator("#passphrase").fill(exactPassphrase);
     await page.locator(`#generate-${count}`).click();
-    assert.equal(await page.locator("#passphrase").inputValue(), "");
-    assert.equal((await page.locator("#mnemonic").inputValue()).split(" ").length, count);
+    assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "");
+    assert.equal(
+      (await page.locator("#mnemonic").evaluate((field) => field.value)).split(" ").length,
+      count,
+    );
+    // AUD-036-SEC001: concealed, the field itself holds dots only, as the accessibility tree and
+    // a copy read it; the page's code reads the phrase.
+    if (await page.locator("#mnemonic").evaluate((field) => field.classList.contains("concealed")))
+      assert.match(await page.locator("#mnemonic").inputValue(), /^•+$/u);
   }
   // The addresses say right above the table whether they belong to the wallet with a passphrase.
   await page.waitForFunction(
@@ -492,8 +505,13 @@ async function checkedMnemonic(context, profile, run) {
   assert.equal(await page.locator("#passphrase-in-use").isVisible(), false);
   await page.locator("#passphrase").fill(exactPassphrase);
   await page.locator("#passphrase-in-use").waitFor();
+  // AUD-037-SEC001: a password field holds dots only too, where the accessibility tree reads it;
+  // the page's code reads the passphrase.
+  assert.match(await page.locator("#passphrase").inputValue(), /^•+$/u);
+  assert.doesNotMatch(await page.locator("#passphrase").ariaSnapshot(), /ＴＲＥＺＯＲ/u);
+  assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), exactPassphrase);
   await page.locator("#clear-all").click();
-  assert.equal(await page.locator("#passphrase").inputValue(), "");
+  assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "");
   // The page's zero source was for the vectors above; the draw's workers keep their own source.
   await page.locator("#wallet-check-enabled").check();
   await waitText(page, "#passphrase-need", /required for MHFE generation/u);
@@ -505,7 +523,7 @@ async function checkedMnemonic(context, profile, run) {
   await page.locator("#generate-24").click();
   await waitText(page, "#generation-error", /needs a BIP39 passphrase/u);
   assert.equal(await page.locator("#error").isVisible(), false);
-  assert.equal(await page.locator("#mnemonic").inputValue(), "");
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
   await page.locator("#passphrase").fill("TREZOR");
   // One passphrase field, checked with Show: its warning shows while it holds text.
   await page.locator("#passphrase-warning").waitFor({ state: "visible" });
@@ -550,9 +568,9 @@ async function checkedMnemonic(context, profile, run) {
     (phrase) => document.querySelector("#mnemonic").value === phrase,
     publicPhrase(76562),
   );
-  const drawn = await page.locator("#mnemonic").inputValue();
+  const drawn = await page.locator("#mnemonic").evaluate((field) => field.value);
   assert.equal(hasProfile(drawn, "TREZOR"), true);
-  assert.equal(await page.locator("#passphrase").inputValue(), "TREZOR");
+  assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "TREZOR");
   // The same wishes with the passphrase "trezor": the vector does not pass, and Stop drops the
   // draw while the phrase shown before stays. The fixture's first draw is held until Stop.
   await page.evaluate(() => {
@@ -570,11 +588,11 @@ async function checkedMnemonic(context, profile, run) {
   await page.waitForTimeout(300);
   assert.equal(await page.locator("#generation-error").isVisible(), false, "Stop is not a failure");
   assert.ok(
-    (await page.locator("#mnemonic").inputValue()) === drawn,
+    (await page.locator("#mnemonic").evaluate((field) => field.value)) === drawn,
     "the cancelled draw is dropped",
   );
   await page.locator("#clear-all").click();
-  assert.equal(await page.locator("#mnemonic").inputValue(), "");
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
   assert.equal(await page.locator("#wallet-check-enabled").isChecked(), false);
   // A stuck random source is refused before any draw; nothing is shown.
   await page.evaluate(() => {
@@ -584,7 +602,7 @@ async function checkedMnemonic(context, profile, run) {
   await page.locator("#passphrase").fill("TREZOR");
   await page.locator("#generate-24").click();
   await waitText(page, "#generation-error", /random/iu);
-  assert.equal(await page.locator("#mnemonic").inputValue(), "");
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
   run.checks.push(

@@ -96,7 +96,7 @@ export class MnemoCodeCapabilityCatalogsCase {
     await page.waitForFunction(
       () => document.querySelector("#mnemocode-reencode-last-word")?.value === "about",
     );
-    assert.equal(await lastWord.inputValue(), "about");
+    assert.equal(await lastWord.evaluate((field) => field.value), "about");
     assert.deepEqual(run.requests, []);
     run.checks.push(
       "All eleven MnemoCode choice catalogues, twelve card text fields and the Original Seedshift's last-word file input.",

@@ -181,7 +181,7 @@ async function mnemocodeCardImages(page, save, pdfArchive) {
   // The material templates use photographs stored as JPEG, which the browser decodes. A sheet
   // takes the orientation with the larger tiles, so its two sides are checked in either order.
   const template = page.locator("#mnemocode-card-template");
-  const chosen = await template.inputValue();
+  const chosen = await template.evaluate((field) => field.value);
   await template.selectOption("material-vehicle");
   await page.locator("#mnemocode-card-file-format").selectOption("png");
   const material = pngPixels((await save()).bytes);

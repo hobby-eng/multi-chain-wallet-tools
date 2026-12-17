@@ -25,7 +25,7 @@ async function childWallet(context, profile, run) {
   await page.locator("#bip85-result").waitFor({ state: "visible" });
   assert.equal(
     await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-      page.locator("#bip85-output").inputValue(),
+      page.locator("#bip85-output").evaluate((field) => field.value),
     ),
     childMnemonic,
   );
@@ -46,11 +46,14 @@ async function childWallet(context, profile, run) {
   );
   const proof = await sign(page, "#bip85-wallet-list [data-sign-message]");
   assert.equal(proof.address, childAddress);
-  assert.equal(await page.locator("#mnemonic").inputValue(), mnemonic);
-  assert.equal(await page.locator("#passphrase").inputValue(), parentPassphrase);
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), mnemonic);
+  assert.equal(
+    await page.locator("#passphrase").evaluate((field) => field.value),
+    parentPassphrase,
+  );
   assert.equal(
     await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-      page.locator("#bip85-output").inputValue(),
+      page.locator("#bip85-output").evaluate((field) => field.value),
     ),
     childMnemonic,
   );
@@ -75,14 +78,17 @@ async function childWallet(context, profile, run) {
   await page.locator("#derive-generate-mode").click();
   await page.locator("#protocol-tabs [data-adapter-id]").first().click();
   await page.locator("#clear-all").click();
-  assert.equal(await page.locator("#bip85-child-passphrase").inputValue(), "");
-  assert.equal(await page.locator("#bip85-output").inputValue(), "");
-  assert.equal(await page.locator("#message-signature-output").inputValue(), "");
+  assert.equal(await page.locator("#bip85-child-passphrase").evaluate((field) => field.value), "");
+  assert.equal(await page.locator("#bip85-output").evaluate((field) => field.value), "");
+  assert.equal(
+    await page.locator("#message-signature-output").evaluate((field) => field.value),
+    "",
+  );
   assert.equal(await page.locator("#bip85-wallet-results").isVisible(), false);
   assert.deepEqual(await storageSnapshot(page), before);
   await page.reload();
-  assert.equal(await page.locator("#mnemonic").inputValue(), "");
-  assert.equal(await page.locator("#passphrase").inputValue(), "");
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
+  assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "");
   assert.equal(run.requests.length, 0);
   run.checks.push(
     "Auto-derived BIP85 exact child mnemonic; aligned recovery-source controls; dynamic linked-source hover help; independent BIP86 address with distinct child passphrase; child signature accepted, changed message rejected; Clear/reload/storage/no HTTP",
@@ -184,7 +190,7 @@ async function bip38(context, profile, run) {
   await waitText(verifier, "#bip38-progress", /Finished 2 keys · 2 recovered/);
   const recovered = await verifier.locator(".bip38-result-card").allTextContents();
   assert.ok(addresses.every((address) => recovered.some((text) => text.includes(address))));
-  assert.equal(await verifier.locator("#bip38-password").inputValue(), "");
+  assert.equal(await verifier.locator("#bip38-password").evaluate((field) => field.value), "");
   assert.equal(await verifier.locator("[data-bip38-secret]").count(), 4);
   assert.ok(
     (
@@ -210,13 +216,13 @@ async function bip38(context, profile, run) {
   assert.equal(await verifier.locator("[data-bip38-secret]").count(), 0);
   await verifier.locator("#clear-bip38").click();
   await page.locator("#clear-all").click();
-  assert.equal(await page.locator("#bulk-bip38-passphrase").inputValue(), "");
+  assert.equal(await page.locator("#bulk-bip38-passphrase").evaluate((field) => field.value), "");
   assert.deepEqual(await storageSnapshot(page), before);
   assert.deepEqual(await storageSnapshot(verifier), verifierBefore);
   await page.reload();
   await verifier.reload();
-  assert.equal(await page.locator("#mnemonic").inputValue(), "");
-  assert.equal(await verifier.locator("#bip38-encrypted-key").inputValue(), "");
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
+  assert.equal(await verifier.locator("#bip38-encrypted-key").evaluate((field) => field.value), "");
   assert.equal(run.requests.length, 0);
   run.checks.push(
     `${chain}: compact message valid/tampered verification; two-key BIP38 round trip and wrong-password batch; reveal gates; clear/reload/storage/no HTTP`,

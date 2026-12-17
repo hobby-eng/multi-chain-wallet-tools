@@ -272,7 +272,10 @@ export class AccountCoinCandidatesCase {
       await frame.locator('[data-source-mode="public"]').click();
       assert.equal(await coinNoteHelp.isVisible(), false);
       assert.equal(await frame.locator('#recovery-coin option[value="xrp"]').isDisabled(), true);
-      assert.notEqual(await frame.locator("#recovery-coin").inputValue(), "xrp");
+      assert.notEqual(
+        await frame.locator("#recovery-coin").evaluate((field) => field.value),
+        "xrp",
+      );
       await frame.locator('[data-source-mode="seed"]').click();
       // Dash's note points to the "?" of each of its component boxes.
       await frame.locator("#recovery-coin").selectOption("dash");
@@ -398,7 +401,10 @@ export class AccountCoinCandidatesCase {
       await page.waitForFunction(
         () => document.querySelector('#viewer-network option[value="testnet"]').disabled,
       );
-      assert.equal(await page.locator("#viewer-network").inputValue(), "mainnet");
+      assert.equal(
+        await page.locator("#viewer-network").evaluate((field) => field.value),
+        "mainnet",
+      );
       await (await viewerField(page)).fill(FIRST.tron);
       await page.locator("#scan-button").click();
       await page.locator("#viewer-results").waitFor({ state: "visible" });
@@ -433,7 +439,7 @@ export class AccountCoinCandidatesCase {
         .filter({ hasText: "Private key-like material" })
         .waitFor();
       assert.match(await page.locator("#viewer-error").textContent(), /public key \(ed25519:…\)/u);
-      assert.equal(await (await viewerField(page)).inputValue(), "");
+      assert.equal(await (await viewerField(page)).evaluate((field) => field.value), "");
       assert.equal(requests.filter(({ url }) => new URL(url).hostname === hosts[1]).length, 1);
       // Hedera: a DER private key refused before any request, then an account ID with its
       // mainnet checksum read as its number, its account named on the card.
@@ -449,7 +455,7 @@ export class AccountCoinCandidatesCase {
         await page.locator("#viewer-error").textContent(),
         /DER form \(302a… or 302d…\)/u,
       );
-      assert.equal(await (await viewerField(page)).inputValue(), "");
+      assert.equal(await (await viewerField(page)).evaluate((field) => field.value), "");
       assert.equal(requests.filter(({ url }) => new URL(url).hostname === hosts[2]).length, 0);
       await (await viewerField(page)).fill("0.0.163372-giukq");
       await page.locator("#scan-button").click();

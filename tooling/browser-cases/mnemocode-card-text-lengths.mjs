@@ -16,7 +16,11 @@ export class MnemoCodeCardTextLengthsCase {
       await input.press("ControlOrMeta+A");
       await input.press("Backspace");
       await page.keyboard.insertText(admitted);
-      assert.equal(await input.inputValue(), admitted, `Full admitted card text: ${id}`);
+      assert.equal(
+        await input.evaluate((field) => field.value),
+        admitted,
+        `Full admitted card text: ${id}`,
+      );
     }
     // Refused text remains intact, including supplementary scalars beyond the logical limit.
     let downloads = 0;
@@ -29,14 +33,18 @@ export class MnemoCodeCardTextLengthsCase {
       await input.press("ControlOrMeta+A");
       await input.press("Backspace");
       await page.keyboard.insertText(text);
-      assert.equal(await input.inputValue(), text, "Refused input must not be truncated");
+      assert.equal(
+        await input.evaluate((field) => field.value),
+        text,
+        "Refused input must not be truncated",
+      );
       await page.locator("#mnemocode-create-backup").click();
       await page.waitForFunction(() =>
         /maximum 100 characters/u.test(
           document.querySelector("#mnemocode-backup-status")?.textContent ?? "",
         ),
       );
-      assert.equal(await input.inputValue(), text);
+      assert.equal(await input.evaluate((field) => field.value), text);
     }
     assert.equal(downloads, 0);
     assert.deepEqual(run.requests, []);

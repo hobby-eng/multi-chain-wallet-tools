@@ -49,8 +49,8 @@ export class SilentPaymentLifecycleCase {
     });
     assert.equal(await page.locator("#silent-payment-result").isHidden(), true);
     assert.equal(await page.locator("#silent-payment-address").textContent(), "");
-    assert.equal(await page.locator("#silent-payment-labels").inputValue(), "");
-    assert.equal(await page.locator("#mnemonic").inputValue(), "");
+    assert.equal(await page.locator("#silent-payment-labels").evaluate((field) => field.value), "");
+    assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
   }
 
   /**

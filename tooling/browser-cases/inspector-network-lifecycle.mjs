@@ -42,14 +42,20 @@ export class InspectorNetworkLifecycleCase {
           await page.locator("#script-network").selectOption("regtest");
           await this.#decode(input);
           await page.locator("#script-chain").selectOption("dash");
-          assert.equal(await page.locator("#script-network").inputValue(), "testnet");
+          assert.equal(
+            await page.locator("#script-network").evaluate((field) => field.value),
+            "testnet",
+          );
           assert.equal(await page.locator("#script-results").isVisible(), false);
           assert.equal(
             await page.locator('#script-network option[value="regtest"]').isDisabled(),
             true,
           );
         } else {
-          assert.equal(await page.locator("#script-chain").inputValue(), "dash");
+          assert.equal(
+            await page.locator("#script-chain").evaluate((field) => field.value),
+            "dash",
+          );
           await page.locator("#script-network").selectOption("testnet");
           assert.equal(await page.locator('#script-network option[value="regtest"]').count(), 0);
         }

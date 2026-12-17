@@ -57,8 +57,8 @@ export class SourceClipboardLifecycleCase {
       await page.locator("#mnemonic").fill(publicPhrase);
       await page.locator("#passphrase").fill("synthetic public passphrase");
       await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-      assert.equal(await page.locator("#mnemonic").inputValue(), "");
-      assert.equal(await page.locator("#passphrase").inputValue(), "");
+      assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
+      assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "");
       assert.equal(await page.locator("#results").isHidden(), true);
     } finally {
       await page.evaluate(() => {

@@ -147,7 +147,10 @@ export class MhfeCommandCase {
     assert.equal(await noteShown(page, "#mhfe-rekey-command-made"), true);
     // Above level 0 mhfe makes the password: the page makes none, and Generate is off.
     assert.equal(await page.locator("#mhfe-rekey-new-generate").isDisabled(), true);
-    assert.equal(await page.locator("#mhfe-rekey-new-password").inputValue(), "");
+    assert.equal(
+      await page.locator("#mhfe-rekey-new-password").evaluate((field) => field.value),
+      "",
+    );
     await this.#copy("rekey", line);
     await page.locator("#mhfe-rekey-new-password-kind").selectOption("own");
     await page.locator("#mhfe-rekey-pim-choice").selectOption("0");
@@ -182,7 +185,7 @@ export class MhfeCommandCase {
       ([selector, count]) => document.querySelectorAll(`${selector} option`).length === count,
       [`#mhfe-${prefix}-memory-level`, LEVELS],
     );
-    assert.equal(await select.inputValue(), "0");
+    assert.equal(await select.evaluate((field) => field.value), "0");
     assert.equal(await select.locator("option").last().textContent(), "21 · 3 TiB");
   }
 

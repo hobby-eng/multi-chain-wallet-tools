@@ -119,7 +119,10 @@ export class GenerationMatrixCase {
     await this.#tick("#wallet-check-enabled", true);
     const options = await page.locator("#draw-threads option").count();
     assert.equal(options, reported);
-    assert.equal(await page.locator("#draw-threads").inputValue(), String(Math.min(2, reported)));
+    assert.equal(
+      await page.locator("#draw-threads").evaluate((field) => field.value),
+      String(Math.min(2, reported)),
+    );
     assert.equal(
       await page.locator('#wallet-check-options details[data-help="deriver-draw-threads"]').count(),
       1,
@@ -213,7 +216,7 @@ export class GenerationMatrixCase {
     await this.#unmarked();
     await this.#heldOnWorkers(ABOVE_COUNTER, FILLER.check, name, /about 65,536 draws\.$/u);
     assert.equal(await this.#phrase(), ABOVE);
-    assert.equal(await page.locator("#passphrase").inputValue(), "TREZOR");
+    assert.equal(await page.locator("#passphrase").evaluate((field) => field.value), "TREZOR");
     if (chosen) await this.#unwish();
     await this.#tick("#wallet-check-enabled", false);
     this.#checks.push(
@@ -262,7 +265,10 @@ export class GenerationMatrixCase {
       /about 16,777,216 draws\.$/u,
     );
     assert.equal(await this.#phrase(), BOTH);
-    assert.equal(await page.locator("#passphrase").inputValue(), BOTH_PASSPHRASE);
+    assert.equal(
+      await page.locator("#passphrase").evaluate((field) => field.value),
+      BOTH_PASSPHRASE,
+    );
     assert.match(
       await page.locator("#generation-line").innerText(),
       /without the BIP39 passphrase/u,
@@ -390,7 +396,7 @@ export class GenerationMatrixCase {
   }
 
   async #phrase() {
-    return this.#page.locator("#mnemonic").inputValue();
+    return this.#page.locator("#mnemonic").evaluate((field) => field.value);
   }
 
   async #tick(selector, checked) {

@@ -13,6 +13,7 @@
 // WebRTC, such as that of a frame without `src` that code running here would open. Only this
 // document's own modules and the Orchard WASM's glue run here; no page code does.
 // @help viewer-privacy
+import { ConcealedFields } from "@ckd/ui/concealed-fields.js";
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import {
   assertCanonicalViewingKey,
@@ -181,6 +182,7 @@ export function startOrchardBoundary(forms: readonly LookupForm[]): void {
     refuseToStart(elements);
     return;
   }
+  ConcealedFields.install(document);
   const fields = boundaryFields(elements);
   const values = new FieldValues(forms);
   // The startup self-test, before the page attaches: the WASM loads while the page starts.

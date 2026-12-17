@@ -1,12 +1,17 @@
+import { OwnedConcealedText } from "@ckd/ui/owned-concealed-text.js";
 import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import type { Bip38Decryption } from "./bip38-decryptor.js";
 import { Bip38ResultList } from "./bip38-result-list.js";
 import { textElement } from "./ui-common.js";
 
-/** Recovered keys: owns their secret fields, without capturing immutable private keys. */
+/**
+ * Recovered keys: owns their secret fields, without capturing immutable private keys. While hidden
+ * a field holds dots only, so neither the accessibility tree nor a copy reads the key; a password
+ * field alone would keep it in the field (AUD-037-SEC001).
+ */
 export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
   readonly #toggle: HTMLButtonElement;
-  readonly #fields = new Set<HTMLInputElement>();
+  readonly #fields = new Map<HTMLInputElement, OwnedConcealedText>();
   #revealed = false;
   protected readonly fallback = "failed";
 
@@ -24,10 +29,11 @@ export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
     input.setAttribute("aria-label", `${label} · ${card}`);
     input.type = this.#revealed ? "text" : "password";
     input.readOnly = true;
-    input.value = value;
     input.dataset.bip38Secret = "true";
-    this.#fields.add(input);
-    const copy = this.copyButton(copyLabel, () => input.value);
+    const owner = new OwnedConcealedText(input, !this.#revealed);
+    owner.value = value;
+    this.#fields.set(input, owner);
+    const copy = this.copyButton(copyLabel, () => owner.value);
     copy.disabled = !this.#revealed;
     copy.dataset.copyBip38Secret = "true";
     row.append(textElement("label", "", label), input, copy);
@@ -45,7 +51,10 @@ export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
 
   #visibility(value: boolean): void {
     this.#revealed = value;
-    for (const field of this.#fields) field.type = value ? "text" : "password";
+    for (const [field, owner] of this.#fields) {
+      field.type = value ? "text" : "password";
+      owner.concealed = !value;
+    }
     for (const button of this.list.querySelectorAll<HTMLButtonElement>("[data-copy-bip38-secret]"))
       button.disabled = !value;
     SecretToggle.present(this.#toggle, value, { subject: "private keys" });
@@ -54,7 +63,7 @@ export class Bip38Results extends Bip38ResultList<Bip38Decryption> {
   /** Clears still-referenced fields and listeners before detaching the result elements. */
   override clear(): void {
     this.conceal();
-    for (const field of this.#fields) field.value = "";
+    for (const owner of this.#fields.values()) owner.clear();
     this.#fields.clear();
     super.clear();
     this.conceal();

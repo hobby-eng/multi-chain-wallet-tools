@@ -161,7 +161,10 @@ export class MhfeMissingSearchCase {
     );
     assert.equal(await page.locator(id).isVisible(), true);
     assert.equal(await page.locator("#mhfe-decrypt-marked-card-field").isVisible(), false);
-    assert.equal(await page.locator(`${id}-reference`).inputValue(), CONTAINER_FINGERPRINT);
+    assert.equal(
+      await page.locator(`${id}-reference`).evaluate((field) => field.value),
+      CONTAINER_FINGERPRINT,
+    );
     if (profile.id === "dash-community")
       return "MHFE search: a wrong form and a search that finds nothing keep the answers";
     await page.locator(`${id}-known`).selectOption("container-address");
@@ -237,7 +240,7 @@ export class MhfeMissingSearchCase {
     assert.doesNotMatch(shown, /abandon/u);
     await result.getByRole("button", { name: "Use in Decrypt" }).click();
     await page.locator("#mhfe-restore-panel").waitFor({ state: "visible" });
-    assert.equal(await page.locator("#mhfe-container").inputValue(), CONTAINER);
+    assert.equal(await page.locator("#mhfe-container").evaluate((field) => field.value), CONTAINER);
     return "MHFE Repair without repair words: its own search found word 24 by the container's fingerprint, showed the container phrase and no seed phrase, and handed it to Decrypt";
   }
 }

@@ -105,6 +105,8 @@ describe("BIP38 result disclosure lifetime", () => {
       vi.stubGlobal("navigator", { clipboard: { writeText: () => pending } });
       const notify = vi.fn();
       const list = document.createElement("div");
+      // In the page, as the Inspector's list is: a late answer for a list gone says nothing.
+      document.body.append(list);
       const owner = new Bip38Results(list, document.createElement("button"), notify);
       owner.success(1, {
         address: "synthetic",

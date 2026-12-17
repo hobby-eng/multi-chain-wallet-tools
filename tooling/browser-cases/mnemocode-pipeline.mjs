@@ -75,7 +75,7 @@ async function restored(page, waitText, shares) {
   await waitText(page, "#mnemocode-restore-count", /^1 of the 2 shares needed are here\.$/u);
   // The second share completes the set: the restore starts without a press.
   const field = page.locator("#mnemocode-restore-shares");
-  await field.fill(`${(await field.inputValue()).trim()}\n${shares[1]}`);
+  await field.fill(`${(await field.evaluate((field) => field.value)).trim()}\n${shares[1]}`);
   await waitText(page, "#mnemocode-restore-count", /^2 of the 2 shares needed are here\.$/u);
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
   return shownField(page.locator("#mnemocode-restore-result textarea").last());

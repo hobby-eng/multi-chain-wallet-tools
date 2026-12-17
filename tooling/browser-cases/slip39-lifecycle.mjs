@@ -40,8 +40,11 @@ export class Slip39LifecycleCase {
     assert.equal(await recovered.count(), 0);
     await page.locator("#derive-generate-mode").click();
     await page.locator("#clear-all").click();
-    assert.equal(await page.locator("#slip39-shares").inputValue(), "");
-    assert.equal(await page.locator("#slip39-restore-passphrase").inputValue(), "");
+    assert.equal(await page.locator("#slip39-shares").evaluate((field) => field.value), "");
+    assert.equal(
+      await page.locator("#slip39-restore-passphrase").evaluate((field) => field.value),
+      "",
+    );
     assert.equal(await recovered.count(), 0);
   }
 }

@@ -71,8 +71,11 @@ export class MhfeSeveralPasswordsCase {
     assert.notEqual(await shownField(phrases.nth(1)), BrowserFixtures.mnemonic);
     assert.match(await result.innerText(), /Recovered · 12 words · the built-in check passed/u);
     // Both passwords and the passphrase leave their fields once the work starts.
-    assert.equal(await page.locator("#mhfe-decrypt-password").inputValue(), "");
-    assert.equal(await page.locator("#mhfe-decrypt-2-password").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-decrypt-password").evaluate((field) => field.value), "");
+    assert.equal(
+      await page.locator("#mhfe-decrypt-2-password").evaluate((field) => field.value),
+      "",
+    );
     assert.deepEqual(await storageSnapshot(page), before);
     assert.equal(run.requests.length, 0);
     run.checks.push(

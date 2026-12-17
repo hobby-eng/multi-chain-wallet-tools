@@ -66,14 +66,14 @@ export class CoreTransactionLookupCase {
     await page.locator("#clear-viewer").click();
     assert.equal(await page.locator("#clear-status").textContent(), "Cleared the page.");
     const field = await viewerField(page);
-    for (let attempt = 1; (await field.inputValue()) !== ""; attempt += 1) {
+    for (let attempt = 1; (await field.evaluate((field) => field.value)) !== ""; attempt += 1) {
       assert.ok(attempt < 100, "Clear all did not empty the lookup field");
       await page.waitForTimeout(20);
     }
     for (let attempt = 1; ; attempt += 1) {
       await field.fill(value);
       await page.waitForTimeout(100);
-      if ((await field.inputValue()) === value) break;
+      if ((await field.evaluate((field) => field.value)) === value) break;
       assert.ok(attempt < 20, "the lookup field kept being emptied after Clear all");
     }
     await page.locator("#scan-button").click();
@@ -141,7 +141,7 @@ export class CoreTransactionLookupCase {
       assert.match(error, /looks like a private key/u);
       assert.match(error, /paste it again with its prefix: txid: for a transaction/u);
       assert.equal(this.#requests.length, before);
-      assert.equal(await (await viewerField(page)).inputValue(), "");
+      assert.equal(await (await viewerField(page)).evaluate((field) => field.value), "");
     }
     return true;
   }

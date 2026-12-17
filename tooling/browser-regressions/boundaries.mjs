@@ -154,7 +154,7 @@ async function selfTestFailure(context, profile, run) {
   await page.locator("#mnemonic").fill(mnemonic);
   await page.locator("#include-bip85").check();
   await page.waitForTimeout(1000);
-  assert.equal(await page.locator("#bip85-output").inputValue(), "");
+  assert.equal(await page.locator("#bip85-output").evaluate((field) => field.value), "");
   assert.equal(await page.locator("#bip85-result").isHidden(), true);
   run.checks.push(
     "A failed startup self-test keeps Generate, BIP85, Silent Payments and the full self-test closed",

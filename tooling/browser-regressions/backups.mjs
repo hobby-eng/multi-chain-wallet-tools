@@ -79,7 +79,7 @@ async function recoveryBackupRoundTrips(context, profile, run) {
     await clickStep(page.locator(method.restore), `Restore records in ${method.panel}`);
     const recovered = page.locator(`${method.restoreResult} textarea`);
     await recovered.waitFor();
-    assert.equal(await recovered.inputValue(), "Hidden");
+    assert.equal(await recovered.evaluate((field) => field.value), "Hidden");
     assert.equal(await shownField(recovered), mnemonic);
     const recoveredCopy = page.locator(`${method.restoreResult} .secret-action`);
     assert.equal(await recoveredCopy.isDisabled(), true);
@@ -98,7 +98,7 @@ async function recoveryBackupRoundTrips(context, profile, run) {
     page.locator("#codex32-restore-result button").filter({ hasText: "Use in Generate & Derive" }),
     "Return restored Codex32 phrase to Deriver",
   );
-  assert.equal(await page.locator("#mnemonic").inputValue(), mnemonic);
+  assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), mnemonic);
   assert.equal(await page.locator("#derive-form").isVisible(), true);
   assert.deepEqual(await storageSnapshot(page), before);
   assert.equal(run.requests.length, 0);
@@ -194,7 +194,10 @@ async function mhfeWorkerCycle(page) {
   assert.equal(await page.locator("#mhfe-encrypt-preserve-final-word").count(), 0);
   // The container starts as long as the phrase, without repair words; 24 words and repair words are
   // the person's choice.
-  assert.equal(await page.locator("#mhfe-container-length").inputValue(), "same");
+  assert.equal(
+    await page.locator("#mhfe-container-length").evaluate((field) => field.value),
+    "same",
+  );
   await page.waitForFunction(() => document.querySelector("#mhfe-repair-count")?.value === "0");
   await waitText(page, "#mhfe-mode", /Slow mode|Fast mode/u);
   await clickStep(
@@ -202,7 +205,10 @@ async function mhfeWorkerCycle(page) {
     "Open MHFE recovery",
   );
   // Detection, the package's words 0, is chosen until the person chooses a length.
-  assert.equal(await page.locator("#mhfe-decrypt-source-words").inputValue(), "0");
+  assert.equal(
+    await page.locator("#mhfe-decrypt-source-words").evaluate((field) => field.value),
+    "0",
+  );
   await clickStep(
     page.locator('#mhfe-panel [data-operation-tab][aria-controls="mhfe-create-panel"]'),
     "Open MHFE encryption",
@@ -216,7 +222,7 @@ async function mhfeWorkerCycle(page) {
   );
   await clickStep(page.locator("#mhfe-encrypt"), "Start MHFE worker");
   await waitText(page, "#mhfe-encrypt-status", /Encrypting · round 1 of 12/u);
-  assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+  assert.equal(await page.locator("#mhfe-encrypt-password").evaluate((field) => field.value), "");
   // One heavy job at a time: Decode waits, and the busy line says why.
   assert.equal(await page.locator("#mhfe-decrypt").isDisabled(), true);
   await waitText(page, "#recovery-busy", /^MHFE encryption is running\./u);

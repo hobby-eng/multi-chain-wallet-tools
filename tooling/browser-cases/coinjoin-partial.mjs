@@ -7,7 +7,7 @@ export class CoinJoinPartialCase {
   static async run(page) {
     await page.locator("#crypto-self-test-status.passed").waitFor();
     await page.locator("#clear-all").click();
-    if ((await page.locator("#coin").inputValue()) !== "dash")
+    if ((await page.locator("#coin").evaluate((field) => field.value)) !== "dash")
       await page.locator("#coin").selectOption("dash");
     await page.locator("#count").fill("1");
     await page.locator("#mnemonic").fill(PHRASE);

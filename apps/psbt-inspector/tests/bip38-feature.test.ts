@@ -35,18 +35,19 @@ describe("the Inspector's BIP38 results belong to the run that is still current"
     page.start();
     await page.feature.whenIdle();
     const fields = page.require("bip38-result-list").querySelectorAll("[data-bip38-secret]");
-    expect(fields.map((field) => field.value)).toEqual([
-      BIP38_PUBLIC_ANSWER.wif,
-      BIP38_PUBLIC_ANSWER.privateKeyHex,
-    ]);
+    const keys = [BIP38_PUBLIC_ANSWER.wif, BIP38_PUBLIC_ANSWER.privateKeyHex];
+    // Hidden, each field holds one dot for each character only (AUD-037-SEC001).
+    expect(fields.map((field) => field.value)).toEqual(keys.map((key) => "•".repeat(key.length)));
     expect(page.secrets()).toBe(2);
     expect(page.require("toggle-bip38-result").disabled).toBe(false);
     expect(page.require("bip38-password").value).toBe("");
     expect(fields.every((field) => field.type === "password")).toBe(true);
     page.require("toggle-bip38-result").click();
     expect(fields.every((field) => field.type === "text")).toBe(true);
+    expect(fields.map((field) => field.value)).toEqual(keys);
     page.window.dispatchEvent(new Event("blur"));
     expect(fields.every((field) => field.type === "password")).toBe(true);
+    expect(fields.map((field) => field.value)).toEqual(keys.map((key) => "•".repeat(key.length)));
     clearAll(page);
     expect(fields.every((field) => field.value === "")).toBe(true);
   });

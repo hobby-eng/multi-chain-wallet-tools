@@ -55,7 +55,7 @@ async function fillTab(page, panel) {
     const options = await select.$$eval("option:not([disabled])", (items) =>
       items.map((item) => item.value),
     );
-    const current = await select.inputValue();
+    const current = await select.evaluate((field) => field.value);
     const other = options.findLast((value) => value !== current);
     if (other !== undefined) await select.selectOption(other);
   }

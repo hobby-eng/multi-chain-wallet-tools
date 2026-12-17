@@ -8,7 +8,7 @@ export class MnemoCodePublicReferencesCase {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     await page.locator('[aria-controls="mnemocode-table-panel"]').click();
     const format = page.locator("#mnemocode-table-export-format");
-    assert.equal(await format.inputValue(), "legacy");
+    assert.equal(await format.evaluate((field) => field.value), "legacy");
     let mapping;
     // The original table is tab-separated; MnemoCode's numbered dictionaries line their columns up
     // with spaces, so their cells are compared.

@@ -133,7 +133,7 @@ export class CardanoScannerCase {
       assert.ok(requests.every(({ key, url }) => key === KEY && !url.includes(KEY)));
       // Clear empties the field.
       await frame.locator("#clear-recovery").click();
-      assert.equal(await field.inputValue(), "");
+      assert.equal(await field.evaluate((field) => field.value), "");
       assert.equal(await frame.locator("#clear-status").textContent(), "Cleared the page.");
       // Start, a plain button, makes the line old news; the empty fields are refused at once.
       await frame.locator("#start-recovery-scan").click();

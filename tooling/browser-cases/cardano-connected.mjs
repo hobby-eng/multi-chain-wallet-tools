@@ -300,22 +300,22 @@ export class CardanoConnectedCase {
     // Clear empties the key; switching the coin away hides the field and keeps it, until Clear
     // with that coin selected.
     await page.locator("#clear-viewer").click();
-    assert.equal(await field.inputValue(), "");
+    assert.equal(await field.evaluate((field) => field.value), "");
     await field.fill(KEY);
     await page.locator("#viewer-coin").selectOption("bitcoin");
     await block.waitFor({ state: "hidden" });
     // The history limit gives back the page's own bounds and note.
     assert.notEqual(await limit.getAttribute("max"), "200");
     assert.doesNotMatch(await historyNote(page), /Demeter/u);
-    assert.equal(await field.inputValue(), KEY);
+    assert.equal(await field.evaluate((field) => field.value), KEY);
     await page.locator("#clear-viewer").click();
-    assert.equal(await field.inputValue(), "");
+    assert.equal(await field.evaluate((field) => field.value), "");
     await dashHistoryMode(page, "back");
     await page.locator("#viewer-coin").selectOption("cardano");
     await field.fill(KEY);
     assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-    assert.equal(await field.inputValue(), "");
+    assert.equal(await field.evaluate((field) => field.value), "");
     assert.ok(sent.every((url) => new URL(url).host === HOST));
     assert.ok(requests.every(({ url, key }) => key === KEY && !url.includes(KEY)));
     return "Cardano Viewer lookups with a fake Demeter key: the notice with its field, key only in the header to its host, the newest transactions up to the limit and their export, refusals before requests, 401, a 429's shown wait, Clear and pagehide";

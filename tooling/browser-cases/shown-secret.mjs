@@ -33,5 +33,5 @@ export function shownField(field) {
       `xpath=following-sibling::*[${hasClass("recovered-secret-actions")} or ${hasClass("share-secret-actions")}][1]`,
     )
     .locator(".secret-toggle");
-  return shownSecret(toggle, () => field.inputValue());
+  return shownSecret(toggle, () => field.evaluate((field) => field.value));
 }

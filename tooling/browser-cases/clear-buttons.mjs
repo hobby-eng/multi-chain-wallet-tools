@@ -107,7 +107,7 @@ function difference(fresh, now, scope) {
 
 async function linkPhrase(page, target) {
   await page.locator("#derive-generate-mode").click();
-  if ((await page.locator("#mnemonic").inputValue()) !== mnemonic)
+  if ((await page.locator("#mnemonic").evaluate((field) => field.value)) !== mnemonic)
     await page.locator("#mnemonic").fill(mnemonic);
   await page.locator("#main-recovery-source-menu summary").click();
   await page.locator(`#main-recovery-source-menu [data-recovery-target="${target}"]`).click();
@@ -198,7 +198,11 @@ export class ClearButtonsCase {
       assert.equal(await status(page), `Cleared the ${scope} tab.`);
       // The Clear of one tab leaves Generate & Derive, where the linked phrase came from.
       if (LINK_TARGETS[panelId] !== undefined)
-        assert.equal(await page.locator("#mnemonic").inputValue(), mnemonic, scope);
+        assert.equal(
+          await page.locator("#mnemonic").evaluate((field) => field.value),
+          mnemonic,
+          scope,
+        );
       cleared.push(scope);
     }
     assert.ok(await page.locator("#clear-all").isVisible(), "Clear all shows in Recover & Back Up");
@@ -225,7 +229,7 @@ export class ClearButtonsCase {
     const now = await tabStates(page);
     for (const scope of Object.keys(fresh))
       assert.equal(difference(fresh, now, scope), undefined, `${scope} after Clear all`);
-    assert.equal(await page.locator("#mnemonic").inputValue(), "");
+    assert.equal(await page.locator("#mnemonic").evaluate((field) => field.value), "");
     assert.equal(await status(page), "Cleared every tab.");
     return { tabsClearedAlone: [DERIVE, ...cleared], clearAllEmptiesEveryTab: true };
   }

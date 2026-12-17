@@ -236,7 +236,7 @@ export class WalletMatcherCase {
     await labels(page, multiChain);
     if (!multiChain) {
       assert.equal(await page.locator("#matcher-coin").isDisabled(), true, "Dash is the only coin");
-      assert.equal(await page.locator("#matcher-coin").inputValue(), "dash");
+      assert.equal(await page.locator("#matcher-coin").evaluate((field) => field.value), "dash");
       assert.equal(
         await search(page, { phrases: ABOUT, targets: DASH_ADDRESS, count: "1" }),
         "1 match found.",

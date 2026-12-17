@@ -37,7 +37,9 @@ async function sign(page, selector) {
   await page.locator("#sign-message-button").click();
   await page.locator("#message-signature-result").waitFor({ state: "visible" });
   assert.equal(await page.locator("#message-signer-error").isVisible(), false);
-  const signature = await page.locator("#message-signature-output").inputValue();
+  const signature = await page
+    .locator("#message-signature-output")
+    .evaluate((field) => field.value);
   assert.ok(signature.length > 40);
   const compactChecked = await new MessageVerificationRoundTripCase(page).run(message, signature);
   await new MessageSigningLifecycleCase(page).run(message);

@@ -3,6 +3,7 @@ import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { installTabs } from "@ckd/ui/tabs.js";
 import { UiEventScope } from "@ckd/ui/ui-event-scope.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
+import { OwnedConcealedText } from "@ckd/ui/owned-concealed-text.js";
 import { Bip38Batch } from "./bip38-batch.js";
 import type { Bip38Decryption } from "./bip38-decryptor.js";
 import type { Bip38Encryption } from "./bip38-encryptor.js";
@@ -140,6 +141,8 @@ export class Bip38Feature<T> implements Disposable {
   readonly #passwordToggle: SecretToggle;
   /** Shows a key field that holds private keys. */
   readonly #keysToggle: SecretToggle | undefined;
+  /** The private keys while their field is concealed: the field then holds dots only. */
+  readonly #ownedKeys: OwnedConcealedText | undefined;
   readonly #results: Bip38ResultView<T>;
   #revision = 0;
   #batch: Bip38Batch<T> | undefined;
@@ -176,11 +179,18 @@ export class Bip38Feature<T> implements Disposable {
           if (field !== undefined) field.type = revealed ? "text" : "password";
       },
     );
-    this.#keysToggle =
+    // The page's ConcealedFields may own the field already (its class conceals it): one owner only.
+    const ownedKeys =
       toggleKeys === undefined
+        ? undefined
+        : (OwnedConcealedText.adopt(keys, true) ?? new OwnedConcealedText(keys));
+    this.#ownedKeys = ownedKeys;
+    this.#keysToggle =
+      toggleKeys === undefined || ownedKeys === undefined
         ? undefined
         : new SecretToggle(toggleKeys, { subject: "private keys", short: true }, (revealed) => {
             keys.classList.toggle("concealed", !revealed);
+            ownedKeys.concealed = !revealed;
           });
     this.#results = workflow.results(
       required<HTMLElement>(ids.list),
@@ -244,7 +254,7 @@ export class Bip38Feature<T> implements Disposable {
   /** The fields' current values, as a batch reads and matches them. */
   #fields(): readonly [string, string, string, string, string] {
     return [
-      this.#ui.keys.value,
+      this.#ownedKeys?.value ?? this.#ui.keys.value,
       this.#ui.password.value,
       this.#ui.repeat?.value ?? "",
       this.#ui.chain.value,
@@ -278,6 +288,7 @@ export class Bip38Feature<T> implements Disposable {
   #clear(): void {
     this.#retire();
     this.#conceal();
+    this.#ownedKeys?.clear();
     this.#ui.keys.value = "";
     this.#ui.password.value = "";
     if (this.#ui.repeat !== undefined) this.#ui.repeat.value = "";

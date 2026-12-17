@@ -13,6 +13,8 @@ import { MnemoCodePipeline } from "./mnemocode-pipeline.mjs";
 import { BrowserFixtures } from "./fixtures.mjs";
 import { shownField, shownSecret } from "../browser-cases/shown-secret.mjs";
 const { mnemonic } = BrowserFixtures;
+/** A field's value as the page's own code reads it, a concealed field's text included. */
+const fieldValue = (locator) => locator.evaluate((field) => field.value);
 
 async function mnemocodeLateCards(context, profile, run) {
   const { page } = await openSeedShiftEncoding(context, profile, run);
@@ -62,7 +64,7 @@ async function mnemocodeShareList(context, profile, run) {
   await vault.locator("#candidate-list-show-key").click();
   const key = vault.locator("#candidate-list-key");
   await key.waitFor({ state: "visible" });
-  const recipient = await key.inputValue();
+  const recipient = await key.evaluate((field) => field.value);
   assert.match(recipient, /^age1[0-9a-z]+$/u);
 
   const deriver = await open(context, profile, "key-derivation", run);
@@ -162,7 +164,7 @@ async function mnemocodeRoundTrip(context, profile, run) {
   await codes.fill("abandon artw");
   await waitText(page, codesHint, /^artwork$/u);
   await codes.press("Tab");
-  assert.equal(await codes.inputValue(), "abandon artwork ");
+  assert.equal(await codes.evaluate((field) => field.value), "abandon artwork ");
   await codes.fill("7684 5728 CA");
   await page.waitForTimeout(400);
   assert.equal(await page.locator(codesHint).isVisible(), false);
@@ -292,7 +294,7 @@ async function mnemocodeShares(context, profile, run) {
   await waitText(page, "#mnemocode-restore-status", /share text was added/u);
   assert.match(await page.locator("#mnemocode-restore-status").innerText(), /stay below it/u);
   assert.equal(
-    await page.locator("#mnemocode-restore-shares").inputValue(),
+    await page.locator("#mnemocode-restore-shares").evaluate((field) => field.value),
     `${shares[0]}\n${shares[1]}`,
   );
   assert.equal(await page.locator("#mnemocode-restore-panel").isVisible(), true);
@@ -360,7 +362,7 @@ async function mnemocodeShares(context, profile, run) {
   // "Show backup" has shown the field too.
   assert.equal(
     ((await backup.textContent()) ?? "").replaceAll(" ", ""),
-    await restored.locator("textarea").first().inputValue(),
+    await fieldValue(restored.locator("textarea").first()),
   );
 
   await originalSeedshiftShares(page, tab, split, restored);
@@ -453,7 +455,10 @@ async function mnemocodeCoinEvidence(context, profile, run) {
       .locator("#mnemocode-forgotten-wallet-address")
       .fill("XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5");
   }
-  assert.equal(await page.locator("#mnemocode-forgotten-wallet-addresses").inputValue(), "20");
+  assert.equal(
+    await page.locator("#mnemocode-forgotten-wallet-addresses").evaluate((field) => field.value),
+    "20",
+  );
   await page.locator("#mnemocode-forgotten-search").click();
   await waitText(page, "#mnemocode-forgotten-status", /^Search complete/u);
   assert.match(

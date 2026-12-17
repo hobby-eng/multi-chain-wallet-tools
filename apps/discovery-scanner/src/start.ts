@@ -1,3 +1,4 @@
+import { ConcealedFields } from "@ckd/ui/concealed-fields.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { mapRecoveryTasks, RecoveryConcurrencyLimiter } from "./concurrency.js";
 import { createDiscoveryScannerController } from "./controller.js";
@@ -35,6 +36,8 @@ export function startDiscoveryScanner(
   },
 ): void {
   assertDiscoveryFeatureRuntime(features);
+  // Every concealed secret field holds dots only; the page keeps its text (AUD-036-SEC001).
+  ConcealedFields.install(document);
   // Install explicitly so merely importing the client cannot mutate global browser state.
   installNetworkBoundaryListener();
   // The scan and the detection shown under the keys read them with this edition's profile alike:

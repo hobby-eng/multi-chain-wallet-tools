@@ -65,7 +65,34 @@ async function deriverKey(page, coin, adapter, addressForm) {
 async function inspectorEncrypt(page, coin, wif, repeat = PASSWORD) {
   await page.locator('[data-bip38-tab][aria-controls="bip38-encrypt-panel"]').click();
   await page.locator("#bip38-encrypt-chain").selectOption(coin);
-  await page.locator("#bip38-plain-keys").fill(wif);
+  const keys = page.locator("#bip38-plain-keys");
+  await keys.fill(wif);
+  // AUD-036-SEC001: concealed, the field holds dots only, as the accessibility tree and a copy
+  // read it, even while it has the focus; Show puts the key back and Hide dots it again.
+  const dots = "•".repeat(wif.length);
+  assert.equal(await keys.inputValue(), dots);
+  assert.ok(!(await keys.ariaSnapshot()).includes(wif.slice(0, 12)));
+  const copied = await keys.evaluate((field) => {
+    field.select();
+    const event = new ClipboardEvent("copy", { bubbles: true, cancelable: true });
+    field.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(copied, true);
+  // Keys typed and erased one by one land where the caret is.
+  await keys.press("End");
+  await keys.press("Backspace");
+  await keys.press("Backspace");
+  await keys.pressSequentially(wif.slice(-2));
+  await keys.press("Home");
+  await keys.pressSequentially("x");
+  await keys.press("Delete");
+  await keys.press("Backspace");
+  await keys.pressSequentially(wif[0]);
+  await page.locator("#toggle-bip38-plain-keys").click();
+  assert.equal(await keys.inputValue(), wif);
+  await page.locator("#toggle-bip38-plain-keys").click();
+  assert.equal(await keys.inputValue(), dots);
   await page.locator("#bip38-encrypt-password").fill(PASSWORD);
   await page.locator("#bip38-encrypt-repeat").fill(repeat);
   await page.locator("#encrypt-bip38").click();

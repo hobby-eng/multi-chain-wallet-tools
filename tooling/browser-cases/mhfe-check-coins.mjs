@@ -112,7 +112,7 @@ export class MhfeCheckCoinsCase {
     // The phrase is never shown, and the password and passphrase fields are emptied.
     for (const text of [shown, await page.locator("#mhfe-check-status").textContent()])
       assert.equal(text.includes("abandon"), false);
-    assert.equal(await page.locator("#mhfe-check-password").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-check-password").evaluate((field) => field.value), "");
     assert.deepEqual(await harness.storageSnapshot(page), before);
     assert.equal(run.requests.length, 0);
     run.checks.push(

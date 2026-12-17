@@ -130,7 +130,10 @@ async function sign(page, selector, message, { format, inputs = {} } = {}) {
     await page.locator("#message-signature-verification").innerText(),
     /^Verified locally against the selected address · /u,
   );
-  return { address, signature: await page.locator("#message-signature-output").inputValue() };
+  return {
+    address,
+    signature: await page.locator("#message-signature-output").evaluate((field) => field.value),
+  };
 }
 
 /** Derives row 0 of a variant and waits for its sign icon on an address of the coin's form. */

@@ -84,7 +84,7 @@ async function checkChildWallet(page) {
       await page.waitForFunction(
         () => document.querySelector("#bip85-output")?.value.trim().split(/\s+/u).length === 12,
       );
-      return page.locator("#bip85-output").inputValue();
+      return page.locator("#bip85-output").evaluate((field) => field.value);
     }),
     CSL_CHILD_PHRASE,
   );

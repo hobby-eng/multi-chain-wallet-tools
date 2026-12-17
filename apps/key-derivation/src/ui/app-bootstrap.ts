@@ -1,4 +1,5 @@
 declare const __CKD_HAS_RECOVERY__: boolean;
+import { ConcealedFields } from "@ckd/ui/concealed-fields.js";
 import { BUILD_INFO } from "@ckd/build-info";
 import { generateMnemonic, mnemonicToSeed } from "@ckd/core/bip39.js";
 import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.js";
@@ -30,6 +31,8 @@ export function startKeyDerivationApp(
   if (BUILD_INFO.profile !== "multi-chain" && BUILD_INFO.profile !== "dash-community") {
     throw new Error("Key Derivation requires an offline Secret Boundary profile.");
   }
+  // Every concealed secret field holds dots only; the page keeps its text (AUD-036-SEC001).
+  ConcealedFields.install(document);
   const getAdapterFamilyId = registry.getAdapterFamilyId.bind(registry);
   const getCoinFamily = registry.getCoinFamily.bind(registry);
   const getCoinAdapter = registry.getCoinAdapter.bind(registry);

@@ -126,7 +126,10 @@ export class MnemoCodeRepairWordsCase {
     ]) {
       await page.locator("#mnemocode-encode-mode").selectOption(mode);
       await page.locator("#mnemocode-encode-format").selectOption(format);
-      assert.equal(await page.locator("#mnemocode-encode-repair").inputValue(), "");
+      assert.equal(
+        await page.locator("#mnemocode-encode-repair").evaluate((field) => field.value),
+        "",
+      );
       assert.equal(
         await page.locator('#mnemocode-encode-repair option[value="3"]').isDisabled(),
         true,
@@ -234,7 +237,7 @@ export class MnemoCodeRepairWordsCase {
       await page
         .locator("#mnemocode-decode-result textarea")
         .first()
-        .inputValue()
+        .evaluate((field) => field.value)
         .catch(() => ""),
       twentyFour,
     );

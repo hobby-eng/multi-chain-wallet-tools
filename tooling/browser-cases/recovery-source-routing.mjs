@@ -21,14 +21,17 @@ export class RecoverySourceRoutingCase {
         await page.locator("#error").textContent(),
         "Select a supported recovery workflow.",
       );
-      assert.equal(await page.locator("#mnemonic").inputValue(), BrowserFixtures.mnemonic);
+      assert.equal(
+        await page.locator("#mnemonic").evaluate((field) => field.value),
+        BrowserFixtures.mnemonic,
+      );
       await page
         .locator('[data-recovery-source="main"][data-recovery-target="seedqr"]')
         .evaluate((button) => button.click());
       assert.equal(await page.locator('[data-linked-source-for="seedqr"]').count(), 1);
-      assert.equal(await page.locator("#seedqr-source").inputValue(), "");
+      assert.equal(await page.locator("#seedqr-source").evaluate((field) => field.value), "");
       const linked = page.locator('[data-linked-source-for="seedqr"] textarea');
-      assert.equal(await linked.inputValue(), "");
+      assert.equal(await linked.evaluate((field) => field.value), "");
       assert.equal(await linked.isHidden(), true);
       return { unknownRoutesRefused: true, originalCapabilityLinkedWithoutPhraseCopy: true };
     } finally {

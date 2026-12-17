@@ -46,7 +46,7 @@ export class MnemoCodeSourceHintsCase {
     await waitText(page, "#mnemocode-source ~ .word-hint", /^abandon$/u);
     assert.equal((await page.locator("#toggle-mnemocode-created").textContent())?.trim(), "Show");
     await field.press("Tab");
-    assert.equal(await field.inputValue(), "abandon ");
+    assert.equal(await field.evaluate((field) => field.value), "abandon ");
     assert.equal(await toggle.getAttribute("aria-pressed"), "true");
     await page.locator("#clear-all").evaluate((button) => button.click());
     assert.equal(await toggle.getAttribute("aria-pressed"), "false");

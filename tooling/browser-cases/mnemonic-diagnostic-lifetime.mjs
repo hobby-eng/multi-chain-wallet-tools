@@ -23,7 +23,10 @@ export class MnemonicDiagnosticLifetimeCase {
       // Independent policy boundary, deliberately not imported from the production admission rule.
       const oversized = " ".repeat(8193) + BrowserFixtures.mnemonic;
       await page.locator("#mnemonic").fill(oversized);
-      assert.equal((await page.locator("#mnemonic").inputValue()).length, oversized.length);
+      assert.equal(
+        (await page.locator("#mnemonic").evaluate((field) => field.value)).length,
+        oversized.length,
+      );
       assert.equal(await page.locator("#word-count").textContent(), "Word count unavailable");
       assert.match(
         await page.locator("#seed-diagnostic").textContent(),

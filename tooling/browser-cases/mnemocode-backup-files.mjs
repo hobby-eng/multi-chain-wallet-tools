@@ -139,7 +139,10 @@ export class MnemoCodeBackupFilesCase {
       .getByRole("button", { name: "Read this backup" })
       .click();
     await waitText(page, "#mnemocode-decode-result", /choose how many words the seed phrase has/u);
-    assert.equal(await page.locator("#mnemocode-decode-format").inputValue(), "colors");
+    assert.equal(
+      await page.locator("#mnemocode-decode-format").evaluate((field) => field.value),
+      "colors",
+    );
     await page.locator("#mnemocode-decode-words").selectOption("12");
     await page.locator("#decode-mnemocode").click();
     await output.waitFor();

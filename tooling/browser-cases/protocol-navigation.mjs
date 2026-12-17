@@ -17,7 +17,7 @@ export class ProtocolNavigationCase {
     await page.locator("#include-bip85").check();
     await page.locator("#bip85-result").waitFor({ state: "visible" });
     const child = await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-      page.locator("#bip85-output").inputValue(),
+      page.locator("#bip85-output").evaluate((field) => field.value),
     );
     const silentPayments = (await page.locator("#include-silent-payment").count()) > 0;
     const feature = silentPayments ? "silent-payment" : "coinjoin";
@@ -50,7 +50,7 @@ export class ProtocolNavigationCase {
     assert.equal(await page.locator("#bip85-panel").isVisible(), true);
     assert.equal(
       await shownSecret(page.locator("#toggle-bip85-secret"), () =>
-        page.locator("#bip85-output").inputValue(),
+        page.locator("#bip85-output").evaluate((field) => field.value),
       ),
       child,
     );

@@ -66,7 +66,7 @@ export class MhfeContainerSourceCase {
     const linked = panel.locator('[data-linked-source-for="mhfe"]');
     assert.match(await linked.innerText(), /^Using original recovery phrase\b/u);
     assert.equal(await page.locator("#mhfe-source").isVisible(), false);
-    assert.equal(await page.locator("#mhfe-source").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-source").evaluate((field) => field.value), "");
     assert.equal(await offer.isVisible(), false);
     await page.locator("#mhfe-encrypt-password").fill(PASSWORD);
     await page.locator("#mhfe-encrypt-password-confirm").fill(PASSWORD);
@@ -156,7 +156,7 @@ export class MhfeContainerSourceCase {
     );
     await linked.getByRole("button", { name: "Show phrase" }).click();
     // The published vector's container: the page encrypted exactly what mhfe does.
-    assert.equal(await linked.locator("textarea").inputValue(), CONTAINER);
+    assert.equal(await linked.locator("textarea").evaluate((field) => field.value), CONTAINER);
     await shot(linked, output, profile, "mnemocode-linked");
     await linked.getByRole("button", { name: "Hide phrase" }).click();
     const record = await encodeSeedShift(page);

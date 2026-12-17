@@ -167,7 +167,7 @@ export class ShareDecoyQrCase {
       .setInputFiles(saved.map(({ name, png }) => ({ name, mimeType: "image/png", buffer: png })));
     await page.waitForFunction((selector) => document.querySelector(selector).value !== "", field);
     assert.deepEqual(
-      (await page.locator(field).inputValue()).trim().split("\n"),
+      (await page.locator(field).evaluate((field) => field.value)).trim().split("\n"),
       shares.slice(0, tab.needed),
       "Import QR images reads the shares, not the decoys",
     );

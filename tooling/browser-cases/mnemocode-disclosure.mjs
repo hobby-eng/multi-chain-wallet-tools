@@ -6,7 +6,7 @@ export class MnemoCodeDisclosureCase {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     const original = page.locator("#mnemocode-show-original");
     const masked = page.locator("#mnemocode-show-masked-words");
-    assert.equal(await original.inputValue(), "none");
+    assert.equal(await original.evaluate((field) => field.value), "none");
     assert.equal(await masked.isChecked(), false);
     await page.locator("#mnemocode-encode-mode").selectOption("seedshift");
     await page.locator("#mnemocode-encode-format").selectOption("colors");

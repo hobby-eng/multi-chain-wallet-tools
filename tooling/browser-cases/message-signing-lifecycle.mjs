@@ -12,7 +12,10 @@ export class MessageSigningLifecycleCase {
   async run(message) {
     const page = this.#page;
     await page.locator("#message-signer-message").fill(`${message} replacement`);
-    assert.equal(await page.locator("#message-signature-output").inputValue(), "");
+    assert.equal(
+      await page.locator("#message-signature-output").evaluate((field) => field.value),
+      "",
+    );
     assert.equal(await page.locator("#message-signature-result").isVisible(), false);
     await page.evaluate(() => {
       const NativeWorker = globalThis.Worker;
@@ -28,7 +31,10 @@ export class MessageSigningLifecycleCase {
     try {
       const oversized = "a".repeat(65537);
       await page.locator("#message-signer-message").fill(oversized);
-      assert.equal(await page.locator("#message-signer-message").inputValue(), oversized);
+      assert.equal(
+        await page.locator("#message-signer-message").evaluate((field) => field.value),
+        oversized,
+      );
       await page.locator("#sign-message-button").click();
       await page.waitForFunction(() =>
         document.querySelector("#message-signer-error").textContent.includes("64 KiB"),
@@ -40,7 +46,9 @@ export class MessageSigningLifecycleCase {
       assert.equal(await page.locator("#message-signature-result").isVisible(), false);
       await page.locator("#message-signer-message").fill(message);
       if (await page.locator("#message-signer-format-field").isVisible()) {
-        const selected = await page.locator("#message-signer-format-select").inputValue();
+        const selected = await page
+          .locator("#message-signer-format-select")
+          .evaluate((field) => field.value);
         await page.evaluate(() => {
           const input = document.querySelector("#message-signer-format-select");
           input.value = "unoffered format";
@@ -70,7 +78,10 @@ export class MessageSigningLifecycleCase {
           document.querySelector("#message-signer-error").textContent === "Message signing failed.",
       );
       assert.equal(await page.locator("#sign-message-button").isDisabled(), false);
-      assert.equal(await page.locator("#message-signature-output").inputValue(), "");
+      assert.equal(
+        await page.locator("#message-signature-output").evaluate((field) => field.value),
+        "",
+      );
     } finally {
       await page.evaluate(() => {
         globalThis.Worker = globalThis.__messageSigningLifecycle.NativeWorker;

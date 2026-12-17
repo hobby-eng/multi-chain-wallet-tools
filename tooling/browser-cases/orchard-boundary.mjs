@@ -228,7 +228,11 @@ export class OrchardBoundaryCase {
     await field.pressSequentially(WIF);
     const load = await page.evaluate(() => globalThis.harness.load("single"));
     assert.deepEqual(load, { failure: "PrivateMaterialError" }, "A typed WIF was not refused");
-    assert.equal(await field.inputValue(), "", "A refused WIF stayed in its field");
+    assert.equal(
+      await field.evaluate((field) => field.value),
+      "",
+      "A refused WIF stayed in its field",
+    );
     await field.fill(`${WIF.slice(0, 20)}a${WIF.slice(21)}`);
     const typo = await page.evaluate(() => globalThis.harness.load("single"));
     assert.deepEqual(
@@ -236,7 +240,11 @@ export class OrchardBoundaryCase {
       { failure: "PrivateMaterialError" },
       "A WIF with a typo was not refused",
     );
-    assert.equal(await field.inputValue(), "", "A refused WIF with a typo stayed in its field");
+    assert.equal(
+      await field.evaluate((field) => field.value),
+      "",
+      "A refused WIF with a typo stayed in its field",
+    );
     const transcript = await page.evaluate(() => globalThis.harness.transcript());
     for (const secret of [WIF, FIXTURE.recipientFullViewingKey])
       assert.equal(holdsPartOf(transcript, secret), false, "A port message held part of a secret");
@@ -265,7 +273,11 @@ export class OrchardBoundaryCase {
       await field.fill(lines);
       const load = await page.evaluate(() => globalThis.harness.load("batch"));
       assert.deepEqual(load, { failure: "PrivateMaterialError" }, "A wrapped key was not refused");
-      assert.equal(await field.inputValue(), "", "A refused wrapped key stayed in its field");
+      assert.equal(
+        await field.evaluate((field) => field.value),
+        "",
+        "A refused wrapped key stayed in its field",
+      );
     }
     await page.evaluate(() => globalThis.harness.queryMode("single"));
     const transcript = await page.evaluate(() => globalThis.harness.transcript());

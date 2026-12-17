@@ -33,11 +33,14 @@ export class MhfeEncryptCommandCase {
     );
     // The choices start without extra words: the container as long as the phrase, no repair words.
     await page.waitForFunction(() => document.querySelector("#mhfe-repair-count")?.value === "0");
-    assert.equal(await page.locator("#mhfe-container-length").inputValue(), "same");
+    assert.equal(
+      await page.locator("#mhfe-container-length").evaluate((field) => field.value),
+      "same",
+    );
     await page.locator("#mhfe-repair-count").selectOption("4");
     await this.#recordCopies();
     const level = page.locator("#mhfe-encrypt-memory-level");
-    assert.equal(await level.inputValue(), "0");
+    assert.equal(await level.evaluate((field) => field.value), "0");
     assert.equal(await level.locator("option").first().textContent(), "0 · 2 GiB (default)");
     assert.equal(await level.locator("option").last().textContent(), "21 · 3 TiB");
     await this.#expect(null, { encrypt: true });
@@ -57,12 +60,12 @@ export class MhfeEncryptCommandCase {
     // At level 0 Generate makes the password the page would encrypt with; it never enters the
     // command.
     await page.locator("#mhfe-encrypt-password-kind").selectOption("words");
-    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-encrypt-password").evaluate((field) => field.value), "");
     await page.locator("#mhfe-encrypt-generate").click();
     await page.waitForFunction(
       () => (document.querySelector("#mhfe-encrypt-password")?.value ?? "") !== "",
     );
-    const made = await page.locator("#mhfe-encrypt-password").inputValue();
+    const made = await page.locator("#mhfe-encrypt-password").evaluate((field) => field.value);
     const words =
       "mhfe encrypt --pim 3 --mem 0 --same-length --new-password words --repair-words 4";
     await this.#expect(words, { encrypt: true, madeNote: true, charsNote: false });
@@ -77,7 +80,7 @@ export class MhfeEncryptCommandCase {
     // Back at level 0 nothing is made until the person presses Generate again.
     await level.selectOption("0");
     assert.equal(await page.locator("#mhfe-encrypt-generate").isEnabled(), true);
-    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-encrypt-password").evaluate((field) => field.value), "");
     await level.selectOption("2");
     await this.#noPasswordMade(raised);
     await page.locator("#mhfe-encrypt-password-kind").selectOption("checkWord");
@@ -139,7 +142,7 @@ export class MhfeEncryptCommandCase {
       (expected) => document.querySelector("#mhfe-encrypt-command-text").textContent === expected,
       line,
     );
-    assert.equal(await page.locator("#mhfe-encrypt-password").inputValue(), "");
+    assert.equal(await page.locator("#mhfe-encrypt-password").evaluate((field) => field.value), "");
     assert.equal(
       await page.locator("#mhfe-encrypt-made-summary").evaluate((note) => note.hidden),
       true,

@@ -75,6 +75,6 @@ export class MnemoCodeFileInputsCase {
       `No dates file chooser: ${prefix}`,
     );
     await field.fill(DATES);
-    assert.equal(await field.inputValue(), DATES);
+    assert.equal(await field.evaluate((field) => field.value), DATES);
   }
 }

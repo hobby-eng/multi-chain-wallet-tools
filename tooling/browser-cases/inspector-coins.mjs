@@ -117,7 +117,10 @@ export class InspectorCoinsCase {
     await this.#page.locator("#psbt-network").selectOption("regtest");
     await this.#page.locator("#psbt-chain").selectOption("dogecoin");
     assert.deepEqual((await options(this.#page, "#psbt-network")).disabled, ["regtest"]);
-    assert.equal(await this.#page.locator("#psbt-network").inputValue(), "testnet");
+    assert.equal(
+      await this.#page.locator("#psbt-network").evaluate((field) => field.value),
+      "testnet",
+    );
   }
 
   async #scripts() {
@@ -143,7 +146,7 @@ export class InspectorCoinsCase {
     await page.locator("#builder-chain").selectOption("litecoin");
     assert.deepEqual((await options(page, "#builder-wrapper")).disabled, ["p2tr", "p2tr-musig2"]);
     await page.locator("#builder-chain").selectOption("dogecoin");
-    assert.equal(await page.locator("#builder-wrapper").inputValue(), "p2sh");
+    assert.equal(await page.locator("#builder-wrapper").evaluate((field) => field.value), "p2sh");
     assert.deepEqual((await options(page, "#lock-kind")).disabled, [
       "relative-blocks",
       "relative-time",
@@ -408,7 +411,7 @@ export class InspectorCoinsCase {
     const dashText = page.locator('#builder-panel [data-coins="dash"]');
     assert.ok((await dashText.count()) > 0, "the builder help has Dash text");
     await page.locator("#policy-mode").selectOption("custom-miniscript");
-    assert.equal(await page.locator("#builder-chain").inputValue(), "bitcoin");
+    assert.equal(await page.locator("#builder-chain").evaluate((field) => field.value), "bitcoin");
     const shown = await dashText.evaluateAll((items) => items.filter((item) => !item.hidden));
     assert.equal(shown.length, 0, "Dash text under a Custom Miniscript policy for Bitcoin");
     await page.locator("#policy-mode").selectOption("locked-multisig");

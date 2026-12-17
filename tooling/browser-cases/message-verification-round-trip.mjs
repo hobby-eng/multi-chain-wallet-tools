@@ -38,7 +38,7 @@ export class MessageVerificationRoundTripCase {
     const page = this.#page;
     if (!(await page.locator("#message-signer-format-field").isVisible())) return false;
     const select = page.locator("#message-signer-format-select");
-    const initial = await select.inputValue();
+    const initial = await select.evaluate((field) => field.value);
     const compact = await select.evaluate((menu) =>
       [...menu.options].map((option) => option.value).find((value) => value.endsWith("-compact")),
     );
@@ -46,7 +46,9 @@ export class MessageVerificationRoundTripCase {
     await select.selectOption(compact);
     await page.locator("#sign-message-button").click();
     await page.locator("#message-signature-result").waitFor({ state: "visible" });
-    const signature = await page.locator("#message-signature-output").inputValue();
+    const signature = await page
+      .locator("#message-signature-output")
+      .evaluate((field) => field.value);
     await page.locator("#message-verification-signature").fill(signature);
     await this.#verify(new RegExp(`^Valid for ${address} · .*compact`, "u"));
     await select.selectOption(initial);

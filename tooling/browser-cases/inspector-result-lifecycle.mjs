@@ -367,8 +367,11 @@ export class InspectorResultLifecycleCase {
     await page.locator("#calculate-preimage").click();
     assert.equal(await page.locator("#preimage-sha256").textContent(), secondDigest);
     await page.locator("#use-preimage-builder").click();
-    assert.equal(await page.locator("#htlc-hash-digest").inputValue(), secondDigest);
-    assert.equal(await page.locator("#policy-mode").inputValue(), "htlc");
+    assert.equal(
+      await page.locator("#htlc-hash-digest").evaluate((field) => field.value),
+      secondDigest,
+    );
+    assert.equal(await page.locator("#policy-mode").evaluate((field) => field.value), "htlc");
     assert.equal(await page.locator("#policy-results").isVisible(), false);
     await page.locator("#clear-preimage").click();
     return { offered: true };
