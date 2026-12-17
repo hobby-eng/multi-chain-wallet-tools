@@ -1,6 +1,6 @@
 import { PROVIDER_REQUEST_POLICY } from "@ckd/network-boundary/bounded-fetch.js";
 import { readProviderJson } from "./provider-json.js";
-import { MAX_PROVIDER_INTEGER, PROVIDER_SIGNED_DECIMAL } from "@ckd/core/numeric-limits.js";
+import { exactUnsigned } from "@ckd/core/numeric-limits.js";
 import { requireRecord } from "@ckd/core/records.js";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -42,18 +42,18 @@ export function createProviderHttp(provider: string) {
     return number;
   }
 
-  /** An exact integer; a total left null or absent is 0 only when `countedItems`, what it sums, is 0. */
+  /**
+   * An exact non-negative integer; a total left null or absent is 0 only when `countedItems`, what
+   * it sums, is 0. Every amount the explorers give is one (balances, totals, gas, supplies, nonces
+   * and revisions): a minus sign is a malformed answer, not a debt (AUD-036-FUN002).
+   */
   function exactInteger(value: unknown, context: string, countedItems?: number): bigint {
     if (countedItems === 0 && (value === null || value === undefined)) return 0n;
-    if (
-      typeof value === "bigint" &&
-      value >= -MAX_PROVIDER_INTEGER &&
-      value <= MAX_PROVIDER_INTEGER
-    )
-      return value;
-    if (typeof value === "number" && Number.isSafeInteger(value)) return BigInt(value);
-    if (typeof value === "string" && PROVIDER_SIGNED_DECIMAL.test(value)) return BigInt(value);
-    throw new Error(`${provider} returned an invalid ${context}.`);
+    try {
+      return exactUnsigned(value, context);
+    } catch {
+      throw new Error(`${provider} returned an invalid ${context}.`);
+    }
   }
 
   function send(fetcher: FetchLike, url: string, signal?: AbortSignal): Promise<Response> {

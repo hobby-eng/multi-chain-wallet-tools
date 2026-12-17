@@ -43,10 +43,16 @@ it("cancels a stalled body even if a custom fetcher does not relay abort", async
   await expect(result).rejects.toMatchObject({ name: "AbortError" });
   expect(cancelled).toHaveBeenCalledOnce();
 });
-it("rejects huge signed provider amounts while preserving supported negative amounts", () => {
+// AUD-036-FUN002: every amount an explorer gives is non-negative, so a minus sign is malformed.
+it("reads exact non-negative provider amounts and refuses negative or huge ones", () => {
   const provider = createProviderHttp("Test");
-  expect(provider.exactInteger("-123", "amount")).toBe(-123n);
-  expect(() => provider.exactInteger("9".repeat(101), "amount")).toThrow("invalid");
+  expect(provider.exactInteger("0", "amount")).toBe(0n);
+  expect(provider.exactInteger(5, "amount")).toBe(5n);
+  expect(provider.exactInteger("9007199254740993", "amount")).toBe(9007199254740993n);
+  expect(provider.exactInteger(null, "amount", 0)).toBe(0n);
+  for (const value of ["-1", "-123", "-0", -1, -1n, "9".repeat(101), null, 1.5, "01"]) {
+    expect(() => provider.exactInteger(value, "amount")).toThrow("invalid");
+  }
 });
 
 it.each([undefined, "", "unrelated-chain", "devnet", "testnet"])(

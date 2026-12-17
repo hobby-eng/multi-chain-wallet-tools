@@ -127,6 +127,67 @@ describe("Platform Identity public input boundary", () => {
   });
 });
 
+describe("Platform Identity proof values (AUD-036-FUN002)", () => {
+  /** A source whose SDK proves an Identity with `balance`, `revision` and nonce `nonce`. */
+  function source(balance: unknown, revision: unknown, nonce: unknown) {
+    const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));
+    const metadata = () => ({
+      height: 8n,
+      coreChainLockedHeight: 50,
+      protocolVersion: 13,
+      timeMs: 2n,
+      free: vi.fn(),
+    });
+    const proof = <T>(data: T) => ({ data, metadata: metadata(), free: vi.fn() });
+    const fakeIdentity = {
+      get id() {
+        return { toBase58: () => identifier, toHex: () => "01".repeat(32), free: vi.fn() };
+      },
+      balance,
+      revision,
+      publicKeys: [],
+      free: vi.fn(),
+    };
+    const fakeSdk = {
+      connect: vi.fn(async () => undefined),
+      identities: {
+        fetchWithProof: vi.fn(async () => proof(fakeIdentity)),
+        nonceWithProof: vi.fn(async () => proof(nonce)),
+      },
+      dpns: {
+        resolveName: vi.fn(async () => identifier),
+        usernamesWithProof: vi.fn(async () => proof(["alice.dash"])),
+      },
+    } as unknown as EvoSDK;
+    return new DashPlatformIdentitySource("mainnet", () => fakeSdk);
+  }
+
+  it.each([
+    ["a negative balance", -1n, 0n, 4n],
+    ["a negative revision", 1n, -2n, 4n],
+    ["a negative nonce, whose mask would hide the sign", 1n, 0n, -1n],
+    ["a balance of another type", "1", 0n, 4n],
+    ["a revision above 2^64 − 1", 1n, 2n ** 64n, 4n],
+  ])("refuses %s before it is shown", async (_name, balance, revision, nonce) => {
+    const lookup = source(balance, revision, nonce);
+    await lookup.connect();
+    await expect(lookup.query(normalizeIdentityLookupInput("Alice"))).rejects.toThrow(
+      /DAPI returned an invalid Identity/u,
+    );
+  });
+
+  it("keeps zero and values above 2^53 exact, and the nonce's value bits", async () => {
+    const lookup = source(2n ** 53n + 1n, 0n, (1n << 40n) + 4n);
+    await lookup.connect();
+    const result = await lookup.query(normalizeIdentityLookupInput("Alice"));
+    expect(result.identities[0]).toMatchObject({
+      balanceCredits: 2n ** 53n + 1n,
+      revision: 0n,
+      nonce: 4n,
+    });
+  });
+});
+
 describe("Platform Identity lookups by DPNS name and registration transition", () => {
   it("resolves a DPNS name and reverse-confirms it with proof-verified usernames", async () => {
     const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));

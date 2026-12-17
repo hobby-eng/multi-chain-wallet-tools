@@ -46,6 +46,32 @@ describe("only Platform Explorer's own not-found answer is an unused address (AU
     );
   }
 
+  it.each(["balance", "totalIncomingAmount", "totalOutgoingAmount"])(
+    "fails on a negative %s instead of reading it as exact credits (AUD-036-FUN002)",
+    async (field) => {
+      const info = {
+        bech32mAddress: PLATFORM_ADDRESS,
+        totalTxs: 1,
+        incomingTxs: 1,
+        outgoingTxs: 0,
+        nonce: 0,
+        balance: "800",
+        totalIncomingAmount: "800",
+        totalOutgoingAmount: null,
+        [field]: "-1",
+      };
+      await expect(
+        queryPlatformAddressHistory(
+          PLATFORM_ADDRESS,
+          "mainnet",
+          20,
+          undefined,
+          withInfo(() => Response.json(info)),
+        ),
+      ).rejects.toThrow(/invalid/u);
+    },
+  );
+
   it("reads the explorer's 404 for an address it holds no row for as an unused address", async () => {
     const snapshot = await queryPlatformAddressHistory(
       PLATFORM_ADDRESS,

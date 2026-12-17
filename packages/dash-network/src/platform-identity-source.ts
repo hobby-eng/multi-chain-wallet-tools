@@ -1,3 +1,4 @@
+import { provenCount } from "./proven-count.js";
 import { IDENTITY_CREATION_KINDS } from "./identity-transition-types.js";
 import { PlatformIdentifier } from "./platform-identifier.js";
 import { trustedEvoSdk } from "./evo-sdk.js";
@@ -161,20 +162,22 @@ function copyIdentity(
   const identifier = identity.id;
   const keys = identity.publicKeys;
   try {
+    // The keys first: each is freed as it is copied, whatever a count below says.
+    const publicKeys = keys.map((key) => {
+      try {
+        return copyPublicKey(key, lookupHash);
+      } finally {
+        key.free();
+      }
+    });
     return {
       identifier: identifier.toBase58(),
       identifierHex: identifier.toHex(),
-      balanceCredits: identity.balance,
-      revision: identity.revision,
+      balanceCredits: provenCount(identity.balance, "Identity balance"),
+      revision: provenCount(identity.revision, "Identity revision"),
       nonce: null,
       dpnsNames: [],
-      publicKeys: keys.map((key) => {
-        try {
-          return copyPublicKey(key, lookupHash);
-        } finally {
-          key.free();
-        }
-      }),
+      publicKeys,
     };
   } finally {
     identifier.free();
@@ -357,8 +360,11 @@ export class DashPlatformIdentitySource {
     try {
       recordProof(proofs, nonceMetadata);
       recordProof(proofs, namesMetadata);
+      // The sign is checked before the mask, which would hide a negative nonce's sign.
       identity.nonce =
-        nonceResponse.data === undefined ? null : nonceResponse.data & IDENTITY_NONCE_VALUE_FILTER;
+        nonceResponse.data === undefined
+          ? null
+          : provenCount(nonceResponse.data, "Identity nonce") & IDENTITY_NONCE_VALUE_FILTER;
       const names: unknown = namesResponse.data;
       if (
         !Array.isArray(names) ||

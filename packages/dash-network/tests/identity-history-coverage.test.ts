@@ -52,3 +52,19 @@ describe("Identity auxiliary coverage", () => {
     });
   });
 });
+
+// AUD-036-FUN002: an Identity's amounts are non-negative, so a minus sign is a malformed answer.
+describe("a negative Identity amount", () => {
+  it.each([
+    ["balance", "-1"],
+    ["revision", "-1"],
+    ["totalGasSpent", "-1"],
+    ["totalTopUpsAmount", "-1"],
+  ])("fails on a negative %s", async (field, value) => {
+    const fixture = new PlatformIdentityHistoryFixture();
+    fixture.info[field] = value;
+    await expect(
+      queryPlatformIdentityHistory(fixture.identifier, "mainnet", 1, undefined, fixture.fetch),
+    ).rejects.toThrow(/invalid/u);
+  });
+});

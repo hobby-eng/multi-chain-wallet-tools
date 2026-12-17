@@ -134,6 +134,17 @@ describe("public Dash address viewer", () => {
     });
   });
 
+  it.each(["balance", "received", "sent"])(
+    "fails on a negative %s instead of reading it as exact duffs (AUD-036-FUN002)",
+    async (field) => {
+      const fixture = new DashScanCoreFixture();
+      fixture.summary[field] = "-1";
+      await expect(
+        queryCoreAddress(CORE_ADDRESS, "mainnet", 20, undefined, vi.fn(fixture.fetch)),
+      ).rejects.toThrow(/invalid/u);
+    },
+  );
+
   it("fails closed when DashScan reports an unsynchronized index", async () => {
     const fetcher = vi.fn(
       async () =>

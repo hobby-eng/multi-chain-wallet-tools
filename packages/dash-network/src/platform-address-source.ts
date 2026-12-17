@@ -1,3 +1,4 @@
+import { provenCount } from "./proven-count.js";
 import { trustedEvoSdk } from "./evo-sdk.js";
 import { EvoSDK, type PlatformAddressInfo } from "@dashevo/evo-sdk";
 import type { ViewerNetwork } from "./types.js";
@@ -44,8 +45,9 @@ export class DashPlatformAddressSource {
         address,
         network: this.#network,
         exists: info !== undefined,
-        balanceCredits: info?.balance ?? 0n,
-        nonce: info?.nonce ?? 0n,
+        balanceCredits:
+          info === undefined ? 0n : provenCount(info.balance, "Platform address balance"),
+        nonce: info === undefined ? 0n : provenCount(info.nonce, "Platform address nonce"),
         proofHeight: metadata.height,
         coreChainLockedHeight: metadata.coreChainLockedHeight,
         protocolVersion: metadata.protocolVersion,
