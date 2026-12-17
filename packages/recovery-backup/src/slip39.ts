@@ -505,7 +505,17 @@ export class Slip39Recovery implements Disposable {
     const groups = new Map<number, Slip39Share[]>();
     for (const share of this.#parsed) {
       const group = groups.get(share.groupIndex) ?? [];
-      if (group.some((candidate) => candidate.memberIndex === share.memberIndex)) continue;
+      const sameMember = group.find((candidate) => candidate.memberIndex === share.memberIndex);
+      if (sameMember !== undefined) {
+        // One share entered twice counts once. Two different shares with one member index come
+        // from two sets that only share an identifier, and recovering from either would choose a
+        // secret silently (AUD-036-FUN004).
+        if (!equalBytes(sameMember.value, share.value))
+          fail(
+            "Two different SLIP-39 shares have the same member index: they come from different sets.",
+          );
+        continue;
+      }
       if (group.some((candidate) => candidate.memberThreshold !== share.memberThreshold))
         fail("SLIP-39 shares in one group declare different member thresholds.");
       group.push(share);

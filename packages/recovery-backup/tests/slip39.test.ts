@@ -108,11 +108,34 @@ describe("SLIP-39", () => {
     expect(() => recoverSlip39Shares([first[0]!])).toThrow(/complete/u);
     expect(() => recoverSlip39Shares([first[0]!, second[1]!])).toThrow(/different sets/u);
     expect(() => recoverSlip39Shares([first[0]!, first[0]!])).toThrow(/complete/u);
+    expect(recoverSlip39Shares([first[0]!, first[0]!, first[1]!])).toEqual(
+      new Uint8Array(16).fill(1),
+    );
     const words = first[0]!.split(" ");
     words[words.length - 1] = words.at(-1) === "zero" ? "yoga" : "zero";
     expect(() => parseSlip39Share(words.join(" "))).toThrow(/checksum/u);
     expect(() =>
       createSlip39Shares(new Uint8Array(16), { ...options, passphrase: "кириллица" }),
     ).toThrow(/ASCII/u);
+  });
+
+  // AUD-036-FUN004: two sets made from the same randomness share their identifier and parameters.
+  it("refuses two different shares with one member index instead of choosing one", () => {
+    const options = (seed: number) => {
+      let counter = seed;
+      return {
+        groupThreshold: 1,
+        groups: [{ memberThreshold: 2, memberCount: 3 }],
+        iterationExponent: 0,
+        randomBytes: (length: number): Uint8Array =>
+          Uint8Array.from({ length }, () => ++counter & 0xff),
+      } as const;
+    };
+    const one = createSlip39Shares(new Uint8Array(16).fill(1), options(0))[0]!;
+    const other = createSlip39Shares(new Uint8Array(16).fill(2), options(0))[0]!;
+    expect(parseSlip39Share(one[0]!).identifier).toBe(parseSlip39Share(other[0]!).identifier);
+    expect(() => recoverSlip39Shares([one[0]!, other[0]!, one[1]!])).toThrow(/same member index/u);
+    expect(() => recoverSlip39Shares([other[0]!, one[0]!, one[1]!])).toThrow(/same member index/u);
+    expect(recoverSlip39Shares([one[0]!, one[1]!])).toEqual(new Uint8Array(16).fill(1));
   });
 });
