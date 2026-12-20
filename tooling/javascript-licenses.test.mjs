@@ -2,7 +2,16 @@
 // and `pnpm check` (verify-project-facts.mjs) refuses it when a package lacks its text
 // (R68 build-text M-1). The refusals run on synthetic roots: a package.json, a notices table and
 // node_modules that hold either the installed packages or a synthetic package without a license.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,12 +96,18 @@ describe("the committed JavaScript license texts", () => {
 describe("the check of the JavaScript license texts", () => {
   let root;
 
-  /** A root with `dependencies`, the notices' table listing `listed`, and the file it writes. */
-  function synthetic(dependencies, listed, { modules = resolve(repository, "node_modules") } = {}) {
+  /**
+   * A root with `dependencies`, the notices' table listing `listed`, and the file it writes. Its
+   * node_modules links the installed packages; with `{ installed: false }` it is an empty folder
+   * under the root instead, so that a synthetic package made there never lands among the installed
+   * ones (AUD-039-ARC003).
+   */
+  function synthetic(dependencies, listed, { installed = true } = {}) {
     mkdirSync(join(root, "apps"));
     mkdirSync(join(root, "packages"));
     mkdirSync(join(root, "notices"));
-    if (modules !== undefined) symlinkSync(modules, join(root, "node_modules"));
+    if (installed) symlinkSync(resolve(repository, "node_modules"), join(root, "node_modules"));
+    else mkdirSync(join(root, "node_modules"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ name: "synthetic", dependencies }));
     const rows = listed.map(([name, version]) => `| \`${name}\` | ${version} | MIT |`);
     writeFileSync(
@@ -161,8 +176,9 @@ describe("the check of the JavaScript license texts", () => {
 
   it("refuses a bundled package that holds no file of its license", () => {
     synthetic({ "synthetic-unlicensed": "1.0.0" }, [["synthetic-unlicensed", "1.0.0"]], {
-      modules: undefined,
+      installed: false,
     });
+    expect(lstatSync(join(root, "node_modules")).isSymbolicLink()).toBe(false);
     const folder = join(root, "node_modules", "synthetic-unlicensed");
     mkdirSync(folder, { recursive: true });
     writeFileSync(
@@ -173,5 +189,8 @@ describe("the check of the JavaScript license texts", () => {
     expect(() => javascriptLicensesText({ root })).toThrow(
       "synthetic-unlicensed 1.0.0 holds no file of its license.",
     );
+    // The package was made in the test's own folder, never among the installed ones
+    // (AUD-039-ARC003).
+    expect(existsSync(resolve(repository, "node_modules", "synthetic-unlicensed"))).toBe(false);
   });
 });
