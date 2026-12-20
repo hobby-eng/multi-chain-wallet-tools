@@ -1,38 +1,29 @@
-import { textLines } from "@ckd/core/text-lines.js";
 import { parseInteger } from "@ckd/core/validation.js";
+import { typedSeeds, type TypedSeedFields } from "./typed-candidates.js";
 import type { RecoveryInputSnapshot } from "./view.js";
 import type { RecoveryInputMode, RecoveryScanConfig, RecoverySeedInput } from "./types.js";
 
+/**
+ * The seed inputs of a scan of one coin, each phrase checked: the typed seeds, or in Batch mode the
+ * MnemoCode candidate list that stands in for the typed lines.
+ */
 export function createRecoverySeedInputs(
-  snapshot: RecoveryInputSnapshot,
+  snapshot: TypedSeedFields & Pick<RecoveryInputSnapshot, "candidateList">,
   inputMode: RecoveryInputMode,
   assertValidMnemonic: (value: string) => string,
 ): RecoverySeedInput[] {
-  if (inputMode === "single") {
-    return [
-      {
-        id: "seed-1",
-        label: "Seed phrase #1",
-        mnemonic: assertValidMnemonic(snapshot.singleMnemonic),
-        passphrase: snapshot.singlePassphrase,
-      },
-    ];
-  }
-  // A MnemoCode candidate list stands in for the typed lines; its phrases are valid by its format.
-  if (snapshot.candidateList !== undefined) return snapshot.candidateList.inputs();
-  const mnemonicLines = textLines(snapshot.batchMnemonics);
-  const passphraseLines = textLines(snapshot.batchPassphrases);
-  const inputs: RecoverySeedInput[] = [];
-  mnemonicLines.forEach((mnemonic, lineIndex) => {
-    if (mnemonic.trim().length === 0) return;
-    const number = inputs.length + 1;
-    inputs.push({
-      id: `seed-${number}`,
-      label: `Seed phrase #${number} · source line ${lineIndex + 1}`,
-      mnemonic: assertValidMnemonic(mnemonic),
-      passphrase: passphraseLines[lineIndex] ?? "",
-    });
-  });
+  // A candidate list's phrases are valid by its format.
+  if (inputMode === "batch" && snapshot.candidateList !== undefined)
+    return snapshot.candidateList.inputs();
+  const inputs = typedSeeds(snapshot, inputMode).map(({ line, mnemonic, passphrase }, index) => ({
+    id: `seed-${index + 1}`,
+    label:
+      line === undefined
+        ? `Seed phrase #${index + 1}`
+        : `Seed phrase #${index + 1} · source line ${line}`,
+    mnemonic: assertValidMnemonic(mnemonic),
+    passphrase,
+  }));
   if (inputs.length === 0) throw new Error("Enter at least one BIP39 seed phrase in batch mode.");
   return inputs;
 }

@@ -1501,3 +1501,47 @@ describe("a seed batch's shared Orchard pass", () => {
     },
   );
 });
+
+describe("one wallet in the Single box on both seed routes (AUD-039-FUN003)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  // The public BIP39 example phrase with its published passphrase, as a person may paste it.
+  const phrase = `${"abandon ".repeat(11)}about`;
+  const forms = {
+    "a leading blank line": `\n${phrase}`,
+    "a leading Windows line end": `\r\n${phrase}`,
+    "a phrase wrapped over two lines": phrase.replace("abandon about", "abandon\nabout"),
+  };
+  for (const automaticCandidates of [false, true])
+    for (const [form, singleMnemonic] of Object.entries(forms))
+      it(`scans ${form} as one wallet with its passphrase ${automaticCandidates ? "across coins" : "on one coin"}`, async () => {
+        vi.stubGlobal("window", { addEventListener: vi.fn() });
+        const h = publicHarness();
+        h.assertValidMnemonic.mockImplementation(assertBip39Mnemonic);
+        const seen: string[][] = [];
+        h.scanSeed.mockImplementation(
+          async (input: import("../src/types.js").RecoverySeedInput) => {
+            seen.push([input.mnemonic, input.passphrase]);
+            return { ...result(), inputId: input.id, label: input.label };
+          },
+        );
+        vi.mocked(h.view.readInputs).mockImplementation(() => ({
+          ...snapshot(),
+          coinId: "bitcoin",
+          // One phrase needs 604 Bitcoin lookups here; two would pass the large-scan limit.
+          coreReceiveCount: "15000",
+          singleMnemonic,
+          singlePassphrase: "TREZOR",
+          ...(automaticCandidates ? { automaticCandidates, candidateCoinIds: ["bitcoin"] } : {}),
+        }));
+        h.controller.start();
+        await settle();
+        h.controls.startButton.click();
+        await vi.waitFor(() => expect(h.scanSeed).toHaveBeenCalledOnce());
+        await settle();
+        expect(seen).toEqual([[phrase, "TREZOR"]]);
+        expect(h.view.showError).not.toHaveBeenCalled();
+      });
+});
