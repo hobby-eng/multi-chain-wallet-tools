@@ -12,6 +12,7 @@ import type {
 import type { MhfePasswordReview } from "@ckd/recovery-mhfe-wasm/passwords/passwords.js";
 import { MhfeError, type MhfePasswordRepair } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";
 import { englishList } from "@ckd/core/listing.js";
+import { WALLET_CHECK_WORDS } from "@ckd/core/bip39-wallet-check.js";
 import { MhfeRunStopped, type MhfeRun } from "./recovery-mhfe-run.js";
 import { formatDuration, JobClock, TickingLine } from "./recovery-progress.js";
 
@@ -326,6 +327,19 @@ export const REHEARSE =
   "not from the screen";
 
 /**
+ * What a recovery shows for a phrase of `words` words without a built-in check, as Decrypt shows it:
+ * "not verified", unless a phrase of the wallet check's length passes that optional check, which is
+ * then the verdict (verifiedByWalletCheck). Create and Change password say it alike
+ * (AUD-039-UI003).
+ */
+function uncheckedOutcome(words: number | undefined): string {
+  return words === WALLET_CHECK_WORDS
+    ? "recovery shows the phrase as not verified unless it passes the wallet check, which a phrase " +
+        "made with the MHFE wallet check does with its BIP39 passphrase"
+    : "recovery shows the phrase as not verified";
+}
+
+/**
  * The notes under a new container: what the kept settings and the word count in the package's
  * list mean, what a container without a built-in check means (`sameLength`: one as long as its
  * phrase), and the rules for copies and the rehearsal.
@@ -344,16 +358,18 @@ export function sealedNotes(sealed: MhfeSealed, sameLength: boolean): string[] {
       `Remember the word count: your phrase has ${wordCount.words} words. Automatic length detection ` +
         "would misread this phrase; select that length when you recover.",
     );
+  // A same-length container is as long as its phrase; otherwise only a 24-word phrase lacks a check.
+  const containerWords = sealed.keep.find((item) => item.item === "containerWords");
   if (sameLength)
     notes.push(
-      "This container has no built-in check: recovery shows the phrase as not verified, and a wrong " +
-        "password gives another valid phrase. Confirm it with its fingerprint, which Decrypt shows, or with a " +
-        "known address of the wallet after Use in Generate & Derive.",
+      `This container has no built-in check: ${uncheckedOutcome(containerWords?.words)}. A wrong ` +
+        "password gives another valid phrase, so confirm it with its fingerprint, which Decrypt shows, or " +
+        "with a known address of the wallet after Use in Generate & Derive.",
     );
   else if (!sealed.builtInCheck)
     notes.push(
-      "A 24-word phrase has no built-in check, so recovery shows it as not verified; that is expected. " +
-        "Compare its fingerprint or a known address of the wallet to confirm it.",
+      `A 24-word phrase has no built-in check: ${uncheckedOutcome(WALLET_CHECK_WORDS)}. That is ` +
+        "expected; compare its fingerprint or a known address of the wallet to confirm it.",
     );
   notes.push(
     "Use a different password for each phrase you encrypt, and nowhere else. Another copy of this backup " +

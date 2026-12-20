@@ -304,6 +304,24 @@ group("MHFE panel texts", () => {
     expect(full).toContain("not from the screen");
   });
 
+  it("says that the wallet check can still verify a 24-word phrase (AUD-039-UI003)", () => {
+    const unless = "not verified unless it passes the wallet check";
+    // A 24-word phrase in a 24-word container, and one in a container as long as itself.
+    expect(sealedNotes(sealed({ builtInCheck: false }), false).join(" ")).toContain(unless);
+    expect(sealedNotes(sealed({ builtInCheck: false }), true).join(" ")).toContain(unless);
+    // A shorter phrase in a container as long as itself has no wallet check to pass.
+    const short = sealedNotes(
+      sealed({
+        builtInCheck: false,
+        keep: [{ item: "containerWords", words: 12 }, { item: "password" }],
+      }),
+      true,
+    ).join(" ");
+    expect(short).toContain("recovery shows the phrase as not verified. A wrong password");
+    expect(short).not.toContain(unless);
+    expect(sealedNotes(sealed({}), false).join(" ")).not.toContain("not verified");
+  });
+
   it("gives every status of a recovered phrase its verdict", () => {
     expect(candidateSummary(candidate("verified", 12))).toMatchObject({ verified: true });
     expect(candidateSummary(candidate("noBuiltInCheck", 12)).text).toMatch(
