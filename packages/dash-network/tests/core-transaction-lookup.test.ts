@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DashScanTransactionFixture as Fixture } from "@ckd/test-support/dashscan-transaction-fixture.js";
-import { hasCoreHashPrefix, normalizeCoreHashLookupInput } from "../src/core-hash-lookup-input.js";
+import {
+  canonicalCoreHashText,
+  hasCoreHashPrefix,
+  normalizeCoreHashLookupInput,
+} from "../src/core-hash-lookup-input.js";
 import { queryCoreTransaction } from "../src/core-transaction-lookup.js";
 import type { FetchLike } from "../src/provider-http.js";
 
@@ -31,6 +35,15 @@ describe("Core hash lookup input", () => {
     expect(normalizeCoreHashLookupInput(` protx:${hash} `)).toEqual({ kind: "masternode", hash });
     expect(hasCoreHashPrefix(`protx:${hash}`)).toBe(true);
     expect(hasCoreHashPrefix(`tx:${hash}`)).toBe(false);
+  });
+
+  it("writes every spelling of one hash lookup the same way and leaves other values as typed", () => {
+    const hash = "ab".repeat(32);
+    for (const spelling of [`txid:${hash}`, `TXID: 0x${hash.toUpperCase()}`, ` txid :${hash} `])
+      expect(canonicalCoreHashText(spelling)).toBe(`txid:${hash}`);
+    expect(canonicalCoreHashText(`ProTx:0X${hash}`)).toBe(`protx:${hash}`);
+    for (const other of ["XyZ", hash.toUpperCase(), `tx:${hash}`, `txid:${hash}0`])
+      expect(canonicalCoreHashText(other)).toBe(other);
   });
 
   it("refuses a bare 64-hex value as possible private key material", () => {

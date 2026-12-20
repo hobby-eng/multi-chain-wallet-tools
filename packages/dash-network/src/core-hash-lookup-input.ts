@@ -42,6 +42,25 @@ export class CoreHashLookupError extends Error {
   }
 }
 
+/** The hash lookup that `value` is written as, or null; it reads the form, not private material. */
+function hashLookupOf(value: string): CoreHashLookup | null {
+  const [, prefix, hash] = PREFIXED_HASH.exec(value.trim()) ?? [];
+  if (prefix === undefined || hash === undefined) return null;
+  const kind: CoreHashLookupKind =
+    prefix.toLowerCase() === CORE_HASH_PREFIXES.masternode ? "masternode" : "transaction";
+  return { kind, hash: hash.toLowerCase() };
+}
+
+/**
+ * `value` written the one way its lookup reads it, so that two spellings of one lookup are seen as
+ * one: a hash lookup as its prefix and hash in lower case, without 0x or spaces; any other value as
+ * it is. It reads the form only; the lookup itself still refuses private material first.
+ */
+export function canonicalCoreHashText(value: string): string {
+  const lookup = hashLookupOf(value);
+  return lookup === null ? value : `${CORE_HASH_PREFIXES[lookup.kind]}:${lookup.hash}`;
+}
+
 /** Whether `value` starts with txid: or protx:, so that Auto detection reads it as a hash lookup. */
 export function hasCoreHashPrefix(value: string): boolean {
   return PREFIX.test(value.trim());
@@ -56,11 +75,9 @@ export function normalizeCoreHashLookupInput(
   kind?: CoreHashLookupKind,
 ): CoreHashLookup {
   assertPublicLookupInput(value);
-  const match = PREFIXED_HASH.exec(value.trim());
-  const [, prefix, hash] = match ?? [];
-  if (prefix === undefined || hash === undefined) throw new CoreHashLookupError("core.hash.form");
-  const found: CoreHashLookupKind =
-    prefix.toLowerCase() === CORE_HASH_PREFIXES.masternode ? "masternode" : "transaction";
-  if (kind !== undefined && kind !== found) throw new CoreHashLookupError(`core.hash.kind-${kind}`);
-  return { kind: found, hash: hash.toLowerCase() };
+  const found = hashLookupOf(value);
+  if (found === null) throw new CoreHashLookupError("core.hash.form");
+  if (kind !== undefined && kind !== found.kind)
+    throw new CoreHashLookupError(`core.hash.kind-${kind}`);
+  return found;
 }

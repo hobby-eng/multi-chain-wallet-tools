@@ -9,7 +9,13 @@ import {
   isPrivateMaterialError,
   PrivateMaterialError,
 } from "@ckd/secret-boundary/private-material-error.js";
-import { assertBatchSize, assertLookupTextSize, distinctViewerBatchInputs } from "./batch.js";
+import { canonicalCoreHashText } from "@ckd/dash-network/core-hash-lookup-input.js";
+import {
+  assertBatchSize,
+  assertLookupTextSize,
+  distinctViewerBatchInputs,
+  type ViewerBatchInput,
+} from "./batch.js";
 import type { OrchardScanView } from "./dash-orchard-activity.js";
 import {
   fieldSummary,
@@ -29,6 +35,11 @@ import {
 } from "./orchard-boundary-protocol.js";
 import type { KeptValue, OrchardBoundaryRuntime } from "./orchard-boundary-runtime.js";
 import type { QueryScope } from "./query-fields.js";
+
+/** The distinct lines of a batch: one hash lookup typed in two spellings is one lookup. */
+function batchInputs(text: string): ViewerBatchInput[] {
+  return distinctViewerBatchInputs(text, canonicalCoreHashText);
+}
 
 /** The boundary's two fields: their text, emptied on Clear and presented as the page says. */
 export interface BoundaryFields {
@@ -71,7 +82,7 @@ export class OrchardBoundarySession {
    */
   publishInput(): void {
     const single = this.#fields.single();
-    const lines = distinctViewerBatchInputs(this.#fields.batch());
+    const lines = batchInputs(this.#fields.batch());
     const previous = this.#known;
     this.#known = knownValues();
     const valueOf = (scope: QueryScope, text: string): QueryFieldValue => {
@@ -163,7 +174,7 @@ export class OrchardBoundarySession {
     }
     return {
       single: null,
-      batch: distinctViewerBatchInputs(this.#fields.batch()).map(({ id, line, value }) => ({
+      batch: batchInputs(this.#fields.batch()).map(({ id, line, value }) => ({
         ...this.#valueOf(scope, value),
         id,
         line,
@@ -176,7 +187,7 @@ export class OrchardBoundarySession {
       const single = this.#fields.single();
       return this.#isOrchard(scope, single) ? [{ input: SINGLE_INPUT_ID, value: single }] : [];
     }
-    return distinctViewerBatchInputs(this.#fields.batch())
+    return batchInputs(this.#fields.batch())
       .filter(({ value }) => this.#isOrchard(scope, value))
       .map(({ id, value }) => ({ input: id, value }));
   }
@@ -212,7 +223,7 @@ export class OrchardBoundarySession {
       // A text longer than the screen reads is refused first; it crosses no value either.
       assertLookupTextSize(text, scope);
       screenLookupText(this.#route, text);
-      if (scope === "batch") assertBatchSize(distinctViewerBatchInputs(text));
+      if (scope === "batch") assertBatchSize(batchInputs(text));
       const values = this.#scopeValues(scope);
       // A line refused as private material fails the whole lookup, as a field does: its message
       // says that the text was erased.

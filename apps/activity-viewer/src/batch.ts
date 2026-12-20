@@ -25,14 +25,24 @@ export function byInputLine(left: { id: string }, right: { id: string }): number
   return batchInputNumber(left.id) - batchInputNumber(right.id);
 }
 
-/** The distinct non-empty lines of a batch, numbered from 1, each with its line. */
-export function distinctViewerBatchInputs(value: string): ViewerBatchInput[] {
+/**
+ * The distinct non-empty lines of a batch, numbered from 1, each with its line. Lines that
+ * `canonical` writes the same way are one lookup, kept as first typed: a lookup that reads one
+ * value in several spellings (Dash's hash lookups) passes its canonical form, and by default each
+ * line counts as typed.
+ */
+export function distinctViewerBatchInputs(
+  value: string,
+  canonical: (line: string) => string = (line) => line,
+): ViewerBatchInput[] {
   const seen = new Set<string>();
   const inputs: ViewerBatchInput[] = [];
   textLines(value).forEach((line, lineIndex) => {
     const trimmed = line.trim();
-    if (trimmed.length === 0 || seen.has(trimmed)) return;
-    seen.add(trimmed);
+    if (trimmed.length === 0) return;
+    const key = canonical(trimmed);
+    if (seen.has(key)) return;
+    seen.add(key);
     inputs.push({
       id: `${BATCH_ID_PREFIX}${inputs.length + 1}`,
       line: lineIndex + 1,

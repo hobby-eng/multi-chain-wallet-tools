@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canonicalCoreHashText } from "@ckd/dash-network/core-hash-lookup-input.js";
 import {
   assertBatchSize,
   distinctViewerBatchInputs,
@@ -12,6 +13,16 @@ describe("Activity Viewer batch helpers", () => {
       { id: "query-1", line: 1, value: "first" },
       { id: "query-2", line: 3, value: "second" },
       { id: "query-3", line: 5, value: "third" },
+    ]);
+  });
+
+  it("reads one hash lookup in several spellings as one input, and other lines as typed", () => {
+    const hash = "ab".repeat(32);
+    const lines = [`txid:${hash}`, `TXID:${hash.toUpperCase()}`, `txid: 0x${hash}`, "XyZ", "xyz"];
+    expect(distinctViewerBatchInputs(lines.join("\n"), canonicalCoreHashText)).toEqual([
+      { id: "query-1", line: 1, value: `txid:${hash}` },
+      { id: "query-2", line: 4, value: "XyZ" },
+      { id: "query-3", line: 5, value: "xyz" },
     ]);
   });
 
