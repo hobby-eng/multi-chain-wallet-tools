@@ -91,6 +91,14 @@ const KEY_HEAD = 8;
 const KEY_TAIL = 6;
 
 /**
+ * The derivation steps written after a key expression's key, every one of them (`/0/0/*`); empty
+ * for a fixed key.
+ */
+export function keySteps(key: string): string {
+  return key.replace(/^\[[^\]]+\]/u, "").replace(/^[^/]*/u, "");
+}
+
+/**
  * Display-only summary of a key expression: its origin fingerprint where it has one, the key cut to
  * its first and last characters so that two keys stay apart, and its derivation suffix. No key
  * derivation or key validation is performed.
@@ -115,7 +123,7 @@ export function shortenedKey(key: string): string {
     body.length > KEY_HEAD + KEY_TAIL + 1
       ? `${body.slice(0, KEY_HEAD)}…${body.slice(-KEY_TAIL)}`
       : body;
-  const steps = key.replace(/^\[[^\]]+\]/u, "").replace(/^[^/]*/u, "");
+  const steps = keySteps(key);
   return [origin?.split("/")[0], short, steps === "" ? "fixed key" : steps]
     .filter(Boolean)
     .join(" · ");
@@ -125,15 +133,49 @@ function describedKey(key: string): string {
   const origin = /^\[([^\]]+)\]/u.exec(key)?.[1];
   const fingerprint = origin?.split("/")[0];
   const originPath = origin?.split("/").slice(1).join("/");
-  const suffix =
-    key.match(/\/(?:[0-9]+|<[^>]+>|\*)+(?:\/\*)?$/u)?.[0] ??
-    (key.endsWith("/*") ? "/*" : "fixed key");
+  // Every step of the suffix: a pattern that kept only the last ones showed /0/0/* as /0/*
+  // (AUD-039-UI001).
+  const suffix = keySteps(key) || "fixed key";
   const parts = [
     fingerprint === undefined ? "fingerprint not supplied" : `fingerprint ${fingerprint}`,
   ];
   if (originPath !== undefined && originPath.length > 0) parts.push(`origin m/${originPath}`);
   parts.push(`derivation ${suffix}`);
   return parts.join(", ");
+}
+
+/** The node name of a Taproot script tree branch `{left,right}` in a parsed tr() descriptor. */
+const TAPROOT_BRANCH = "{}";
+
+/**
+ * The two subtrees of the Taproot script tree branch `tree`, or null for a leaf. A branch deeper
+ * than consensus allows, or one without exactly two children, is refused.
+ */
+function treeBranches(tree: string, treeDepth: number): string[] | null {
+  if (treeDepth > CONSENSUS_LIMITS.maximumTaprootTreeDepth)
+    throw new DescriptorPolicyError("depth");
+  if (!tree.startsWith("{") || !tree.endsWith("}")) return null;
+  const children = splitTopLevel(tree.slice(1, -1));
+  if (children.length !== 2) throw new DescriptorPolicyError("tree");
+  return children;
+}
+
+/**
+ * The script tree argument of tr(): each braced branch a TAPROOT_BRANCH node over its two subtrees,
+ * so that the policy tree and the key list reach every leaf (AUD-039-UI002).
+ */
+function scriptTreeAtDepth(
+  tree: string,
+  depth: number,
+  treeDepth: number,
+): ExpressionNode | string {
+  const branches = treeBranches(tree, treeDepth);
+  if (branches === null) return expressionAtDepth(tree, depth + 1) ?? tree;
+  return {
+    name: TAPROOT_BRANCH,
+    wrappers: "",
+    args: branches.map((branch) => scriptTreeAtDepth(branch, depth, treeDepth + 1)),
+  };
 }
 
 function expressionAtDepth(text: string, depth: number): ExpressionNode | null {
@@ -166,6 +208,7 @@ function expressionAtDepth(text: string, depth: number): ExpressionNode | null {
     return null;
   const timelock = DESCRIPTOR_FRAGMENTS.has("timelocks", name);
   const args = rawArguments.map((argument, index): ExpressionNode | string => {
+    if (name === "tr" && index === 1) return scriptTreeAtDepth(argument, depth, 0);
     if (
       !timelock &&
       (!numericFirstArgument || index !== 0) &&
@@ -272,6 +315,7 @@ export function describeCondition(node: ExpressionNode): string {
 }
 
 function treeLabel(node: ExpressionNode): string {
+  if (node.name === TAPROOT_BRANCH) return "Taproot branch: either subtree";
   const prefix = node.wrappers.length > 0 ? `${node.wrappers}:` : "";
   if (node.name === "0") return `${prefix}false / impossible condition`;
   if (node.name === "1") return `${prefix}true / no additional condition`;
@@ -514,13 +558,8 @@ export class DescriptorPolicy {
 }
 
 function leavesAtDepth(tree: string, depth: number): string[] {
-  if (depth > CONSENSUS_LIMITS.maximumTaprootTreeDepth) throw new DescriptorPolicyError("depth");
-  if (tree.startsWith("{") && tree.endsWith("}")) {
-    const children = splitTopLevel(tree.slice(1, -1));
-    if (children.length !== 2) throw new DescriptorPolicyError("tree");
-    return children.flatMap((child) => leavesAtDepth(child, depth + 1));
-  }
-  return [tree];
+  const branches = treeBranches(tree, depth);
+  return branches === null ? [tree] : branches.flatMap((child) => leavesAtDepth(child, depth + 1));
 }
 
 /** Lists binary Taproot tree leaves within the consensus depth bound; malformed branches fail. */

@@ -19,6 +19,7 @@ import {
   DescriptorPolicy,
   expression,
   hashAlgorithm,
+  keySteps,
   matchingClose,
   miniscriptAnalysis,
   relativeLock,
@@ -327,10 +328,7 @@ export class DescriptorDecoder {
       const origin = /^\[([^\]]+)\]/u.exec(key)?.[1];
       const extendedKey = /([xt]pub[1-9A-HJ-NP-Za-km-z]+)/u.exec(key)?.[1];
       const bareKey = key.replace(/^\[[^\]]+\]/u, "");
-      const suffix =
-        extendedKey === undefined
-          ? "fixed key"
-          : key.slice(key.indexOf(extendedKey) + extendedKey.length) || "none";
+      const suffix = extendedKey === undefined ? "fixed key" : keySteps(key) || "none";
       rows.push(
         {
           label: `Key ${index + 1} · master fingerprint`,

@@ -36,6 +36,19 @@ describe("a decoded descriptor names its checksummed form and the descriptor of 
     );
   });
 
+  it("names every step of each ranged key's suffix in the spending text (AUD-039-UI001)", () => {
+    const decoded = decodeDescriptor(`${RANGED}#87lt25es`, { wildcardIndex: 1 });
+    const keys =
+      "fingerprint not supplied, derivation /*; fingerprint not supplied, derivation /0/0/*";
+    expect(decoded.spendingPaths[0]).toContain(`2-of-2 signatures (${keys})`);
+    expect(decoded.pathCards[0]?.requirement).toBe(`2-of-2 signatures (${keys})`);
+    expect(decoded.rows).toContainEqual({ label: "Key 1 · descriptor suffix", value: "/*" });
+    expect(decoded.rows).toContainEqual({ label: "Key 2 · descriptor suffix", value: "/0/0/*" });
+    expect(row(decoded, "Address")).toBe(
+      "bc1qwwv347h8wnth9pxdw40y9mvqn85vuf5gm52j3jm8yj42hk43g0asc7qtgk",
+    );
+  });
+
   it("keeps a key origin in the checksummed form", () => {
     const decoded = decodeDescriptor(`pkh([deadbeef/1/2'/3/4']${KEY})`);
     expect(row(decoded, "Checksummed descriptor")).toBe(`pkh([deadbeef/1/2'/3/4']${KEY})#v0p5w8jl`);
