@@ -9369,6 +9369,2956 @@
           "checks": ""
         }
       ]
+    },
+    {
+      "schemaVersion": 1,
+      "auditId": "AUD-039",
+      "auditNumber": 39,
+      "date": "2026-12-20",
+      "title": "Four HTML tools and offline Core interoperability",
+      "reviewer": {
+        "name": "Codex and five independent scope reviewers",
+        "model": null,
+        "reasoningEffort": null
+      },
+      "reviewerPhases": [
+        {
+          "phase": 1,
+          "reviewer": "Coordinator",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Capture, all files, aggregation, source and browser probes, target evidence, node tests and adjudication"
+        },
+        {
+          "phase": 2,
+          "reviewer": "Inspector",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Policies, descriptors, PSBT and signature claims"
+        },
+        {
+          "phase": 3,
+          "reviewer": "Recovery",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Phrase, derivation, transfer and lifecycle"
+        },
+        {
+          "phase": 4,
+          "reviewer": "Public",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Scanner, Viewer and provider data"
+        },
+        {
+          "phase": 5,
+          "reviewer": "Distribution",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Build, release documentation and targets"
+        },
+        {
+          "phase": 6,
+          "reviewer": "Completeness",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Independent challenge, unreviewed operations and target gaps before final runs"
+        }
+      ],
+      "snapshot": {
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+        "commitComplete": true,
+        "workingTree": "Clean main at capture. Audit output added afterwards.",
+        "sourceFingerprint": "246cbbf85f77d9e73b08d032c59674b6d9ec5b487e61a907821a035e4a93d605",
+        "tree": "6b02ded7e7d1f8b82fe7308241e89e177d31dc26"
+      },
+      "scope": "Ordinary V2 audit of all four applications, both full HTML profiles, shared libraries, tests, build and distribution tooling, documentation, workflows and Rust targets at the recorded snapshot. Full-scope audit with incomplete execution.",
+      "procedureHashes": {
+        ".github/audits/FULL_AUDIT_GUIDE_V2.md": "5b91daaecf1ff57904fa4660b7a92a0284ee582e638f6e54f815ebd3f8bf876c",
+        ".github/audits/AUDIT_STANDARD.md": "398ea1d96a2cf87bba54c5c5baf47f5ef38a4e4bbd7f6367417acb654f71d4ba",
+        ".github/audits/AUDIT_TEMPLATE.md": "138f95882e06a90355186a5e96b737d66f6639030232ce0df16cf9e3620d3fe0",
+        ".github/audits/audit-report.schema.json": "49360df3a7e8e39657e10270f76f47bee5a1801f8e76941536415f35c0376fe5",
+        ".github/audits/audit-report-rust.schema.json": "9a3c9114d1d4a2aa0eedb874b73186e583de898d712dcdb009b328287f7c3600",
+        ".github/audits/audit-version.schema.json": "da21b88a7fba5e9fb51343eda61b2c33c42a123166d4a72f857f07cfe5212290",
+        "docs/audits/TARGETS.md": "10e044772d3e26b67fe392e674980264fb9ace34bb9a02be18d88e2d74bcdc7d",
+        ".github/instructions/audits.instructions.md": "ef60edb80b3234d04e0c91a27ba40aa9c5284360714b6fa8ad18662a6556e9ac",
+        ".github/instructions/bip-tools.instructions.md": "1e8458a45992732fecdb838466517a4880c75b65a1b11e8abb4404fccf16e0fc",
+        ".github/instructions/ci.instructions.md": "c7d6a12c1a43ff2d884c0bbf9db6eb71fe1a53a950ec654e8cb4e9f937bc858b",
+        ".github/instructions/code-browser.instructions.md": "954f96b4c2c11ffd23ad6b85113e80eedfb049e2689dd5a134e45de84f130f10",
+        ".github/instructions/code-core.instructions.md": "f8bbac7611bc715ee5c1611b8c150c99c767b03f756f305404d527a9f622078d",
+        ".github/instructions/code-rust.instructions.md": "11668e760d02353bf4b31211cdaefc210e0954602826f67a23dba3514d23fe74",
+        ".github/instructions/code-tooling.instructions.md": "abefa3feb6f521165fe7d50935824724a6edb08696937788cac59389e7b1fc41",
+        ".github/instructions/code-typescript.instructions.md": "113009a39d88fd1ecddd19b6168b900f97e8e2dcde2912f04a5c68af600036fe",
+        ".github/instructions/docs.instructions.md": "ade56c01ff91beaf129e7a1ae3433d317f7c78fc806718d1fcefe4861efa1f27",
+        ".github/instructions/terminal-ui.instructions.md": "8158d707629efc679c624ff2177b24317c9326d1f00a4a174e7bb4327dd0d8ac",
+        "AGENTS.md": "aea90aa4e66c62f21e1ad6231fc75b7c1625dbc903d96c95da67641a553d5767"
+      },
+      "checks": [
+        {
+          "checkId": "CHECK-SEC-001",
+          "group": "SEC",
+          "subject": "Threat model and secret ownership",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Ownership traced from input to recovery transfer and local results. Four tools and two editions. No exhaustive proof of all secret lifetimes.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Threat model and secret ownership",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "review-Recovery.json",
+            "field.log",
+            "scanner.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-002",
+          "group": "SEC",
+          "subject": "Secret Vault, CSP, sandbox, and transport",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Eight actual outer script and style hashes, two Scanner CSP sources per directive and sandboxed frame checked. Full port lifetimes not established.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Secret Vault, CSP, sandbox, and transport",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "artifacts.log",
+            "scanner.log",
+            "vault.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-003",
+          "group": "SEC",
+          "subject": "Network egress and secret guards",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "The file probes denied HTTP and HTTPS. No route attempts observed in the retained interactions. Provider traffic used local mocks. This does not establish absence of egress for every API.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Network egress and secret guards",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "pages.log",
+            "field.log",
+            "scanner.log",
+            "shared.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-004",
+          "group": "SEC",
+          "subject": "Randomness, encryption, and authentication",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Startup self-tests, public BIP39 and two reduced-cost MHFE suites. No full-cost rerun or independent cryptographic security assessment.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Randomness, encryption, and authentication",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "self.log",
+            "dash-self.log",
+            "mhfe.log",
+            "oracles.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-005",
+          "group": "SEC",
+          "subject": "Secret lifecycle and exceptional paths",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Clear and recovery state probes check selected native fields. No comprehensive exceptional-path or memory-clearing verification.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Secret lifecycle and exceptional paths",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "field.log",
+            "scanner.log",
+            "pages.log",
+            "review-Recovery.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-006",
+          "group": "SEC",
+          "subject": "Browser injection, persistence, and sensitive APIs",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Inspected template CSP and user-mediated file, copy and rendering flows. No exhaustive clipboard, storage or operating-system tests.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Browser injection, persistence, and sensitive APIs",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "artifacts.log",
+            "pages.log",
+            "scanner.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-007",
+          "group": "SEC",
+          "subject": "Read-only guarantees and availability bounds",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Batched lookups, local decoding, cancellation and provider status tests. No end-to-end stress or production service checks.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Read-only guarantees and availability bounds",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "apps.log",
+            "shared.log",
+            "stream.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-008",
+          "group": "SEC",
+          "subject": "Grants and mechanisms",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Reviewed permissions in the seven workflows, browser shells and launcher. Grants table records key mechanisms, without an exhaustive rights assessment of dependencies.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Grants and mechanisms",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "artifacts.log",
+            "review-Distribution.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-001",
+          "group": "FUN",
+          "subject": "BIP39, entropy, and seed interpretation",
+          "owner": "Recovery",
+          "outcome": "blocked",
+          "note": "All five ordinary lengths in both editions and browsers, source diagnostics and BIP39 vectors. Large statistical suite omitted. No distribution or entropy proof.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "BIP39, entropy, and seed interpretation",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "field.log",
+            "self.log",
+            "apps.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-002",
+          "group": "FUN",
+          "subject": "HD derivation and every coin/profile",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "HD and coin suites, 675 Python reference checks, DIP13 both networks and two DIP18 mainnet literals. Full device and network interoperability remains untested.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "HD derivation and every coin/profile",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "oracles.log",
+            "dip13.log",
+            "interop-pairs.log",
+            "reference-tap.log",
+            "reference-litecoin.log",
+            "reference-dash.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-003",
+          "group": "FUN",
+          "subject": "BIP85, BIP38, messages, and Silent Payments",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "BIP38, BIP85, message and payment fixtures selected by the standard test paths. No exhaustive external signer or hardware replay. Three local Core message verifiers accepted the matching message and rejected its edit.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "BIP85, BIP38, messages, and Silent Payments",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "apps.log",
+            "shared.log",
+            "oracles.log",
+            "reference-tap.log",
+            "reference-litecoin.log",
+            "reference-dash.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-004",
+          "group": "FUN",
+          "subject": "Scripts, descriptors, Miniscript, and multisig",
+          "owner": "Inspector",
+          "outcome": "failed",
+          "note": "Custom funding and descriptor presentation. FUN001, FUN005, UI001 and UI002. Separate cosigner origin issue AUD-038-FUN001. Three reference nodes and the independent Go engine agreed on the standard cases. Bitcoin Core refused all 16 malformed commitments.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "Scripts, descriptors, Miniscript, and multisig",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "probes.log",
+            "pages.log",
+            "interop-pairs.log",
+            "reference-tap.log",
+            "reference-litecoin.log",
+            "reference-dash.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-005",
+          "group": "FUN",
+          "subject": "Transactions, PSBT version context, and commitments",
+          "owner": "Inspector",
+          "outcome": "passed",
+          "note": "1,074 browser outcomes and 273 node fixture decisions. Bitcoin v0/v2, Litecoin, Dash, BCH, structural checks and partial signing. See independent transaction and script results below.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "Transactions, PSBT version context, and commitments",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "psbt.log",
+            "psbt-plus.log",
+            "psbt-signed.log",
+            "replay-psbt.log",
+            "tap-go.log",
+            "reference-tap.log",
+            "reference-litecoin.log",
+            "reference-dash.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-006",
+          "group": "FUN",
+          "subject": "Recovery and backup formats",
+          "owner": "Recovery",
+          "outcome": "failed",
+          "note": "Mixed SLIP-39 groups remain order-sensitive. API001 and UI003 also concern recovery.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "Recovery and backup formats",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "probes.log",
+            "field.log",
+            "shared.log",
+            "mhfe.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-007",
+          "group": "FUN",
+          "subject": "Discovery, providers, proofs, and accounting",
+          "owner": "Public applications",
+          "outcome": "failed",
+          "note": "Automatic Single alignment, EVM snapshot provenance, HTS counts and Bitcoin availability text. FUN003, FUN004, API003 and UI004.",
+          "scope": "Applicable applications and coin profiles in toolManifest",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "FUN",
+          "logicalGroup": "Discovery, providers, proofs, and accounting",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "more.log",
+            "probes.log",
+            "stream.log",
+            "review-Public.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-001",
+          "group": "API",
+          "subject": "Actual dependency call contracts",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "The custom builder relies on symbolic compiler analysis where concrete digest size validation is required. FUN001.",
+          "scope": "Application, shared and platform boundaries",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "API",
+          "logicalGroup": "Actual dependency call contracts",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "probes.log",
+            "reference-tap.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-002",
+          "group": "API",
+          "subject": "Async state, cancellation, and revisions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Generation and time measurement disagree with their contracts. FUN002 and FUN006. Previously reported timing failures remain separate.",
+          "scope": "Application, shared and platform boundaries",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "API",
+          "logicalGroup": "Async state, cancellation, and revisions",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "more.log",
+            "apps.log",
+            "app-recheck.log",
+            "draw-only.log",
+            "field.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-003",
+          "group": "API",
+          "subject": "Public export schema and monetary fidelity",
+          "owner": "Public applications",
+          "outcome": "failed",
+          "note": "Public exports lose path and block context. API002 and API003. Hash spelling issue AUD-038-API001 persists.",
+          "scope": "Application, shared and platform boundaries",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "API",
+          "logicalGroup": "Public export schema and monetary fidelity",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "probes.log",
+            "more.log",
+            "review-Public.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-004",
+          "group": "API",
+          "subject": "Encoding and import/export interoperability",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Handoff changes a factor and emitted custom descriptors can fail re-import. API001 and FUN001.",
+          "scope": "Application, shared and platform boundaries",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "API",
+          "logicalGroup": "Encoding and import/export interoperability",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "probes.log",
+            "field.log",
+            "reference-tap.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "BLD",
+          "subject": "Manifest, flags, and feature composition",
+          "owner": "Distribution",
+          "outcome": "failed",
+          "note": "Eight full profile resolutions succeeded. Default selective filename exceeds the local component limit. BLD001.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Manifest, flags, and feature composition",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-check.log",
+            "html.log",
+            "surface.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "BLD",
+          "subject": "Matrix depth and runtime sampling",
+          "owner": "Distribution",
+          "outcome": "blocked",
+          "note": "Eight full HTML builds, matrix-planner tests and spot checks. No complete build matrix or release smoke sweep.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Matrix depth and runtime sampling",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "html.log",
+            "artifacts.log",
+            "pages.log",
+            "field.log",
+            "scanner.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-003",
+          "group": "BLD",
+          "subject": "Lockfiles, source provenance, and licenses",
+          "owner": "Distribution",
+          "outcome": "blocked",
+          "note": "Integrity and upstream pin checks plus license locks. Separate GitHub read confirmed the MHFE commit after HTTP 403. No full current advisory or license audit.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Lockfiles, source provenance, and licenses",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "provenance.log",
+            "github.json",
+            "check.log",
+            "cargo-deny.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-004",
+          "group": "BLD",
+          "subject": "Canonical WASM and Docker bytes",
+          "owner": "Distribution",
+          "outcome": "blocked",
+          "note": "Four committed module records, producer metadata, Dash and Zcash generated vectors. No new canonical Docker comparison or regeneration.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Canonical WASM and Docker bytes",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "integrity.log",
+            "producers.log",
+            "wasm.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-005",
+          "group": "BLD",
+          "subject": "Artifacts, CI, and release workflows",
+          "owner": "Distribution",
+          "outcome": "failed",
+          "note": "Historical dist links remain a clean-build blocker. Windows manifest comparison also fails. AUD-038-BLD001 and BLD002.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Artifacts, CI, and release workflows",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-check.log",
+            "check.log",
+            "github.json",
+            "review-Distribution.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "UI",
+          "subject": "Real files and representative viewports",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "64 sampled viewport states on actual files. No document-level overflow. Narrow result tables may scroll internally. See limited scope below.",
+          "scope": "Both editions in Chromium and Firefox",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "UI",
+          "logicalGroup": "Real files and representative viewports",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "field.log",
+            "scanner.log",
+            "pages.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-002",
+          "group": "UI",
+          "subject": "Navigation, inputs, and state preservation",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Nondefault range preview remains stale after generation. Single mode and transfer differences. FUN002, FUN003 and API001.",
+          "scope": "Both editions in Chromium and Firefox",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "UI",
+          "logicalGroup": "Navigation, inputs, and state preservation",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "field.log",
+            "scanner.log",
+            "more.log",
+            "probes.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-003",
+          "group": "UI",
+          "subject": "Secret visibility, help, QR, and accessibility",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Shared footer contrast and MHFE guidance. UI003 and UI005. Help and selected Clear checks do not cover every input or QR reader.",
+          "scope": "Both editions in Chromium and Firefox",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "UI",
+          "logicalGroup": "Secret visibility, help, QR, and accessibility",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "pages.log",
+            "scanner.log",
+            "field.log",
+            "probes.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-001",
+          "group": "ARC",
+          "subject": "Ownership, imports, and composition seams",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "All JS and TS imports indexed, plus side-effect entries and worker paths. No exhaustive semantic review of every dependency or branch.",
+          "scope": "Full source and test inventory",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "ARC",
+          "logicalGroup": "Ownership, imports, and composition seams",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log",
+            "artifacts.log",
+            "imports.json",
+            "entries.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-002",
+          "group": "ARC",
+          "subject": "Dead code, duplication, and false positives",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Duplicate gate clean at 50 tokens across 1306 files. No exhaustive reachability conclusion across all conditional compositions.",
+          "scope": "Full source and test inventory",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "ARC",
+          "logicalGroup": "Dead code, duplication, and false positives",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "ARC",
+          "subject": "Comments, tests, and production-path fidelity",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Fake controls miss native value normalization. License helper can leave data in installed dependencies. ARC003.",
+          "scope": "Full source and test inventory",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "ARC",
+          "logicalGroup": "Comments, tests, and production-path fidelity",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "field.log",
+            "more.log",
+            "tooling-isolated.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-004",
+          "group": "ARC",
+          "subject": "Workspace coding rules on the whole snapshot",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "CORE-15 and CORE-20 discrepancies confirmed. ARC001 and ARC002. Measured token lines are not a coverage measurement.",
+          "scope": "Full source and test inventory",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "ARC",
+          "logicalGroup": "Workspace coding rules on the whole snapshot",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rules.log",
+            "core.log",
+            "line-review.json"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-001",
+          "group": "DOC",
+          "subject": "User-facing capability and safety descriptions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Wrong preset and selective build information. DOC001 and DOC002. Older Dash spending-key claim remains tracked separately.",
+          "scope": "Repository documents, build manifests and audit records",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "DOC",
+          "logicalGroup": "User-facing capability and safety descriptions",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "review-Inspector.json",
+            "review-Distribution.json",
+            "surface.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-002",
+          "group": "DOC",
+          "subject": "Commands, metadata, links, and legal materials",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Metadata and formatting pass locally. Eight historical links require ignored build artifacts in a clean tree.",
+          "scope": "Repository documents, build manifests and audit records",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "DOC",
+          "logicalGroup": "Commands, metadata, links, and legal materials",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "format.log",
+            "build-check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "DOC",
+          "subject": "Audit records and evidence consistency",
+          "owner": "Distribution",
+          "outcome": "failed",
+          "note": "Target and browser records are inconsistent. DOC003 and AUD-038-DOC002. Older register entries do not prove current behavior.",
+          "scope": "Repository documents, build manifests and audit records",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "DOC",
+          "logicalGroup": "Audit records and evidence consistency",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "review-Completeness.json",
+            "review-Distribution.json",
+            "rust-check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-004",
+          "group": "DOC",
+          "subject": "Claims per target",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "The Envelope target exception and actual WASM filename contradict earlier evidence. DOC003.",
+          "scope": "Repository documents, build manifests and audit records",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "DOC",
+          "logicalGroup": "Claims per target",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "producers.log",
+            "browsers.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-009",
+          "group": "SEC",
+          "subject": "Rust soundness on every target",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "First-party lint gates, lockfiles and host tests reviewed. No Miri or independent assurance over transitive native code. Offline cargo-deny with a Dec 19 database flagged three already recorded IDs in two graphs.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Rust soundness on every target",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "rust-host.log",
+            "cargo-deny.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-010",
+          "group": "SEC",
+          "subject": "Processes, IPC and the same-user attacker",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Launcher request, opener, embedded digest and loopback lifecycle considered. Host unit tests only, without native browser-launch acceptance.",
+          "scope": "Both editions, shared boundaries, browser shells and native modules",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "SEC",
+          "logicalGroup": "Processes, IPC and the same-user attacker",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-host.log",
+            "launcher-multi-chain.log",
+            "launcher-dash-community.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-005",
+          "group": "API",
+          "subject": "Platform fallbacks and boundary inputs",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Native path normalization differs on Windows. BLD002. Newline behavior is consistent in both browser engines. API001.",
+          "scope": "Application, shared and platform boundaries",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "API",
+          "logicalGroup": "Platform fallbacks and boundary inputs",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-check.log",
+            "field.log",
+            "rust-check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "BLD",
+          "subject": "Every target linked and run",
+          "owner": "Distribution",
+          "outcome": "blocked",
+          "note": "Linux host tests and Clippy cross-checks only. No exact-commit native runner evidence for the other four platforms.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Every target linked and run",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "rust-host.log",
+            "launcher-multi-chain.log",
+            "launcher-dash-community.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-007",
+          "group": "BLD",
+          "subject": "Dynamic analysis minimum",
+          "owner": "Distribution",
+          "outcome": "not-run",
+          "note": "Six fuzz targets inventoried and linted only. No fuzz campaigns, Miri, sanitizers or dynamic analysis evidence at this revision.",
+          "scope": "Both full profiles, selective build paths, lockfiles, native modules and workflows",
+          "snapshot": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "category": "BLD",
+          "logicalGroup": "Dynamic analysis minimum",
+          "method": "Source and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "review-Completeness.json"
+          ]
+        }
+      ],
+      "commandRecords": [
+        {
+          "label": "check",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 4G --time 25m -- pnpm check",
+          "startedUtc": "2026-12-20T22:27:11Z",
+          "endedUtc": "2026-12-20T22:27:26.018Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/check.log",
+          "logSha256": "a02250abb2fd5846ca3a51590683dc22b098e5db32466adf11f7caa6c74208d9"
+        },
+        {
+          "label": "rust-check",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 pnpm check:rust",
+          "startedUtc": "2026-12-20T22:27:54Z",
+          "endedUtc": "2026-12-20T22:31:45.047Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/rust-check.log",
+          "logSha256": "1e5dedc0f166d2c6bea8b294003595268c4156b5a1d95d76be9ce1f744fdea2d"
+        },
+        {
+          "label": "browsers",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 1G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 pnpm exec playwright install --only-shell chromium firefox",
+          "startedUtc": "2026-12-20T22:31:47Z",
+          "endedUtc": "2026-12-20T22:33:31.821Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/browsers.log",
+          "logSha256": "800733a59dacd8d605956bafa7e5bc5ad9073021c32dc8a201e94acaeab6bf2d"
+        },
+        {
+          "label": "rust-host",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 pnpm test:rust",
+          "startedUtc": "2026-12-20T22:31:54Z",
+          "endedUtc": "2026-12-20T22:35:01.702Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/rust-host.log",
+          "logSha256": "4c85666b0742d38b0674753620e9aadb3e7b83707fd64482473dafd75b0fc343"
+        },
+        {
+          "label": "provenance",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node --input-type=module -e 'import {verifyDependencyProvenance} from \"./tooling/verify-dependency-provenance.mjs\"; await verifyDependencyProvenance({writeReport:false})'",
+          "startedUtc": "2026-12-20T22:35:57Z",
+          "endedUtc": "2026-12-20T22:35:59.243Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/provenance.log",
+          "logSha256": "835452f545d5dc19fe437a041bb691c613598214b8e4bd3b5e182b80e378439a"
+        },
+        {
+          "label": "wasm",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- pnpm test:wasm",
+          "startedUtc": "2026-12-20T22:35:57Z",
+          "endedUtc": "2026-12-20T22:35:58.492Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/wasm.log",
+          "logSha256": "8e099ca6b7ab81a55df14137cb56a6d8405c3465d30d4fa8f88293d973852e26"
+        },
+        {
+          "label": "html",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- bash docs/audits/AUD-039-evidence/html.sh",
+          "startedUtc": "2026-12-20T22:36:04Z",
+          "endedUtc": "2026-12-20T22:36:34.422Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/html.log",
+          "logSha256": "9a0dcb2d860428599cae8c6e235429d396f4b586cf73c9ed853414856e307538"
+        },
+        {
+          "label": "probes",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-039-evidence/vitest.config.mjs --reporter=verbose",
+          "startedUtc": "2026-12-20T22:36:52Z",
+          "endedUtc": "2026-12-20T22:36:54.286Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/probes.log",
+          "logSha256": "8320836087cd89cef9872ad8634c393133f87b1f51fa10fa053b666b0f1a0e9e"
+        },
+        {
+          "label": "apps",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism apps/",
+          "startedUtc": "2026-12-20T22:36:59Z",
+          "endedUtc": "2026-12-20T22:43:08.370Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/apps.log",
+          "logSha256": "d2280ac101f653fdcf075fb61d45c0f1a4dccf8c3277f815bbf63f2b8c25d5ed"
+        },
+        {
+          "label": "pages",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/pages.mjs",
+          "startedUtc": "2026-12-20T22:38:24Z",
+          "endedUtc": "2026-12-20T22:43:00.144Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/pages.log",
+          "logSha256": "81b81fdf1e8cbc2da459d08d6cc6c9265f429410615b863ab6e8efbffe5e24d5"
+        },
+        {
+          "label": "rules",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node docs/audits/AUD-039-evidence/rules.mjs",
+          "startedUtc": "2026-12-20T22:41:15Z",
+          "endedUtc": "2026-12-20T22:41:20.329Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/rules.log",
+          "logSha256": "c03248ded3aea173b0d5bd1027ade78819353d434c971ef5ea457e485772422d"
+        },
+        {
+          "label": "integrity",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 1G --time 25m -- node tooling/verify-wasm-integrity.mjs",
+          "startedUtc": "2026-12-20T22:41:24Z",
+          "endedUtc": "2026-12-20T22:41:24.520Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/integrity.log",
+          "logSha256": "8bb513b28ede942af3fa1c756c95584903f648492082f96f3b27c2704ea1806c"
+        },
+        {
+          "label": "producers",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 1G --time 25m -- node tooling/verify-wasm-producers.mjs",
+          "startedUtc": "2026-12-20T22:41:28Z",
+          "endedUtc": "2026-12-20T22:41:29.233Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/producers.log",
+          "logSha256": "856f7e487168bbd3fa09c5c6e9582ea620323b49b0a69eac86cc5d1cd5541708"
+        },
+        {
+          "label": "vault",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/browser.mjs discovery-scanner",
+          "startedUtc": "2026-12-20T22:41:32Z",
+          "endedUtc": "2026-12-20T22:42:25.203Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/vault.log",
+          "logSha256": "ee6e83404457b3bf8ab40382f429104887703a24f25038bd7523f3f5e8597b57"
+        },
+        {
+          "label": "core",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node docs/audits/AUD-039-evidence/core.mjs",
+          "startedUtc": "2026-12-20T22:41:45Z",
+          "endedUtc": "2026-12-20T22:42:44.960Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/core.log",
+          "logSha256": "976658bd228725de17668d14ccd43d8df058b62aa8e207ca5a87369658440922"
+        },
+        {
+          "label": "self",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node apps/key-derivation/scripts/verify-self-test.mjs",
+          "startedUtc": "2026-12-20T22:42:55Z",
+          "endedUtc": "2026-12-20T22:43:06.236Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/self.log",
+          "logSha256": "5c6f4d09c8bcba5b3a2ba55b0832de9b1382afce6576339342c4e5bbaf011d3d"
+        },
+        {
+          "label": "shared",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot --exclude packages/crypto-core/tests/bip39-chosen-words-randomness.test.ts packages/ tooling/browser-acceptance-versions.test.mjs tooling/build-arguments.test.mjs tooling/build-matrix-plan.test.mjs tooling/build-profile-arguments.test.mjs tooling/build-profiles.test.mjs tooling/entry-modules.test.mjs tooling/help-document.test.mjs tooling/help-internal-links.test.mjs tooling/help-links.test.mjs tooling/key-derivation-passport.test.mjs tooling/mnemocode-help-template.test.mjs tooling/profile-template.test.mjs tooling/release-passports.test.mjs tooling/script-decoder-composition.test.mjs tooling/targets-document.test.mjs tooling/tool-build-policy.test.mjs tooling/wasm-module-documents.test.mjs tooling/wasm-source-bindings.test.mjs tooling/self-tests-document.test.mjs tooling/psbt-inspector-self-test-composition.test.mjs tooling/protocol-self-test-composition.test.mjs",
+          "startedUtc": "2026-12-20T22:43:12Z",
+          "endedUtc": "2026-12-20T22:54:41.203Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/shared.log",
+          "logSha256": "ac4cbe115175c1363f7aaaf82b6195a0a2e14c5ad96e49d1b16b5bee3b78da6d"
+        },
+        {
+          "label": "app-recheck",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism apps/key-derivation/tests/worker-message-key-field.test.ts apps/key-derivation/tests/wallet-check-draw-job.test.ts",
+          "startedUtc": "2026-12-20T22:43:35Z",
+          "endedUtc": "2026-12-20T22:44:10.839Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/app-recheck.log",
+          "logSha256": "b3d06d5d636a9cfb04e99b80a2ed26d61063388759a3919a77c08bd941e804dd"
+        },
+        {
+          "label": "oracles",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node tooling/verify-oracles.mjs",
+          "startedUtc": "2026-12-20T22:44:13Z",
+          "endedUtc": "2026-12-20T22:44:36.671Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/oracles.log",
+          "logSha256": "7736aade00a425cda360785464467c5003334944d44dc9029bd2030029de5b03"
+        },
+        {
+          "label": "scanner",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/acceptance.mjs discovery-scanner",
+          "startedUtc": "2026-12-20T22:44:42Z",
+          "endedUtc": "2026-12-20T22:45:36.894Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/scanner.log",
+          "logSha256": "f854811d0375ec2d1811d41a692a1a7bfcb3b02a4adfbcc9d890039bdef30af4"
+        },
+        {
+          "label": "more",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-039-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-039-evidence/more.test.mjs",
+          "startedUtc": "2026-12-20T22:45:23Z",
+          "endedUtc": "2026-12-20T22:45:45.392Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/more.log",
+          "logSha256": "5161b10f0709214fea3110c40cff5d90cab4bbba13299dd32347b38d8378422d"
+        },
+        {
+          "label": "draw-only",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=90 CPU_COOL=85 ACPI_HOT=90 ACPI_COOL=85 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run apps/key-derivation/tests/wallet-check-draw-job.test.ts --no-file-parallelism",
+          "startedUtc": "2026-12-20T22:45:52Z",
+          "endedUtc": "2026-12-20T22:45:53.843Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/draw-only.log",
+          "logSha256": "bd3dd67bdd3d0361e5ff828f3a27194a373b9ac4b2937c2183c2e0143ae52db3"
+        },
+        {
+          "label": "deriver",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/files.mjs key-derivation",
+          "startedUtc": "2026-12-20T22:46:19Z",
+          "endedUtc": "2026-12-20T22:46:24.751Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/deriver.log",
+          "logSha256": "f54bf65f876a078e0dff03c772fd99459ffbd1aba3d7116396c5d986ee0bd8f4"
+        },
+        {
+          "label": "dip13",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 1G --time 25m -- node tooling/verify-dip13-vectors.mjs",
+          "startedUtc": "2026-12-20T22:46:28Z",
+          "endedUtc": "2026-12-20T22:46:28.626Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/dip13.log",
+          "logSha256": "14c99227111db2c1aed85fe428f9158f58d678e191e28e863f90bb87e102463e"
+        },
+        {
+          "label": "dash-self",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node apps/key-derivation/scripts/verify-dash-self-test.mjs",
+          "startedUtc": "2026-12-20T22:46:33Z",
+          "endedUtc": "2026-12-20T22:46:34.239Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/dash-self.log",
+          "logSha256": "d128e8f16224ff6b56c8931a161a74010fa360d29c75d6823bf1bce854a35f8b"
+        },
+        {
+          "label": "mhfe",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node tooling/verify-mhfe-vector.mjs",
+          "startedUtc": "2026-12-20T22:46:37Z",
+          "endedUtc": "2026-12-20T22:46:58.982Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/mhfe.log",
+          "logSha256": "8667825c9147b4fc5f530f1b6d498b70868402261270acfc193de076317032a1"
+        },
+        {
+          "label": "field",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/browser-files.mjs key-derivation",
+          "startedUtc": "2026-12-20T22:46:49Z",
+          "endedUtc": "2026-12-20T22:47:49.326Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/field.log",
+          "logSha256": "afad87889303dea3285a0c57982d980023d763e15c6b2383db924b295e44bd01"
+        },
+        {
+          "label": "launcher-multi-chain",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 DERIVER_PAGE=$PWD/dist/custom-builds/aud039-a3aafcc2/multi-chain/key-derivation.html DERIVER_PAGE_SHA256=0df20a4fa49d7e81fd9606202e05377bb0958d966bb7570038181e89a47e2d10 cargo test --manifest-path apps/key-derivation/launcher/Cargo.toml --release --locked --offline",
+          "startedUtc": "2026-12-20T22:48:17Z",
+          "endedUtc": "2026-12-20T22:48:54.545Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/launcher-multi-chain.log",
+          "logSha256": "b6e010a6483e83ae023dcf2d6f76eebaa04124451460b07c9da7f8190fe60cbf"
+        },
+        {
+          "label": "psbt",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/psbt.mjs",
+          "startedUtc": "2026-12-20T22:48:57Z",
+          "endedUtc": "2026-12-20T22:49:13.314Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/psbt.log",
+          "logSha256": "54659811e058b2bd464bc86cb0b0493aa1de66ab3a917673b67eb5553796cbf4"
+        },
+        {
+          "label": "launcher-dash-community",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 DERIVER_PAGE=$PWD/dist/custom-builds/aud039-a3aafcc2/dash-community/key-derivation.html DERIVER_PAGE_SHA256=f0a0e538e8b4d6f0ce4b590aaa415685e8babff41bfcd84291e2fc12735d8a82 cargo test --manifest-path apps/key-derivation/launcher/Cargo.toml --release --locked --offline",
+          "startedUtc": "2026-12-20T22:49:00Z",
+          "endedUtc": "2026-12-20T22:49:45.935Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/launcher-dash-community.log",
+          "logSha256": "7eb03dd5d1e94250d97a967aeaf1c36dcb94219c14d3488b800a7bb5c901b735"
+        },
+        {
+          "label": "entries",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node docs/audits/AUD-039-evidence/entries.mjs",
+          "startedUtc": "2026-12-20T22:51:09Z",
+          "endedUtc": "2026-12-20T22:51:25.074Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/entries.log",
+          "logSha256": "d795ed33e904ff5725b9d14374cebd0e75facde44261c0f1435a15ad2ad0dcf4"
+        },
+        {
+          "label": "format",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- pnpm format:check",
+          "startedUtc": "2026-12-20T22:51:29Z",
+          "endedUtc": "2026-12-20T22:52:00.728Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/format.log",
+          "logSha256": "4a613a21e857392dc4ac8763652f10f2bf2331bbac64aa2440e2a56b7a769f84"
+        },
+        {
+          "label": "artifacts",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node docs/audits/AUD-039-evidence/artifacts.mjs",
+          "startedUtc": "2026-12-20T22:51:57Z",
+          "endedUtc": "2026-12-20T22:52:13.659Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/artifacts.log",
+          "logSha256": "d22a859c47a29d44a0bc62e604f8e9e289188763ed57aa564633e7521d92cc15"
+        },
+        {
+          "label": "matcher-recheck",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --no-file-parallelism packages/wallet-recovery/tests/single-key-matcher.test.ts",
+          "startedUtc": "2026-12-20T22:54:33Z",
+          "endedUtc": "2026-12-20T22:54:43.927Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/matcher-recheck.log",
+          "logSha256": "dec6ab16ed2a4e1ebee8939bfbe7b2ca5ed48826ca319dfd9b2df7eddf9a8188"
+        },
+        {
+          "label": "inventory",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node docs/audits/AUD-039-evidence/surface-confirm.mjs",
+          "startedUtc": "2026-12-20T22:55:16Z",
+          "endedUtc": "2026-12-20T22:55:22.000Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/inventory.log",
+          "logSha256": "0c388e372725d9f3773dfd4dd56501a3fb4a2be3ae47eaa92f7a235f2604f046"
+        },
+        {
+          "label": "psbt-plus",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/other-psbt.mjs",
+          "startedUtc": "2026-12-20T23:00:35Z",
+          "endedUtc": "2026-12-20T23:00:40.408Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/psbt-plus.log",
+          "logSha256": "89ca0bc0dff145e3ca4e1523beb91d65a65ffd44b774a9d6553e54eaea577c18"
+        },
+        {
+          "label": "interop",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-039-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-039-evidence/interop.test.mjs",
+          "startedUtc": "2026-12-20T23:02:14Z",
+          "endedUtc": "2026-12-20T23:02:15.254Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/interop.log",
+          "logSha256": "fc8195cada6517614142fe770d5712964ecd6d4e4dff8913d56fb5f0fef29015"
+        },
+        {
+          "label": "interop-pairs",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-039-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-039-evidence/interop.test.mjs",
+          "startedUtc": "2026-12-20T23:02:22Z",
+          "endedUtc": "2026-12-20T23:02:27.914Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/interop-pairs.log",
+          "logSha256": "b1a2b5ade4eb30c022c51a121d1d836a053e8da1ec02dc0272aa729a2a81da81"
+        },
+        {
+          "label": "reference-bitcoin",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-039-evidence/reference.py bitcoin'",
+          "startedUtc": "2026-12-20T23:03:32Z",
+          "endedUtc": "2026-12-20T23:03:38.372Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/reference-bitcoin.log",
+          "logSha256": "f3be6a43294997689e2638dcffd11d0d5e66de6ee06db9600a0a9026a7ff2e78"
+        },
+        {
+          "label": "reference-litecoin",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-039-evidence/reference.py litecoin'",
+          "startedUtc": "2026-12-20T23:03:42Z",
+          "endedUtc": "2026-12-20T23:03:53.906Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/reference-litecoin.log",
+          "logSha256": "ac49346937b44b332e8e6ac69d6473b2a74262870596afd7a321692367aa15d8"
+        },
+        {
+          "label": "tap-go",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-039-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-039-evidence/scripts.test.mjs",
+          "startedUtc": "2026-12-20T23:04:42Z",
+          "endedUtc": "2026-12-20T23:04:49.056Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/tap-go.log",
+          "logSha256": "9f4aebc9265cc9bc6aafa95c3889c096b8c76dcedb5eb3834ed06846ea859c7e"
+        },
+        {
+          "label": "reference-tap",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-039-evidence/reference.py bitcoin'",
+          "startedUtc": "2026-12-20T23:05:01Z",
+          "endedUtc": "2026-12-20T23:05:02.871Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/reference-tap.log",
+          "logSha256": "2820ed3807d22b47df77846369d19350707673c58cb482578bdfe683efac3a17"
+        },
+        {
+          "label": "psbt-signed",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/signed-psbt.mjs",
+          "startedUtc": "2026-12-20T23:05:50Z",
+          "endedUtc": "2026-12-20T23:06:00.421Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/psbt-signed.log",
+          "logSha256": "b5b9587a7ff163e48d1c34f7f9dacb5c596603cebaba6566c5b62b9b24caaa3d"
+        },
+        {
+          "label": "tooling-more",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot tooling/account-coins.test.mjs tooling/bip38-composition.test.mjs tooling/blockfrost-openapi-excerpt.test.mjs tooling/builder-paths.test.mjs tooling/child-derivation-composition.test.mjs tooling/coin-lists.test.mjs tooling/coin-module-composition.test.mjs tooling/coverage-table.test.mjs tooling/dash-platform-records.test.mjs tooling/derivation-input-composition.test.mjs tooling/discovery-page-text.test.mjs tooling/docker-build-limits.test.mjs tooling/documented-capabilities.test.mjs tooling/embedded-derivation-composition.test.mjs tooling/field-edit-owner-composition.test.mjs tooling/generate-unicode-nfkd.test.mjs tooling/hidden-prompt.test.mjs tooling/layout-options.test.mjs tooling/live-check-provider-redirects.test.mjs tooling/message-signing-account-composition.test.mjs tooling/message-signing-cardano-composition.test.mjs tooling/message-signing-coins-composition.test.mjs tooling/message-signing-composition.test.mjs tooling/message-signing-ed25519-composition.test.mjs tooling/message-signing-evm-composition.test.mjs tooling/mnemocode-card-settings-template.test.mjs tooling/mnemocode-file-inputs.test.mjs tooling/mnemocode-shared-admission.test.mjs tooling/mnemocode-wallet-template.test.mjs tooling/module-boundaries.test.mjs tooling/page-notes.test.mjs tooling/playwright-loader.test.mjs tooling/pnpm-container-install.test.mjs tooling/project-metadata.test.mjs tooling/psbt-inspector-coins.test.mjs tooling/psbt-inspector-page-composition.test.mjs tooling/psbt-inspector-single-coin-self-tests.test.mjs tooling/psbt-inspector-stubs.test.mjs tooling/public-report-format-admission.test.mjs tooling/release-workflow.test.mjs tooling/remediation-contracts.test.mjs tooling/rust-lint-tables.test.mjs tooling/rustsec-accepted.test.mjs tooling/selective-connected-composition.test.mjs tooling/share-plan-composition.test.mjs tooling/share-qr-form-composition.test.mjs tooling/sign-release.test.mjs tooling/silent-payment-composition.test.mjs tooling/single-key-composition.test.mjs tooling/slip39-composition.test.mjs tooling/stablecoins.test.mjs tooling/sync-dash-distribution-docs.test.mjs tooling/theme-stylesheets.test.mjs tooling/ton-draw-precheck-composition.test.mjs tooling/ton-phrase-security-link.test.mjs tooling/upstream-version-check.test.mjs tooling/verify-dash-community-artifacts.test.mjs tooling/verify-wasm-producers.test.mjs tooling/verify-workflow-grants.test.mjs tooling/verify-zcash-orchard-wasm.test.mjs tooling/wasm-grant.test.mjs tooling/workbook-zip.test.mjs tooling/workflow-yaml.test.mjs",
+          "startedUtc": "2026-12-20T23:06:31Z",
+          "endedUtc": "2026-12-20T23:07:15.626Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/tooling-more.log",
+          "logSha256": "2cc202b38fe448b162304ebe88ba6b7073feef2bdcc2853c6e1e06a2e8a77c4b"
+        },
+        {
+          "label": "reference-dash",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-039-evidence/reference.py dash'",
+          "startedUtc": "2026-12-20T23:07:23Z",
+          "endedUtc": "2026-12-20T23:07:25.040Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/reference-dash.log",
+          "logSha256": "38853b691b44c0d3c9a3a44a2d0287a48c13e4889bca307c631e3140c55ca62f"
+        },
+        {
+          "label": "cargo-policy",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 bash -c 'rc=0; for f in $(git ls-files \"*Cargo.lock\"); do echo \"Lock $f\"; cargo deny --frozen --manifest-path \"${f%lock}toml\" check --hide-inclusion-graph advisories bans sources; r=$?; echo \"Status $r\"; if [ $r != 0 ]; then rc=1; fi; done; exit \"$rc\"'",
+          "startedUtc": "2026-12-20T23:07:38Z",
+          "endedUtc": "2026-12-20T23:07:38.893Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/cargo-policy.log",
+          "logSha256": "7a863f1d616bacec6fd1e9da53cc91cc32e7c9fd5631279353cbbf41839ef2e2",
+          "note": "Wrapper expansion failed. See cargo-deny for the actual checks."
+        },
+        {
+          "label": "cargo-deny",
+          "outcome": "failed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env RUSTUP_TOOLCHAIN=1.100.1 bash docs/audits/AUD-039-evidence/cargo-policy.sh",
+          "startedUtc": "2026-12-20T23:07:50Z",
+          "endedUtc": "2026-12-20T23:07:53.176Z",
+          "exitCode": 1,
+          "log": "docs/audits/AUD-039-evidence/cargo-deny.log",
+          "logSha256": "01fe3a936e1b4e290316fcd047939b041fdbe2f0a66379192976009a754c09a5",
+          "note": "Two Envelope lockfiles have three existing policy exceptions each."
+        },
+        {
+          "label": "tooling-isolated",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot -t '^(?!.*refuses a bundled package that holds no file of its license)' tooling/artifact-checks.test.mjs tooling/artifact-writes.test.mjs tooling/audit-metadata.test.mjs tooling/build-metadata.test.mjs tooling/build-reproducible.test.mjs tooling/bundled-assets.test.mjs tooling/canonical-wasm-import.test.mjs tooling/cloud-setup.test.mjs tooling/dash-wasm-sdk-licenses.test.mjs tooling/docker-network.test.mjs tooling/evo-read-only-sources.test.mjs tooling/fuzz-rust.test.mjs tooling/github-release-assets.test.mjs tooling/javascript-licenses.test.mjs tooling/key-derivation-launchers.test.mjs tooling/launcher-session.test.mjs tooling/linked-licenses.test.mjs tooling/mnemocode-intake-files.test.mjs tooling/mnemocode-intake-write-failure.test.mjs tooling/page-sidecar.test.mjs tooling/release-legal-documents.test.mjs tooling/reproducible-container.test.mjs tooling/run-script.test.mjs tooling/rust-toolchain.test.mjs tooling/selective-composition.test.mjs tooling/startup-self-test-verification.test.mjs tooling/sync-mnemocode-wasm.test.mjs tooling/vendored-mhfe-package.test.mjs tooling/verify-dependency-provenance.test.mjs tooling/verify-evo-read-only.test.mjs tooling/verify-no-copies.test.mjs tooling/wasm-build.test.mjs tooling/wasm-catalog.test.mjs",
+          "startedUtc": "2026-12-20T23:08:28Z",
+          "endedUtc": "2026-12-20T23:09:15.336Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/tooling-isolated.log",
+          "logSha256": "d3b9b01be816616242293fa23c594d7b206c0f135b7dad5c52ad6d9d91250640"
+        },
+        {
+          "label": "replay-psbt",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-039-evidence/combined-psbt.mjs",
+          "startedUtc": "2026-12-20T23:09:43Z",
+          "endedUtc": "2026-12-20T23:09:54.098Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/replay-psbt.log",
+          "logSha256": "9401bfa60daf84a97ab96b75d9b8582619d4ca7ef30f4c8ae04acb60f0f607bc"
+        },
+        {
+          "label": "stream",
+          "outcome": "passed",
+          "command": "export TZ=UTC CPU_HOT=87 CPU_COOL=81 ACPI_HOT=87 ACPI_COOL=81 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2 CARGO_NET_OFFLINE=true; run-capped --mem 2G --time 25m -- unshare --user --map-root-user --net node apps/discovery-scanner/scripts/verify-shielded-stream.mjs",
+          "startedUtc": "2026-12-20T23:13:29Z",
+          "endedUtc": "2026-12-20T23:13:29.845Z",
+          "exitCode": 0,
+          "log": "docs/audits/AUD-039-evidence/stream.log",
+          "logSha256": "8bd1be4db7c215081b49d459ef05f912fdda2558b9368344fab907c99370c10c"
+        }
+      ],
+      "findings": [
+        {
+          "id": "AUD-039-FUN001",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Custom Miniscript shows a funding address for an impossible mandatory hashlock",
+          "severity": "high",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "A mandatory comparison with a fixed-size result cannot succeed when the operand has another length. Funding the tested P2WSH or NUMS single-leaf output can permanently strand funds. This conclusion is specific to a required branch. No transaction was funded.",
+          "affected": "apps/psbt-inspector/src/policy.ts:666–687, miniscript-engine.ts:139–169, custom-miniscript.ts:48–83, policy-builder-feature.ts:482–517, apps/psbt-inspector/README.md:29",
+          "evidence": [
+            "apps/psbt-inspector/src/policy.ts:666–687, miniscript-engine.ts:139–169, custom-miniscript.ts:48–83, policy-builder-feature.ts:482–517, apps/psbt-inspector/README.md:29",
+            "probes.log, pages.log, Bitcoin Core miniscript.h and BIP379, reference-tap.log"
+          ],
+          "reproduction": "In Multi-Chain Bitcoin Builder, require both a fixture signature and a hashlock. Compare the four hash fragments with commitments one byte short, correct and one byte long in P2WSH and single-leaf Tapscript.",
+          "expected": "Validate the digest length before compilation or display. Bitcoin Core requires 32 bytes for SHA256 and HASH256, 20 for RIPEMD160 and HASH160.",
+          "observed": "8 valid cases round-tripped. All 16 wrong widths produced addresses that the descriptor reader refused. Both browsers displayed the wrong-width SHA256 results and literal operand, with no error. Bitcoin Core 32.1 refused the same 16 invalid widths and derived the builder addresses for all eight valid controls.",
+          "impact": "A mandatory comparison with a fixed-size result cannot succeed when the operand has another length. Funding the tested P2WSH or NUMS single-leaf output can permanently strand funds. This conclusion is specific to a required branch. No transaction was funded.",
+          "recommendedFix": "Apply a shared fragment validator before displaying or exporting a policy. Clear every previous output on refusal.",
+          "requiredVerification": "Retain all 24 cases, exercise nested fragments, compare valid script bytes and ensure no address or descriptor survives a bad edit.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-API001",
+          "category": "API",
+          "kind": "finding",
+          "title": "A multiline MnemoCode passphrase changes during transfer to the Deriver",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "The destination can derive different addresses from those checked in recovery. HELP describes one line but the source permits more. This is a variant of AUD-028-API005. The complete MnemoCode wizard was not replayed.",
+          "affected": "apps/key-derivation/src/ui/recovery-mnemocode-evidence.ts:70–82, recovery-mnemocode-candidates.ts:197–204, recovery-deriver-handoff.ts:11–22, app-bootstrap.ts:55–66, src/index.html:385–391",
+          "evidence": [
+            "apps/key-derivation/src/ui/recovery-mnemocode-evidence.ts:70–82, recovery-mnemocode-candidates.ts:197–204, recovery-deriver-handoff.ts:11–22, app-bootstrap.ts:55–66, src/index.html:385–391",
+            "field.log, WHATWG password state, docs/HELP.md:1721"
+          ],
+          "reproduction": "Take a two-line synthetic passphrase from a textarea and call the real handoff class on native clones of the two Deriver controls.",
+          "expected": "Retain the same passphrase or explicitly reject an unsupported multiline value before changing the wallet.",
+          "observed": "Both engines in both editions joined row1 and row2. A password input removes line breaks on assignment. The caller passes the captured text to the handoff unchanged.",
+          "impact": "The destination can derive different addresses from those checked in recovery. HELP describes one line but the source permits more. This is a variant of AUD-028-API005. The complete MnemoCode wizard was not replayed.",
+          "recommendedFix": "Reject internal CR/LF at source and at handoff, or preserve the exact factor throughout.",
+          "requiredVerification": "Check pasted and imported LF, CRLF and ordinary values through the complete candidate flow against the diagnostic wallet.",
+          "relatedFindings": [
+            "AUD-028-API005"
+          ]
+        },
+        {
+          "id": "AUD-039-FUN002",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Generation resets the address range but leaves the old preview",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. A user can record the wrong path or inspect the wrong range. The observed inconsistency concerns the displayed range, with no evidence of incorrect cryptographic derivation.",
+          "affected": "apps/key-derivation/src/ui/controller.ts:496–516, view.ts:362–366, inputs.ts:364–377, apps/key-derivation/README.md:11",
+          "evidence": [
+            "apps/key-derivation/src/ui/controller.ts:496–516, view.ts:362–366, inputs.ts:364–377, apps/key-derivation/README.md:11",
+            "field.log and controller tests at 657–665"
+          ],
+          "reproduction": "Set start 7 and count 3 in Advanced mode. Generate 12 words. Read the controls and preview after the count changes.",
+          "expected": "A retained or reset range should agree with the path preview and result rows.",
+          "observed": "Both editions in both engines reset to 0 and 20 while the preview still ended in 7…9. The controller explicitly resets the source.",
+          "impact": "A user can record the wrong path or inspect the wrong range. The observed inconsistency concerns the displayed range, with no evidence of incorrect cryptographic derivation.",
+          "recommendedFix": "Preserve the selected range or refresh the preview and explain a deliberate reset. Reconcile the long-draw contract.",
+          "requiredVerification": "Check preselected and changed-during-draw settings, ordinary and delayed completion, and first and last derived indexes.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-FUN003",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Automatic multi-coin Single mode can lose the matching BIP39 passphrase",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "A scan can inspect another wallet and incorrectly suggest no activity. No live wallet was queried.",
+          "affected": "apps/discovery-scanner/src/controller.ts:327–330,433–453, typed-candidates.ts:13–27, seed-scan-input.ts:11–19, scan-estimate.ts:285–289",
+          "evidence": [
+            "apps/discovery-scanner/src/controller.ts:327–330,433–453, typed-candidates.ts:13–27, seed-scan-input.ts:11–19, scan-estimate.ts:285–289",
+            "probes.log, more.log, docs/HELP.md:2613"
+          ],
+          "reproduction": "Use the same public BIP39 example with a leading newline and its companion value on both Single paths. Also wrap a phrase across two lines.",
+          "expected": "Single should create one normalized phrase with one companion. The estimator counts one.",
+          "observed": "Only automatic candidate scanning indexes the single passphrase by physical line. A leading blank yields an empty companion and wrapped text becomes multiple entries. Ordinary Single and the Batch alignment control pass.",
+          "impact": "A scan can inspect another wallet and incorrectly suggest no activity. No live wallet was queried.",
+          "recommendedFix": "Use the ordinary Single parser on both routes. Retain line pairing only in Batch.",
+          "requiredVerification": "Test both controllers with LF, CRLF, wrapped text and blank Batch records. Verify estimates and the selected wallet with synthetic inputs.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-FUN004",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "HTS history counts one shared transaction twice",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. The count is inflated in the provider history. The probe found no amount error. Per-account deduplication cannot correct the inflated single history.",
+          "affected": "packages/public-data-providers/src/tokens/history/hedera-hts.ts:87–95,119–132 and transfer-totals.ts:19,95–101,155",
+          "evidence": [
+            "packages/public-data-providers/src/tokens/history/hedera-hts.ts:87–95,119–132 and transfer-totals.ts:19,95–101,155",
+            "probes.log, mock network only"
+          ],
+          "reproduction": "Mock two accounts for one key and the same consensus transaction moving 300 atomic units from one account to the other.",
+          "expected": "Count one transaction while keeping both account movements.",
+          "observed": "A complete history reports two transactions, 300 received and 300 sent. The transaction key includes the account.",
+          "impact": "The count is inflated in the provider history. The probe found no amount error. Per-account deduplication cannot correct the inflated single history.",
+          "recommendedFix": "Use a common transaction identifier and distinct movement identifiers.",
+          "requiredVerification": "Check one and two account lookups, overlapping pages, two separate transactions, Viewer cards and exports.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-BLD001",
+          "category": "BLD",
+          "kind": "finding",
+          "title": "Default selective Deriver output name exceeds the filesystem limit",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. The default selective write cannot create that component. Explicit short paths and full builds still work.",
+          "affected": "tooling/key-derivation-features.mjs:86–90 and tooling/build-html-profiles.mjs:93–101",
+          "evidence": [
+            "tooling/key-derivation-features.mjs:86–90 and tooling/build-html-profiles.mjs:93–101",
+            "build-check.log, NAME_MAX 255"
+          ],
+          "reproduction": "Resolve Multi-Chain with --exclude mhfe and no explicit output path. Compare its basename length with getconf NAME_MAX dist.",
+          "expected": "Every supported selection should yield a valid default filename including sidecar suffixes.",
+          "observed": "The computed basename alone occupies 358 bytes on a filesystem allowing 255. Smoke paths override the name.",
+          "impact": "The default selective write cannot create that component. Explicit short paths and full builds still work.",
+          "recommendedFix": "Use a bounded readable slug and digest of the selection.",
+          "requiredVerification": "Build with default names and sidecars for long and similar selections. Check uniqueness and filename limits.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-BLD002",
+          "category": "BLD",
+          "kind": "finding",
+          "title": "Release manifest comparison treats native Windows separators as a path error",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Local Windows verification can reject valid files. The simulation establishes path semantics only. Linux CI is unaffected by this comparison.",
+          "affected": "tooling/build-profiles.mjs:50–63 and tooling/verify-release-manifest.mjs:11–31",
+          "evidence": [
+            "tooling/build-profiles.mjs:50–63 and tooling/verify-release-manifest.mjs:11–31",
+            "build-check.log, Node path.win32 simulation"
+          ],
+          "reproduction": "Run the verifier comparison over all profile artifact names with Node path.win32.",
+          "expected": "A valid manifest entry resolves to the same relative path on each platform.",
+          "observed": "All eight forward-slash entries compare unequal to the native backslash form.",
+          "impact": "Local Windows verification can reject valid files. The simulation establishes path semantics only. Linux CI is unaffected by this comparison.",
+          "recommendedFix": "Compare canonical relative components while retaining the exact entry allowlist.",
+          "requiredVerification": "Test both path modules and verify both profiles on a native Windows runner.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-FUN005",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Descriptor witness metadata is inferred from one opcode",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. The metadata misleads script review. The actual script bytes match the examples.",
+          "affected": "apps/psbt-inspector/src/descriptor-compiler.ts:142–162",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor-compiler.ts:142–162",
+            "probes.log, BIP141 and BIP350"
+          ],
+          "reproduction": "Decode raw(51) and the valid v2 addr example in output-classification.test.ts.",
+          "expected": "Require a whole witness program and display the encoded version.",
+          "observed": "OP_TRUE reports version 1. The witness v2 output reports Not applicable.",
+          "impact": "The metadata misleads script review. The actual script bytes match the examples.",
+          "recommendedFix": "Reuse the full output classifier.",
+          "requiredVerification": "Check non-programs and witness versions 0, 1, 2 and 16 with corresponding program lengths.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-UI001",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Multisig spending text drops part of a key suffix",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Readers following the text may choose a different key path.",
+          "affected": "apps/psbt-inspector/src/descriptor-policy.ts:124–136",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor-policy.ts:124–136",
+            "probes.log"
+          ],
+          "reproduction": "Inspect the two ranged keys in descriptor-normalized-forms.test.ts with wildcard index 1.",
+          "expected": "Keep all steps for each key in the spending explanation.",
+          "observed": "The second suffix /0/0/* becomes /0/* in the explanation while the expected descriptor checksum is retained.",
+          "impact": "Readers following the text may choose a different key path.",
+          "recommendedFix": "Render the parsed full suffix.",
+          "requiredVerification": "Assert both full paths, descriptor checksum and address with unequal suffix depths.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-UI002",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Braced Taproot trees omit leaf keys from the detailed view",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. A person cannot compare all derived keys from that view. No wrong output address demonstrated.",
+          "affected": "apps/psbt-inspector/src/descriptor-policy.ts:167–178,298–330, docs/HELP.md:3044",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor-policy.ts:167–178,298–330, docs/HELP.md:3044",
+            "probes.log"
+          ],
+          "reproduction": "Load the two-leaf example from psbt.test.ts:477–494.",
+          "expected": "Show the leaf structure and derived-key details in addition to the internal key.",
+          "observed": "Three spending descriptions survive, but the tree has one entry and only one master fingerprint row.",
+          "impact": "A person cannot compare all derived keys from that view. No wrong output address demonstrated.",
+          "recommendedFix": "Traverse braced subtrees when building the tree and key list.",
+          "requiredVerification": "Check both branches and nested trees with public ranged keys.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-UI003",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Completed MHFE advice predicts an unverified result even when the wallet check can pass",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. This can contradict a valid result. It does not establish a failed wallet check.",
+          "affected": "apps/key-derivation/src/ui/recovery-mhfe-status.ts:348–356, recovery-mhfe-rekey.ts:392–402, recovery-mhfe-decode.ts:287–311",
+          "evidence": [
+            "apps/key-derivation/src/ui/recovery-mhfe-status.ts:348–356, recovery-mhfe-rekey.ts:392–402, recovery-mhfe-decode.ts:287–311",
+            "probes.log, recovery-mhfe-decode.test.ts:242–264"
+          ],
+          "reproduction": "Read the sealed notes for a 24-word container without its own check and compare the optional wallet-check success path.",
+          "expected": "Distinguish the container check from the optional wallet check.",
+          "observed": "The note always predicts an unverified result. Decrypt explicitly handles a successful wallet check.",
+          "impact": "This can contradict a valid result. It does not establish a failed wallet check.",
+          "recommendedFix": "Describe the conditional outcome consistently on create and rekey.",
+          "requiredVerification": "Compare checked, unchecked and failed outcomes in Create, Change password and Decrypt.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-UI004",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Bitcoin partial history notice contradicts retained totals",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Viewer guidance conflicts with amounts available in the same result.",
+          "affected": "packages/public-data-providers/src/history.ts:154–158, apps/activity-viewer/src/external-result-summary.ts:135–166,277–289",
+          "evidence": [
+            "packages/public-data-providers/src/history.ts:154–158, apps/activity-viewer/src/external-result-summary.ts:135–166,277–289",
+            "more.log, provider and Viewer call trace"
+          ],
+          "reproduction": "Combine a capped history with a full address summary, as in discovery-scanner/tests/history.test.ts:94–108.",
+          "expected": "Distinguish unavailable dates from known lifetime amounts.",
+          "observed": "The provider keeps the totals and summary reads them, but completenessText says both totals and dates are unknown.",
+          "impact": "Viewer guidance conflicts with amounts available in the same result.",
+          "recommendedFix": "Derive availability by field from the loaded histories.",
+          "requiredVerification": "Check capped Bitcoin and a provider withholding all totals, both individually and in a batch.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-UI005",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Small footer text falls below the contrast threshold on all four pages",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Small release information is harder to read. This diagnostic is limited to the measured appearance.",
+          "affected": "packages/shared-ui/styles/main.css:2044–2059 and the four application footers",
+          "evidence": [
+            "packages/shared-ui/styles/main.css:2044–2059 and the four application footers",
+            "pages.log, field.log, scanner.log, WCAG 1.4.3"
+          ],
+          "reproduction": "Run axe-core after Clear at desktop width under Chromium in the default dark appearance.",
+          "expected": "Normal text should meet the WCAG AA ratio of 4.5 to 1.",
+          "observed": "Two footer nodes per HTML were flagged. The Scanner sample measured 4.14 to 1 at 11 px, foreground #687483 against #080b10.",
+          "impact": "Small release information is harder to read. This diagnostic is limited to the measured appearance.",
+          "recommendedFix": "Raise the shared footer contrast.",
+          "requiredVerification": "Repeat on both themes and editions, including the Scanner frame, and inspect at increased zoom.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-API002",
+          "category": "API",
+          "kind": "finding",
+          "title": "Scanner CSV drops a Dash descriptor path",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. CSV lacks the full origin needed to reproduce the reported branch.",
+          "affected": "apps/discovery-scanner/src/coins/dash/watch-only.ts:134–143, export.ts:141–157,287–290",
+          "evidence": [
+            "apps/discovery-scanner/src/coins/dash/watch-only.ts:134–143, export.ts:141–157,287–290",
+            "probes.log"
+          ],
+          "reproduction": "Export a finding containing both relative and descriptor derivation paths to JSON and CSV.",
+          "expected": "Both paths should be recoverable from each export.",
+          "observed": "JSON retains both. CSV selects the first path and omits the second from metadata.",
+          "impact": "CSV lacks the full origin needed to reproduce the reported branch.",
+          "recommendedFix": "Preserve the descriptor path in its own field or in metadata.",
+          "requiredVerification": "Compare mainnet and testnet descriptor findings with watch-only.test.ts:550–564.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-API003",
+          "category": "API",
+          "kind": "finding",
+          "title": "EVM watch-only proof names only the last provider block",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Amounts collected at multiple heights look like a single-block snapshot.",
+          "affected": "apps/discovery-scanner/src/coins/evm/accounts.ts:87–91,110–111 and watch-only.ts:168–179,209",
+          "evidence": [
+            "apps/discovery-scanner/src/coins/evm/accounts.ts:87–91,110–111 and watch-only.ts:168–179,209",
+            "more.log"
+          ],
+          "reproduction": "Scan a synthetic branch with minimum count 101 and provider replies at blocks 71000 and 71001.",
+          "expected": "Report both bounds when the scan uses multiple blocks.",
+          "observed": "The proof and both exports report 71001 alone. The accounts reader already retains the range.",
+          "impact": "Amounts collected at multiple heights look like a single-block snapshot.",
+          "recommendedFix": "Use the captured minimum and maximum, with singular wording only for equal heights.",
+          "requiredVerification": "Check equal, rising and decreasing heights across the result, JSON and CSV.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-FUN006",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "An interrupted MHFE timing sample can report zero draws",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. The time estimate can be unavailable. No failed generation was established by this test.",
+          "affected": "apps/key-derivation/src/workers/wallet-check-draw-job.ts:90–108, src/ui/wallet-check-draw-speed.ts:79–80",
+          "evidence": [
+            "apps/key-derivation/src/workers/wallet-check-draw-job.ts:90–108, src/ui/wallet-check-draw-speed.ts:79–80",
+            "more.log, apps.log, app-recheck.log, draw-only.log"
+          ],
+          "reproduction": "Move the injected clock by 450 ms on each read for a 300 ms warm-up and a 100 ms measurement.",
+          "expected": "A successful sample must include at least one counted draw, or signal that a new sample is needed.",
+          "observed": "One callback sets the baseline and ends the measurement. The synthetic clock reports 0 draws in 450 ms. The existing real-time test failed under pauses and passed isolated.",
+          "impact": "The time estimate can be unavailable. No failed generation was established by this test.",
+          "recommendedFix": "Start the measurement window at the actual baseline and require a counted draw before finalizing.",
+          "requiredVerification": "Keep the deterministic pause case and the unmodified real-time test.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-ARC001",
+          "category": "ARC",
+          "kind": "finding",
+          "title": "The length gate excludes whole test directories and counts comments in production",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. A green lint result does not establish compliance. The extra count of 62 large function bodies includes callbacks and allowed exceptions.",
+          "affected": ".oxlintrc.json:19–33,85–95, apps/discovery-scanner/src/view.ts:1,139,722",
+          "evidence": [
+            ".oxlintrc.json:19–33,85–95, apps/discovery-scanner/src/view.ts:1,139,722",
+            "core.log, rules.json"
+          ],
+          "reproduction": "Count token lines excluding comments and blank lines, then compare file exceptions with CORE-15.",
+          "expected": "Apply the 800 and 150 code-line limits to tests as well, with specific reasons for exceptions.",
+          "observed": "Five tests exceed 800 code lines without local exceptions. Both rules are disabled for tests. Production counts blank and comment lines. Scanner view has a named deferral.",
+          "impact": "A green lint result does not establish compliance. The extra count of 62 large function bodies includes callbacks and allowed exceptions.",
+          "recommendedFix": "Align the gate and split or explicitly justify exceptional logical units.",
+          "requiredVerification": "Check all five tests and confirm a comment-only edit does not change the count.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-ARC002",
+          "category": "ARC",
+          "kind": "finding",
+          "title": "Imported package APIs lack required documentation",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Callers must infer failure behavior and units. Only the named examples were confirmed individually.",
+          "affected": "packages/public-data-providers/src/bitcoin-service.ts:262, address-normalization.ts:54, packages/crypto-core/src/dash-units.ts:5",
+          "evidence": [
+            "packages/public-data-providers/src/bitcoin-service.ts:262, address-normalization.ts:54, packages/crypto-core/src/dash-units.ts:5",
+            "core.log, rules.json"
+          ],
+          "reproduction": "Follow direct imports in activity-bitcoin.ts:1, evm-lookup-form.ts:6 and export-csv-record.ts:4 to the declarations.",
+          "expected": "CORE-20 requires documentation for items imported across package boundaries.",
+          "observed": "BitcoinPublicDataService, normalizeEthereumAddress and formatDashDuffs lack doc comments. The scanner flags 200 candidates among 1051 unique direct imported symbols.",
+          "impact": "Callers must infer failure behavior and units. Only the named examples were confirmed individually.",
+          "recommendedFix": "Document contracts and enforce entry-point checks. Review candidates for re-exports and equivalent documentation.",
+          "requiredVerification": "Exercise the rule on direct and indirect imports and manually check the named declarations.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-ARC003",
+          "category": "ARC",
+          "kind": "finding",
+          "title": "The missing-license test writes a fixture into installed dependencies",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. The test can leave files after teardown and affect later checks. Attribution of existing files to one run is unknown.",
+          "affected": "tooling/javascript-licenses.test.mjs:91–95,162–172",
+          "evidence": [
+            "tooling/javascript-licenses.test.mjs:91–95,162–172",
+            "Static default-parameter and symlink trace. Only this test case was excluded from the tooling run."
+          ],
+          "reproduction": "Trace the synthetic helper when modules is explicitly undefined. Inspect the fixture location without executing the write.",
+          "expected": "The temporary test should create its own dependency directory.",
+          "observed": "The default parameter selects the real node_modules and the test symlinks it before creating synthetic-unlicensed. The existing checkout already contains that fixture.",
+          "impact": "The test can leave files after teardown and affect later checks. Attribution of existing files to one run is unknown.",
+          "recommendedFix": "Use an explicit no-link mode and a temporary directory for synthetic packages.",
+          "requiredVerification": "In an isolated test fixture check that the installed dependency tree stays unchanged.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-DOC001",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Inspector README contradicts available distinct-key presets",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Supported options are harder to discover.",
+          "affected": "apps/psbt-inspector/README.md:33 and src/policy.ts:315–321,351–353",
+          "evidence": [
+            "apps/psbt-inspector/README.md:33 and src/policy.ts:315–321,351–353",
+            "Static and application tests"
+          ],
+          "reproduction": "Compare the decaying and expanding description with the actual presets.",
+          "expected": "Describe the supported distinct-key forms and their limits.",
+          "observed": "README says the shapes require a custom policy while the presets and help support distinct keys.",
+          "impact": "Supported options are harder to discover.",
+          "recommendedFix": "Reconcile the README with HELP.",
+          "requiredVerification": "Check policy-presets-distinct-keys.test.ts:20–79 and docs/HELP.md:2944–2945.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-DOC002",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Selective build examples and coin lists omit supported combinations",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. A custom build can contain unexpected recovery tools.",
+          "affected": "docs/BUILD_MODULES.md:56,62,83,98–100,150 and tooling/tool-manifests.mjs",
+          "evidence": [
+            "docs/BUILD_MODULES.md:56,62,83,98–100,150 and tooling/tool-manifests.mjs",
+            "surface.json, static manifest comparison"
+          ],
+          "reproduction": "Compare the coin and feature overview and the backup-free example against the selected feature list.",
+          "expected": "Document stablecoin host prerequisites, supported verification chains and the features really removed.",
+          "observed": "The connected lists omit USDT and USDC. Verification mentions only Bitcoin and Dash. The exclusion example leaves MnemoCode and MHFE enabled.",
+          "impact": "A custom build can contain unexpected recovery tools.",
+          "recommendedFix": "Correct the lists, example and qualifying text for minimal builds.",
+          "requiredVerification": "Compare the examples with the resolver and build-matrix-plan.test.mjs:119–124.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-039-DOC003",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Previously recorded target and browser evidence overstates what ran",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked separately from the release blockers. Readers cannot infer actual engine and lint coverage from the prior aggregate row.",
+          "affected": "docs/audits/0.2.0.md:1619,1725 at the reviewed commit, TARGETS.md:37, tooling/check-rust.mjs:25–31, tooling/verify-wasm-integrity.mjs:12",
+          "evidence": [
+            "docs/audits/0.2.0.md:1619,1725 at the reviewed commit, TARGETS.md:37, tooling/check-rust.mjs:25–31, tooling/verify-wasm-integrity.mjs:12",
+            "rust-check.log, browser logs, AUD-038/capture.mjs:79–80"
+          ],
+          "reproduction": "Compare the previous matrix, browser capture script and configured checks.",
+          "expected": "Identify the engine separately from Playwright and record the Envelope exception and actual manifest name.",
+          "observed": "The previous matrix gives all four wasm32 Clippy passes. The script excludes Envelope. The target document names wasm-integrity.json. Chromium 1.66 is the automation package version.",
+          "impact": "Readers cannot infer actual engine and lint coverage from the prior aggregate row.",
+          "recommendedFix": "Append a correction without changing historical execution evidence.",
+          "requiredVerification": "Reconcile with the separated rows here and browser.version().",
+          "relatedFindings": []
+        }
+      ],
+      "observations": [],
+      "remediation": [
+        {
+          "id": "AUD-039-FUN001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log, pages.log, Bitcoin Core miniscript.h and BIP379, reference-tap.log"
+        },
+        {
+          "id": "AUD-039-API001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "field.log, WHATWG password state, docs/HELP.md:1721"
+        },
+        {
+          "id": "AUD-039-FUN002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "field.log and controller tests at 657–665"
+        },
+        {
+          "id": "AUD-039-FUN003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log, more.log, docs/HELP.md:2613"
+        },
+        {
+          "id": "AUD-039-FUN004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log, mock network only"
+        },
+        {
+          "id": "AUD-039-BLD001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "build-check.log, NAME_MAX 255"
+        },
+        {
+          "id": "AUD-039-BLD002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "build-check.log, Node path.win32 simulation"
+        },
+        {
+          "id": "AUD-039-FUN005",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log, BIP141 and BIP350"
+        },
+        {
+          "id": "AUD-039-UI001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log"
+        },
+        {
+          "id": "AUD-039-UI002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log"
+        },
+        {
+          "id": "AUD-039-UI003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log, recovery-mhfe-decode.test.ts:242–264"
+        },
+        {
+          "id": "AUD-039-UI004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "more.log, provider and Viewer call trace"
+        },
+        {
+          "id": "AUD-039-UI005",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "pages.log, field.log, scanner.log, WCAG 1.4.3"
+        },
+        {
+          "id": "AUD-039-API002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "probes.log"
+        },
+        {
+          "id": "AUD-039-API003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "more.log"
+        },
+        {
+          "id": "AUD-039-FUN006",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "more.log, apps.log, app-recheck.log, draw-only.log"
+        },
+        {
+          "id": "AUD-039-ARC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "core.log, rules.json"
+        },
+        {
+          "id": "AUD-039-ARC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "core.log, rules.json"
+        },
+        {
+          "id": "AUD-039-ARC003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static default-parameter and symlink trace. Only this test case was excluded from the tooling run."
+        },
+        {
+          "id": "AUD-039-DOC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static and application tests"
+        },
+        {
+          "id": "AUD-039-DOC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "surface.json, static manifest comparison"
+        },
+        {
+          "id": "AUD-039-DOC003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "rust-check.log, browser logs, AUD-038/capture.mjs:79–80"
+        },
+        {
+          "id": "AUD-038-BLD001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Eight local paths, none tracked. See build-check.log. Container not rerun."
+        },
+        {
+          "id": "AUD-038-BLD002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Timing differences under load. See apps, app-recheck and draw-only. Full gate not rerun."
+        },
+        {
+          "id": "AUD-038-FUN001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Reproduced in probes.log."
+        },
+        {
+          "id": "AUD-038-FUN002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Reproduced in probes.log."
+        },
+        {
+          "id": "AUD-038-FUN003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Reproduced in probes.log."
+        },
+        {
+          "id": "AUD-038-API001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Reproduced in probes.log."
+        },
+        {
+          "id": "AUD-038-SEC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Prior record only. Product and build sources unchanged. No new disposition."
+        },
+        {
+          "id": "AUD-038-DOC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Prior record only. Product and build sources unchanged. No new disposition."
+        },
+        {
+          "id": "AUD-038-ARC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Prior record only. Product and build sources unchanged. No new disposition."
+        },
+        {
+          "id": "AUD-038-DOC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Prior record only. Product and build sources unchanged. No new disposition."
+        }
+      ],
+      "grants": [
+        {
+          "location": "apps/key-derivation/src/index.html:9; apps/psbt-inspector/src/index.html:9",
+          "grant": "CSP connect-src none",
+          "purpose": "Offline boundary of the Deriver and the Inspector pages",
+          "admits": "This directive restricts connection APIs. It cannot guarantee secrecy of everything rendered by the document or protect a compromised host.",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "No network is needed by these pages",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/discovery-scanner/src/shell.html:63",
+          "grant": "iframe sandbox allow-scripts without allow-same-origin, popups, forms or downloads",
+          "purpose": "Opaque origin for the secret vault",
+          "admits": "Vault code runs with an opaque origin and posts only through the port it was given",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The vault needs scripts; the other tokens are absent by design",
+          "order": "The sandbox applies when the frame loads, before any vault code runs (read from the shell template)",
+          "findingId": null
+        },
+        {
+          "location": "packages/network-boundary/src/iframe-protocol.ts:81-86; client.ts:288-300",
+          "grant": "MessagePort channel taken once from window.parent",
+          "purpose": "Channel for the vault and the network worker",
+          "admits": "Operations of the fixed allowlist only; the shell has no window message listener",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The channel must exist to answer requests",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/network-boundary/src/bounded-fetch.ts:6-11",
+          "grant": "fetch with redirect error, credentials omit",
+          "purpose": "Provider requests without cookies or redirects",
+          "admits": "Requests to the hosts of the provider allowlist",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "Provider hosts are fixed per adapter",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/public-data-providers/src/cardano/blockfrost.ts:118-122; apps/activity-viewer/src/index.html:318",
+          "grant": "provider key in the project_id header",
+          "purpose": "Authenticate to the Blockfrost-compatible provider",
+          "admits": "The provider and any proxy on the route see the key",
+          "narrowestForm": "The header, scoped to that provider only",
+          "whyNoNarrower": "The provider requires the key on each request",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/shared-ui/src/copy-broker.ts:15-19 (copy); apps/discovery-scanner/src/export-broker.ts:37-40, 65 (save)",
+          "grant": "clipboard write and file save from the shell on a user activation",
+          "purpose": "Copy and save public result values from the vault",
+          "admits": "Vault code can write the clipboard or save public text for about 5 s after any press in the vault or the shell",
+          "narrowestForm": "A per-value confirmation; not implemented",
+          "whyNoNarrower": "Documented residual (SECURITY_AUDIT.md:91, :97); the public text is the only content allowed",
+          "order": "The activation window opens at the press and closes after the window; no step precedes the gate",
+          "findingId": null
+        },
+        {
+          "location": "Dockerfile.reproducible (verify and build stages)",
+          "grant": "--network=none for verify and build; digest-pinned base image; checksummed downloads in the toolchain stage",
+          "purpose": "Reproducible container build",
+          "admits": "The toolchain stage reaches the internet for pinned downloads only; the verify stages reach nothing",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The toolchain download is needed once per build",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/key-derivation/launcher/src/server.rs",
+          "grant": "local HTTP launcher: 16 KiB head cap, exact Host match, 16 connections, per-request deadlines",
+          "purpose": "Serve the page to the local browser only",
+          "admits": "Local clients that send the exact Host value; a busy loop is possible on persistent accept errors",
+          "narrowestForm": "Already narrow except the accept loop",
+          "whyNoNarrower": "The loopback listener is required",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/*/rust (four WebAssembly modules); secret-protection-core ZeroingAllocator (wasm32)",
+          "grant": "zeroing allocator for freed blocks",
+          "purpose": "Wipe freed secret buffers in the modules",
+          "admits": "No wipe of spending keys that the module keeps without the zeroize feature (Dash)",
+          "narrowestForm": "Enable the zeroize feature where the key type has it",
+          "whyNoNarrower": "No narrower form for an allocator",
+          "order": null,
+          "findingId": "AUD-038-SEC001"
+        },
+        {
+          "grant": "Production provider endpoints over HTTPS",
+          "location": "Connected pages and packages/network-boundary",
+          "purpose": "Public lookups",
+          "admits": "A provider observes timing and public identifiers. The HTTPS scheme alone does not restrict hosts.",
+          "narrowestForm": "Endpoint-specific policies",
+          "whyNoNarrower": "Provider and network selection varies by build. Keep request validation at the boundary.",
+          "order": "After public request construction",
+          "findingId": null
+        },
+        {
+          "grant": "GitHub workflow permissions and pinned actions",
+          "location": ".github/workflows and tooling/verify-workflow-grants.mjs",
+          "purpose": "Checks, builds and release assets",
+          "admits": "A write-capable job can change published artifacts within its token permissions.",
+          "narrowestForm": "Read-only default and job-scoped release grants",
+          "whyNoNarrower": "Publishing needs write access. The seven workflow checks passed locally.",
+          "order": "Only the release job needs publication powers.",
+          "findingId": null
+        }
+      ],
+      "limitations": [
+        "The inventory covers every tracked path. Static indexing and declaration counts do not establish individual semantic review or execution of every public operation, every control or every conditional build. The independent completeness review preceded the final node and browser tests.",
+        "No coverage instrumentation, full-cost randomness suite, production-cost MHFE replay, hardware signer, mobile device, WebKit, live service or chain state. Only the selected browser paths and network interceptions were observed.",
+        "No fresh container build or WASM regeneration, paid CI, tagged release, artifact publication, complete selective build matrix or single passing pnpm verify. Cross-target linting establishes neither linking nor native execution.",
+        "No Miri, sanitizer or fuzz execution. The per-run local limit of 30 seconds does not provide the scheduled budgets. No exact-commit runner results were available for four nonhost targets. The prior release audit is historical evidence only.",
+        "Core RPC comparisons cover the named fixtures and address derivation on mainnet encodings without chain history. No mempool, UTXO existence, mining, broadcast, wallet import, MuSig2 signing session, exhaustive sighash combinations or general validation of arbitrary transactions. No independent BCH or Dogecoin daemon.",
+        "Tools used pinned package data. The Cargo database is a local snapshot. A complete current JavaScript advisory review and complete third-party source review were not performed."
+      ],
+      "verdict": "FAIL",
+      "auditKind": "ordinary",
+      "releasePhase": null,
+      "targetMatrix": [
+        {
+          "package": "dash-shielded-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 13 passed and one ignored writer. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "dash-shielded-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 13 passed and one ignored writer. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "dash-shielded-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "committed release module",
+          "features": "default",
+          "environment": "Node and headless browsers",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "rust-check, integrity, producers. wasm.log and HTML startup.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "dash-shielded-wasm/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz scan_page",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 4 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 4 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "committed release module",
+          "features": "default",
+          "environment": "Node and headless browsers",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "blocked",
+          "evidence": "rust-check, integrity, producers. HTML startup is indirect. No isolated target run.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-codex32-wasm/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz decode",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-codex32-wasm/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz interpolate",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 8 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 8 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "committed release module",
+          "features": "default",
+          "environment": "Node and headless browsers",
+          "required": true,
+          "clippy": "skipped",
+          "link": "not-run",
+          "run": "blocked",
+          "evidence": "rust-check, integrity, producers. HTML startup is indirect. No isolated target run. Envelope exception in TARGETS.md.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "recovery-envelope-wasm/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz open",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 22 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 22 passed. Clippy ran separately in the default profile.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "committed release module",
+          "features": "default",
+          "environment": "Node and headless browsers",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "rust-check, integrity, producers. wasm.log and HTML startup.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "zcash-orchard-wasm/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz receivers",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-host, 10 tests with placeholder.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release multi-chain",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "launcher-multi-chain, 10 tests embedding the HTML. No desktop opener trial.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release dash-community",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "launcher-dash-community, 10 tests embedding the HTML. No desktop opener trial.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "aarch64-unknown-linux-gnu",
+          "profile": "cross check",
+          "features": "default",
+          "environment": "Linux cross-check, expected ubuntu-24.04-arm",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. Missing native evidence.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "x86_64-pc-windows-gnu",
+          "profile": "cross check",
+          "features": "default",
+          "environment": "Linux cross-check, expected windows-2025",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. Missing native evidence.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "aarch64-apple-darwin",
+          "profile": "cross check",
+          "features": "default",
+          "environment": "Linux cross-check, expected macos-15",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. Missing native evidence.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher",
+          "target": "x86_64-apple-darwin",
+          "profile": "cross check",
+          "features": "default",
+          "environment": "Linux cross-check, expected macos-15-intel",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. Missing native evidence.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "launcher/fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "fuzz request_head",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check only. No campaign.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        },
+        {
+          "package": "clippy-cross-target fixture",
+          "target": "wasm32-unknown-unknown",
+          "profile": "planted diagnostic",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": false,
+          "clippy": "passed",
+          "link": "not-applicable",
+          "run": "not-applicable",
+          "evidence": "rust-check detected the expected warning.",
+          "revision": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "multi-chain/key-derivation",
+          "sha": "0df20a4fa49d7e81fd9606202e05377bb0958d966bb7570038181e89a47e2d10",
+          "bytes": 28009083,
+          "connect": "'none'",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "multi-chain/activity-viewer",
+          "sha": "f79c61c1aeb6d21fbe811ff66f51da391062cbf3d5c39c29edaab181ece91a2d",
+          "bytes": 16850195,
+          "connect": "https:",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "multi-chain/discovery-scanner",
+          "sha": "a287d855e513c4475f0762e4922f08164792164e10bcc95435d93ee063699b7d",
+          "bytes": 18216658,
+          "connect": "https:",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "multi-chain/psbt-inspector",
+          "sha": "89818ad2944cfbc570d33f0a7c2c5a03e780098b18b54c3091a794fe5c159b02",
+          "bytes": 13539941,
+          "connect": "'none'",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "dash-community/key-derivation",
+          "sha": "f0a0e538e8b4d6f0ce4b590aaa415685e8babff41bfcd84291e2fc12735d8a82",
+          "bytes": 14277525,
+          "connect": "'none'",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "dash-community/activity-viewer",
+          "sha": "345bb350063c69ca82228f5e76b7be45eef018e99847fb691ee7eb207e7a64fd",
+          "bytes": 16705589,
+          "connect": "https:",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "dash-community/discovery-scanner",
+          "sha": "b05d5bb832e0653b3b3250dc4cf7cf1d895bc5637a368b345743bafca2fce796",
+          "bytes": 17946096,
+          "connect": "https:",
+          "script": true,
+          "style": true
+        },
+        {
+          "name": "dash-community/psbt-inspector",
+          "sha": "9727628e6fe6db5a93b513a0fcea9f3775842a69b4c27b7d0ba2970e62920f5c",
+          "bytes": 604675,
+          "connect": "'none'",
+          "script": true,
+          "style": true
+        }
+      ],
+      "referenceNodes": {
+        "Bitcoin": {
+          "counts": {
+            "accepted": 67,
+            "refused": 86,
+            "message": 2,
+            "refused hashlock": 16,
+            "valid hashlock": 8,
+            "derive p2sh": 64,
+            "explicit p2sh": 64,
+            "derive p2wsh": 64,
+            "explicit p2wsh": 64,
+            "derive nested": 32,
+            "derive tap": 32,
+            "derive musig": 4,
+            "node accepts v2": 17,
+            "below threshold": 17,
+            "ECDSA verified": 54,
+            "changed digest refused": 54,
+            "final bytes": 17,
+            "final v2 bytes": 17,
+            "two inputs and outputs": 17
+          },
+          "mismatches": 0,
+          "examples": []
+        },
+        "Litecoin": {
+          "counts": {
+            "accepted": 28,
+            "refused": 27,
+            "message": 2,
+            "derive p2sh": 32,
+            "explicit p2sh": 64,
+            "derive p2wsh": 32,
+            "explicit p2wsh": 64,
+            "node refuses v2": 12,
+            "below threshold": 12,
+            "ECDSA verified": 54,
+            "changed digest refused": 54,
+            "final bytes": 12,
+            "two inputs and outputs": 12
+          },
+          "mismatches": 0,
+          "examples": []
+        },
+        "Dash": {
+          "counts": {
+            "accepted": 36,
+            "refused": 29,
+            "message": 2,
+            "derive p2sh": 64,
+            "explicit p2sh": 64,
+            "node refuses v2": 4,
+            "below threshold": 4,
+            "ECDSA verified": 18,
+            "changed digest refused": 18,
+            "final bytes": 4,
+            "two inputs and outputs": 4
+          },
+          "mismatches": 0,
+          "examples": []
+        }
+      },
+      "toolManifest": {
+        "key-derivation": {
+          "coins": [
+            "bitcoin",
+            "dash",
+            "ethereum",
+            "litecoin",
+            "dogecoin",
+            "bitcoin-cash",
+            "zcash",
+            "xrp",
+            "tron",
+            "ethereum-classic",
+            "avalanche",
+            "bnb-smart-chain",
+            "polygon",
+            "cosmos",
+            "injective",
+            "solana",
+            "stellar",
+            "near",
+            "hedera",
+            "ton",
+            "cardano",
+            "usdt",
+            "usdc"
+          ],
+          "features": [
+            "derive",
+            "bip85",
+            "silent-payments",
+            "bip38-encrypt",
+            "message-signing",
+            "wallet-matcher",
+            "multisig",
+            "seedqr",
+            "mnemocode",
+            "mnemocode-cards",
+            "mhfe",
+            "slip39",
+            "codex32",
+            "sskr",
+            "gordian-envelope"
+          ]
+        },
+        "activity-viewer": {
+          "coins": [
+            "bitcoin",
+            "cardano",
+            "dash",
+            "ethereum",
+            "bnb-chain",
+            "polygon",
+            "arbitrum",
+            "optimism",
+            "base",
+            "avalanche",
+            "gnosis",
+            "ethereum-classic",
+            "solana",
+            "xrp",
+            "stellar",
+            "near",
+            "tron",
+            "cosmos",
+            "injective",
+            "hedera",
+            "ton",
+            "usdt",
+            "usdc"
+          ],
+          "features": []
+        },
+        "discovery-scanner": {
+          "coins": [
+            "bitcoin",
+            "cardano",
+            "dash",
+            "ethereum",
+            "bnb-chain",
+            "polygon",
+            "arbitrum",
+            "optimism",
+            "base",
+            "avalanche",
+            "gnosis",
+            "ethereum-classic",
+            "solana",
+            "xrp",
+            "stellar",
+            "near",
+            "tron",
+            "cosmos",
+            "injective",
+            "hedera",
+            "ton",
+            "usdt",
+            "usdc"
+          ],
+          "features": [
+            "seed-discovery",
+            "watch-only-discovery",
+            "custom-paths"
+          ]
+        },
+        "psbt-inspector": {
+          "coins": [
+            "bitcoin",
+            "bitcoin-cash",
+            "dash",
+            "dogecoin",
+            "litecoin"
+          ],
+          "features": [
+            "psbt-decoder",
+            "script-decoder",
+            "descriptor-decoder",
+            "policy-builder",
+            "multisig-wallet",
+            "message-verification",
+            "bip38-decrypt"
+          ]
+        }
+      },
+      "localEvidenceHashes": {
+        "bitcoin.json": "7c1ceb13df08f42eba676223af07ae98ae2f618413a4fdd4241936e528717bea",
+        "build-check.log": "62981b8098326acac057a88a8835802ce19edb28799bdfd2695572db05ba8b4f",
+        "changes.tsv": "9a61f0d84bea2978e2e0dabbe2bcec9a2b87366b2dafe6b10ac30a94992450ca",
+        "core-provenance.log": "72a0de810c1bd5e6685db5b90348e6966219778727b2fc5921698ae101436a18",
+        "dash.json": "6a464cb41f5de2ec1f5a665b1f53690398100b2ffac7a411e60776b5d7aa4048",
+        "environment.log": "2a7e01401af19b68890874fc10daee169544371937d91148ea251a124a042e28",
+        "github.json": "b9d1e95ac2bfa225eee675f56fe7fff70bff30461c8a45288b9694bbb7b4b20a",
+        "host-thermal.log": "af55dbe19f6ef9d2613c018587850b6e61f4ce8f5492a4aeac6a4e762d5c88ce",
+        "imports.json": "4401cf12b9d97d962e82e7a8e923ccbae251486933546e6820adc486c37a2b44",
+        "line-review.json": "8de9fbefc9531c8a3df7bc38ba3a396b52dc901dadc490cbabeb54dbba9f8cd3",
+        "litecoin.json": "9543b47d207b859692a598537170a749d28dce8512a71bfce47784a5aa840a3b",
+        "old-artifacts.sha256": "d833a01eb9b59b78bed70c7ae2863f972c8e7f52bcc0052a211ddbc120c5f44c",
+        "operations.json": "8e1f5d07444cd95c714ad910eb3ff15f46323807c2f5c6be20a9d350e1450466",
+        "plan.json": "143e8828bb1994874646136c0644778c41c4ab899b27dd41e344f1bd4163775e",
+        "procedures.sha256": "cf534e943a2cc5672bfd673effb1f2d970fe75a472da5d148a98fa2c3f488f2f",
+        "psbt-upstream.json": "8a2461f448b8c8127d09cffcd7e524331994fbd576d451a4a5872f6ed3ed96f4",
+        "review-Completeness.json": "dfdea66bb7051177c290348013ba55bda8cbe109506b0895334ddd6985c75c43",
+        "review-Distribution.json": "ac82aee70e9241ee2d8364817f1c61cfad7e44dbf3400a78a9b9e128299a8c0f",
+        "review-Inspector.json": "075aa7ab1f1d47a3ff9da2d1254e45471ce7c2a6c7298e88cb09d303f6dc093e",
+        "review-Public.json": "085b5b393922ae826bfc882c6e1cf239c66ab6a0fb70152f3148c90c832aae67",
+        "review-Recovery.json": "89f4fb91b913a70abc374d9fd9c76c7c47476fcc5accfd7e21e1f374c3c61957",
+        "source.sha256": "246cbbf85f77d9e73b08d032c59674b6d9ec5b487e61a907821a035e4a93d605",
+        "surface.json": "6baeb4ce6cc8b55cdf11c4db1c5b5b302b7caa5dfcd22e31f595cc77f59f8bb6",
+        "surface.log": "19c81acf1458652a791eb62ca56953842c3483a70094da34434d0984a55285e1",
+        "tap.json": "5a20e1bba68b69c631dfc68f5a02509810f3b005bbb6b8b9cafff07a5203cf0d",
+        "tree.txt": "cd7ebd88f55c58a69ffa26774efcb92e22b6b5d5d4058171ea1719486ecbed9b",
+        "inventory.json": "bbbc0aabe375af62a5f97db2d66945fb357d109280adb8443881cda0a80eb155",
+        "entries.json": "961a203994f782e2ebe9263843c32f508c068c5f59629f99f923fcd733e14336",
+        "rules.json": "634a9e0ebbb3e86e4637de188fa226238af33098ee79fcb5e6e9a4741175b3c9"
+      },
+      "references": [
+        {
+          "label": "Bitcoin Core 32.1",
+          "url": "https://bitcoincore.org/en/download/"
+        },
+        {
+          "label": "Litecoin Core 0.21.5.8",
+          "url": "https://github.com/litecoin-project/litecoin/releases/tag/v0.21.5.8"
+        },
+        {
+          "label": "Dash Core 24.0.7",
+          "url": "https://github.com/dashpay/dash/releases/tag/v24.0.7"
+        },
+        {
+          "label": "Bitcoin Miniscript parser",
+          "url": "https://github.com/bitcoin/bitcoin/blob/f0de87f040621468b956f01f526a43a010310501/src/script/miniscript.h#L2004-L2023"
+        },
+        {
+          "label": "BIP32",
+          "url": "https://bips.dev/32/"
+        },
+        {
+          "label": "BIP141",
+          "url": "https://bips.dev/141/"
+        },
+        {
+          "label": "BIP174",
+          "url": "https://bips.dev/174/"
+        },
+        {
+          "label": "BIP350",
+          "url": "https://bips.dev/350/"
+        },
+        {
+          "label": "BIP370",
+          "url": "https://bips.dev/370/"
+        },
+        {
+          "label": "BIP371",
+          "url": "https://bips.dev/371/"
+        },
+        {
+          "label": "BIP379",
+          "url": "https://bips.dev/379/"
+        },
+        {
+          "label": "DIP17",
+          "url": "https://docs.dash.org/en/stable/docs/core/dips/dip-0017.html"
+        },
+        {
+          "label": "DIP18",
+          "url": "https://docs.dash.org/en/stable/docs/core/dips/dip-0018.html"
+        },
+        {
+          "label": "HTML password state",
+          "url": "https://html.spec.whatwg.org/multipage/input.html#password-state-(type=password)"
+        },
+        {
+          "label": "WCAG contrast",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+        }
+      ],
+      "environment": "Linux 7.0.0-48-generic x86_64, Node 26.15.0, pnpm 12.29.0, Vitest 5.1.2, Playwright 1.66.0, Chromium headless 160.0.8195.19, Firefox 162.0, Python 3.14.4, cryptography 46.0.5. Rust checks selected 1.100.1 explicitly. The ambient Rust version was 1.99.1.",
+      "harnessHashes": {
+        "README.md": "62a6345f1fc2a6e3230b8955736d0cb59039ce8f36cd46c0710be30a69288bfb",
+        "artifacts.mjs": "879e3f253dda104080ea882dab154492df334ae6cae96e936945b5c5882424ca",
+        "browser-files.mjs": "e4d5a70988c78fdb021b1a11c25c1ada0a392b1e43c9d78a0ecf56be3a370a66",
+        "build-check.mjs": "322e21d935d6fbd4e90130dbfc699f1f9dc352be87e26e29b583ac8aa8d42c8e",
+        "cargo-policy.sh": "39bd7ed7b3c463db121e69225ac52e568ee3a17b08399a24808a8d7c3ca652b6",
+        "core.mjs": "6c756351fe9cef85bd0d75e5ab9db550334135865b5f5109147b1a4938d569a5",
+        "groups.test.mjs": "980f045c06558a07d2e469b06cbf80b4f5af653b0c6da7520e3713c88e770bfa",
+        "html.sh": "50b48248c1ec1ad17458239f2061a930463d7d80b121051002f1e476c5a1fb05",
+        "interop.test.mjs": "820f596eec55254bcf0947545d07134bde2467b4f1be228406de0498ae73638f",
+        "more.test.mjs": "2bc669cb9abd58c23ff5c331616c6d59a84e4d1a36fbb72f25c2283bd7ac3212",
+        "psbt.mjs": "2aff19cc503e7b2d53af3af6a8a53b8ed421060a61eaf5edcbcca23e1d0f2579",
+        "reference.py": "bea7814c87e800c2a0cf14e708ba4f5536c7bd7b62843705e9150cb252e0abfd",
+        "regression.test.mjs": "15ab1778820ab949b6b0c0fa9d071c98475e3215e9a4a2eb99a7c1c0f62b5087",
+        "scripts.test.mjs": "8260a4d3ff4786abbeb79dbebe554926d997abc5b8da21bb379e3e061e589722",
+        "surface.mjs": "c33c69d34c3706c805a33d3f12a2498ff23f58c8764827fabec387044b3d89ff",
+        "vitest.config.mjs": "2c3b6f84e0c9835c2d8ea42d2495806bef116a87e986cc3bf159c651d963b25e"
+      },
+      "fixtureSources": [
+        {
+          "repo": "bitcoin/bitcoin",
+          "ref": "f0de87f040621468b956f01f526a43a010310501",
+          "path": "test/functional/data/rpc_psbt.json",
+          "sha": "06c6f9e849445f724cf91d6ebb5b1e81540c7533",
+          "local": "06c6f9e849445f724cf91d6ebb5b1e81540c7533",
+          "match": true,
+          "error": false,
+          "sha256": "ec2ad6233093ac84389af075157a60c6f341f9a760f3f8a63039034a19937075"
+        },
+        {
+          "repo": "dashpay/dash",
+          "ref": "9d6000ea41949e24b3b2808d0b1a784a0e6caf4f",
+          "path": "test/functional/data/rpc_psbt.json",
+          "sha": "31b73063c68618305f44f86f653b5137faad7a75",
+          "local": "31b73063c68618305f44f86f653b5137faad7a75",
+          "match": true,
+          "error": false,
+          "sha256": "a504553b20efbee0689ee70321747465056e0bfaabbe225687070919dcb0eaec"
+        },
+        {
+          "repo": "litecoin-project/litecoin",
+          "ref": "ec1b6489a900d09cf5991e220dce089c77a232a2",
+          "path": "test/functional/data/rpc_psbt.json",
+          "sha": "41f3519bb3cfda3dc1ba5afb9e9b9887d67e4fdc",
+          "sha256": "30a98434024db0427eada085185c8b44d8402208c368a370a0e8b7a5fb0ba8e7"
+        }
+      ],
+      "coreHashes": {
+        "bitcoin-32.1-x86_64-linux-gnu.tar.gz": "61545c17c3120fb7412f896d248b11993af04ec8817aad3649c55b2afb044963",
+        "dash-check.tar.gz": "7bf05f38125ed778b9423f8a624573e47b913f71b40680a1c8bb3a29dbd2c9a0",
+        "ltc-check.tar.gz": "43200c9f9d65ebc126ea5833ca9429e144c4b3273da6bb9f4e89fd7450ab1be9",
+        "bitcoin-32.1/bin/bitcoind": "580ac61190154da31aac3f82d13c4254ef453d70e1bf2c39d338dac5129c92ac",
+        "dashcore-24.0.7/bin/dashd": "bb066ae4a07eb3681f766bfe2f29443527b58ddb49b82cb3875f6c0db6776d5e",
+        "litecoin-0.21.5.8/bin/litecoind": "63fb440cdc5e2e7d46144b8e3a47dab4725fa9c056a77b8b12b11854504f4838"
+      },
+      "signingKeys": [
+        "152812300785C96444D3334D17565732E08E5E41",
+        "E777299FC265DD04793070EB944D35F9AC3DB76A",
+        "D35621D53A1CC6A3456758D03620E9D387E55666",
+        "29590362EC878A81FD3C202B52527BEDABE87984",
+        "15191D05B5CF956FE37C95962176C4A5D01EA524"
+      ],
+      "summary": {
+        "outcomes": {
+          "blocked": 19,
+          "failed": 18,
+          "passed": 2,
+          "not-run": 1
+        },
+        "newBySeverity": {
+          "high": 1,
+          "medium": 6,
+          "low": 15
+        },
+        "browserDecisions": 1074,
+        "coreFixtureDecisions": 273,
+        "scripts": 34,
+        "ecdsaChecks": 126,
+        "descriptorRows": 324,
+        "transactions": 33,
+        "stream": "Three mock FVK ledgers passed the bounded streaming checks."
+      },
+      "reviewNotes": [
+        "Horizon 404 mapping was inconclusive. No provider defect inferred.",
+        "A first Scanner observation used the outer page and a first Deriver probe used an incompatible transform. The later scoped measurements supersede them.",
+        "One cold worker timeout passed on retry. An injected clock independently reproduced the zero-draw result."
+      ],
+      "execution": "Full-scope audit with incomplete execution",
+      "harnessNotes": "The consolidated replay uses corrected browser selectors, merged PSBT inputs and the final fixture generator. Command records include superseded diagnostic runs and do not imply a pass for any unexecuted scenario."
     }
   ],
   "register": [
@@ -10622,6 +13572,292 @@
       "fixCommits": [],
       "verificationCommit": null,
       "evidence": "git log names 17c4ab5f, d3bba9fa and 56dbc361 for AUD-037-SEC003, SEC005 and API004"
+    },
+    {
+      "id": "AUD-039-FUN001",
+      "severity": "high",
+      "status": "open",
+      "title": "Custom Miniscript shows a funding address for an impossible mandatory hashlock",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log, pages.log, Bitcoin Core miniscript.h and BIP379, reference-tap.log"
+    },
+    {
+      "id": "AUD-039-API001",
+      "severity": "medium",
+      "status": "open",
+      "title": "A multiline MnemoCode passphrase changes during transfer to the Deriver",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "field.log, WHATWG password state, docs/HELP.md:1721"
+    },
+    {
+      "id": "AUD-039-FUN002",
+      "severity": "medium",
+      "status": "open",
+      "title": "Generation resets the address range but leaves the old preview",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "field.log and controller tests at 657–665"
+    },
+    {
+      "id": "AUD-039-FUN003",
+      "severity": "medium",
+      "status": "open",
+      "title": "Automatic multi-coin Single mode can lose the matching BIP39 passphrase",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log, more.log, docs/HELP.md:2613"
+    },
+    {
+      "id": "AUD-039-FUN004",
+      "severity": "medium",
+      "status": "open",
+      "title": "HTS history counts one shared transaction twice",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log, mock network only"
+    },
+    {
+      "id": "AUD-039-BLD001",
+      "severity": "medium",
+      "status": "open",
+      "title": "Default selective Deriver output name exceeds the filesystem limit",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "build-check.log, NAME_MAX 255"
+    },
+    {
+      "id": "AUD-039-BLD002",
+      "severity": "medium",
+      "status": "open",
+      "title": "Release manifest comparison treats native Windows separators as a path error",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "build-check.log, Node path.win32 simulation"
+    },
+    {
+      "id": "AUD-039-FUN005",
+      "severity": "low",
+      "status": "open",
+      "title": "Descriptor witness metadata is inferred from one opcode",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log, BIP141 and BIP350"
+    },
+    {
+      "id": "AUD-039-UI001",
+      "severity": "low",
+      "status": "open",
+      "title": "Multisig spending text drops part of a key suffix",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log"
+    },
+    {
+      "id": "AUD-039-UI002",
+      "severity": "low",
+      "status": "open",
+      "title": "Braced Taproot trees omit leaf keys from the detailed view",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log"
+    },
+    {
+      "id": "AUD-039-UI003",
+      "severity": "low",
+      "status": "open",
+      "title": "Completed MHFE advice predicts an unverified result even when the wallet check can pass",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log, recovery-mhfe-decode.test.ts:242–264"
+    },
+    {
+      "id": "AUD-039-UI004",
+      "severity": "low",
+      "status": "open",
+      "title": "Bitcoin partial history notice contradicts retained totals",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "more.log, provider and Viewer call trace"
+    },
+    {
+      "id": "AUD-039-UI005",
+      "severity": "low",
+      "status": "open",
+      "title": "Small footer text falls below the contrast threshold on all four pages",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "pages.log, field.log, scanner.log, WCAG 1.4.3"
+    },
+    {
+      "id": "AUD-039-API002",
+      "severity": "low",
+      "status": "open",
+      "title": "Scanner CSV drops a Dash descriptor path",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "probes.log"
+    },
+    {
+      "id": "AUD-039-API003",
+      "severity": "low",
+      "status": "open",
+      "title": "EVM watch-only proof names only the last provider block",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "more.log"
+    },
+    {
+      "id": "AUD-039-FUN006",
+      "severity": "low",
+      "status": "open",
+      "title": "An interrupted MHFE timing sample can report zero draws",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "more.log, apps.log, app-recheck.log, draw-only.log"
+    },
+    {
+      "id": "AUD-039-ARC001",
+      "severity": "low",
+      "status": "open",
+      "title": "The length gate excludes whole test directories and counts comments in production",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "core.log, rules.json"
+    },
+    {
+      "id": "AUD-039-ARC002",
+      "severity": "low",
+      "status": "open",
+      "title": "Imported package APIs lack required documentation",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "core.log, rules.json"
+    },
+    {
+      "id": "AUD-039-ARC003",
+      "severity": "low",
+      "status": "open",
+      "title": "The missing-license test writes a fixture into installed dependencies",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static default-parameter and symlink trace. Only this test case was excluded from the tooling run."
+    },
+    {
+      "id": "AUD-039-DOC001",
+      "severity": "low",
+      "status": "open",
+      "title": "Inspector README contradicts available distinct-key presets",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static and application tests"
+    },
+    {
+      "id": "AUD-039-DOC002",
+      "severity": "low",
+      "status": "open",
+      "title": "Selective build examples and coin lists omit supported combinations",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "surface.json, static manifest comparison"
+    },
+    {
+      "id": "AUD-039-DOC003",
+      "severity": "low",
+      "status": "open",
+      "title": "Previously recorded target and browser evidence overstates what ran",
+      "foundIn": {
+        "auditId": "AUD-039",
+        "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "rust-check.log, browser logs, AUD-038/capture.mjs:79–80"
     }
   ]
 }
