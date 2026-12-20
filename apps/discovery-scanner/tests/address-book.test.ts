@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { AddressBook, AddressFindings, scanBranch } from "../src/address-book.js";
+import { createRecoveryExport } from "../src/export.js";
 import { ScanSecrets } from "../src/scan-secrets.js";
 import { SeedScanSecrets } from "../src/seed-scan-secrets.js";
-import type { RecoveryFinding } from "../src/types.js";
+import type { RecoveryFinding, RecoverySection } from "../src/types.js";
 
 // The parts every coin's scan is built from: the address book (each address asked and counted
 // once, the gap after a used one), the findings (one per address) and the scan's secrets.
@@ -140,6 +141,50 @@ describe("the findings of a scan section", () => {
     findings.show("a", "m/1", finding);
     expect(shown).toHaveLength(1);
     expect(findings.list[0]!.fields.map(({ value }) => value)).toEqual(["m/0", "m/1"]);
+  });
+
+  it("keeps the path that reaches an address again in the CSV metadata", () => {
+    const findings = new AddressFindings(() => undefined);
+    const finding = (): RecoveryFinding => ({
+      id: "a",
+      title: "a",
+      subtitle: "",
+      balanceAtomic: 1n,
+      balanceLabel: "1",
+      fields: [{ label: "Derivation path", value: "m/0" }],
+    });
+    findings.show("a", "m/0", finding);
+    findings.show("a", "m/1", finding);
+    const section: RecoverySection = {
+      id: "core",
+      title: "Addresses",
+      description: "",
+      state: "complete",
+      balanceAvailable: true,
+      metrics: [],
+      findings: findings.list,
+      scanned: 2,
+      source: "",
+      proof: "",
+    };
+    const csv = createRecoveryExport(
+      [
+        {
+          inputId: "seed-1",
+          label: "Seed phrase #1",
+          coinId: "bitcoin",
+          coinLabel: "Bitcoin",
+          network: "mainnet",
+          startedAt: "2026-09-05T00:00:00.000Z",
+          completedAt: "2026-09-05T00:00:01.000Z",
+          overview: [],
+          warnings: [],
+          sections: [section],
+        },
+      ],
+      "csv",
+    ).text;
+    expect(csv).toContain("Alternate derivation path: m/1");
   });
 });
 

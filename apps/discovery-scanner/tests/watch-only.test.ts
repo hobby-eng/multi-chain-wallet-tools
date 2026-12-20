@@ -200,6 +200,33 @@ it("derives the known Ethereum address locally and sends only the address", asyn
   expect(evmAccounts.mock.calls[0]?.[2]).toEqual(["0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"]);
   expect(result.sections[0]?.scanned).toBe(1);
 });
+it.each([
+  ["one block", ["71000", "71000"], "block 71000"],
+  ["rising blocks", ["71000", "71001"], "blocks 71000–71001"],
+  ["falling blocks", ["71001", "71000"], "blocks 71000–71001"],
+] as const)(
+  "names the %s of an EVM branch's account batches in its proof and both exports (AUD-039-API003)",
+  async (_case, blocks, named) => {
+    const branch = HDKey.fromMasterSeed(new Uint8Array(32).fill(7)).derive("m/44'/60'/0'/0");
+    // 101 addresses take two batches, each answered at its own block.
+    const evmAccounts = vi.fn(async (_coin: string, _network, addresses: string[]) => ({
+      chainId: "1",
+      blockNumber: blocks[Math.min(evmAccounts.mock.calls.length - 1, 1)]!,
+      entries: addresses.map((address) => ({ address, balance: "0", nonce: "0" })),
+    }));
+    const result = await scan(
+      ETHEREUM_RECOVERY_ADAPTER,
+      branch.publicExtendedKey,
+      context({ evmAccounts }),
+      { ...config, minimumCount: 101 },
+    );
+    expect(evmAccounts).toHaveBeenCalledTimes(2);
+    const proof = `JSON-RPC state at ${named} · chain id 1`;
+    expect(result.sections[0]?.proof).toContain(proof);
+    for (const format of ["json", "csv"] as const)
+      expect(createRecoveryExport([result], format).text).toContain(proof);
+  },
+);
 it("keeps xpubs out of queries and exports, while deriving address batches", async () => {
   const queries: string[] = [];
   const ctx = context({
@@ -562,6 +589,16 @@ it.each(["mainnet", "testnet"] as const)(
       value: "<account xpub>/1/0",
       copyable: true,
     });
+    // Each export keeps both paths: the CSV's path column the first, its metadata the other.
+    const descriptorPath = `m/44'/${net.coinType}'/7'/1/0`;
+    for (const format of ["json", "csv"] as const) {
+      const text = createRecoveryExport([result], format).text;
+      expect(text).toContain("<account xpub>/1/0");
+      expect(text).toContain(descriptorPath);
+    }
+    expect(createRecoveryExport([result], "csv").text).toContain(
+      `Descriptor derivation path: ${descriptorPath}`,
+    );
     const bare = resolveWatchOnlyTargets(descriptor, adapters);
     expect(bare).toHaveLength(2);
     expect(bare.every((target) => target.ambiguity !== undefined)).toBe(true);

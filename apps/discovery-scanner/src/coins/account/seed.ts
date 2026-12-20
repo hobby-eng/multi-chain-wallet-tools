@@ -20,7 +20,7 @@ import type {
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { AddressBook, AddressFindings, scanBranches } from "../../address-book.js";
 import { lookupBatches } from "../../scan-estimate.js";
-import type { Heights } from "../height-range.js";
+import { heightsText, type Heights } from "../height-range.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { NO_TOKENS, type TokenScan } from "../token-scan.js";
 import { accountCoinFacts } from "./coin.js";
@@ -61,11 +61,9 @@ const accountSectionWarning = (outside: string): string =>
   `Each request reads the provider's latest state, so different requests may read different heights; this is a single-source public provider view. Balances include any reserve the network keeps locked. An account that was emptied and closed no longer exists on its network and reads as unused, unless the provider still lists its transactions (Solana's signatures) or its deleted account (Hedera). A Hedera account that two addresses reach counts once, with the first. ${outside}, staked amounts and transaction history are not read.`;
 
 /** The section proof's heights, or that the provider reports none. */
-function heightsText(heights: Heights): string {
-  const { lowest, highest } = heights;
-  return lowest === null || highest === null
-    ? "the provider reports no height"
-    : `at heights ${lowest}–${highest}`;
+function readAt(heights: Heights): string {
+  const named = heightsText(heights, "height");
+  return named === null ? "the provider reports no height" : `at ${named}`;
 }
 
 /**
@@ -195,7 +193,7 @@ function accountSeedScan(
         findings: found.list,
         scanned,
         source: facts.endpoint,
-        proof: `${label} account states from ${new URL(facts.endpoint).host} ${heightsText(states.heights)} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
+        proof: `${label} account states from ${new URL(facts.endpoint).host} ${readAt(states.heights)} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
         warning: [book.gap.warning, accountSectionWarning(tokens.outside), holdings.note()]
           .filter(Boolean)
           .join(" "),

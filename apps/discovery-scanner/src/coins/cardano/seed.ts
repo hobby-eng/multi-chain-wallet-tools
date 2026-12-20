@@ -28,7 +28,7 @@ import {
   fundedMetric,
   locatedValueMetric,
 } from "../../wallet-result.js";
-import type { Heights } from "../height-range.js";
+import { heightsText, type Heights } from "../height-range.js";
 import { CardanoStakeReads, cardanoNetwork, type SeenStakeKey } from "./accounts.js";
 import {
   CARDANO_PAYMENT_KEY_CEILING,
@@ -200,11 +200,9 @@ function stakeKeyFinding(
 }
 
 /** The section proof's heights, or that no list was read. */
-function heightsText(heights: Heights): string {
-  const { lowest, highest } = heights;
-  return lowest === null || highest === null
-    ? "no stake key was seen, so no list was read"
-    : `lists read from heights ${lowest}–${highest}`;
+function listsReadAt(heights: Heights): string {
+  const named = heightsText(heights, "height");
+  return named === null ? "no stake key was seen, so no list was read" : `lists read from ${named}`;
 }
 
 /** The seed scan of Cardano. */
@@ -306,7 +304,7 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
       findings: found.list,
       scanned: reads.looked,
       source: CARDANO_FACTS.endpoint,
-      proof: `Cardano stake accounts from ${new URL(CARDANO_FACTS.endpoint).host} · ${heightsText(reads.heights)} · ${ADDRESS_DISCOVERY_GAP}-account post-use gap`,
+      proof: `Cardano stake accounts from ${new URL(CARDANO_FACTS.endpoint).host} · ${listsReadAt(reads.heights)} · ${ADDRESS_DISCOVERY_GAP}-account post-use gap`,
       warning: [reads.gap.warning, searchCapped ? CEILING_WARNING : "", SECTION_WARNING]
         .filter(Boolean)
         .join(" "),

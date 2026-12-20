@@ -138,23 +138,28 @@ function appliesToIncludedSection(
   return sectionIds.some((sectionId) => included.has(sectionId));
 }
 
-function isDedicatedFieldLabel(label: string): boolean {
-  return (
-    CSV_FIELD_COLUMNS.some(([known]) => known === label) ||
-    /derivation path$/iu.test(label) ||
-    /public-key hash$/iu.test(label)
-  );
+type FindingFields = RecoveryWalletResult["sections"][number]["findings"][number]["fields"];
+
+/**
+ * The field that fills the CSV column `label`: the field of that label, or for the path and the
+ * hash columns the first field of a matching label. A finding's further paths (a Dash branch's
+ * descriptor path, an address's alternate path) stay in the metadata column with their labels.
+ */
+function columnField(fields: FindingFields, label: string): FindingFields[number] | undefined {
+  if (label === "Derivation path")
+    return fields.find((field) => /derivation path$/iu.test(field.label));
+  if (label === "Public-key hash")
+    return fields.find((field) => /public-key hash$/iu.test(field.label));
+  return fields.find((field) => field.label === label);
 }
 
-function fieldValue(
-  fields: RecoveryWalletResult["sections"][number]["findings"][number]["fields"],
-  label: string,
-): string {
-  if (label === "Derivation path")
-    return fields.find((field) => /derivation path$/iu.test(field.label))?.value ?? "";
-  if (label === "Public-key hash")
-    return fields.find((field) => /public-key hash$/iu.test(field.label))?.value ?? "";
-  return fields.find((field) => field.label === label)?.value ?? "";
+/** The fields of a finding that no CSV column holds, as the metadata column writes them. */
+function metadataText(fields: FindingFields): string {
+  const columns = new Set(CSV_FIELD_COLUMNS.map(([label]) => columnField(fields, label)));
+  return fields
+    .filter((field) => !columns.has(field))
+    .map(({ label, value }) => `${label}: ${value}`)
+    .join(" | ");
 }
 
 function numericDash(value: string): string {
@@ -170,11 +175,8 @@ function findingBalanceDisplay(
   return numericDash(finding.balanceLabel);
 }
 
-function csvFieldValue(
-  fields: RecoveryWalletResult["sections"][number]["findings"][number]["fields"],
-  label: string,
-): string {
-  const value = fieldValue(fields, label);
+function csvFieldValue(fields: FindingFields, label: string): string {
+  const value = columnField(fields, label)?.value ?? "";
   return label === "Lifetime received" ||
     label === "Lifetime sent" ||
     label === "Lifetime fees spent" ||
@@ -284,10 +286,7 @@ function toCsv(results: RecoveryWalletResult[]): string {
         continue;
       }
       for (const finding of section.findings) {
-        const metadata = finding.fields
-          .filter(({ label }) => !isDedicatedFieldLabel(label))
-          .map(({ label, value }) => `${label}: ${value}`)
-          .join(" | ");
+        const metadata = metadataText(finding.fields);
         rows.push(
           csvRow([
             result.label,

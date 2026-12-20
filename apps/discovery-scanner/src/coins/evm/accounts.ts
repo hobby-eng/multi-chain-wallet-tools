@@ -40,7 +40,6 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
   readonly #network: RecoveryNetwork;
   readonly #signal: AbortSignal;
   readonly #heights = new HeightRange();
-  #latest: bigint | null = null;
 
   constructor(
     gateway: RecoveryNetworkGateway,
@@ -86,9 +85,7 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
       )
         throw EVM_NETWORK_ERRORS.response(label, "malformed account data");
     });
-    const block = BigInt(response.blockNumber);
-    this.#heights.include(block);
-    this.#latest = block;
+    this.#heights.include(BigInt(response.blockNumber));
     return response.entries;
   }
 
@@ -106,8 +103,8 @@ export class EvmAccounts implements AddressSource<EvmAccountView> {
     return address.toLowerCase();
   }
 
-  /** The lowest, highest and latest block of the answers; null before the first. */
-  get blocks(): Heights & { readonly latest: bigint | null } {
-    return { ...this.#heights.heights, latest: this.#latest };
+  /** The lowest and highest block of the answers; null before the first. */
+  get blocks(): Heights {
+    return this.#heights.heights;
   }
 }

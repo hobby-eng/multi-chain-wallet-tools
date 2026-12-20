@@ -24,6 +24,7 @@ import type {
 import { AddressBook, scanBranches } from "../../address-book.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { NO_TOKENS, type TokenScan, type WithTokens } from "../token-scan.js";
+import { heightsText } from "../height-range.js";
 import { EVM_VERSIONS, EvmAccounts, evmAmountFormatter } from "./accounts.js";
 
 function addressForNode(node: HDKey): string {
@@ -206,7 +207,8 @@ export function evmWatchOnlyScan(
       findings,
       scanned,
       source: accounts.chain.rpc,
-      proof: `${accounts.chain.name} JSON-RPC state at block ${accounts.blocks.latest ?? 0n} · chain id ${accounts.chain.chainId}`,
+      // Batches can be answered at different blocks, so the proof names every block they span.
+      proof: `${accounts.chain.name} JSON-RPC state at ${heightsText(accounts.blocks, "block") ?? "an unknown block"} · chain id ${accounts.chain.chainId}`,
       ...(warning === undefined && !holdings.reads
         ? {}
         : { warning: [warning, holdings.note()].filter(Boolean).join(" ") }),

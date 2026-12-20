@@ -164,7 +164,7 @@ describe("account coins of the Discovery Scanner", () => {
       const [section] = result.sections;
       expect(section?.findings[0]).toMatchObject({ title: first, balanceLabel });
       expect(section?.source).toBe(endpoint);
-      expect(section?.proof).toContain("at heights 7–7");
+      expect(section?.proof).toContain("at height 7 ");
       expect(seeds.length).toBeGreaterThan(0);
       for (const bytes of seeds) expect(bytes.every((byte) => byte === 0)).toBe(true);
     },

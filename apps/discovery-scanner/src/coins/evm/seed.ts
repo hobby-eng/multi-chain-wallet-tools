@@ -22,6 +22,7 @@ import { AddressBook, AddressFindings, scanBranches } from "../../address-book.j
 import { lookupBatches } from "../../scan-estimate.js";
 import type { AddressLayout, CoinAddressScheme, SeedAddresses } from "@ckd/coins/address-scheme.js";
 import type { RecoveryCoinFacts } from "../registry.js";
+import { heightsText } from "../height-range.js";
 import { EVM_VERSIONS, EvmAccounts, evmAmountFormatter } from "./accounts.js";
 import { evmCoinFacts, type EvmCoinOptions } from "./coin.js";
 import { NO_TOKENS, type TokenScan } from "../token-scan.js";
@@ -162,7 +163,6 @@ function evmSeedScan(
             total: null,
           }),
       }));
-      const { lowest, highest } = chainAccounts.blocks;
       const section: RecoverySection = {
         id: "core",
         title: `${label} EOA addresses`,
@@ -172,7 +172,7 @@ function evmSeedScan(
         findings: found.list,
         scanned,
         source: chainAccounts.chain.rpc,
-        proof: `${chainAccounts.chain.name} JSON-RPC account batches at heights ${lowest ?? "unavailable"}–${highest ?? "unavailable"} · chain id ${chainAccounts.chain.chainId} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
+        proof: `${chainAccounts.chain.name} JSON-RPC account batches at ${heightsText(chainAccounts.blocks, "block") ?? "an unknown block"} · chain id ${chainAccounts.chain.chainId} · independent ${ADDRESS_DISCOVERY_GAP}-address post-use gaps`,
         warning: [
           book.gap.warning,
           `Each account batch uses an explicit block height; different batches may use different heights. This is a single-source public RPC view, without a block-hash snapshot across reorganizations. ${holdings.reads ? tokens.outside : "Tokens"} and contract-wallet ownership are not scanned.`,
