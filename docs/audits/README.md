@@ -51,6 +51,7 @@ One row per audit, in number order. The verdict is the report's own stated concl
 | [AUD-035](0.2.0.md#aud-035) | [0.2.0](0.2.0.md) | 2026-12-15      | `46fee8e`       | FAIL                                                    |
 | [AUD-036](0.2.0.md#aud-036) | [0.2.0](0.2.0.md) | 2026-12-16      | `a829285`       | FAIL                                                    |
 | [AUD-037](0.2.0.md#aud-037) | [0.2.0](0.2.0.md) | 2026-12-17      | `3f1033a`       | FAIL                                                    |
+| [AUD-038](0.2.0.md#aud-038) | [0.2.0](0.2.0.md) | 2026-12-18      | `7fa5de6`       | FAIL                                                    |
 
 ## Report file names
 

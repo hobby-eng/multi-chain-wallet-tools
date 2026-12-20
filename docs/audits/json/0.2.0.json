@@ -8150,6 +8150,1225 @@
         "The Scanner controller targeted suite retained three timing-sensitive failures while direct production-seam controls behaved as expected; this remains a test-fidelity gap.",
         "No valid coverage percentage was recorded for the reviewed commit: the concurrent run timed out and the single-worker run was invalidated by later production edits."
       ]
+    },
+    {
+      "schemaVersion": 1,
+      "auditId": "AUD-038",
+      "auditNumber": 38,
+      "date": "2026-12-18",
+      "title": "Full audit of the version 0.2.0 candidate, continued after an interrupted pass",
+      "reviewer": {
+        "name": "Coordinator with five read-only review agents",
+        "model": "claude-haiku-5-5",
+        "reasoningEffort": null
+      },
+      "reviewerPhases": [
+        {
+          "phase": 1,
+          "reviewer": "earlier AUD-038 pass (stopped by usage limits)",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "capture, check, build-html, check-rust, pnpm-audit; verify, fuzz, canonical container and browser start (incomplete)"
+        },
+        {
+          "phase": 2,
+          "reviewer": "coordinator",
+          "model": "claude-haiku-5-5",
+          "reasoningEffort": null,
+          "covered": "continuation: remaining recorded checks, probes, replays, source review coordination"
+        },
+        {
+          "phase": 2,
+          "reviewer": "read-only review agents (five)",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "secrets and isolation; functional and protocol; API, providers and exports; build, release and Rust; interface, architecture and documentation"
+        }
+      ],
+      "snapshot": {
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188",
+        "commitComplete": true,
+        "workingTree": [
+          "M docs/audits/README.md",
+          "?? docs/audits/0.2.0.md",
+          "?? docs/audits/harnesses/0.2.0/",
+          "?? docs/audits/json/0.2.0.json"
+        ],
+        "sourceFingerprint": null
+      },
+      "procedureHashes": {
+        ".github/audits/FULL_AUDIT_GUIDE_V2.md": "5b91daaecf1ff57904fa4660b7a92a0284ee582e638f6e54f815ebd3f8bf876c",
+        ".github/audits/AUDIT_STANDARD.md": "398ea1d96a2cf87bba54c5c5baf47f5ef38a4e4bbd7f6367417acb654f71d4ba",
+        ".github/audits/AUDIT_TEMPLATE.md": "138f95882e06a90355186a5e96b737d66f6639030232ce0df16cf9e3620d3fe0",
+        ".github/audits/audit-report.schema.json": "49360df3a7e8e39657e10270f76f47bee5a1801f8e76941536415f35c0376fe5",
+        ".github/audits/audit-report-rust.schema.json": "9a3c9114d1d4a2aa0eedb874b73186e583de898d712dcdb009b328287f7c3600",
+        ".github/audits/audit-version.schema.json": "da21b88a7fba5e9fb51343eda61b2c33c42a123166d4a72f857f07cfe5212290",
+        "docs/audits/TARGETS.md": "10e044772d3e26b67fe392e674980264fb9ace34bb9a02be18d88e2d74bcdc7d"
+      },
+      "scope": "The whole snapshot of multi-chain-wallet-tools at HEAD: all applications, shared packages, tooling, Rust crates, workflows and documents.",
+      "checks": [
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "Regression probes",
+          "label": "aud035-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-035/vitest.config.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:12.955Z",
+          "endedUtc": "2026-12-17T22:08:15.518Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Four of fifteen AUD-035 probes assert stale expectations; replayed with the current contract (see the replay record).",
+          "log": "docs/audits/AUD-038-evidence/aud035-probes-2.log",
+          "logSha256": "091edb0b65950cc21d9c91578ae0d2ce094ab5bae15727355970a33338895526"
+        },
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "Regression probes",
+          "label": "aud036-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-036/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-036/new-findings-probes.test.mjs docs/audits/harnesses/0.2.0/AUD-036/regression-probes.test.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:15.562Z",
+          "endedUtc": "2026-12-17T22:08:17.650Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "One AUD-036 probe builds inconsistent staged keys; replayed with consistent keys.",
+          "log": "docs/audits/AUD-038-evidence/aud036-probes-2.log",
+          "logSha256": "8ae7d8ed302cce62314b86b1c2e64017324eb00117ee10945198a09136e281e3"
+        },
+        {
+          "checkId": "CHECK-BLD-005",
+          "group": "Artifacts",
+          "label": "build-html",
+          "command": "pnpm build:html",
+          "startedUtc": "2026-12-17T20:00:58.966Z",
+          "endedUtc": "2026-12-17T20:01:22.502Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Pages built from the committed generated WASM; earlier run.",
+          "log": "docs/audits/AUD-038-evidence/build-html.log",
+          "logSha256": "478cba67892c473a3a8dea70945f8a3ac26f23c16c87f274707c58793f22b752"
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "Probes",
+          "label": "build-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-037/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-037/build-probes.test.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:17.686Z",
+          "endedUtc": "2026-12-17T22:08:18.387Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "AUD-037 build probes.",
+          "log": "docs/audits/AUD-038-evidence/build-probes-2.log",
+          "logSha256": "1414e3b4d3ff0f65c770ea42d205768ac37cb5fd61f0f3a8e50c7171312f51c1"
+        },
+        {
+          "checkId": "CHECK-FUN-006",
+          "group": "Coordinator probes",
+          "label": "candidate-probe-c1-observed",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-038/probes/slip39-c1-probe.test.mjs",
+          "startedUtc": "2026-12-17T21:37:24.761Z",
+          "endedUtc": "2026-12-17T21:37:25.723Z",
+          "exitCode": 1,
+          "outcome": "passed",
+          "note": "Characterisation: the forward and reverse order return different secrets.",
+          "log": "docs/audits/AUD-038-evidence/candidate-probe-c1-observed.log",
+          "logSha256": "f470ea915300f36a66f72d7488ca83ccf16bc382a99775a0fb14c09b034d028d"
+        },
+        {
+          "checkId": "CHECK-FUN-006",
+          "group": "Coordinator probes",
+          "label": "candidate-probe-c1-slip39",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-038/probes/slip39-c1-probe.test.mjs",
+          "startedUtc": "2026-12-17T21:37:14.073Z",
+          "endedUtc": "2026-12-17T21:37:15.900Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Confirms FUN003: mixed SLIP-39 sets are not refused (positive control passes).",
+          "log": "docs/audits/AUD-038-evidence/candidate-probe-c1-slip39.log",
+          "logSha256": "90a9925f643aadbaa6c7858d4606578db0a738c22bd322fb9c920d2f093fe3b2"
+        },
+        {
+          "checkId": "CHECK-API-002",
+          "group": "Coordinator probes",
+          "label": "candidate-probes-api002",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.config.mjs",
+          "startedUtc": "2026-12-17T21:36:01.800Z",
+          "endedUtc": "2026-12-17T21:36:02.920Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Confirms API001: case variants of one hash are two batch rows.",
+          "log": "docs/audits/AUD-038-evidence/candidate-probes-api002.log",
+          "logSha256": "2735a19eb32bed953fcc6672031a149437e09212de0979d279d1afe73d5fe7c3"
+        },
+        {
+          "checkId": "CHECK-FUN-002",
+          "group": "Coordinator probes",
+          "label": "candidate-probes-c2-c4",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.config.mjs",
+          "startedUtc": "2026-12-17T21:34:36.260Z",
+          "endedUtc": "2026-12-17T21:34:38.057Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Confirms FUN001 and FUN002: refusals not enforced (positive controls pass).",
+          "log": "docs/audits/AUD-038-evidence/candidate-probes-c2-c4.log",
+          "logSha256": "7140f9abc3e9b9f2a7770a7d0512a0b0a8465d75a45d271028cb5b94fdbede25"
+        },
+        {
+          "checkId": "CHECK-BLD-004",
+          "group": "Canonical container",
+          "label": "canonical-wasm-2",
+          "command": "bash docs/audits/harnesses/0.2.0/AUD-038/canonical.sh 7fa5de6015d144255d72d03e9c39065267a17188",
+          "startedUtc": "2026-12-17T22:08:22.177Z",
+          "endedUtc": "2026-12-17T22:32:15.233Z",
+          "exitCode": 1,
+          "outcome": "passed",
+          "note": "Uncached WASM stage: exported generated files and manifest equal the committed bytes (16 files plus the manifest); the built stage failed (AUD-038-BLD001).",
+          "log": "docs/audits/AUD-038-evidence/canonical-wasm-2.log",
+          "logSha256": "a670f1afc14038be92036f569ea18c16dea8eee653a05d0771dcda722a3be365"
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "Identity",
+          "label": "capture-2",
+          "command": "node docs/audits/harnesses/0.2.0/AUD-038/capture.mjs",
+          "startedUtc": "2026-12-17T21:11:04.286Z",
+          "endedUtc": "2026-12-17T21:11:08.112Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Snapshot, environment and procedure hashes.",
+          "log": "docs/audits/AUD-038-evidence/capture-2.log",
+          "logSha256": "90d9848c0ab60d9a59bcb3509b768e86c0458d590c9c1abbba11f966e5274cb4"
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "Identity",
+          "label": "capture",
+          "command": "node docs/audits/harnesses/0.2.0/AUD-038/capture.mjs",
+          "startedUtc": "2026-12-17T19:59:19.766Z",
+          "endedUtc": "2026-12-17T19:59:21.683Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Capture of the earlier pass (phase 1), same HEAD.",
+          "log": "docs/audits/AUD-038-evidence/capture.log",
+          "logSha256": "90d9848c0ab60d9a59bcb3509b768e86c0458d590c9c1abbba11f966e5274cb4"
+        },
+        {
+          "checkId": "CHECK-BLD-005",
+          "group": "Packaging",
+          "label": "cargo-package-lists-2",
+          "command": "bash -lc status=0; for manifest in packages/dash-shielded-wasm/rust/Cargo.toml packages/recovery-codex32-wasm/rust/Cargo.toml packages/recovery-envelope-wasm/rust/Cargo.toml packages/zcash-orchard-wasm/rust/Cargo.toml apps/key-derivation/launcher/Cargo.toml; do echo \"== $manifest ==\"; cargo package --list --allow-dirty --manifest-path \"$manifest\" || status=1; done; exit \"$status\"",
+          "startedUtc": "2026-12-17T21:56:29.038Z",
+          "endedUtc": "2026-12-17T21:56:33.965Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "cargo package --list for the five crates.",
+          "log": "docs/audits/AUD-038-evidence/cargo-package-lists-2.log",
+          "logSha256": "eebf3e395e88ba6ea341e5c991ddfa03280319df8f081e46a8cd3273bfbdf1fd"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "Semver",
+          "label": "cargo-semver-2",
+          "command": "bash -lc status=0; for manifest in packages/dash-shielded-wasm/rust/Cargo.toml packages/recovery-codex32-wasm/rust/Cargo.toml packages/recovery-envelope-wasm/rust/Cargo.toml packages/zcash-orchard-wasm/rust/Cargo.toml apps/key-derivation/launcher/Cargo.toml; do echo \"== $manifest ==\"; cargo semver-checks --manifest-path \"$manifest\" || status=1; done; exit \"$status\"",
+          "startedUtc": "2026-12-17T21:56:34.226Z",
+          "endedUtc": "2026-12-17T21:56:39.796Z",
+          "exitCode": 1,
+          "outcome": "not-applicable",
+          "note": "The crates are not published on crates.io; cargo-semver-checks has no baseline.",
+          "log": "docs/audits/AUD-038-evidence/cargo-semver-2.log",
+          "logSha256": "bccf9eeb1d41c2c2e2bdd49004040716d54ec4e358a98fba40ef036047774d97"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "Rust lint",
+          "label": "check-rust",
+          "command": "pnpm check:rust",
+          "startedUtc": "2026-12-17T20:07:44.272Z",
+          "endedUtc": "2026-12-17T20:07:59.292Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Clippy on every TARGETS.md row the host can lint (pnpm check:rust), earlier run.",
+          "log": "docs/audits/AUD-038-evidence/check-rust.log",
+          "logSha256": "89621600ddaeb9f3e71ed36706f136e5171aa2ea8e7d4c494c6b657e9233beab"
+        },
+        {
+          "checkId": "CHECK-ARC-004",
+          "group": "Source gates",
+          "label": "check",
+          "command": "pnpm check",
+          "startedUtc": "2026-12-17T20:00:44.470Z",
+          "endedUtc": "2026-12-17T20:00:58.909Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "pnpm check, from the earlier AUD-038 run (same tree).",
+          "log": "docs/audits/AUD-038-evidence/check.log",
+          "logSha256": "71d6dc2e1534fbe50d3908c39f1ee90fa1139d0f78e779b85c644646bdd69346"
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "Audit records",
+          "label": "collection-check-2",
+          "command": "node docs/audits/report-versions/collect.mjs check",
+          "startedUtc": "2026-12-17T21:54:41.025Z",
+          "endedUtc": "2026-12-17T21:54:43.118Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Version record collection check.",
+          "log": "docs/audits/AUD-038-evidence/collection-check-2.log",
+          "logSha256": "e1e424c6caec62ae7e4c794330855fc4585b061d6591959c44a776f064914294"
+        },
+        {
+          "checkId": "CHECK-FUN-002",
+          "group": "Probes",
+          "label": "deriver-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-037/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-037/deriver-probes.test.mjs docs/audits/harnesses/0.2.0/AUD-037/inspector-probes.test.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:18.425Z",
+          "endedUtc": "2026-12-17T22:08:19.468Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "AUD-037 Deriver and Inspector probes.",
+          "log": "docs/audits/AUD-038-evidence/deriver-probes-2.log",
+          "logSha256": "0837609010994e7b582e37d3d80b638ed4570c5cb45be07fcf910b5c9f6f376b"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Isolated rerun",
+          "label": "failed-files-isolated",
+          "command": "pnpm exec vitest run apps/discovery-scanner/tests/candidate-list-import.test.ts apps/discovery-scanner/tests/candidate-list-panel.test.ts apps/psbt-inspector/tests/self-test.test.ts packages/recovery-backup/tests/mnemocode-cards.test.ts",
+          "startedUtc": "2026-12-17T21:30:42.366Z",
+          "endedUtc": "2026-12-17T21:32:43.757Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Four failing files run alone: 39 of 39.",
+          "log": "docs/audits/AUD-038-evidence/failed-files-isolated.log",
+          "logSha256": "44a1704ca7e4f4de1d1168e7da2a4df2d8552a5fa81fad968bd2615764cfd367"
+        },
+        {
+          "checkId": "CHECK-BLD-007",
+          "group": "Fuzzing",
+          "label": "fuzz-2",
+          "command": "pnpm fuzz:rust",
+          "startedUtc": "2026-12-17T21:27:25.188Z",
+          "endedUtc": "2026-12-17T21:39:38.614Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Six fuzz targets, 120 s each, without a finding.",
+          "log": "docs/audits/AUD-038-evidence/fuzz-2.log",
+          "logSha256": "c5e5fe06e246c7b26aaed86e6dc0381d32d12c831e06cdfa4e456cd812254b8e"
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "Harness",
+          "label": "harness-lint-2",
+          "command": "pnpm exec oxlint --type-aware --report-unused-disable-directives-severity=error docs/audits/harnesses/0.2.0/AUD-037",
+          "startedUtc": "2026-12-17T22:08:12.594Z",
+          "endedUtc": "2026-12-17T22:08:12.914Z",
+          "exitCode": 1,
+          "outcome": "not-applicable",
+          "note": "The repository's lint configuration ignores docs/audits; nothing to lint.",
+          "log": "docs/audits/AUD-038-evidence/harness-lint-2.log",
+          "logSha256": "199555da75a83fe0949c501d1cac91995db05712c9befa4b61a7ae062738439c"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "Launcher",
+          "label": "launcher-host-build-2",
+          "command": "node tooling/build-key-derivation-launchers.mjs --platforms host",
+          "startedUtc": "2026-12-17T21:54:43.549Z",
+          "endedUtc": "2026-12-17T21:54:53.311Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Host launcher build.",
+          "log": "docs/audits/AUD-038-evidence/launcher-host-build-2.log",
+          "logSha256": "ecbc6b22873451a48c5bd355752968070818079db3182f161415af811c6a032e"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "Launcher",
+          "label": "launcher-runtime-2",
+          "command": "node tooling/verify-key-derivation-launcher.mjs",
+          "startedUtc": "2026-12-17T21:54:53.406Z",
+          "endedUtc": "2026-12-17T21:55:02.108Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Launcher runtime verification on this host (x86_64 Linux row).",
+          "log": "docs/audits/AUD-038-evidence/launcher-runtime-2.log",
+          "logSha256": "3d48ecf72c525fca7d57c36378c27124119ec06abe120edd795536db1f3674f0"
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "Layout",
+          "label": "layout-check-2",
+          "command": "pnpm check:layout",
+          "startedUtc": "2026-12-17T21:45:56.687Z",
+          "endedUtc": "2026-12-17T21:54:40.976Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "No layout findings in 8 pages at 1280, 768 and 390 px (static layout checker, not a visual review).",
+          "log": "docs/audits/AUD-038-evidence/layout-check-2.log",
+          "logSha256": "a631fae71a96bdb989dc69d1b245019680bf3281fc407a338c1b169a20b97d3f"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Matrix",
+          "label": "matrix-plan-2",
+          "command": "pnpm build:matrix:plan",
+          "startedUtc": "2026-12-17T21:39:39.072Z",
+          "endedUtc": "2026-12-17T21:39:48.875Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Exhaustive matrix planner: 141659 builds, no artifacts.",
+          "log": "docs/audits/AUD-038-evidence/matrix-plan-2.log",
+          "logSha256": "ae9390a1ae22c88e77d3a5c7beb18428e594328b7f7f309e39f5d555aa724865"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Matrix",
+          "label": "matrix-smoke-build-2",
+          "command": "pnpm build:matrix:smoke",
+          "startedUtc": "2026-12-17T21:41:34.892Z",
+          "endedUtc": "2026-12-17T21:45:56.633Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Smoke matrix compiled and checked.",
+          "log": "docs/audits/AUD-038-evidence/matrix-smoke-build-2.log",
+          "logSha256": "cbe62a4f593b201e2dd787a89dc9c399a698b2d4293b1d3ff501c5b9a31668a9"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Matrix",
+          "label": "matrix-smoke-plan-2",
+          "command": "pnpm build:matrix:smoke:plan",
+          "startedUtc": "2026-12-17T21:39:48.954Z",
+          "endedUtc": "2026-12-17T21:41:34.829Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Smoke matrix planner.",
+          "log": "docs/audits/AUD-038-evidence/matrix-smoke-plan-2.log",
+          "logSha256": "2e394fd090a961723d8ffe742db751f3b631280752ad3a28d13ba7426e8394e3"
+        },
+        {
+          "checkId": "CHECK-BLD-007",
+          "group": "Dynamic analysis",
+          "label": "miri-codex32-2",
+          "command": "cargo +nightly-2026-11-13 miri test --locked --manifest-path packages/recovery-codex32-wasm/rust/Cargo.toml",
+          "startedUtc": "2026-12-17T21:57:00.330Z",
+          "endedUtc": "2026-12-17T22:08:12.505Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Miri on the Codex32 crate: 4 tests, no undefined behaviour on the paths run.",
+          "log": "docs/audits/AUD-038-evidence/miri-codex32-2.log",
+          "logSha256": "66cdd32a8f9e39581731944c5e6a40800b216f7fbd70db0462669570dc6094ca"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "MSRV",
+          "label": "msrv-1100-2",
+          "command": "bash docs/audits/harnesses/0.2.0/AUD-038/msrv1100.sh",
+          "startedUtc": "2026-12-17T22:32:39.056Z",
+          "endedUtc": "2026-12-17T22:32:40.814Z",
+          "exitCode": 0,
+          "outcome": "pending",
+          "note": "Each crate on its declared rust-version (1.100.0; the launcher 1.100.1).",
+          "log": "docs/audits/AUD-038-evidence/msrv-1100-2.log",
+          "logSha256": "227bd8f98efc3c91f5e85cd538c99d757d98f4ebf84c5778324034e371fa7547"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "MSRV",
+          "label": "msrv-185-2",
+          "command": "bash -lc status=0; for manifest in packages/dash-shielded-wasm/rust/Cargo.toml packages/recovery-codex32-wasm/rust/Cargo.toml packages/recovery-envelope-wasm/rust/Cargo.toml; do echo \"== $manifest ==\"; cargo +1.85.1 test --locked --manifest-path \"$manifest\" || status=1; done; exit \"$status\"",
+          "startedUtc": "2026-12-17T21:56:26.908Z",
+          "endedUtc": "2026-12-17T21:56:28.249Z",
+          "exitCode": 1,
+          "outcome": "not-applicable",
+          "note": "The crates declare rust-version 1.100; cargo refuses rustc 1.85.1 by that declaration.",
+          "log": "docs/audits/AUD-038-evidence/msrv-185-2.log",
+          "logSha256": "cf7e8b15ba7752bb125bb43677864ca5ddb47da8d70d7dc49429c5158e9b302f"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "MSRV",
+          "label": "msrv-188-2",
+          "command": "cargo +1.88.0 test --locked --manifest-path packages/zcash-orchard-wasm/rust/Cargo.toml",
+          "startedUtc": "2026-12-17T21:56:28.376Z",
+          "endedUtc": "2026-12-17T21:56:28.905Z",
+          "exitCode": 101,
+          "outcome": "not-applicable",
+          "note": "The crates declare rust-version 1.100; a dependency (aes 0.9.4) needs rustc 1.89; refused by that declaration.",
+          "log": "docs/audits/AUD-038-evidence/msrv-188-2.log",
+          "logSha256": "63435ccb8ab23da0a6ffd658ba660758a1015e5a51f9fdbc357741c9084652d5"
+        },
+        {
+          "checkId": "CHECK-BLD-003",
+          "group": "Supply chain",
+          "label": "pnpm-audit",
+          "command": "pnpm audit --audit-level high",
+          "startedUtc": "2026-12-17T20:07:43.024Z",
+          "endedUtc": "2026-12-17T20:07:44.049Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "pnpm audit --audit-level high; earlier run on the same date.",
+          "log": "docs/audits/AUD-038-evidence/pnpm-audit.log",
+          "logSha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Isolated rerun",
+          "label": "r66-controller-isolated",
+          "command": "pnpm exec vitest run apps/discovery-scanner/tests/controller.test.ts -t shared Orchard pass",
+          "startedUtc": "2026-12-17T21:30:27.141Z",
+          "endedUtc": "2026-12-17T21:30:31.900Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Cancel block of controller.test.ts run alone: 3 of 3.",
+          "log": "docs/audits/AUD-038-evidence/r66-controller-isolated.log",
+          "logSha256": "b9204aed33f0521763dfe4bec617c0d85b499c290588063bdd9a0ad64adeb567"
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "Option admission",
+          "label": "release-option-typo-2",
+          "command": "node tooling/verify-release-manifest.mjs --profil dash-community",
+          "startedUtc": "2026-12-17T21:54:43.179Z",
+          "endedUtc": "2026-12-17T21:54:43.456Z",
+          "exitCode": 1,
+          "outcome": "passed",
+          "note": "The misspelt --profil is refused (exit 1 is the refusal). The AUD-037 record had exit 0, which was the defect.",
+          "log": "docs/audits/AUD-038-evidence/release-option-typo-2.log",
+          "logSha256": "012168f817e251a40fee75f4aff96dcf6b19db0e98502413aacb6dbe1e9b948b"
+        },
+        {
+          "checkId": null,
+          "group": "Other",
+          "label": "replay-corrections-aud035-036-b",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.repo.config.mjs",
+          "startedUtc": "2026-12-17T22:10:45.597Z",
+          "endedUtc": "2026-12-17T22:10:46.692Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "",
+          "log": "docs/audits/AUD-038-evidence/replay-corrections-aud035-036-b.log",
+          "logSha256": "bbcb1ef3fb3c858a7e227a9e44067d755cefd3f49ac432ec696a0b7be8c4a0c4"
+        },
+        {
+          "checkId": null,
+          "group": "Other",
+          "label": "replay-corrections-aud035-036-c",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.repo.config.mjs",
+          "startedUtc": "2026-12-17T22:10:57.601Z",
+          "endedUtc": "2026-12-17T22:11:00.275Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "",
+          "log": "docs/audits/AUD-038-evidence/replay-corrections-aud035-036-c.log",
+          "logSha256": "c874adbec9552ee33b18b7b88c95b5f1d273dc2b1b55523a0aad0c40d1f97530"
+        },
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "Replays",
+          "label": "replay-corrections-aud035-036-d",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.repo.config.mjs",
+          "startedUtc": "2026-12-17T22:11:18.041Z",
+          "endedUtc": "2026-12-17T22:11:19.893Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Six corrected replays of the failing AUD-035/036 expectations, with positive controls.",
+          "log": "docs/audits/AUD-038-evidence/replay-corrections-aud035-036-d.log",
+          "logSha256": "960923ed784df75e8dc2e4ffd9315a4714af8a60ce8387e64373026a4a25830c"
+        },
+        {
+          "checkId": null,
+          "group": "Other",
+          "label": "replay-corrections-aud035-036",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-038/probes/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-038/probes/replay-corrections.test.mjs",
+          "startedUtc": "2026-12-17T22:10:19.917Z",
+          "endedUtc": "2026-12-17T22:10:21.274Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "",
+          "log": "docs/audits/AUD-038-evidence/replay-corrections-aud035-036.log",
+          "logSha256": "3b953a7038cfb76a69170b8f1390094e94cb5ed0c1b4924169f27e19ccfd01a5"
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "Rust tests",
+          "label": "rust-release-tests-2",
+          "command": "bash -lc status=0; for manifest in packages/dash-shielded-wasm/rust/Cargo.toml packages/recovery-codex32-wasm/rust/Cargo.toml packages/recovery-envelope-wasm/rust/Cargo.toml packages/zcash-orchard-wasm/rust/Cargo.toml; do cargo test --release --locked --manifest-path \"$manifest\" || status=1; done; page=/home/user/Documents/bip_tools/multi-chain-wallet-tools/dist/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html; DERIVER_PAGE=\"$page\" DERIVER_PAGE_SHA256=\"$(sha256sum \"$page\" | cut -d \" \" -f 1)\" cargo test --release --locked --manifest-path apps/key-derivation/launcher/Cargo.toml || status=1; exit \"$status\"",
+          "startedUtc": "2026-12-17T21:55:02.174Z",
+          "endedUtc": "2026-12-17T21:56:26.807Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "cargo test --release for the four WASM crates and the launcher (x86_64 Linux).",
+          "log": "docs/audits/AUD-038-evidence/rust-release-tests-2.log",
+          "logSha256": "9566b91dd1c36daaf8db837cebbed0ce0400521c09e72b8a6a16bd600b95d7c7"
+        },
+        {
+          "checkId": "CHECK-BLD-003",
+          "group": "Supply chain",
+          "label": "rustsec-2",
+          "command": "node --input-type=module -e import {spawnSync} from \"node:child_process\"; import {WASM_CATALOG} from \"./tooling/wasm-modules.mjs\"; import {rustsecMatrix} from \"./tooling/rustsec-accepted.mjs\"; const rows=rustsecMatrix(WASM_CATALOG.lockedCrates()).include; console.log(`Lockfiles: ${rows.length}`); for(const row of rows){const args=[\"audit\",\"--file\",row.lockfile,...row.ignore.split(\",\").filter(Boolean).flatMap(id=>[\"--ignore\",id])]; console.log(row.crate); const result=spawnSync(\"cargo\",args,{stdio:\"inherit\"}); if(result.status!==0)process.exit(result.status??1);}",
+          "startedUtc": "2026-12-17T21:56:39.895Z",
+          "endedUtc": "2026-12-17T21:57:00.293Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "RustSec advisory audit for every lockfile, with the accepted advisories of the repository.",
+          "log": "docs/audits/AUD-038-evidence/rustsec-2.log",
+          "logSha256": "f1c05f87e66a2ff90e18deacbde8a538ca781d3993267e28c01042a4911b68a1"
+        },
+        {
+          "checkId": "CHECK-FUN-007",
+          "group": "Probes",
+          "label": "scanner-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-037/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-037/deriver-probes.test.mjs docs/audits/harnesses/0.2.0/AUD-037/scanner-probes.test.mjs docs/audits/harnesses/0.2.0/AUD-037/inspector-probes.test.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:19.510Z",
+          "endedUtc": "2026-12-17T22:08:20.918Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "AUD-037 Scanner probes.",
+          "log": "docs/audits/AUD-038-evidence/scanner-probes-2.log",
+          "logSha256": "05ed791d0935395446dcb1b1fbccd832c86a416e7e30f1ea0a10bc7cdf447a81"
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "Scoped rerun",
+          "label": "verify-2-failed-files",
+          "command": "pnpm exec vitest run apps/discovery-scanner/tests/controller.test.ts apps/discovery-scanner/tests/candidate-list-import.test.ts apps/discovery-scanner/tests/candidate-list-panel.test.ts apps/psbt-inspector/tests/self-test.test.ts packages/recovery-backup/tests/mnemocode-cards.test.ts",
+          "startedUtc": "2026-12-17T21:27:45.612Z",
+          "endedUtc": "2026-12-17T21:29:54.066Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Scoped rerun of the five files while fuzzing ran; timing failures (AUD-038-BLD002).",
+          "log": "docs/audits/AUD-038-evidence/verify-2-failed-files.log",
+          "logSha256": "2c5a5d01c5bff3be3eadcb1c04e174a1bd03f7c49a42bf22cd93ac9ad119f5ba"
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "Release gate",
+          "label": "verify-2",
+          "command": "pnpm verify",
+          "startedUtc": "2026-12-17T21:11:08.188Z",
+          "endedUtc": "2026-12-17T21:27:25.143Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "Five of 677 test files failed under concurrent load; see AUD-038-BLD002.",
+          "log": "docs/audits/AUD-038-evidence/verify-2.log",
+          "logSha256": "c2729dd6be755058763aecde27af9becb1c115aaa6056e73e691727bc30efba6"
+        },
+        {
+          "checkId": "CHECK-API-002",
+          "group": "Probes",
+          "label": "viewer-probes-2",
+          "command": "pnpm exec vitest run --config docs/audits/harnesses/0.2.0/AUD-037/vitest.config.mjs docs/audits/harnesses/0.2.0/AUD-037/viewer-probes.test.mjs --maxWorkers=1",
+          "startedUtc": "2026-12-17T22:08:20.965Z",
+          "endedUtc": "2026-12-17T22:08:22.133Z",
+          "exitCode": 1,
+          "outcome": "failed",
+          "note": "One AUD-037 probe awaits a rejected batch call without a catch (AbortError is the documented convention); harness contract difference.",
+          "log": "docs/audits/AUD-038-evidence/viewer-probes-2.log",
+          "logSha256": "64badbea7e776f67aff93766b4f2e457b5923b74888d39abe8cb34c537773a90"
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "Browser suites",
+          "label": "browser-files-2",
+          "command": "pnpm test:browser:files",
+          "startedUtc": "2026-12-18T00:02:21.528Z",
+          "endedUtc": "2026-12-18T00:12:18.805Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Browser file tests; run while another browser run was alive on the same host.",
+          "logSha256": "8e72c2c13891f49d962c4eda9214facdc87fb58fda7b49e6aeae4cd4363676d4",
+          "log": "docs/audits/AUD-038-evidence/browser-files-2.log"
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "Browser suites",
+          "label": "browser-selective-2",
+          "command": "pnpm test:browser:selective",
+          "startedUtc": "2026-12-18T00:12:19.811Z",
+          "endedUtc": "2026-12-18T00:15:53.447Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "Browser selective tests; same host conditions as browser-files-2.",
+          "logSha256": "d3e6b1a96597fcdcf1fad0622c07bf5f21eaae4351389d276214e09c223ab698",
+          "log": "docs/audits/AUD-038-evidence/browser-selective-2.log"
+        },
+        {
+          "checkId": "CHECK-SEC-002",
+          "group": "Browser probes",
+          "label": "security-browser-probes-2",
+          "command": "node docs/audits/harnesses/0.2.0/AUD-037/security-browser-probes.mjs",
+          "startedUtc": "2026-12-18T01:27:13.961Z",
+          "endedUtc": "2026-12-18T01:27:34.717Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "AUD-037 browser probes on synthetic input; exit 0 after the other browser runs were stopped.",
+          "logSha256": "8e5a4bec3fb5fcb4805d11046ab45210dea78067b1e66b6441189f648e529e79",
+          "log": "docs/audits/AUD-038-evidence/security-browser-probes-2.log"
+        },
+        {
+          "checkId": "CHECK-SEC-002",
+          "group": "Browser probes",
+          "label": "prior-browser-probes-2",
+          "command": "bash -lc 'set -e; node docs/audits/harnesses/0.2.0/AUD-036/security-browser-probes.mjs; node docs/audits/harnesses/0.2.0/AUD-036/regression-browser-probes.mjs'",
+          "startedUtc": "2026-12-18T01:27:44.037Z",
+          "endedUtc": "2026-12-18T01:28:07.559Z",
+          "exitCode": 0,
+          "outcome": "passed",
+          "note": "AUD-036 security and regression browser probes on synthetic input.",
+          "logSha256": "d8a6f457a627a4d697134d48fdba8f7aa2e0dc2cc2a60bd20e663d831726f8ba",
+          "log": "docs/audits/AUD-038-evidence/prior-browser-probes-2.log"
+        }
+      ],
+      "findings": [
+        {
+          "id": "AUD-038-BLD001",
+          "category": "BLD",
+          "kind": "finding",
+          "title": "Canonical container verify step fails on a link into the ignored dist folder",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "The canonical container cannot finish its verify step, so the release artifacts cannot be produced there.",
+          "evidence": [
+            "docs/audits/AUD-038-evidence/canonical-docker.log (run by the earlier AUD-038 pass, step 17)",
+            "docs/audits/AUD-038-evidence/canonical-wasm-2.log (lines 1275-1313: BUILT_EXIT=1)",
+            "tooling/verify-project-facts.mjs:241 (relative-link check); docs/audits/0.1.5.md (link to ../../dist/dash-community-edition/activity-viewer/Dash_Community_Activity_Viewer.html); .dockerignore (dist excluded)"
+          ],
+          "reproduction": "docker build --no-cache --platform linux/amd64 --file Dockerfile.reproducible --build-arg SOURCE_COMMIT=7fa5de6015d144255d72d03e9c39065267a17188 --build-arg SOURCE_DIRTY=true --target built . (stops at RUN --network=none pnpm verify).",
+          "expected": "The verify gate passes on the source the container receives, and the built stage completes.",
+          "observed": "Error: Broken relative Markdown link in /workspace/docs/audits/0.1.5.md: ../../dist/dash-community-edition/activity-viewer/Dash_Community_Activity_Viewer.html; ELIFECYCLE exit 1.",
+          "impact": "No release artifact can be produced in the canonical container on HEAD. The WASM stage is unaffected and reproduces the committed bytes (see the coverage ledger).",
+          "recommendedFix": "Keep the historical record unchanged and add this exact link to the frozen-link allowance with its reason, or exclude dist links of frozen records; in a separate commit with a regression test.",
+          "requiredVerification": "Uncached container build of the built and artifacts targets passes; pnpm verify passes on an idle host; the WASM comparison is unchanged.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-BLD002",
+          "category": "BLD",
+          "kind": "finding",
+          "title": "Release gate pnpm verify fails on timing-sensitive tests under concurrent load",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Each failing file passes when run alone; a clean run on an idle host is still required before release (not yet run).",
+          "evidence": [
+            "docs/audits/AUD-038-evidence/verify-2.log (5 of 677 files failed; 8501 passed)",
+            "docs/audits/AUD-038-evidence/verify-2-failed-files.log (3 of 5 failed while the fuzz stage ran)",
+            "docs/audits/AUD-038-evidence/r66-controller-isolated.log (3 of 3 pass); failed-files-isolated.log (39 of 39 pass)"
+          ],
+          "reproduction": "Run pnpm verify while another CPU-heavy process is alive (during verify-2, the browser-regressions process of an earlier pass, pid 220283, was running). Failing: candidate-list-import and candidate-list-panel beforeAll hooks (10 s); controller.test.ts cancel cases (fixed 1 s waits); psbt-inspector self-test (60 s); mnemocode-cards PDF export (20 s).",
+          "expected": "The gate passes on an idle host and does not depend on other load.",
+          "observed": "Five timeouts or assertion failures in verify-2; every scoped and isolated rerun passed.",
+          "impact": "The release gate can only be green on a quiet machine. The failures show waits and timeouts that depend on scheduling, not on the product.",
+          "recommendedFix": "Measure each timed-out hook and test under load; make waits event-based instead of fixed; raise a timeout only where the work is intrinsically long. Never relax an assertion.",
+          "requiredVerification": "pnpm verify passes on an idle host; the scoped reruns pass under deliberate load.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-FUN001",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Cosigner key parser accepts a BIP32 origin step at or above 2^31",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Keys and addresses are unaffected; the watch-only export can carry an origin that the Inspector refuses on import.",
+          "evidence": [
+            "packages/coin-protocols/src/coins/multisig-wallet.ts:134-135 (origin regex without a range bound) and :153-157 (path copied)",
+            "packages/crypto-core/src/descriptor-key.ts:122-131 (validateOrigin refuses index >= HARDENED_OFFSET)",
+            "docs/audits/AUD-038-evidence/candidate-probes-c2-c4.log (refusal assertion fails; positive control '/0' passes)"
+          ],
+          "reproduction": "parseCosignerKey('[d34db33f/2147483648]' + an extended public key, versions) does not throw (coordinator probe, docs/audits/harnesses/0.2.0/AUD-038/probes).",
+          "expected": "A refusal: the origin index is outside the BIP32 non-hardened range (validateOrigin).",
+          "observed": "The origin path '2147483648' is returned and carried into the descriptor.",
+          "impact": "A multisig export can contain an origin that the Inspector's own validator refuses on import. Leading zeros are accepted by this parser and refused by the shared validator (traced, not probed).",
+          "recommendedFix": "Parse origin steps with the same bound and leading-zero rule as validateOrigin, from one shared function.",
+          "requiredVerification": "The probe passes; an export and re-import round trip of a multisig descriptor with a maximal origin index is refused at the export.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-FUN002",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Integer input accepts decimal text that rounds to a whole number",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Bounded impact: only inputs with more digits than a double keeps are affected.",
+          "evidence": [
+            "packages/crypto-core/src/validation.ts:4 (DECIMAL_NUMBER_TEXT admits fractions and exponents) and :43-46 (Number() rounds)",
+            "docs/audits/AUD-038-evidence/candidate-probes-c2-c4.log (refusal of 1.0000000000000000001 fails; positive control '2.0' passes)"
+          ],
+          "reproduction": "IntegerInput.parse('1.0000000000000000001', 'Account', 0, 10) returns 1.",
+          "expected": "A refusal: the text is not a whole number (CORE-48).",
+          "observed": "The value 1 is returned for account, branch, start or count.",
+          "impact": "A typed index can silently become another index. Traced, not probed: BIP85 and Silent Payments parameter readers use Number() as a second parse rule (packages/crypto-core bip85-parameters and silent-payment-parameters).",
+          "recommendedFix": "Parse the digits exactly (integer part as BigInt, refuse non-zero fractional digits) and use one parse rule for every numeric input.",
+          "requiredVerification": "The probe passes; BIP85 and Silent Payments parameter tests cover the refusal.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-FUN003",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "SLIP-39 recovery returns a secret chosen by input order when two sets share an identifier",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Needs two sets with one identifier and a group threshold of one; not a normal recovery path. The silent choice is a recovery-guarantee gap, so it is kept open.",
+          "evidence": [
+            "packages/recovery-backup/src/slip39.ts:509-519 (member-level conflict is checked; group-level set identity is not)",
+            "docs/audits/AUD-038-evidence/candidate-probe-c1-slip39.log (refusal fails; positive control passes)",
+            "docs/audits/AUD-038-evidence/candidate-probe-c1-observed.log (forward order returns set A's secret; reverse returns set B's)"
+          ],
+          "reproduction": "Two sets created with the same identifier (fixed random draw), groupThreshold 1, groups 2-of-3 and 2-of-3: group 0 of set A with group 1 of set B; Slip39.recover on that input does not throw.",
+          "expected": "A refusal, as for member-level conflicts (AUD-036-FUN004), because the shares come from different sets.",
+          "observed": "Silent recovery; the returned secret depends on the input order.",
+          "impact": "A wrong secret can be recovered without an error when identifiers collide.",
+          "recommendedFix": "Before grouping, compare the set identity (identifier, extendable flag, iteration exponent, group threshold, member thresholds) across all shares and refuse a mixed input.",
+          "requiredVerification": "The probe passes; the AUD-036-FUN004 regression stays green.",
+          "relatedFindings": [
+            "AUD-036-FUN004"
+          ]
+        },
+        {
+          "id": "AUD-038-API001",
+          "category": "API",
+          "kind": "finding",
+          "title": "Batch input de-duplication keeps one hash written in two cases as two rows",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Duplicated lookups and rows; no amount sum was traced as double-counted.",
+          "evidence": [
+            "apps/activity-viewer/src/batch.ts:29-43 (de-duplication of trimmed raw text)",
+            "packages/dash-network/src/core-hash-lookup-input.ts:25 (lookup treats case and a 0x prefix as one hash)",
+            "docs/audits/AUD-038-evidence/candidate-probes-api002.log (length 2; positive control passes)"
+          ],
+          "reproduction": "distinctViewerBatchInputs(hash + '\\n' + hash.toUpperCase()) returns two entries.",
+          "expected": "One lookup and one row per resource (CHECK-API-003 row identity; CHECK-FUN-007 duplicate hashes).",
+          "observed": "Two entries.",
+          "impact": "Duplicate provider requests and duplicate export rows.",
+          "recommendedFix": "Normalise each line with the lookup's canonical form before the de-duplication.",
+          "requiredVerification": "The probe passes; the batch export test covers case variants.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-SEC001",
+          "category": "SEC",
+          "kind": "finding",
+          "title": "Dash Orchard module does not wipe its spending key on drop",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "The key is returned to JavaScript by design; the exposure is residue in the module's linear memory.",
+          "evidence": [
+            "packages/dash-shielded-wasm/rust/Cargo.toml:14 (orchard with features std only)",
+            "packages/zcash-orchard-wasm/rust/Cargo.toml:15-16 (orchard with the zeroize feature, its comment says it wipes spending keys on drop)",
+            "Dependency source (dashpay orchard fork at 38ac9c1, src/keys.rs:41-42): SpendingKey derives Debug, Copy and Clone only"
+          ],
+          "reproduction": "Read the manifests and the fork source; a linear-memory residue scan after derive_shielded_json was not run.",
+          "expected": "Secret types wipe on drop (RUST-13).",
+          "observed": "The Dash module has no wipe-on-drop path for the spending key.",
+          "impact": "Copies of the spending key can remain in the module's linear memory until overwritten.",
+          "recommendedFix": "Enable the orchard zeroize feature for the Dash module as the Zcash module does; rebuild canonically (RUST-02).",
+          "requiredVerification": "Canonical WASM rebuild; a residue probe on both modules.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-DOC001",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "SECURITY_AUDIT.md says no Orchard spending key crosses into JavaScript; the Dash module returns one",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "A stated protection claim is contradicted; the flow is by design.",
+          "evidence": [
+            "SECURITY_AUDIT.md:138 ('No Orchard spending key, chain code or seed byte crosses into JavaScript')",
+            "packages/dash-shielded-wasm/rust/src/lib.rs:93 (spending_key serialised into the result)",
+            "packages/coin-protocols/src/coins/dash/shielded-result.ts:21, 46; packages/coin-protocols/src/coins/adapters/dash.ts:243 (privateKeys)"
+          ],
+          "reproduction": "Read the three sources named above.",
+          "expected": "The security statement matches the code.",
+          "observed": "The Dash result carries the spending key as a field, marked as a private key.",
+          "impact": "A reader relies on a protection that the Dash flow does not provide.",
+          "recommendedFix": "State the Dash exception in SECURITY_AUDIT.md, or change the design.",
+          "requiredVerification": "The corrected claim is checked against the Dash flow.",
+          "relatedFindings": [
+            "AUD-038-SEC001"
+          ]
+        },
+        {
+          "id": "AUD-038-ARC001",
+          "category": "ARC",
+          "kind": "finding",
+          "title": "Two parsers of person-supplied input have no fuzz target",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "A test gap that RUST-18 requires to be closed; no defect demonstrated.",
+          "evidence": [
+            "tooling/wasm-modules.mjs:44-58 (fuzz catalog: Codex32 decode and interpolate; Envelope open only)",
+            "packages/recovery-envelope-wasm/rust/src/recipient.rs:12-16 (ValidatedRecipient::read)",
+            "packages/recovery-codex32-wasm/rust/src/record.rs:29-55 (typed identifier and index)"
+          ],
+          "reproduction": "Read the catalog and the two parsers; no target calls these functions.",
+          "expected": "Every parser of untrusted bytes has a fuzz target (RUST-18).",
+          "observed": "Neither parser is reached by a fuzz target.",
+          "impact": "Parser faults in these two paths would not be found by the release fuzz budget.",
+          "recommendedFix": "Add fuzz targets with seeds, and list them in the catalog and TARGETS.md.",
+          "requiredVerification": "The new targets run for the release budget without a finding.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-DOC002",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Audit register lists items as open that HEAD fixes",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "A register-status question for the maintainers of this record; no code defect.",
+          "evidence": [
+            "docs/audits/0.2.0.md, register section (AUD-037-SEC003, SEC005, API004 and others listed open)",
+            "git log: AUD-037-SEC003 is named by 17c4ab5f, AUD-037-SEC005 by d3bba9fa, AUD-037-API004 by 56dbc361 (each present at HEAD)"
+          ],
+          "reproduction": "Compare the register's status column with the commits that name the same IDs.",
+          "expected": "A register status matches its fix commits and their verification.",
+          "observed": "The status column still reads open for these items.",
+          "impact": "The published status overstates the open set.",
+          "recommendedFix": "Update the register with the fix commits and their verification evidence, in the record's own commit.",
+          "requiredVerification": "Each listed item links a fix commit and a verification record.",
+          "relatedFindings": [
+            "AUD-037-SEC003",
+            "AUD-037-SEC005",
+            "AUD-037-API004"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "id": "AUD-038-ARC002",
+          "category": "ARC",
+          "kind": "observation",
+          "title": "Launcher accept loop does not back off on persistent accept errors",
+          "severity": "info",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not reproduced; a local resource-exhaustion behaviour only.",
+          "evidence": [
+            "apps/key-derivation/launcher/src/server.rs:70 (listener.incoming().flatten() drops Err values)"
+          ],
+          "reproduction": "Not run: lower the descriptor limit and exhaust descriptors.",
+          "expected": "A bounded backoff when accept fails.",
+          "observed": "A busy loop is possible while descriptors are exhausted (read from the code).",
+          "impact": "CPU use on the local launcher while descriptors are exhausted.",
+          "recommendedFix": "Back off after an accept error; log it.",
+          "requiredVerification": "A descriptor-exhaustion test that bounds CPU.",
+          "relatedFindings": []
+        },
+        {
+          "id": "AUD-038-API002",
+          "category": "API",
+          "kind": "observation",
+          "title": "Unchecked multiplication in the Envelope bundle capacity",
+          "severity": "info",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not reachable in practice: needs a passphrase of about 715 MB.",
+          "evidence": [
+            "packages/recovery-envelope-wasm/rust/src/lib.rs:276 (text.len() * 6 + 2 in release builds)"
+          ],
+          "reproduction": "Read the arithmetic.",
+          "expected": "Checked arithmetic for untrusted sizes.",
+          "observed": "The product wraps in release builds on wasm32 for very large passphrases.",
+          "impact": "A too-small capacity; safe Rust grows the vector, so the effect is residue, not memory unsafety.",
+          "recommendedFix": "Use checked_mul and refuse the input.",
+          "requiredVerification": "A unit test with a size above the limit.",
+          "relatedFindings": []
+        }
+      ],
+      "remediation": [
+        {
+          "id": "AUD-038-BLD001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "docs/audits/AUD-038-evidence/canonical-docker.log (run by the earlier AUD-038 pass, step 17); docs/audits/AUD-038-evidence/canonical-wasm-2.log (lines 1275-1313: BUILT_EXIT=1); tooling/verify-project-facts.mjs:241 (relative-link check); docs/audits/0.1.5.md (link to ../../dist/dash-community-edition/activity-viewer/Dash_Community_Activity_Viewer.html); .dockerignore (dist excluded)"
+        },
+        {
+          "id": "AUD-038-BLD002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "docs/audits/AUD-038-evidence/verify-2.log (5 of 677 files failed; 8501 passed); docs/audits/AUD-038-evidence/verify-2-failed-files.log (3 of 5 failed while the fuzz stage ran); docs/audits/AUD-038-evidence/r66-controller-isolated.log (3 of 3 pass); failed-files-isolated.log (39 of 39 pass)"
+        },
+        {
+          "id": "AUD-038-FUN001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "packages/coin-protocols/src/coins/multisig-wallet.ts:134-135 (origin regex without a range bound) and :153-157 (path copied); packages/crypto-core/src/descriptor-key.ts:122-131 (validateOrigin refuses index >= HARDENED_OFFSET); docs/audits/AUD-038-evidence/candidate-probes-c2-c4.log (refusal assertion fails; positive control '/0' passes)"
+        },
+        {
+          "id": "AUD-038-FUN002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "packages/crypto-core/src/validation.ts:4 (DECIMAL_NUMBER_TEXT admits fractions and exponents) and :43-46 (Number() rounds); docs/audits/AUD-038-evidence/candidate-probes-c2-c4.log (refusal of 1.0000000000000000001 fails; positive control '2.0' passes)"
+        },
+        {
+          "id": "AUD-038-FUN003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "packages/recovery-backup/src/slip39.ts:509-519 (member-level conflict is checked; group-level set identity is not); docs/audits/AUD-038-evidence/candidate-probe-c1-slip39.log (refusal fails; positive control passes); docs/audits/AUD-038-evidence/candidate-probe-c1-observed.log (forward order returns set A's secret; reverse returns set B's)"
+        },
+        {
+          "id": "AUD-038-API001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "apps/activity-viewer/src/batch.ts:29-43 (de-duplication of trimmed raw text); packages/dash-network/src/core-hash-lookup-input.ts:25 (lookup treats case and a 0x prefix as one hash); docs/audits/AUD-038-evidence/candidate-probes-api002.log (length 2; positive control passes)"
+        },
+        {
+          "id": "AUD-038-SEC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "packages/dash-shielded-wasm/rust/Cargo.toml:14 (orchard with features std only); packages/zcash-orchard-wasm/rust/Cargo.toml:15-16 (orchard with the zeroize feature, its comment says it wipes spending keys on drop); Dependency source (dashpay orchard fork at 38ac9c1, src/keys.rs:41-42): SpendingKey derives Debug, Copy and Clone only"
+        },
+        {
+          "id": "AUD-038-DOC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "SECURITY_AUDIT.md:138 ('No Orchard spending key, chain code or seed byte crosses into JavaScript'); packages/dash-shielded-wasm/rust/src/lib.rs:93 (spending_key serialised into the result); packages/coin-protocols/src/coins/dash/shielded-result.ts:21, 46; packages/coin-protocols/src/coins/adapters/dash.ts:243 (privateKeys)"
+        },
+        {
+          "id": "AUD-038-ARC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "tooling/wasm-modules.mjs:44-58 (fuzz catalog: Codex32 decode and interpolate; Envelope open only); packages/recovery-envelope-wasm/rust/src/recipient.rs:12-16 (ValidatedRecipient::read); packages/recovery-codex32-wasm/rust/src/record.rs:29-55 (typed identifier and index)"
+        },
+        {
+          "id": "AUD-038-DOC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "docs/audits/0.2.0.md, register section (AUD-037-SEC003, SEC005, API004 and others listed open); git log: AUD-037-SEC003 is named by 17c4ab5f, AUD-037-SEC005 by d3bba9fa, AUD-037-API004 by 56dbc361 (each present at HEAD)"
+        }
+      ],
+      "limitations": [
+        "The full browser regression run did not complete (two runs were stopped, one by hand and one by the memory watchdog), so its outcome is not claimed. The clean verify run on an idle host did not run. The remaining browser probes were not run.",
+        "Manual screen-reader, keyboard and IME checks were not performed.",
+        "Target rows for macOS, Windows and aarch64 Linux were not run on this host.",
+        "Read-only review agents' candidates not reproduced by a probe are listed as candidates, not findings."
+      ],
+      "grants": [
+        {
+          "location": "apps/key-derivation/src/index.html:9; apps/psbt-inspector/src/index.html:9",
+          "grant": "CSP connect-src none",
+          "purpose": "Offline boundary of the Deriver and the Inspector pages",
+          "admits": "Nothing over the network from the page; a compromised script on the page cannot reach a host",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "No network is needed by these pages",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/discovery-scanner/src/shell.html:63",
+          "grant": "iframe sandbox allow-scripts without allow-same-origin, popups, forms or downloads",
+          "purpose": "Opaque origin for the secret vault",
+          "admits": "Vault code runs with an opaque origin and posts only through the port it was given",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The vault needs scripts; the other tokens are absent by design",
+          "order": "The sandbox applies when the frame loads, before any vault code runs (read from the shell template)",
+          "findingId": null
+        },
+        {
+          "location": "packages/network-boundary/src/iframe-protocol.ts:81-86; client.ts:288-300",
+          "grant": "MessagePort channel taken once from window.parent",
+          "purpose": "Channel for the vault and the network worker",
+          "admits": "Operations of the fixed allowlist only; the shell has no window message listener",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The channel must exist to answer requests",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/network-boundary/src/bounded-fetch.ts:6-11",
+          "grant": "fetch with redirect error, credentials omit",
+          "purpose": "Provider requests without cookies or redirects",
+          "admits": "Requests to the hosts of the provider allowlist",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "Provider hosts are fixed per adapter",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/public-data-providers/src/cardano/blockfrost.ts:118-122; apps/activity-viewer/src/index.html:318",
+          "grant": "provider key in the project_id header",
+          "purpose": "Authenticate to the Blockfrost-compatible provider",
+          "admits": "The provider and any proxy on the route see the key",
+          "narrowestForm": "The header, scoped to that provider only",
+          "whyNoNarrower": "The provider requires the key on each request",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/shared-ui/src/copy-broker.ts:15-19 (copy); apps/discovery-scanner/src/export-broker.ts:37-40, 65 (save)",
+          "grant": "clipboard write and file save from the shell on a user activation",
+          "purpose": "Copy and save public result values from the vault",
+          "admits": "Vault code can write the clipboard or save public text for about 5 s after any press in the vault or the shell",
+          "narrowestForm": "A per-value confirmation; not implemented",
+          "whyNoNarrower": "Documented residual (SECURITY_AUDIT.md:91, :97); the public text is the only content allowed",
+          "order": "The activation window opens at the press and closes after the window; no step precedes the gate",
+          "findingId": null
+        },
+        {
+          "location": "Dockerfile.reproducible (verify and build stages)",
+          "grant": "--network=none for verify and build; digest-pinned base image; checksummed downloads in the toolchain stage",
+          "purpose": "Reproducible container build",
+          "admits": "The toolchain stage reaches the internet for pinned downloads only; the verify stages reach nothing",
+          "narrowestForm": "Already narrow",
+          "whyNoNarrower": "The toolchain download is needed once per build",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/key-derivation/launcher/src/server.rs",
+          "grant": "local HTTP launcher: 16 KiB head cap, exact Host match, 16 connections, per-request deadlines",
+          "purpose": "Serve the page to the local browser only",
+          "admits": "Local clients that send the exact Host value; a busy loop is possible on persistent accept errors",
+          "narrowestForm": "Already narrow except the accept loop",
+          "whyNoNarrower": "The loopback listener is required",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/*/rust (four WebAssembly modules); secret-protection-core ZeroingAllocator (wasm32)",
+          "grant": "zeroing allocator for freed blocks",
+          "purpose": "Wipe freed secret buffers in the modules",
+          "admits": "No wipe of spending keys that the module keeps without the zeroize feature (Dash)",
+          "narrowestForm": "Enable the zeroize feature where the key type has it",
+          "whyNoNarrower": "No narrower form for an allocator",
+          "order": null,
+          "findingId": "AUD-038-SEC001"
+        }
+      ],
+      "verdict": "FAIL",
+      "auditKind": "release",
+      "releasePhase": "candidate",
+      "targetMatrix": [
+        {
+          "package": "Four WebAssembly modules",
+          "target": "wasm32-unknown-unknown",
+          "profile": "release",
+          "features": "default",
+          "environment": "Dockerfile.reproducible (container); Node and browsers for the run",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "not-run",
+          "evidence": "canonical-wasm-2: 16 committed generated files and the manifest equal the container output; the built stage is blocked by AUD-038-BLD001; Node and browser runs pending",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "Docker container",
+          "checks": "canonical-wasm-2"
+        },
+        {
+          "package": "Four WebAssembly modules",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug and release",
+          "features": "default",
+          "environment": "this host, x86_64 Linux",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "not-run",
+          "evidence": "release tests passed (rust-release-tests-2); the debug host tests did not complete (verify-2 stopped at vitest); MSRV 1.100.0 check passed (msrv-1100-2)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "this host",
+          "checks": "rust-release-tests-2; msrv-1100-2"
+        },
+        {
+          "package": "Executable Key Derivation Tool",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "none",
+          "environment": "this host, x86_64 Linux (not the ubuntu-24.04 runner)",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "launcher-host-build-2; launcher-runtime-2 (verify-key-derivation-launcher)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "this host",
+          "checks": "launcher-host-build-2; launcher-runtime-2"
+        },
+        {
+          "package": "Executable Key Derivation Tool",
+          "target": "aarch64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "none",
+          "environment": "ubuntu-24.04-arm runner",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "gap: no aarch64 Linux runner on this host; Clippy from check-rust (host-side)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "none",
+          "checks": ""
+        },
+        {
+          "package": "Executable Key Derivation Tool",
+          "target": "x86_64-pc-windows-gnu",
+          "profile": "release",
+          "features": "none",
+          "environment": "windows-2025 runner",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "gap: no Windows runner on this host; Clippy from check-rust (host-side)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "none",
+          "checks": ""
+        },
+        {
+          "package": "Executable Key Derivation Tool",
+          "target": "aarch64-apple-darwin",
+          "profile": "release",
+          "features": "none",
+          "environment": "macos-15 runner",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "gap: no macOS runner on this host; Clippy from check-rust (host-side)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "none",
+          "checks": ""
+        },
+        {
+          "package": "Executable Key Derivation Tool",
+          "target": "x86_64-apple-darwin",
+          "profile": "release",
+          "features": "none",
+          "environment": "macos-15-intel runner",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "gap: no macOS Intel runner on this host; Clippy from check-rust (host-side)",
+          "revision": "7fa5de6015d144255d72d03e9c39065267a17188",
+          "runner": "none",
+          "checks": ""
+        }
+      ]
     }
   ],
   "register": [
@@ -9273,6 +10492,136 @@
       "fixCommits": [],
       "verificationCommit": null,
       "evidence": "IntakeWritePlan and CanonicalWasmImport comments explicitly permit partial updates; MnemoCode sync deletes generated output before independent writes"
+    },
+    {
+      "id": "AUD-038-BLD001",
+      "severity": "medium",
+      "status": "open",
+      "title": "Canonical container verify step fails on a link into the ignored dist folder",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "canonical-wasm-2.log: BUILT_EXIT=1 at lines 1275-1313; tooling/verify-project-facts.mjs:241"
+    },
+    {
+      "id": "AUD-038-BLD002",
+      "severity": "medium",
+      "status": "open",
+      "title": "Release gate pnpm verify fails on timing-sensitive tests under concurrent load",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "verify-2.log: 5 of 677 files failed; r66-controller-isolated and failed-files-isolated pass when run alone"
+    },
+    {
+      "id": "AUD-038-FUN001",
+      "severity": "medium",
+      "status": "open",
+      "title": "Cosigner key parser accepts a BIP32 origin step at or above 2^31",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "candidate-probes-c2-c4.log: refusal assertion fails; positive control passes"
+    },
+    {
+      "id": "AUD-038-FUN002",
+      "severity": "low",
+      "status": "open",
+      "title": "Integer input accepts decimal text that rounds to a whole number",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "candidate-probes-c2-c4.log: refusal of 1.0000000000000000001 fails"
+    },
+    {
+      "id": "AUD-038-FUN003",
+      "severity": "medium",
+      "status": "open",
+      "title": "SLIP-39 recovery returns a secret chosen by input order when two sets share an identifier",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "candidate-probe-c1-observed.log: forward and reverse orders return different secrets; related to AUD-036-FUN004"
+    },
+    {
+      "id": "AUD-038-API001",
+      "severity": "low",
+      "status": "open",
+      "title": "Batch input de-duplication keeps one hash written in two cases as two rows",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "candidate-probes-api002.log: case variants of one hash are two rows"
+    },
+    {
+      "id": "AUD-038-SEC001",
+      "severity": "low",
+      "status": "open",
+      "title": "Dash Orchard module does not wipe its spending key on drop",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Cargo.toml feature sets; dependency source: SpendingKey derives Copy and Clone"
+    },
+    {
+      "id": "AUD-038-DOC001",
+      "severity": "low",
+      "status": "open",
+      "title": "SECURITY_AUDIT.md says no Orchard spending key crosses into JavaScript; the Dash module returns one",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "SECURITY_AUDIT.md:138; packages/dash-shielded-wasm/rust/src/lib.rs:93; related to AUD-038-SEC001"
+    },
+    {
+      "id": "AUD-038-ARC001",
+      "severity": "low",
+      "status": "open",
+      "title": "Two parsers of person-supplied input have no fuzz target",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "tooling/wasm-modules.mjs:44-58; Codex32 decode and interpolate, Envelope recipient read"
+    },
+    {
+      "id": "AUD-038-DOC002",
+      "severity": "low",
+      "status": "open",
+      "title": "Audit register lists items as open that HEAD fixes",
+      "foundIn": {
+        "auditId": "AUD-038",
+        "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "git log names 17c4ab5f, d3bba9fa and 56dbc361 for AUD-037-SEC003, SEC005 and API004"
     }
   ]
 }
