@@ -14,6 +14,7 @@ import {
   parseKeyDerivationFeatures,
 } from "./key-derivation-features.mjs";
 import { sidecarPath } from "./page-sidecar.mjs";
+import { customToolArtifact } from "./tool-feature-options.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const multiChain = BUILD_PROFILES["multi-chain"];
@@ -70,12 +71,11 @@ describe("the default page name of a custom build", () => {
       const page =
         job.toolId === "key-derivation"
           ? deriverPage(profile, job.coins, job.features)
-          : defaultCustomArtifact(
-              root,
-              profile,
-              getToolBuild(profile, job.toolId).artifactName.replace(/\.html$/u, ""),
-              { coins: job.coins, selected: job.features },
-            );
+          : customToolArtifact(root, profile, job.toolId, getToolBuild(profile, job.toolId), {
+              custom: true,
+              coins: job.coins,
+              selected: job.features,
+            });
       if (longestNameBytes(page) > CUSTOM_ARTIFACT_NAME_BYTES) tooLong.push(page);
       // Every job of the plan is a selection of its own, so a page named twice is shared.
       if (names.has(page)) shared.push(page);

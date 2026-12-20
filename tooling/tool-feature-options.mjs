@@ -6,6 +6,7 @@ import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { tokenProviderOrigins } from "./stablecoins.mjs";
 import { ToolBuildPolicy } from "./tool-build-policy.mjs";
+import { defaultCustomArtifact } from "./custom-artifact-name.mjs";
 import { admitBuildArguments, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 import DASH_ENDPOINTS from "../packages/dash-network/src/dash-endpoints.json" with { type: "json" };
@@ -195,17 +196,14 @@ export function requestedArtifact(root, requestedOutput) {
   return output;
 }
 
+/**
+ * The page a custom Viewer, Scanner or Inspector build writes: the one `--output` names, else the
+ * bounded default name of its selection, as the Deriver's (AUD-039-BLD001).
+ */
 export function customToolArtifact(root, profile, toolId, tool, options, requestedOutput) {
   if (!options.custom && requestedOutput === undefined) return undefined;
   if (requestedOutput !== undefined) return requestedArtifact(root, requestedOutput);
-  const featureSlug = options.selected.length === 0 ? "base" : options.selected.join("_");
-  return resolve(
-    root,
-    "dist",
-    "custom-builds",
-    profile.id,
-    `${tool.artifactName.replace(/\.html$/u, "")}_${options.coins.join("-")}__${featureSlug}.html`,
-  );
+  return defaultCustomArtifact(root, profile, tool.artifactName.replace(/\.html$/u, ""), options);
 }
 
 export function parseRequestedOutput(args = process.argv.slice(2)) {
