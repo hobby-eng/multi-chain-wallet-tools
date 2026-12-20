@@ -25,10 +25,11 @@ import {
   type WalletEvidenceRequest,
 } from "@ckd/recovery-backup/mnemocode-wallet.js";
 import { mnemocode, whenMnemoCodeLoaded } from "@ckd/recovery-backup/mnemocode-engine.js";
-import { LiteralSecretField } from "@ckd/ui/literal-secret-field.js";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { inCoinMenuOrder } from "./coin-menu-order.js";
 import { installSecretToggle, PHRASE_FILE_IMPORT, required } from "./recovery-workspace-shared.js";
+import { oneLinePassphrase } from "./deriver-passphrase.js";
+import { clearWithPage } from "./recovery-mnemocode-section-run.js";
 import { defined } from "@ckd/core/defined.js";
 
 /** The network named with a master fingerprint, which is the same on every network. */
@@ -49,7 +50,8 @@ export class WalletEvidenceField {
   /** The key fields, absent from an edition without Bitcoin. */
   readonly #keyKind: HTMLSelectElement | null;
   readonly #key: HTMLInputElement | null;
-  readonly #passphrase: LiteralSecretField;
+  /** One line, as in Generate & Derive, where a found wallet goes with it (deriver-passphrase.ts). */
+  readonly #passphrase: HTMLTextAreaElement;
   /** The address field; a test page may leave it out. */
   readonly #address: HTMLInputElement | null;
   /** Shows the passphrase also when a candidate list needs it without a wallet check. */
@@ -68,17 +70,22 @@ export class WalletEvidenceField {
     this.#keyKind = document.querySelector<HTMLSelectElement>(`#${prefix}-wallet-key-kind`);
     this.#key = document.querySelector<HTMLInputElement>(`#${prefix}-wallet-key`);
     const passphrase = required<HTMLTextAreaElement>(`#${prefix}-wallet-passphrase`);
-    this.#passphrase = new LiteralSecretField(passphrase);
+    this.#passphrase = passphrase;
+    // Emptied on the tab's Clear and when the page is left, as a typed secret.
+    clearWithPage(passphrase, () => {
+      passphrase.value = "";
+    });
     if (this.#key !== null)
       installTextFileImport(document, this.#key, {
         accept: PHRASE_FILE_IMPORT.accept,
         preserveWhitespace: false,
       });
+    // A file's CR, which the field would show as LF, is refused there; any other line break when
+    // the passphrase is read.
     installTextFileImport(document, passphrase, {
       accept: PHRASE_FILE_IMPORT.accept,
       preserveWhitespace: true,
       stripFinalLineBreak: true,
-      value: this.#passphrase,
     });
     installSecretToggle(`#toggle-${prefix}-wallet-passphrase`, `#${prefix}-wallet-passphrase`, {
       subject: "BIP39 passphrase",
@@ -160,8 +167,9 @@ export class WalletEvidenceField {
     this.#show();
   }
 
+  /** The passphrase; one with a line break is refused (PassphraseLineBreakError). */
   get passphrase(): string {
-    return this.#passphrase.read();
+    return oneLinePassphrase(this.#passphrase.value);
   }
 
   /** The evidence and passphrase to compare each candidate with, or undefined for none. */
@@ -170,7 +178,7 @@ export class WalletEvidenceField {
     if (evidence === undefined) return undefined;
     // MnemoCode checks the evidence as it is made, so wrong evidence is refused before a search.
     walletEvidenceOf(mnemocode(), evidence).free();
-    return { evidence, passphrase: this.#passphrase.read() };
+    return { evidence, passphrase: this.passphrase };
   }
 
   /**

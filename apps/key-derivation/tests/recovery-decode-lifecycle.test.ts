@@ -2,6 +2,8 @@ import { action, decodeHarness, fixture, trace } from "./recovery-decode-fixture
 import { startMissingCodeSearch, startOfferedCodeSearch } from "./recovery-decode-fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { RecoveryDeriverHandoff } from "../src/ui/recovery-deriver-handoff.js";
+import { PassphraseLineBreakError } from "../src/ui/deriver-passphrase.js";
+import { renderRecoveredMnemonicBundle } from "../src/ui/recovery-workspace-shared.js";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { foundAmongOthers, MISSING_CODES_TEXTS } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { MnemoCodeMarkedCodes } from "@ckd/recovery-backup/mnemocode-marked-codes.js";
@@ -120,6 +122,104 @@ describe("AUD-028-API005 captured recovery factors", () => {
       new RecoveryDeriverHandoff(page as unknown as Document, open).use(fixture.phrase),
     ).toThrow("The primary recovery source fields are unavailable.");
     expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe("AUD-039-API001 one-line BIP39 passphrase", () => {
+  // Generate & Derive's password field would drop every CR and LF of these and open another wallet.
+  const broken = {
+    LF: "synthetic row1\nsynthetic row2",
+    CRLF: "synthetic row1\r\nsynthetic row2",
+    "a lone CR": "synthetic row1\rsynthetic row2",
+    "a final LF": "synthetic row1\n",
+  };
+
+  /** Decode's search of the missing codes, checked against the wallet, after a pasted passphrase. */
+  function searchWithPastedPassphrase(passphrase: string) {
+    const harness = decodeHarness();
+    edit(harness.page.require("mnemocode-input"), fixture.marked);
+    harness.page.require("decode-mnemocode").click();
+    // A paste reaches the field as one input event with the whole text.
+    edit(harness.page.require("mnemocode-decode-wallet-passphrase"), passphrase);
+    const way = harness.page
+      .require("mnemocode-decode-missing-way-list")
+      .querySelectorAll("input")
+      .find((radio) => radio.value === "wallet")!;
+    way.checked = true;
+    way.dispatchEvent(new Event("change", { bubbles: true }));
+    harness.page.require("mnemocode-decode-missing-search").click();
+    return harness;
+  }
+
+  for (const [name, passphrase] of Object.entries(broken))
+    it(`refuses a passphrase with ${name} before the search starts`, async () => {
+      const harness = searchWithPastedPassphrase(passphrase);
+      await settlePromises();
+      expect(trace.workerRuns).toHaveLength(0);
+      expect(harness.page.require("mnemocode-decode-missing-status").textContent).toBe(
+        new PassphraseLineBreakError().message,
+      );
+      expect(harness.useMnemonicInDeriver).not.toHaveBeenCalled();
+    });
+
+  it("hands an ordinary pasted passphrase to the Deriver exactly as checked", async () => {
+    // Spaces at the ends and inside are part of the passphrase and change the wallet.
+    const passphrase = " synthetic  one-line passphrase ";
+    const harness = searchWithPastedPassphrase(passphrase);
+    const mnemonic = harness.page.add("mnemonic", "textarea");
+    const password = harness.page.add("passphrase", "input");
+    const handoff = new RecoveryDeriverHandoff(harness.page as unknown as Document, vi.fn());
+    harness.useMnemonicInDeriver.mockImplementation(handoff.use.bind(handoff));
+    const run = trace.workerRuns[0]!;
+    expect(run.request.wallet).toMatchObject({ passphrase });
+    run.resolve({ kind: "found", places: "Code 12", codes: fixture.phrase });
+    await settlePromises();
+    action(harness.result, "Use in Generate & Derive")!.click();
+    expect([mnemonic.value, password.value]).toEqual([fixture.phrase, passphrase]);
+  });
+
+  for (const [name, passphrase] of Object.entries(broken))
+    it(`refuses ${name} at the handoff before any Deriver field changes`, () => {
+      const page = new RecoveryTestPage();
+      const mnemonic = page.add("mnemonic", "textarea");
+      const password = page.add("passphrase", "input");
+      mnemonic.value = fixture.otherPhrase;
+      password.value = "synthetic previous wallet factor";
+      const open = vi.fn();
+      expect(() =>
+        new RecoveryDeriverHandoff(page as unknown as Document, open).use(
+          fixture.phrase,
+          passphrase,
+        ),
+      ).toThrow(PassphraseLineBreakError);
+      expect(open).not.toHaveBeenCalled();
+      expect([mnemonic.value, password.value]).toEqual([
+        fixture.otherPhrase,
+        "synthetic previous wallet factor",
+      ]);
+    });
+
+  it("offers a restored envelope's phrase in the Deriver only with a one-line passphrase", () => {
+    const page = new RecoveryTestPage();
+    for (const [passphrase, offered] of [
+      [broken.LF, false],
+      ["synthetic one-line passphrase", true],
+    ] as const) {
+      const container = page.add(`envelope-${String(offered)}`, "div");
+      const use = vi.fn();
+      renderRecoveredMnemonicBundle(
+        container as unknown as HTMLElement,
+        fixture.phrase,
+        passphrase,
+        async () => undefined,
+        use,
+        () => new Uint8Array(64),
+      );
+      const button = action(container, "Use in Generate & Derive");
+      expect(button !== undefined).toBe(offered);
+      button?.click();
+      expect(use.mock.calls).toEqual(offered ? [[fixture.phrase, passphrase]] : []);
+    }
   });
 });
 

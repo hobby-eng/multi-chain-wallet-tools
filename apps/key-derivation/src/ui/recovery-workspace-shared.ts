@@ -2,6 +2,7 @@ import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import { SecretToggle, type SecretToggleWording } from "@ckd/ui/secret-toggle.js";
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
+import { isOneLinePassphrase } from "./deriver-passphrase.js";
 import { textLines } from "@ckd/core/text-lines.js";
 import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js";
@@ -262,14 +263,15 @@ export function renderSensitiveShares(
 
 /**
  * A recovered phrase, concealed until shown, with Copy (left out when `copy` is undefined, for a
- * phrase that must not reach the clipboard), Use in Generate & Derive and the Seed Diagnostic.
+ * phrase that must not reach the clipboard), Use in Generate & Derive (left out when `useInDeriver`
+ * is undefined) and the Seed Diagnostic.
  * @help deriver-recovery-restored-phrase
  */
 export function renderRecoveredMnemonic(
   container: HTMLElement,
   mnemonic: string,
   copy: ((value: string) => Promise<void>) | undefined,
-  useInDeriver: (mnemonic: string) => void,
+  useInDeriver: ((mnemonic: string) => void) | undefined,
   mnemonicToSeed: (mnemonic: string, passphrase: string) => Uint8Array,
   diagnosticPassphrase = "",
   current: () => boolean = () => true,
@@ -313,11 +315,14 @@ export function renderRecoveredMnemonicBundle(
   useInDeriver: (mnemonic: string, passphrase?: string) => void,
   mnemonicToSeed: (mnemonic: string, passphrase: string) => Uint8Array,
 ): void {
+  // An envelope made elsewhere may hold a passphrase with a line break, which Generate & Derive's
+  // one-line field cannot take unchanged: the phrase is then not offered there (AUD-039-API001).
+  const offered = bip39Passphrase === undefined || isOneLinePassphrase(bip39Passphrase);
   renderRecoveredMnemonic(
     container,
     mnemonic,
     copy,
-    (value) => useInDeriver(value, bip39Passphrase),
+    offered ? (value) => useInDeriver(value, bip39Passphrase) : undefined,
     mnemonicToSeed,
     bip39Passphrase ?? "",
   );
@@ -327,7 +332,11 @@ export function renderRecoveredMnemonicBundle(
       bip39Passphrase,
       { subject: "passphrase", copy: "Copy passphrase" },
       copy,
-      "This passphrase was stored inside the encrypted Seed Envelope content.",
+      "This passphrase was stored inside the encrypted Seed Envelope content." +
+        (offered
+          ? ""
+          : " It contains a line break, and Generate & Derive takes a passphrase on one line, so " +
+            "the phrase is not offered there."),
     );
   }
 }

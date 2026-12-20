@@ -1,3 +1,5 @@
+import { oneLinePassphrase } from "./deriver-passphrase.js";
+
 /** Places a recovered wallet's captured factors in the primary Deriver fields together. */
 export class RecoveryDeriverHandoff {
   readonly #document: Document;
@@ -8,7 +10,9 @@ export class RecoveryDeriverHandoff {
     this.#openDeriver = openDeriver;
   }
 
+  /** Refuses a passphrase with a line break before any field changes (AUD-039-API001). */
   use(mnemonic: string, passphrase = ""): void {
+    oneLinePassphrase(passphrase);
     const mnemonicInput = this.#document.querySelector<HTMLTextAreaElement>("#mnemonic");
     const passphraseInput = this.#document.querySelector<HTMLInputElement>("#passphrase");
     if (mnemonicInput === null || passphraseInput === null) {
