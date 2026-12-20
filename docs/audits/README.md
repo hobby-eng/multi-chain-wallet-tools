@@ -48,6 +48,9 @@ One row per audit, in number order. The verdict is the report's own stated concl
 | [AUD-032](0.1.5.md#aud-032) | [0.1.5](0.1.5.md) | 2026-10-14      | `0447031`       | Docker comparison required before release               |
 | [AUD-033](0.1.5.md#aud-033) | [0.1.5](0.1.5.md) | 2026-10-15      | `8bdd37a`       | migration is partial                                    |
 | [AUD-034](0.1.5.md#aud-034) | [0.1.5](0.1.5.md) | 2026-10-15      | `8bdd37a`       | baseline, not release acceptance                        |
+| [AUD-035](0.2.0.md#aud-035) | [0.2.0](0.2.0.md) | 2026-12-15      | `46fee8e`       | FAIL                                                    |
+| [AUD-036](0.2.0.md#aud-036) | [0.2.0](0.2.0.md) | 2026-12-16      | `a829285`       | FAIL                                                    |
+| [AUD-037](0.2.0.md#aud-037) | [0.2.0](0.2.0.md) | 2026-12-17      | `3f1033a`       | FAIL                                                    |
 
 ## Report file names
 
