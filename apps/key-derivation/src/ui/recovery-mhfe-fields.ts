@@ -31,6 +31,7 @@ import {
   type ReviewAnswer,
 } from "./recovery-mhfe-status.js";
 import { installSecretToggle, required } from "./recovery-workspace-shared.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 
 /** The status line of a review dropped because the password changed while it ran. */
 const REVIEW_DROPPED = "The password changed while it was reviewed. Press the button again.";
@@ -84,8 +85,8 @@ export class PimField {
    */
   value(): number {
     if (this.#choice.value !== PimField.#OTHER) return Number(this.#choice.value);
-    if (this.#input.value === "" || this.#input.validity.badInput) return Number.NaN;
-    return Number(this.#input.value);
+    if (this.#input.validity.badInput) return Number.NaN;
+    return IntegerInput.wholeNumber(this.#input.value);
   }
 
   /**

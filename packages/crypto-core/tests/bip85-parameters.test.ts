@@ -46,10 +46,22 @@ describe("BIP85 public parameter admission", () => {
     expect(new Bip85Parameters({ application: "hex", index: 0, bytes }).options.bytes).toBe(bytes);
   });
 
-  it.each(["", "  ", "-1", "0.5", "2147483648"])("refuses the index page field %j", (index) => {
-    expect(() =>
-      Bip85Parameters.fromFields({ application: "bip39", index, words: "12", bytes: "" }),
-    ).toThrow(expect.objectContaining({ code: "bip85.index" }));
+  // "1.0000000000000000001" is no index 1, though a double rounds it to 1 (AUD-038-FUN002).
+  it.each(["", "  ", "-1", "0.5", "2147483648", "1.0000000000000000001", "0x1"])(
+    "refuses the index page field %j",
+    (index) => {
+      expect(() =>
+        Bip85Parameters.fromFields({ application: "bip39", index, words: "12", bytes: "" }),
+      ).toThrow(expect.objectContaining({ code: "bip85.index" }));
+    },
+  );
+
+  it("reads the page fields exactly, as every typed whole number", () => {
+    const fields = { application: "hex", index: "2.0", words: "", bytes: "1.6e1" } as const;
+    expect(Bip85Parameters.fromFields(fields).options).toMatchObject({ index: 2, bytes: 16 });
+    expect(() => Bip85Parameters.fromFields({ ...fields, bytes: "16.000000000000000001" })).toThrow(
+      expect.objectContaining({ code: "bip85.bytes" }),
+    );
   });
 
   it("retains explicit-width validation on the individual public methods", () => {

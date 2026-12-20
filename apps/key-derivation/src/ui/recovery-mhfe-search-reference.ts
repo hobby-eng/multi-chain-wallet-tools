@@ -16,6 +16,7 @@ import {
   type WalletReference,
 } from "./recovery-mhfe-reference.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import { describe } from "./recovery-mhfe-status.js";
 import { required } from "./recovery-workspace-shared.js";
 
@@ -240,9 +241,8 @@ export class SearchReference {
     if (!this.#gapAsked || !this.isAddress || this.#path.chosen || this.#gap === undefined)
       return undefined;
     const { input } = this.#gap;
-    const gap = Number(input.value);
-    if (input.value.trim() === "" || input.validity.badInput || !Number.isSafeInteger(gap))
-      throw new Error(SCAN_GAP_RANGE);
+    const gap = IntegerInput.wholeNumber(input.value);
+    if (input.validity.badInput || !Number.isSafeInteger(gap)) throw new Error(SCAN_GAP_RANGE);
     if (gap < 1 || gap > MOST_SCAN_GAP) throw new Error(SCAN_GAP_RANGE);
     return gap;
   }

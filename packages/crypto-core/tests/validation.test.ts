@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseConcurrency, parseInteger } from "../src/validation.js";
+import { IntegerInput, parseConcurrency, parseInteger } from "../src/validation.js";
 
 describe("shared numeric validation", () => {
   it("accepts bounded values and rejects unsafe/negative values", () => {
@@ -42,3 +42,41 @@ it.each([NaN, Infinity, -1])("refuses an invalid upper bound %s", (maximum) => {
     expect.objectContaining({ code: "input.integer.invalid" }),
   );
 });
+
+// A double rounds each of these to a whole number; none of them is one (AUD-038-FUN002).
+it.each([
+  "1.0000000000000000001",
+  "0.99999999999999999999",
+  "1.5e0",
+  "15e-1",
+  "9007199254740993",
+  "9007199254740992",
+  "1e16",
+  "1e99999999999999999999",
+])("refuses %s, which is no safe whole number", (value) => {
+  expect(() => parseInteger(value, "Account", 0, 10)).toThrow(
+    expect.objectContaining({ code: "input.integer.invalid" }),
+  );
+  expect(IntegerInput.wholeNumber(value)).toBeNaN();
+});
+
+it.each([
+  ["2.0", 2],
+  ["2.", 2],
+  ["0.7e1", 7],
+  ["700e-2", 7],
+  ["-0", 0],
+  ["0e99999999999999999999", 0],
+  ["-3", -3],
+  ["9007199254740991", 9007199254740991],
+  ["9.007199254740991e15", 9007199254740991],
+] as const)("reads %s exactly as %d", (value, expected) => {
+  expect(IntegerInput.wholeNumber(value)).toBe(expected);
+});
+
+it.each(["", " ", ".", "e1", "+", "1e", "1..0", "0x10", "1_000"])(
+  "reads no whole number from %j",
+  (value) => {
+    expect(IntegerInput.wholeNumber(value)).toBeNaN();
+  },
+);

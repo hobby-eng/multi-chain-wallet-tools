@@ -1,7 +1,10 @@
 const DEFAULT_CONCURRENCY_MAXIMUM = 5;
 const MAX_INTEGER_TEXT_UNITS = 64;
-// Native number controls use decimal notation, including fractions/exponents that evaluate to integers.
-const DECIMAL_NUMBER_TEXT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
+// Native number controls use decimal notation, including fractions and exponents: "2.0" and "2e0"
+// write 2. The parts of such text, read digit by digit so that no rounding admits another number.
+const DECIMAL_NUMBER_TEXT = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/iu;
+/** The most digits a safe integer has (Number.MAX_SAFE_INTEGER, 9007199254740991). */
+const SAFE_INTEGER_DIGITS = 16;
 
 /** Invalid integer text; its value is never included in the failure. */
 export class IntegerInputError extends Error {
@@ -31,6 +34,31 @@ export class IntegerInput {
     return MAX_INTEGER_TEXT_UNITS;
   }
 
+  /**
+   * The safe integer that decimal `text` writes exactly, such as 7 for "7", " 7 ", "7.00" or "0.7e1",
+   * or NaN for any other text: an empty field, a fraction that is not zero however small
+   * ("1.0000000000000000001"), a number beyond Number.MAX_SAFE_INTEGER, or another notation. The
+   * one rule for reading a typed whole number (AUD-038-FUN002); a reader that refuses with its own
+   * words checks the range of the result itself.
+   */
+  static wholeNumber(text: string): number {
+    const parts = DECIMAL_NUMBER_TEXT.exec(text.trim());
+    if (parts === null) return Number.NaN;
+    const [, sign = "", whole = "", fraction = "", exponentText = "0"] = parts;
+    if (whole === "" && fraction === "") return Number.NaN;
+    const exponent = Number(exponentText);
+    // The value is `digits` times ten to the power `shift`, read without rounding.
+    const significant = `${whole}${fraction}`.replace(/^0+/u, "");
+    const digits = significant.replace(/0+$/u, "");
+    if (digits === "") return 0;
+    const shift = exponent - fraction.length + (significant.length - digits.length);
+    if (!Number.isSafeInteger(shift) || shift < 0 || digits.length + shift > SAFE_INTEGER_DIGITS)
+      return Number.NaN;
+    const magnitude = BigInt(digits) * 10n ** BigInt(shift);
+    if (magnitude > BigInt(Number.MAX_SAFE_INTEGER)) return Number.NaN;
+    return sign === "-" ? -Number(magnitude) : Number(magnitude);
+  }
+
   /** Parse a nonempty safe integer; label is caller-controlled public field metadata, never input text. */
   static parse(value: unknown, label: string, minimum = 0, maximum?: number): number {
     if (typeof value === "string" && value.length > MAX_INTEGER_TEXT_UNITS)
@@ -39,11 +67,10 @@ export class IntegerInput {
       !Number.isSafeInteger(minimum) ||
       !Number.isSafeInteger(maximum ?? Number.MAX_SAFE_INTEGER) ||
       minimum > (maximum ?? Number.MAX_SAFE_INTEGER) ||
-      typeof value !== "string" ||
-      !DECIMAL_NUMBER_TEXT.test(value.trim())
+      typeof value !== "string"
     )
       throw new IntegerInputError(label, minimum, maximum);
-    const parsed = Number(value);
+    const parsed = IntegerInput.wholeNumber(value);
     if (
       !Number.isSafeInteger(parsed) ||
       parsed < minimum ||

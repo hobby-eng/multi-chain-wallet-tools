@@ -15,6 +15,7 @@ import {
   type RecoveryFeatureContext,
 } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 
 /** The thin Matcher host owns current inputs, workers and the result it has published. */
 export class WalletMatcher {
@@ -127,6 +128,9 @@ export class WalletMatcher {
       const unpaired = unpairedPhraseLine(this.#seeds.value, this.#passphrases.value);
       if (unpaired !== undefined) throw new Error(unpaired);
     }
+    // The plan refuses what is no whole number in its range, in its own words.
+    const typed = (selector: string): number =>
+      IntegerInput.wholeNumber(required<HTMLInputElement>(selector).value);
     return new WalletMatcherPlan(
       {
         source:
@@ -138,10 +142,10 @@ export class WalletMatcher {
         coin: required<HTMLSelectElement>("#matcher-coin").value,
         allCoins: required<HTMLInputElement>("#matcher-force-all").checked,
         change: required<HTMLInputElement>("#matcher-search-change").checked,
-        accountStart: Number(required<HTMLInputElement>("#matcher-account-start").value),
-        accountEnd: Number(required<HTMLInputElement>("#matcher-account-end").value),
-        indexStart: Number(required<HTMLInputElement>("#matcher-index-start").value),
-        indexCount: Number(required<HTMLInputElement>("#matcher-index-count").value),
+        accountStart: typed("#matcher-account-start"),
+        accountEnd: typed("#matcher-account-end"),
+        indexStart: typed("#matcher-index-start"),
+        indexCount: typed("#matcher-index-count"),
       },
       this.#context,
     );

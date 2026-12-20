@@ -25,6 +25,7 @@ import {
 import { installThresholdGroupEditor } from "./recovery-threshold-groups.js";
 import { PHRASE_ONLY_NOTE, type RecoveryFeature } from "./recovery-feature.js";
 import { SectionOutput } from "./recovery-section-output.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 
 function selectedFormat(selector: string): SskrShareFormat {
   const value = required<HTMLSelectElement>(selector).value;
@@ -69,7 +70,7 @@ function installSskr(context: RecoveryFeatureContext): void {
     try {
       const shares = splitSskrShares(
         context.readMnemonic("sskr", "#sskr-source"),
-        Number(groupThreshold.value),
+        IntegerInput.wholeNumber(groupThreshold.value),
         groupEditor.read(),
         selectedFormat("#sskr-create-encoding"),
       );

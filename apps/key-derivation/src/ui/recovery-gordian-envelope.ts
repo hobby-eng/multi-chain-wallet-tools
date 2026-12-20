@@ -20,6 +20,7 @@ import {
 import { installThresholdGroupEditor } from "./recovery-threshold-groups.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { SectionOutput } from "./recovery-section-output.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 
 /**
  * The envelope library's terse refusals of an unlock password or a recipient private key that
@@ -173,7 +174,9 @@ export class GordianEnvelopeFeature {
             : undefined,
           recipientPublicKeys: lines(required<HTMLTextAreaElement>("#envelope-public-keys").value),
           sskrGroupThreshold: specs.length
-            ? Number(required<HTMLInputElement>("#envelope-group-threshold").value)
+            ? IntegerInput.wholeNumber(
+                required<HTMLInputElement>("#envelope-group-threshold").value,
+              )
             : undefined,
           sskrGroups: specs,
         },

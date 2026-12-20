@@ -2,6 +2,7 @@ import { assertIndex } from "./bip32-limits.js";
 import { BIP39_WORD_COUNTS, isBip39WordCount, type Bip39WordCount } from "./bip39-parameters.js";
 import { BITCOIN_MAINNET_WIF, WifVersion } from "./wif-version.js";
 import { BIP85_HEX_BYTES } from "./bip85-values.js";
+import { IntegerInput } from "./validation.js";
 export { BIP85_HEX_BYTES } from "./bip85-values.js";
 
 /** Applications offered by the library and its browser worker. */
@@ -73,10 +74,6 @@ interface Bip85Fields {
   readonly wifVersion?: string;
 }
 
-function fieldNumber(text: string): number {
-  return text.trim() === "" ? Number.NaN : Number(text);
-}
-
 /** Snapshots public application parameters before a host copies secrets or starts a worker. */
 export class Bip85Parameters {
   readonly #options: AdmittedOptions;
@@ -138,10 +135,13 @@ export class Bip85Parameters {
   static fromFields(fields: Bip85Fields): Bip85Parameters {
     return new Bip85Parameters({
       application: fields.application,
-      index: fieldNumber(fields.index),
-      words: fieldNumber(fields.words),
-      bytes: fieldNumber(fields.bytes),
-      ...(fields.wifVersion === undefined ? {} : { wifVersion: fieldNumber(fields.wifVersion) }),
+      // Read exactly, as every typed whole number: "1.0000000000000000001" is no index 1.
+      index: IntegerInput.wholeNumber(fields.index),
+      words: IntegerInput.wholeNumber(fields.words),
+      bytes: IntegerInput.wholeNumber(fields.bytes),
+      ...(fields.wifVersion === undefined
+        ? {}
+        : { wifVersion: IntegerInput.wholeNumber(fields.wifVersion) }),
     });
   }
 

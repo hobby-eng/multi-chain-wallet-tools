@@ -9,6 +9,7 @@ import type { MhfePasswordsParameters } from "@ckd/recovery-mhfe-wasm/passwords/
 import { InputRevision } from "./recovery-input-revision.js";
 import type { MhfeEngine } from "./recovery-mhfe-engine.js";
 import { chosenAnswer } from "./recovery-mhfe-fields.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import { describe } from "./recovery-mhfe-status.js";
 import {
   installSecretToggle,
@@ -150,7 +151,7 @@ export class MhfePasswordTab {
     const current = (): boolean => inputsCurrent() && ready();
     this.#running = true;
     this.#make.disabled = true;
-    const count = Number(this.#count.value);
+    const count = IntegerInput.wholeNumber(this.#count.value);
     const dice = this.#dice.checked ? { dice: this.#rolls.value } : {};
     void this.#engine
       .passwords()

@@ -4,6 +4,7 @@ import { SecretToggle, type SecretToggleWording } from "@ckd/ui/secret-toggle.js
 import { RecoverySecretToggle } from "./recovery-secret-toggle.js";
 import { isOneLinePassphrase } from "./deriver-passphrase.js";
 import { textLines } from "@ckd/core/text-lines.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import type { CoinRegistry, PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import type { WalletMatcherTargetDetector } from "@ckd/recovery/matcher-types.js";
 import type { RecoveryJobGate } from "./recovery-job-gate.js";
@@ -86,17 +87,14 @@ export function leadParagraph(lead: string, text: string): HTMLParagraphElement 
   return element;
 }
 
+/** The whole number typed in `input`, by the one rule of every typed number (IntegerInput). */
 export function integer(
   input: HTMLInputElement,
   label: string,
   minimum: number,
   maximum: number,
 ): number {
-  const value = Number(input.value);
-  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw new Error(`${label} must be an integer from ${minimum} to ${maximum}.`);
-  }
-  return value;
+  return IntegerInput.parse(input.value, label, minimum, maximum);
 }
 
 export function lines(value: string, preserveEmpty = false): string[] {

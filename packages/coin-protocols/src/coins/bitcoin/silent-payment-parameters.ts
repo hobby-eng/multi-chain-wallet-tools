@@ -1,5 +1,6 @@
 import { assertIndex } from "@ckd/core/bip32-limits.js";
 import { KIBIBYTE } from "@ckd/core/byte-units.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import type { NetworkName } from "@ckd/core/types.js";
 
 const CODES = [
@@ -70,15 +71,12 @@ export class SilentPaymentParameters {
       throw new SilentPaymentError("silent-payment.label-text");
     const rawLabels = labels.trim() === "" ? [] : labels.split(",");
     if (rawLabels.length > MAX_LABELS) throw new SilentPaymentError("silent-payment.label-count");
+    // Read exactly, as every typed whole number: "1.0000000000000000001" is no label 1.
     const values = rawLabels
       .map((part) => part.trim())
       .filter(Boolean)
-      .map(Number);
-    return new SilentPaymentParameters(
-      network,
-      account.trim() === "" ? Number.NaN : Number(account),
-      values,
-    );
+      .map((part) => IntegerInput.wholeNumber(part));
+    return new SilentPaymentParameters(network, IntegerInput.wholeNumber(account), values);
   }
   /** Selected network; only mainnet and testnet are supported. */
   get network(): NetworkName {

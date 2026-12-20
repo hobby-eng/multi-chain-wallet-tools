@@ -76,3 +76,18 @@ it("refuses malformed public parameters before reading a borrowed seed", async (
   });
   expect(bytes).toHaveLength(0);
 });
+
+it("reads the account and labels exactly, as every typed whole number (AUD-038-FUN002)", () => {
+  // A double rounds each of these to 1; none of them is 1.
+  expect(() => SilentPaymentParameters.fromFields("mainnet", "1.0000000000000000001", "")).toThrow(
+    expect.objectContaining({ code: "silent-payment.account" }),
+  );
+  expect(() =>
+    SilentPaymentParameters.fromFields("mainnet", "0", "2, 1.0000000000000000001"),
+  ).toThrow(expect.objectContaining({ code: "silent-payment.labels" }));
+  expect(() => SilentPaymentParameters.fromFields("mainnet", "0x0", "")).toThrow(
+    expect.objectContaining({ code: "silent-payment.account" }),
+  );
+  const exact = SilentPaymentParameters.fromFields("mainnet", "1.0", "4294967295, 2e0");
+  expect([exact.account, exact.labels]).toEqual([1, [2, 4294967295]]);
+});
