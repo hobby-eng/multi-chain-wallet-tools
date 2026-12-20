@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hexToBytes } from "@ckd/core/crypto.js";
+import { decodeDescriptor } from "../src/descriptor.js";
 import { describeScript } from "../src/psbt-presentation.js";
 import type { PsbtChain } from "../src/inspector-coin.js";
 
@@ -73,5 +74,33 @@ describe("an output script is classified as the coin's node classifies it", () =
       address: null,
     });
     expect(described("04445348437551", "bitcoin").type).toBe("Non-standard / unrecognized");
+  });
+});
+
+describe("the descriptor reader's witness rows come from the same classifier (AUD-039-FUN005)", () => {
+  function witnessRows(descriptor: string): [string | undefined, string | undefined] {
+    const rows = decodeDescriptor(descriptor, { network: "mainnet" }).compiledOutput?.rows ?? [];
+    const value = (label: string): string | undefined =>
+      rows.find((row) => row.label === label)?.value;
+    return [value("Witness version"), value("Witness program")];
+  }
+
+  it("shows no witness program for scripts that are none", () => {
+    for (const script of ["51", `21${KEY}ac`, "0012000102030405060708090a0b0c0d0e0f1011"])
+      expect(witnessRows(`raw(${script})`)).toEqual(["Not applicable", "Not applicable"]);
+  });
+
+  it("shows versions 0, 1, 2 and 16 with their whole programs", () => {
+    const hash = "751e76e8199196d454941c45d1b3a323f1433bd6";
+    expect(witnessRows(`raw(0014${hash})`)).toEqual(["0", hash]);
+    expect(
+      witnessRows(`raw(5120${"79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"})`),
+    ).toEqual(["1", "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"]);
+    expect(witnessRows("addr(bc1zknwt9mhqpd7hrjrvpqz57zjqkg90zp0f)")).toEqual([
+      "2",
+      WITNESS_V2.slice(4),
+    ]);
+    expect(witnessRows(`raw(${WITNESS_V16})`)).toEqual(["16", WITNESS_V16.slice(4)]);
+    expect(witnessRows(`raw(${ANCHOR})`)).toEqual(["1", "4e73"]);
   });
 });

@@ -6,6 +6,7 @@ import {
 } from "./script-number.js";
 import { bytesToHex, hash160, hexToBytes, sha256 } from "@ckd/core/crypto.js";
 import { describeScript, type PsbtChain, type PsbtNetwork } from "./psbt.js";
+import { witnessProgram } from "./psbt-presentation.js";
 import { CONSENSUS_LIMITS, RelativeSequence, redeemScriptLimit } from "./consensus-limits.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import type { InspectorCoin } from "./inspector-coin.js";
@@ -71,28 +72,10 @@ const X_ONLY_KEY_BYTES = 32;
 
 /** A P2SH output script: OP_HASH160 <20 bytes> OP_EQUAL. */
 const P2SH_FORM = /^a914[0-9a-f]{40}87$/u;
-/** A witness program's length bounds (BIP141): one push of 2 to 40 bytes after its version. */
-const MIN_PROGRAM_BYTES = 2;
-const MAX_PROGRAM_BYTES = 40;
 /** The program lengths BIP141 defines for version 0: a key hash and a script hash. */
 const VERSION_0_PROGRAM_BYTES: ReadonlySet<number> = new Set([20, 32]);
 /** A pushed uncompressed or hybrid public key. */
 const UNCOMPRESSED_KEY = /^0[467][0-9a-f]{128}$/u;
-
-/** The version of a witness program, read from its form alone (BIP141); null for any other script. */
-function witnessVersion(bytes: Uint8Array): number | null {
-  const first = bytes[0];
-  const version =
-    first === 0 ? 0 : first !== undefined && first >= 0x51 && first <= OP_16 ? first - 0x50 : null;
-  const length = bytes[1];
-  return version !== null &&
-    length !== undefined &&
-    length >= MIN_PROGRAM_BYTES &&
-    length <= MAX_PROGRAM_BYTES &&
-    bytes.length === length + 2
-    ? version
-    : null;
-}
 
 /**
  * The control flow of `operations`: whether each one runs on every path (outside every OP_IF
@@ -511,7 +494,7 @@ export function decodeScript(
     const scriptHashForm =
       P2SH_FORM.test(bytesToHex(bytes)) || (own?.hashOf(bytes) ?? null) !== null;
     const ownForm = (coin.ownOutputType?.(bytes) ?? null) !== null;
-    const version = coin.witness === "none" ? null : witnessVersion(bytes);
+    const version = coin.witness === "none" ? null : (witnessProgram(bytes)?.version ?? null);
     const itself =
       scriptHashForm || ownForm
         ? `it is itself a ${direct.type} output script`

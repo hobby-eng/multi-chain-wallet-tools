@@ -138,13 +138,10 @@ function compiledOutput(
   { spendingScript, scriptPubKey, asm, outputType }: CompiledScripts,
   concretePayload: string,
 ): DescriptorCompiledOutput {
+  // The output classifier reads a whole witness program, so OP_1 alone (raw(51)) is none and a
+  // later version shows its own number (AUD-039-FUN005).
   const description = describeScript(scriptPubKey, chain, network);
-  const witnessVersion =
-    scriptPubKey[0] === 0x00 ? "0" : scriptPubKey[0] === 0x51 ? "1" : "Not applicable";
-  const witnessProgram =
-    witnessVersion === "0" || witnessVersion === "1"
-      ? bytesToHex(scriptPubKey.slice(2))
-      : "Not applicable";
+  const { witness } = description;
   return {
     asm,
     rows: [
@@ -158,8 +155,14 @@ function compiledOutput(
       { label: "scriptPubKey", value: bytesToHex(scriptPubKey) },
       { label: "Output type", value: outputType },
       { label: "Address", value: description.address ?? "No standard address encoding" },
-      { label: "Witness version", value: witnessVersion },
-      { label: "Witness program", value: witnessProgram },
+      {
+        label: "Witness version",
+        value: witness === null ? "Not applicable" : String(witness.version),
+      },
+      {
+        label: "Witness program",
+        value: witness === null ? "Not applicable" : bytesToHex(witness.program),
+      },
       { label: "Script size", value: `${spendingScript.length} bytes` },
     ],
   };

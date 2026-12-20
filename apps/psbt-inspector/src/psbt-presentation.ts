@@ -154,17 +154,25 @@ function derivationSummary(value: Uint8Array, offset: number): string {
   return `Master fingerprint ${fingerprint} · path m${path.length === 0 ? "" : `/${path.join("/")}`}`;
 }
 
+/** The version and program of a witness program (BIP141). */
+interface WitnessProgram {
+  readonly version: number;
+  readonly program: Uint8Array;
+}
+
 /** What an output script is, the address it pays to, and the token data before it on Bitcoin Cash. */
 export interface ScriptDescription {
   readonly type: string;
   readonly address: string | null;
   /** The same output in another form the coin's wallets read, such as Bitcoin Cash's legacy one. */
   readonly otherForm: EncodedAddress["otherForm"];
+  /** The witness output's version and program, as the classifier reads it; null for any other. */
+  readonly witness: WitnessProgram | null;
   /** The CashTokens prefix of a Bitcoin Cash output, as one line; null without one. */
   readonly tokens: string | null;
 }
 
-const NO_ADDRESS = { address: null, otherForm: null } as const;
+const NO_ADDRESS = { address: null, otherForm: null, witness: null } as const;
 const OP_CHECKSIG = 0xac;
 const OP_CHECKMULTISIG = 0xae;
 const OP_1 = 0x51;
@@ -302,9 +310,12 @@ function bareMultisig(
     : null;
 }
 
-/** The version and program of a witness output of a version above 0; null for any other script. */
-function laterWitnessProgram(script: Uint8Array): { version: number; program: Uint8Array } | null {
-  const version = smallNumber(script[0]);
+/**
+ * The version and program of `script` when it has a witness program's form (BIP141): OP_0 or OP_1
+ * to OP_16, then one push of 2 to 40 bytes and nothing after it; null for any other script.
+ */
+export function witnessProgram(script: Uint8Array): WitnessProgram | null {
+  const version = script[0] === 0 ? 0 : smallNumber(script[0]);
   const length = script[1];
   return version !== null &&
     length !== undefined &&
@@ -322,39 +333,44 @@ function lockingDescription(
 ): Omit<ScriptDescription, "tokens"> {
   const hex = bytesToHex(script);
   if (/^76a914[0-9a-f]{40}88ac$/u.test(hex))
-    return { type: "P2PKH", ...profile.p2pkhForms(script.slice(3, 23)) };
+    return { type: "P2PKH", ...profile.p2pkhForms(script.slice(3, 23)), witness: null };
   if (/^a914[0-9a-f]{40}87$/u.test(hex))
-    return { type: "P2SH", ...profile.p2shForms(script.slice(2, 22)) };
+    return { type: "P2SH", ...profile.p2shForms(script.slice(2, 22)), witness: null };
   const own = coin.ownScriptHash;
   const ownHash = own?.hashOf(script) ?? null;
   if (own !== undefined && ownHash !== null)
-    return { type: own.name, address: profile.ownScriptHashAddress(ownHash), otherForm: null };
+    return {
+      type: own.name,
+      address: profile.ownScriptHashAddress(ownHash),
+      otherForm: null,
+      witness: null,
+    };
   // A coin's own output form comes before the generic ones it could resemble, such as a witness
   // program of a version the coin gives its own meaning.
   const ownType = coin.ownOutputType?.(script) ?? null;
   if (ownType !== null) return { type: ownType, ...NO_ADDRESS };
-  const witness = coin.witness !== "none";
-  if (witness && (/^0014[0-9a-f]{40}$/u.test(hex) || /^0020[0-9a-f]{64}$/u.test(hex)))
-    return {
-      type: script.length === 22 ? "P2WPKH" : "P2WSH",
-      address: profile.witnessAddress(0, script.slice(2)),
-      otherForm: null,
-    };
-  if (coin.witness === "taproot" && /^5120[0-9a-f]{64}$/u.test(hex))
-    return { type: "P2TR", address: profile.witnessAddress(1, script.slice(2)), otherForm: null };
-  if (coin.payToAnchor === true && hex === PAY_TO_ANCHOR)
-    return {
-      type: "P2A anchor",
-      address: profile.witnessAddress(1, script.slice(2)),
-      otherForm: null,
-    };
-  const later = witness ? laterWitnessProgram(script) : null;
-  if (later !== null)
-    return {
-      type: `Witness v${later.version} (unknown program)`,
-      address: profile.witnessAddress(later.version, later.program),
-      otherForm: null,
-    };
+  const witness = coin.witness === "none" ? null : witnessProgram(script);
+  const witnessOutput = (
+    type: string,
+    program: WitnessProgram,
+  ): Omit<ScriptDescription, "tokens"> => ({
+    type,
+    address: profile.witnessAddress(program.version, program.program),
+    otherForm: null,
+    witness: program,
+  });
+  if (
+    witness?.version === 0 &&
+    (/^0014[0-9a-f]{40}$/u.test(hex) || /^0020[0-9a-f]{64}$/u.test(hex))
+  )
+    return witnessOutput(script.length === 22 ? "P2WPKH" : "P2WSH", witness);
+  if (coin.witness === "taproot" && witness !== null && /^5120[0-9a-f]{64}$/u.test(hex))
+    return witnessOutput("P2TR", witness);
+  if (coin.payToAnchor === true && witness !== null && hex === PAY_TO_ANCHOR)
+    return witnessOutput("P2A anchor", witness);
+  // A version 0 program of another length is invalid, not unknown: no address (BIP141).
+  if (witness !== null && witness.version > 0)
+    return witnessOutput(`Witness v${witness.version} (unknown program)`, witness);
   if (isPayToPublicKey(script)) return { type: "P2PK", ...NO_ADDRESS };
   const multisig = bareMultisig(script, coin.bareMultisigForms);
   if (multisig !== null)
