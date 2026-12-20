@@ -286,5 +286,19 @@ export function completenessText(
     const of = loaded.filter(({ history }) => history.status === status);
     return of.length === 0 ? [] : [`${what}: ${whichLookups(of)}.`];
   });
-  return `Not every history was read in full. ${parts.join(" ")} Lifetime totals and dates are unknown, not inferred.`;
+  // A history cut short at its page limit may still give its lifetime totals from the address's
+  // own summary (Bitcoin's); only its dates are then unknown.
+  const unknown = loaded.every(({ history }) => lifetimeTotalsKnown(history))
+    ? "Lifetime totals are known; the dates of a history not read in full are unknown, not inferred."
+    : "Lifetime totals and dates are unknown, not inferred.";
+  return `Not every history was read in full. ${parts.join(" ")} ${unknown}`;
+}
+
+/** Whether `history` gives its lifetime totals: received, sent and its count of transactions. */
+function lifetimeTotalsKnown(history: RecoveryHistory): boolean {
+  return (
+    history.totalReceivedAtomic !== null &&
+    history.totalSentAtomic !== null &&
+    history.transactionCount !== null
+  );
 }
