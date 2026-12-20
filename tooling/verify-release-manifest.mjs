@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { profileArtifacts, profileOfCommand } from "./build-profiles.mjs";
+import { profileArtifacts, profileOfCommand, releaseArtifactPath } from "./build-profiles.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = resolve(root, "dist");
@@ -25,10 +25,7 @@ for (const line of manifest) {
   const [, recorded, name] = match;
   if (!expectedNames.delete(name))
     throw new Error(`Unexpected or duplicate release artifact: ${name}`);
-  const artifactName = `${prefix}${name}`;
-  const path = resolve(dist, artifactName);
-  if (relative(dist, path) !== artifactName)
-    throw new Error(`Unsafe release artifact name: ${name}`);
+  const path = releaseArtifactPath(dist, `${prefix}${name}`);
   const actual = createHash("sha256").update(readFileSync(path)).digest("hex");
   if (recorded !== actual) throw new Error(`Release manifest checksum mismatch for ${name}.`);
 }

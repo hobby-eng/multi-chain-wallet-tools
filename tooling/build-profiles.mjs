@@ -1,3 +1,4 @@
+import path from "node:path";
 import { admitBuildArguments } from "./build-arguments.mjs";
 import { BUILD_PROFILES, TOOL_DEFINITIONS } from "./build-profile-definitions.mjs";
 import { mnemocodeWasmFiles } from "./sync-mnemocode-wasm.mjs";
@@ -80,6 +81,26 @@ export function profileArtifacts(profile) {
   return profileToolIds(profile)
     .map((toolId) => getToolBuild(profile, toolId).artifactRelativePath)
     .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+}
+
+/**
+ * The path under `dist` of the release artifact `name`, which SHA256SUMS and profileArtifacts write
+ * with "/" between its parts. Refused unless every part is a name (not empty, "." or "..") and the
+ * path from `dist` back to the artifact has exactly those parts: compared part by part, so that the
+ * platform's separator does not matter, and a part that `paths` reads as a separator or a drive
+ * fails (AUD-039-BLD002). `paths` is node:path, or its posix or win32 form.
+ */
+export function releaseArtifactPath(dist, name, paths = path) {
+  const parts = name.split("/");
+  const artifact = paths.resolve(dist, ...parts);
+  const back = paths.relative(dist, artifact).split(paths.sep);
+  if (
+    parts.some((part) => part === "" || part === "." || part === "..") ||
+    back.length !== parts.length ||
+    back.some((part, index) => part !== parts[index])
+  )
+    throw new Error(`Unsafe release artifact name: ${name}`);
+  return artifact;
 }
 
 const DASH_SHARED_INPUTS = new Set([

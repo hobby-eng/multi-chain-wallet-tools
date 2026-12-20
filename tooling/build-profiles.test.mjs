@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { posix, win32 } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   assertDashOnlyGraph,
@@ -6,6 +7,7 @@ import {
   applyProfileTemplate,
   getToolBuild,
   profileArtifacts,
+  releaseArtifactPath,
 } from "./build-profiles.mjs";
 
 describe("build profiles", () => {
@@ -174,4 +176,32 @@ it("admits the coin-neutral recovery route while refusing neighbouring unknown p
       "outside the Dash allowlist",
     );
   }
+});
+
+// SHA256SUMS and profileArtifacts name an artifact with "/" between its folders; the verifier finds
+// it under dist/ with the platform's own separator (AUD-039-BLD002). Windows also reads "\\" as a
+// separator and "C:" as a drive, so those names leave dist only there.
+describe.each([
+  ["POSIX", posix, "/work/dist", []],
+  ["Windows", win32, "C:\\work\\dist", ["multi-chain-edition/a\\x.html", "C:/x.html"]],
+])("the path of a release artifact with %s paths", (_, paths, dist, platformRefusals) => {
+  it("is each artifact of both editions under dist, part by part", () => {
+    for (const profile of Object.values(BUILD_PROFILES))
+      for (const name of profileArtifacts(profile))
+        expect(releaseArtifactPath(dist, name, paths)).toBe(paths.join(dist, ...name.split("/")));
+  });
+
+  it("refuses a name whose parts do not lead back to it from dist", () => {
+    for (const name of [
+      "../multi-chain-edition/x.html",
+      "multi-chain-edition/../x.html",
+      "multi-chain-edition/./x.html",
+      "multi-chain-edition//x.html",
+      "/multi-chain-edition/x.html",
+      ...platformRefusals,
+    ])
+      expect(() => releaseArtifactPath(dist, name, paths), name).toThrow(
+        `Unsafe release artifact name: ${name}`,
+      );
+  });
 });
