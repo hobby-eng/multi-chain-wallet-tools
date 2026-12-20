@@ -77,6 +77,16 @@ describe("one worker's wallet-check draw", () => {
     expect(progress).toEqual([]);
   });
 
+  it("counts at least one draw when the worker is paused past the whole measurement (AUD-039-FUN006)", async () => {
+    // Every read of the clock moves 450 ms: past the 300 ms warm-up and the 100 ms counted at once.
+    const outcome = await runDrawJob(request({ measureMilliseconds: 100 }), () => undefined, {
+      randomBytes: source(ABOVE, 100),
+      now: clock(450),
+    });
+    // The count starts at the first draw after the warm-up and ends with the next one.
+    expect(outcome).toEqual({ measured: { draws: 1, milliseconds: 450 } });
+  });
+
   it("gives a measurement's sample when its time runs out, counted after the warm-up", async () => {
     const started = performance.now();
     const outcome = await runDrawJob(

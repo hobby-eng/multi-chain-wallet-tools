@@ -39,6 +39,12 @@ export interface DrawSpeedSample {
 export type WalletCheckDrawn =
   { readonly phrase: string; readonly draws: number } | { readonly measured: DrawSpeedSample };
 
+/** The phrases tried by the end of one draw, and when it ended. */
+interface DrawMark {
+  readonly draws: number;
+  readonly at: number;
+}
+
 /** A draw's progress: the phrases this worker has tried. */
 export interface WalletCheckDrawProgress {
   readonly draws: number;
@@ -85,11 +91,16 @@ export async function runDrawJob(
   const started = now();
   let tried = 0;
   let reported = started;
-  // The measurement's count starts after its warm-up, at the first draw that ends after it.
-  let base: { readonly draws: number; readonly at: number } | undefined;
+  // The measurement's count starts after its warm-up, at the first draw that ends after it, and
+  // ends at the first later draw that ends `counted` milliseconds after that one. So a sample
+  // always counts a draw, also when the worker was paused past the whole time (AUD-039-FUN006).
+  let base: DrawMark | undefined;
+  let last: DrawMark | undefined;
   const sample = (): WalletCheckDrawn => {
-    const from = base ?? { draws: 0, at: started };
-    return { measured: { draws: tried - from.draws, milliseconds: now() - from.at } };
+    // A phrase that passed before the count began ends the draw early: all its draws count then.
+    const from = base !== undefined && tried > base.draws ? base : { draws: 0, at: started };
+    const to = last ?? { draws: tried, at: now() };
+    return { measured: { draws: to.draws - from.draws, milliseconds: to.at - from.at } };
   };
   try {
     const phrase = await drawWalletCheckPhrase(request.wishes, request.passphrase, {
@@ -101,8 +112,12 @@ export async function runDrawJob(
         tried = draws;
         const at = now();
         if (end !== undefined && counted !== undefined) {
-          if (base === undefined && at - started >= MEASURE_WARMUP_MS) base = { draws, at };
-          if (at - started >= MEASURE_WARMUP_MS + counted) end.abort(MEASURED);
+          if (base === undefined) {
+            if (at - started >= MEASURE_WARMUP_MS) base = { draws, at };
+          } else if (draws > base.draws && at - base.at >= counted) {
+            last = { draws, at };
+            end.abort(MEASURED);
+          }
           return;
         }
         if (at - reported < PROGRESS_INTERVAL_MS) return;
