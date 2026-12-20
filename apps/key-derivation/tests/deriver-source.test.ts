@@ -25,3 +25,18 @@ it("retires the native source and references even when its visibility callback f
   expect(view.mnemonic.value).toBe("");
   expect(view.passphrase.value).toBe("");
 });
+
+it("keeps the selected address range and its path preview for a generated phrase (AUD-039-FUN002)", () => {
+  const { view } = new DeriverViewFixture();
+  view.controls.start.value = "7";
+  view.controls.count.value = "3";
+  // The preview the person sees for that range, which a new phrase does not change.
+  const preview = "m/44'/0'/0'/0/7 to m/44'/0'/0'/0/9";
+  view.controls.preview.textContent = preview;
+  const source = new DeriverSource(view, { writeClipboard, onVisibility: () => undefined });
+  const phrase = `${"abandon ".repeat(11)}about`;
+  source.publish(phrase);
+  expect(view.mnemonic.value).toBe(phrase);
+  expect([view.controls.start.value, view.controls.count.value]).toEqual(["7", "3"]);
+  expect(view.controls.preview.textContent).toBe(preview);
+});

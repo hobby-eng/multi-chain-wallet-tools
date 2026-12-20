@@ -512,7 +512,7 @@ export class KeyDerivationController {
     // Generation replaces the parent without an input event. Revoke its descendants before
     // publishing the new source (AUD-022-SEC001, AUD-028-API008).
     this.#invalidateParentFeatures();
-    this.#source.publish(drawn.phrase, this.#adapter.defaults.count);
+    this.#source.publish(drawn.phrase);
     this.#rememberCurrentSettings();
     this.#mnemonicDiagnostic.update();
     this.#tonPhrase?.show(drawn.phrase);

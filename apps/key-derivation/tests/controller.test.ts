@@ -656,12 +656,21 @@ describe("Key Derivation phrases of TON and of long draws", () => {
     checked.cancel.mockClear();
     // A long draw may outlive a change of what is derived: it goes on, and its phrase is shown
     // and derived with the new settings, never dropped silently.
-    (view.controls.count as unknown as TestControl).dispatchEvent(new Event("change"));
+    const range = {
+      start: view.controls.start as unknown as TestControl,
+      count: view.controls.count as unknown as TestControl,
+    };
+    range.start.value = "7";
+    range.count.value = "3";
+    range.count.dispatchEvent(new Event("change"));
     await settle();
     expect(checked.cancel).not.toHaveBeenCalled();
     release(PHRASE);
     await settle();
-    expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE, undefined);
+    // Only the phrase is published: the range changed during the draw stays, as its path preview
+    // shows it (AUD-039-FUN002).
+    expect(vi.mocked(view.setGeneratedMnemonic).mock.calls).toStrictEqual([[PHRASE]]);
+    expect([range.start.value, range.count.value]).toEqual(["7", "3"]);
     expect(generation.line.textContent).toMatch(/^Generated a new 24-word BIP39 recovery phrase/u);
   });
 
@@ -696,7 +705,7 @@ describe("Key Derivation phrases of TON and of long draws", () => {
 
     (view.generate12Button as unknown as TestControl).click();
     await settle();
-    expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE, undefined);
+    expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE);
     const offered = offerRecoverySource.mock.lastCall?.[0];
     expect(offered).not.toBeNull();
     expect(offered?.read()).toEqual({ mnemonic: PHRASE, passphrase: "" });
@@ -747,7 +756,7 @@ describe("Key Derivation descendant revocation", () => {
     vi.mocked(dependencies.generateMnemonic).mockReturnValue(PHRASE);
     (view.generate12Button as unknown as TestControl).click();
     await settle();
-    expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE, undefined);
+    expect(view.setGeneratedMnemonic).toHaveBeenCalledWith(PHRASE);
     expect(bip85Feature.invalidate).toHaveBeenCalledTimes(3);
     expect(bip85Feature.scheduleRefresh).toHaveBeenCalledTimes(3);
     const published = vi.mocked(view.setGeneratedMnemonic).mock.invocationCallOrder[0] ?? 0;

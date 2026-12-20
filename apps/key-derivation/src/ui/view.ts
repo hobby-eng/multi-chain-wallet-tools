@@ -359,10 +359,12 @@ export class KeyDerivationView {
     this.searchAddressButton.disabled =
       !this.#cryptoControlsEnabled || !this.#addressSearchAvailable;
   };
-  readonly setGeneratedMnemonic = (phrase: string, resultCount: number): void => {
+  /**
+   * Shows a generated phrase. The address range stays as the person set it, also when it changed
+   * during a long draw, so that the path preview and the results keep agreeing (AUD-039-FUN002).
+   */
+  readonly setGeneratedMnemonic = (phrase: string): void => {
     this.mnemonic.value = phrase;
-    this.controls.start.value = "0";
-    this.controls.count.value = String(resultCount);
   };
   readonly clearAllInputs = (): void => {
     this.mnemonic.value = "";

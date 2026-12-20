@@ -76,9 +76,9 @@ export class DeriverSource implements Disposable {
   }
 
   /** Revoke references and copies acquired during an awaited generation, then publish its new source. */
-  publish(phrase: string, resultCount: number): void {
+  publish(phrase: string): void {
     this.#invalidate();
-    this.#view.setGeneratedMnemonic(phrase, resultCount);
+    this.#view.setGeneratedMnemonic(phrase);
     this.offer();
   }
 
