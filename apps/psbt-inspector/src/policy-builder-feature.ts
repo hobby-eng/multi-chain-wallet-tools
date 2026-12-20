@@ -15,7 +15,8 @@ import {
 import type { CustomMiniscriptContext } from "./custom-miniscript.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { PolicyLock } from "./policy-lock.js";
-import { calculatePhrasePreimage, type HashlockKind } from "./preimage.js";
+import { calculatePhrasePreimage } from "./preimage.js";
+import type { HashlockKind } from "./descriptor-fragments.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";

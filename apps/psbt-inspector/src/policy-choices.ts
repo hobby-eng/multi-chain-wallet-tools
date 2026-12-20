@@ -1,5 +1,7 @@
 // The choices of a policy request that name one of a fixed list, admitted before anything is built.
 
+import { HASHLOCK_KINDS } from "./descriptor-fragments.js";
+
 const POLICY_MODES = [
   "locked-multisig",
   "delayed-recovery",
@@ -22,6 +24,7 @@ interface PolicyChoices {
   readonly keyOrder?: unknown;
   readonly bitcoinWrapper?: unknown;
   readonly customContext?: unknown;
+  readonly hashKind?: unknown;
 }
 
 /**
@@ -37,6 +40,7 @@ export function admitPolicyChoices(request: PolicyChoices): void {
     [request.keyOrder, ["supplied", "bip67"], "key order", true],
     [request.bitcoinWrapper, ["p2wsh", "p2sh", "p2tr", "p2tr-musig2"], "wrapper", false],
     [request.customContext, ["p2wsh", "tapscript"], "custom Miniscript context", true],
+    [request.hashKind, HASHLOCK_KINDS, "hashlock kind", true],
   ];
   for (const [value, allowed, name, optional] of choices)
     if (!(optional && value === undefined) && !allowed.includes(value))

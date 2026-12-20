@@ -4,7 +4,7 @@ import { assertStagedDescriptorKeys, type StagedDescriptorKeys } from "./staged-
 import { buildCustomMiniscriptPolicy, type CustomMiniscriptContext } from "./custom-miniscript.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
-import type { HashlockKind } from "./preimage.js";
+import type { HashlockKind } from "./descriptor-fragments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { CONSENSUS_LIMITS, redeemScriptLimit } from "./consensus-limits.js";
 import { PolicyLock, type LockKind } from "./policy-lock.js";
@@ -189,13 +189,9 @@ function htlcPreset(preset: PresetContext): PresetPolicy {
     throw new Error(`Recovery signatures must be from 1 to ${recoveryKeys.length}.`);
   }
   const hashKind = request.hashKind ?? "sha256";
+  // The digest's length is checked with every other fragment argument when the policy compiles
+  // (miniscript-arguments.ts), before anything is shown.
   const digest = (request.hashDigest ?? "").trim().toLowerCase();
-  const digestLength = hashKind === "sha256" || hashKind === "hash256" ? 64 : 40;
-  if (!new RegExp(`^[0-9a-f]{${digestLength}}$`, "u").test(digest)) {
-    throw new Error(
-      `${hashKind} commitment must be exactly ${digestLength / 2} bytes encoded as hexadecimal.`,
-    );
-  }
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const recoveryExpression = `${recoveryRequired}-of-${recoveryKeys.length}`;
   const requirement = `${request.required}-of-${keys.length} plus an exact 32-byte ${hashKind} preimage immediately OR ${recoveryExpression} after: ${delayed.requirement}`;

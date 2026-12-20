@@ -1,7 +1,6 @@
 import { ripemd160 } from "@noble/hashes/legacy.js";
 import { bytesToHex, hash160, sha256 } from "@ckd/core/crypto.js";
-
-export type HashlockKind = "sha256" | "hash256" | "ripemd160" | "hash160";
+import type { HashlockKind } from "./descriptor-fragments.js";
 
 interface PreimageCalculation {
   readonly rawUtf8Hex: string;

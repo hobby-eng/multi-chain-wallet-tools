@@ -1,4 +1,5 @@
-import { DESCRIPTOR_FRAGMENTS } from "./descriptor-fragments.js";
+import { DESCRIPTOR_FRAGMENTS, HASHLOCK_KINDS } from "./descriptor-fragments.js";
+import { assertHashlockDigest } from "./miniscript-arguments.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { materializeDescriptorKey, validateDescriptorPublicKey } from "@ckd/core/descriptor-key.js";
 import { CONSENSUS_LIMITS, RelativeSequence } from "./consensus-limits.js";
@@ -87,8 +88,6 @@ const REFUSALS = {
     "BIP392 sp() descriptors always carry a private scan key (spscan, spspend, WIF or xprv). This inspector accepts public keys only.",
   relative: "Invalid timelock: older() requires a positive value below the BIP68 disable flag.",
   absolute: "Invalid timelock: after() is outside the supported nLockTime range.",
-  hash32: "Hashlock requires exactly 32 digest bytes encoded as hexadecimal.",
-  hash20: "Hashlock requires exactly 20 digest bytes encoded as hexadecimal.",
 } as const;
 
 // BIP392 (Draft) key expressions: spscan holds the private scan key, spspend both private keys.
@@ -490,14 +489,11 @@ export class DescriptorDecoder {
   }
   #hashRows(rows: DescriptorRow[]): number {
     const { payload } = this.#source;
-    const hashlocks = DESCRIPTOR_FRAGMENTS.names("hashes").flatMap((name) =>
+    const hashlocks = HASHLOCK_KINDS.flatMap((name) =>
       calls(payload, name).map((digest) => ({ name, digest })),
     );
     hashlocks.forEach(({ name, digest }, index) => {
-      const expectedLength = name === "sha256" || name === "hash256" ? 64 : 40;
-      if (!new RegExp(`^[0-9a-fA-F]{${expectedLength}}$`, "u").test(digest)) {
-        throw new DescriptorError(expectedLength === 64 ? "hash32" : "hash20");
-      }
+      assertHashlockDigest(name, digest);
       rows.push({
         label: `Hashlock ${index + 1}`,
         value: `${hashAlgorithm(name)} digest ${digest.toLowerCase()} · spending requires the exact 32-byte preimage`,

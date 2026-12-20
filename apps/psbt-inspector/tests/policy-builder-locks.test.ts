@@ -70,7 +70,9 @@ function setup(chain = "bitcoin"): void {
     }),
   );
   vi.stubGlobal("document", {
-    querySelector: () => null,
+    // The custom Miniscript fields, which pages without Bitcoin leave out, are found by selector.
+    querySelector: (selector: string) =>
+      selector.startsWith("#custom-miniscript") ? element(selector.slice(1)) : null,
     querySelectorAll: () => [],
     addEventListener: () => undefined,
   });
@@ -92,6 +94,9 @@ function setup(chain = "bitcoin"): void {
     "second-lock-kind": "relative-time",
     "second-lock-value": "2",
     "second-time-unit": "seconds",
+    // Each select holds one of its options, as on the page.
+    "htlc-hash-kind": "sha256",
+    "custom-miniscript-context": "p2wsh",
   };
   for (const [id, value] of Object.entries(values)) element(id).value = value;
   installPolicyBuilderFeature();
@@ -293,6 +298,68 @@ describe("the Build button reads the chain the page offers (R64 M-1)", () => {
     expect(element("policy-results").hidden).toBe(true);
     expect(element("policy-address").textContent).toBe("");
   });
+});
+
+describe("a refused hashlock leaves nothing of the policy built before it (AUD-039-FUN001)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const outputs = [
+    "policy-address",
+    "policy-threshold",
+    "policy-requirement",
+    "policy-compatibility",
+    "policy-descriptor",
+    "policy-miniscript",
+    "policy-miniscript-asm",
+    "policy-miniscript-analysis",
+    "policy-expression",
+    "redeem-script",
+    "policy-script-pubkey",
+  ];
+
+  // The edits below raise no input event, so only Build itself can retire the earlier output.
+  function buildThenRefuse(edit: () => void, message: string): void {
+    element("build-policy").click();
+    expect(element("builder-error").hidden, element("builder-error").textContent).toBe(true);
+    expect(element("policy-address").textContent).not.toBe("");
+    edit();
+    element("build-policy").click();
+    expect(element("builder-error").hidden).toBe(false);
+    expect(element("builder-error").textContent).toBe(message);
+    expect(element("policy-results").hidden).toBe(true);
+    for (const id of outputs) expect(element(id).textContent, id).toBe("");
+  }
+
+  for (const context of ["p2wsh", "tapscript"]) {
+    it(`after a custom ${context} Miniscript`, () => {
+      setup();
+      const key = context === "tapscript" ? PRIMARY.slice(2) : PRIMARY;
+      element("policy-mode").value = "custom-miniscript";
+      element("custom-miniscript-context").value = context;
+      element("custom-miniscript").value = `and_v(v:pk(${key}),hash160(${"11".repeat(20)}))`;
+      buildThenRefuse(() => {
+        element("custom-miniscript").value = `and_v(v:pk(${key}),hash160(${"11".repeat(21)}))`;
+      }, "Invalid hashlock: hash160() requires exactly 20 digest bytes encoded as hexadecimal.");
+    });
+  }
+
+  for (const wrapper of ["p2wsh", "p2sh", "p2tr"]) {
+    it(`after an HTLC preset in ${wrapper}`, () => {
+      setup();
+      for (const [id, value] of Object.entries({
+        "builder-wrapper": wrapper,
+        "policy-mode": "htlc",
+        "lock-kind": "relative-blocks",
+        "lock-value": "144",
+        "htlc-hash-kind": "sha256",
+        "htlc-hash-digest": "11".repeat(32),
+      }))
+        element(id).value = value;
+      buildThenRefuse(() => {
+        element("htlc-hash-digest").value = "11".repeat(31);
+      }, "Invalid hashlock: sha256() requires exactly 32 digest bytes encoded as hexadecimal.");
+    });
+  }
 });
 
 describe("the hashlock preimage phrase", () => {

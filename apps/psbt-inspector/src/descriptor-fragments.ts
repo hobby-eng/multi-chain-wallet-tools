@@ -2,6 +2,13 @@ const SCRIPT_KEYS = ["pk", "pk_k", "pkh", "pk_h"];
 const MULTISIG = ["multi", "sortedmulti", "multi_a", "sortedmulti_a"];
 const WRAPPERS = ["sh", "wsh"];
 const OUTPUT_WRAPPERS = ["wpkh", ...WRAPPERS, "tr", "rawtr", "addr", "raw"];
+
+/** The Miniscript hashlock fragments. */
+export const HASHLOCK_KINDS = ["sha256", "hash256", "ripemd160", "hash160"] as const;
+
+/** A Miniscript hashlock fragment. */
+export type HashlockKind = (typeof HASHLOCK_KINDS)[number];
+
 const LEGACY_ROOTS = [
   "pk",
   "pkh",
@@ -23,7 +30,7 @@ const GROUPS = {
   // A lock's one argument is a number, even 0 or 1, which are also Miniscript's false and true.
   timelocks: ["older", "after"],
   wrappers: WRAPPERS,
-  hashes: ["sha256", "hash256", "ripemd160", "hash160"],
+  hashes: HASHLOCK_KINDS,
   and: ["and_v", "and_b", "and_n"],
   or: ["or_b", "or_c", "or_d", "or_i"],
   // These are output descriptors, never valid as a nested Miniscript fragment.
