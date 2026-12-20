@@ -16,13 +16,8 @@ export function validateDescriptorPublicKey(
 ): void {
   const normalized = value.trim().replaceAll("\\*", "*");
   const originMatch = /^\[([^\]]+)\](.+)$/u.exec(normalized);
-  const origin = originMatch?.[1];
   const key = originMatch?.[2] ?? normalized;
   validateOrigin(normalized);
-  if (origin !== undefined && !/^[0-9a-fA-F]{8}(?:\/(?:0|[1-9][0-9]*)['hH]?)*$/u.test(origin))
-    throw new Error(
-      "Invalid public key origin: expected an 8-hex fingerprint followed by numeric BIP32 path steps.",
-    );
   if (/^(02|03)[0-9a-fA-F]{64}$/u.test(key) || /^04[0-9a-fA-F]{128}$/u.test(key)) {
     try {
       secp256k1.Point.fromBytes(hexToBytes(key));
@@ -121,12 +116,41 @@ export function materializeDescriptorKey(
 
 function validateOrigin(value: string): void {
   const origin = /^\[([^\]]+)\]/u.exec(value)?.[1];
-  if (origin === undefined) return;
-  if (!/^[0-9a-fA-F]{8}(?:\/(?:0|[1-9][0-9]*)['hH]?)*$/u.test(origin))
-    throw new Error("Invalid descriptor origin.");
-  for (const step of origin.split("/").slice(1)) {
-    const index = Number(step.replace(/['hH]$/u, ""));
-    if (!Number.isSafeInteger(index) || index >= HARDENED_OFFSET)
-      throw new Error("Descriptor origin step is outside the BIP32 range.");
-  }
+  if (origin !== undefined) keyOrigin(origin);
+}
+
+/** A key origin, the `[fingerprint/path]` before a key, as keyOrigin reads it. */
+export interface KeyOrigin {
+  /** The master key fingerprint: 8 lowercase hexadecimal digits. */
+  readonly fingerprint: string;
+  /** The path's steps, such as ["84h", "0h", "0h"], a hardened step marked with `h`. */
+  readonly steps: readonly string[];
+}
+
+/** One origin step: a decimal index without leading zeros, hardened by `'`, `h` or `H`. */
+const ORIGIN_STEP = /^(0|[1-9][0-9]*)(['hH]?)$/u;
+
+/**
+ * Reads the inside of a key origin, such as `d34db33f/84h/0h/0h`: 8 hexadecimal digits, then path
+ * steps that are BIP32 indexes below 2^31, written without leading zeros. The one rule for every
+ * origin: descriptor keys here and multisig cosigner keys (AUD-038-FUN001).
+ */
+export function keyOrigin(text: string): KeyOrigin {
+  const [fingerprint = "", ...path] = text.split("/");
+  if (!/^[0-9a-fA-F]{8}$/u.test(fingerprint))
+    throw new Error(
+      "Invalid key origin: expected an 8-hex fingerprint followed by numeric BIP32 path steps.",
+    );
+  const steps = path.map((step) => {
+    const match = ORIGIN_STEP.exec(step);
+    if (match === null)
+      throw new Error(
+        "Invalid key origin: each path step is a whole number without leading zeros, optionally hardened.",
+      );
+    const index = defined(match[1]);
+    if (!Number.isSafeInteger(Number(index)) || Number(index) >= HARDENED_OFFSET)
+      throw new Error("A key origin step is outside the BIP32 range of 0 to 2147483647.");
+    return match[2] === "" ? index : `${index}h`;
+  });
+  return { fingerprint: fingerprint.toLowerCase(), steps };
 }

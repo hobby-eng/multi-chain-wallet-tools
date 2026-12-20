@@ -10,6 +10,7 @@ import officialVectors from "../../../apps/psbt-inspector/tests/independent-audi
 import remediationVectors from "../../../apps/psbt-inspector/tests/independent-audit/remediation-vectors.json";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { bytesToHex, hexToBytes } from "@ckd/core/crypto.js";
+import { keyOrigin } from "@ckd/core/descriptor-key.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import {
   BITCOIN_P2SH_MULTISIG,
@@ -221,6 +222,37 @@ describe("multisig wallets from cosigner accounts", () => {
       parseCosignerKey(first!.account.privateExtendedKey, DASH_P2SH_MULTISIG.versions("mainnet")),
     ).toThrow();
   });
+  it("reads a cosigner origin by the rule of every descriptor key origin (AUD-038-FUN001)", () => {
+    const [first] = seedCosigners(() => "m/44'/5'/0'");
+    const xpub = first!.account.publicExtendedKey;
+    const versions = DASH_P2SH_MULTISIG.versions("mainnet");
+    // 2^31 and above, leading zeros and an empty step are refused here, as on import.
+    for (const path of ["/2147483648", "/2147483648h", "/4294967296", "/0123", "/00", "/44h//0"]) {
+      expect(() => parseCosignerKey(`[d34db33f${path}]${xpub}`, versions), path).toThrow(
+        /key origin/u,
+      );
+      expect(() => keyOrigin(`d34db33f${path}`), path).toThrow(/key origin/u);
+    }
+    // The largest index, and every way to write a hardened step, are kept and read back alike.
+    const { origin } = parseCosignerKey(`[D34DB33F/2147483647/0'/1H/2h]${xpub}`, versions);
+    expect(origin).toEqual({ fingerprint: "d34db33f", path: "2147483647/0h/1h/2h" });
+    const result = buildMultisigWallet({
+      scheme: DASH_P2SH_MULTISIG,
+      network: "mainnet",
+      required: 1,
+      order: "sorted",
+      cosigners: [{ ...first!, origin: origin! }, ...seedCosigners(() => "m/44'/5'/1'").slice(1)],
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
+    const exported = /^\[([^\]]+)\]/u.exec(value(result, "cosigner1AccountKey") ?? "")?.[1];
+    expect(keyOrigin(exported ?? "")).toEqual({
+      fingerprint: "d34db33f",
+      steps: ["2147483647", "0h", "1h", "2h"],
+    });
+  });
+
   it("refuses a key order or branch no wallet has, before any key is derived (AUD-037-API001)", () => {
     const options = {
       schemeId: DASH_P2SH_MULTISIG.id,

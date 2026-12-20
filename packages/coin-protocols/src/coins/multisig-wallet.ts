@@ -7,6 +7,7 @@
 import { HDKey } from "@scure/bip32";
 import { assertBatch } from "@ckd/core/bip32.js";
 import { addDescriptorChecksum } from "@ckd/core/descriptor-checksum.js";
+import { keyOrigin } from "@ckd/core/descriptor-key.js";
 import { bytesToHex, concatBytes, wipe } from "@ckd/core/crypto.js";
 import {
   field,
@@ -131,17 +132,17 @@ export function parseCosignerKey(
   text: string,
   versions: Bip32Versions,
 ): { account: HDKey; origin?: { fingerprint: string; path: string } } {
-  const match =
-    /^(?:\[([0-9a-fA-F]{8})((?:\/[0-9]+['hH]?)*)\])?([1-9A-HJ-NP-Za-km-z]{100,120})$/u.exec(
-      text.trim(),
-    );
+  const match = /^(?:\[([^\]]*)\])?([1-9A-HJ-NP-Za-km-z]{100,120})$/u.exec(text.trim());
   if (match === null)
     throw new Error(
       "A cosigner key must be an account xpub or tpub, optionally with [fingerprint/path].",
     );
+  // The origin follows the rule of every descriptor key origin, so that an export is never
+  // refused when it is read back (AUD-038-FUN001).
+  const origin = match[1] === undefined ? undefined : keyOrigin(match[1]);
   let account: HDKey;
   try {
-    account = HDKey.fromExtendedKey(defined(match[3]), versions);
+    account = HDKey.fromExtendedKey(defined(match[2]), versions);
   } catch {
     throw new Error("A cosigner key is not an extended public key of the selected network.");
   }
@@ -149,13 +150,8 @@ export function parseCosignerKey(
     account.wipePrivateData();
     throw new Error("Enter a cosigner's extended public key, not its private key.");
   }
-  if (match[1] === undefined) return { account };
-  const path = defined(match[2])
-    .split("/")
-    .filter((part) => part !== "")
-    .map((part) => part.replace(/['H]$/u, "h"))
-    .join("/");
-  return { account, origin: { fingerprint: match[1].toLowerCase(), path } };
+  if (origin === undefined) return { account };
+  return { account, origin: { fingerprint: origin.fingerprint, path: origin.steps.join("/") } };
 }
 
 /** The descriptor form of an account path m/44'/5'/0' (44h/5h/0h). */
