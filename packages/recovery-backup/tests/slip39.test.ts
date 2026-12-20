@@ -138,4 +138,57 @@ describe("SLIP-39", () => {
     expect(() => recoverSlip39Shares([other[0]!, one[0]!, one[1]!])).toThrow(/same member index/u);
     expect(recoverSlip39Shares([one[0]!, one[1]!])).toEqual(new Uint8Array(16).fill(1));
   });
+
+  // AUD-038-FUN003: two sets made with one identifier and the same parameters cannot be told apart
+  // by their metadata; a surplus share or group that the recovered polynomial misses is refused.
+  describe("refuses surplus shares of another set with the same identifier", () => {
+    const setOf = (secretByte: number, seed: number, groupThreshold: number) => {
+      let calls = 0;
+      return createSlip39Shares(new Uint8Array(16).fill(secretByte), {
+        groupThreshold,
+        groups: [
+          { memberThreshold: 2, memberCount: 3 },
+          { memberThreshold: 2, memberCount: 3 },
+          { memberThreshold: 2, memberCount: 3 },
+        ],
+        iterationExponent: 0,
+        // The first draw is the identifier, the same for both sets; later draws differ by seed.
+        randomBytes: (length) => {
+          calls += 1;
+          if (calls === 1) return Uint8Array.of(0x12, 0x34);
+          return Uint8Array.from({ length }, (_, index) => (seed + index * 7 + calls * 13) & 0xff);
+        },
+      });
+    };
+    const refused = (shares: string[]) => {
+      expect(() => recoverSlip39Shares(shares)).toThrow(/different sets|digest/u);
+      expect(() => recoverSlip39Shares([...shares].reverse())).toThrow(/different sets|digest/u);
+    };
+
+    it("refuses complete groups of two 1-of-3 sets in either order", () => {
+      const a = setOf(0xa0, 0x40, 1);
+      const b = setOf(0x50, 0x90, 1);
+      expect(parseSlip39Share(a[0]![0]!).identifier).toBe(parseSlip39Share(b[1]![0]!).identifier);
+      refused([a[0]![0]!, a[0]![1]!, b[1]![0]!, b[1]![1]!]);
+      expect(recoverSlip39Shares([a[0]![0]!, a[0]![1]!])).toEqual(new Uint8Array(16).fill(0xa0));
+    });
+
+    it("refuses a third complete group of another 2-of-3 set", () => {
+      const a = setOf(0xa0, 0x40, 2);
+      const b = setOf(0x50, 0x90, 2);
+      refused([...a[0]!.slice(0, 2), ...a[1]!.slice(0, 2), ...b[2]!.slice(0, 2)]);
+    });
+
+    it("refuses a surplus member of another set in one group", () => {
+      const a = setOf(0xa0, 0x40, 1);
+      const b = setOf(0x50, 0x90, 1);
+      refused([a[0]![0]!, a[0]![1]!, b[0]![2]!]);
+    });
+
+    it("still recovers every share of one set, surplus groups and members included", () => {
+      const a = setOf(0xa0, 0x40, 2);
+      expect(recoverSlip39Shares(a.flat())).toEqual(new Uint8Array(16).fill(0xa0));
+      expect(recoverSlip39Shares(a.flat().reverse())).toEqual(new Uint8Array(16).fill(0xa0));
+    });
+  });
 });

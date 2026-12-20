@@ -37,6 +37,7 @@ const ERRORS = new ErrorCatalog("wallet.slip39", {
 });
 const SECRET_INDEX = 255;
 const DIGEST_INDEX = 254;
+const DIFFERENT_SETS = "The supplied SLIP-39 shares belong to different sets.";
 
 export interface Slip39GroupSpec {
   readonly memberThreshold: number;
@@ -312,10 +313,33 @@ function splitSecret(
   }
 }
 
+/**
+ * The secret of the first `threshold` shares; every further share must lie on their polynomial. Two
+ * sets made with one identifier and the same parameters share all their metadata, so a surplus
+ * share of the other set would otherwise be ignored and the input order would choose the secret
+ * (AUD-038-FUN003).
+ */
 function recoverSecret(threshold: number, shares: readonly RawShare[]): Uint8Array {
   if (shares.length < threshold) fail(`At least ${threshold} SLIP-39 shares are required.`);
-  if (threshold === 1) return defined(shares[0]).data.slice();
   const selected = shares.slice(0, threshold);
+  const secret = threshold === 1 ? defined(selected[0]).data.slice() : digestChecked(selected);
+  let admitted = false;
+  try {
+    for (const surplus of shares.slice(threshold)) {
+      const expected = interpolate(selected, surplus.x);
+      const matches = equalBytes(expected, surplus.data);
+      expected.fill(0);
+      if (!matches) fail(DIFFERENT_SETS);
+    }
+    admitted = true;
+    return secret;
+  } finally {
+    if (!admitted) secret.fill(0);
+  }
+}
+
+/** The secret of exactly threshold-many `selected` shares, refused unless its digest matches. */
+function digestChecked(selected: readonly RawShare[]): Uint8Array {
   const secret = interpolate(selected, SECRET_INDEX);
   const digestShare = interpolate(selected, DIGEST_INDEX);
   const digest = digestShare.slice(0, DIGEST_LENGTH_BYTES);
@@ -489,7 +513,7 @@ export class Slip39Recovery implements Disposable {
   readonly #first: Slip39Share;
   readonly #work: Slip39Work;
 
-  /** Validates shares, thresholds and digest before any passphrase stretching. */
+  /** Validates shares, thresholds, digests and surplus shares before any passphrase stretching. */
   constructor(mnemonics: readonly string[]) {
     let admitted = false;
     using _rollback = {
@@ -499,8 +523,7 @@ export class Slip39Recovery implements Disposable {
     };
     if (mnemonics.length === 0) fail("Enter at least one SLIP-39 share.");
     for (const mnemonic of mnemonics) this.#parsed.push(Slip39.parse(mnemonic));
-    if (new Set(this.#parsed.map(commonKey)).size !== 1)
-      fail("The supplied SLIP-39 shares belong to different sets.");
+    if (new Set(this.#parsed.map(commonKey)).size !== 1) fail(DIFFERENT_SETS);
     this.#first = defined(this.#parsed[0]);
     const groups = new Map<number, Slip39Share[]>();
     for (const share of this.#parsed) {
@@ -528,7 +551,8 @@ export class Slip39Recovery implements Disposable {
       fail(`At least ${this.#first.groupThreshold} complete SLIP-39 groups are required.`);
     const groupShares: RawShare[] = [];
     try {
-      for (const [x, group] of complete.slice(0, this.#first.groupThreshold))
+      // Every complete group, the surplus ones too, so that recoverSecret refuses one of another set.
+      for (const [x, group] of complete)
         groupShares.push({
           x,
           data: recoverSecret(
