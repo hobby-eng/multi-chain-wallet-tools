@@ -1,6 +1,6 @@
 import { WASM_MODULES } from "./wasm-modules.mjs";
 import { verifyToolchainProjections } from "./toolchain-pins.mjs";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
@@ -18,6 +18,7 @@ import { RELEASE_PASSPORT_PARTS } from "./release-passports.mjs";
 import { assertJavaScriptLicenses } from "./javascript-licenses.mjs";
 import { assertDashWasmSdkLicenses } from "./dash-wasm-sdk-licenses.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
+import { assertMarkdownLinks, markdownFiles } from "./markdown-links.mjs";
 import { CARDANO_TEXTS } from "../packages/public-data-providers/src/cardano/cardano-facts.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -186,61 +187,7 @@ for (const [path, text] of [
   }
 }
 
-function markdownFiles(directory, output = []) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if ([".git", ".pnpm-store", "dist", "node_modules", "target"].includes(entry.name)) continue;
-    // Ignored, frozen audit evidence contains machine-local links from its own historical run.
-    // Each audit validates those bindings separately; they are not current project documents.
-    if (directory === resolve(root, "docs/audits") && /^AUD-\d+-evidence$/u.test(entry.name))
-      continue;
-    const path = resolve(directory, entry.name);
-    if (entry.isDirectory()) markdownFiles(path, output);
-    else if (entry.name.endsWith(".md")) output.push(path);
-  }
-  return output;
-}
-// Upstream files vendored byte for byte keep their links, which are relative to their own repository.
-const VENDORED_UPSTREAM_MARKDOWN = new Set([
-  resolve(root, "packages/recovery-mnemocode-wasm/THIRD_PARTY_NOTICES.md"),
-]);
-/**
- * Links of hash-bound audit records whose targets are gone, each named here and kept as it was:
- * the reports collected in the 0.1.5 record link source files that later changes removed, and the
- * draft notes of v0.1.5, renamed when that version became v0.2.0; the AUD-030 parity matrix, whose
- * bytes AUD-030 and AUD-034 record, links a sibling repository's file that the sibling's current
- * history no longer holds (MnemoCode's AUD-021 harness notes; MnemoCode's audits now run from
- * AUD-001 again). Every other link is checked, the version records' included.
- */
-const FROZEN_LINKS = new Map([
-  [
-    resolve(root, "docs/audits/0.1.5.md"),
-    new Set([
-      "../../apps/discovery-scanner/src/coins/ethereum/shared.ts",
-      "../../packages/coin-protocols/src/coins/bitcoin/legacy.ts",
-      // The SSKR module's build script, gone with the module when MnemoCode took SSKR over.
-      "../../tooling/build-recovery-sskr-wasm.mjs",
-      // The footers' protocol lists, gone when the footers stopped listing protocols.
-      "../../tooling/tool-protocol-footer.mjs",
-      // The draft notes of v0.1.5, now docs/releases/v0.2.0.md.
-      "../../docs/releases/v0.1.5.md",
-    ]),
-  ],
-  [
-    resolve(root, "docs/audits/harnesses/0.1.5/AUD-030/parity-matrix.md"),
-    new Set(["../../../../../../mnemocode/docs/audits/AUD-021-harnesses/parity-notes.md"]),
-  ],
-]);
-for (const path of markdownFiles(root)) {
-  if (VENDORED_UPSTREAM_MARKDOWN.has(path)) continue;
-  const text = readFileSync(path, "utf8");
-  for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)) {
-    const target = match[1].split("#")[0];
-    if (target === "" || /^[a-z]+:/iu.test(target)) continue;
-    if (FROZEN_LINKS.get(path)?.has(target)) continue;
-    if (!existsSync(resolve(dirname(path), target)))
-      throw new Error(`Broken relative Markdown link in ${path}: ${target}`);
-  }
-}
+assertMarkdownLinks(root);
 
 // Every version a release passport names must be the locked one, so that a dependency update cannot
 // leave a stale number on screen (AUD-021-DOC001). A version the table does not know fails too.
