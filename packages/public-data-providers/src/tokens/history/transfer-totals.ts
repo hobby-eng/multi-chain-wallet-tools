@@ -16,7 +16,10 @@ export const TOKEN_HISTORY_MAX_PAGES = 20;
 
 /** One movement of the token at the address, in its units at the history's decimals. */
 export interface TokenTransfer {
-  /** The transaction it belongs to, as its network writes it: one transaction counts once. */
+  /**
+   * The transaction it belongs to, as its network writes it: one transaction counts once, also when
+   * it moves the token at several accounts of the history.
+   */
   readonly transaction: string;
   /**
    * The movement's own identity within the history: its transaction with the event's place in it

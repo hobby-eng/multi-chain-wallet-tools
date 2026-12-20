@@ -86,8 +86,11 @@ async function readAccount(
       }
       if (change !== 0n)
         add({
-          transaction: `${id}@${time}`,
-          // A transaction's movements of the token at the account are summed into one.
+          // The consensus timestamp names the transaction on the network, so that a transaction
+          // between two accounts of one key counts once in the key's history.
+          transaction: time,
+          // A transaction's movements of the token at the account are summed into one, apart from
+          // its movements at the key's other accounts.
           event: `${id}@${time}`,
           time: consensusDate(time),
           received: change > 0n ? change : 0n,

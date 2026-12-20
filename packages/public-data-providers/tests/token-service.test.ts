@@ -473,6 +473,109 @@ describe("Hedera token histories", () => {
   });
 });
 
+describe("Hedera token histories of the accounts one key controls (AUD-039-FUN004)", () => {
+  // A synthetic Ed25519 key's alias and two accounts of that key.
+  const alias = `0.0.302a300506032b6570032100${"5a".repeat(32)}`;
+  const [first, second] = ["0.0.5000", "0.0.5001"] as const;
+  const token = tokenNetwork("usdc", "hedera").id;
+  const one = "1700000100.000000000";
+  const two = "1700000200.000000000";
+
+  /** A successful transaction at `time` moving the token by `amounts` at the accounts named. */
+  const transaction = (time: string, amounts: Record<string, number>) => ({
+    consensus_timestamp: time,
+    result: "SUCCESS",
+    token_transfers: Object.entries(amounts).map(([account, amount]) => ({
+      account,
+      amount,
+      token_id: token,
+    })),
+  });
+
+  /** A mirror node whose accounts of the key each answer their history pages in turn. */
+  function keyMirror(pages: Record<string, unknown[][]>) {
+    const next = new Map<string, number>();
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      const account = (id: string, key: string) => ({
+        account: id,
+        deleted: false,
+        balance: { balance: 100, timestamp: one, tokens: [] },
+        created_timestamp: "1700000000.000000000",
+        evm_address: null,
+        key: { _type: "ED25519", key },
+      });
+      const key = /account\.publickey=([0-9a-f]+)/u.exec(url)?.[1];
+      if (key !== undefined)
+        return Response.json({
+          accounts: [first, second].map((id) => account(id, key)),
+          links: { next: null },
+        });
+      const named = /\/accounts\/(0\.0\.[0-9]+)\?/u.exec(url)?.[1];
+      if (named !== undefined) return Response.json(account(named, "5a".repeat(32)));
+      const id = /account\.id=(0\.0\.[0-9]+)/u.exec(url)?.[1] ?? "";
+      const page = next.get(id) ?? 0;
+      next.set(id, page + 1);
+      const last = page + 1 >= (pages[id]?.length ?? 0);
+      return Response.json({
+        transactions: pages[id]?.[page] ?? [],
+        links: {
+          next: last ? null : `/api/v1/transactions?account.id=${id}&timestamp=gt:${one}`,
+        },
+      });
+    });
+  }
+
+  it("count a transaction between two accounts of the key once and keep both movements", async () => {
+    const shared = transaction(one, { [first]: -300, [second]: 300 });
+    keyMirror({ [first]: [[shared]], [second]: [[shared]] });
+    const history = await allTokensService().history("usdc", "hedera", "mainnet", alias);
+    expect(history).toMatchObject({
+      status: "complete",
+      transactionCount: 1,
+      totalReceivedAtomic: "300",
+      totalSentAtomic: "300",
+      firstSeen: "2023-11-14T22:15:00.000Z",
+    });
+  });
+
+  it("count two transactions of the key's accounts as two", async () => {
+    keyMirror({
+      [first]: [[transaction(one, { [first]: -300, [second]: 300 })]],
+      [second]: [
+        [transaction(one, { [first]: -300, [second]: 300 })],
+        [transaction(two, { [second]: -100, "0.0.9": 100 })],
+      ],
+    });
+    const history = await allTokensService().history("usdc", "hedera", "mainnet", alias);
+    expect(history).toMatchObject({
+      status: "complete",
+      transactionCount: 2,
+      totalReceivedAtomic: "300",
+      totalSentAtomic: "400",
+    });
+  });
+
+  it("count the shared transaction once when the value names one account", async () => {
+    keyMirror({ [first]: [[transaction(one, { [first]: -300, [second]: 300 })]] });
+    const history = await allTokensService().history("usdc", "hedera", "mainnet", first);
+    expect(history).toMatchObject({
+      status: "complete",
+      transactionCount: 1,
+      totalReceivedAtomic: "0",
+      totalSentAtomic: "300",
+    });
+  });
+
+  it("refuse an account's movement read again on an overlapping page", async () => {
+    const shared = transaction(one, { [first]: -300, [second]: 300 });
+    keyMirror({ [first]: [[shared], [shared]], [second]: [[shared]] });
+    await expect(allTokensService().history("usdc", "hedera", "mainnet", alias)).rejects.toThrow(
+      /a transfer read twice/u,
+    );
+  });
+});
+
 describe("Injective bank balances", () => {
   it("refuse a denomination the chain has no supply of rather than read every balance as 0", async () => {
     // The contract in lower case: the bank's denomination is case-sensitive, so the chain holds none.
