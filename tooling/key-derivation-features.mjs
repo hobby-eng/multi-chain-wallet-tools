@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { admitBuildArguments, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
+import { defaultCustomArtifact } from "./custom-artifact-name.mjs";
 import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MNEMOCODE_WASM_DIRECTORY } from "./sync-mnemocode-wasm.mjs";
@@ -86,8 +87,7 @@ export function parseKeyDerivationFeatures(profile, args = process.argv.slice(2)
 export function customKeyDerivationArtifact(root, profile, features, requestedOutput) {
   if (!features.custom && requestedOutput === undefined) return undefined;
   if (requestedOutput !== undefined) return requestedArtifact(root, requestedOutput);
-  const slug = `${features.coins.join("-")}__${features.selected.join("_")}`;
-  return resolve(root, "dist", "custom-builds", profile.id, `Key_Derivation_${slug}.html`);
+  return defaultCustomArtifact(root, profile, "Key_Derivation", features);
 }
 
 function removeBalancedElement(source, id) {
