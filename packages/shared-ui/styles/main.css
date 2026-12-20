@@ -2041,9 +2041,11 @@ button.copied {
   flex: 0 0 auto;
   gap: 8px;
 }
+/* The muted text colour holds 4.5:1 for this 11 px text on every page background of every theme and
+   edition; the dimmer --fg-dim did not (AUD-039-UI005, tooling/footer-contrast.test.mjs). */
 footer {
   border-top: 1px solid var(--rule-30);
-  color: var(--fg-dim);
+  color: var(--muted);
   font-size: 11px;
   padding: 22px 0 35px;
 }
