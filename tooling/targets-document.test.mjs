@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { clippyTargets } from "./check-rust.mjs";
 import { RELEASE_FUZZ_SECONDS } from "./fuzz-rust.mjs";
 import { LAUNCHER_PLATFORMS } from "./key-derivation-launchers.mjs";
 import { RUST_TEST_PROFILES, rustTestRuns } from "./test-rust.mjs";
+import { WASM_MANIFEST_PATH } from "./verify-wasm-integrity.mjs";
 import { WASM_CATALOG } from "./wasm-modules.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -64,6 +66,19 @@ describe("docs/audits/TARGETS.md is what the repository builds, runs and fuzzes 
       expect(found?.[3]).toBe(`${RELEASE_FUZZ_SECONDS} s`);
     }
     expect(rows.filter((cells) => /^\d+ s$/u.test(cells.at(-1) ?? ""))).toHaveLength(names.length);
+  });
+
+  // AUD-039-DOC003: the record the integrity check reads, and the module wasm32 Clippy leaves out.
+  it("names the WASM integrity record and the module that wasm32 Clippy leaves out", () => {
+    const wasm32 = rows.find((cells) => cells[0] === "`wasm32-unknown-unknown`");
+    expect(wasm32?.[5]).toContain(`\`${WASM_MANIFEST_PATH}\``);
+    const unlinted = WASM_CATALOG.firstParty().filter(
+      ({ manifestPath }) => clippyTargets(manifestPath).length === 0,
+    );
+    expect(unlinted.map(({ label }) => label)).toEqual(["Gordian Envelope WASM"]);
+    expect(row("The four WebAssembly modules", "`wasm32-unknown-unknown`, release")?.[3]).toBe(
+      "`pnpm check:rust`, except the Envelope module (Gaps)",
+    );
   });
 });
 
