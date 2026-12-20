@@ -13,7 +13,7 @@ const MARKER_NAME = "MNEMOCODE_WALLET_FIELDS";
 const PREFIX_PATTERN = /^mnemocode-[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 const DEFAULT_NONE_NOTE = "list every candidate instead";
-const PASSPHRASE_NOTE = "Part of the wallet; each check uses it";
+const PASSPHRASE_NOTE = "Part of the wallet, on one line; each check uses it";
 // WalletEvidenceField fills this span from candidate-list's MAX_PASSPHRASE_BYTES.
 const PASSPHRASE_LIMIT_NOTE =
   '(at most <span id="__MNEMOCODE_PREFIX__-wallet-passphrase-limit"></span> bytes)';

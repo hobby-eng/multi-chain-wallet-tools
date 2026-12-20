@@ -1197,7 +1197,7 @@ Mainnet, the default, or Testnet for a test wallet, for an extended key, public 
 
 ###### BIP39 passphrase, if the wallet has one
 
-The wallet's BIP39 passphrase, at most 256 bytes, separate from the Seedshift dates. Every candidate check uses it, so a wallet with one is never found without it. A candidate list for the Discovery Scanner stores it. Leave it empty for a wallet without one. It stays in this page and leaves it only inside such a list, which the Scanner opens.
+The wallet's BIP39 passphrase, on one line and at most 256 bytes, separate from the Seedshift dates. A passphrase with a line break is refused, because Generate & Derive, where a found wallet opens, takes it on one line. Every candidate check uses it, so a wallet with one is never found without it. A candidate list for the Discovery Scanner stores it. Leave it empty for a wallet without one. It stays in this page and leaves it only inside such a list, which the Scanner opens.
 
 <a id="deriver-mnemocode-decode"></a>
 

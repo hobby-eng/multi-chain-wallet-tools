@@ -126,21 +126,25 @@ describe("shared MnemoCode wallet fields", () => {
   });
 
   it.each([
-    ["mnemocode-decode", "list every candidate instead", "Part of the wallet; each check uses it"],
+    [
+      "mnemocode-decode",
+      "list every candidate instead",
+      "Part of the wallet, on one line; each check uses it",
+    ],
     [
       "mnemocode-restore",
       "every phrase that fits is shown",
-      "Part of the wallet; each check uses it, and a candidate list stores it with the phrases",
+      "Part of the wallet, on one line; each check uses it, and a candidate list stores it with the phrases",
     ],
     [
       "mnemocode-forgotten-shares",
       "each set that fits is shown with its fingerprint",
-      "Part of the wallet; each check uses it.",
+      "Part of the wallet, on one line; each check uses it.",
     ],
     [
       "mnemocode-forgotten",
       "list every candidate instead",
-      "Part of the wallet; each check uses it, and a candidate list stores it with the candidates",
+      "Part of the wallet, on one line; each check uses it, and a candidate list stores it with the candidates",
     ],
   ])("preserves the existing operation notes for %s", (prefix, noneNote, passphraseNote) => {
     const rendered = wallet.render(prefix);
@@ -153,7 +157,7 @@ describe("shared MnemoCode wallet fields", () => {
 
   it("keeps reencoding's passphrase note independent of candidate lists", () => {
     const rendered = wallet.render("mnemocode-reencode");
-    expect(rendered).toContain("Part of the wallet; each check uses it.");
+    expect(rendered).toContain("Part of the wallet, on one line; each check uses it.");
     expect(rendered).not.toContain("wallet-passphrase-limit");
     expect(rendered).not.toContain("at most");
     expect(rendered).not.toContain("a candidate list stores it");

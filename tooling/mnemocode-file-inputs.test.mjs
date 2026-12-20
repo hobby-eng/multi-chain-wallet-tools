@@ -6,6 +6,7 @@ import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { loadMnemoCode } from "../packages/recovery-backup/src/mnemocode-module.ts";
 import { WalletEvidenceField } from "../apps/key-derivation/src/ui/recovery-mnemocode-evidence.ts";
+import { PassphraseLineBreakError } from "../apps/key-derivation/src/ui/deriver-passphrase.ts";
 import { CandidateListField } from "../apps/key-derivation/src/ui/recovery-mnemocode-list.ts";
 import { PHRASE_FILE_IMPORT } from "../apps/key-derivation/src/ui/recovery-workspace-shared.ts";
 import {
@@ -97,7 +98,7 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
   });
 
   it.each(WALLET_PREFIXES)(
-    "wires exact BIP39 password files and CSS reveal for %s",
+    "wires one-line BIP39 password files and CSS reveal for %s",
     async (prefix) => {
       fields(page, prefix);
       const wallet = new WalletEvidenceField(prefix);
@@ -108,12 +109,13 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
       expect(password.preserveWhitespace).toBe(true);
       expect(password.stripFinalLineBreak).toBe(true);
       expect(password.normalize).toBeUndefined();
-      const literal = "\uFEFF  public synthetic BIP39\r\npassword\rwith spaces\t ";
+      // No exact-value owner: a file's CR, which the field would show as LF, is refused on import.
+      expect(password.value).toBeUndefined();
+      const literal = "\uFEFF  public synthetic BIP39 password with spaces\t ";
       const field = page.require(`${prefix}-wallet-passphrase`);
       expect(field.tagName).toBe("textarea");
       expect(field.classList.contains("concealed")).toBe(true);
-      password.value.assign(literal);
-      expect(field.value).toBe("\uFEFF  public synthetic BIP39\npassword\nwith spaces\t ");
+      field.value = literal;
       page.require(`${prefix}-wallet-fingerprint`).value = "73C5DA0A";
       choose(page, `${prefix}-wallet`, "fingerprint");
       expect(wallet.passphrase).toBe(literal);
@@ -124,6 +126,14 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
       page.require(`${prefix}-wallet-fingerprint`).value = "73c5da0";
       expect(() => wallet.request()).toThrow();
       page.require(`${prefix}-wallet-fingerprint`).value = "73C5DA0A";
+      // Generate & Derive's one-line field would drop these breaks and open another wallet
+      // (AUD-039-API001).
+      for (const broken of ["public synthetic\r\nBIP39", "public synthetic\rBIP39", "BIP39\n"]) {
+        field.value = broken;
+        expect(() => wallet.passphrase).toThrow(PassphraseLineBreakError);
+        expect(() => wallet.request()).toThrow(PassphraseLineBreakError);
+      }
+      field.value = literal;
       const toggle = page.require(`toggle-${prefix}-wallet-passphrase`);
       toggle.click();
       expect(field.classList.contains("concealed")).toBe(false);
@@ -132,16 +142,12 @@ describe("MnemoCode secret and recipient file-input bindings", () => {
       page.hideOrBlur("blur");
       expect(field.classList.contains("concealed")).toBe(true);
       expect(toggle.getAttribute("aria-pressed")).toBe("false");
-      expect(wallet.passphrase).toBe(literal);
-      const edited = field.value;
-      field.dispatchEvent(new Event("input"));
-      expect(wallet.request().passphrase).toBe(edited);
-      password.value.assign(literal);
       clearAll(page);
       expect(field.value).toBe("");
-      // No read between Clear and restoration: the old imported factor must already be gone.
-      field.value = edited;
-      expect(wallet.passphrase).toBe(edited);
+      // Leaving the page empties it too.
+      field.value = literal;
+      window.dispatchEvent(new Event("pagehide"));
+      expect(field.value).toBe("");
       await settlePromises();
     },
   );
