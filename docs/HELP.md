@@ -1463,7 +1463,7 @@ Splits the phrase and shows "t-of-n SLIP-39 shares created. Store the shares sep
 
 ##### SLIP-39 shares (Decode)
 
-One complete share per line, any order, one group or several. Shares of another set (another identifier) are refused. A warning above the passphrase says that Trezor-made shares give a phrase here that does not open the Trezor wallet.
+One complete share per line, any order, one group or several. Shares of another set are refused: one with another identifier, and any extra share or group that does not fit the others, which catches two sets that happen to share an identifier. A warning above the passphrase says that Trezor-made shares give a phrase here that does not open the Trezor wallet.
 
 <a id="deriver-slip39-restore-passphrase"></a>
 
@@ -2610,7 +2610,7 @@ The **Recovery phrase** tab ("Broad wallet search") is the widest search: a phra
 
 #### Phrase input mode
 
-**Single** scans one phrase with its optional passphrase. **Batch** scans one phrase per line, with passphrases on the matching lines of the second box. Each phrase gets its own result in the [Discovery map](#discovery-map).
+**Single** scans one phrase with its optional passphrase, even when the phrase is wrapped over several lines. **Batch** scans one phrase per line, with passphrases on the matching lines of the second box. Each phrase gets its own result in the [Discovery map](#discovery-map).
 
 <a id="scanner-candidate-coins"></a>
 
