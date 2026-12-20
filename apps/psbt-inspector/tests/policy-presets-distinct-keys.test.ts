@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildPolicy } from "../src/policy.js";
 
@@ -169,5 +170,14 @@ describe("every later threshold of a preset is refused the same way", () => {
     expect(() => buildPolicy({ ...escalating, recoveryRequired: 2.5 })).toThrow(
       "Recovery signatures must be from 1 to 2.",
     );
+  });
+});
+
+describe("the README describes the presets these tests build (AUD-039-DOC001)", () => {
+  it("names the thresh() forms and no longer sends the two shapes to a custom policy", () => {
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    expect(readme).toContain("Decaying multisig is one `thresh()` of the keys");
+    expect(readme).toContain("Expanding multisig is one `thresh()`");
+    expect(readme).not.toMatch(/repeat keys by construction/u);
   });
 });
