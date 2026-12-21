@@ -444,6 +444,50 @@ describe("Bitcoin Taproot multisig", () => {
   });
 });
 
+describe("the path line of a wallet's summary", () => {
+  const cosigners = () =>
+    MNEMONICS.map((mnemonic, place) => ({
+      label: `Cosigner ${place + 1}`,
+      account: HDKey.fromMasterSeed(mnemonicToSeed(mnemonic)).derive("m/48'/0'/0'/2'"),
+    }));
+  const build = (scheme: typeof BITCOIN_P2WSH_MULTISIG, required: number, branch: 0 | 1) =>
+    buildMultisigWallet({
+      scheme,
+      network: "mainnet",
+      required,
+      order: "sorted",
+      cosigners: cosigners(),
+      branch,
+      start: 0,
+      count: 1,
+    });
+
+  it.each([0, 1] as const)(
+    "puts MuSig2's branch %i on the aggregate key, as its descriptor does (AUD-040-UI004)",
+    (branch) => {
+      const result = build(BITCOIN_P2TR_MUSIG2_MULTISIG, 3, branch);
+      expect(value(result, "descriptor")).toMatch(
+        new RegExp(`^tr\\(musig\\((?:xpub\\w+,){2}xpub\\w+\\)/${branch}/\\*\\)#`, "u"),
+      );
+      expect(result.pathTemplate).toBe(`musig(the cosigners' account keys)/${branch}/i`);
+    },
+  );
+
+  it.each([0, 1] as const)(
+    "puts sortedmulti's branch %i on each cosigner's account, as its descriptor does",
+    (branch) => {
+      const result = build(BITCOIN_P2WSH_MULTISIG, 2, branch);
+      expect(value(result, "descriptor")).toMatch(
+        new RegExp(
+          `^wsh\\(sortedmulti\\(2,(?:xpub\\w+/${branch}/\\*,){2}xpub\\w+/${branch}/\\*\\)\\)#`,
+          "u",
+        ),
+      );
+      expect(result.pathTemplate).toBe(`(each cosigner's account)/${branch}/i`);
+    },
+  );
+});
+
 describe("P2WSH beyond the P2SH limit", () => {
   it("builds a 16-of-20 P2WSH wallet, whose 684-byte script P2SH could not carry", () => {
     const root = HDKey.fromMasterSeed(mnemonicToSeed(MNEMONICS[0]!));

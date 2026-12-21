@@ -374,7 +374,13 @@ export function buildMultisigWallet(request: MultisigWalletRequest): DerivationR
     id: `multisig-${request.scheme.id}`,
     title: `${request.scheme.label} · ${request.required} of ${request.cosigners.length}`,
     networkLabel: request.network === "mainnet" ? "Mainnet" : "Testnet",
-    pathTemplate: `(each cosigner's account)/${request.branch}/i`,
+    // As the descriptor says: MuSig2 aggregates the account keys and derives the branch and index
+    // from the aggregate, musig(…)/branch/* (BIP390); the other schemes derive them on each
+    // cosigner's account (AUD-040-UI004).
+    pathTemplate:
+      scheme.aggregate === undefined
+        ? `(each cosigner's account)/${request.branch}/i`
+        : `musig(the cosigners' account keys)/${request.branch}/i`,
     basicSummary: [
       field(
         "requirement",
