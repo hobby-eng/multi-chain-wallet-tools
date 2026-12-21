@@ -156,6 +156,43 @@ it.each([
     expect(query.mock.calls.every(([queriedNetwork]) => queriedNetwork === network)).toBe(true);
   },
 );
+// AUD-042-API006: a descriptor's key encodes its network as a bare xpub or tpub does, and that
+// network wins over the selector for each line of a batch; input without one follows the selector.
+it("scans each descriptor of a mixed batch on its key's network, whatever the selector", async () => {
+  const testAccount = HDKey.fromMasterSeed(new Uint8Array(32).fill(8), {
+    private: 0x04358394,
+    public: 0x043587cf,
+  }).derive("m/84'/1'/0'");
+  const descriptor = (xpub: string, coinType: number) => {
+    const body = `wpkh([12345678/84h/${coinType}h/0h]${xpub}/0/*)`;
+    return `${body}#${descriptorChecksum(body)}`;
+  };
+  const mainnetKey = HDKey.fromMasterSeed(new Uint8Array(32).fill(7)).derive(
+    "m/84'/0'/0'",
+  ).publicExtendedKey;
+  const batch = [
+    [descriptor(mainnetKey, 0), "mainnet"],
+    [descriptor(testAccount.publicExtendedKey, 1), "testnet"],
+  ] as const;
+  for (const selector of ["mainnet", "testnet"] as const) {
+    for (const [line, encoded] of batch) {
+      const [target] = resolveWatchOnlyTargets(line, adapters);
+      expect(target).toMatchObject({ adapterId: "bitcoin", network: encoded });
+      const query = vi.fn(async (_network, addresses: string[]) =>
+        addresses.map((address) => ({ address, balance: "0", transactionCount: 0 })),
+      );
+      // The controller scans each line on its target's network, the selector's only without one.
+      const result = await BITCOIN_RECOVERY_ADAPTER.scanWatchOnly!(
+        { ...target!.material, id: "descriptor", label: "descriptor" },
+        { ...config, network: target!.network ?? selector },
+        context({ utxoAddresses: query }),
+      );
+      expect(result.network).toBe(encoded);
+      expect(new Set(query.mock.calls.map(([queried]) => queried))).toEqual(new Set([encoded]));
+    }
+  }
+  expect(resolveWatchOnlyTargets(publicKey, adapters)[0]?.network).toBeUndefined();
+});
 it("rejects secret material anywhere in a batch, including prefixed private payloads", () => {
   for (const secret of [
     account.privateExtendedKey,

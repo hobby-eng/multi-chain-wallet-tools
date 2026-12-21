@@ -2424,7 +2424,7 @@ The coin whose wallets are derived, in the Multi-Chain Edition; the Dash Communi
 
 #### Network (Scanner)
 
-Mainnet or Testnet. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia); for other coins it is disabled and the scan runs on mainnet. The network sets the address format and the coin type of Dash and Bitcoin paths (1 on testnet).
+Mainnet or Testnet. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia); for other coins it is disabled and the scan runs on mainnet. The network sets the address format and the coin type of Dash and Bitcoin paths (1 on testnet). On the **Public keys** tab, a key that encodes its network (an xpub or tpub, a SLIP-132 key, a Bitcoin or Dash descriptor, a viewing bundle) is scanned on that network; the field decides only for keys that encode none.
 
 <a id="scanner-account"></a>
 
@@ -3633,7 +3633,7 @@ An optional passphrase of printable ASCII (code points 32 to 126) encrypts the s
 
 ### SLIP-132: Extended key version bytes
 
-[SLIP-132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) registers version bytes whose prefix names an extended key's address type: ypub (0x049D7CB2) for nested SegWit and zpub (0x04B24746) for native SegWit on mainnet, upub and vpub on testnet. The Scanner's [watch-only discovery](#public-key-search) accepts these Bitcoin forms, takes the address type and network from the prefix, refuses a network other than the selected one, and accepts only an account key (depth 3) or a branch key (depth 4). The Deriver writes the plain xpub or tpub of [BIP32](#bip32-hierarchical-deterministic-wallets) and gives the address type in a descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)).
+[SLIP-132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) registers version bytes whose prefix names an extended key's address type: ypub (0x049D7CB2) for nested SegWit and zpub (0x04B24746) for native SegWit on mainnet, upub and vpub on testnet. The Scanner's [watch-only discovery](#public-key-search) accepts these Bitcoin forms, takes the address type and network from the prefix, scans on that network whatever the Network field says, and accepts only an account key (depth 3) or a branch key (depth 4). The Deriver writes the plain xpub or tpub of [BIP32](#bip32-hierarchical-deterministic-wallets) and gives the address type in a descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)).
 
 <a id="standard-tip191"></a>
 

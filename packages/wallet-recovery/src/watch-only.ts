@@ -74,6 +74,14 @@ export function looksLikeExtendedPublicKey(value: string): boolean {
   return EXTENDED_PUBLIC_KEY_PATTERN.test(value.trim());
 }
 
+/**
+ * The network an extended public key's prefix encodes: testnet for tpub, mainnet for xpub. Every
+ * reading of watch-only material asks it, bare keys and the keys inside descriptors alike.
+ */
+export function extendedPublicKeyNetwork(value: string): "mainnet" | "testnet" {
+  return value.trim().startsWith("tpub") ? "testnet" : "mainnet";
+}
+
 export function looksLikeSec1PublicKey(value: string): boolean {
   return SEC1_KEY_HEX.test(value.trim());
 }
@@ -238,7 +246,7 @@ export function resolveWatchOnlyTargets(
     watchOnlyPublicKey(value);
   }
   if (looksLikeExtendedPublicKey(value)) {
-    network = value.startsWith("tpub") ? "testnet" : "mainnet";
+    network = extendedPublicKeyNetwork(value);
     try {
       const node = HDKey.fromExtendedKey(value, bip32VersionsFor(network));
       depth = node.depth;

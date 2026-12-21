@@ -7,6 +7,7 @@ import { descriptorChecksum } from "@ckd/export/descriptor.js";
 import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
 import type { DetectedWatchOnlyMaterial } from "./types.js";
 import {
+  extendedPublicKeyNetwork,
   looksLikeExtendedPublicKey,
   normalizedHexKey,
   WatchOnlyNeedsFamilyError,
@@ -48,7 +49,7 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
     .slice(1)
     .split("/")
     .map((part) => Number(part.slice(0, -1)));
-  const network = defined(xpub).startsWith("tpub") ? "testnet" : "mainnet";
+  const network = extendedPublicKeyNetwork(defined(xpub));
   const coin = getDashNetwork(network).coinType;
   const legacy = parts.length === 1;
   const core = parts.length === 3 && parts[0] === 44 && parts[1] === coin;
@@ -83,7 +84,7 @@ function detectDashDescriptor(text: string, explicit = false): DetectedWatchOnly
 }
 
 function sniffExtendedKeyDepth(value: string): number {
-  const network = value.trim().startsWith("tpub") ? "testnet" : "mainnet";
+  const network = extendedPublicKeyNetwork(value);
   try {
     return HDKey.fromExtendedKey(value, getDashNetwork(network).versions).depth;
   } catch {

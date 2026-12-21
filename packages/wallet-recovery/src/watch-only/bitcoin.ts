@@ -4,6 +4,7 @@ import {
   parseBitcoinWatchDescriptor,
 } from "./bitcoin-formats.js";
 import {
+  extendedPublicKeyNetwork,
   looksLikeExtendedPublicKey,
   WatchOnlyNotRecognizedError,
   chosenCoinPublicKey,
@@ -50,6 +51,9 @@ export const detectBitcoinWatchOnly = watchOnlyDetector({
         kind: "bitcoin-descriptor",
         value: trimmed,
         detectionLabel: `Bitcoin ${bitcoinWatchModeLabel(descriptor.mode)} · exact descriptor`,
+        // The key inside encodes the network, which wins over the selector as a bare key's does
+        // (AUD-042-API006).
+        bundleNetwork: extendedPublicKeyNetwork(descriptor.xpub),
       };
     }
     const slip132 = parseBitcoinSlip132(trimmed);
