@@ -250,6 +250,68 @@ describe("EVM history", () => {
     expect(h.lastSpent).toBe(ethTx(4, eth, other, "99").timestamp);
     expect(h.firstReceived).toBe(ethTx(1, other, eth, "100").timestamp);
   });
+  // AUD-042-FUN004: Blockscout gives each call frame its own error, so a frame that returned
+  // normally inside a reverted transaction can arrive with success true.
+  it("counts the sender's fee once and no internal value under a failed transaction", async () => {
+    for (const [asset, endpoint] of [
+      ["ETH", BLOCKSCOUT],
+      ["ETC", ETC_BLOCKSCOUT],
+    ] as const) {
+      for (const success of [true, false]) {
+        fetchMock((url) => ({
+          items: url.endsWith("/internal-transactions")
+            ? [{ ...trace(1, 1, other, eth, "7"), success }]
+            : [ethTx(1, eth, other, "99", "error")],
+          next_page_params: null,
+        }));
+        expect(await evmAddressHistory(eth, endpoint, unit(asset))).toMatchObject({
+          status: "complete",
+          asset,
+          totalReceivedAtomic: "0",
+          totalSentAtomic: "0",
+          totalFeesAtomic: "3",
+          transactionCount: 1,
+        });
+      }
+    }
+  });
+  it("counts a successful transaction's internal value once beside its root call", async () => {
+    fetchMock((url) => ({
+      items: url.endsWith("/internal-transactions")
+        ? [trace(1, 0, eth, other, "99"), trace(1, 1, other, eth, "7")]
+        : [ethTx(1, eth, other, "99")],
+      next_page_params: null,
+    }));
+    expect(await ethereumAddressHistory(eth, BLOCKSCOUT)).toMatchObject({
+      status: "complete",
+      totalReceivedAtomic: "7",
+      totalSentAtomic: "99",
+      totalFeesAtomic: "3",
+      transactionCount: 1,
+    });
+  });
+  it("leaves internal value uncounted and the history partial when its transaction is not read", async () => {
+    const fetch = fetchMock((url) => ({
+      items: url.endsWith("/internal-transactions")
+        ? [trace(2, 1, other, eth, "7"), trace(3, 1, other, eth, "5")]
+        : [ethTx(1, other, eth, "100")],
+      next_page_params: null,
+    }));
+    const h = await ethereumAddressHistory(eth, BLOCKSCOUT);
+    expect(h).toMatchObject({
+      status: "partial",
+      totalReceivedAtomic: null,
+      totalSentAtomic: null,
+      transactionCount: null,
+      firstSeen: null,
+    });
+    expect(h.note).toContain(
+      "Internal transfers are not counted where their transaction is not among those read for this address, since whether it succeeded is unknown (2 transactions). Lifetime sums and dates are withheld.",
+    );
+    expect(h.note).not.toContain("Pagination limit");
+    // The status is never fetched per transaction: one request for each list.
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
   it("follows numeric cursors without trusting arbitrary provider URLs", async () => {
     fetchMock((url) =>
       url.endsWith("/internal-transactions")
@@ -286,12 +348,17 @@ describe("EVM history", () => {
             next_page_params: { block_number: page, index: 1 },
           },
     );
-    expect(await ethereumAddressHistory(eth, BLOCKSCOUT)).toMatchObject({
+    const h = await ethereumAddressHistory(eth, BLOCKSCOUT);
+    expect(h).toMatchObject({
       status: "partial",
       totalReceivedAtomic: null,
       totalSentAtomic: null,
       firstSeen: null,
     });
+    expect(h.note).toContain(
+      "Pagination limit reached (1000 entries per history stream). Lifetime sums and dates are withheld.",
+    );
+    expect(h.note).not.toContain("Internal transfers");
   });
 });
 

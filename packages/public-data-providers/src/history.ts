@@ -240,15 +240,16 @@ export async function evmAddressHistory(
     sent = 0n,
     fees = 0n;
   let feesKnown = true;
-  const ids = new Set<string>(),
+  // The status of each transaction of the address's own list, the only status the provider gives.
+  const statuses = new Map<string, "ok" | "error">(),
     transactions = new Set<string>(),
-    traceIds = new Set<string>();
+    traceIds = new Set<string>(),
+    unsettled = new Set<string>();
   const normalComplete = await evmPages(`${url}/transactions`, signal, (tx) => {
     if (tx.block_number === null) return;
     unsignedInteger(tx.block_number, "EVM block number");
     const id = hash(tx.hash, true);
-    if (ids.has(id)) throw new Error("Repeated EVM transaction.");
-    ids.add(id);
+    if (statuses.has(id)) throw new Error("Repeated EVM transaction.");
     transactions.add(id);
     const date = timestamp(tx.timestamp);
     const from = evmAddress(tx.from),
@@ -256,6 +257,7 @@ export async function evmAddressHistory(
     if (from !== target && to !== target) throw new Error("Unrelated EVM transaction.");
     if (tx.status !== "ok" && tx.status !== "error")
       throw new Error("Unknown EVM transaction status.");
+    statuses.set(id, tx.status);
     const value = BigInt(decimal(tx.value, "EVM value"));
     const incoming = tx.status === "ok" && to === target ? value : 0n;
     const outgoing = tx.status === "ok" && from === target ? value : 0n;
@@ -281,13 +283,20 @@ export async function evmAddressHistory(
       to = evmAddress(tx.to ?? tx.created_contract ?? null);
     if (from !== target && to !== target) throw new Error("Unrelated EVM internal transaction.");
     if (typeof tx.success !== "boolean") throw new Error("Unknown EVM internal status.");
-    if (index === 0 && ids.has(id) && tx.type !== "selfdestruct") return;
+    if (index === 0 && statuses.has(id) && tx.type !== "selfdestruct") return;
     if (tx.success !== true || tx.error != null) return;
     if (!["call", "create", "create2", "selfdestruct", "suicide"].includes(String(tx.type))) {
       if (["delegatecall", "staticcall", "callcode"].includes(String(tx.type))) return;
       throw new Error("Unknown EVM internal transfer type.");
     }
     const value = BigInt(decimal(tx.value, "EVM internal value"));
+    // Blockscout gives each call frame its own error, so a frame that returned normally inside a
+    // reverted transaction still reads as a success: only its transaction's status settles whether
+    // the value moved. A transaction outside the address's own list has no status here, and
+    // fetching one per transaction would be a request per hash (AUD-042-FUN004).
+    const status = statuses.get(id);
+    if (status === undefined) unsettled.add(id);
+    if (status !== "ok") return;
     const incoming = to === target ? value : 0n,
       outgoing = from === target ? value : 0n;
     received += incoming;
@@ -295,7 +304,8 @@ export async function evmAddressHistory(
     transactions.add(id);
     activity(h, timestamp(tx.timestamp), incoming, outgoing);
   });
-  h.status = normalComplete && internalComplete ? "complete" : "partial";
+  const paged = normalComplete && internalComplete;
+  h.status = paged && unsettled.size === 0 ? "complete" : "partial";
   if (h.status === "complete") {
     h.totalReceivedAtomic = received.toString();
     h.totalSentAtomic = sent.toString();
@@ -303,7 +313,24 @@ export async function evmAddressHistory(
     h.transactionCount = transactions.size;
   } else {
     clearDates(h);
-    h.note += ` Pagination limit reached (${HISTORY_MAX_PAGES * 50} entries per history stream); lifetime sums and dates are withheld.`;
+    h.note += ` ${evmPartialReasons(paged, unsettled.size)} Lifetime sums and dates are withheld.`;
   }
   return h;
+}
+
+/**
+ * Why an EVM history is partial: its page limit (`paged` false), and `unsettled` transactions whose
+ * internal transfers were left out for want of their status.
+ */
+function evmPartialReasons(paged: boolean, unsettled: number): string {
+  const reasons: string[] = [];
+  if (!paged)
+    reasons.push(
+      `Pagination limit reached (${HISTORY_MAX_PAGES * 50} entries per history stream).`,
+    );
+  if (unsettled > 0)
+    reasons.push(
+      `Internal transfers are not counted where their transaction is not among those read for this address, since whether it succeeded is unknown (${unsettled} transaction${unsettled === 1 ? "" : "s"}).`,
+    );
+  return reasons.join(" ");
 }
