@@ -2908,7 +2908,7 @@ The PSBT & Multisig Inspector decodes and builds Bitcoin, Bitcoin Cash, Dash, Do
 
 ### Build multisig policy
 
-Builds one spending script and funding address from public keys: plain M-of-N, or a policy with timelocks, a hashlock or several paths, such as "two of three keys now, or one recovery key after a year". It creates no PSBT and signs nothing ([multisig](#multisig-wallet-from-recovery-phrases) itself is explained with the Deriver). The policy is written as Miniscript, compiled with BitcoinerLab Miniscript and checked against the wrapper's consensus limits and for safety; the result is the address, a watch-only descriptor, the script, a safety analysis and what wallets must support.
+Builds one spending script and funding address from public keys: plain M-of-N, or a policy with timelocks, a hashlock or several paths, such as "two of three keys now, or one recovery key after a year". It creates no PSBT and signs nothing ([multisig](#multisig-wallet-from-recovery-phrases) itself is explained with the Deriver). The policy is written as Miniscript, compiled with BitcoinerLab Miniscript and checked against the wrapper's consensus limits and Bitcoin Core's Miniscript rules; the result is the address, a watch-only descriptor, the script, a safety analysis and what wallets must support.
 
 The address alone cannot rebuild the policy. Back up the script, the keys in their exact order and the locks, and for HD cosigners every master [fingerprint](#key-fingerprint), account xpub and the derivation convention. Many wallets cannot sign custom branches automatically, so test a spend of every path with a small amount before funding. The Dash Community Edition builds Dash P2SH policies only, without custom Miniscript.
 
@@ -2995,7 +2995,7 @@ For staged and escalating recovery: the lock of the last fallback path, of the s
 
 #### Hashlock commitment
 
-The HTLC-like immediate path also needs a 32-byte secret, the preimage, whose hash equals this digest; spending publishes it, which is how a swap's other party learns it. **Hashlock commitment** picks the hash their contract expects: `sha256` or `hash256` (double SHA-256) for 32-byte digests (64 hex digits), `ripemd160` or `hash160` (SHA-256, then RIPEMD-160) for 20-byte ones (40 hex digits). **Commitment digest hex** takes the digest. Miniscript requires a preimage of exactly 32 bytes; the [preimage calculator](#preimage-and-htlc-commitment-calculator) makes one. A hashlock is no backup: if the preimage is lost, that path can never be used again.
+The HTLC-like immediate path also needs a 32-byte secret, the preimage, whose hash equals this digest; spending publishes it, which is how a swap's other party learns it. **Hashlock commitment** picks the hash their contract expects: `sha256` or `hash256` (double SHA-256) for 32-byte digests (64 hex digits), `ripemd160` or `hash160` (SHA-256, then RIPEMD-160) for 20-byte ones (40 hex digits). **Commitment digest hex** takes the digest; a digest of another length is refused. Miniscript requires a preimage of exactly 32 bytes; the [preimage calculator](#preimage-and-htlc-commitment-calculator) makes one. A hashlock is no backup: if the preimage is lost, that path can never be used again.
 
 <a id="inspector-ranged-keys"></a>
 
@@ -3013,7 +3013,7 @@ For escalating recovery: **Emergency compressed public keys**, one per line, and
 
 #### Custom Bitcoin Miniscript
 
-In the Multi-Chain Edition, for Bitcoin only. **Bitcoin script context** is SegWit v0 P2WSH (`multi`, compressed keys) or a Taproot script path (`multi_a`, x-only keys, one leaf behind the standard unspendable NUMS internal key). **Custom Miniscript fragment** takes the policy, such as `and_v(v:pk(02…),or_i(sha256(…),older(144)))`. BitcoinerLab validates types and compiles key checks, timelocks, the four hashlocks, AND/OR/threshold combinators and the wrappers `a s c t d v j n l u`.
+In the Multi-Chain Edition, for Bitcoin only. **Bitcoin script context** is SegWit v0 P2WSH (`multi`, compressed keys) or a Taproot script path (`multi_a`, x-only keys, one leaf behind the standard unspendable NUMS internal key). **Custom Miniscript fragment** takes the policy, such as `andor(pk(02…),sha256(…),and_v(v:pk(03…),older(144)))`. BitcoinerLab validates types and compiles key checks, timelocks, the four hashlocks, AND/OR/threshold combinators and the wrappers `a s c t d v j n l u`. Before it builds anything, the page refuses what Bitcoin Core would refuse as a `wsh()` or `tr()` descriptor: a hashlock digest that is not exactly 32 bytes (sha256, hash256) or 20 bytes (ripemd160, hash160) of hex; a timelock or threshold not written in decimal digits; a policy whose top level is not type B; one that is not sane (a path without a signature, a malleable witness, a repeated key, or height and time locks mixed in one path); one that no witness can satisfy; and one over the resource limits (in P2WSH 3,600 script bytes, 100 witness items and 201 opcodes, in Tapscript 1,000 stack items).
 
 <a id="inspector-preimage-calculator"></a>
 
