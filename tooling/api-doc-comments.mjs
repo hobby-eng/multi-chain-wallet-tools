@@ -3,8 +3,8 @@
 // through re-exports, to the declaration it names, and asks the compiler for that declaration's
 // documentation: a `/** … */` comment with text, not only tags.
 import { relative } from "node:path";
-import { SymbolFlags } from "typescript/unstable/sync";
-import * as ts from "typescript/unstable/ast";
+import { SymbolFlags } from "typescript/sync";
+import * as ts from "typescript/ast";
 import { moduleOwner, resolveModules } from "./module-graph.mjs";
 import { VendoredMhfePackage } from "./vendored-mhfe-package.mjs";
 

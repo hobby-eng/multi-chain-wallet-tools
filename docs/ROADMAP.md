@@ -137,7 +137,7 @@ A Tron account has an owner permission, an optional witness permission and up to
 - [ ] One typed-data module in `coin-protocols`: `encodeType`, `hashStruct`, the domain separator and the final `0x19 0x01` digest, with arrays, nested structs and `bytes`/`string` fields; a malformed type, a cycle or a missing field is refused with its reason.
 - [ ] Deriver: an "EIP-712 typed data" format in the signing dialog of every EVM row, and "TIP-712" for Tron, taking the JSON that `eth_signTypedData_v4` receives. Before signing, the dialog shows the domain (name, version, chain ID, verifying contract) and every field by name and type, and warns when the chain ID differs from the row's network or when the primary type is a known permit (`Permit`, Permit2 `PermitSingle`/`PermitBatch`) with its spender, amount and deadline.
 - [ ] Inspector: a typed-data mode in Verify message for EVM and Tron addresses, showing the same field view, the digest and the recovered signer. Tron's recovery byte `00`/`01` is read as `1b`/`1c`, as TronWeb does.
-- [ ] No new dependency: `@noble/hashes` (Keccak-256) and `@noble/curves` (secp256k1). Known answers: the EIP's `Mail` example; `ethers` 6.17.0, already a development dependency, as the independent oracle for the digest and the signer; TronWeb's documented example for TIP-712.
+- [ ] No new dependency: `@noble/hashes` (Keccak-256) and `@noble/curves` (secp256k1). Known answers: the EIP's `Mail` example; `ethers` 6.18.0, already a development dependency, as the independent oracle for the digest and the signer; TronWeb's documented example for TIP-712.
 
 ## Ethereum keystore files in the Inspector (next version)
 

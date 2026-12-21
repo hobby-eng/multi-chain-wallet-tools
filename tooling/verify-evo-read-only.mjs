@@ -1,5 +1,5 @@
-import { API } from "typescript/unstable/sync";
-import * as ts from "typescript/unstable/ast";
+import { API } from "typescript/sync";
+import * as ts from "typescript/ast";
 import { installedWasmSdkDeclarations, keyMaterialFunctions } from "./evo-sdk-surface.mjs";
 
 // What the read-only and scan-only boundaries may not do with the pinned Evo SDK:
@@ -533,7 +533,7 @@ export function findEvoWriteCalls(paths, cwd = process.cwd()) {
   const keyMaterial = evoKeyMaterialFunctions(cwd);
   const api = new API({ cwd });
   try {
-    const snapshot = api.updateSnapshot({ openFiles: paths });
+    const snapshot = api.createSnapshot({ openFiles: paths });
     try {
       return paths.flatMap((path) => {
         const project = snapshot.getDefaultProjectForFile(path);

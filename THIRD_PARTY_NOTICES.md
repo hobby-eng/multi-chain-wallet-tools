@@ -82,16 +82,16 @@ These packages are not imported by production source except esbuild/TypeScript d
 | `dashkeys`                 | 1.1.5         | `dashhive/dashkeys.js` | MIT        | DashHD test closure                                           |
 | `pdf-lib`                  | 1.17.1        | `Hopding/pdf-lib`      | MIT        | Reading MnemoCode's PDF files in browser tests                |
 | `@pdf-lib/upng`            | 1.0.1         | `Hopding/upng`         | MIT        | PNG decoding of MnemoCode cards in a browser test             |
-| `ethers`                   | 6.17.0        | `ethers-io/ethers.js`  | MIT        | Independent Ethereum cross-check                              |
+| `ethers`                   | 6.18.0        | `ethers-io/ethers.js`  | MIT        | Independent Ethereum cross-check                              |
 | `esbuild`                  | 0.28.2        | `evanw/esbuild`        | MIT        | Browser bundle and CSS minification                           |
-| `typescript`               | 7.0.2         | `microsoft/TypeScript` | Apache-2.0 | Static type checking                                          |
+| `typescript`               | 7.1.2         | `microsoft/TypeScript` | Apache-2.0 | Static type checking                                          |
 | `vitest`                   | 5.1.2         | `vitest-dev/vitest`    | MIT        | JS/TS tests                                                   |
 | `@vitest/coverage-v8`      | 5.1.2         | `vitest-dev/vitest`    | MIT        | Coverage of the unit tests (`pnpm test:coverage`)             |
 | `playwright`               | 1.66.0        | `microsoft/playwright` | Apache-2.0 | Chromium/Firefox standalone-file and browser-regression tests |
 | `vite`                     | 8.4.2         | `vitejs/vite`          | MIT        | Vitest's bundler peer, held by an override (below)            |
 | `ws`                       | 8.23.2        | `websockets/ws`        | MIT        | `ethers`' WebSocket client, held by an override (below)       |
 
-`pnpm-workspace.yaml` overrides two transitive packages with these exact versions, each above an advisory of the version they resolved to: `vite` 8.3.1, which Vitest takes as a peer, had six advisories against its development server (among them GHSA-587h-7wmj-h5pm), which `vitest run` does not start; `ws` 8.21.0, which `ethers` 6.17.0 pins exactly, had GHSA-37g9-w4hg-h9qr (memory exhaustion through automatic pong replies), and the tests open no WebSocket.
+`pnpm-workspace.yaml` overrides two transitive packages with these exact versions, each above an advisory of the version they resolved to: `vite` 8.3.1, which Vitest takes as a peer, had six advisories against its development server (among them GHSA-587h-7wmj-h5pm), which `vitest run` does not start; `ws` 8.23.1, which `ethers` 6.18.0 pins exactly, has GHSA-rx28-c24h-x234 (memory exhaustion through retained buffers) and GHSA-w7p6-25gg-jppr (an uncaught exception while parsing frames), and the tests open no WebSocket.
 
 ## Complete locked Rust metadata closure
 

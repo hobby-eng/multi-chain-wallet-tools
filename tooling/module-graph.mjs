@@ -3,8 +3,8 @@
 // names each edge imports. Both take their edges from resolveModules, so both see the same graph.
 import { readdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
-import { API } from "typescript/unstable/sync";
-import * as ts from "typescript/unstable/ast";
+import { API } from "typescript/sync";
+import * as ts from "typescript/ast";
 import { BundledAssets } from "./bundled-assets.mjs";
 
 /** The folders whose modules make up the tools and their build; tests and fixtures stay out. */
@@ -84,7 +84,7 @@ export function resolveModules(paths, cwd, visit) {
   const assets = new BundledAssets(cwd, config.compilerOptions.paths ?? {});
   const api = new API({ cwd });
   try {
-    const snapshot = api.updateSnapshot({
+    const snapshot = api.createSnapshot({
       openProjects: [join(cwd, "tsconfig.json")],
       openFiles: paths,
     });
