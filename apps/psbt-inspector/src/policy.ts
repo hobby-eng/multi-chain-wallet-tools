@@ -197,7 +197,7 @@ function htlcPreset(preset: PresetContext): PresetPolicy {
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const recoveryExpression = `${recoveryRequired}-of-${recoveryKeys.length}`;
   const requirement = `${request.required}-of-${keys.length} plus an exact 32-byte ${hashKind} preimage immediately OR ${recoveryExpression} after: ${delayed.requirement}`;
-  const policyExpression = `htlc(primary:${primaryExpression}+${hashKind}:${digest},fallback:after(${request.lockValue},${recoveryExpression}))`;
+  const policyExpression = `htlc(primary:${primaryExpression}+${hashKind}:${digest},fallback:${delayed.expression(recoveryExpression)})`;
   const miniscript = `andor(${signingMiniscript(keys, request.required, tapscript)},${hashKind}(${digest}),${lockedMiniscript(signingMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
   return {
     requirement,
@@ -221,7 +221,7 @@ function delayedRecoveryPreset(preset: PresetContext): PresetPolicy {
   const recoveryKey = defined(orderedPolicyKeys(recoveryInputs, "supplied", tapscript)[0]);
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = `${request.required}-of-${keys.length} immediately OR recovery key after: ${delayed.requirement}`;
-  const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery-key))`;
+  const policyExpression = `or(${primaryExpression},${delayed.expression("recovery-key")})`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(`pk(${bytesToHex(recoveryKey)})`, delayed)})`;
   return {
     requirement,
@@ -252,8 +252,8 @@ function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
       : `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} recovery keys after: ${delayed.requirement}`;
   const policyExpression =
     mode === "backup-committee"
-      ? `or(primary:${primaryExpression},after(${request.lockValue},backup:${recoveryRequired}-of-${recoveryKeys.length}))`
-      : `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}))`;
+      ? `or(primary:${primaryExpression},${delayed.expression(`backup:${recoveryRequired}-of-${recoveryKeys.length}`)})`
+      : `or(${primaryExpression},${delayed.expression(`recovery:${recoveryRequired}-of-${recoveryKeys.length}`)})`;
   const miniscript = `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), delayed)})`;
   return {
     requirement,
@@ -309,7 +309,7 @@ function decayingPreset(preset: PresetContext): PresetPolicy {
   );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = `${request.required}-of-${keys.length} immediately OR decays to ${recoveryRequired}-of-${keys.length} after: ${delayed.requirement}`;
-  const policyExpression = `or(${primaryExpression},after(${request.lockValue},decayed:${recoveryRequired}-of-${keys.length}))`;
+  const policyExpression = `or(${primaryExpression},${delayed.expression(`decayed:${recoveryRequired}-of-${keys.length}`)})`;
   const miniscript = preset.distinctKeys
     ? thresholdMiniscript(
         request.required,
@@ -345,7 +345,7 @@ function expandingPreset(preset: PresetContext): PresetPolicy {
   );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = `${request.required}-of-${keys.length} immediately OR expands to ${recoveryRequired}-of-${expandedKeys.length} after: ${delayed.requirement}`;
-  const policyExpression = `or(${primaryExpression},after(${request.lockValue},expanded:${recoveryRequired}-of-${expandedKeys.length}))`;
+  const policyExpression = `or(${primaryExpression},${delayed.expression(`expanded:${recoveryRequired}-of-${expandedKeys.length}`)})`;
   const miniscript = preset.distinctKeys
     ? expandingThreshold(preset, recoveryKeys, recoveryRequired, delayed)
     : `or_i(${primaryMiniscript},${lockedMiniscript(multisigMiniscript(expandedKeys, recoveryRequired, tapscript), delayed)})`;
@@ -414,7 +414,7 @@ function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
   const first = new PolicyLock(request.lockKind, request.lockValue);
   const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
   const requirement = `Primary key immediately OR first recovery key after: ${first.requirement} OR second recovery key after: ${second.requirement}`;
-  const policyExpression = `or(primary-key,after(${request.lockValue},first-recovery-key),after(${request.secondLockValue ?? 0},second-recovery-key))`;
+  const policyExpression = `or(primary-key,${first.expression("first-recovery-key")},${second.expression("second-recovery-key")})`;
   const recoveryCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(recoveryKey)})`;
   const emergencyCheck = `${tapscript ? "pk" : "pkh"}(${bytesToHex(emergencyKey)})`;
   const miniscript = `or_d(pk(${bytesToHex(primaryKey)}),or_i(and_v(v:${recoveryCheck},${first.fragment}),and_v(v:${emergencyCheck},${second.fragment})))`;
@@ -467,7 +467,7 @@ function escalatingPreset(preset: PresetContext): PresetPolicy {
   const first = new PolicyLock(request.lockKind, request.lockValue);
   const second = new PolicyLock(request.secondLockKind, request.secondLockValue ?? 0);
   const requirement = `${request.required}-of-${keys.length} immediately OR ${recoveryRequired}-of-${recoveryKeys.length} after first lock (${first.requirement}) OR ${emergencyRequired}-of-${emergencyKeys.length} after second lock (${second.requirement})`;
-  const policyExpression = `or(${primaryExpression},after(${request.lockValue},recovery:${recoveryRequired}-of-${recoveryKeys.length}),after(${request.secondLockValue ?? 0},emergency:${emergencyRequired}-of-${emergencyKeys.length}))`;
+  const policyExpression = `or(${primaryExpression},${first.expression(`recovery:${recoveryRequired}-of-${recoveryKeys.length}`)},${second.expression(`emergency:${emergencyRequired}-of-${emergencyKeys.length}`)})`;
   const miniscript = `or_i(${primaryMiniscript},or_i(${lockedMiniscript(multisigMiniscript(recoveryKeys, recoveryRequired, tapscript), first)},${lockedMiniscript(multisigMiniscript(emergencyKeys, emergencyRequired, tapscript), second)}))`;
   return {
     requirement,
@@ -486,10 +486,7 @@ function lockedPreset(preset: PresetContext): PresetPolicy {
   const { request, primaryExpression, primaryMiniscript } = preset;
   const locked = new PolicyLock(request.lockKind, request.lockValue);
   const requirement = locked.requirement;
-  const policyExpression =
-    request.lockKind === "none"
-      ? primaryExpression
-      : `after(${request.lockValue},${primaryExpression})`;
+  const policyExpression = locked.expression(primaryExpression);
   const miniscript = lockedMiniscript(primaryMiniscript, locked);
   return {
     requirement,

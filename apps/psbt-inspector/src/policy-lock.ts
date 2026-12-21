@@ -44,12 +44,15 @@ export class PolicyLockError extends Error {
 export class PolicyLock {
   readonly #fragment: string;
   readonly #requirement: string;
+  /** The fragment's name with the lock's kind and effective units, as `expression` writes them. */
+  readonly #condition: { readonly name: "after" | "older"; readonly units: string } | null;
 
   constructor(inputKind: unknown, value: number) {
     const kind = PolicyLock.kind(inputKind);
     if (kind === "none") {
       this.#fragment = "";
       this.#requirement = "No timelock";
+      this.#condition = null;
       return;
     }
     if (!Number.isSafeInteger(value) || value < 0 || value > MAXIMUM_POLICY_LOCK_VALUE)
@@ -58,26 +61,29 @@ export class PolicyLock {
     // "delayed" branch with no delay: every kind refuses 0 here, with one reason (R63 L-1).
     if (value === 0) throw new PolicyLockError("zero");
     let encoded = value;
-    let fragmentName: "after" | "older";
+    let condition: { readonly name: "after" | "older"; readonly units: string };
     if (kind === "height") {
       if (value >= CONSENSUS_LIMITS.absoluteLockTimeThreshold) throw new PolicyLockError("height");
-      fragmentName = "after";
+      condition = { name: "after", units: `block height ${value}` };
       this.#requirement = `Absolute block height ≥ ${value}; spending input sequence must not be final`;
     } else if (kind === "time") {
       if (value < CONSENSUS_LIMITS.absoluteLockTimeThreshold) throw new PolicyLockError("time");
-      fragmentName = "after";
+      condition = { name: "after", units: `Unix time ${value}` };
       this.#requirement = `Absolute median-time-past locktime ≥ ${value}; spending input sequence must not be final`;
     } else if (kind === "relative-blocks") {
       if (value > CONSENSUS_LIMITS.bip68SequenceMask) throw new PolicyLockError("relative-blocks");
-      fragmentName = "older";
-      this.#requirement = `Relative delay of ${value} blocks via BIP68/BIP112 sequence`;
+      const { delay } = new RelativeSequence(value);
+      condition = { name: "older", units: delay };
+      this.#requirement = `Relative delay of ${delay} via BIP68/BIP112 sequence`;
     } else {
       const sequence = RelativeSequence.fromSeconds(value);
       encoded = sequence.value;
-      fragmentName = "older";
+      // The delay the operand encodes: whole 512-second units, rounded up from the typed seconds.
+      condition = { name: "older", units: sequence.delay };
       this.#requirement = `Relative delay of ${sequence.seconds} seconds (${sequence.units} × ${RelativeSequence.secondsPerUnit}-second units) via BIP68/BIP112 sequence`;
     }
-    this.#fragment = `${fragmentName}(${encoded})`;
+    this.#condition = condition;
+    this.#fragment = `${condition.name}(${encoded})`;
   }
 
   /** Refuses unknown runtime kinds instead of silently selecting relative-time behavior. */
@@ -104,5 +110,18 @@ export class PolicyLock {
   /** The corresponding spending constraint, using the same encoded units as the fragment. */
   get requirement(): string {
     return this.#requirement;
+  }
+
+  /**
+   * `inner` behind the lock, as the policy expression writes it: the fragment's own name, after or
+   * older, with the lock's kind and effective units, such as after(block height 25,2-of-3) or
+   * older(1024 seconds,2-of-3) for 513 seconds; `inner` alone without a lock. A relative lock read
+   * as after(513,…) looked absolute and gave the typed seconds, not the encoded delay
+   * (AUD-041-UI004).
+   */
+  expression(inner: string): string {
+    return this.#condition === null
+      ? inner
+      : `${this.#condition.name}(${this.#condition.units},${inner})`;
   }
 }

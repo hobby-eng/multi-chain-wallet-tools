@@ -102,17 +102,23 @@ function setup(chain = "bitcoin"): void {
   installPolicyBuilderFeature();
 }
 
+/** The delay of a BIP68 time-based operand: its low 16 bits count 512-second units. */
+const encodedSeconds = (operand: number): string => `${(operand & 0xffff) * 512} seconds`;
+
+/**
+ * Builds the staged recovery of the form and checks both locks: their operands, and the expression
+ * naming each as older() with the delay the operand encodes (AUD-041-UI004).
+ */
 function expectPolicy(
-  firstSeconds: number,
-  secondSeconds: number,
   firstOperand: number,
   secondOperand: number,
+  delay: (operand: number) => string = encodedSeconds,
 ): void {
   element("build-policy").click();
   expect(element("builder-error").hidden, element("builder-error").textContent).toBe(true);
   expect(element("policy-results").hidden).toBe(false);
   expect(element("policy-expression").textContent).toBe(
-    `or(primary-key,after(${firstSeconds},first-recovery-key),after(${secondSeconds},second-recovery-key))`,
+    `or(primary-key,older(${delay(firstOperand)},first-recovery-key),older(${delay(secondOperand)},second-recovery-key))`,
   );
   expect(element("policy-miniscript").textContent).toBe(
     `or_d(pk(${PRIMARY}),or_i(and_v(v:pkh(${RECOVERY}),older(${firstOperand})),and_v(v:pkh(${EMERGENCY}),older(${secondOperand}))))`,
@@ -123,38 +129,21 @@ describe("both policy-builder locks use the same time-unit owner (AUD-024-ARC003
   afterEach(() => vi.unstubAllGlobals());
 
   // Literal expectations use the builder's 30-day month and BIP68's upward 512-second rounding.
+  // The form's values are 1 and 2 of each unit.
   const cases = [
-    { unit: "seconds", first: 1, second: 2, firstOperand: 4_194_305, secondOperand: 4_194_305 },
-    { unit: "minutes", first: 60, second: 120, firstOperand: 4_194_305, secondOperand: 4_194_305 },
-    {
-      unit: "hours",
-      first: 3_600,
-      second: 7_200,
-      firstOperand: 4_194_312,
-      secondOperand: 4_194_319,
-    },
-    {
-      unit: "days",
-      first: 86_400,
-      second: 172_800,
-      firstOperand: 4_194_473,
-      secondOperand: 4_194_642,
-    },
-    {
-      unit: "months",
-      first: 2_592_000,
-      second: 5_184_000,
-      firstOperand: 4_199_367,
-      secondOperand: 4_204_429,
-    },
+    { unit: "seconds", firstOperand: 4_194_305, secondOperand: 4_194_305 },
+    { unit: "minutes", firstOperand: 4_194_305, secondOperand: 4_194_305 },
+    { unit: "hours", firstOperand: 4_194_312, secondOperand: 4_194_319 },
+    { unit: "days", firstOperand: 4_194_473, secondOperand: 4_194_642 },
+    { unit: "months", firstOperand: 4_199_367, secondOperand: 4_204_429 },
   ];
   for (const chain of ["bitcoin", "dash"]) {
-    for (const { unit, first, second, firstOperand, secondOperand } of cases) {
+    for (const { unit, firstOperand, secondOperand } of cases) {
       it(`builds both ${chain} recovery branches in ${unit}`, () => {
         setup(chain);
         element("time-unit").value = unit;
         element("second-time-unit").value = unit;
-        expectPolicy(first, second, firstOperand, secondOperand);
+        expectPolicy(firstOperand, secondOperand);
       });
     }
   }
@@ -163,7 +152,7 @@ describe("both policy-builder locks use the same time-unit owner (AUD-024-ARC003
     setup();
     element("time-unit").value = "days";
     element("second-time-unit").value = "months";
-    expectPolicy(86_400, 5_184_000, 4_194_473, 4_204_429);
+    expectPolicy(4_194_473, 4_204_429);
     expect(element("policy-requirement").textContent).toContain(
       "86528 seconds (169 × 512-second units)",
     );
@@ -178,14 +167,14 @@ describe("both policy-builder locks use the same time-unit owner (AUD-024-ARC003
     element("second-lock-kind").value = "relative-blocks";
     element("time-unit").value = "months";
     element("second-time-unit").value = "weeks";
-    expectPolicy(1, 2, 1, 2);
+    expectPolicy(1, 2, (blocks) => `${blocks} ${blocks === 1 ? "block" : "blocks"}`);
   });
 
   it("accepts the largest BIP68 duration through both controls", () => {
     setup();
     element("lock-value").value = "33553920";
     element("second-lock-value").value = "33553920";
-    expectPolicy(33_553_920, 33_553_920, 4_259_839, 4_259_839);
+    expectPolicy(4_259_839, 4_259_839);
   });
 
   for (const second of [false, true]) {
@@ -267,7 +256,9 @@ describe("the threshold row reads the compiled branches, not unused form fields 
       },
       "dash",
     );
-    expect(element("policy-expression").textContent).toBe("or(2-of-3,after(144,decayed:1-of-3))");
+    expect(element("policy-expression").textContent).toBe(
+      "or(2-of-3,older(144 blocks,decayed:1-of-3))",
+    );
     expect(element("policy-threshold").textContent).toBe("Primary: 2 of 3\nDecayed: 1 of 3");
     build(
       {
@@ -280,7 +271,9 @@ describe("the threshold row reads the compiled branches, not unused form fields 
       },
       "dash",
     );
-    expect(element("policy-expression").textContent).toBe("or(2-of-2,after(144,expanded:2-of-3))");
+    expect(element("policy-expression").textContent).toBe(
+      "or(2-of-2,older(144 blocks,expanded:2-of-3))",
+    );
     expect(element("policy-threshold").textContent).toBe("Primary: 2 of 2\nExpanded: 2 of 3");
   });
 });
