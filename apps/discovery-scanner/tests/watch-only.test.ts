@@ -439,6 +439,25 @@ it.each([0, 1])(
   },
 );
 
+// AUD-042-DOC003: the README said a bare depth-4 key was read as a Core branch; the code refuses it.
+it("reads a bare Dash xpub at depth 3 as a Core account and asks a depth-4 one for its family", () => {
+  const root = HDKey.fromMasterSeed(new Uint8Array(32).fill(10));
+  const accountXpub = root.derive("m/44'/5'/0'").publicExtendedKey;
+  const branchXpub = root.derive("m/44'/5'/0'/0").publicExtendedKey;
+  expect(resolveWatchOnlyTargets(accountXpub, [DASH_RECOVERY_ADAPTER])[0]?.material).toMatchObject({
+    kind: "dash-core-xpub",
+    detectionLabel: "Dash Core · candidate account xpub",
+  });
+  // A depth-4 key may be a Core branch or a Mobile CoinJoin account.
+  expect(() => resolveWatchOnlyTargets(branchXpub, [DASH_RECOVERY_ADAPTER])).toThrow(
+    "A Dash xpub at depth 4 does not encode its hardened ancestry. Prefix it with dash-core-xpub:",
+  );
+  expect(
+    resolveWatchOnlyTargets(`dash-core-xpub:${branchXpub}`, [DASH_RECOVERY_ADAPTER])[0]?.material
+      .kind,
+  ).toBe("dash-core-xpub");
+});
+
 it("scans explicitly labelled Dash Core branch xpubs at relative child indices", async () => {
   const branch = HDKey.fromMasterSeed(new Uint8Array(32).fill(10)).derive("m/44'/5'/0'/0");
   const expectedHash = hash160(branch.deriveChild(0).publicKey!);
