@@ -27,7 +27,7 @@ const COIN_SCOPE_REFUSALS: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether `cause` says why a descriptor form does not exist on the selected coin. */
-export function isCoinScopeRefusal(cause: unknown): cause is DescriptorError {
+function isCoinScopeRefusal(cause: unknown): cause is DescriptorError {
   return cause instanceof DescriptorError && COIN_SCOPE_REFUSALS.has(cause.code);
 }
 
@@ -39,6 +39,24 @@ export class ScriptDecoderError extends Error {
     this.name = "ScriptDecoderError";
     this.code = code;
   }
+}
+
+/**
+ * Whether `cause` is a refusal whose message is shown as it is: the decoder's own, a selection the
+ * shared integer or network rules refuse, Script hex that holds no complete Script (its message
+ * names offsets, not the input), and a descriptor form the selected coin does not have. The
+ * decoder passes these on and the page shows them; anything else is unexpected. One list for both:
+ * the page's own copy lacked the Script error and showed a display failure instead
+ * (AUD-041-UI008).
+ */
+export function isDecoderRefusal(cause: unknown): cause is Error {
+  return (
+    cause instanceof ScriptDecoderError ||
+    cause instanceof IntegerInputError ||
+    cause instanceof InspectorNetworkChoiceError ||
+    cause instanceof MalformedScriptError ||
+    isCoinScopeRefusal(cause)
+  );
 }
 
 /** Exact external control values; the decoder validates them before parsing. */
@@ -81,15 +99,7 @@ export class ScriptDecoder {
     try {
       return this.#decode(text, selection);
     } catch (cause) {
-      if (
-        cause instanceof ScriptDecoderError ||
-        cause instanceof IntegerInputError ||
-        cause instanceof InspectorNetworkChoiceError ||
-        // Hex that parses as bytes but not as a Script: its message names offsets, not the input.
-        cause instanceof MalformedScriptError ||
-        isCoinScopeRefusal(cause)
-      )
-        throw cause;
+      if (isDecoderRefusal(cause)) throw cause;
       throw new ScriptDecoderError("DECODE_FAILED");
     }
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ScriptDecoder, ScriptDecoderError } from "../src/script-decoder.js";
 import { InspectorNetworkChoice } from "../src/network-choice.js";
-import { decodeScript } from "../src/script.js";
+import { decodeScript, MalformedScriptError } from "../src/script.js";
 
 const SCRIPT = "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac";
 const DESCRIPTOR = "pkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)";
@@ -89,7 +89,13 @@ describe("the Script decoder admits exact external settings before its library c
 
   it("keeps arbitrary parser input out of its failure", () => {
     const decoder = new ScriptDecoder({ script: true, descriptor: true });
-    expect(() => decoder.decode("Public fake phrase in a wrong field", selection)).toThrow(
+    // Text without a descriptor's brackets is read as Script hex, which it is not.
+    const text = "Public fake phrase in a wrong field";
+    expect(() => decoder.decode(text, selection)).toThrow(MalformedScriptError);
+    expect(() => decoder.decode(text, selection)).toThrow(
+      /^Malformed Script hex: only hexadecimal characters and whitespace are allowed\.$/u,
+    );
+    expect(() => decoder.decode("pkh(Public fake phrase)", selection)).toThrow(
       new ScriptDecoderError("DECODE_FAILED"),
     );
   });

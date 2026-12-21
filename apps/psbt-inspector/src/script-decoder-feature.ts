@@ -1,15 +1,9 @@
 import { UiEventScope } from "@ckd/ui/ui-event-scope.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { DecodedDescriptor } from "./descriptor.js";
-import { IntegerInputError } from "@ckd/core/validation.js";
-import { InspectorNetworkChoice, InspectorNetworkChoiceError } from "./network-choice.js";
+import { InspectorNetworkChoice } from "./network-choice.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
-import {
-  isCoinScopeRefusal,
-  ScriptDecoder,
-  ScriptDecoderError,
-  type ScriptDecoderFeatures,
-} from "./script-decoder.js";
+import { isDecoderRefusal, ScriptDecoder, type ScriptDecoderFeatures } from "./script-decoder.js";
 import { detailRows, required, syncNetworkChoice, textElement } from "./ui-common.js";
 
 function pathList(values: readonly string[] | null, empty: string, unknown: string): string {
@@ -196,13 +190,9 @@ export class ScriptDecoderFeature implements Disposable {
 
   #failure(cause: unknown): void {
     this.#retire();
-    this.#ui.error.textContent =
-      cause instanceof ScriptDecoderError ||
-      cause instanceof InspectorNetworkChoiceError ||
-      cause instanceof IntegerInputError ||
-      isCoinScopeRefusal(cause)
-        ? cause.message
-        : "The decoded result could not be displayed.";
+    this.#ui.error.textContent = isDecoderRefusal(cause)
+      ? cause.message
+      : "The decoded result could not be displayed.";
     this.#ui.error.hidden = false;
   }
 

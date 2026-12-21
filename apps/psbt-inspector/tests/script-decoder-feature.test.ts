@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
+import { installScriptDecoderFeature } from "../src/script-decoder-feature.js";
+
+/** The Script decoder tab on a fake page, with `input` in its field. */
+function decoderPage(input: string, role = "spending"): CompleteIdPage {
+  const page = new CompleteIdPage();
+  page.require("script-chain").value = "bitcoin";
+  page.require("script-network").value = "mainnet";
+  page.require("script-role").value = role;
+  page.require("script-branch").value = "0";
+  page.require("script-wildcard-index").value = "0";
+  page.require("script-input").value = input;
+  installScriptDecoderFeature({ script: true, descriptor: true });
+  return page;
+}
+
+/** What the page shows after Decode script: the error line, or null when the result shows. */
+function decoded(page: CompleteIdPage): string | null {
+  page.require("decode-script").click();
+  const error = page.require("script-error");
+  expect(page.require("script-results").hidden).toBe(!error.hidden);
+  return error.hidden ? null : error.textContent;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("a Script whose pushes run out says where it breaks (AUD-041-UI008)", () => {
+  it.each([
+    ["050102", "Malformed Script: the push at byte 0 needs 5 bytes, and 2 follow it."],
+    ["514c", "Malformed Script: OP_PUSHDATA1 at byte 1 has no length byte."],
+    ["4c0501", "Malformed Script: the push at byte 0 needs 5 bytes, and 1 follow it."],
+    ["4d01", "Malformed Script: OP_PUSHDATA2 at byte 0 has no two length bytes."],
+    ["4d050001", "Malformed Script: the push at byte 0 needs 5 bytes, and 1 follow it."],
+    ["4e010000", "Malformed Script: OP_PUSHDATA4 at byte 0 has no four length bytes."],
+    ["4e0500000001", "Malformed Script: the push at byte 0 needs 5 bytes, and 1 follow it."],
+  ])("shows the parser's reason for %s in both roles", (hex, reason) => {
+    expect(decoded(decoderPage(hex))).toBe(reason);
+    expect(decoded(decoderPage(hex, "script-pubkey"))).toBe(reason);
+  });
+
+  it.each([
+    ["   ", "Malformed Script hex: enter at least one byte."],
+    ["zz", "Malformed Script hex: only hexadecimal characters and whitespace are allowed."],
+    ["515", "Malformed Script hex: odd-length hex is missing one nibble."],
+  ])("shows the reason hex %j is no Script in both roles", (text, reason) => {
+    expect(decoded(decoderPage(text))).toBe(reason);
+    expect(decoded(decoderPage(text, "script-pubkey"))).toBe(reason);
+  });
+
+  it("decodes the complete control script", () => {
+    const page = decoderPage("51");
+    expect(decoded(page)).toBeNull();
+    expect(page.require("script-asm").textContent).toBe("OP_1");
+  });
+
+  it("keeps the general message for a failure that is no refusal of the input", () => {
+    const page = decoderPage("51");
+    const operations = page.require("script-operations");
+    const clear = operations.replaceChildren.bind(operations);
+    // Fault: the browser refuses to insert the rendered operation rows (a DOMException such as
+    // HierarchyRequestError), which no input causes; emptying the list still works.
+    operations.replaceChildren = (...nodes) => {
+      if (nodes.length > 0) throw new DOMException("Refused", "HierarchyRequestError");
+      clear();
+    };
+    expect(decoded(page)).toBe("The decoded result could not be displayed.");
+  });
+});

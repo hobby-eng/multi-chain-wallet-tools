@@ -246,12 +246,14 @@ function operationScriptNumber(operation: ScriptOperation | undefined): number |
 }
 
 /**
- * Well-formed hex whose bytes are no complete Script: a push that runs past the end, or more bytes
- * than a script may hold. Its message names byte offsets and lengths only, never the input.
+ * Script hex that holds no complete Script: no bytes, a character that is not hex, an odd number of
+ * hex digits, more bytes than a script may hold, or a push that runs past the end. Its message
+ * names byte offsets and lengths only, never the input, so a page shows it as it is.
  */
 export class MalformedScriptError extends Error {
-  /** What breaks: the script's size, a push's length bytes, or a push's data. */
-  readonly code: "too-large" | "missing-length" | "push-past-end";
+  /** What breaks: the hex text, the script's size, a push's length bytes, or a push's data. */
+  readonly code:
+    "empty" | "not-hex" | "odd-length" | "too-large" | "missing-length" | "push-past-end";
 
   constructor(code: MalformedScriptError["code"], message: string) {
     super(message);
@@ -267,13 +269,20 @@ export class MalformedScriptError extends Error {
  */
 function scriptBytes(hexText: string, role: "spending" | "script-pubkey"): Uint8Array {
   const hex = hexText.trim().replaceAll(/\s+/gu, "").toLowerCase();
-  if (hex.length === 0) throw new Error("Malformed Script hex: enter at least one byte.");
+  // Typed like the refusals below, so that the page shows these reasons too, not a general
+  // decoding failure.
+  if (hex.length === 0)
+    throw new MalformedScriptError("empty", "Malformed Script hex: enter at least one byte.");
   if (!/^[0-9a-f]+$/u.test(hex))
-    throw new Error(
+    throw new MalformedScriptError(
+      "not-hex",
       "Malformed Script hex: only hexadecimal characters and whitespace are allowed.",
     );
   if (hex.length % 2 !== 0)
-    throw new Error("Malformed Script hex: odd-length hex is missing one nibble.");
+    throw new MalformedScriptError(
+      "odd-length",
+      "Malformed Script hex: odd-length hex is missing one nibble.",
+    );
   const bytes = hexToBytes(hex);
   if (role === "spending" && bytes.length > CONSENSUS_LIMITS.maximumScriptBytes)
     throw new MalformedScriptError(
