@@ -14,6 +14,7 @@ import { MnemoCodeRepairWordsCase } from "./browser-cases/mnemocode-repair-words
 import { MhfeSeveralPasswordsCase } from "./browser-cases/mhfe-several-passwords.mjs";
 import { MhfeCheckCoinsCase } from "./browser-cases/mhfe-check-coins.mjs";
 import { MhfePageDutiesCase } from "./browser-cases/mhfe-page-duties.mjs";
+import { MhfeNarrowLayoutCase } from "./browser-cases/mhfe-narrow-layout.mjs";
 import { MhfeMissingSearchCase } from "./browser-cases/mhfe-missing-search.mjs";
 import { MhfeContainerSourceCase } from "./browser-cases/mhfe-container-source.mjs";
 import { DashKeysAndMultisigCase } from "./browser-cases/dash-keys-and-multisig.mjs";
@@ -462,6 +463,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       cases.push({
         name: "mhfe-page-duties",
         execute: (context, run) => MhfePageDutiesCase.run(context, profile, run, BrowserHarness),
+      });
+      // Every operation tab at phone widths: the page and its controls within the window.
+      cases.push({
+        name: "mhfe-narrow-layout",
+        execute: async (context, run) => {
+          run.checks.push(await MhfeNarrowLayoutCase.run(context, profile, run, BrowserHarness));
+        },
       });
       // The search for missing container words in every tab, the Repair tab's own, without Argon2.
       cases.push({

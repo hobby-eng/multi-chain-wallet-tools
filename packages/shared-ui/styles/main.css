@@ -2442,15 +2442,16 @@ footer p {
 }
 
 /* Recover & Back Up uses shared geometry in both editions. Each backup method
-   reuses the same operation-tab pattern for Create and Restore. */
-.recovery-workspace {
-  display: grid;
-  gap: 0.75rem;
-}
-/* The heading of Recover & Back Up and its tabs share one panel, like the BIP38 tabs of the
-   Inspector; the panel of the chosen tab follows below. */
+   reuses the same operation-tab pattern for Create and Restore. The heading of Recover & Back Up
+   and its tabs share one panel, like the BIP38 tabs of the Inspector; the panel of the chosen tab
+   follows below.
+   These two grids, and those of each method's panel below, have one minmax(0, 1fr) column, as
+   .form-grid has: a long word in one panel, such as the file name in MHFE's notice, would
+   otherwise widen the column to fit it and push every panel past the edge of a phone's screen. */
+.recovery-workspace,
 .recovery-tabs-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .recovery-tabs-panel > .section-head {
@@ -2702,6 +2703,8 @@ footer p {
 .backup-operation,
 .operation-block {
   display: grid;
+  /* One column that never grows past its box, as in .recovery-workspace. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .mnemocode-cards > .operation-block {
@@ -4296,10 +4299,13 @@ label:has(> input[type="checkbox"]) small {
   display: none;
 }
 
-/* Callouts: text at the size of the form around them, and several points as a short list. */
+/* Callouts: text at the size of the form around them, and several points as a short list. A word
+   longer than the line, such as the executable's file name in MHFE's Slow mode notice, breaks
+   inside the box on a phone instead of running past it; its letters stay as they are. */
 :is(.warning-callout, .success-callout) {
   font-size: 13px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 :is(.warning-callout, .success-callout) > p {
   margin: 0;
