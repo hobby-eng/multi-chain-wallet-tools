@@ -492,6 +492,8 @@ describe("Hedera token histories of the accounts one key controls (AUD-039-FUN00
     })),
   });
 
+  type Copy = ReturnType<typeof transaction>;
+
   /** A mirror node whose accounts of the key each answer their history pages in turn. */
   function keyMirror(pages: Record<string, unknown[][]>) {
     const next = new Map<string, number>();
@@ -573,6 +575,35 @@ describe("Hedera token histories of the accounts one key controls (AUD-039-FUN00
     await expect(allTokensService().history("usdc", "hedera", "mainnet", alias)).rejects.toThrow(
       /a transfer read twice/u,
     );
+  });
+
+  // AUD-042-FUN008: a receiving copy without its result or its transfers is missing evidence,
+  // never a transaction that moved nothing there, so the key's history never reads 0 in, 300 out.
+  const missing: readonly (readonly [string, (copy: Copy) => object, RegExp])[] = [
+    ["without its result", ({ result: _result, ...rest }) => rest, /without its result/u],
+    ["with token transfers null", (copy) => ({ ...copy, token_transfers: null }), /transfers/u],
+    ["without token transfers", ({ token_transfers: _list, ...rest }) => rest, /transfers/u],
+  ];
+  it.each(missing)("refuse a successful transaction's copy %s", async (_name, change, refusal) => {
+    const shared = transaction(one, { [first]: -300, [second]: 300 });
+    keyMirror({ [first]: [[shared]], [second]: [[change(shared)]] });
+    await expect(allTokensService().history("usdc", "hedera", "mainnet", alias)).rejects.toThrow(
+      refusal,
+    );
+  });
+
+  it("read a failed transaction without transfers and an empty transfer list as moving nothing", async () => {
+    const shared = transaction(one, { [first]: -300, [second]: 300 });
+    const { token_transfers: _list, ...failed } = { ...shared, result: "INVALID_SIGNATURE" };
+    for (const copy of [failed, { ...shared, token_transfers: [] }]) {
+      keyMirror({ [first]: [[shared]], [second]: [[copy]] });
+      const history = await allTokensService().history("usdc", "hedera", "mainnet", alias);
+      expect(history).toMatchObject({
+        status: "complete",
+        totalReceivedAtomic: "0",
+        totalSentAtomic: "300",
+      });
+    }
   });
 });
 

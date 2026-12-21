@@ -3,8 +3,9 @@
 // (/api/v1/transactions?account.id=…&order=asc, 100 a page), each page covering at most the mirror
 // node's time window, followed by the page's next timestamp until the mirror node has no more. A
 // transaction's token transfers of the token at the account are its signed changes of balance; a
-// failed transaction moved nothing. A deleted account's past is not read, so a history of a value
-// that names one is partial.
+// failed transaction moved nothing, and one without its result, or a successful one without its
+// list of transfers, fails the history. A deleted account's past is not read, so a history of a
+// value that names one is partial.
 import { hederaMirrorAccounts, type MirrorRead } from "../../account-coins/hedera-mirror.js";
 import type { RecoveryHistory } from "../../types.js";
 import { fetchTokenJson } from "../token-fetch.js";
@@ -74,7 +75,12 @@ async function readAccount(
       const item = checks.record(value, "a malformed transaction");
       const time = item.consensus_timestamp;
       if (typeof time !== "string" || !CONSENSUS.test(time)) throw checks.fail("an invalid time");
-      if (item.result !== SUCCESS || !Array.isArray(item.token_transfers)) continue;
+      // A failed transaction moved nothing; a missing result or a successful one's missing list is
+      // no evidence of that, while an empty list is (AUD-042-FUN008).
+      if (typeof item.result !== "string") throw checks.fail("a transaction without its result");
+      if (item.result !== SUCCESS) continue;
+      if (!Array.isArray(item.token_transfers))
+        throw checks.fail("a transaction without its token transfers");
       let change = 0n;
       for (const entry of item.token_transfers as unknown[]) {
         const transfer = checks.record(entry, "a malformed token transfer");
