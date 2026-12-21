@@ -3,11 +3,36 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
+import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
 import EVM_NETWORKS from "../packages/public-data-providers/src/evm-networks.json" with { type: "json" };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 describe("the documented capabilities", () => {
+  // AUD-042-DOC004: the README called included_in the last column, and the token columns followed.
+  it("describe the Viewer's public-activity columns as its export writes them, at no position", async () => {
+    // A stablecoin batch, whose rows hold the token columns; the CSV and the workbook share them.
+    const state = { coin: "usdc", asset: "USDC", decimals: 6, network: "mainnet", mode: "batch" };
+    const header = PublicActivityReport.rows({ ...state, results: [] })[0];
+    const csv = await (
+      await PublicActivityReport.create({ ...state, results: [] }, "csv")
+    ).blob.text();
+    expect(csv.split(/\r?\n/u)[0]).toBe(header.map((name) => `"${name}"`).join(","));
+    const readme = read("apps/activity-viewer/README.md");
+    for (const column of [
+      "nonce",
+      "account_ids",
+      "assets",
+      "included_in",
+      "token_network",
+      "token_id",
+    ]) {
+      expect(header).toContain(column);
+      expect(readme).toContain(`\`${column}\``);
+    }
+    expect(readme).not.toMatch(/\blast column\b/u);
+  });
+
   it("list the Inspector's coins in BUILD_MODULES", () => {
     const section = read("docs/BUILD_MODULES.md").split("## PSBT Inspector")[1] ?? "";
     const line = section.split("\n").find((text) => text.startsWith("Coins:")) ?? "";
