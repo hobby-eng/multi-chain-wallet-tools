@@ -1,7 +1,10 @@
 // How the Viewer's fields and their controls look in each mode: Auto detection, or one advanced Dash
 // type. Each mode's presentation follows from what the page knows of the fields (InputState), never
 // a value; the page's view applies it.
-import type { IdentityLookupKind } from "@ckd/dash-network/identity-lookup-input.js";
+import {
+  BATCH_DPNS_NAME_ADVICE,
+  type IdentityLookupKind,
+} from "@ckd/dash-network/identity-lookup-input.js";
 import type { OrchardInputShape } from "./orchard-boundary-protocol.js";
 import type { ViewerMode, ViewerQueryMode } from "./view-types.js";
 
@@ -236,6 +239,13 @@ function platformPresentation(state: InputState): ModePresentation {
   };
 }
 
+/** What an Identity lookup takes, as the Identity type's help lists it. */
+const IDENTITY_LOOKUPS =
+  "a public Base58 Identity ID, idhex:<64-hex Identity ID>, tx:<64-hex registration transition>, the 40-hex HASH160 fingerprint of a registered public key, a compressed ECDSA/BLS public key, or a DPNS name";
+/** The refusal of a bare hex value that the Identity type's help names. */
+const KEY_MATERIAL_REFUSAL =
+  "A bare hex value of 32 digits or more is refused as possible key material";
+
 /**
  * The advanced Identity type: an Identity ID, a public key or its HASH160, or a DPNS name.
  * @help viewer-input-identity
@@ -250,13 +260,17 @@ function identityPresentation(state: InputState): ModePresentation {
     concealed: NONE,
     placeholders: {
       single: "Identity ID, idhex:<hex>, tx:<registration hash>, key, or name",
-      batch: "One Identity ID, name, HASH160, public key, or prefixed hash per line",
+      batch: "One Identity ID, name.dash, HASH160, public key, or prefixed hash per line",
     },
     label: "Dash Platform Identity lookup",
     keyMode: batch
       ? `${state.batchCount.toLocaleString()} Identity lookups`
       : IDENTITY_LOOKUP_LABELS[state.lookup ?? "identity-id"],
-    help: `Accepts ${batch ? "one value per line: " : ""}a public Base58 Identity ID, idhex:<64-hex Identity ID>, tx:<64-hex registration transition>, the 40-hex HASH160 fingerprint of a registered public key, a compressed ECDSA/BLS public key, or a DPNS name with or without .dash. A bare hex value of 32 digits or more is refused as possible key material${batch ? ", and in a batch each DPNS name needs .dash" : "; write a DPNS name of hex digits as name.dash"}.`,
+    // Single takes a DPNS name with or without .dash; a batch only with it, as its check says
+    // (field-values.ts), so that no line of a key wrapped over the batch passes as a name.
+    help: batch
+      ? `Accepts one value per line: ${IDENTITY_LOOKUPS}. ${BATCH_DPNS_NAME_ADVICE} ${KEY_MATERIAL_REFUSAL}.`
+      : `Accepts ${IDENTITY_LOOKUPS} with or without .dash. ${KEY_MATERIAL_REFUSAL}; write a DPNS name of hex digits as name.dash.`,
     scanLabel: batch
       ? "Verify Identity batch and load activity"
       : "Verify Identity and load activity",

@@ -2716,7 +2716,7 @@ One value, or one per line for a batch. The label, placeholder and help text fol
 
 #### Dash Platform identity (Viewer)
 
-A Base58 identity ID, `idhex:<64-hex identity ID>`, `tx:<64-hex registration transition hash>` (a Platform state transition; a Dash Core transaction is [`txid:`](#dash-core-transaction-viewer)), the 40-hex HASH160 of a registered key, a compressed ECDSA or BLS public key (hashed locally), or a DPNS name with or without `.dash`. A bare hex value of 32 digits or more is refused as possible key material, so write a hex-digit DPNS name as `name.dash`. The identity, its keys and names are read with DAPI proofs; history comes from Platform Explorer.
+A Base58 identity ID, `idhex:<64-hex identity ID>`, `tx:<64-hex registration transition hash>` (a Platform state transition; a Dash Core transaction is [`txid:`](#dash-core-transaction-viewer)), the 40-hex HASH160 of a registered key, a compressed ECDSA or BLS public key (hashed locally), or a DPNS name: with or without `.dash` in a single lookup, and written as `name.dash` in a batch, where a bare name could be a line of a key wrapped over the batch. A bare hex value of 32 digits or more is refused as possible key material, so write a hex-digit DPNS name as `name.dash`. The identity, its keys and names are read with DAPI proofs; history comes from Platform Explorer.
 
 <a id="viewer-input-orchard"></a>
 

@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DashScanCoreFixture } from "@ckd/test-support/dashscan-core-fixture.js";
+import { BATCH_DPNS_NAME_ADVICE } from "@ckd/dash-network/identity-lookup-input.js";
 import { FieldValues } from "../src/field-values.js";
+import { ADVANCED_PRESENTATIONS, type InputState } from "../src/input-mode-presentation.js";
 import { BITCOIN_LOOKUP_FORM } from "../src/bitcoin-lookup-form.js";
 import type { FieldRoute, QueryFieldValue } from "../src/orchard-boundary-protocol.js";
 
@@ -222,5 +224,39 @@ describe("a DPNS name in a batch", () => {
         "batch",
       ),
     ).toEqual({ kind: "public", value: DashScanCoreFixture.address });
+  });
+});
+
+describe("the Identity type's DPNS rule", () => {
+  const route = { kind: "dash", dashType: "identity" } as const;
+  const presentation = (queryMode: InputState["queryMode"]) =>
+    ADVANCED_PRESENTATIONS.identity({
+      queryMode,
+      network: "mainnet",
+      batchCount: 1,
+      orchard: false,
+      lookup: null,
+      shape: undefined,
+      outgoing: false,
+      revealed: { single: false, batch: false },
+    });
+
+  it("reads in Single as Single takes names: with or without .dash (AUD-042-DOC002)", () => {
+    expect(presentation("single").help).toContain("a DPNS name with or without .dash");
+    for (const value of ["alice", "alice.dash"])
+      expect(values.classify(route, "mainnet", value, "single")).toEqual({ kind: "public", value });
+  });
+
+  it("reads in Batch as Batch takes names and refuses alice: with .dash only (AUD-042-DOC002)", () => {
+    const { help, placeholders } = presentation("batch");
+    expect(help).not.toContain("with or without .dash");
+    expect(help).toContain(BATCH_DPNS_NAME_ADVICE);
+    expect(placeholders.batch).toContain("name.dash");
+    expect(values.classify(route, "mainnet", "alice.dash", "batch")).toEqual({
+      kind: "public",
+      value: "alice.dash",
+    });
+    const refused = values.classify(route, "mainnet", "alice", "batch");
+    expect(refused.kind === "refused" ? refused.message : "").toContain(BATCH_DPNS_NAME_ADVICE);
   });
 });
