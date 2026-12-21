@@ -219,6 +219,12 @@ export function hexAddressesEqual(derived: string, expected: string): boolean {
   return derived.toLowerCase() === expected.toLowerCase();
 }
 
+/**
+ * The key of the field that shows the 0x form of an account coin with an EVM side (Injective)
+ * beside its own address: the same account, which a sender on the EVM side pays.
+ */
+export const EVM_ADDRESS_FIELD = "evmAddress";
+
 export const TRANSPARENT_ROLES: CoinFieldRoles = {
   addresses: ["address"],
   publicKeys: [

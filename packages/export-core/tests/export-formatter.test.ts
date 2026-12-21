@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { injectiveDerivation } from "@ckd/coins/injective/index.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import { zcashDerivation } from "@ckd/coins/zcash/index.js";
 import type { DerivationResult } from "@ckd/core/types.js";
@@ -315,5 +316,47 @@ describe("the TSV export of Zcash shielded rows, some without a Sapling receiver
       "Its transparent receiver (t1, m/44'/133'/0'/0/j)",
     ]);
     expect(rows.map((row) => row.split("\t")[0])).toEqual(["2", "3"]);
+  });
+});
+
+describe("the addresses export of an Injective account", () => {
+  // "abandon … about" at m/44'/60'/0'/0/0: Injective's startup vector, and Ethereum's first address.
+  const seed = mnemonicToSeed(
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    "",
+  );
+  const INJ = "inj1npvwllfr9dqr8erajqqr6s0vxnk2ak55re90dz";
+  const EVM = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94";
+
+  /** The cells of the addresses TSV of the first row of the type `id`, labelled as the page labels it. */
+  function addressCells(id: string, mode: "basic" | "advanced"): string[][] {
+    const derive = injectiveDerivation("injective");
+    if (derive === undefined) throw new Error("Injective is not derived.");
+    const adapter = getCoinAdapter(id);
+    const rows = derive({
+      seed: seed.slice(),
+      network: "mainnet",
+      account: 0,
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
+    adapter.token?.label(rows);
+    const { text } = formatSelectedRows(adapter, rows, new Set([0]), mode, "addresses", "tsv");
+    return text.split("\n").map((line) => line.split("\t"));
+  }
+
+  it("holds the inj1 address and the 0x form of the account wherever the row shows both", () => {
+    const both = [
+      ["Index", "Path", "Address", "EVM address (EIP-55)"],
+      ["0", "m/44'/60'/0'/0/0", INJ, EVM],
+    ];
+    expect(addressCells("injective", "advanced")).toEqual(both);
+    // USDC on Injective shows the 0x form in Basic mode, so its Basic export holds it too.
+    expect(addressCells("usdc.injective.injective", "basic")).toEqual(both);
+    expect(addressCells("injective", "basic")).toEqual([
+      ["Index", "Path", "Address"],
+      ["0", "m/44'/60'/0'/0/0", INJ],
+    ]);
   });
 });

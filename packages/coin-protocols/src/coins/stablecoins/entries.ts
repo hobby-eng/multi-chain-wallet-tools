@@ -6,7 +6,12 @@
 // (Binance-Peg USDT on BNB Smart Chain) says that the token's issuer does not issue it. Crypto-free and data-free: a build
 // passes the rows of its own tokens and networks (tooling/key-derivation-composition.mjs).
 import type { DerivationResult, ResultField } from "@ckd/core/types.js";
-import { familyId, type CoinAdapter, type TokenEntry } from "../registry-base.js";
+import {
+  EVM_ADDRESS_FIELD,
+  familyId,
+  type CoinAdapter,
+  type TokenEntry,
+} from "../registry-base.js";
 import { issuerNotice } from "./issuer.js";
 import type { StablecoinNetwork, StablecoinRow } from "./table.js";
 
@@ -33,9 +38,6 @@ function feeNote(symbol: string, network: StablecoinNetwork): string {
   return `To send ${symbol} you need a little of the network's own coin (${network.feeCoin}) for fees. Some wallets offer gasless sending that takes the fee from the tokens instead.`;
 }
 
-/** The key of the 0x form that an account coin with an EVM side shows beside its own address. */
-const EVM_ADDRESS_FIELD = "evmAddress";
-
 /** The sentence that names the token on its network by its identifier. */
 function tokenNote(symbol: string, network: StablecoinNetwork, hostName: string): string {
   const code = network.code === undefined ? "" : ` and code ${network.code}`;
@@ -48,7 +50,11 @@ function tokenNote(symbol: string, network: StablecoinNetwork, hostName: string)
   return `${symbol} on ${network.name} is the ${network.standard} token with ${network.idLabel} ${network.id}${code}${chain}. It arrives at ${address}. Send it on ${network.name} only.`;
 }
 
-/** Moves the account's 0x form from Advanced to Basic mode, right after its address. */
+/**
+ * Moves the account's 0x form from Advanced to Basic mode, right after its address. The field keeps
+ * its key, which the host's field roles name as an address, so the token's entry searches and
+ * exports it as the host does.
+ */
 function showEvmAddress(basic: ResultField[], advanced: ResultField[]): void {
   const at = advanced.findIndex(({ key }) => key === EVM_ADDRESS_FIELD);
   if (at < 0) return;

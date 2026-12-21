@@ -3,6 +3,7 @@ import { BIP32_MAINNET_VERSIONS } from "@ckd/core/networks.js";
 import { field } from "@ckd/core/types.js";
 import { bip44CoinAddresses, bip44CoinDerivation, type Bip44CoinKeys } from "../bip44-coin.js";
 import { evmAddressOfKey, keccakAccount } from "../keccak-account.js";
+import { EVM_ADDRESS_FIELD } from "../registry-base.js";
 import { INJECTIVE_HRP, INJECTIVE_PROFILES } from "./profiles.js";
 
 /** Injective's eth_secp256k1 account: bech32 "inj" of the Keccak account bytes Ethereum uses. */
@@ -16,7 +17,7 @@ export const INJECTIVE_KEYS: Bip44CoinKeys = {
     const accountBytes = keccakAccount(publicKey);
     return {
       address: bech32.encode(INJECTIVE_HRP, bech32.toWords(accountBytes)),
-      details: [field("evmAddress", "EVM address (EIP-55)", evmAddressOfKey(publicKey))],
+      details: [field(EVM_ADDRESS_FIELD, "EVM address (EIP-55)", evmAddressOfKey(publicKey))],
     };
   },
 };
