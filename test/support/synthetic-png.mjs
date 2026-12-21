@@ -74,7 +74,14 @@ export function flatPicture(width = 400, height = 300) {
  * module.
  */
 export function syntheticQrPng(payload, width, height, scale) {
-  const matrix = encode(payload, { ecc: "L", border: 4 }).data;
+  return qrModulesPng(encode(payload, { ecc: "L", border: 4 }).data, width, height, scale);
+}
+
+/**
+ * A PNG file of `width` by `height` white pixels with a QR code's modules (true is dark), such as
+ * a segmented one's, at its centre, `scale` pixels a module.
+ */
+export function qrModulesPng(matrix, width, height, scale) {
   const left = Math.floor((width - matrix.length * scale) / 2);
   const top = Math.floor((height - matrix.length * scale) / 2);
   return syntheticPng(width, height, (x, y) =>

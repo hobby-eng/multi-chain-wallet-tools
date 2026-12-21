@@ -1389,7 +1389,7 @@ Makes the SeedQR of the current phrase in the chosen form and format: a card "St
 
 ##### Decoded QR payload and format
 
-The payload is 48, 60, 72, 84 or 96 digits, read as "Standard SeedQR · numeric digits", or 16, 20, 24, 28 or 32 bytes of entropy in hexadecimal, read as "CompactSeedQR · hexadecimal bytes". Paste it from a QR reader or import an image, which sets the format itself: 16 to 32 raw entropy bytes are read as Compact, digits as Standard. A hidden SeedQR's PNG is read by its hidden record, not the decoy.
+The payload is 48, 60, 72, 84 or 96 digits, read as "Standard SeedQR · numeric digits", or 16, 20, 24, 28 or 32 bytes of entropy in hexadecimal, read as "CompactSeedQR · hexadecimal bytes". Paste it from a QR reader or import an image, which sets the format itself: a QR whose whole text is the digits is read as Standard, whichever segments carry them, and 16 to 32 raw entropy bytes are read as Compact only when they are the whole content of the QR. A QR that mixes raw bytes with other data and holds no Standard SeedQR is refused: "This QR code holds no SeedQR: it mixes raw bytes with other data." A hidden SeedQR's PNG is read by its hidden record, not the decoy.
 
 <a id="deriver-seedqr-restore"></a>
 

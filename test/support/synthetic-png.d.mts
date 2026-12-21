@@ -35,3 +35,14 @@ export function syntheticQrPng(
   height: number,
   scale: number,
 ): Uint8Array<ArrayBuffer>;
+
+/**
+ * A PNG file of `width` by `height` white pixels with a QR code's modules (true is dark), such as
+ * a segmented one's, at its centre, `scale` pixels a module.
+ */
+export function qrModulesPng(
+  matrix: readonly (readonly boolean[])[],
+  width: number,
+  height: number,
+  scale: number,
+): Uint8Array<ArrayBuffer>;

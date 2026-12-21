@@ -7,6 +7,7 @@ import {
   encodeCompactSeedQr,
   encodeStandardSeedQr,
   isStandardSeedQr,
+  seedQrOfQrCode,
 } from "../src/seedqr.js";
 
 const VECTORS = [
@@ -119,5 +120,56 @@ describe("SeedSigner SeedQR vectors", () => {
     ])
       expect(isStandardSeedQr(payload)).toBe(false);
     expect(isStandardSeedQr(`${VECTOR.standard.slice(1)}x`)).toBe(false);
+  });
+});
+
+describe("the SeedQR a QR code holds, from its text and segments (AUD-040-FUN001)", () => {
+  const ascii = (text: string) => Uint8Array.from(text, (character) => character.charCodeAt(0));
+
+  it.each(VECTORS.map((vector) => [vector.mnemonic.split(" ").length, vector] as const))(
+    "reads a %i-word Standard SeedQR from its whole text, whatever its segments",
+    (_, vector) => {
+      const standard = { format: "standard", digits: vector.standard };
+      expect(seedQrOfQrCode({ text: vector.standard })).toEqual(standard);
+      // Digits partly in a byte segment, such as one of a CompactSeedQR's length, are the digits.
+      expect(seedQrOfQrCode({ text: vector.standard, mixedSegments: true })).toEqual(standard);
+      // The digits wholly in one byte segment give their bytes too; the text still comes first.
+      const bytes = ascii(vector.standard);
+      expect(seedQrOfQrCode({ text: vector.standard, binaryData: bytes })).toEqual(standard);
+    },
+  );
+
+  it.each([16, 20, 24, 28, 32])(
+    "reads %i bytes that are the whole payload as a CompactSeedQR",
+    (length) => {
+      const entropy = new Uint8Array(length).fill(0x7f);
+      const text = new TextDecoder().decode(entropy);
+      expect(seedQrOfQrCode({ text, binaryData: entropy, mixedSegments: false })).toEqual({
+        format: "compact",
+        entropy,
+      });
+    },
+  );
+
+  it("refuses bytes mixed with other data whose text is no Standard SeedQR", () => {
+    for (const text of [`${"0".repeat(32)}\u0000\u0000`, `${"0".repeat(47)}\uFFFD`, ""])
+      expect(() => seedQrOfQrCode({ text, mixedSegments: true })).toThrow(
+        "This QR code holds no SeedQR: it mixes raw bytes with other data.",
+      );
+  });
+
+  it("finds no SeedQR in other text or in bytes of another length", () => {
+    expect(seedQrOfQrCode({ text: VECTOR.mnemonic })).toBeUndefined();
+    expect(seedQrOfQrCode({ text: "0".repeat(44) })).toBeUndefined();
+    expect(seedQrOfQrCode({ text: "\u0000".repeat(15), binaryData: new Uint8Array(15) })).toBe(
+      undefined,
+    );
+  });
+
+  it("leaves out the spaces around a Standard SeedQR's digits", () => {
+    expect(seedQrOfQrCode({ text: ` ${VECTOR.standard}\n`, mixedSegments: true })).toEqual({
+      format: "standard",
+      digits: VECTOR.standard,
+    });
   });
 });

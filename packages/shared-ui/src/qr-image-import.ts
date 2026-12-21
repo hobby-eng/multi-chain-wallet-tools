@@ -14,15 +14,23 @@ const PNG_ADMISSION = new BrowserPngAdmission();
 
 /**
  * What a QR code in an imported image holds: its text, whether that text is exact UTF-8, and the
- * raw bytes of a single byte segment.
+ * raw bytes of a payload that is one byte segment.
  */
 export interface DecodedQrImage {
   /** The text of the QR code; U+FFFD stands for the bytes of a segment that are not UTF-8. */
   readonly text: string;
   /** Whether every byte segment is valid UTF-8 text, so that `text` is what was written. */
   readonly utf8: boolean;
-  /** Present when the QR contains one byte-mode segment, including embedded NUL/CR/LF bytes. */
+  /**
+   * The payload's bytes, embedded NUL/CR/LF bytes included, where one byte-mode segment is all of
+   * it. A byte segment beside other segments is read in `text` only (AUD-040-FUN001).
+   */
   readonly binaryData?: Uint8Array;
+  /**
+   * Set where byte-mode data shares the payload with another segment (numeric, alphanumeric or a
+   * second byte segment): no byte string is then the whole payload, and only `text` holds all of it.
+   */
+  readonly mixedSegments?: boolean;
   /**
    * Why a hidden record could not be looked for in this PNG (HiddenQrReader): the import says it
    * beside a refusal of what the image gives, and in a note under the field when it imports it.
@@ -37,6 +45,8 @@ export function decodeQrPixels(
   const textDecoder = new TextDecoder("utf-8", { fatal: false });
   const strictDecoder = new TextDecoder("utf-8", { fatal: true });
   let utf8 = true;
+  /** The characters of the text that byte segments gave; numeric and alphanumeric gave the rest. */
+  let byteCharacters = 0;
   try {
     const text = decodeQr(image, {
       effort: 3,
@@ -50,11 +60,20 @@ export function decodeQrPixels(
           if (!(cause instanceof TypeError)) throw cause;
           utf8 = false;
         }
-        return textDecoder.decode(bytes);
+        const segmentText = textDecoder.decode(bytes);
+        byteCharacters += segmentText.length;
+        return segmentText;
       },
     });
-    const binaryData = byteSegments.length === 1 ? byteSegments.pop() : undefined;
-    return binaryData === undefined ? { text, utf8 } : { text, utf8, binaryData };
+    // The decoder joins the segments' texts in order, so one byte segment that gave the whole
+    // text is the whole payload. Only then are its bytes the payload, as a CompactSeedQR's are: a
+    // byte segment that is one part of a Standard SeedQR's digits is no CompactSeedQR.
+    const whole = byteSegments.length === 1 && byteCharacters === text.length;
+    const mixedSegments = byteSegments.length > 0 && !whole;
+    const binaryData = whole ? byteSegments.pop() : undefined;
+    return binaryData === undefined
+      ? { text, utf8, mixedSegments }
+      : { text, utf8, binaryData, mixedSegments };
   } finally {
     for (const bytes of byteSegments) bytes.fill(0);
   }

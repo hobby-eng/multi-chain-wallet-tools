@@ -3,7 +3,11 @@ import { encode } from "uqr";
 /** Public test QR pixels; no native image parser is simulated by this encoder. */
 export class QrRaster {
   static of(payload: string | readonly number[]) {
-    const matrix = encode(payload, { ecc: "L", border: 4 }).data;
+    return QrRaster.ofModules(encode(payload, { ecc: "L", border: 4 }).data);
+  }
+
+  /** The pixels of a QR code's modules, quiet zone included (true is dark), 5 pixels a module. */
+  static ofModules(matrix: readonly (readonly boolean[])[]) {
     const scale = 5;
     const width = matrix.length * scale;
     const data = new Uint8ClampedArray(width * width * 4);

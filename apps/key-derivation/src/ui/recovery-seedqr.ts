@@ -5,8 +5,7 @@ import {
   decodeStandardSeedQr,
   encodeCompactSeedQr,
   encodeStandardSeedQr,
-  isCompactSeedQr,
-  isStandardSeedQr,
+  seedQrOfQrCode,
 } from "@ckd/recovery-backup/seedqr.js";
 import { QrPngExport, type QrPayload } from "@ckd/ui/payment-qr.js";
 import { QrImageView } from "@ckd/ui/qr-image-view.js";
@@ -33,26 +32,23 @@ const NO_SEEDQR = "This QR image holds no SeedQR.";
 
 /**
  * Decode's image import: a PNG's hidden SeedQR first where the build has one, then the QR, each
- * refusal said on `say`. Its chooser is marked as the other restore fields' are, so that Decode's
- * own result owner leaves a refusal shown (installFieldImports, R65 M-1).
+ * refusal said on `say`. The QR's whole text is read before its bytes, which are a CompactSeedQR
+ * only where they are its whole payload (seedQrOfQrCode, AUD-040-FUN001). Its chooser is marked as
+ * the other restore fields' are, so that Decode's own result owner leaves a refusal shown
+ * (installFieldImports, R65 M-1).
  */
 function installSeedQrImport(say: (message: string) => void): void {
   installFieldImports(required<HTMLTextAreaElement>("#seedqr-payload"), say, {
     qr: {
       ...(hiddenSeedQr === undefined ? {} : { readHidden: hiddenSeedQr.readHidden }),
       onDecoded(decoded) {
-        const compact = decoded.binaryData;
-        if (compact !== undefined && isCompactSeedQr(compact)) {
-          required<HTMLSelectElement>("#seedqr-restore-format").value = "compact";
-          return bytesToHex(compact);
-        }
-        const text = decoded.text.trim();
+        const seedQr = seedQrOfQrCode(decoded);
         // Without its hidden record, a decoy QR gives what ordinary scanners show: rather than fill
         // the field with it, say why the record went unread (the import adds the reason).
-        if (decoded.hiddenUnread !== undefined && !isStandardSeedQr(text))
-          throw new Error(NO_SEEDQR);
-        required<HTMLSelectElement>("#seedqr-restore-format").value = "standard";
-        return text;
+        if (seedQr === undefined && decoded.hiddenUnread !== undefined) throw new Error(NO_SEEDQR);
+        required<HTMLSelectElement>("#seedqr-restore-format").value = seedQr?.format ?? "standard";
+        if (seedQr === undefined) return decoded.text.trim();
+        return seedQr.format === "compact" ? bytesToHex(seedQr.entropy) : seedQr.digits;
       },
     },
   });

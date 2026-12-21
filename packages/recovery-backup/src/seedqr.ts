@@ -14,7 +14,10 @@ const STANDARD_PAYLOAD_LENGTHS: readonly number[] = BIP39_WORD_COUNTS.map(
   (words) => words * STANDARD_DIGITS_PER_WORD,
 );
 
-/** Whether `bytes` have the size of a CompactSeedQR: the entropy of a BIP39 phrase. */
+/**
+ * Whether `bytes` have the size of a CompactSeedQR: the entropy of a BIP39 phrase. A QR code's
+ * bytes are one only where they are its whole payload (seedQrOfQrCode).
+ */
 export function isCompactSeedQr(bytes: Uint8Array): boolean {
   return BIP39_ENTROPY_BYTES.includes(bytes.length);
 }
@@ -86,4 +89,40 @@ export function decodeCompactSeedQr(value: Uint8Array): string {
     throw new Error(`CompactSeedQR must contain exactly ${orList(BIP39_ENTROPY_BYTES)} bytes.`);
   }
   return entropyToEnglishMnemonic(value);
+}
+
+/**
+ * What a QR code reader gives of a code, as the page's QR image import does: its whole text, its
+ * bytes where one byte-mode segment is the whole payload, and whether byte-mode data shares the
+ * payload with other segments.
+ */
+export interface QrCodeContent {
+  readonly text: string;
+  readonly binaryData?: Uint8Array;
+  readonly mixedSegments?: boolean;
+}
+
+/** The SeedQR payload a QR code holds: Standard's digits, or Compact's entropy, borrowed. */
+export type SeedQrPayload =
+  | { readonly format: "standard"; readonly digits: string }
+  | { readonly format: "compact"; readonly entropy: Uint8Array };
+
+const MIXED_SEGMENTS = "This QR code holds no SeedQR: it mixes raw bytes with other data.";
+
+/**
+ * The SeedQR payload that a QR code holds, or undefined where it holds none. Its whole text comes
+ * first: a Standard SeedQR's digits are what every scanner reads, in whatever segments they were
+ * written. Its bytes are a CompactSeedQR only where one byte segment is the whole payload, as
+ * SeedSigner writes one, and never where they are a part of the digits (AUD-040-FUN001). The two
+ * never meet: 16 to 32 bytes give at most 32 characters, and a Standard SeedQR has 48 digits or
+ * more. Throws for bytes mixed with other data whose text is no Standard SeedQR.
+ */
+export function seedQrOfQrCode(code: QrCodeContent): SeedQrPayload | undefined {
+  const text = code.text.trim();
+  if (isStandardSeedQr(text)) return { format: "standard", digits: text };
+  if (code.mixedSegments === true) throw new Error(MIXED_SEGMENTS);
+  const bytes = code.binaryData;
+  return bytes !== undefined && isCompactSeedQr(bytes)
+    ? { format: "compact", entropy: bytes }
+    : undefined;
 }
