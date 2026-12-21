@@ -288,3 +288,47 @@ describe("Dash Platform Explorer address history", () => {
     expect(snapshot.explorerBalanceCredits).toBe(9_007_199_254_740_993n);
   });
 });
+
+// Platform Explorer documents `incoming` as a boolean. A row without one has no known direction,
+// so the reader refuses it instead of showing it as outgoing (AUD-042-FUN010).
+describe("the direction of a Platform address transition", () => {
+  /** A synchronized explorer whose one transition has `direction`; its summary counts one incoming. */
+  function withDirection(direction: Record<string, unknown>) {
+    const fixture = historyFixture(PLATFORM_ADDRESS);
+    return vi.fn(async (input: string) =>
+      new URL(input).pathname.endsWith("/transitions")
+        ? Response.json({
+            resultSet: [{ hash: "ab".repeat(32), status: "SUCCESS", ...direction }],
+            pagination: { total: 1 },
+          })
+        : fixture(input),
+    );
+  }
+
+  it.each([true, false])("reads incoming: %s as the transition's direction", async (incoming) => {
+    const snapshot = await queryPlatformAddressHistory(
+      PLATFORM_ADDRESS,
+      "mainnet",
+      20,
+      undefined,
+      withDirection({ incoming }),
+    );
+    expect(snapshot.transitions.map((transition) => transition.incoming)).toEqual([incoming]);
+  });
+
+  it.each([
+    ["absent", {}],
+    ["null", { incoming: null }],
+    ['the text "true"', { incoming: "true" }],
+  ])("refuses a transition whose direction is %s", async (_case, direction) => {
+    await expect(
+      queryPlatformAddressHistory(
+        PLATFORM_ADDRESS,
+        "mainnet",
+        20,
+        undefined,
+        withDirection(direction),
+      ),
+    ).rejects.toThrow("Platform Explorer returned an invalid transition direction.");
+  });
+});

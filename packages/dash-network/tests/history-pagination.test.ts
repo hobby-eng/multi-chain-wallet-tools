@@ -54,6 +54,8 @@ describe("page-number explorer histories", () => {
               timestamp,
               vIn: [],
               vOut: [],
+              // A Platform transition names its direction, as Platform Explorer documents it.
+              ...(kind === "platform" ? { incoming: true } : {}),
             }));
             value = {
               resultSet:

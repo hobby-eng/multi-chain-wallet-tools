@@ -90,6 +90,10 @@ function platformAddressNotFound(body: unknown): boolean {
 
 function transitionView(value: unknown): PlatformAddressTransition {
   const transition = object(value, "address transition");
+  // Platform Explorer documents `incoming` as a boolean. Without one the direction is unknown, and
+  // reading it as false would show the row as outgoing (AUD-042-FUN010).
+  if (typeof transition.incoming !== "boolean")
+    throw new Error("Platform Explorer returned an invalid transition direction.");
   const timestampMs = indexDateMs(transition.timestamp);
   const gasUsed =
     transition.gasUsed === null || transition.gasUsed === undefined
@@ -97,7 +101,7 @@ function transitionView(value: unknown): PlatformAddressTransition {
       : exactCredits(transition.gasUsed, "transition gas");
   return {
     hash: typeof transition.hash === "string" ? transition.hash : "unknown",
-    incoming: transition.incoming === true,
+    incoming: transition.incoming,
     type: typeof transition.type === "string" ? transition.type : "UNKNOWN",
     batchType: typeof transition.batchType === "string" ? transition.batchType : null,
     status: typeof transition.status === "string" ? transition.status : "UNKNOWN",
