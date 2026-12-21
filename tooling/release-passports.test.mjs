@@ -98,7 +98,7 @@ describe("the Inspector's release passport follows the build (R66 M-1)", () => {
 
 describe("the Scanner's release passport follows the build (R66 M-2)", () => {
   const EVERY_BUILD =
-    "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, Scure BIP32/BIP39 2.5.0, write-excel-file 4.1.1 and fflate 0.8.4 — MIT. " +
+    "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, Scure BIP32/BIP39 2.5.0, write-excel-file 4.1.21 and fflate 0.8.4 — MIT. " +
     CLOSING;
   const UNICODE = "Unicode 18.0.0 normalization data — Unicode License v3.";
   const MNEMOCODE =
@@ -144,7 +144,7 @@ describe("the Scanner's release passport follows the build (R66 M-2)", () => {
 
 describe("the Viewer's release passport follows the build (R66 M-3)", () => {
   const EVERY_BUILD =
-    "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, Scure BIP39 2.5.0 (wordlists), write-excel-file 4.1.1, and fflate 0.8.4 — MIT. " +
+    "Embedded dependency versions and licenses: Noble Curves/Hashes 2.5.0, Scure Base 2.5.1, Scure BIP39 2.5.0 (wordlists), write-excel-file 4.1.21, and fflate 0.8.4 — MIT. " +
     CLOSING;
   it.each([
     ["the Multi-Chain Edition", ["--profile", "multi-chain"], [EVO_SDK, DASH_ORCHARD]],

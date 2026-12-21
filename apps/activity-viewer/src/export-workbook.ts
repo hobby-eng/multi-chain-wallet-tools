@@ -1,6 +1,10 @@
 import { PlatformProofIndexReconciliation } from "@ckd/dash-network/platform-proof-index.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
-import writeExcelFile, { type Sheet, type SheetData } from "write-excel-file/universal";
+import writeExcelFile, {
+  type CellObject,
+  type Sheet,
+  type SheetData,
+} from "write-excel-file/universal";
 import type {
   ViewerBatchExportError,
   ViewerBatchExportItem,
@@ -26,6 +30,23 @@ type WorkbookValue = string | number | boolean | null;
 function workbookCell(value: CsvValue): WorkbookValue {
   if (typeof value === "bigint") return value.toString();
   return value;
+}
+
+/** The style of a worksheet's header row: bold white text on dark grey. */
+const HEADER_STYLE = {
+  fontWeight: "bold",
+  textColor: "#ffffff",
+  backgroundColor: "#1f2933",
+  alignVertical: "center",
+  wrap: true,
+  height: 24,
+} as const;
+
+/** A header cell of `cell`, whose type follows its value; an empty cell holds empty text. */
+function headerCell(cell: WorkbookValue): CellObject {
+  if (typeof cell === "number") return { ...HEADER_STYLE, value: cell, type: Number };
+  if (typeof cell === "boolean") return { ...HEADER_STYLE, value: cell, type: Boolean };
+  return { ...HEADER_STYLE, value: cell ?? "", type: String };
 }
 
 /** The detail rows of `state`, named `label` where a batch's export names its result. */
@@ -178,17 +199,7 @@ function addWorkbookSheet(
   const data: SheetData = rows.map((row, rowIndex) =>
     row.map((value) => {
       const cell = workbookCell(value);
-      if (rowIndex !== 0) return cell;
-      return {
-        value: cell === null ? "" : cell,
-        type: typeof cell === "number" ? Number : typeof cell === "boolean" ? Boolean : String,
-        fontWeight: "bold",
-        textColor: "#ffffff",
-        backgroundColor: "#1f2933",
-        alignVertical: "center",
-        wrap: true,
-        height: 24,
-      };
+      return rowIndex === 0 ? headerCell(cell) : cell;
     }),
   );
   const header = rows[0];

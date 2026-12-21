@@ -43,7 +43,7 @@ describe("the workbook export's zip in a page bundle", () => {
     for (const specifier of ["fflate", "fflate/browser"]) expect(filter.test(specifier)).toBe(true);
     expect(filter.test("fflate-like")).toBe(false);
     const own =
-      "/x/node_modules/.pnpm/write-excel-file@4.1.1/node_modules/write-excel-file/modules/zip/zipToArrayBuffer.js";
+      "/x/node_modules/.pnpm/write-excel-file@4.1.21_bare-buffer@3.7.4/node_modules/write-excel-file/modules/zip/zipToArrayBuffer.js";
     expect(resolver.callback({ importer: own })).toEqual({
       path: resolve(root, WORKBOOK_ZIP_MODULE),
     });

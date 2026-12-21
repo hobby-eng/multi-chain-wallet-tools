@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { PublicReportFileFormat } from "@ckd/export/public-report-format.js";
 import {
@@ -144,5 +145,24 @@ describe("public activity export", () => {
     expect(new TextDecoder("latin1").decode(single)).not.toContain("xl/worksheets/sheet2.xml");
     const json = await (await createPublicActivityExport(cardano, "json")).blob.text();
     expect(JSON.parse(json).results[0].transactions).toEqual([record]);
+  });
+
+  it("writes text that reads like an XML escape or an object property as that text in XLSX", async () => {
+    // write-excel-file 4.1.1 wrote "_x0041_" as it stands, which Excel reads as an escaped "A", and
+    // wrote a cell holding "constructor" as the text of a function.
+    const [result] = state.results;
+    const tricky = {
+      ...state,
+      results: [
+        { ...result!, address: "_x0041_", history: { ...result!.history, note: "constructor" } },
+      ],
+    };
+    const workbook = await (await createPublicActivityExport(tricky, "xlsx")).blob.arrayBuffer();
+    const files = unzipSync(new Uint8Array(workbook));
+    const strings = strFromU8(files["xl/sharedStrings.xml"]!);
+    // ECMA-376 Part 1, 22.9.2.19 (ST_Xstring): "_x005F_" escapes the underscore of a "_xHHHH_".
+    expect(strings).toContain("<t>_x005F_x0041_</t>");
+    expect(strings).toContain("<t>constructor</t>");
+    expect(strFromU8(files["xl/worksheets/sheet1.xml"]!)).not.toContain("native code");
   });
 });

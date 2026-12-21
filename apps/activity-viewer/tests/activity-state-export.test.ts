@@ -62,10 +62,18 @@ function batch(state: ViewerSingleExportState): ViewerBatchExportState {
 }
 
 it("reads values after styled self-closing and omitted workbook cells in their own columns", async () => {
-  // The pinned writer styles empty strings as <c .../>, while a null cell is omitted entirely.
+  // The pinned writer writes a styled empty cell as <c .../> and leaves out an unstyled empty
+  // string and a null cell entirely.
   const data: SheetData = [
     ["timestamp", "status", "omitted", "styled_blank", "amount_atomic", "metadata"],
-    ["", "pending", null, "", "9007199254740993", "instant_locked=false & chain_locked=true"],
+    [
+      "",
+      "pending",
+      null,
+      { value: "", type: String, fontWeight: "bold" },
+      "9007199254740993",
+      "instant_locked=false & chain_locked=true",
+    ],
   ];
   const blob = await writeExcelFile([{ sheet: "Fixture", data }], {
     fontFamily: "Arial",
@@ -73,8 +81,8 @@ it("reads values after styled self-closing and omitted workbook cells in their o
   }).toBlob();
   const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
   const xml = strFromU8(files["xl/worksheets/sheet1.xml"]!);
-  expect(xml).toMatch(/<c\b[^>]*\br="A2"[^>]*\/>/u);
   expect(xml).toMatch(/<c\b[^>]*\br="D2"[^>]*\/>/u);
+  expect(xml).not.toMatch(/<c\b[^>]*\br="A2"/u);
   expect(xml).not.toMatch(/<c\b[^>]*\br="C2"/u);
   expect(await workbookRecords(blob, 1)).toEqual([
     {
