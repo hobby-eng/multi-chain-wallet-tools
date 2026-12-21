@@ -66,6 +66,16 @@ const FROZEN_LINKS = new Map([
 ]);
 
 /**
+ * The file part of a link destination: without its fragment, and without the angle brackets of
+ * CommonMark's `<…>` form, which lets a destination hold parentheses. The link pattern stops at the
+ * first `)`, so a bracketed destination may arrive cut short; its scheme or path is still whole.
+ */
+function linkTarget(destination) {
+  const bare = destination.startsWith("<") ? destination.slice(1).split(">")[0] : destination;
+  return bare.split("#")[0];
+}
+
+/**
  * Throws on the first relative Markdown link under `root` whose target `exists` does not find,
  * except the links named in FROZEN_LINKS and those of vendored upstream files. `exists` is
  * existsSync; a test passes one that sees a tree without some folder.
@@ -77,7 +87,7 @@ export function assertMarkdownLinks(root, exists = existsSync) {
     if (vendored.has(path)) continue;
     const text = readFileSync(path, "utf8");
     for (const match of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)) {
-      const target = match[1].split("#")[0];
+      const target = linkTarget(match[1]);
       if (target === "" || /^[a-z]+:/iu.test(target)) continue;
       if (frozen.get(path)?.has(target)) continue;
       if (!exists(resolve(dirname(path), target)))

@@ -52,5 +52,17 @@ describe("the check of relative Markdown links", () => {
         `Broken relative Markdown link in ${join(root, "README.md")}: tooling/gone.mjs`,
       );
     });
+
+    it("reads a destination in angle brackets, parentheses in an absolute one included", () => {
+      writeFileSync(
+        join(root, "README.md"),
+        "[field](<https://example.org/input.html#state-(type=password)>)\n[docs](<docs/audits/>)\n",
+      );
+      expect(() => assertMarkdownLinks(root)).not.toThrow();
+      writeFileSync(join(root, "README.md"), "[gone](<tooling/gone.mjs#top>)\n");
+      expect(() => assertMarkdownLinks(root)).toThrow(
+        `Broken relative Markdown link in ${join(root, "README.md")}: tooling/gone.mjs`,
+      );
+    });
   });
 });
