@@ -3,6 +3,7 @@
 // says.
 import { afterEach, describe, expect, it } from "vitest";
 import { accountCoin, accountStatesReader } from "../src/account-coins.js";
+import { allTokensService, tokenNetwork } from "../src/tokens/token-networks.js";
 import { provider, read, recorded, restoreClockAndFetch } from "./account-coin-fixture.js";
 
 afterEach(restoreClockAndFetch);
@@ -26,20 +27,50 @@ const HEDERA = {
     "0.0.302d300706052b8104000a032200021de0d6f31872bbda0cfd1680e41a5a88af2646b8d1d015c5e1541ab21a0f4499",
 };
 
+/** The recorded account of the first key, changed into `id` with `balance` and `changes`. */
+function accountOf(id: string, balance: number, changes: Record<string, unknown> = {}) {
+  const found = recorded("hedera-account-found") as Record<string, unknown>;
+  return {
+    ...found,
+    account: id,
+    balance: { ...(found.balance as object), balance },
+    ...changes,
+  };
+}
+
+// An account read twice: the ECDSA key lists 0.0.700, the account of its EVM alias, beside
+// 0.0.800, and the alias read finds 0.0.700 again.
+const ecdsaKey = { _type: "ECDSA_SECP256K1", key: HEDERA.ecdsaKey };
+const evm = HEDERA.evm.toLowerCase();
+/** 0.0.700 at `balance` with `changes`, as the key's list or its alias reads it. */
+const aliasAccount = (balance: number, changes: Record<string, unknown> = {}) =>
+  accountOf("0.0.700", balance, { key: ecdsaKey, evm_address: evm, ...changes });
+/** The key's list: `first` (0.0.700 at 5 by default) and 0.0.800 at 3. */
+const keyList = (first: unknown = aliasAccount(5)) => ({
+  accounts: [first, accountOf("0.0.800", 3, { key: ecdsaKey })],
+  links: { next: null },
+});
+const USDC = tokenNetwork("usdc", "hedera");
+/** `account` with `amount` of USDC as the only token its answer lists. */
+const holdingUsdc = (account: ReturnType<typeof aliasAccount>, amount: number) => ({
+  ...account,
+  balance: { ...account.balance, tokens: [{ token_id: USDC.id, balance: amount }] },
+});
+/** Two reads of 0.0.700, the key's list's and the alias's, that do not agree. */
+const READS_THAT_DIFFER = [
+  ["deleted between them", aliasAccount(5), aliasAccount(0, { deleted: true })],
+  ["a balance of 5, then of 6", aliasAccount(5), aliasAccount(6)],
+  [
+    "a token balance of 5, then of 6",
+    holdingUsdc(aliasAccount(5), 5),
+    holdingUsdc(aliasAccount(5), 6),
+  ],
+] as const;
+
 describe("Hedera's reader", () => {
   const mirror = "https://mainnet.mirrornode.hedera.com/api/v1";
   const byKey = (key: string) =>
     `${mirror}/accounts?account.publickey=${key}&balance=true&limit=100&order=asc`;
-  /** The recorded account of the first key, changed into `id` with `balance` and `changes`. */
-  const accountOf = (id: string, balance: number, changes: Record<string, unknown> = {}) => {
-    const found = recorded("hedera-account-found") as Record<string, unknown>;
-    return {
-      ...found,
-      account: id,
-      balance: { ...(found.balance as object), balance },
-      ...changes,
-    };
-  };
 
   it("reads the accounts of an Ed25519 key, two in the recording, and a key with none", async () => {
     const { sent } = provider(({ url }) =>
@@ -168,29 +199,16 @@ describe("Hedera's reader", () => {
     ]);
   });
 
-  it("lists an account the key and its alias both find once, and a keyless alias account too", async () => {
-    const ecdsaKey = { _type: "ECDSA_SECP256K1", key: HEDERA.ecdsaKey };
-    const evm = HEDERA.evm.toLowerCase();
-    provider(({ url }) =>
-      url.includes("publickey")
-        ? {
-            accounts: [
-              accountOf("0.0.700", 5, { key: ecdsaKey, evm_address: evm }),
-              accountOf("0.0.800", 3, { key: ecdsaKey }),
-            ],
-            links: { next: null },
-          }
-        : accountOf("0.0.700", 6, { key: ecdsaKey, evm_address: evm }),
-    );
+  it("lists an account the key and its alias both find alike once, and a keyless alias account too", async () => {
+    provider(({ url }) => (url.includes("publickey") ? keyList() : aliasAccount(5)));
     expect((await read("hedera", [HEDERA.ecdsa])).entries[0]).toEqual({
       address: HEDERA.ecdsa,
       exists: true,
       used: true,
-      balance: "9",
+      balance: "8",
       sequence: null,
-      // 0.0.700's later read, by its alias, is the one kept.
       accounts: [
-        { id: "0.0.700", balance: "6" },
+        { id: "0.0.700", balance: "5" },
         { id: "0.0.800", balance: "3" },
       ],
     });
@@ -203,6 +221,32 @@ describe("Hedera's reader", () => {
     expect((await read("hedera", [HEDERA.ecdsa])).entries[0]?.accounts).toEqual([
       { id: "0.0.900", balance: "7" },
     ]);
+  });
+
+  // AUD-042-FUN007: no field of the answers orders two reads of one account, so neither can be
+  // taken as the later: 5 + 3 and then a deletion of 0.0.700 never reads as 8.
+  it.each(READS_THAT_DIFFER)(
+    "refuses an account whose two reads differ: %s",
+    async (_name, listed, alias) => {
+      provider(({ url }) => (url.includes("publickey") ? keyList(listed) : alias));
+      await expect(read("hedera", [HEDERA.ecdsa])).rejects.toMatchObject({
+        code: "account.response",
+        message: "Hedera provider returned two different states of one account.",
+      });
+    },
+  );
+
+  it("reads an account both reads find deleted as used and holding nothing", async () => {
+    const deleted = aliasAccount(0, { deleted: true });
+    provider(({ url }) => (url.includes("publickey") ? keyList(deleted) : deleted));
+    expect((await read("hedera", [HEDERA.ecdsa])).entries[0]).toEqual({
+      address: HEDERA.ecdsa,
+      exists: true,
+      used: true,
+      balance: "3",
+      sequence: null,
+      accounts: [{ id: "0.0.800", balance: "3" }],
+    });
   });
 
   it.each([
@@ -328,5 +372,73 @@ describe("Hedera's reader", () => {
     expect(hedera.canonical(HEDERA.evm.toLowerCase())).toBeNull();
     expect(hedera.canonical(HEDERA.first)).toBe(HEDERA.first);
     expect(hedera.canonical(HEDERA.ecdsa)).toBe(HEDERA.ecdsa);
+  });
+});
+
+describe("USDC on Hedera at an account read twice (AUD-042-FUN007)", () => {
+  /**
+   * A mirror node: the key's list `listed`, the alias's read `alias`, USDC relationships of 50 at
+   * 0.0.700 and 30 at 0.0.800, and histories without a transaction.
+   */
+  function mirror(listed: unknown, alias: unknown) {
+    provider(({ url }) => {
+      if (url.includes("publickey")) return keyList(listed);
+      if (url.includes("/accounts/0x")) return alias;
+      const holder = /\/accounts\/(0\.0\.\d+)\/tokens/u.exec(url)?.[1];
+      if (holder !== undefined) {
+        const balance = holder === "0.0.700" ? 50 : 30;
+        const token = { token_id: USDC.id, balance, decimals: USDC.decimals };
+        return { tokens: [token], links: { next: null } };
+      }
+      const named = /\/accounts\/(0\.0\.\d+)\?/u.exec(url)?.[1];
+      if (named !== undefined)
+        return { ...accountOf(named, 1), created_timestamp: "1700000000.000000000" };
+      return { transactions: [], links: { next: null } };
+    });
+  }
+  const balances = () => allTokensService().balances("usdc", "hedera", "mainnet", [HEDERA.ecdsa]);
+  const history = () => allTokensService().history("usdc", "hedera", "mainnet", HEDERA.ecdsa);
+
+  it.each(READS_THAT_DIFFER)(
+    "refuses balances and history when the reads differ: %s",
+    async (_name, listed, alias) => {
+      mirror(listed, alias);
+      await expect(balances()).rejects.toThrow(/two different states of one account/u);
+      await expect(history()).rejects.toThrow(/two different states of one account/u);
+    },
+  );
+
+  it("counts an account that both reads find alike once", async () => {
+    mirror(aliasAccount(5), aliasAccount(5));
+    expect((await balances()).entries).toEqual([
+      {
+        address: HEDERA.ecdsa,
+        balance: "80",
+        used: true,
+        accounts: [
+          { id: "0.0.700", balance: "50" },
+          { id: "0.0.800", balance: "30" },
+        ],
+      },
+    ]);
+    const read = await history();
+    expect(read).toMatchObject({ status: "complete", transactionCount: 0 });
+    expect(read.note).toContain("Accounts read: 0.0.700, 0.0.800.");
+  });
+
+  it("counts no current funds of an account both reads find deleted, and leaves its history partial", async () => {
+    const deleted = aliasAccount(0, { deleted: true });
+    mirror(deleted, deleted);
+    expect((await balances()).entries).toEqual([
+      {
+        address: HEDERA.ecdsa,
+        balance: "30",
+        used: true,
+        accounts: [{ id: "0.0.800", balance: "30" }],
+      },
+    ]);
+    const read = await history();
+    expect(read).toMatchObject({ status: "partial", totalReceivedAtomic: null });
+    expect(read.note).toContain("deleted accounts (0.0.700)");
   });
 });

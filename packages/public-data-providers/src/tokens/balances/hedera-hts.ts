@@ -46,16 +46,12 @@ async function relationship(account: MirrorAccount, read: TokenRead): Promise<bi
 async function readBalance(address: string, read: TokenRead): Promise<TokenBalanceRead> {
   const { facts, checks, signal } = read;
   const mirror: MirrorRead = { endpoint: facts.balance.endpoint, checks, signal };
-  const live = new Map(
-    (await hederaMirrorAccounts(address, mirror))
-      .filter(({ deleted }) => !deleted)
-      .map((account) => [account.id, account]),
-  );
+  const live = (await hederaMirrorAccounts(address, mirror)).filter(({ deleted }) => !deleted);
   // Each live account with its balance of the token, zero without a relationship: a total counts
   // an account once, and its history too, whether or not it still holds the token.
   const accounts: { id: string; balance: bigint }[] = [];
   let used = false;
-  for (const account of [...live.values()].sort(byAccountNumber)) {
+  for (const account of live.sort(byAccountNumber)) {
     const held = await relationship(account, read);
     if (held !== null) used = true;
     accounts.push({ id: account.id, balance: held ?? 0n });

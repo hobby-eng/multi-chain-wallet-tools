@@ -114,9 +114,9 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
   const { signal } = read;
   const mirror: MirrorRead = { endpoint: history.endpoint, checks, signal };
   const named = await hederaMirrorAccounts(address, mirror);
-  const accounts = [...new Set(named.filter(({ deleted }) => !deleted).map(({ id }) => id))];
+  const accounts = named.filter(({ deleted }) => !deleted).map(({ id }) => id);
   // A deleted account's past is not read, so a history that names one is not whole.
-  const deleted = [...new Set(named.filter((account) => account.deleted).map(({ id }) => id))];
+  const deleted = named.filter((account) => account.deleted).map(({ id }) => id);
   let budget = MAX_PAGES;
   let complete = deleted.length === 0;
   for (const id of accounts) {

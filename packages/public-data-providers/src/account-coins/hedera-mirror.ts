@@ -8,8 +8,9 @@
 // an account created by a transfer to that address holds before it ever signs, so it has no key
 // yet. The mirror node answers 404 for a number or an address it does not hold. A state lists the
 // accounts it found with their balances and sums them; a deleted account counts as used and holds
-// nothing. Staking rewards not yet paid are not read; the stablecoins' token balances read the
-// accounts a value names here too (tokens/balances/hedera-hts.ts).
+// nothing, and an account found twice counts once when its two reads agree and fails the lookup
+// when they do not. Staking rewards not yet paid are not read; the stablecoins' token balances read
+// the accounts a value names here too (tokens/balances/hedera-hts.ts).
 import {
   hederaLongZeroAddress,
   hederaLookupOf,
@@ -48,6 +49,8 @@ export interface MirrorAccount {
   readonly balance: string;
   readonly evmAddress: unknown;
   readonly key: unknown;
+  /** The token balances the answer lists with it, compared when the account is read twice. */
+  readonly tokens: unknown;
 }
 
 /** The account `value` of an answer; refuses one without a canonical number or a balance. */
@@ -57,7 +60,8 @@ function mirrorAccount(checks: AccountAnswerChecks, value: unknown): MirrorAccou
   if (typeof id !== "string" || hederaLookupOf(id)?.kind !== "account")
     throw checks.fail("malformed account data");
   if (typeof account.deleted !== "boolean") throw checks.fail("malformed account data");
-  const balance = checks.integer(checks.record(account.balance, "no balance").balance, "a balance");
+  const held = checks.record(account.balance, "no balance");
+  const balance = checks.integer(held.balance, "a balance");
   // A deleted account's balance went to its transfer account when it was deleted.
   if (account.deleted && balance !== "0") throw checks.fail("a deleted account with a balance");
   return {
@@ -66,7 +70,53 @@ function mirrorAccount(checks: AccountAnswerChecks, value: unknown): MirrorAccou
     balance,
     evmAddress: account.evm_address,
     key: account.key,
+    tokens: held.tokens,
   };
+}
+
+/** The token balances `tokens` of an answer as comparable text, or null where it lists none. */
+function tokenBalances(checks: AccountAnswerChecks, tokens: unknown): string | null {
+  if (tokens === undefined || tokens === null) return null;
+  if (!Array.isArray(tokens)) throw checks.fail("malformed account data");
+  return (tokens as unknown[])
+    .map((value) => {
+      const token = checks.record(value, "malformed account data");
+      if (typeof token.token_id !== "string") throw checks.fail("malformed account data");
+      return `${token.token_id}=${checks.integer(token.balance, "a balance")}`;
+    })
+    .sort()
+    .join(",");
+}
+
+/**
+ * Whether two reads of one account agree: deleted or not, its balance, and the token balances
+ * where both answers list them.
+ */
+function sameState(
+  checks: AccountAnswerChecks,
+  left: MirrorAccount,
+  right: MirrorAccount,
+): boolean {
+  if (left.deleted !== right.deleted || left.balance !== right.balance) return false;
+  const tokens = [tokenBalances(checks, left.tokens), tokenBalances(checks, right.tokens)];
+  return tokens.includes(null) || tokens[0] === tokens[1];
+}
+
+/**
+ * `found` with each account once. No field of the answers orders two reads of one account: a
+ * balance's timestamp says nothing of when the account was deleted. So neither read can be taken
+ * as the later, and two reads that differ fail the lookup rather than count an earlier balance
+ * beside a later deletion (AUD-042-FUN007).
+ */
+function onceEach(checks: AccountAnswerChecks, found: readonly MirrorAccount[]): MirrorAccount[] {
+  const accounts = new Map<string, MirrorAccount>();
+  for (const account of found) {
+    const earlier = accounts.get(account.id);
+    if (earlier === undefined) accounts.set(account.id, account);
+    else if (!sameState(checks, earlier, account))
+      throw checks.fail("two different states of one account");
+  }
+  return [...accounts.values()];
 }
 
 /** The number of a canonical account ID, for ordering. */
@@ -79,14 +129,12 @@ export function byAccountNumber(left: { id: string }, right: { id: string }): nu
 }
 
 /**
- * The state of `address` from the accounts it found: the live ones in ascending order of their
- * numbers, each with its balance, and their sum; an account found twice is listed once.
+ * The state of `address` from the accounts it found (hederaMirrorAccounts): the live ones in
+ * ascending order of their numbers, each with its balance, and their sum.
  */
 function stateOf(address: string, found: readonly MirrorAccount[]): AddressRead {
-  const live = new Map(
-    found.filter(({ deleted }) => !deleted).map((account) => [account.id, account]),
-  );
-  const accounts = [...live.values()]
+  const accounts = found
+    .filter(({ deleted }) => !deleted)
     .sort(byAccountNumber)
     .map(({ id, balance }) => ({ id, balance }));
   return {
@@ -168,9 +216,10 @@ async function readKey(
 }
 
 /**
- * The accounts the canonical `address` names, as the mirror node lists them: the account of a
- * number or an EVM address, or the accounts a key alone controls (and an ECDSA key's alias
- * account, read last); deleted ones included. Refuses a value that is not a canonical lookup.
+ * The accounts the canonical `address` names, each once, as the mirror node lists them: the
+ * account of a number or an EVM address, or the accounts a key alone controls (and an ECDSA key's
+ * alias account, read last); deleted ones included. Refuses a value that is not a canonical lookup,
+ * and an account read twice whose reads differ (onceEach).
  */
 export async function hederaMirrorAccounts(
   address: string,
@@ -180,12 +229,11 @@ export async function hederaMirrorAccounts(
   if (lookup === null) throw read.checks.fail("an address it cannot read");
   switch (lookup.kind) {
     case "key":
-      return readKey(lookup.publicKey, KEY_TYPES.key, read);
+      return onceEach(read.checks, await readKey(lookup.publicKey, KEY_TYPES.key, read));
     case "ecdsa-key": {
       const byKey = await readKey(lookup.publicKey, KEY_TYPES["ecdsa-key"], read);
       const byAlias = await readNamed({ kind: "evm", address: lookup.evmAddress }, read);
-      // The alias's account, read last, is the later state of an account both found.
-      return [...byKey, ...byAlias];
+      return onceEach(read.checks, [...byKey, ...byAlias]);
     }
     default:
       return readNamed(lookup, read);
