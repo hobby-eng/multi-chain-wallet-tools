@@ -210,6 +210,12 @@ export interface RecoveryCoinAdapter {
     network: RecoveryNetwork,
     context: RecoveryScanContext,
   ): Promise<RecoveryHistory>;
+  /**
+   * The paths of the coin's optional CoinJoin chains for `account` on `network`, as its scan
+   * derives them, for the preview beside their settings; only a coin with such chains (Dash) has
+   * it. Throws for an account the scan refuses.
+   */
+  coinJoinPreview?(network: RecoveryNetwork, account: number): string;
   readonly customPath?: {
     /** What the coin's standard scan keeps besides the path, in the custom path's "?". */
     readonly description: string;

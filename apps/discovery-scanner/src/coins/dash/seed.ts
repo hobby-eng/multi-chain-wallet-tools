@@ -15,7 +15,7 @@ import type {
   RecoveryWalletResult,
 } from "../../types.js";
 import { scanDashCore } from "./core-scanner.js";
-import { scanDashCoinJoin } from "./coinjoin-scanner.js";
+import { coinJoinPreview, scanDashCoinJoin } from "./coinjoin-scanner.js";
 import { scanDashProviderCollateral } from "./funding-scanner.js";
 import { scanDashIdentities } from "./identity-scanner.js";
 import { scanDashLegacyCore } from "./legacy-core-scanner.js";
@@ -149,6 +149,7 @@ function skippedSection(id: RecoverySectionId): RecoverySection {
 export const DASH_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = {
   ...DASH_COIN,
   minimumSeedLookups: dashSeedLookups,
+  coinJoinPreview,
 
   async prepareBatch(inputs, config, context): Promise<ReadonlyMap<string, RecoverySection>> {
     validateConfig(config);

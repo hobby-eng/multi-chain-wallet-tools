@@ -34,7 +34,6 @@ import {
   offerSourceCoins,
 } from "./coin-choices.js";
 import {
-  coinJoinPathPattern,
   countCandidateLines,
   dashScanEstimate,
   formatLookupEstimate,
@@ -727,8 +726,11 @@ class ScannerView {
     const selected = this.#candidatePicker.selectedIds();
     let lookupText: string;
     try {
-      lookupText = this.#showLookupEstimate(selected, this.#parsedSettings());
+      const settings = this.#parsedSettings();
+      this.#showCoinJoinPaths(selected, settings);
+      lookupText = this.#showLookupEstimate(selected, settings);
     } catch {
+      this.#showCoinJoinPaths(selected, undefined);
       largeScanWarning.hidden = true;
       lookupText = "enter valid scan counts";
     }
@@ -739,10 +741,10 @@ class ScannerView {
   #estimateSeed(): void {
     const { estimate, largeScanWarning, startButtonLabel } = this.#run;
     const coverage = this.#coverage.fields;
-    coverage.coinJoinPathPreview.textContent = coinJoinPathPattern(this.#source.networkInput.value);
+    const coinId = this.#chosenCoinId();
     try {
-      const coinId = this.#chosenCoinId();
       const settings = this.#parsedSettings();
+      this.#showCoinJoinPaths([coinId], settings);
       const lookupText = this.#showLookupEstimate([coinId], settings);
       const requests = coverage.requestConcurrencyInput.value;
       const standardScan = this.#coinAdapters.get(coinId)?.standardScan;
@@ -754,8 +756,25 @@ class ScannerView {
       startButtonLabel.textContent = "Scan Dash holdings";
       estimate.textContent = `${dashScanEstimate(settings, requests)} · ${lookupText}`;
     } catch {
+      this.#showCoinJoinPaths([coinId], undefined);
       largeScanWarning.hidden = true;
       estimate.textContent = "Enter valid scan counts";
+    }
+  }
+
+  /**
+   * The CoinJoin chains beside their settings, as the adapter of the scanned coin that has them
+   * (Dash) derives them with the parsed `settings`; a note while a setting is invalid. A build
+   * without Dash has neither the adapter nor the settings.
+   */
+  #showCoinJoinPaths(coinIds: readonly string[], settings: RecoveryScanConfig | undefined): void {
+    for (const id of coinIds) {
+      const adapter = this.#coinAdapters.get(id);
+      if (adapter?.coinJoinPreview === undefined) continue;
+      this.#coverage.fields.coinJoinPathPreview.textContent =
+        settings === undefined
+          ? "enter valid scan settings to see them"
+          : adapter.coinJoinPreview(settings.network, settings.account);
     }
   }
 }

@@ -65,6 +65,10 @@ export const DASH_IDENTITY_STANDARD_KEYS: readonly DashIdentityStandardKey[] = [
 export const DASH_CORE_PATHS = /* @__PURE__ */ new DerivationPathProfile(
   ({ network, account }) => `m/44'/${getDashNetwork(network).coinType}'/${account}'`,
 );
+/**
+ * The account of a Dash CoinJoin wallet, m/9'/coin type'/4'/account' (DIP9's CoinJoin feature 4'), whose
+ * branches the Deriver derives and the Scanner's CoinJoin preview shows.
+ */
 export const DASH_COINJOIN_PATHS = /* @__PURE__ */ new DerivationPathProfile(
   ({ network, account }) => `m/9'/${getDashNetwork(network).coinType}'/4'/${account}'`,
 );

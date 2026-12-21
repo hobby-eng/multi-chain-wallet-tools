@@ -2532,7 +2532,7 @@ The chains `m/a'/0/i` and `m/a'/1/i` of older Dash Wallet for Android backups (D
 
 #### Dash Mobile CoinJoin (DIP9)
 
-The CoinJoin chains of Dash mobile wallets ([DIP9](#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and internal `…/1/i`, as the path line under the boxes shows for the selected network. **CoinJoin external minimum** (default 100) and **CoinJoin internal minimum** (default 20) size them; at least one must be above 0. Tick it for a Dash mobile wallet that used CoinJoin mixing: the mixed coins sit on these chains, which the standard scan does not reach.
+The CoinJoin chains of Dash mobile wallets ([DIP9](#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and internal `…/1/i`, as the path line under the boxes shows for the selected network and account. **CoinJoin external minimum** (default 100) and **CoinJoin internal minimum** (default 20) size them; at least one must be above 0. Tick it for a Dash mobile wallet that used CoinJoin mixing: the mixed coins sit on these chains, which the standard scan does not reach.
 
 <a id="scanner-masternode-holdings"></a>
 

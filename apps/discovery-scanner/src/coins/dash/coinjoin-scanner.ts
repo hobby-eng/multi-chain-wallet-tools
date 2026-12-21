@@ -1,4 +1,21 @@
+import { DASH_COINJOIN_PATHS, DASH_COINJOIN_PROTOCOL } from "@ckd/coins/dash/profiles.js";
+import type { RecoveryNetwork } from "../../types.js";
 import { familyScan } from "./transparent-family-scanner.js";
+
+const { external, internal } = DASH_COINJOIN_PROTOCOL.branches;
+
+/** The DIP9 CoinJoin chain `branch` of `account` on `network`: the Deriver's own layout. */
+function coinJoinChain(network: RecoveryNetwork, account: number, branch: number): string {
+  return DASH_COINJOIN_PATHS.branchPath({ network, account, branch });
+}
+
+/**
+ * The DIP9 CoinJoin chains of `account` on `network` as the scan derives them, for the preview
+ * beside their settings (AUD-042-UI002). Throws for an account outside the BIP32 index range.
+ */
+export function coinJoinPreview(network: RecoveryNetwork, account: number): string {
+  return `external ${coinJoinChain(network, account, external)}/i · internal ${coinJoinChain(network, account, internal)}/i`;
+}
 
 export const scanDashCoinJoin = familyScan((config) => {
   return {
@@ -13,13 +30,13 @@ export const scanDashCoinJoin = familyScan((config) => {
         key: "external",
         label: "External mobile/DashSync",
         count: config.coinJoinExternalCount,
-        pathPrefix: (coinType: number) => `m/9'/${coinType}'/4'/${config.account}'/0`,
+        pathPrefix: () => coinJoinChain(config.network, config.account, external),
       },
       {
         key: "internal",
         label: "Internal defensive compatibility",
         count: config.coinJoinInternalCount,
-        pathPrefix: (coinType: number) => `m/9'/${coinType}'/4'/${config.account}'/1`,
+        pathPrefix: () => coinJoinChain(config.network, config.account, internal),
       },
     ].filter(({ count }) => count > 0),
   };

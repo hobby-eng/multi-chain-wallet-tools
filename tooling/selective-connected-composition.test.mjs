@@ -491,6 +491,27 @@ describe("EVM network tables in the Viewer and the Discovery Scanner", () => {
     ).toThrow(/scans no seed, but EVM wallet layout modules remain/u);
   });
 
+  it("keeps Dash's CoinJoin layout out of the Scanner page of a build without Dash", async () => {
+    // AUD-042-UI002: the page's estimate module carried the DIP9 paths into every build. The Dash
+    // adapter now gives the preview, so the page itself holds no Dash module and no DIP9 path.
+    const root = fileURLToPath(new URL("..", import.meta.url));
+    const { metafile, outputFiles } = await build({
+      absWorkingDir: root,
+      entryPoints: ["apps/discovery-scanner/src/view.ts"],
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      write: false,
+      metafile: true,
+      logLevel: "silent",
+      plugins: [createDiscoveryCompositionPlugin(root, options(["bitcoin"], ["seed-discovery"]))],
+    });
+    expect(Object.keys(metafile.inputs).filter((input) => input.includes("/coins/dash/"))).toEqual(
+      [],
+    );
+    expect(outputFiles[0].text).not.toContain("m/9'");
+  });
+
   it("names the Viewer's EVM providers by the operator of their JSON-RPC, and their history", () => {
     expect(activityProviderSummary(options(["base", "ethereum-classic", "gnosis"]))).toBe(
       "Base, Gnosis: PublicNode JSON-RPC · Ethereum Classic: HebeBlock JSON-RPC · Ethereum Classic history: Blockscout",

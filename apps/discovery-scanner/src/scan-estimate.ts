@@ -8,14 +8,6 @@ import { customScanPaths } from "./coins/custom-path.js";
 import type { RecoveryCoinAdapter, RecoveryInputMode, RecoveryScanConfig } from "./types.js";
 import type { RecoveryInputSnapshot } from "./view.js";
 
-const COINJOIN_COIN_TYPE: Record<"mainnet" | "testnet", number> = { mainnet: 5, testnet: 1 };
-
-export function coinJoinPathPattern(network: string): string {
-  const coinType =
-    COINJOIN_COIN_TYPE[network as "mainnet" | "testnet"] ?? COINJOIN_COIN_TYPE.mainnet;
-  return `external m/9'/${coinType}'/4'/0'/0/i · internal m/9'/${coinType}'/4'/0'/1/i`;
-}
-
 export function estimateInteger(value: string, minimum: number): number {
   const number = Number(value);
   if (!Number.isSafeInteger(number) || number < minimum) throw new Error("Invalid estimate input.");

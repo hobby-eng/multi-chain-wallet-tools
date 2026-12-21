@@ -6,6 +6,7 @@ import { scanDashCoinJoin } from "../src/coins/dash/coinjoin-scanner.js";
 import { scanDashCore } from "../src/coins/dash/core-scanner.js";
 import { scanDashProviderCollateral } from "../src/coins/dash/funding-scanner.js";
 import { scanDashLegacyCore } from "../src/coins/dash/legacy-core-scanner.js";
+import { DASH_SEED_RECOVERY_ADAPTER } from "../src/coins/dash/seed.js";
 import { extendAddressTarget } from "../src/coins/dash/util.js";
 import { AddressGapTracker } from "../src/address-gap.js";
 import { BIP32_BRANCH_SIZE } from "@ckd/core/bip32-limits.js";
@@ -71,6 +72,84 @@ describe("streamed Core recovery scan", () => {
       seed.fill(0);
     }
   });
+
+  // AUD-042-UI002: the preview once showed account 0' for every account.
+  it.each(["mainnet", "testnet"] as const)(
+    "previews the CoinJoin chains that the scan of account 7 exports (%s)",
+    async (network) => {
+      const seed = mnemonicToSeed(MNEMONIC);
+      // Synthetic answers: the first address of each chain is used, the rest are empty.
+      const gateway = new RecoveryNetworkGateway(
+        new SecretEgressGuard(),
+        mockNetwork({
+          coreStatus: async () => ({ status: "ok" }),
+          coreTip: async () => ({ resultSet: [{ height: 2_300_000 }] }),
+          coreAddressInfo: async (_network, addresses) =>
+            addresses.map((address) => ({
+              address,
+              balance: addresses.length === 1 ? "1" : "0",
+              txCount: addresses.length === 1 ? 1 : 0,
+            })),
+          coreAddressHistory: async (_network, address) => ({
+            address,
+            txCount: 1,
+            received: "1",
+            sent: "0",
+            firstSeenBlockTimestamp: "2026-01-01T00:00:00.000Z",
+            lastSeenBlockTimestamp: "2026-01-01T00:00:00.000Z",
+          }),
+        }),
+      );
+      const config: RecoveryScanConfig = {
+        network,
+        account: 7,
+        scanCore: true,
+        coreReceiveCount: 0,
+        coreChangeCount: 0,
+        scanLegacyCore: false,
+        legacyCoreCount: 0,
+        scanCoinJoin: true,
+        coinJoinExternalCount: 1,
+        coinJoinInternalCount: 1,
+        scanIdentityFunding: false,
+        identityFundingCount: 0,
+        scanProviderCollateral: false,
+        providerCollateralCount: 0,
+        scanPlatformAddresses: false,
+        platformAddressCount: 0,
+        scanPlatformIdentities: false,
+        identityStartIndex: 0,
+        identityGapLimit: 0,
+        identityScanLimit: 0,
+        includeUsedZeroBalance: false,
+        scanShieldedPool: false,
+      };
+      try {
+        const section = await scanDashCoinJoin(
+          "seed-1",
+          seed,
+          config,
+          gateway,
+          new AbortController().signal,
+          () => {},
+          () => {},
+        );
+        const [external, internal] = section.findings.map(
+          (finding) => finding.fields.find(({ label }) => label === "Derivation path")?.value,
+        );
+        const coin = network === "mainnet" ? 5 : 1;
+        expect([external, internal]).toEqual([
+          `m/9'/${coin}'/4'/7'/0/0`,
+          `m/9'/${coin}'/4'/7'/1/0`,
+        ]);
+        expect(DASH_SEED_RECOVERY_ADAPTER.coinJoinPreview?.(network, 7)).toBe(
+          `external ${external!.replace(/\/0$/u, "/i")} · internal ${internal!.replace(/\/0$/u, "/i")}`,
+        );
+      } finally {
+        seed.fill(0);
+      }
+    },
+  );
 
   it("derives and queries branch-bounded chunks without transmitting the seed", async () => {
     const seed = mnemonicToSeed(MNEMONIC);
