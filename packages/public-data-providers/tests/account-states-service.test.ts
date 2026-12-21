@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertAccountStatesView } from "../src/account-coin-facts.js";
+import { accountAnswerChecks, assertAccountStatesView } from "../src/account-coin-facts.js";
 import { ACCOUNT_COIN_READERS, ACCOUNT_COINS, accountCoin } from "../src/account-coins.js";
-import { AccountStatesService } from "../src/account-states-service.js";
+import { AccountStatesService, NO_ACCOUNT, readOneByOne } from "../src/account-states-service.js";
 import { PublicMultiChainDataService } from "../src/multi-chain-service.js";
+import { pacedTurns } from "../src/pacer.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -133,6 +134,44 @@ describe("the account.states payload", () => {
   });
 });
 
+// AUD-042-API007: one latest height hid the earlier reads of a batch read one address at a time.
+describe("the heights of a batch read one address at a time", () => {
+  /** The view of addresses read at `heights` in turn, null where an answer names none. */
+  const readAt = (heights: readonly (bigint | null)[]) => {
+    const facts = accountCoin("near");
+    const addresses = heights.map((_, index) => String(index));
+    return readOneByOne(
+      addresses,
+      { facts, checks: accountAnswerChecks(facts), ...pacedTurns(null, undefined) },
+      async (address) => ({ state: NO_ACCOUNT(address), height: heights[Number(address)] ?? null }),
+    );
+  };
+
+  it("names the lowest and the highest, whichever came first", async () => {
+    for (const heights of [
+      [223910429n, 223910431n],
+      [223910431n, 223910429n],
+      [223910430n, null, 223910429n, 223910431n],
+    ])
+      expect(await readAt(heights)).toMatchObject({
+        height: "223910431",
+        lowestHeight: "223910429",
+      });
+  });
+
+  it("names one height where every answer came from it, and none where no answer named one", async () => {
+    for (const [heights, height] of [
+      [[223910431n, 223910431n], "223910431"],
+      [[null, 223910431n], "223910431"],
+      [[null, null], null],
+    ] as const) {
+      const view = await readAt(heights);
+      expect(view.height).toBe(height);
+      expect(view).not.toHaveProperty("lowestHeight");
+    }
+  });
+});
+
 describe("the account states check", () => {
   const facts = accountCoin("xrp");
   const view = {
@@ -143,12 +182,18 @@ describe("the account states check", () => {
 
   it("admits the states of exactly the requested addresses", () => {
     expect(assertAccountStatesView(facts, [XRP], view)).toBe(view);
+    const spread = { ...view, lowestHeight: "108238350" };
+    expect(assertAccountStatesView(facts, [XRP], spread)).toBe(spread);
   });
 
   it.each([
     ["another coin's view", { ...view, coin: "tron" }],
     ["a missing entry", { ...view, entries: [] }],
     ["a height that is no integer", { ...view, height: "-1" }],
+    ["a lowest height above the height", { ...view, lowestHeight: "108238353" }],
+    ["a lowest height equal to the height", { ...view, lowestHeight: "108238352" }],
+    ["a lowest height without a height", { ...view, height: null, lowestHeight: "1" }],
+    ["a lowest height that is no integer", { ...view, lowestHeight: 108238350 }],
     ["an extra field", { ...view, chainId: "0" }],
     ["another address", { ...view, entries: [{ ...view.entries[0], address: NEAR }] }],
     ["an account that exists unused", { ...view, entries: [{ ...view.entries[0], used: false }] }],

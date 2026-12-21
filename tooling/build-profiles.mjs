@@ -130,6 +130,7 @@ const DASH_SHARED_INPUTS = new Set([
   "packages/network-boundary/src/shell-link.ts",
   "packages/network-boundary/src/bounded-json.ts",
   "packages/network-boundary/src/recovery-history.ts",
+  "packages/network-boundary/src/height-range.ts",
   "packages/network-boundary/src/client.ts",
   "packages/network-boundary/src/worker-runtime.ts",
   "packages/network-boundary/src/request-validation.ts",
@@ -288,6 +289,8 @@ export function assertDashOnlyGraph(inputs, label) {
       return !(
         relative === "registry.ts" ||
         relative === "custom-path.ts" ||
+        // The heights a proof names, which every coin's scanner reports alike.
+        relative === "height-range.ts" ||
         relative.startsWith("dash/")
       );
     }

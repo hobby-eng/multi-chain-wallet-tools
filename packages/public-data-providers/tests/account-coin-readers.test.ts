@@ -176,9 +176,11 @@ describe("the XRP Ledger's reader", () => {
       method: "account_info",
       params: [{ account: XRP.first, ledger_index: "validated" }],
     });
+    // The two answers came from ledgers 108238352 and 108238353 (AUD-042-API007).
     expect(view).toEqual({
       coin: "xrp",
       height: "108238353",
+      lowestHeight: "108238352",
       entries: [
         { address: XRP.first, exists: true, used: true, balance: "2275160859", sequence: "210" },
         { address: XRP.sixth, exists: false, used: false, balance: "0", sequence: null },
@@ -295,9 +297,12 @@ describe("NEAR's reader", () => {
       method: "query",
       params: { request_type: "view_account", finality: "final", account_id: NEAR.first },
     });
+    // The two answers came from blocks 223910429 and 223910431, and the view names both
+    // (AUD-042-API007).
     expect(view).toEqual({
       coin: "near",
       height: "223910431",
+      lowestHeight: "223910429",
       entries: [
         {
           address: NEAR.first,

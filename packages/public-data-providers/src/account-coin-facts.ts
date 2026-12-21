@@ -135,6 +135,8 @@ const STATE_KEYS = ["address", "balance", "exists", "sequence", "used"];
 /** The keys of a state of a coin that numbers its accounts. */
 const NUMBERED_STATE_KEYS = ["accounts", ...STATE_KEYS];
 const VIEW_KEYS = ["coin", "entries", "height"];
+/** The keys of a view whose addresses were read at several heights. */
+const SPREAD_VIEW_KEYS = ["coin", "entries", "height", "lowestHeight"];
 /**
  * The most accounts one state names: a provider reads one page of a key's accounts (Hedera's mirror
  * node, 100) and refuses an answer that has more.
@@ -200,6 +202,11 @@ function isStateOf(value: unknown, address: string, numbered: boolean): value is
   );
 }
 
+/** Whether `lowest` and `height` are heights, the first below the second. */
+function isBelow(lowest: unknown, height: unknown): boolean {
+  return isUint256Decimal(lowest) && isUint256Decimal(height) && BigInt(lowest) < BigInt(height);
+}
+
 /**
  * The states of `addresses` that `view` holds, checked wherever they arrive: the coin's own, one
  * entry per address in order, each naming its address, an existing account marked used,
@@ -212,10 +219,13 @@ export function assertAccountStatesView(
   addresses: readonly string[],
   view: unknown,
 ): AccountStatesView {
+  const spread = hasExactKeys(view, SPREAD_VIEW_KEYS);
   if (
-    !hasExactKeys(view, VIEW_KEYS) ||
+    !(spread || hasExactKeys(view, VIEW_KEYS)) ||
     view.coin !== facts.id ||
     !(view.height === null || isUint256Decimal(view.height)) ||
+    // The lowest of several heights lies below the highest, `height` (AUD-042-API007).
+    (spread && !isBelow(view.lowestHeight, view.height)) ||
     !Array.isArray(view.entries) ||
     view.entries.length !== addresses.length
   )

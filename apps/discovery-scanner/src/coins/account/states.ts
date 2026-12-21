@@ -39,7 +39,9 @@ export class AccountStates implements AddressSource<AccountStateView> {
     );
     // The worker checked the answer already; what crossed the boundary is checked again.
     const view = assertAccountStatesView(this.#facts, addresses, response);
-    if (view.height !== null) this.#heights.include(BigInt(view.height));
+    // A batch read one address at a time names its lowest height beside its highest.
+    for (const height of [view.lowestHeight, view.height])
+      if (height !== undefined && height !== null) this.#heights.include(BigInt(height));
     return view.entries;
   }
 

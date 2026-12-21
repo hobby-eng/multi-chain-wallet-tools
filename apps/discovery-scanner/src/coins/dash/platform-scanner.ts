@@ -21,6 +21,7 @@ import {
 } from "./util.js";
 import { defined } from "@ckd/core/defined.js";
 import type { HDKey } from "@scure/bip32";
+import { HeightRange, heightsText } from "../height-range.js";
 
 const DAPI_BATCH = RECOVERY_PLATFORM_ADDRESS_BATCH;
 
@@ -175,7 +176,8 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
   if (config.platformAddressCount === 0) return skippedPlatformSection();
   const findings: RecoveryFinding[] = [];
   let totalBalance = 0n;
-  let proofHeight = 0n;
+  // Each batch is proven at its own height; the proof names them all (AUD-042-API007).
+  const proofHeights = new HeightRange();
   let protocolVersion = 0;
   let scanned = 0;
   let usedCount = 0;
@@ -209,7 +211,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
             await client.addresses(publicAddresses, signal),
             chunk.map(({ storageKey }) => storageKey),
           );
-          proofHeight = proofHeight > response.height ? proofHeight : response.height;
+          proofHeights.include(response.height);
           protocolVersion = Math.max(protocolVersion, response.protocolVersion);
           const displayed: { derived: DerivedPlatformAddress; info: PlatformInfo }[] = [];
           for (const derived of chunk) {
@@ -291,7 +293,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
     scanned,
     source:
       "Dash Platform DAPI · trusted quorum discovery; synchronized Platform Explorer · auxiliary history",
-    proof: `Balance proof verified at Platform height ${proofHeight} · ${ADDRESS_DISCOVERY_GAP}-address post-use gap per receive/internal chain${historyIndexedHeight > 0 ? ` · history indexed through height ${historyIndexedHeight}` : ""}`,
+    proof: `Balance proof verified at Platform ${heightsText(proofHeights.heights, "height") ?? "an unknown height"} · ${ADDRESS_DISCOVERY_GAP}-address post-use gap per receive/internal chain${historyIndexedHeight > 0 ? ` · history indexed through height ${historyIndexedHeight}` : ""}`,
     ...(gap.truncated || historyDetailFailures > 0
       ? {
           warning: [

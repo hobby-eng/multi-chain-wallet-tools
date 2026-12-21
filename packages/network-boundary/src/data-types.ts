@@ -79,8 +79,13 @@ export interface NumberedAccountView {
 export interface AccountStatesView {
   /** The account coin's id, such as "solana". */
   coin: string;
-  /** The ledger, slot or block the provider read, as decimal text; null where it reports none. */
+  /**
+   * The ledger, slot or block the provider read, as decimal text; null where it reports none.
+   * Where it read the addresses one at a time at several heights, the highest of them.
+   */
   height: string | null;
+  /** The lowest of those heights, where there were several (AUD-042-API007); absent otherwise. */
+  lowestHeight?: string;
   /** One entry per requested address, in the request's order. */
   entries: AccountStateView[];
 }

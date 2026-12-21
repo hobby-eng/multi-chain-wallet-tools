@@ -291,7 +291,12 @@ describe("proof-verified Platform recovery scan", () => {
     );
   });
 
-  it("matches getManyWithProof results by the internal 00-prefixed storage payload", async () => {
+  /**
+   * The Platform address scan of the public phrase, 100 addresses per chain, whose DAPI answers
+   * each batch in turn at the next of `heights`, the phrase's first receive address holding
+   * 0.0499005016 DASH; the batches it asked for, and its section.
+   */
+  async function scanAt(heights: readonly string[]) {
     const seed = mnemonicToSeed(MNEMONIC);
     const guard = new SecretEgressGuard();
     guard.registerBytes("seed", seed);
@@ -317,7 +322,7 @@ describe("proof-verified Platform recovery scan", () => {
             ];
           }),
           metadata: {
-            height: "426137",
+            height: heights[queried.length - 1],
             coreChainLockedHeight: 2_000_000,
             protocolVersion: 13,
             timeMs: "10",
@@ -372,22 +377,42 @@ describe("proof-verified Platform recovery scan", () => {
         () => {},
         () => {},
       );
-      expect(queried).toHaveLength(2);
-      expect(queried[0]?.[0]).toBe("dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs");
-      expect(queried[0]).toHaveLength(100);
-      expect(section.findings).toHaveLength(1);
-      expect(section.findings[0]?.balanceAtomic).toBe(4_990_050_160n);
-      expect(section.metrics[0]?.value).toBe("0.0499005016 DASH");
-      expect(section.findings[0]?.fields).toContainEqual({
-        label: "Lifetime received",
-        value: "0.06 DASH",
-      });
-      expect(section.findings[0]?.fields).toContainEqual({
-        label: "First seen",
-        value: "2026-01-01T00:00:00.000Z",
-      });
+      return { queried, section };
     } finally {
       seed.fill(0);
+    }
+  }
+
+  it("matches getManyWithProof results by the internal 00-prefixed storage payload", async () => {
+    const { queried, section } = await scanAt(["426137", "426137"]);
+    expect(queried).toHaveLength(2);
+    expect(queried[0]?.[0]).toBe("dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs");
+    expect(queried[0]).toHaveLength(100);
+    expect(section.findings).toHaveLength(1);
+    expect(section.findings[0]?.balanceAtomic).toBe(4_990_050_160n);
+    expect(section.metrics[0]?.value).toBe("0.0499005016 DASH");
+    expect(section.findings[0]?.fields).toContainEqual({
+      label: "Lifetime received",
+      value: "0.06 DASH",
+    });
+    expect(section.findings[0]?.fields).toContainEqual({
+      label: "First seen",
+      value: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  // AUD-042-API007: the funded first batch was proven at one height and the empty second at
+  // another; the proof names both rather than the latest alone.
+  it("names every Platform height its batches were proven at", async () => {
+    for (const [heights, proven] of [
+      [["426137", "426140"], "heights 426137–426140"],
+      [["426140", "426137"], "heights 426137–426140"],
+      [["426137", "426137"], "height 426137"],
+    ] as const) {
+      const { section } = await scanAt(heights);
+      expect(section.proof).toMatch(
+        new RegExp(`^Balance proof verified at Platform ${proven} · `, "u"),
+      );
     }
   });
 });

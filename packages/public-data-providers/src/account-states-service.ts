@@ -3,6 +3,7 @@
 // composed build passes those of its selected rows), so this module names no coin and no endpoint.
 import { exactNetworkPayload } from "@ckd/network-boundary/request-validation.js";
 import type { AccountStatesView, AccountStateView } from "@ckd/network-boundary/data-types.js";
+import { HeightRange } from "@ckd/network-boundary/height-range.js";
 import {
   ACCOUNT_COIN_ERRORS,
   accountAnswerChecks,
@@ -134,7 +135,8 @@ export const NO_ACCOUNT = (address: string): AccountStateView => ({
  * The view of a provider asked one address at a time: `one` runs for each address in order, each
  * in its turn under the row's pace, so that a public provider sees one request at a time; each
  * request honours the read's abort signal (fetchJson refuses an aborted one, and so does a wait
- * for a turn). The height is the latest one read.
+ * for a turn). The height is the highest one read, beside the lowest where they differ, so that
+ * the latest alone does not hide the earlier reads (AUD-042-API007).
  */
 export async function readOneByOne(
   addresses: readonly string[],
@@ -142,13 +144,19 @@ export async function readOneByOne(
   one: (address: string, read: ProviderRead) => Promise<AddressRead>,
 ): Promise<AccountStatesView> {
   const entries: AccountStateView[] = [];
-  let height: bigint | null = null;
+  const range = new HeightRange();
   for (const address of addresses) {
     const found = await read.paced(() => one(address, read));
     entries.push(found.state);
-    if (found.height !== null && (height === null || found.height > height)) height = found.height;
+    if (found.height !== null) range.include(found.height);
   }
-  return { coin: read.facts.id, height: height === null ? null : height.toString(), entries };
+  const { lowest, highest } = range.heights;
+  return {
+    coin: read.facts.id,
+    height: highest === null ? null : highest.toString(),
+    ...(lowest === null || lowest === highest ? {} : { lowestHeight: lowest.toString() }),
+    entries,
+  };
 }
 
 /** The account.states service of the selected account coins. */

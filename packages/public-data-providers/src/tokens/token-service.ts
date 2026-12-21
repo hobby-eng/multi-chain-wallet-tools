@@ -4,6 +4,7 @@
 // readers come from the caller (a composed build passes those of its selected tokens and networks),
 // so this module names no token, no network and no endpoint.
 import type { TokenBalancesView } from "@ckd/network-boundary/data-types.js";
+import { HeightRange } from "@ckd/network-boundary/height-range.js";
 import { exactNetworkPayload } from "@ckd/network-boundary/request-validation.js";
 import type { AccountAnswerChecks } from "../account-coin-facts.js";
 import { OriginPaces, pacedTurns, type Pacer, type PacedRead } from "../pacer.js";
@@ -78,9 +79,9 @@ export function tokenBalancesView(
   reads: readonly TokenBalanceRead[],
 ): TokenBalancesView {
   const decimals = reads.reduce((most, read) => Math.max(most, read.decimals), facts.decimals ?? 0);
-  let height: bigint | null = null;
-  for (const read of reads)
-    if (read.height !== null && (height === null || read.height > height)) height = read.height;
+  const heights = new HeightRange();
+  for (const read of reads) if (read.height !== null) heights.include(read.height);
+  const height = heights.heights.highest;
   return {
     token: facts.token,
     coin: facts.network,
