@@ -1,5 +1,6 @@
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import {
+  disableHiddenNumberFields,
   markSelectedProtocolTab,
   offerFeatureOption,
   readControls,
@@ -76,6 +77,7 @@ export class DerivationWorkspaceTabs {
     this.#active = next;
     this.#derivationPanel?.classList.toggle("feature-tab-active", this.supplemental);
     if (this.#silent.panel !== null) this.#silent.panel.hidden = next !== "silent-payment";
+    this.#presentFields();
     const { view } = this.#options;
     // The main status and error lines sit outside the main derivation's controls that the open
     // panel hides, and spoke of the main results, such as a large request to confirm with their
@@ -117,6 +119,22 @@ export class DerivationWorkspaceTabs {
   sync(): void {
     this.#sync("silent-payment", this.#silent);
     this.#sync("coinjoin", this.#coinJoin);
+    this.#presentFields();
+  }
+
+  /**
+   * Disables the fields that the open workspace hides and enables those it shows: the Silent
+   * Payments panel's while it is closed, and the standard derivation's number fields while it is
+   * open. A value left in a hidden field would otherwise stop the page's submit with a message
+   * nobody sees (AUD-040-UI003).
+   */
+  #presentFields(): void {
+    const open = this.supplemental;
+    for (const field of this.#silent.panel?.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >("input, select, textarea") ?? [])
+      field.disabled = !open;
+    disableHiddenNumberFields(this.#options.adapter(), this.#options.view.controls, !open);
   }
 
   /** Clear optional workspace choices on Generate & Derive's Clear, Clear all and page exit. */

@@ -14,6 +14,18 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
   const tab = page.add("silent-payment-tab", "button");
   const panel = page.add("silent-payment-panel");
   tab.hidden = panel.hidden = true;
+  const panelFields = [
+    page.add("silent-payment-network", "select", panel),
+    page.add("silent-payment-account", "input", panel),
+    page.add("silent-payment-labels", "input", panel),
+  ];
+  /** The standard derivation's number fields, which the open panel hides. */
+  const standard = {
+    account: page.add("account", "input"),
+    branchInput: page.add("branch-input", "input"),
+    start: page.add("start", "input"),
+    count: page.add("count", "input"),
+  };
   let adapter = getCoinAdapter(adapterId);
   const schedule = vi.fn();
   /** The main status line, as KeyDerivationView.showStatus and clearMessages keep it. */
@@ -24,6 +36,7 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
       controls: {
         includeCoinJoin: page.add("include-coinjoin", "input"),
         protocolTabs: page.add("protocol-tabs"),
+        ...standard,
       },
       updatePathPreview: () => undefined,
       clearMessages: () => {
@@ -50,7 +63,7 @@ function workspace(adapterId: string, silentPaymentAvailable = true) {
     tab.hidden,
     panel.hidden,
   ];
-  return { tabs, checkbox, tab, schedule, choose, state, messages };
+  return { tabs, checkbox, tab, schedule, choose, state, messages, panelFields, standard };
 }
 
 describe("Silent Payments in the original wallet", () => {
@@ -105,5 +118,30 @@ describe("The main status line", () => {
       f.tabs.select(feature);
       expect(f.messages.status, String(feature)).toBe(status);
     }
+  });
+});
+
+describe("The fields that the open workspace hides", () => {
+  it("leave the page's form while hidden and take part again when shown (AUD-040-UI003)", () => {
+    const f = workspace("bitcoin-native-segwit");
+    const disabled = () => ({
+      panel: f.panelFields.map((field) => field.disabled),
+      standard: [f.standard.account, f.standard.start, f.standard.count].map(
+        (field) => field.disabled,
+      ),
+    });
+    const closed = { panel: [true, true, true], standard: [false, false, false] };
+    expect(disabled()).toEqual(closed);
+    f.checkbox.checked = true;
+    f.checkbox.dispatchEvent(new Event("change"));
+    f.tab.click();
+    expect(f.tabs.active).toBe("silent-payment");
+    expect(disabled()).toEqual({ panel: [false, false, false], standard: [true, true, true] });
+    f.tabs.select("coinjoin");
+    expect(disabled()).toEqual(closed);
+    f.tabs.select(null);
+    expect(disabled()).toEqual(closed);
+    // Bitcoin's variants have no branch to choose: their branch input stays out throughout.
+    expect(f.standard.branchInput.disabled).toBe(true);
   });
 });

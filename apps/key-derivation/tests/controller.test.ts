@@ -345,7 +345,8 @@ describe("Key Derivation protocol tabs", () => {
     },
   );
 
-  // Enter in a field of the open panel submits the whole form through its hidden main Derive.
+  // A submission of the form while the panel is open, as Enter in the passphrase field makes,
+  // starts the panel.
   it.each(["silent-payment"] as const)(
     "starts the open %s workspace on the form's submission, not the hidden main derivation (R67 M-1)",
     async (feature) => {

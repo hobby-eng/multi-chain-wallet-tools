@@ -603,9 +603,9 @@ export class KeyDerivationController {
     this.#view.form.addEventListener("submit", (event) => {
       event.preventDefault();
       this.#cancelAutomaticDerivation();
-      // Enter in a field of the open Silent Payments panel submits this form through the hidden
-      // main Derive button: it starts that panel, as the panel's own Derive does (R67 M-1). The
-      // Child seeds block takes its own Enter (Bip85Feature).
+      // The Silent Payments panel and the Child seeds block take Enter in their own fields
+      // (PanelEnterKey). Enter in another field, such as the passphrase, still submits this form
+      // through the hidden main Derive while the panel is open, and that starts the panel (R67 M-1).
       this.#deriveOpenWorkspace(false);
     });
     this.#installAdapterNavigation();

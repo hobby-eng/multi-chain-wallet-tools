@@ -187,6 +187,26 @@ export class DerivationControlsView {
     }
   }
 
+  /**
+   * Disables the number fields of the standard derivation that are not shown: those the variant
+   * does not use, and all of them while a feature panel such as Silent Payments takes the standard
+   * derivation's place (`standardShown` false). A disabled field takes no part in the form's
+   * validation, so a value left in a hidden one cannot stop the page's submit without a message
+   * (AUD-040-UI003); shown again, each field follows the variant.
+   */
+  static disableHiddenNumberFields(
+    adapter: CoinAdapter,
+    controls: DerivationControls,
+    standardShown = true,
+  ): void {
+    const branch = adapter.branchControl;
+    controls.account.disabled = !standardShown || adapter.accountControl === false;
+    controls.branchInput.disabled =
+      !standardShown || branch === undefined || branch.options !== undefined;
+    for (const field of [controls.start, controls.count])
+      field.disabled = !standardShown || adapter.rangeControl === false;
+  }
+
   static configureControls(
     adapter: CoinAdapter,
     controls: DerivationControls,
@@ -219,7 +239,6 @@ export class DerivationControlsView {
     controls.networkField.classList.toggle("control-disabled", !adapter.networkControl);
     DerivationControlsView.#renderTokenNetwork(adapter, family, controls);
     controls.accountField.hidden = adapter.accountControl === false;
-    controls.account.disabled = adapter.accountControl === false;
     controls.accountLabel.textContent = adapter.controlLabels?.account ?? "Account";
     controls.startLabel.textContent = adapter.controlLabels?.start ?? "Start index";
     controls.countLabel.textContent = adapter.controlLabels?.count ?? "Number of results";
@@ -260,6 +279,7 @@ export class DerivationControlsView {
         controls.branchSelect.value = String(values.branch);
       }
     }
+    DerivationControlsView.disableHiddenNumberFields(adapter, controls);
     controls.changeField.hidden = adapter.addressBranches === undefined;
     controls.changeHelp.textContent =
       adapter.addressBranches?.help ??
@@ -423,6 +443,10 @@ export const markSelectedProtocolTab =
 /** Compatibility entry for existing native control callers. */
 export const configureControls =
   DerivationControlsView.configureControls.bind(DerivationControlsView);
+
+/** Entry for the workspace tabs, which hide the standard derivation behind a feature panel. */
+export const disableHiddenNumberFields =
+  DerivationControlsView.disableHiddenNumberFields.bind(DerivationControlsView);
 
 /** Compatibility entry for existing native control callers. */
 export const readControls = DerivationControlsView.readControls.bind(DerivationControlsView);

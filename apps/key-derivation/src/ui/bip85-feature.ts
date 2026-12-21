@@ -13,6 +13,7 @@ import { DerivationCancelledError, type DerivationWorkerClient } from "../worker
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
 import { FieldEdits } from "./field-edits.js";
+import { PanelEnterKey } from "./panel-enter-key.js";
 import { Bip85Error, Bip85Parameters, BIP85_HEX_BYTES } from "@ckd/core/bip85-parameters.js";
 import { BIP39_WORD_COUNT_LIST } from "@ckd/core/bip39-parameters.js";
 import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
@@ -142,12 +143,7 @@ export class Bip85Feature {
     // The block's fields belong to a form of their own that nothing submits (profile-template.mjs),
     // so the main form's Derive neither takes nor checks them. Enter in one of them starts this
     // block's derivation, as Derive does (R67 M-1).
-    this.#panel?.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || event.isComposing) return;
-      if (!(event.target instanceof HTMLInputElement)) return;
-      event.preventDefault();
-      void this.derive();
-    });
+    if (this.#panel !== null) PanelEnterKey.startsOperation(this.#panel, () => void this.derive());
     this.#application?.addEventListener("change", () => {
       this.#syncControls();
       this.scheduleRefresh();

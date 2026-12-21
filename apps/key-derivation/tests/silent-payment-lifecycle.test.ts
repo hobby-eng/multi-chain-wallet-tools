@@ -4,14 +4,17 @@ import { installSilentPaymentFeature } from "../src/ui/silent-payment-feature.js
 import { DerivationWorkerClient } from "../src/workers/derive-client.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { PassiveQrPage } from "../../../test/support/qr-page.js";
-import { settlePromises } from "./fake-recovery-page.js";
+import { keyDown, settlePromises } from "./fake-recovery-page.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 const PHRASE = `${"abandon ".repeat(11)}about`;
 const workers: FakeRecoveryWorker[] = [];
 
 function mount() {
   const page = new PassiveQrPage();
-  for (const name of ["network", "account", "labels"]) page.add(`silent-payment-${name}`, "input");
+  // The panel holds its fields and its Derive button, as the page's template nests them.
+  const panel = page.add("silent-payment-panel", "section");
+  for (const name of ["network", "account", "labels"])
+    page.add(`silent-payment-${name}`, "input", panel);
   for (const name of [
     "result",
     "error",
@@ -24,7 +27,7 @@ function mount() {
     "spend-key",
   ])
     page.add(`silent-payment-${name}`);
-  page.add("derive-silent-payment", "button");
+  page.add("derive-silent-payment", "button", panel);
   page.require("silent-payment-network").value = "mainnet";
   page.require("silent-payment-account").value = "0";
   vi.stubGlobal("__DERIVATION_WORKER_SOURCE__", "Public passive derivation source");
@@ -172,3 +175,15 @@ it.each(["construction", "teardown"] as const)(
     );
   },
 );
+
+it("derives on Enter in one of its fields, never through the page's form (AUD-040-UI003)", () => {
+  const view = mount();
+  const press = (id: string, key: string) => keyDown(view.page.require(id), key).defaultPrevented;
+  // Another key, and Enter on its button, keep their own behaviour.
+  expect(press("silent-payment-account", "Tab")).toBe(false);
+  expect(press("derive-silent-payment", "Enter")).toBe(false);
+  expect(view.seed).not.toHaveBeenCalled();
+  expect(press("silent-payment-account", "Enter")).toBe(true);
+  expect(view.seed).toHaveBeenCalledOnce();
+  expect(view.page.require("derive-silent-payment").disabled).toBe(true);
+});

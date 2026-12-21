@@ -2,6 +2,7 @@ import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import type { DerivationWorkerClient } from "../workers/derive-client.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
+import { PanelEnterKey } from "./panel-enter-key.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import {
   SilentPaymentError,
@@ -85,6 +86,10 @@ export class SilentPaymentFeature implements Disposable {
     const limit = this.#element<HTMLElement>("silent-payment-label-limit");
     if (limit !== null) limit.textContent = String(SilentPaymentParameters.parameters().maxLabels);
     this.#button?.addEventListener("click", this.derive);
+    // Enter in one of the panel's fields derives as its Derive does: it does not submit the page's
+    // form through the main Derive, which the open panel hides (AUD-040-UI003).
+    const panel = this.#element<HTMLElement>("silent-payment-panel");
+    if (panel !== null) PanelEnterKey.startsOperation(panel, this.derive);
     this.#network?.addEventListener("change", this.scheduleRefresh);
     this.#account?.addEventListener("input", this.scheduleRefresh);
     this.#labels?.addEventListener("input", this.scheduleRefresh);

@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { getCoinAdapter } from "@ckd/coins/registry.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { COIN_FAMILIES, getCoinAdapter } from "@ckd/coins/registry.js";
+import { DeriverViewFixture } from "@ckd/test-support/deriver-view.js";
+import type { RecoveryTestElement } from "./fake-recovery-page.js";
 import {
   applySharedDerivationControls,
   readControls,
@@ -106,4 +108,40 @@ it("does not repeat unknown network input in a derivation refusal", () => {
   expect(() => readControls(getCoinAdapter("bitcoin-native-segwit"), form)).toThrow(
     "Choose a supported derivation network.",
   );
+});
+
+describe("the standard derivation's number fields", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Whether `field` or a holder around it is hidden. */
+  const hidden = (field: RecoveryTestElement): boolean => {
+    for (let node: RecoveryTestElement | null = field; node !== null; node = node.parentElement)
+      if (node.hidden) return true;
+    return false;
+  };
+
+  it("are disabled exactly while hidden, under every variant (AUD-040-UI003)", () => {
+    const { view, page } = new DeriverViewFixture();
+    const c = view.controls as unknown as Record<string, RecoveryTestElement>;
+    // The page's nesting: each field stands in the holder that its variant shows or hides.
+    c.accountField!.append(c.accountLabel!, c.account!);
+    c.branchField!.append(c.branchLabel!, c.branchInput!, c.branchSelect!);
+    for (const name of ["start", "count"])
+      page.add(`${name}-holder`, "div").append(c[`${name}Label`]!, c[name]!);
+    const variants = COIN_FAMILIES.flatMap(({ adapters }) => adapters);
+    for (const adapter of variants) {
+      view.configureControls(adapter);
+      for (const name of ["account", "branchInput", "start", "count"]) {
+        const field = c[name]!;
+        expect({ variant: adapter.id, name, disabled: field.disabled }).toEqual({
+          variant: adapter.id,
+          name,
+          disabled: hidden(field),
+        });
+      }
+    }
+    // A variant that hides the branch input, and one that shows its own account field.
+    expect(variants.some(({ branchControl }) => branchControl === undefined)).toBe(true);
+    expect(variants.some(({ accountControl }) => accountControl !== false)).toBe(true);
+  });
 });
