@@ -24,9 +24,13 @@ const CONSENSUS = /^[0-9]{1,12}\.[0-9]{9}$/u;
 const NEXT_TIMESTAMP = /[?&]timestamp=gt:([0-9]{1,12}\.[0-9]{9})(?:&|$)/u;
 const SUCCESS = "SUCCESS";
 
-/** The ISO date of a consensus timestamp. */
+/**
+ * The ISO date of a consensus timestamp (CONSENSUS) to the millisecond, its finer digits cut off
+ * rather than rounded (AUD-042-API008); the timestamp itself still names the transaction.
+ */
 function consensusDate(value: string): string {
-  return new Date(Number(value.split(".")[0]) * 1000).toISOString();
+  const [seconds = "", nanoseconds = ""] = value.split(".");
+  return new Date(Number(seconds) * 1000 + Number(nanoseconds.slice(0, 3))).toISOString();
 }
 
 /** The account's creation timestamp, where its history starts. */

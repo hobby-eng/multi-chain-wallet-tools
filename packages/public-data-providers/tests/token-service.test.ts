@@ -592,6 +592,39 @@ describe("Hedera token histories of the accounts one key controls (AUD-039-FUN00
     );
   });
 
+  // AUD-042-API008: a date keeps its consensus timestamp's milliseconds, truncated, while the
+  // timestamp itself, to the nanosecond, still names the transaction.
+  it("date a transfer to its consensus millisecond, and keep two within one millisecond apart", async () => {
+    const history = () => allTokensService().history("usdc", "hedera", "mainnet", first);
+    for (const [fraction, date] of [
+      ["961124000", "2023-11-14T22:15:00.961Z"],
+      ["001000000", "2023-11-14T22:15:00.001Z"],
+      ["000999999", "2023-11-14T22:15:00.000Z"],
+    ]) {
+      const time = `1700000100.${fraction}`;
+      keyMirror({ [first]: [[transaction(time, { [first]: 300, "0.0.9": -300 })]] });
+      expect(await history()).toMatchObject({ firstSeen: date, lastSeen: date });
+    }
+    keyMirror({
+      [first]: [
+        [
+          transaction("1700000100.961124000", { [first]: 1 }),
+          transaction("1700000100.961124001", { [first]: 2 }),
+        ],
+      ],
+    });
+    expect(await history()).toMatchObject({
+      transactionCount: 2,
+      totalReceivedAtomic: "3",
+      firstSeen: "2023-11-14T22:15:00.961Z",
+      lastSeen: "2023-11-14T22:15:00.961Z",
+    });
+    for (const time of ["1700000100", "1700000100.1"]) {
+      keyMirror({ [first]: [[transaction(time, { [first]: 1 })]] });
+      await expect(history()).rejects.toThrow(/an invalid time/u);
+    }
+  });
+
   it("read a failed transaction without transfers and an empty transfer list as moving nothing", async () => {
     const shared = transaction(one, { [first]: -300, [second]: 300 });
     const { token_transfers: _list, ...failed } = { ...shared, result: "INVALID_SIGNATURE" };
