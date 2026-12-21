@@ -2854,7 +2854,7 @@ How many of the newest entries each history section loads. For Dash: 1 to 1,000,
 
 #### Inputs queried at once
 
-How many batch values are looked up together, from **1 · sequential** to **5 · highest provider load**, default **2 · recommended**. Higher values finish sooner but load public providers that limit requests per IP address. Orchard pages are fetched once for all viewing keys of the batch. Concurrency is bounded across all public lookups of the batch, and each Orchard page is scanned locally against every viewing key.
+How many batch values are looked up together, from **1 · sequential** to **5 · highest provider load**, default **2 · recommended**. Higher values finish sooner but load public providers that limit requests per IP address. Orchard pages are fetched once for all viewing keys of the batch. Concurrency is bounded across all public lookups of the batch, and each Orchard page is scanned locally against every viewing key. In a batch of a coin besides Dash, a value whose lookup fails stays in the list with its balance and history unknown and the reason, beside the other values' results.
 
 <a id="viewer-release-passport"></a>
 

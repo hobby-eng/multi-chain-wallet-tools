@@ -2,7 +2,8 @@
 // and its diagnostics, on a coin or network change, a new lookup and Clear all, so that no part of
 // one query's outcome stays beside another's (AUD-042-API009, AUD-042-UI009, AUD-042-UI006).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { strFromU8, unzipSync } from "fflate";
+// First, so that the fixture's mock of the page's downloads stands before the page's modules load.
+import { Control, exportedText, fixture, network, saved, settle } from "./multichain-fixture.js";
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
 import { emptyPublicHistory as emptyHistory } from "@ckd/public-data-providers/history.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
@@ -10,10 +11,7 @@ import { createBitcoinActivityAdapter } from "../src/activity-bitcoin.js";
 import { BatchResults } from "../src/batch-session.js";
 import { installExternalActivity } from "../src/external-activity.js";
 import { createPublicAddressActivityView } from "../src/public-address-view.js";
-import { Control, fixture, network, settle } from "./multichain-fixture.js";
 
-const saved = vi.hoisted(() => ({ downloadBlob: vi.fn(), downloadText: vi.fn() }));
-vi.mock("@ckd/export/download.js", () => saved);
 afterEach(() => vi.clearAllMocks());
 
 // Public test addresses: Bitcoin's from BIP173's examples and a common P2PKH, Dash's a placeholder
@@ -54,19 +52,6 @@ function bitcoinAnswers(gate: Promise<void> = Promise.resolve(), source = "Esplo
 /** The diagnostics panel's figures, by the suffix of their ids. */
 function diagnostics(element: Element): Record<string, string> {
   return Object.fromEntries(DIAGNOSTICS.map((id) => [id, element(`diagnostic-${id}`).textContent]));
-}
-
-/** The text of the file the export button of `format` saves. */
-async function exported(element: Element, format: "csv" | "xlsx" | "json"): Promise<string> {
-  const before = saved.downloadBlob.mock.calls.length;
-  element(`viewer-export-${format}`).click();
-  await vi.waitFor(() => expect(saved.downloadBlob.mock.calls.length).toBe(before + 1));
-  const blob = saved.downloadBlob.mock.calls.at(-1)![0] as Blob;
-  if (format !== "xlsx") return blob.text();
-  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
-  return Object.values(files)
-    .map((bytes) => strFromU8(bytes))
-    .join("\n");
 }
 
 /** Publishes a Dash batch of one Core result, as a mixed Dash batch ends (batch-session.ts). */
@@ -128,7 +113,7 @@ describe("a Dash batch's results after Bitcoin is selected", () => {
     expect(element("viewer-batch-results").hidden).toBe(true);
     expect(element("viewer-results-heading").textContent).toBe("Bitcoin address activity");
     for (const format of ["csv", "xlsx", "json"] as const) {
-      const text = await exported(element, format);
+      const text = await exportedText(element, format);
       expect(text, format).not.toContain(DASH_ADDRESS);
       for (const address of BTC) expect(text, format).toContain(address);
     }

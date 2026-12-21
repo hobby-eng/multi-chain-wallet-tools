@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+// First, so that the fixture's mock of the page's downloads stands before the page's modules load.
+import { exportedText, fixture, network, renderedSummaries, settle } from "./multichain-fixture.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
 import { BITCOIN_LOOKUP_FORM } from "../src/bitcoin-lookup-form.js";
 import { emptyPublicHistory as emptyHistory } from "@ckd/public-data-providers/history.js";
@@ -6,7 +8,6 @@ import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { orchardLoopback } from "./orchard-boundary-loopback.js";
-import { fixture, network, renderedSummaries, settle } from "./multichain-fixture.js";
 
 afterEach(() => vi.clearAllMocks());
 
@@ -175,6 +176,69 @@ it("presses Auto only when Dash is entered from another coin, keeping a chosen t
   await change("viewer-coin", "dash");
   expect(autoClicks).toBe(2);
 });
+
+it.each([1, 5])(
+  "looks up %i external batch line(s) at once, in input order, keeping the others when one fails (AUD-042-UI005)",
+  async (limit) => {
+    const { element } = fixture(true);
+    await settle();
+    element("viewer-batch-concurrency").value = String(limit);
+    // Three public Bitcoin addresses (BIP173's example, a P2PKH and a P2SH); the middle one fails.
+    const lines = [
+      "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
+      "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy",
+    ];
+    const answers = new Map<string, { answer: () => void; fail: () => void }>();
+    let outstanding = 0;
+    let peak = 0;
+    network.addressHistory.mockImplementation(
+      (_network: string, address: string) =>
+        new Promise((resolve, reject) => {
+          peak = Math.max(peak, (outstanding += 1));
+          const settled = (): void => {
+            outstanding -= 1;
+          };
+          answers.set(address, {
+            answer: () => {
+              settled();
+              resolve({ ...emptyHistory("BTC", "satoshi", 8), status: "complete" });
+            },
+            fail: () => {
+              settled();
+              reject(new Error("Synthetic provider failure on line two."));
+            },
+          });
+        }),
+    );
+    network.utxoAddresses.mockResolvedValue([{ balance: "1" }]);
+    element("viewer-batch-input").value = lines.join("\n");
+    element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    for (const [index, address] of lines.entries()) {
+      // One at a time, each line starts once the one before it settled; at 5 all start at once.
+      await vi.waitFor(() => expect(answers.size).toBe(limit === 1 ? index + 1 : lines.length));
+      if (index === 1) answers.get(address)!.fail();
+      else answers.get(address)!.answer();
+    }
+    await vi.waitFor(() => expect(element("viewer-results").hidden).toBe(false));
+    expect(peak).toBe(Math.min(limit, lines.length));
+    expect(element("viewer-error").hidden).toBe(true);
+    const report = JSON.parse(await exportedText(element, "json")) as {
+      results: {
+        address: string;
+        balanceAtomic: string | null;
+        history: { status: string; note: string };
+      }[];
+    };
+    expect(report.results.map(({ address, balanceAtomic }) => [address, balanceAtomic])).toEqual([
+      [lines[0], "1"],
+      [lines[1], null],
+      [lines[2], "1"],
+    ]);
+    expect(report.results[1]!.history).toMatchObject({ status: "unavailable" });
+    expect(report.results[1]!.history.note).toContain("Synthetic provider failure on line two.");
+  },
+);
 
 it("counts Ethereum addresses once regardless of casing, while keeping distinct accounts", async () => {
   const { element } = fixture(true);

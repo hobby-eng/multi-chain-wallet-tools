@@ -1,6 +1,7 @@
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
 import { groupedCount } from "@ckd/export/amount-text.js";
 import { downloadBlob } from "@ckd/export/download.js";
+import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";
 import { createPublicActivityExport, type PublicActivityExport } from "./export-public.js";
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
@@ -14,6 +15,8 @@ import {
   assertBatchWithinLimit,
   assertLookupTextSize,
   distinctViewerBatchInputs,
+  mapViewerBatchTasks,
+  parseViewerConcurrency,
 } from "./batch.js";
 import { resultCard, transactionCard } from "./external-result-cards.js";
 import {
@@ -110,6 +113,18 @@ export interface AddressResult {
   /** The address's newest transactions, newest first, where the lookup read them (Cardano's). */
   transactions?: readonly PublicTransactionRecord[];
   history: RecoveryHistory;
+}
+
+/**
+ * The result of `address` on `coin` whose read failed: its balance, nonce and height unknown, never
+ * zero, so that no total counts it; `history` is unavailable, and its note says why.
+ */
+export function unreadResult(
+  coin: string,
+  address: string,
+  history: RecoveryHistory,
+): AddressResult {
+  return { coin, address, balanceAtomic: null, nonce: null, blockHeight: null, history };
 }
 
 /** One transaction as the looked-up address saw it, its amounts in the coin's atomic unit. */
@@ -371,37 +386,66 @@ function renderResults(
     ]),
   );
   diagnostics.finish(
-    [...new Set(loaded.map(({ history }) => history.source))].join(" + "),
+    // A lookup that failed names no source.
+    [
+      ...new Set(loaded.map(({ history }) => history.source).filter((source) => source !== "")),
+    ].join(" + "),
     lookupProof(metadata, loaded),
   );
   elements.status.textContent = `${metadata.label} activity loaded: ${loadedNoun(loaded)}.`;
 }
 
+/** What a lookup reads its values with: the network, its Cancel, its options, and how many at once. */
+interface LookupRun {
+  readonly network: PublicDataNetwork;
+  readonly signal: AbortSignal;
+  readonly options: QueryOptions;
+  /** Whether the values are a batch's, which the page's "Inputs queried at once" bounds. */
+  readonly batch: boolean;
+  /** How many values are read at a time: the page's "Inputs queried at once" in a batch. */
+  readonly concurrency: number;
+}
+
+/** The history of a value of `adapter`'s coin whose lookup failed with `cause`: unknown, not empty. */
+function failedLookupHistory(adapter: ExternalActivityAdapter, cause: unknown): RecoveryHistory {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return {
+    ...emptyRecoveryHistory(adapter.asset, "", adapter.decimals),
+    note: `The ${adapter.label} lookup failed (${reason}); the balance, received and sent totals, and dates are unknown.`,
+  };
+}
+
 /**
- * Looks up each distinct account of `values` of `adapter`'s coin in turn; refuses as cancelled once
- * `signal` aborts.
+ * Looks up each distinct account of `values` of `adapter`'s coin, `run.concurrency` at a time, and
+ * gives their results in the order of `values`. In a batch, a lookup that fails leaves its value's
+ * result unknown, with the reason, beside the others (AUD-042-UI005); a single lookup fails with
+ * it. Once Cancel aborts `run.signal`, the whole lookup is refused as cancelled.
  */
 async function loadAddresses(
   adapter: ExternalActivityAdapter,
   reader: AddressQuery,
   values: readonly string[],
-  network: PublicDataNetwork,
-  signal: AbortSignal,
-  options: QueryOptions,
+  run: LookupRun,
 ): Promise<AddressResult[]> {
-  const loaded: AddressResult[] = [];
+  const { network, signal, options } = run;
+  const cancelled = (): DOMException => new DOMException("Query cancelled.", "AbortError");
   // An EVM account is its 20-byte address, independent of display casing.
   const unique = [...new Map(values.map((value) => [adapter.dedupeKey(value), value])).values()];
-  for (const value of unique) {
-    if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    const results =
-      reader.queryAll === undefined
-        ? [await reader.query(value, network, signal, options)]
-        : await reader.queryAll(value, network, signal, options);
-    if (signal.aborted) throw new DOMException("Query cancelled.", "AbortError");
-    loaded.push(...results);
-  }
-  return loaded;
+  const settled = await mapViewerBatchTasks(unique, run.concurrency, async (value) => {
+    if (signal.aborted) throw cancelled();
+    return reader.queryAll === undefined
+      ? [await reader.query(value, network, signal, options)]
+      : reader.queryAll(value, network, signal, options);
+  });
+  if (signal.aborted) throw cancelled();
+  const failure = settled.find((result) => result.status === "rejected");
+  if (!run.batch && failure?.status === "rejected") throw failure.reason;
+  return unique.flatMap((value, index) => {
+    const result = settled[index];
+    return result?.status === "fulfilled"
+      ? result.value
+      : [unreadResult(adapter.id, value, failedLookupHistory(adapter, result?.reason))];
+  });
 }
 
 /** The export of a coin's loaded results: its state, and its three buttons. */
@@ -540,9 +584,13 @@ class ExternalLookup {
     this.#elements.error.hidden = true;
     this.retire();
     const network = this.#elements.network.value as PublicDataNetwork;
-    // The limit as submitted: the coin menu stays open while the input is read.
+    // The limit and the concurrency as submitted: the coin menu stays open while the input is read.
     const limitText =
       this.#document.querySelector<HTMLInputElement>("#viewer-history-limit")?.value;
+    // A build without Dash drops the batch controls: with nothing chosen, its batches run one
+    // lookup at a time, as they did before the choice applied to them (AUD-042-UI005).
+    const concurrencyText =
+      this.#document.querySelector<HTMLSelectElement>("#viewer-batch-concurrency")?.value ?? "1";
     const values = await this.#read(selected, network, mode, operation);
     if (values === null || operation.controller.signal.aborted) return;
     // Coin and Network stay open while the input is read: a change there ends this lookup, so that
@@ -562,14 +610,14 @@ class ExternalLookup {
     this.#host.setExternalRunning(true);
     this.#announce(selected, values.length);
     try {
-      const loaded = await loadAddresses(
-        selected,
-        reader,
-        values,
+      const loaded = await loadAddresses(selected, reader, values, {
         network,
-        operation.controller.signal,
+        signal: operation.controller.signal,
         options,
-      );
+        batch: mode === "batch",
+        // A single lookup reads one value.
+        concurrency: mode === "batch" ? parseViewerConcurrency(concurrencyText) : 1,
+      });
       renderResults(this.#document, this.#elements, this.#host.lookupDiagnostics, selected, loaded);
       this.#export.replace({
         coin: selected.id,

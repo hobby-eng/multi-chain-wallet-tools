@@ -16,7 +16,11 @@ import {
 } from "@ckd/public-data-providers/tokens/token-facts.js";
 import type { TokenService } from "@ckd/public-data-providers/tokens/token-service.js";
 import type { PublicDataNetwork, RecoveryHistory } from "@ckd/public-data-providers/types.js";
-import type { AddressResult, ExternalActivityAdapter } from "./external-activity.js";
+import {
+  unreadResult,
+  type AddressResult,
+  type ExternalActivityAdapter,
+} from "./external-activity.js";
 import { tokenLookupForm } from "./token-lookup-form.js";
 
 /** A stablecoin as its Coin menu entry names it. */
@@ -153,19 +157,18 @@ function resultToken(facts: TokenNetworkFacts): NonNullable<AddressResult["token
 function failedNetwork(facts: TokenNetworkFacts, address: string, cause: unknown): AddressResult {
   const decimals = facts.decimals ?? 0;
   return {
-    coin: facts.network,
-    address,
-    balanceAtomic: null,
+    ...unreadResult(
+      facts.network,
+      address,
+      withIssuerNotice(facts, {
+        ...balanceOnly(facts, decimals),
+        status: "unavailable",
+        note: `${tokenOnNetwork(facts)}: the balance provider failed (${causeText(cause)}); the balance, received and sent totals, and dates are unknown.`,
+      }),
+    ),
     decimals,
-    nonce: null,
-    blockHeight: null,
     token: resultToken(facts),
     details: [tokenDetail(facts), ...issuerDetails(facts), feeDetail(facts)],
-    history: withIssuerNotice(facts, {
-      ...balanceOnly(facts, decimals),
-      status: "unavailable",
-      note: `${tokenOnNetwork(facts)}: the balance provider failed (${causeText(cause)}); the balance, received and sent totals, and dates are unknown.`,
-    }),
   };
 }
 

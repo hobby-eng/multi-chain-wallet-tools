@@ -1,6 +1,8 @@
 // The Viewer's page with Bitcoin, EVM and account coins besides Dash, over test controls: the
-// multi-chain tests' fixture. The network answers are the fakes in `network`, which a test sets.
-import { vi } from "vitest";
+// multi-chain tests' fixture. The network answers are the fakes in `network`, which a test sets,
+// and the files the page saves go to `saved`, as a test module imports this one first.
+import { expect, vi } from "vitest";
+import { strFromU8, unzipSync } from "fflate";
 import { accountCoin, accountStatesReader } from "@ckd/public-data-providers/account-coins.js";
 import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
@@ -12,6 +14,11 @@ import { installExternalActivity } from "../src/external-activity.js";
 import type { OrchardBoundaryFields } from "../src/orchard-boundary-client.js";
 import { DomQueryFields } from "../src/query-fields.js";
 import { createActivityViewerView } from "../src/view.js";
+
+const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn(), downloadText: vi.fn() }));
+vi.mock("@ckd/export/download.js", () => downloads);
+/** What the page saves: each export button's file reaches `downloadBlob`. */
+export const saved = downloads;
 
 /** The providers' answers of the coins besides Dash, which a test gives. */
 export const network = {
@@ -121,6 +128,8 @@ export function fixture(
   } as unknown as Document;
   element("viewer-coin").value = "bitcoin";
   element("viewer-network").value = "mainnet";
+  // The page's own default of "Inputs queried at once".
+  element("viewer-batch-concurrency").value = "2";
   const view = createActivityViewerView(
     document,
     { fingerprint: "test" } as Parameters<typeof createActivityViewerView>[1],
@@ -159,6 +168,22 @@ export function renderedSummaries(element: (id: string) => Control): Control[][]
   return element("viewer-summary").replaceChildren.mock.calls.filter(
     (cards: unknown[]) => cards.length > 0,
   ) as Control[][];
+}
+
+/** The text of the file the export button of `format` saves; a workbook as its XML parts. */
+export async function exportedText(
+  element: (id: string) => Control,
+  format: "csv" | "xlsx" | "json",
+): Promise<string> {
+  const before = saved.downloadBlob.mock.calls.length;
+  element(`viewer-export-${format}`).click();
+  await vi.waitFor(() => expect(saved.downloadBlob.mock.calls.length).toBe(before + 1));
+  const blob = saved.downloadBlob.mock.calls.at(-1)![0] as Blob;
+  if (format !== "xlsx") return blob.text();
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  return Object.values(files)
+    .map((bytes) => strFromU8(bytes))
+    .join("\n");
 }
 
 /** One turn of the event loop: every microtask queued so far has run. */
