@@ -183,6 +183,7 @@ export function installPolicyBuilderFeature(): void {
   const policyMiniscriptAnalysis = required<HTMLElement>("policy-miniscript-analysis");
   const policyExpression = required<HTMLElement>("policy-expression");
   const redeemScript = required<HTMLElement>("redeem-script");
+  const redeemScriptRow = required<HTMLElement>("redeem-script-row");
   const policyScriptPubKey = required<HTMLElement>("policy-script-pubkey");
   const dashImportRow = required<HTMLElement>("dash-import-row");
   const dashImportCommand = required<HTMLElement>("dash-import-command");
@@ -550,6 +551,11 @@ export function installPolicyBuilderFeature(): void {
       policyMiniscriptAnalysis.textContent = policy.miniscriptAnalysis;
       policyExpression.textContent = policy.policyExpression;
       redeemScript.textContent = hex.redeemScript;
+      // A MuSig2 key-path output has no script: its row goes with its Copy, which would copy
+      // nothing, and the Copy is disabled as well as hidden (AUD-041-UI010).
+      redeemScriptRow.hidden = hex.redeemScript === "";
+      const redeemCopy = redeemScriptRow.querySelector("button");
+      if (redeemCopy !== null) redeemCopy.disabled = redeemScriptRow.hidden;
       policyScriptPubKey.textContent = hex.scriptPubKey;
       const dashCore = InspectorNetworkChoice.coin(chain).multisigImport === "dash-core";
       dashImportRow.hidden = !dashCore;

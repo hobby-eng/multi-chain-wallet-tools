@@ -249,8 +249,14 @@ export class InspectorResultLifecycleCase {
     assert.equal(await page.locator("#policy-results").isVisible(), false, label);
     assert.equal(await page.locator("#policy-address").textContent(), "", label);
     assert.equal(await page.locator("#policy-descriptor").textContent(), "", label);
-    // A Copy that still received a click could only copy the cleared field.
-    assert.equal(await this.#copied('[data-copy="policy-address"]', { hidden: true }), "", label);
+    // A Copy that still received a click finds the field empty and refuses: the clipboard keeps
+    // what it held, and the error line says so (AUD-041-UI010).
+    await page.evaluate(() => {
+      window.__inspectorClipboard.writes.length = 0;
+      document.querySelector('[data-copy="policy-address"]').click();
+    });
+    await page.locator("#builder-error", { hasText: "There is nothing to copy." }).waitFor();
+    assert.equal(await page.evaluate(() => window.__inspectorClipboard.writes.length), 0, label);
   }
 
   async #fillPolicy(chain, network, lock) {

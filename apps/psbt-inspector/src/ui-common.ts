@@ -1,5 +1,6 @@
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { IntegerInput } from "@ckd/core/validation.js";
+import { ClipboardWriteError } from "@ckd/export/clipboard.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 
@@ -33,10 +34,13 @@ export function detailRows(rows: readonly (readonly [string, string])[]): HTMLDL
 
 /**
  * Writes `value` through the browser's clipboard alone. The shared writeClipboard falls back to a
- * temporary textarea and refuses empty text; the Inspector's copies, BIP38 keys among them, report
- * a refused clipboard instead (AUD-034-UI002, R63 L-4).
+ * temporary textarea; the Inspector's copies, BIP38 keys among them, report a refused clipboard
+ * instead (AUD-034-UI002, R63 L-4). Empty text is refused as the shared one refuses it
+ * (ClipboardWriteError "clipboard.empty"): the Copy of an empty field cleared the clipboard and
+ * still said "Copied" (AUD-041-UI010).
  */
 export async function copyPlainText(value: string): Promise<void> {
+  if (value.length === 0) throw new ClipboardWriteError("clipboard.empty");
   await navigator.clipboard.writeText(value);
 }
 
