@@ -4,6 +4,7 @@ import { assertStagedDescriptorKeys, type StagedDescriptorKeys } from "./staged-
 import { buildCustomMiniscriptPolicy, type CustomMiniscriptContext } from "./custom-miniscript.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { assertCoreMiniscript } from "./core-miniscript-rules.js";
+import { fragmentBodies } from "./balanced-syntax.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import type { HashlockKind } from "./descriptor-fragments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
@@ -662,6 +663,48 @@ function admitCoinPolicy(coin: InspectorCoin, request: PolicyRequest): void {
     );
 }
 
+/** What an unbalanced fragment's refusal names; the builder's own Miniscript has none. */
+const MINISCRIPT = "Miniscript expression";
+
+/**
+ * How the policy commits its keys, read from its compiled Miniscript so that the words name the
+ * fragments it uses: one key list in multi() or multi_a(), each key in its own pk() of thresh(), or
+ * one key per branch; a standard multisig's descriptor sorts with sortedmulti(). A wording fixed
+ * per output form said multi_a() for a decaying Taproot policy that compiles to thresh()
+ * (AUD-041-UI005).
+ */
+function keyCommitment(
+  miniscript: string,
+  policy: {
+    readonly primaryKeys: number;
+    readonly keyOrder: "supplied" | "bip67";
+    readonly tapscript: boolean;
+    readonly standardMultisig: boolean;
+  },
+): string {
+  const { tapscript } = policy;
+  const sorted = policy.keyOrder === "bip67";
+  if (policy.standardMultisig && !tapscript)
+    return sorted ? "BIP67 lexicographic sortedmulti" : "committed exactly as entered";
+  const uses = (name: string): number => fragmentBodies(miniscript, name, MINISCRIPT).length;
+  const keys = tapscript
+    ? sorted
+      ? "lexicographically sorted x-only keys"
+      : "x-only keys"
+    : sorted
+      ? "BIP67 lexicographically sorted keys"
+      : "keys";
+  const entered = sorted ? "" : " exactly as entered";
+  const list = tapscript ? "multi_a" : "multi";
+  if (uses(list) > 0) return `${keys} committed${entered} to ${list}()`;
+  if (uses("thresh") > 0) {
+    // An expanding policy's thresh() lists its added keys after the primary ones.
+    const added = uses("pk") > policy.primaryKeys ? ", the primary keys before the added ones" : "";
+    return `${keys}${entered}${added}, each in its own pk() of thresh()`;
+  }
+  return "one key in each branch, so no key order applies";
+}
+
 export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   admitPolicyChoices(request);
   // MuSig2's keys are sorted by KeySort, so its default order is the sorted one.
@@ -758,13 +801,12 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
           : checksummedDescriptor(
               `${request.bitcoinWrapper === "p2wsh" ? "wsh" : "sh"}(${descriptorBody})`,
             )));
-  const keyOrderDescription = tapscript
-    ? keyOrder === "bip67"
-      ? "lexicographically sorted x-only keys committed to multi_a()"
-      : "x-only keys committed exactly as entered to multi_a()"
-    : keyOrder === "bip67"
-      ? "BIP67 lexicographic sortedmulti"
-      : "committed exactly as entered";
+  const keyOrderDescription = keyCommitment(miniscript, {
+    primaryKeys: keys.length,
+    keyOrder,
+    tapscript,
+    standardMultisig,
+  });
   return {
     redeemScript,
     scriptPubKey,

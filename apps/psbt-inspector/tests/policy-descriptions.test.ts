@@ -149,3 +149,87 @@ describe("the policy expression names each lock as its fragment does (AUD-041-UI
     }
   });
 });
+
+describe("the key order names the fragments the policy compiles to (AUD-041-UI005)", () => {
+  const after25 = { lockKind: "height", lockValue: 25, keyOrder: "bip67" } as const;
+  /** The key order the requirement states, after its "; key order is ". */
+  const keyOrder = (built: { readonly spendingRequirement: string }): string =>
+    built.spendingRequirement.split("; key order is ")[1] ?? "";
+
+  it("says thresh() for a decaying or expanding Taproot policy, and multi_a() for a plain one", () => {
+    const plain = policy({ bitcoinWrapper: "p2tr", keyOrder: "bip67" });
+    expect(plain.miniscript.startsWith("multi_a(2,")).toBe(true);
+    expect(keyOrder(plain)).toBe("lexicographically sorted x-only keys committed to multi_a()");
+
+    // The audit's case: 2-of-3 that decays to one signature after height 25.
+    const decaying = policy({
+      ...after25,
+      bitcoinWrapper: "p2tr",
+      mode: "decaying-multisig",
+      recoveryRequired: 1,
+    });
+    expect(decaying.miniscript.startsWith("thresh(2,pk(")).toBe(true);
+    expect(decaying.miniscript).not.toContain("multi_a");
+    expect(keyOrder(decaying)).toBe(
+      "lexicographically sorted x-only keys, each in its own pk() of thresh()",
+    );
+
+    const expanding = policy({
+      ...after25,
+      bitcoinWrapper: "p2tr",
+      mode: "expanding-multisig",
+      recoveryPublicKeys: [G4],
+      recoveryRequired: 2,
+    });
+    expect(expanding.miniscript.startsWith("thresh(2,pk(")).toBe(true);
+    expect(expanding.miniscript).toContain(`anl:and_v(v:pk(${G4.slice(2)}),after(25))`);
+    expect(keyOrder(expanding)).toBe(
+      "lexicographically sorted x-only keys, the primary keys before the added ones, each in its own pk() of thresh()",
+    );
+  });
+
+  it("names multi() or thresh() where a P2WSH or P2SH policy has no sortedmulti()", () => {
+    const standard = policy({ keyOrder: "bip67" });
+    expect(standard.descriptor).toMatch(/^wsh\(sortedmulti\(2,/u);
+    expect(keyOrder(standard)).toBe("BIP67 lexicographic sortedmulti");
+
+    const locked = policy(after25);
+    expect(locked.descriptor).toMatch(/^wsh\(and_v\(v:after\(25\),multi\(2,/u);
+    expect(keyOrder(locked)).toBe("BIP67 lexicographically sorted keys committed to multi()");
+
+    const decaying = policy({ ...after25, mode: "decaying-multisig", recoveryRequired: 1 });
+    expect(decaying.miniscript.startsWith("thresh(2,pk(")).toBe(true);
+    expect(keyOrder(decaying)).toBe(
+      "BIP67 lexicographically sorted keys, each in its own pk() of thresh()",
+    );
+    const supplied = policy({ ...after25, keyOrder: "supplied", mode: "decaying-multisig" });
+    expect(keyOrder(supplied)).toBe("keys exactly as entered, each in its own pk() of thresh()");
+
+    // Dash P2SH keeps both branches as multi() over the same keys.
+    const dash = policy({
+      ...after25,
+      chain: "dash",
+      network: "testnet",
+      bitcoinWrapper: "p2sh",
+      mode: "decaying-multisig",
+      recoveryRequired: 1,
+    });
+    expect(dash.miniscript.startsWith("or_i(multi(2,")).toBe(true);
+    expect(keyOrder(dash)).toBe("BIP67 lexicographically sorted keys committed to multi()");
+  });
+
+  it("says each branch holds one key where the policy has no key list", () => {
+    const staged = policy({
+      ...after25,
+      secondLockKind: "height",
+      secondLockValue: 40,
+      mode: "staged-recovery",
+      required: 1,
+      publicKeys: [G1],
+      recoveryPublicKeys: [G4],
+      emergencyPublicKeys: [G5],
+    });
+    expect(staged.miniscript).not.toMatch(/multi|thresh/u);
+    expect(keyOrder(staged)).toBe("one key in each branch, so no key order applies");
+  });
+});
