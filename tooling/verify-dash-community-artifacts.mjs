@@ -187,13 +187,14 @@ export function findDashArtifactViolations(html) {
 }
 
 const DASH_INSPECTOR_SHARED_DECODER_ALLOWLIST = [
-  // Refusal/descriptive branches in the shared descriptor decoder, no implementation on Dash.
+  // Refusal and descriptive branches of the shared descriptor, policy and script decoders. Dash
+  // never reaches them: it has no SegWit, legacy descriptors only and P2SH policies only.
   [/\bSilent Payments?\b/giu, 4, "Silent Payments shared-decoder terms"],
   [/\bBIP[- ]?352\b/giu, 1, "BIP-352 shared-decoder terms"],
   [/\bbitcoin\b/giu, 71, "Bitcoin shared-decoder terms"],
-  [/\bP2WPKH\b/gu, 2, "P2WPKH shared-decoder terms"],
+  [/\bP2WPKH\b/gu, 4, "P2WPKH shared-decoder terms"],
   [/\bP2TR\b/gu, 3, "P2TR shared-decoder terms"],
-  [/\bTaproot\b/gu, 48, "Taproot shared-decoder terms"],
+  [/\bTaproot\b/gu, 49, "Taproot shared-decoder terms"],
   [/\bMuSig(?:2)?\b/gu, 41, "MuSig shared-decoder terms"],
   [/\brawtr\b/gu, 13, "rawtr shared-decoder terms"],
   [/\bmulti_a\b/gu, 43, "multi_a shared-decoder terms"],
