@@ -3169,7 +3169,7 @@ Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output
 
 #### Raw and advanced PSBT maps
 
-The exact key-value records of the global, input and output maps, with field name, key data, value and interpretation. Unknown and proprietary fields are listed unchanged, so nothing in the PSBT is hidden. Extended public keys, key origins, partial signatures, Taproot keys and leaves and MuSig2 participant fields are decoded where the field type is known.
+The exact key-value records of the global, input and output maps, with field name, key data, value and interpretation. Unknown and proprietary fields are listed unchanged, so nothing in the PSBT is hidden. Extended public keys, key origins, partial signatures, Taproot keys and leaves and MuSig2 participant fields are decoded where the field type is known. The transaction-modifiable flags of a version 2 PSBT are read one by one, each set or clear: inputs modifiable, outputs modifiable and Has SIGHASH_SINGLE, with any undefined bits named apart.
 
 <a id="feature-multisig-wallet"></a>
 

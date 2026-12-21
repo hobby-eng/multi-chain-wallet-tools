@@ -85,6 +85,9 @@ export function pairSummary(
   // A global xpub record's key data is the 78-byte serialization of the extended key (BIP174).
   if (scope === "global" && pair.type === 0x01n && pair.keyData.length === EXTENDED_KEY_BYTES)
     return `${encodeBase58Check(pair.keyData)} · ${derivationSummary(pair.value, 0)}`;
+  // validateMap admits this record with a one-byte value only.
+  if (scope === "global" && pair.type === 0x06n)
+    return modifiableFlagsSummary(defined(pair.value[0]));
   if (scope === "input") {
     const v2 = v2InputSummary(pair);
     if (v2 !== null) return v2;
@@ -114,6 +117,51 @@ export function pairSummary(
 
 /** BIP32's serialization of an extended key: version, depth, fingerprint, child, chain code, key. */
 const EXTENDED_KEY_BYTES = 78;
+
+/**
+ * BIP370's PSBT_GLOBAL_TX_MODIFIABLE flags, each with what it says while set and while clear: the
+ * Signer sets bit 2 for a SIGHASH_SINGLE signature, and a Constructor then adds inputs and outputs
+ * before its pair only in equal numbers.
+ */
+const MODIFIABLE_FLAGS = [
+  {
+    bit: 0x01,
+    set: "Inputs modifiable (bit 0 set): inputs may be added or removed",
+    clear: "Inputs not modifiable (bit 0 clear): no input may be added or removed",
+  },
+  {
+    bit: 0x02,
+    set: "Outputs modifiable (bit 1 set): outputs may be added or removed",
+    clear: "Outputs not modifiable (bit 1 clear): no output may be added or removed",
+  },
+  {
+    bit: 0x04,
+    set: "Has SIGHASH_SINGLE (bit 2 set): a signature binds its input to the output at the same index, so inputs and outputs are added before that pair only in equal numbers",
+    clear:
+      "No SIGHASH_SINGLE (bit 2 clear): no signature that binds an input to the output at its index is declared",
+  },
+] as const;
+
+/** The bits of a PSBT_GLOBAL_TX_MODIFIABLE value that BIP370 gives no meaning. */
+export function undefinedModifiableBits(value: number): number {
+  return MODIFIABLE_FLAGS.reduce((bits, { bit }) => bits & ~bit, value);
+}
+
+/**
+ * Each of BIP370's transaction-modifiable flags in `value`, set or clear, then its undefined bits,
+ * which are kept as supplied (AUD-041-DOC001).
+ */
+function modifiableFlagsSummary(value: number): string {
+  const flags: string[] = MODIFIABLE_FLAGS.map(({ bit, set, clear }) =>
+    (value & bit) === 0 ? clear : set,
+  );
+  const undefinedBits = undefinedModifiableBits(value);
+  if (undefinedBits !== 0)
+    flags.push(
+      `Undefined bits 0x${undefinedBits.toString(16).padStart(2, "0")}: no BIP370 meaning, kept as supplied`,
+    );
+  return flags.join(" · ");
+}
 
 /** The meaning of a BIP370 input record of a PSBT v2: outpoint, sequence and required locks. */
 function v2InputSummary(pair: PsbtPair): string | null {

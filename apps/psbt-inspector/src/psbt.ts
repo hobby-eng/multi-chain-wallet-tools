@@ -21,6 +21,7 @@ import type { ParsedPsbt, PsbtChain, PsbtVerificationCheck } from "./psbt-types.
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
 import { DEFAULT_SEQUENCE } from "./psbt-v2-transaction.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+import { undefinedModifiableBits } from "./psbt-presentation.js";
 import { defined } from "@ckd/core/defined.js";
 
 export type { PsbtPair } from "./psbt-binary.js";
@@ -139,11 +140,12 @@ function modifiableFlagsCheck(modifiable: number | undefined): PsbtVerificationC
       status: "not-applicable",
       detail: "No transaction-modifiable field was supplied.",
     };
-  return (modifiable & 0xf8) !== 0
+  const undefinedBits = undefinedModifiableBits(modifiable);
+  return undefinedBits !== 0
     ? {
         relationship,
         status: "not-verified",
-        detail: `Undefined flag bits 0x${(modifiable & 0xf8).toString(16).padStart(2, "0")} are preserved but have no defined BIP370 meaning.`,
+        detail: `Undefined flag bits 0x${undefinedBits.toString(16).padStart(2, "0")} are preserved but have no defined BIP370 meaning.`,
       }
     : {
         relationship,
