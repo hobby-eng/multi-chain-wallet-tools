@@ -6,24 +6,6 @@ import { PRODUCTION_ROOTS, sourceFiles } from "./module-graph.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-/**
- * Imported declarations that still lack a doc comment, as `path#name`; each leaves this list when
- * it gets one. The wasm-bindgen output of the Dash shielded crate takes its doc comments from the
- * crate's Rust exports, so it changes only with a canonical WebAssembly rebuild.
- */
-const PENDING = new Set([
-  ...[
-    "derive_shielded_json",
-    "initSync",
-    "scan_shielded_batch_json",
-    "scan_shielded_incoming_batch_json",
-    "scan_shielded_outgoing_batch_json",
-    "validate_full_viewing_key",
-    "validate_incoming_viewing_key",
-    "validate_outgoing_viewing_key",
-  ].map((name) => `packages/dash-shielded-wasm/generated/dash_shielded_wasm.d.ts#${name}`),
-]);
-
 /** An undocumented declaration as `path#name`, without the line, which edits above it move. */
 const named = ({ declaration, name }) => `${declaration.replace(/:\d+$/u, "")}#${name}`;
 
@@ -36,15 +18,10 @@ describe("doc comments on declarations imported across units (CORE-20)", () => {
   }, 60_000);
 
   it("leaves no imported declaration without one", () => {
-    const missing = found
-      .filter((entry) => !PENDING.has(named(entry)))
-      .map(({ declaration, name, importers }) => `${declaration} ${name} <- ${importers[0]}`);
+    const missing = found.map(
+      ({ declaration, name, importers }) => `${declaration} ${name} <- ${importers[0]}`,
+    );
     expect(missing).toEqual([]);
-  });
-
-  it("lists as pending only declarations that still lack one", () => {
-    const left = new Set(found.map(named));
-    expect([...PENDING].filter((entry) => !left.has(entry))).toEqual([]);
   });
 });
 

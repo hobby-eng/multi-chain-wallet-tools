@@ -3,9 +3,9 @@
   "generator": "Dockerfile.reproducible wasm-artifacts",
   "modules": {
     "dash-shielded-wasm": {
-      "sourceSha256": "6a2e08c677c5be82a4cb8e3609713aa1bb50727c024a21f62edb69d5e37f2b76",
+      "sourceSha256": "2997ca52f610579f670cc4c7774a6f271652242f6aa49f8f9da9e280e59705fb",
       "generated": {
-        "dash_shielded_wasm.d.ts": "e38d08ed2d86940ba89f2c53ffc36cb5cf1b83c5a2603b8749e9d859d87b0153",
+        "dash_shielded_wasm.d.ts": "16a7904a8038eb35517d3ebd3fe31b2bb049f679de70241e46f74b1c5e5114be",
         "dash_shielded_wasm.js": "3fafbc005bd92f2e25ca969f309bb321047b765d714fee7dca17c66a57843a66",
         "dash_shielded_wasm_bg.wasm": "6a9d433149eb5a2a867fb33820c9ee7cc1e6afd92786a9778c703ba5a0a377f3",
         "dash_shielded_wasm_bg.wasm.d.ts": "9b3908298e96d3ef185465eff22748cffe84316e388ede0a055fccc9e631d8bb"
