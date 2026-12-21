@@ -94,6 +94,8 @@ const ERRORS = new ErrorCatalog("backup.codex32", {
   "invalid-share-index": (action: string) =>
     `${action}: a Codex32 record with threshold 0 must use share index s.`,
   "invalid-record": (action: string) => `${action}: a Codex32 record is not valid.`,
+  "different-sets": (action: string) =>
+    `${action}: the shares do not all belong to one Codex32 set.`,
   // One of the WASM's own fixed refusals (record.rs), such as the ms1-prefix rule.
   refused: (action: string, sentence: string) => `${action}: ${sentence}`,
 });
@@ -217,6 +219,25 @@ export function createCodex32Shares(
 }
 
 /**
+ * Refuses shares beyond the threshold that the first threshold-many shares do not give at their own
+ * index. The interpolation takes every share, so a further share of another set with the same
+ * identifier and threshold would otherwise turn into a third secret without an error, as SLIP-39
+ * shares and Seed Envelope records are refused (AUD-040-FUN005). Exactly threshold-many shares of
+ * two such sets cannot be told apart. Called once the interpolation has accepted the shares.
+ */
+function assertOneSet(shares: readonly string[]): void {
+  const threshold = Number(defined(shares[0])[3]);
+  if (!(threshold >= 2) || shares.length <= threshold) return;
+  const basis = shares.slice(0, threshold).join("\n");
+  for (const share of shares.slice(threshold)) {
+    const index = defined(share.toLowerCase()[8]);
+    const expected = callCodex32("Codex32 restoration failed", () => interpolateWasm(basis, index));
+    if (expected.toLowerCase() !== share.toLowerCase())
+      throw ERRORS.create("different-sets", ["Codex32 restoration failed"]);
+  }
+}
+
+/**
  * The master seed that one unshared Codex32 secret, or enough shares of one set, restore; blank
  * entries are skipped. Throws on no input and on records that fail their checksum or do not
  * combine. The caller wipes the seed.
@@ -229,6 +250,7 @@ export function recoverCodex32Shares(values: readonly string[]): Uint8Array {
     shares.length === 1 && defined(shares[0]).toLowerCase()[8] === "s"
       ? defined(shares[0])
       : callCodex32("Codex32 restoration failed", () => interpolateWasm(shares.join("\n"), "s"));
+  assertOneSet(shares);
   const seed = callCodex32("Codex32 decoding failed", () => decodeSeedWasm(master));
   try {
     validateSeedLength(seed);

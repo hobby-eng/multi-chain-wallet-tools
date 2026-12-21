@@ -429,7 +429,7 @@ Shows the restored bytes as BIP39 entropy, turned into the English phrase, or as
 
 ##### Restore phrase (Codex32)
 
-Checks every checksum, interpolates the shares back to the secret `s` (or reads one unsplit record) and decodes it: BIP39 entropy into the [restored phrase](#restored-phrase), a master seed into hexadecimal with "Show seed", Copy and a note that it is not the original BIP39 phrase. Mismatched identifiers, repeated indices, too few shares or a bad checksum are refused without quoting any character of the records.
+Checks every checksum, interpolates the shares back to the secret `s` (or reads one unsplit record) and decodes it: BIP39 entropy into the [restored phrase](#restored-phrase), a master seed into hexadecimal with "Show seed", Copy and a note that it is not the original BIP39 phrase. Mismatched identifiers, repeated indices, too few shares or a bad checksum are refused without quoting any character of the records. Shares beyond the threshold must fit the others: a share of another set with the same identifier and threshold is refused with "the shares do not all belong to one Codex32 set". Exactly threshold-many shares of two such sets cannot be told apart and give a wrong secret, so compare the fingerprint.
 
 #### Controls shared by the backup panels
 

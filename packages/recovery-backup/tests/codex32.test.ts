@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { hexToBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it, vi } from "vitest";
+import { defined } from "@ckd/core/defined.js";
 import { Codex32Identifier, createCodex32Shares, recoverCodex32Shares } from "../src/codex32.js";
 import officialVectors from "./fixtures/bip93-vectors.json";
 
@@ -124,6 +125,34 @@ describe("Codex32 BIP93 backup", () => {
     expect(Buffer.from(recoverCodex32Shares(shares)).toString("hex")).toBe(
       "d1808e096b35b209ca12132b264662a5",
     );
+  });
+
+  it("restores from more shares than the threshold only when they are all of one set", () => {
+    const [nameSet, cashSet] = officialVectors.shared;
+    // BIP93 vector three gives five shares of one 3-of-n set: every share beyond three fits.
+    const cash = defined(cashSet).shares;
+    for (const shares of [cash, [...cash].reverse()])
+      expect(Buffer.from(recoverCodex32Shares(shares)).toString("hex")).toBe(defined(cashSet).seed);
+    // A further share of another set with the same identifier and threshold, in any position.
+    for (const [set, threshold] of [
+      [defined(nameSet), 2],
+      [defined(cashSet), 3],
+    ] as const) {
+      const identifier = defined(set.shares[0]).slice(4, 8).toLowerCase();
+      const used = set.shares.slice(0, threshold);
+      const other = createCodex32Shares(new Uint8Array(16).fill(7), identifier, threshold, 9);
+      const stranger = defined(
+        other.shares.find((share) => !used.some((mine) => mine.toLowerCase()[8] === share[8])),
+      );
+      for (const shares of [
+        [...used, stranger],
+        [stranger, ...used],
+        [defined(used[0]), stranger, ...used.slice(1)],
+      ])
+        expect(() => recoverCodex32Shares(shares)).toThrow(
+          "Codex32 restoration failed: the shares do not all belong to one Codex32 set.",
+        );
+    }
   });
 
   it.each([16, 20, 24, 28, 32, 64])(
