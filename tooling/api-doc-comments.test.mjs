@@ -9,8 +9,7 @@ const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 /**
  * Imported declarations that still lack a doc comment, as `path#name`; each leaves this list when
  * it gets one. The wasm-bindgen output of the Dash shielded crate takes its doc comments from the
- * crate's Rust exports, so it changes only with a canonical WebAssembly rebuild. The zero-phrase
- * fixture is test support, which the tooling's checks import.
+ * crate's Rust exports, so it changes only with a canonical WebAssembly rebuild.
  */
 const PENDING = new Set([
   ...[
@@ -23,7 +22,6 @@ const PENDING = new Set([
     "validate_incoming_viewing_key",
     "validate_outgoing_viewing_key",
   ].map((name) => `packages/dash-shielded-wasm/generated/dash_shielded_wasm.d.ts#${name}`),
-  "test/support/mhfe-zero-12.ts#MHFE_ZERO_12",
 ]);
 
 /** An undocumented declaration as `path#name`, without the line, which edits above it move. */
