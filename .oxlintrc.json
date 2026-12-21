@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "import", "oxc", "eslint"],
+  // ckd/max-lines-per-test-function: CORE-15's function limit for test files, which leaves out
+  // describe() groups as the built-in max-lines-per-function cannot.
+  "jsPlugins": ["./tooling/oxlint-test-function-lines.mjs"],
   "categories": {
     "correctness": "error"
   },
@@ -16,20 +19,21 @@
     "tooling/fixtures/**"
   ],
   "rules": {
+    // CORE-15: 800 lines of code per file and 150 per function; comments and blank lines left out.
     "max-lines": [
       "error",
       {
         "max": 800,
-        "skipBlankLines": false,
-        "skipComments": false
+        "skipBlankLines": true,
+        "skipComments": true
       }
     ],
     "max-lines-per-function": [
       "error",
       {
         "max": 150,
-        "skipBlankLines": false,
-        "skipComments": false
+        "skipBlankLines": true,
+        "skipComments": true
       }
     ],
     "import/no-cycle": "error",
@@ -86,22 +90,46 @@
       "rules": {
         "typescript/no-non-null-assertion": "off",
         "typescript/unbound-method": "off",
-        "max-lines-per-function": "off",
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off",
-        "max-lines": "off"
+        "typescript/no-unsafe-return": "off"
       }
     },
     {
-      "files": ["vitest.config.ts", "test/support/*-wasm.ts"],
+      // A describe() group only gathers tests: ckd/max-lines-per-test-function counts every other
+      // function of a test file, as max-lines-per-function counts them elsewhere.
+      "files": ["**/*.test.ts", "**/*.test.mjs"],
+      "rules": {
+        "max-lines-per-function": "off",
+        "ckd/max-lines-per-test-function": ["error", { "max": 150 }]
+      }
+    },
+    {
+      // Open: controllerHarness (154 lines of code) and installControllerFixture (181) are over
+      // the function limit; the entry goes when they are split.
+      "files": [
+        "apps/key-derivation/tests/controller-harness.ts",
+        "apps/key-derivation/tests/fake-deriver-controller.ts"
+      ],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "vitest.config.ts",
+        "test/support/*-wasm.ts",
+        "tooling/oxlint-test-function-lines.mjs"
+      ],
       "rules": {
         "import/no-default-export": "off"
       }
     },
     {
+      // Data, not code (CORE-15): the Unicode decomposition tables that
+      // tooling/generate-unicode-nfkd.mjs generates, and SLIP-0039's 1,024-word list.
       "files": [
         "packages/crypto-core/src/unicode-nfkd-data.ts",
         "packages/recovery-backup/src/slip39-wordlist.ts"

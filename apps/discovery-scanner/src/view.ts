@@ -1,21 +1,14 @@
-/* oxlint-disable max-lines -- the page view factory, split into modules after 0.2.0 */
+// The Discovery Scanner page's view: it reads the page's inputs into a snapshot, shows what the
+// chosen source and coin offer with the scan's estimate, and draws a run's progress and results.
+// Its parts are modules of their own: the page's elements (scanner-fields.ts), the custom path
+// controls, the Scan coverage controls, the public-key description and the progress view.
 import { ReleasePassport } from "@ckd/ui/release-passport.js";
-import {
-  SCANNER_NETWORK_CONCURRENCY,
-  SCANNER_ORCHESTRATION_CONCURRENCY,
-} from "./concurrency-parameters.js";
+import { SCANNER_ORCHESTRATION_CONCURRENCY } from "./concurrency-parameters.js";
 import { installArrowKeys, markRadio, markTab } from "@ckd/ui/tabs.js";
-import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
-import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
-import { installSynchronizedNumberedInputs, requireQueryElement } from "@ckd/ui/dom.js";
+import { installSynchronizedNumberedInputs } from "@ckd/ui/dom.js";
 import { ProviderKeyField } from "@ckd/ui/provider-key-field.js";
 import { SecretToggle } from "@ckd/ui/secret-toggle.js";
-import {
-  PassportSelfTest,
-  SELF_TEST_TEXT,
-  SelfTestFailureLine,
-  announceSelfTestPassed,
-} from "@ckd/ui/passport-self-test.js";
+import { SELF_TEST_TEXT, announceSelfTestPassed } from "@ckd/ui/passport-self-test.js";
 import { FullSelfTestControl, type FullSelfTestPlan } from "@ckd/ui/full-self-test-control.js";
 import type { BUILD_INFO } from "@ckd/build-info";
 import type { RecoveryExportFormat } from "./export.js";
@@ -42,8 +35,6 @@ import {
 import {
   coinJoinPathPattern,
   countCandidateLines,
-  dashScanEstimate,
-  estimateInteger,
   formatLookupEstimate,
   lookupCountText,
   needsLargeScanConfirmation,
@@ -51,26 +42,34 @@ import {
   type SeedLookupSettings,
 } from "./scan-estimate.js";
 import { defined } from "@ckd/core/defined.js";
-
-/** The public-key field's note while the field is empty. */
-const WATCH_ONLY_EMPTY_NOTE =
-  "Enter one public key per line; the page names the format it recognizes.";
+import {
+  passportFields,
+  requiredElements,
+  runFields,
+  seedFields,
+  sourceFields,
+  type PassportFields,
+  type RequiredElement,
+  type RunFields,
+  type SeedFields,
+  type SourceFields,
+} from "./scanner-fields.js";
+import { CustomPathControls } from "./custom-path-controls.js";
+import { ScanCoverageControls } from "./scan-coverage-controls.js";
+import { describeWatchOnlyInput } from "./watch-only-description.js";
+import {
+  progressSectionLabel,
+  renderLiveFinding,
+  renderWalletProgress,
+  type WalletProgressView,
+} from "./scanner-progress-view.js";
 
 /** The note of Scan coverage's "?" for Dash, whose components each say what they cover. */
 const DASH_SCAN_NOTE =
   'The Dash components ticked below, each scanned at least as far as its minimums. The "?" of each component says what it covers; the optional ones stay off until you tick them.';
 
 export { groupRecoveryResultsByCoin } from "./discovery-results-view.js";
-
-type WalletProgressState = "queued" | "running" | "complete" | "failed";
-
-export interface WalletProgressView {
-  label: string;
-  state: WalletProgressState;
-  stage: string;
-  message: string;
-  sections: ReadonlyMap<RecoveryProgress["section"], string>;
-}
+export type { WalletProgressView } from "./scanner-progress-view.js";
 
 export interface RecoveryInputSnapshot {
   coinId: string;
@@ -125,511 +124,492 @@ export interface RecoveryInputSnapshot {
   providerKeyTexts?: Readonly<Record<string, string>>;
 }
 
-const progressSectionLabels: Record<RecoveryProgress["section"], string> = {
-  prepare: "Preparing locally",
-  core: "Dash Core · L1",
-  legacyCore: "Legacy mobile Core",
-  coinjoin: "Dash Mobile CoinJoin · DIP9",
-  providerCollateral: "Masternode holdings",
-  platform: "Platform addresses",
-  identity: "Platform identities",
-  shielded: "Orchard pool",
-};
+/** The Discovery Scanner page's view, which the controller drives. */
+class ScannerView {
+  readonly form: HTMLFormElement;
+  readonly startButton: HTMLButtonElement;
+  readonly cancelButton: HTMLButtonElement;
+  readonly revealButton: HTMLButtonElement;
+  readonly exportCsvButton: HTMLButtonElement;
+  readonly exportXlsxButton: HTMLButtonElement;
+  readonly exportJsonButton: HTMLButtonElement;
+  readonly modeButtons: HTMLButtonElement[];
+  /** The controls whose changes change the scan estimate. */
+  readonly estimateInputs: HTMLElement[];
+  readonly #document: Document;
+  readonly #buildInfo: typeof BUILD_INFO;
+  readonly #features: DiscoveryFeatureRuntime;
+  readonly #required: RequiredElement;
+  readonly #source: SourceFields;
+  readonly #seed: SeedFields;
+  readonly #run: RunFields;
+  readonly #passport: PassportFields;
+  readonly #customPath: CustomPathControls;
+  readonly #coverage: ScanCoverageControls;
+  readonly #candidatePicker: CandidateCoinPicker;
+  /** A MnemoCode candidate list stands in for the typed phrases (seed-discovery builds only). */
+  readonly #candidateList: CandidateListPanel | undefined;
+  readonly #coinAdapters = new Map<string, RecoveryCoinAdapter>();
+  /** The fields of the person's provider keys, by the id of the coin that reads with one. */
+  readonly #providerKeyFields = new Map<string, { field: ProviderKeyField; block: HTMLElement }>();
+  readonly #findingCard: ReturnType<typeof createDiscoveryRenderers>["findingCard"];
+  readonly #resultsView: ReturnType<typeof createDiscoveryResultsView>;
+  #profileCoinId: string | null = null;
+  #seedCoinId = "";
+  #publicCoinId = "";
+  #sourceMode: RecoverySourceMode;
+  #seedMode: RecoveryInputMode = "single";
 
-// oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
-export function createDiscoveryScannerView(
-  document: Document,
-  buildInfo: typeof BUILD_INFO,
-  /** Writes a public result value to the clipboard through the shell (requestPublicCopy). */
-  writeClipboard: (text: string) => Promise<void>,
-  features: DiscoveryFeatureRuntime,
-) {
-  const required = <T extends HTMLElement>(selector: string): T =>
-    requireQueryElement<T>(document, selector, "Recovery UI");
-  document.body.dataset.seedDiscovery = String(features.seedDiscovery);
-  document.body.dataset.watchOnlyDiscovery = String(features.watchOnlyDiscovery);
-  document.body.dataset.customPaths = String(features.customPaths);
-  const form = required<HTMLFormElement>("#recovery-form");
-  const coinInput = document.querySelector<HTMLSelectElement>("#recovery-coin");
-  let profileCoinId: string | null = null;
-  let seedCoinId = "";
-  let publicCoinId = "";
-  const coinAdapters = new Map<string, RecoveryCoinAdapter>();
-  const networkInput = required<HTMLSelectElement>("#recovery-network");
-  // The "?" beside the Scan coverage heading holds the chosen coin's note.
-  const coinScanHelp = required<HTMLElement>("#coin-scan-help");
-  const genericCoinScanNote = required<HTMLElement>("#generic-coin-scan-note");
-  const receiveField = required<HTMLElement>("#recovery-receive-field");
-  const receiveLabel = required<HTMLLabelElement>("#recovery-receive-label");
-  const changeField = required<HTMLElement>("#recovery-change-field");
-  const changeLabel = required<HTMLLabelElement>("#recovery-change-label");
-  const customPathOptions = required<HTMLElement>("#custom-path-options");
-  const customPathField = required<HTMLElement>("#custom-path-field");
-  const scanCustomPathInput = required<HTMLInputElement>("#scan-custom-path");
-  const customPathTemplateInput = required<HTMLInputElement>("#custom-path-template");
-  const customRangeInput = required<HTMLInputElement>("#custom-path-range");
-  const customRangeEndInput = required<HTMLInputElement>("#custom-path-range-end");
-  const customRangeFinish = required<HTMLElement>("#custom-range-finish");
-  const customPathLabel = required<HTMLLabelElement>('label[for="custom-path-template"]');
-  const customRangeSummary = required<HTMLElement>("#custom-range-summary");
-  const pathParts = required<HTMLElement>("#custom-path-parts");
-  const pathPurpose = required<HTMLOutputElement>("#custom-part-purpose");
-  const pathCoin = required<HTMLOutputElement>("#custom-part-coin");
-  const pathAccount = required<HTMLInputElement>("#custom-part-account");
-  const pathEndAccount = required<HTMLInputElement>("#custom-part-finish-account");
-  const pathBranch = required<HTMLInputElement>("#custom-part-branch");
-  let previousDefaultPath: string | undefined;
-  let previousDefaultFinish: string | undefined;
-  pathAccount.addEventListener("input", () => {
-    if (features.editCustomPath === undefined) return;
-    customPathTemplateInput.value = features.editCustomPath(
-      customPathTemplateInput.value,
-      "account",
-      pathAccount.value,
+  constructor(
+    document: Document,
+    buildInfo: typeof BUILD_INFO,
+    /** Writes a public result value to the clipboard through the shell (requestPublicCopy). */
+    writeClipboard: (text: string) => Promise<void>,
+    features: DiscoveryFeatureRuntime,
+  ) {
+    this.#document = document;
+    this.#buildInfo = buildInfo;
+    this.#features = features;
+    const required = requiredElements(document);
+    this.#required = required;
+    document.body.dataset.seedDiscovery = String(features.seedDiscovery);
+    document.body.dataset.watchOnlyDiscovery = String(features.watchOnlyDiscovery);
+    document.body.dataset.customPaths = String(features.customPaths);
+    this.#source = sourceFields(document, required);
+    this.#customPath = new CustomPathControls(document, required, features);
+    this.#sourceMode = features.seedDiscovery ? "seed" : "public";
+    for (const button of this.#source.sourceButtons) {
+      const mode = button.dataset.sourceMode;
+      button.hidden =
+        (mode === "seed" && !features.seedDiscovery) ||
+        (mode === "public" && !features.watchOnlyDiscovery);
+    }
+    this.#seed = seedFields(document, required, features);
+    this.#candidatePicker = new CandidateCoinPicker(
+      this.#seed.candidateCoins,
+      this.#seed.candidateAllCoins,
+      this.#seed.candidateNetworkPrivacy,
+      () => this.updateEstimate(),
     );
-  });
-  pathEndAccount.addEventListener("input", () => {
-    if (features.editCustomPath === undefined) return;
-    customRangeEndInput.value = features.editCustomPath(
-      customRangeEndInput.value,
-      "account",
-      pathEndAccount.value,
-    );
-  });
-  pathBranch.addEventListener("input", () => {
-    if (features.editCustomPath === undefined) return;
-    customPathTemplateInput.value = features.editCustomPath(
-      customPathTemplateInput.value,
-      "branch",
-      pathBranch.value,
-    );
-    customRangeEndInput.value = features.editCustomPath(
-      customRangeEndInput.value,
-      "branch",
-      pathBranch.value,
-    );
-  });
-  const customPathFormatInput = required<HTMLSelectElement>("#custom-path-format");
-  const customPathCountInput = required<HTMLInputElement>("#custom-path-count");
-  const customPathDescription = required<HTMLElement>("#custom-path-description");
-  const dashCoverage = [...document.querySelectorAll<HTMLElement>("[data-dash-coverage]")];
-  const accountInput = required<HTMLInputElement>("#recovery-account");
-  const sourceGrid = required<HTMLElement>(".recovery-source-grid");
-  let sourceMode: RecoverySourceMode = features.seedDiscovery ? "seed" : "public";
-  let seedMode: RecoveryInputMode = "single";
-  const sourceButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-source-mode]")];
-  for (const button of sourceButtons) {
-    const mode = button.dataset.sourceMode;
-    button.hidden =
-      (mode === "seed" && !features.seedDiscovery) ||
-      (mode === "public" && !features.watchOnlyDiscovery);
-  }
-  const publicPanel = required<HTMLElement>("#public-input");
-  const seedElement = <T extends HTMLElement>(
-    selector: string,
-    tag: keyof HTMLElementTagNameMap,
-  ): T => {
-    if (features.seedDiscovery) return required<T>(selector);
-    return document.createElement(tag) as T;
-  };
-  const wrappedSeedInput = (selector: string, wrapperClass: string): HTMLInputElement => {
-    if (features.seedDiscovery) return required<HTMLInputElement>(selector);
-    const wrapper = document.createElement("div");
-    wrapper.className = wrapperClass;
-    const input = document.createElement("input");
-    wrapper.append(input);
-    return input;
-  };
-  // Watch-only artifacts physically omit the seed controls. Detached inert
-  // elements keep the shared public-results view small without weakening the
-  // build-time guarantee that BIP39 inputs are absent from the HTML artifact.
-  const seedSourcePanel = seedElement<HTMLElement>("#seed-source-panel", "div");
-  const seedModeTabs = seedElement<HTMLElement>("#seed-mode-tabs", "div");
-  const watchOnlyKeys = required<HTMLTextAreaElement>("#watch-only-keys");
-  const watchOnlyMinimum = required<HTMLInputElement>("#watch-only-minimum");
-  const watchOnlyDetection = required<HTMLElement>("#watch-only-detection");
-  const seedCoverage = required<HTMLElement>("#seed-coverage");
-  const singlePanel = seedElement<HTMLElement>("#single-input", "div");
-  const batchPanel = seedElement<HTMLElement>("#batch-input", "div");
-  const automaticCandidates = wrappedSeedInput("#automatic-candidates", "candidate-choice");
-  const candidateOptions = seedElement<HTMLElement>("#candidate-options", "div");
-  const candidatePicker = new CandidateCoinPicker(
-    seedElement<HTMLElement>("#candidate-coins", "div"),
-    seedElement<HTMLInputElement>("#candidate-all-coins", "input"),
-    seedElement<HTMLElement>("#candidate-network-privacy", "p"),
-    () => view.updateEstimate(),
-  );
-  const candidateMode = (): boolean => sourceMode === "seed" && automaticCandidates.checked;
-  defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
-    !features.seedDiscovery;
-  customPathOptions.dataset.featureEnabled = String(features.customPaths);
-
-  const singleMnemonic = seedElement<HTMLTextAreaElement>("#single-mnemonic", "textarea");
-  const singlePassphrase = seedElement<HTMLInputElement>("#single-passphrase", "input");
-  const batchMnemonics = seedElement<HTMLTextAreaElement>("#batch-mnemonics", "textarea");
-  const batchPassphrases = seedElement<HTMLTextAreaElement>("#batch-passphrases", "textarea");
-  // A MnemoCode candidate list stands in for the typed phrases (seed-discovery builds only).
-  const candidateList =
-    features.CandidateListImport === undefined
-      ? undefined
-      : new CandidateListPanel(features.CandidateListImport, required, () => view.updateEstimate());
-  /** The opened list where it stands in for the typed phrases: in batch mode only. */
-  const standingList = (): CandidateSource | undefined =>
-    seedMode === "batch" ? candidateList?.source : undefined;
-  if (features.seedDiscovery)
-    installSynchronizedNumberedInputs([
-      { textarea: batchMnemonics, gutter: required<HTMLElement>("#batch-mnemonic-lines") },
-      { textarea: batchPassphrases, gutter: required<HTMLElement>("#batch-passphrase-lines") },
-    ]);
-  const batchConcurrencyInput = features.seedDiscovery
-    ? required<HTMLSelectElement>("#batch-concurrency")
-    : (() => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "batch-concurrency-row";
-        const select = document.createElement("select");
-        wrapper.append(select);
-        return select;
-      })();
-  const revealButton = seedElement<HTMLButtonElement>("#reveal-recovery-input", "button");
-  const clearInputOnStart = seedElement<HTMLInputElement>("#clear-input-on-start", "input");
-  const scanCoreInput = required<HTMLInputElement>("#scan-core");
-  const scanLegacyCoreInput = required<HTMLInputElement>("#scan-legacy-core");
-  const legacyCoreCountInput = required<HTMLInputElement>("#legacy-core-count");
-  const scanCoinJoinInput = required<HTMLInputElement>("#scan-coinjoin");
-  const coreReceiveInput = required<HTMLInputElement>("#core-receive-count");
-  const coreChangeInput = required<HTMLInputElement>("#core-change-count");
-  const coinJoinExternalCountInput = required<HTMLInputElement>("#coinjoin-external-count");
-  const coinJoinInternalCountInput = required<HTMLInputElement>("#coinjoin-internal-count");
-  const coinJoinPathPreview = required<HTMLElement>("#coinjoin-path-preview");
-  const scanIdentityFundingInput = required<HTMLInputElement>("#scan-identity-funding");
-  const identityFundingCountInput = required<HTMLInputElement>("#identity-funding-count");
-  const scanProviderCollateralInput = required<HTMLInputElement>("#scan-provider-collateral");
-  const providerCollateralCountInput = required<HTMLInputElement>("#provider-collateral-count");
-  const scanPlatformAddressesInput = required<HTMLInputElement>("#scan-platform-addresses");
-  const platformCountInput = required<HTMLInputElement>("#platform-address-count");
-  const scanPlatformIdentitiesInput = required<HTMLInputElement>("#scan-platform-identities");
-  const identityStartInput = required<HTMLInputElement>("#identity-start-index");
-  const identityGapInput = required<HTMLInputElement>("#identity-gap-limit");
-  const identityLimitInput = required<HTMLInputElement>("#identity-scan-limit");
-  const requestConcurrencyInput = required<HTMLSelectElement>("#request-concurrency");
-  SCANNER_NETWORK_CONCURRENCY.populate(requestConcurrencyInput);
-  SCANNER_ORCHESTRATION_CONCURRENCY.populate(batchConcurrencyInput);
-  const includeUsedZeroInput = required<HTMLInputElement>("#include-used-zero-balance");
-  const scanShieldedInput = required<HTMLInputElement>("#scan-shielded");
-  const estimate = required<HTMLElement>("#scan-estimate");
-  const largeScanWarning = required<HTMLElement>("#large-scan-warning");
-  const largeScanLookups = required<HTMLElement>("#large-scan-lookups");
-  const largeScanConfirm = required<HTMLInputElement>("#large-scan-confirm");
-  const startButton = required<HTMLButtonElement>("#start-recovery-scan");
-  const startButtonLabel = required<HTMLElement>("#start-recovery-scan-label");
-  const cancelButton = required<HTMLButtonElement>("#cancel-recovery-scan");
-  const clearButton = required<HTMLButtonElement>("#clear-recovery");
-  const errorBox = required<HTMLElement>("#recovery-error");
-  const statusBox = required<HTMLElement>("#recovery-status");
-  const progressShell = required<HTMLElement>("#recovery-progress");
-  const progressBar = required<HTMLElement>("#recovery-progress-bar");
-  const progressText = required<HTMLElement>("#recovery-progress-text");
-  const walletProgressRoot = required<HTMLElement>("#recovery-wallet-progress");
-  const resultsSection = required<HTMLElement>("#recovery-results");
-  const resultList = required<HTMLElement>("#recovery-result-list");
-  const resultTabs = required<HTMLElement>("#recovery-result-tabs");
-  const exportXlsxButton = required<HTMLButtonElement>("#export-recovery-xlsx");
-  const exportCsvButton = required<HTMLButtonElement>("#export-recovery-csv");
-  const exportJsonButton = required<HTMLButtonElement>("#export-recovery-json");
-  const passportSelfTest = required<HTMLElement>("#recovery-crypto-self-test-status");
-  const passportSelfTestFailure = new SelfTestFailureLine(
-    required<HTMLElement>("#recovery-crypto-self-test-details"),
-  );
-  const passportSelfTestSummary = new PassportSelfTest(
-    required<HTMLElement>("#recovery-self-test-summary"),
-  );
-  const recoveryRuntime = required<HTMLElement>("#recovery-runtime");
-  const modeButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-input-mode]")];
-  const estimateInputs = [
-    automaticCandidates,
-    batchMnemonics,
-    watchOnlyKeys,
-    watchOnlyMinimum,
-    ...(coinInput === null ? [] : [coinInput]),
-    scanCustomPathInput,
-    customPathTemplateInput,
-    customRangeInput,
-    customRangeEndInput,
-    pathAccount,
-    pathEndAccount,
-    pathBranch,
-    customPathFormatInput,
-    customPathCountInput,
-    networkInput,
-    accountInput,
-    scanCoreInput,
-    coreReceiveInput,
-    coreChangeInput,
-    scanLegacyCoreInput,
-    legacyCoreCountInput,
-    scanCoinJoinInput,
-    coinJoinExternalCountInput,
-    coinJoinInternalCountInput,
-    scanIdentityFundingInput,
-    identityFundingCountInput,
-    scanProviderCollateralInput,
-    providerCollateralCountInput,
-    scanPlatformAddressesInput,
-    platformCountInput,
-    scanPlatformIdentitiesInput,
-    identityStartInput,
-    identityGapInput,
-    identityLimitInput,
-    requestConcurrencyInput,
-    includeUsedZeroInput,
-    scanShieldedInput,
-  ];
-  const componentSettings: Record<
-    | "core"
-    | "legacyCore"
-    | "coinjoin"
-    | "identityFunding"
-    | "providerCollateral"
-    | "platform"
-    | "identity",
-    HTMLElement[]
-  > = {
-    core: [...document.querySelectorAll<HTMLElement>('[data-component-settings="core"]')],
-    legacyCore: [
-      ...document.querySelectorAll<HTMLElement>('[data-component-settings="legacy-core"]'),
-    ],
-    coinjoin: [...document.querySelectorAll<HTMLElement>('[data-component-settings="coinjoin"]')],
-    identityFunding: [
-      ...document.querySelectorAll<HTMLElement>('[data-component-settings="identity-funding"]'),
-    ],
-    providerCollateral: [
-      ...document.querySelectorAll<HTMLElement>('[data-component-settings="provider-collateral"]'),
-    ],
-    platform: [...document.querySelectorAll<HTMLElement>('[data-component-settings="platform"]')],
-    identity: [...document.querySelectorAll<HTMLElement>('[data-component-settings="identity"]')],
-  };
-
-  function setComponentSettings(): void {
-    const coinId =
-      candidateMode() && candidatePicker.selectedIds().includes("dash")
-        ? "dash"
-        : (coinInput?.value ?? profileCoinId ?? "dash");
-    const dash = coinId === "dash";
-    // The note of the one coin a seed scan checks; a scan across several coins and the public-key
-    // scan have none. Dash's note points to the "?" of each of its components.
-    coinScanHelp.hidden = candidateMode() || sourceMode === "public";
-    if (dash) genericCoinScanNote.textContent = DASH_SCAN_NOTE;
-    if (sourceMode === "public") return;
-    const parseCustomRange = features.parseCustomAccountRange;
-    const describeSelectedCustomPath = features.describeCustomPath;
-    const customPath =
-      candidateMode() ||
-      !features.customPaths ||
-      parseCustomRange === undefined ||
-      describeSelectedCustomPath === undefined
+    defined(this.#seed.automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
+      !features.seedDiscovery;
+    this.#candidateList =
+      features.CandidateListImport === undefined
         ? undefined
-        : coinAdapters.get(coinId)?.customPath;
-    for (const element of dashCoverage) element.hidden = !dash;
-    customPathOptions.hidden = customPath === undefined;
-    customPathField.hidden = customPath === undefined || !scanCustomPathInput.checked;
-    for (const input of [customPathTemplateInput, customPathFormatInput, customPathCountInput]) {
-      input.disabled = customPath === undefined || !scanCustomPathInput.checked;
+        : new CandidateListPanel(features.CandidateListImport, required, () =>
+            this.updateEstimate(),
+          );
+    if (features.seedDiscovery)
+      installSynchronizedNumberedInputs([
+        { textarea: this.#seed.batchMnemonics, gutter: required("#batch-mnemonic-lines") },
+        { textarea: this.#seed.batchPassphrases, gutter: required("#batch-passphrase-lines") },
+      ]);
+    this.#coverage = new ScanCoverageControls(document, required);
+    SCANNER_ORCHESTRATION_CONCURRENCY.populate(this.#seed.batchConcurrencyInput);
+    this.#run = runFields(required);
+    this.#passport = passportFields(required);
+    this.form = this.#source.form;
+    this.startButton = this.#run.startButton;
+    this.cancelButton = this.#run.cancelButton;
+    this.revealButton = this.#seed.revealButton;
+    this.exportCsvButton = this.#run.exportCsvButton;
+    this.exportXlsxButton = this.#run.exportXlsxButton;
+    this.exportJsonButton = this.#run.exportJsonButton;
+    this.modeButtons = this.#source.modeButtons;
+    this.estimateInputs = this.#estimateInputs();
+    const renderers = createDiscoveryRenderers(document, writeClipboard, (message) =>
+      this.showError(message),
+    );
+    this.#findingCard = renderers.findingCard;
+    this.#resultsView = createDiscoveryResultsView({
+      document,
+      resultList: this.#run.resultList,
+      resultTabs: this.#run.resultTabs,
+      resultsSection: this.#run.resultsSection,
+      walletProgressRoot: this.#run.walletProgressRoot,
+      progressShell: this.#run.progressShell,
+      exportCsvButton: this.#run.exportCsvButton,
+      exportJsonButton: this.#run.exportJsonButton,
+      exportXlsxButton: this.#run.exportXlsxButton,
+      coinOrder: () => [...this.#coinAdapters.keys()],
+      renderers,
+    });
+    this.#installSourceTabs();
+  }
+
+  readInputs(): RecoveryInputSnapshot {
+    const { coinInput, watchOnlyKeys, watchOnlyMinimum, networkInput, accountInput } = this.#source;
+    const seed = this.#seed;
+    const coinId = coinInput?.value ?? this.#profileCoinId;
+    if (coinId === null || coinId.length === 0) throw new Error("Recovery coin registry is empty.");
+    const list = this.#standingList();
+    return {
+      coinId,
+      automaticCandidates: this.#candidateMode(),
+      candidateCoinIds: this.#candidatePicker.selectedIds(),
+      sourceMode: this.#sourceMode,
+      watchOnlyKeys: watchOnlyKeys.value,
+      watchOnlyMinimumCount: watchOnlyMinimum.value,
+      network: networkInput.value,
+      account: accountInput.value,
+      singleMnemonic: seed.singleMnemonic.value,
+      singlePassphrase: seed.singlePassphrase.value,
+      batchMnemonics: seed.batchMnemonics.value,
+      batchPassphrases: seed.batchPassphrases.value,
+      ...(list === undefined ? {} : { candidateList: list }),
+      batchConcurrency: seed.batchConcurrencyInput.value,
+      clearInputOnStart: seed.clearInputOnStart.checked,
+      ...this.#customPath.read(this.#candidateMode()),
+      ...this.#coverage.identityCounts(),
+      ...this.#lookupSettings(coinId),
+      largeScanConfirmed: this.#run.largeScanConfirm.checked,
+      providerKeyTexts: Object.fromEntries(
+        [...this.#providerKeyFields].map(([coinId, { field }]) => [
+          coinId,
+          field.read((text) => text),
+        ]),
+      ),
+    };
+  }
+
+  setMode(mode: RecoveryInputMode): void {
+    this.#seedMode = mode;
+    this.#seed.singlePanel.hidden = this.#sourceMode !== "seed" || mode !== "single";
+    this.#seed.batchPanel.hidden = this.#sourceMode !== "seed" || mode !== "batch";
+    for (const button of this.modeButtons) markRadio(button, button.dataset.inputMode === mode);
+  }
+
+  setRevealed(value: boolean): void {
+    const { singleMnemonic, singlePassphrase, batchMnemonics, batchPassphrases } = this.#seed;
+    for (const element of [singleMnemonic, singlePassphrase, batchMnemonics, batchPassphrases]) {
+      element.classList.toggle("concealed", !value);
     }
-    customRangeInput.disabled = customPath === undefined || !scanCustomPathInput.checked;
-    customRangeFinish.hidden = !customRangeInput.checked;
-    customRangeEndInput.disabled = customRangeInput.disabled || !customRangeInput.checked;
-    customPathField.classList.toggle("range-active", customRangeInput.checked);
-    customPathLabel.textContent = customRangeInput.checked ? "Start path" : "Custom path template";
-    required<HTMLLabelElement>('label[for="custom-part-account"]').textContent =
-      customRangeInput.checked ? "Start account · hardened" : "Account · hardened";
-    if (customPath !== undefined) {
-      if (parseCustomRange === undefined || describeSelectedCustomPath === undefined) {
-        throw new Error("Custom-path UI was enabled without its feature runtime.");
-      }
-      const defaultPath =
-        customPath.defaultTemplate?.(networkInput.value === "testnet" ? "testnet" : "mainnet") ??
-        customPath.placeholder;
-      if (
-        previousDefaultPath === undefined ||
-        customPathTemplateInput.value === previousDefaultPath
-      )
-        customPathTemplateInput.value = defaultPath;
-      previousDefaultPath = defaultPath;
-      const parts = customPathTemplateInput.value.trim().split("/");
-      const accountMatch = /^(0|[1-9][0-9]*)'$/u.exec(parts[3] ?? "");
-      if (accountMatch !== null && Number(accountMatch[1]) < MAX_BIP32_INDEX)
-        parts[3] = `${Number(accountMatch[1]) + 1}'`;
-      const finish = parts.join("/");
-      if (
-        previousDefaultFinish === undefined ||
-        customRangeEndInput.value === previousDefaultFinish
-      )
-        customRangeEndInput.value = finish;
-      previousDefaultFinish = finish;
-      customRangeSummary.textContent = "";
-      if (customRangeInput.checked) {
-        try {
-          const range = parseCustomRange(customPathTemplateInput.value, customRangeEndInput.value);
-          customRangeSummary.textContent = `Custom accounts ${range.first}–${range.last} (inclusive) · ${range.last - range.first + 1} paths · address minimum + 20 per account, extended after activity. Standard scans run once using the Account setting above.`;
-        } catch (cause) {
-          customRangeSummary.textContent =
-            cause instanceof Error ? cause.message : "Check the Start and Finish paths.";
-        }
-      }
-      const description = describeSelectedCustomPath(customPathTemplateInput.value);
-      pathParts.hidden = description === null;
-      if (description !== null) {
-        pathPurpose.value = `${description.purpose}'`;
-        pathCoin.value = `${description.coin}'`;
-        if (document.activeElement !== pathAccount) pathAccount.value = String(description.account);
-        if (document.activeElement !== pathBranch) pathBranch.value = String(description.branch);
-        const end = describeSelectedCustomPath(customRangeEndInput.value);
-        if (document.activeElement !== pathEndAccount)
-          pathEndAccount.value = end === null ? "" : String(end.account);
-      }
-      defined(pathEndAccount.parentElement).hidden = !customRangeInput.checked;
-      for (const input of [pathAccount, pathBranch]) input.disabled = customRangeInput.disabled;
-      pathEndAccount.disabled = customRangeEndInput.disabled;
-      customPathDescription.textContent = customPath.description;
-      customPathTemplateInput.placeholder = customPath.placeholder;
-      const selectedFormat = customPathFormatInput.value;
-      customPathFormatInput.replaceChildren(
-        ...customPath.formats.map((format) => {
-          const option = document.createElement("option");
-          option.value = format.id;
-          option.textContent = format.label;
-          return option;
-        }),
-      );
-      customPathFormatInput.value = customPath.formats.some(({ id }) => id === selectedFormat)
-        ? selectedFormat
-        : (customPath.formats[0]?.id ?? "");
+    SecretToggle.present(this.revealButton, value, { subject: "input" });
+  }
+
+  clearVisibleSecrets(): void {
+    this.#candidateList?.clear();
+    this.#seed.singleMnemonic.value = "";
+    this.#seed.singlePassphrase.value = "";
+    this.#seed.batchMnemonics.value = "";
+    this.#seed.batchPassphrases.value = "";
+    this.#source.watchOnlyKeys.value = "";
+    for (const { field } of this.#providerKeyFields.values()) field.clear();
+    this.updateEstimate();
+  }
+
+  showError(message: string): void {
+    this.#run.errorBox.textContent = message;
+    this.#run.errorBox.hidden = false;
+  }
+
+  clearError(): void {
+    this.#run.errorBox.hidden = true;
+    this.#run.errorBox.textContent = "";
+  }
+
+  setStatus(message: string): void {
+    this.#run.statusBox.textContent = message;
+    this.#run.statusBox.hidden = false;
+  }
+
+  hideStatus(): void {
+    this.#run.statusBox.hidden = true;
+  }
+
+  /** Shows what the chosen source and coin offer, and the scan's estimate. */
+  updateEstimate(): void {
+    const publicInput = this.#sourceMode === "public";
+    this.#offerCoinsAndNetworks(publicInput);
+    this.#setComponentSettings();
+    this.#showProviderKeyFields();
+    this.#showSource(publicInput);
+    if (publicInput) this.#estimatePublicKeys();
+    else if (this.#candidateMode()) this.#estimateCandidates();
+    else this.#estimateSeed();
+  }
+
+  setRunning(value: boolean, selfTestPassed: boolean, hasCompletedScan: boolean): void {
+    const { startButton, cancelButton, clearButton, startButtonLabel } = this.#run;
+    this.#document.body.classList.toggle("recovery-is-scanning", value);
+    startButton.disabled = value || !selfTestPassed;
+    cancelButton.disabled = !value;
+    clearButton.disabled = value;
+    for (const input of this.form.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >("input,select,textarea")) {
+      input.disabled = value;
     }
-    // A coin with a standard scan form (every coin but Dash) states its own labels and notes.
-    const standardScan = dash ? undefined : coinAdapters.get(coinId)?.standardScan;
-    if (standardScan !== undefined) {
-      for (const elements of Object.values(componentSettings)) {
-        for (const element of elements) element.hidden = true;
-      }
-      receiveField.hidden = standardScan.receiveLabel === undefined;
-      changeField.hidden = standardScan.changeLabel === undefined;
-      receiveLabel.textContent = standardScan.receiveLabel ?? "";
-      changeLabel.textContent = standardScan.changeLabel ?? "";
-      genericCoinScanNote.textContent = standardScan.note;
-      defined(networkInput.options[0]).textContent = "Mainnet";
-      defined(networkInput.options[1]).textContent = "Testnet";
+    for (const button of [...this.modeButtons, ...this.#source.sourceButtons])
+      button.disabled = value;
+    this.revealButton.disabled = value;
+    // The loop above opened the list's controls too; they wait for the startup self-test.
+    this.#candidateList?.setEnabled(!value && selfTestPassed);
+    if (value) startButtonLabel.textContent = "Scanning…";
+    else if (hasCompletedScan) {
+      this.updateEstimate();
+      startButtonLabel.textContent = "Run a new scan";
+    } else this.updateEstimate();
+  }
+
+  showProgress(): void {
+    this.#run.progressShell.hidden = false;
+  }
+
+  renderWalletProgress(walletProgress: ReadonlyMap<string, WalletProgressView>): void {
+    const { walletProgressRoot, progressBar, progressText } = this.#run;
+    renderWalletProgress(
+      this.#document,
+      { root: walletProgressRoot, bar: progressBar, text: progressText },
+      walletProgress,
+    );
+  }
+
+  progressSectionLabel(section: RecoveryProgress["section"]): string {
+    return progressSectionLabel(section);
+  }
+
+  renderLiveFinding(
+    inputId: string,
+    section: RecoverySectionId,
+    finding: RecoveryFinding,
+    findingCount: number,
+  ): void {
+    const { resultsSection, resultList } = this.#run;
+    renderLiveFinding(
+      this.#document,
+      { resultsSection, resultList, findingCard: this.#findingCard },
+      inputId,
+      section,
+      finding,
+      findingCount,
+    );
+  }
+
+  renderResults(
+    results: readonly RecoveryWalletResult[],
+    selectedCoinId: string | null,
+    exportFormats: ReadonlySet<RecoveryExportFormat>,
+    selectCoin: (coinId: string) => void,
+  ): void {
+    this.#resultsView.render(results, selectedCoinId, exportFormats, selectCoin);
+  }
+
+  resetResults(): void {
+    this.#resultsView.reset();
+  }
+
+  populateCoins(coins: ReadonlyArray<RecoveryCoinAdapter>): void {
+    const document = this.#document;
+    const { coinInput } = this.#source;
+    if (coins.length === 0) throw new Error("Recovery coin registry is empty.");
+    defined(this.#seed.automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
+      this.#features.seedDiscovery === false || coins.length < 2;
+    for (const coin of coins) {
+      this.#coinAdapters.set(coin.id, coin);
+      const need = coin.providerKey;
+      if (need !== undefined)
+        this.#providerKeyFields.set(coin.id, {
+          field: ProviderKeyField.install(document, need.fieldId, need.notice),
+          block: this.#required<HTMLElement>(`#${need.fieldId}-block`),
+        });
+    }
+    this.#candidatePicker.populate(coins);
+    if (coinInput === null) {
+      if (coins.length !== 1)
+        throw new Error(
+          "A profile without a coin selector must register exactly one recovery coin.",
+        );
+      this.#profileCoinId = coins[0]?.id ?? null;
       return;
     }
-    receiveLabel.textContent = "Core receive minimum";
-    changeLabel.textContent = "Core change minimum";
-    defined(networkInput.options[0]).textContent = "Mainnet";
-    defined(networkInput.options[1]).textContent = "Testnet";
-    for (const [component, enabled] of [
-      ["core", scanCoreInput.checked],
-      ["legacyCore", scanCoreInput.checked && scanLegacyCoreInput.checked],
-      ["coinjoin", scanCoreInput.checked && scanCoinJoinInput.checked],
-      ["identityFunding", scanPlatformIdentitiesInput.checked && scanIdentityFundingInput.checked],
-      ["providerCollateral", scanCoreInput.checked && scanProviderCollateralInput.checked],
-      ["platform", scanPlatformAddressesInput.checked],
-      ["identity", scanPlatformIdentitiesInput.checked],
-    ] as const) {
-      for (const element of componentSettings[component]) element.hidden = !enabled;
+    appendCoinOptions(coinInput, coins);
+    const auto = document.createElement("option");
+    auto.value = "auto";
+    auto.textContent = "Auto-detect (exact formats only)";
+    auto.hidden = true;
+    auto.disabled = true;
+    coinInput.prepend(auto);
+    const defaultCoinId = coins[0]?.id ?? "";
+    this.#seedCoinId = defaultCoinId;
+    this.#publicCoinId = defaultCoinId;
+    coinInput.value = this.#seedCoinId;
+  }
+
+  showSelfTestPassed(checks: readonly string[], durationMs: number): void {
+    const { passportSelfTest, passportSelfTestSummary, recoveryRuntime } = this.#passport;
+    passportSelfTest.className = "self-test-badge passed";
+    passportSelfTest.textContent = SELF_TEST_TEXT.badgePassed;
+    passportSelfTestSummary.passed(checks.length, durationMs);
+    announceSelfTestPassed(this.#document, "startup", checks);
+    recoveryRuntime.textContent = this.#features.boundaryDescription;
+  }
+
+  /** A failed check of the startup self-test or, with `startup` false, of the full one. */
+  showSelfTestFailed(cause: unknown, startup = true): void {
+    const { passportSelfTest, passportSelfTestFailure, passportSelfTestSummary, recoveryRuntime } =
+      this.#passport;
+    passportSelfTest.className = "self-test-badge failed";
+    passportSelfTest.textContent = SELF_TEST_TEXT.badgeFailed;
+    const check = passportSelfTestFailure.add(cause);
+    // The full self-test's failure shows on its own "Full:" line.
+    if (startup) passportSelfTestSummary.failed([check]);
+    recoveryRuntime.textContent = "Blocked · self-test failure";
+    this.#candidateList?.close();
+    this.showError(cause instanceof Error ? cause.message : String(cause));
+  }
+
+  /** The passport's full self-test, which runs `plan` in this vault. */
+  installFullSelfTest(plan: FullSelfTestPlan): FullSelfTestControl {
+    return FullSelfTestControl.install(this.#document, "recovery-", plan);
+  }
+
+  setBuildInfo(): void {
+    new ReleasePassport(this.#document, "recovery-").populate(this.#buildInfo);
+  }
+
+  /** The controls whose changes change the scan estimate, in the page's order. */
+  #estimateInputs(): HTMLElement[] {
+    const { coinInput, watchOnlyKeys, watchOnlyMinimum, networkInput, accountInput } = this.#source;
+    return [
+      this.#seed.automaticCandidates,
+      this.#seed.batchMnemonics,
+      watchOnlyKeys,
+      watchOnlyMinimum,
+      ...(coinInput === null ? [] : [coinInput]),
+      ...this.#customPath.estimateInputs,
+      networkInput,
+      accountInput,
+      ...this.#coverage.estimateInputs,
+    ];
+  }
+
+  /** The source tabs: a click keeps each source's coin and shows the other source. */
+  #installSourceTabs(): void {
+    const { coinInput, sourceButtons } = this.#source;
+    for (const button of sourceButtons) {
+      const select = (): void => {
+        if (coinInput !== null) {
+          if (this.#sourceMode === "seed") this.#seedCoinId = coinInput.value;
+          else this.#publicCoinId = coinInput.value;
+        }
+        this.#sourceMode = button.dataset.sourceMode === "public" ? "public" : "seed";
+        if (coinInput !== null)
+          coinInput.value = this.#sourceMode === "public" ? this.#publicCoinId : this.#seedCoinId;
+        this.updateEstimate();
+      };
+      button.addEventListener("click", select);
     }
+    installArrowKeys(sourceButtons);
+    installArrowKeys(this.modeButtons);
   }
 
-  /** The fields of the person's provider keys, by the id of the coin that reads with one. */
-  const providerKeyFields = new Map<string, { field: ProviderKeyField; block: HTMLElement }>();
-
-  /** Shows a provider key's field while its coin is chosen for a seed scan, and hides it else. */
-  function showProviderKeyFields(): void {
-    const chosen =
-      sourceMode !== "seed"
-        ? []
-        : candidateMode()
-          ? candidatePicker.selectedIds()
-          : [coinInput?.value ?? profileCoinId ?? ""];
-    for (const [coinId, { block }] of providerKeyFields) block.hidden = !chosen.includes(coinId);
+  /** Whether a seed scan checks the candidate phrases across several coins. */
+  #candidateMode(): boolean {
+    return this.#sourceMode === "seed" && this.#seed.automaticCandidates.checked;
   }
 
-  function showError(message: string): void {
-    errorBox.textContent = message;
-    errorBox.hidden = false;
+  /** The opened list where it stands in for the typed phrases: in batch mode only. */
+  #standingList(): CandidateSource | undefined {
+    return this.#seedMode === "batch" ? this.#candidateList?.source : undefined;
   }
 
-  const renderers = createDiscoveryRenderers(document, writeClipboard, showError);
-  const { findingCard } = renderers;
-  const resultsView = createDiscoveryResultsView({
-    document,
-    resultList,
-    resultTabs,
-    resultsSection,
-    walletProgressRoot,
-    progressShell,
-    exportCsvButton,
-    exportJsonButton,
-    exportXlsxButton,
-    coinOrder: () => [...coinAdapters.keys()],
-    renderers,
-  });
-
-  for (const button of sourceButtons) {
-    const select = (): void => {
-      if (coinInput !== null) {
-        if (sourceMode === "seed") seedCoinId = coinInput.value;
-        else publicCoinId = coinInput.value;
-      }
-      sourceMode = button.dataset.sourceMode === "public" ? "public" : "seed";
-      if (coinInput !== null) coinInput.value = sourceMode === "public" ? publicCoinId : seedCoinId;
-      view.updateEstimate();
-    };
-    button.addEventListener("click", select);
-  }
-  installArrowKeys(sourceButtons);
-  installArrowKeys(modeButtons);
   /** The settings that decide how many provider lookups a seed scan needs; readInputs uses them too. */
-  function lookupSettings(coinId: string): SeedLookupSettings {
-    const dashSelected = coinId === "dash" || candidateMode();
-    return {
-      requestConcurrency: requestConcurrencyInput.value,
-      scanCore: dashSelected ? scanCoreInput.checked : true,
-      coreReceiveCount: coreReceiveInput.value,
-      coreChangeCount: coreChangeInput.value,
-      scanLegacyCore: dashSelected && scanCoreInput.checked && scanLegacyCoreInput.checked,
-      legacyCoreCount: legacyCoreCountInput.value,
-      scanCoinJoin: dashSelected && scanCoreInput.checked && scanCoinJoinInput.checked,
-      coinJoinExternalCount: coinJoinExternalCountInput.value,
-      coinJoinInternalCount: coinJoinInternalCountInput.value,
-      scanIdentityFunding:
-        dashSelected && scanPlatformIdentitiesInput.checked && scanIdentityFundingInput.checked,
-      scanProviderCollateral:
-        dashSelected && scanCoreInput.checked && scanProviderCollateralInput.checked,
-      providerCollateralCount: providerCollateralCountInput.value,
-      scanPlatformAddresses: dashSelected && scanPlatformAddressesInput.checked,
-      platformAddressCount: platformCountInput.value,
-      scanPlatformIdentities: dashSelected && scanPlatformIdentitiesInput.checked,
-      identityScanLimit: identityLimitInput.value,
-      includeUsedZeroBalance: includeUsedZeroInput.checked,
-      scanShieldedPool: dashSelected && scanShieldedInput.checked,
-    };
+  #lookupSettings(coinId: string): SeedLookupSettings {
+    return this.#coverage.lookupSettings(coinId === "dash" || this.#candidateMode());
   }
 
-  function adapterOf(id: string): RecoveryCoinAdapter {
-    const adapter = coinAdapters.get(id);
+  #adapterOf(id: string): RecoveryCoinAdapter {
+    const adapter = this.#coinAdapters.get(id);
     if (adapter === undefined) throw new Error(`Unsupported recovery coin: ${id}.`);
     return adapter;
   }
 
+  /** The id of the coin chosen, or the profile's only coin, or Dash. */
+  #chosenCoinId(): string {
+    return this.#source.coinInput?.value ?? this.#profileCoinId ?? "dash";
+  }
+
+  /** Shows the settings of the coin chosen for a seed scan: custom paths, components, labels. */
+  #setComponentSettings(): void {
+    const { coinScanHelp, genericCoinScanNote, networkInput } = this.#source;
+    const features = this.#features;
+    const coinId =
+      this.#candidateMode() && this.#candidatePicker.selectedIds().includes("dash")
+        ? "dash"
+        : this.#chosenCoinId();
+    const dash = coinId === "dash";
+    // The note of the one coin a seed scan checks; a scan across several coins and the public-key
+    // scan have none. Dash's note points to the "?" of each of its components.
+    coinScanHelp.hidden = this.#candidateMode() || this.#sourceMode === "public";
+    if (dash) genericCoinScanNote.textContent = DASH_SCAN_NOTE;
+    if (this.#sourceMode === "public") return;
+    const customPath =
+      this.#candidateMode() ||
+      !features.customPaths ||
+      features.parseCustomAccountRange === undefined ||
+      features.describeCustomPath === undefined
+        ? undefined
+        : this.#coinAdapters.get(coinId)?.customPath;
+    for (const element of this.#coverage.fields.dashCoverage) element.hidden = !dash;
+    this.#customPath.present(customPath, networkInput.value);
+    // A coin with a standard scan form (every coin but Dash) states its own labels and notes.
+    const standardScan = dash ? undefined : this.#coinAdapters.get(coinId)?.standardScan;
+    if (standardScan !== undefined) {
+      this.#presentStandardScan(standardScan);
+      return;
+    }
+    this.#source.receiveLabel.textContent = "Core receive minimum";
+    this.#source.changeLabel.textContent = "Core change minimum";
+    this.#nameNetworks();
+    this.#coverage.showComponents();
+  }
+
+  /** The labels and note of a coin's standard scan form, without Dash's components. */
+  #presentStandardScan(standardScan: NonNullable<RecoveryCoinAdapter["standardScan"]>): void {
+    const { receiveField, changeField, receiveLabel, changeLabel, genericCoinScanNote } =
+      this.#source;
+    this.#coverage.hideComponents();
+    receiveField.hidden = standardScan.receiveLabel === undefined;
+    changeField.hidden = standardScan.changeLabel === undefined;
+    receiveLabel.textContent = standardScan.receiveLabel ?? "";
+    changeLabel.textContent = standardScan.changeLabel ?? "";
+    genericCoinScanNote.textContent = standardScan.note;
+    this.#nameNetworks();
+  }
+
+  /** The names of the network choices. */
+  #nameNetworks(): void {
+    const { networkInput } = this.#source;
+    defined(networkInput.options[0]).textContent = "Mainnet";
+    defined(networkInput.options[1]).textContent = "Testnet";
+  }
+
+  /** Shows a provider key's field while its coin is chosen for a seed scan, and hides it else. */
+  #showProviderKeyFields(): void {
+    const chosen =
+      this.#sourceMode !== "seed"
+        ? []
+        : this.#candidateMode()
+          ? this.#candidatePicker.selectedIds()
+          : [this.#source.coinInput?.value ?? this.#profileCoinId ?? ""];
+    for (const [coinId, { block }] of this.#providerKeyFields)
+      block.hidden = !chosen.includes(coinId);
+  }
+
   /** Shows the minimum lookups and time of a seed scan, and the confirmation above the limit. */
-  function showLookupEstimate(coinIds: readonly string[], coinId: string): string {
+  #showLookupEstimate(coinIds: readonly string[], coinId: string): string {
+    const { largeScanWarning, largeScanLookups, largeScanConfirm } = this.#run;
     const phrases =
-      seedMode === "single"
+      this.#seedMode === "single"
         ? 1
-        : (candidateList?.source?.count ?? countCandidateLines(batchMnemonics.value));
+        : (this.#candidateList?.source?.count ??
+          countCandidateLines(this.#seed.batchMnemonics.value));
     const lookupEstimate = seedScanLookupEstimate(
       phrases,
-      coinIds.map(adapterOf),
-      lookupSettings(coinId),
-      requestConcurrencyInput.value,
+      coinIds.map((id) => this.#adapterOf(id)),
+      this.#lookupSettings(coinId),
+      this.#coverage.fields.requestConcurrencyInput.value,
     );
     const large = needsLargeScanConfirmation(lookupEstimate);
     largeScanWarning.hidden = !large;
@@ -638,450 +618,159 @@ export function createDiscoveryScannerView(
     return formatLookupEstimate(phrases, lookupEstimate);
   }
 
-  const view = {
-    form,
-    startButton,
-    cancelButton,
-    revealButton,
-    exportCsvButton,
-    exportXlsxButton,
-    exportJsonButton,
-    modeButtons,
-    estimateInputs,
-    readInputs(): RecoveryInputSnapshot {
-      const coinId = coinInput?.value ?? profileCoinId;
-      if (coinId === null || coinId.length === 0)
-        throw new Error("Recovery coin registry is empty.");
-      const list = standingList();
-      return {
-        coinId,
-        automaticCandidates: candidateMode(),
-        candidateCoinIds: candidatePicker.selectedIds(),
-        sourceMode,
-        watchOnlyKeys: watchOnlyKeys.value,
-        watchOnlyMinimumCount: watchOnlyMinimum.value,
-        network: networkInput.value,
-        account: accountInput.value,
-        singleMnemonic: singleMnemonic.value,
-        singlePassphrase: singlePassphrase.value,
-        batchMnemonics: batchMnemonics.value,
-        batchPassphrases: batchPassphrases.value,
-        ...(list === undefined ? {} : { candidateList: list }),
-        batchConcurrency: batchConcurrencyInput.value,
-        clearInputOnStart: clearInputOnStart.checked,
-        scanCustomPath: !candidateMode() && scanCustomPathInput.checked,
-        customPathTemplate: customPathTemplateInput.value,
-        scanCustomRange: customRangeInput.checked,
-        customPathRangeEnd: customRangeEndInput.value,
-        customPathFormat: customPathFormatInput.value,
-        customPathCount: customPathCountInput.value,
-        identityFundingCount: identityFundingCountInput.value,
-        identityStartIndex: identityStartInput.value,
-        identityGapLimit: identityGapInput.value,
-        ...lookupSettings(coinId),
-        largeScanConfirmed: largeScanConfirm.checked,
-        providerKeyTexts: Object.fromEntries(
-          [...providerKeyFields].map(([coinId, { field }]) => [coinId, field.read((text) => text)]),
-        ),
-      };
-    },
-    setMode(mode: RecoveryInputMode): void {
-      seedMode = mode;
-      singlePanel.hidden = sourceMode !== "seed" || mode !== "single";
-      batchPanel.hidden = sourceMode !== "seed" || mode !== "batch";
-      for (const button of modeButtons) markRadio(button, button.dataset.inputMode === mode);
-    },
-    setRevealed(value: boolean): void {
-      for (const element of [singleMnemonic, singlePassphrase, batchMnemonics, batchPassphrases]) {
-        element.classList.toggle("concealed", !value);
+  /** Offers the coins of the chosen source, and the networks of the chosen coin. */
+  #offerCoinsAndNetworks(publicInput: boolean): void {
+    const { coinInput, networkInput } = this.#source;
+    this.#seed.candidateOptions.hidden = !this.#candidateMode();
+    if (coinInput !== null) {
+      const autoOption = coinInput.querySelector<HTMLOptionElement>('option[value="auto"]');
+      if (autoOption !== null) {
+        autoOption.hidden = !publicInput;
+        autoOption.disabled = !publicInput;
       }
-      SecretToggle.present(revealButton, value, { subject: "input" });
-    },
-    clearVisibleSecrets(): void {
-      candidateList?.clear();
-      singleMnemonic.value = "";
-      singlePassphrase.value = "";
-      batchMnemonics.value = "";
-      batchPassphrases.value = "";
-      watchOnlyKeys.value = "";
-      for (const { field } of providerKeyFields.values()) field.clear();
-      this.updateEstimate();
-    },
-    showError,
-    clearError(): void {
-      errorBox.hidden = true;
-      errorBox.textContent = "";
-    },
-    setStatus(message: string): void {
-      statusBox.textContent = message;
-      statusBox.hidden = false;
-    },
-    hideStatus(): void {
-      statusBox.hidden = true;
-    },
-    // oxlint-disable-next-line max-lines-per-function -- part of the page factory below, split with it after 0.2.0
-    updateEstimate(): void {
-      const publicInput = sourceMode === "public";
-      candidateOptions.hidden = !candidateMode();
-      if (coinInput !== null) {
-        const autoOption = coinInput.querySelector<HTMLOptionElement>('option[value="auto"]');
-        if (autoOption !== null) {
-          autoOption.hidden = !publicInput;
-          autoOption.disabled = !publicInput;
-        }
-        offerSourceCoins(coinInput, coinAdapters, publicInput);
-        if (publicInput) publicCoinId = coinInput.value;
-        else seedCoinId = coinInput.value;
-      }
-      // A coin without a testnet here (most EVM networks) offers Mainnet only; a candidate scan
-      // reports such a coin as unsupported on Testnet instead.
-      offerNetworks(
-        networkInput,
-        candidateMode() || coinInput?.value === "auto"
-          ? undefined
-          : coinAdapters.get(coinInput?.value ?? profileCoinId ?? "")?.networks,
-      );
-      setComponentSettings();
-      showProviderKeyFields();
-      publicPanel.hidden = !publicInput;
-      seedSourcePanel.hidden = publicInput;
-      seedModeTabs.hidden = publicInput;
-      singlePanel.hidden = publicInput || seedMode !== "single";
-      batchPanel.hidden = publicInput || seedMode !== "batch";
-      // Public keys are no secret, and a list's candidates are never shown: nothing to show.
-      revealButton.hidden = publicInput || standingList() !== undefined;
-      for (const button of sourceButtons) {
-        const active = button.dataset.sourceMode === sourceMode;
-        markTab(button, active);
-      }
-      defined(accountInput.parentElement).hidden = publicInput;
-      if (coinInput !== null) defined(coinInput.parentElement).hidden = false;
-      sourceGrid.style.gridTemplateColumns = publicInput
-        ? coinInput === null
-          ? "1fr"
-          : "1.2fr 1fr"
-        : "";
-      seedCoverage.hidden = publicInput;
-      for (const input of [
-        singleMnemonic,
-        singlePassphrase,
-        batchMnemonics,
-        batchPassphrases,
-        batchConcurrencyInput,
-        accountInput,
-      ])
-        input.disabled = publicInput;
-      if (coinInput !== null) {
-        coinInput.disabled = candidateMode();
-        defined(coinInput.parentElement).hidden = candidateMode();
-      }
-      defined(batchConcurrencyInput.closest<HTMLElement>(".batch-concurrency-row")).hidden =
-        candidateMode();
-      requestConcurrencyInput.disabled = false;
-      defined(requestConcurrencyInput.parentElement).hidden = false;
-      includeUsedZeroInput.disabled = false;
-      defined(includeUsedZeroInput.parentElement).hidden = false;
+      offerSourceCoins(coinInput, this.#coinAdapters, publicInput);
+      if (publicInput) this.#publicCoinId = coinInput.value;
+      else this.#seedCoinId = coinInput.value;
+    }
+    // A coin without a testnet here (most EVM networks) offers Mainnet only; a candidate scan
+    // reports such a coin as unsupported on Testnet instead.
+    offerNetworks(
+      networkInput,
+      this.#candidateMode() || coinInput?.value === "auto"
+        ? undefined
+        : this.#coinAdapters.get(coinInput?.value ?? this.#profileCoinId ?? "")?.networks,
+    );
+  }
 
-      defined(watchOnlyMinimum.parentElement).hidden = !publicInput;
-      watchOnlyDetection.textContent =
-        "Select a coin, or use Auto-detect for formats that identify exactly one coin.";
-      if (publicInput) {
-        largeScanWarning.hidden = true;
-        largeScanConfirm.checked = false;
-        startButtonLabel.textContent = "Scan public keys";
-        defined(networkInput.options[0]).textContent = "Mainnet";
-        defined(networkInput.options[1]).textContent = "Testnet";
-        try {
-          const assertWatchOnlyBatchInput = features.assertWatchOnlyBatchInput;
-          const parseWatchOnlyLines = features.parseWatchOnlyLines;
-          const resolveWatchOnlyTargets = features.resolveWatchOnlyTargets;
-          if (
-            assertWatchOnlyBatchInput === undefined ||
-            parseWatchOnlyLines === undefined ||
-            resolveWatchOnlyTargets === undefined
-          ) {
-            throw new Error("Watch-only UI was enabled without its feature runtime.");
-          }
-          assertWatchOnlyBatchInput(watchOnlyKeys.value);
-          const selectedCoin = coinInput?.value ?? profileCoinId ?? "dash";
-          const candidateAdapters =
-            selectedCoin === "auto"
-              ? [...coinAdapters.values()]
-              : [defined(coinAdapters.get(selectedCoin))];
-          const targets = parseWatchOnlyLines(watchOnlyKeys.value).flatMap((line) =>
-            resolveWatchOnlyTargets(line, candidateAdapters),
-          );
-          // An empty field has no format to name yet: the note says what the field takes.
-          if (targets.length === 0) {
-            watchOnlyDetection.textContent = WATCH_ONLY_EMPTY_NOTE;
-            estimate.textContent = "Enter a public key";
-            return;
-          }
-          const labels = [
-            ...new Set(
-              targets.map(
-                ({ adapterId, material }) =>
-                  material.detectionLabel ?? defined(coinAdapters.get(adapterId)).label,
-              ),
-            ),
-          ];
-          const bip32 = targets.find(({ ambiguity }) => ambiguity?.kind === "bip32")?.ambiguity;
-          const sec1 = targets.some(({ ambiguity }) => ambiguity?.kind === "sec1");
-          const needsCoin =
-            selectedCoin === "auto" && targets.some(({ ambiguity }) => ambiguity !== undefined);
-          const formatText = needsCoin
-            ? `Coin could not be determined uniquely. Select Coin before scanning. Compatible candidates: ${labels.join(" · ")}.`
-            : bip32 !== undefined
-              ? `Ambiguous BIP32 xpub${bip32.depth === undefined ? "" : ` (depth ${bip32.depth})`}: coin and hardened purpose are not encoded. Compatible scan candidates: ${labels.join(" · ")}. A used address can identify a matching candidate; an unused key cannot be attributed.`
-              : sec1
-                ? `Ambiguous SEC1 public key: it contains no coin identifier. Compatible exact-address candidates: ${labels.join(" · ")}.`
-                : `${labels.join(" · ")}. Recognized encoded format.`;
-          const hasEncodedNetwork = targets.some(({ network }) => network !== undefined);
-          const hasSelectedNetwork = targets.some(({ network }) => network === undefined);
-          const networkText =
-            hasEncodedNetwork && hasSelectedNetwork
-              ? "The encoded network is used where present; other candidates use the selected network."
-              : hasEncodedNetwork
-                ? "The network encoded in the key is used."
-                : "Using the selected network.";
-          watchOnlyDetection.textContent = `${formatText} ${networkText} Only the public-key tab is scanned.`;
-          estimate.textContent = needsCoin
-            ? "Select one coin to continue"
-            : `${targets.length} coin scan${targets.length === 1 ? "" : "s"} · ${estimateInteger(watchOnlyMinimum.value, 1)} minimum addresses per derived branch; single public keys are checked exactly`;
-        } catch (cause) {
-          watchOnlyDetection.textContent = isPrivateMaterialError(cause)
-            ? "Private material is not accepted in the public-key field."
-            : cause instanceof Error
-              ? cause.message
-              : "Public key not recognized.";
-          estimate.textContent = "Check the public key input";
-        }
+  /** Shows the panels and fields of the chosen source. */
+  #showSource(publicInput: boolean): void {
+    const source = this.#source;
+    const seed = this.#seed;
+    const { coinInput, accountInput } = source;
+    source.publicPanel.hidden = !publicInput;
+    seed.seedSourcePanel.hidden = publicInput;
+    seed.seedModeTabs.hidden = publicInput;
+    seed.singlePanel.hidden = publicInput || this.#seedMode !== "single";
+    seed.batchPanel.hidden = publicInput || this.#seedMode !== "batch";
+    // Public keys are no secret, and a list's candidates are never shown: nothing to show.
+    this.revealButton.hidden = publicInput || this.#standingList() !== undefined;
+    for (const button of source.sourceButtons) {
+      const active = button.dataset.sourceMode === this.#sourceMode;
+      markTab(button, active);
+    }
+    defined(accountInput.parentElement).hidden = publicInput;
+    if (coinInput !== null) defined(coinInput.parentElement).hidden = false;
+    source.sourceGrid.style.gridTemplateColumns = publicInput
+      ? coinInput === null
+        ? "1fr"
+        : "1.2fr 1fr"
+      : "";
+    source.seedCoverage.hidden = publicInput;
+    for (const input of [
+      seed.singleMnemonic,
+      seed.singlePassphrase,
+      seed.batchMnemonics,
+      seed.batchPassphrases,
+      seed.batchConcurrencyInput,
+      accountInput,
+    ])
+      input.disabled = publicInput;
+    if (coinInput !== null) {
+      coinInput.disabled = this.#candidateMode();
+      defined(coinInput.parentElement).hidden = this.#candidateMode();
+    }
+    defined(seed.batchConcurrencyInput.closest<HTMLElement>(".batch-concurrency-row")).hidden =
+      this.#candidateMode();
+    this.#coverage.offerSharedSettings();
+
+    defined(source.watchOnlyMinimum.parentElement).hidden = !publicInput;
+    source.watchOnlyDetection.textContent =
+      "Select a coin, or use Auto-detect for formats that identify exactly one coin.";
+  }
+
+  /** The estimate of a public-key scan, and what the field recognizes. */
+  #estimatePublicKeys(): void {
+    const { estimate, largeScanWarning, largeScanConfirm, startButtonLabel } = this.#run;
+    const { watchOnlyKeys, watchOnlyMinimum, watchOnlyDetection } = this.#source;
+    largeScanWarning.hidden = true;
+    largeScanConfirm.checked = false;
+    startButtonLabel.textContent = "Scan public keys";
+    this.#nameNetworks();
+    const description = describeWatchOnlyInput(
+      this.#features,
+      this.#coinAdapters,
+      this.#chosenCoinId(),
+      watchOnlyKeys.value,
+      watchOnlyMinimum.value,
+    );
+    watchOnlyDetection.textContent = description.detection;
+    estimate.textContent = description.estimate;
+  }
+
+  /** The estimate of a seed scan across the coins chosen. */
+  #estimateCandidates(): void {
+    const { estimate, largeScanWarning, startButtonLabel } = this.#run;
+    const { coreReceiveInput, coreChangeInput, includeUsedZeroInput } = this.#coverage.fields;
+    defined(coreReceiveInput.parentElement).hidden = false;
+    defined(coreChangeInput.parentElement).hidden = false;
+    this.#required<HTMLElement>('label[for="core-receive-count"]').textContent =
+      "Receive minimum per standard family";
+    this.#required<HTMLElement>('label[for="core-change-count"]').textContent =
+      "Change minimum per standard family (where supported)";
+    startButtonLabel.textContent =
+      this.#seedMode === "single" ? "Scan selected coins" : "Check seed candidates";
+    const selected = this.#candidatePicker.selectedIds();
+    let lookupText: string;
+    try {
+      lookupText = this.#showLookupEstimate(selected, this.#chosenCoinId());
+    } catch {
+      largeScanWarning.hidden = true;
+      lookupText = "enter valid scan counts";
+    }
+    estimate.textContent = `${selected.map((id) => this.#coinAdapters.get(id)?.label).join(" · ") || "Select at least one coin"} · ${lookupText} · selected coins in parallel · shared network concurrency${includeUsedZeroInput.checked ? " · zero-balance history enabled" : ""}`;
+  }
+
+  /** The estimate of a seed scan of the one coin chosen. */
+  #estimateSeed(): void {
+    const { estimate, largeScanWarning, startButtonLabel } = this.#run;
+    const coverage = this.#coverage.fields;
+    coverage.coinJoinPathPreview.textContent = coinJoinPathPattern(this.#source.networkInput.value);
+    try {
+      const coinId = this.#chosenCoinId();
+      const lookupText = this.#showLookupEstimate([coinId], coinId);
+      const standardScan = this.#coinAdapters.get(coinId)?.standardScan;
+      if (standardScan !== undefined) {
+        estimate.textContent = `${standardScan.estimate(
+          coverage.coreReceiveInput.value,
+          coverage.coreChangeInput.value,
+          {
+            customPath: this.#customPath.selected,
+            customRange: this.#customPath.rangeSelected,
+            requests: coverage.requestConcurrencyInput.value,
+            includeUsedZero: coverage.includeUsedZeroInput.checked,
+          },
+        )} · ${lookupText}`;
+        startButtonLabel.textContent = standardScan.startLabel;
         return;
       }
-      if (candidateMode()) {
-        defined(coreReceiveInput.parentElement).hidden = false;
-        defined(coreChangeInput.parentElement).hidden = false;
-        required<HTMLElement>('label[for="core-receive-count"]').textContent =
-          "Receive minimum per standard family";
-        required<HTMLElement>('label[for="core-change-count"]').textContent =
-          "Change minimum per standard family (where supported)";
-        startButtonLabel.textContent =
-          seedMode === "single" ? "Scan selected coins" : "Check seed candidates";
-        const selected = candidatePicker.selectedIds();
-        let lookupText: string;
-        try {
-          lookupText = showLookupEstimate(selected, coinInput?.value ?? profileCoinId ?? "dash");
-        } catch {
-          largeScanWarning.hidden = true;
-          lookupText = "enter valid scan counts";
-        }
-        estimate.textContent = `${selected.map((id) => coinAdapters.get(id)?.label).join(" · ") || "Select at least one coin"} · ${lookupText} · selected coins in parallel · shared network concurrency${includeUsedZeroInput.checked ? " · zero-balance history enabled" : ""}`;
-        return;
-      }
-      coinJoinPathPreview.textContent = coinJoinPathPattern(networkInput.value);
-      try {
-        const coinId = coinInput?.value ?? profileCoinId ?? "dash";
-        const lookupText = showLookupEstimate([coinId], coinId);
-        const standardScan = coinAdapters.get(coinId)?.standardScan;
-        if (standardScan !== undefined) {
-          estimate.textContent = `${standardScan.estimate(
-            coreReceiveInput.value,
-            coreChangeInput.value,
-            {
-              customPath: scanCustomPathInput.checked,
-              customRange: customRangeInput.checked,
-              requests: requestConcurrencyInput.value,
-              includeUsedZero: includeUsedZeroInput.checked,
-            },
-          )} · ${lookupText}`;
-          startButtonLabel.textContent = standardScan.startLabel;
-          return;
-        }
-        startButtonLabel.textContent = "Scan Dash holdings";
-        estimate.textContent = `${dashScanEstimate({
-          scanCore: scanCoreInput.checked,
-          receiveCount: coreReceiveInput.value,
-          changeCount: coreChangeInput.value,
-          customPath: scanCustomPathInput.checked,
-          scanLegacyCore: scanLegacyCoreInput.checked,
-          legacyCoreCount: legacyCoreCountInput.value,
-          scanCoinJoin: scanCoinJoinInput.checked,
-          coinJoinExternalCount: coinJoinExternalCountInput.value,
-          coinJoinInternalCount: coinJoinInternalCountInput.value,
-          scanIdentityFunding: scanIdentityFundingInput.checked,
-          scanProviderCollateral: scanProviderCollateralInput.checked,
-          providerCollateralCount: providerCollateralCountInput.value,
-          scanPlatformAddresses: scanPlatformAddressesInput.checked,
-          platformCount: platformCountInput.value,
-          scanPlatformIdentities: scanPlatformIdentitiesInput.checked,
-          identityLimit: identityLimitInput.value,
-          requestConcurrency: requestConcurrencyInput.value,
-          includeUsedZero: includeUsedZeroInput.checked,
-          scanShielded: scanShieldedInput.checked,
-        })} · ${lookupText}`;
-      } catch {
-        largeScanWarning.hidden = true;
-        estimate.textContent = "Enter valid scan counts";
-      }
-    },
-    setRunning(value: boolean, selfTestPassed: boolean, hasCompletedScan: boolean): void {
-      document.body.classList.toggle("recovery-is-scanning", value);
-      startButton.disabled = value || !selfTestPassed;
-      cancelButton.disabled = !value;
-      clearButton.disabled = value;
-      for (const input of form.querySelectorAll<
-        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-      >("input,select,textarea")) {
-        input.disabled = value;
-      }
-      for (const button of [...modeButtons, ...sourceButtons]) button.disabled = value;
-      revealButton.disabled = value;
-      // The loop above opened the list's controls too; they wait for the startup self-test.
-      candidateList?.setEnabled(!value && selfTestPassed);
-      if (value) startButtonLabel.textContent = "Scanning…";
-      else if (hasCompletedScan) {
-        this.updateEstimate();
-        startButtonLabel.textContent = "Run a new scan";
-      } else this.updateEstimate();
-    },
-    showProgress(): void {
-      progressShell.hidden = false;
-    },
-    renderWalletProgress(walletProgress: ReadonlyMap<string, WalletProgressView>): void {
-      walletProgressRoot.replaceChildren();
-      let completed = 0;
-      for (const progress of walletProgress.values()) {
-        const row = document.createElement("div");
-        row.className = `wallet-progress-row ${progress.state}`;
-        const label = document.createElement("strong");
-        label.textContent = progress.label;
-        const detail = document.createElement("span");
-        detail.textContent =
-          progress.sections.size === 0
-            ? `${progress.stage} · ${progress.message}`
-            : [...progress.sections.entries()]
-                .map(([section, message]) => `${progressSectionLabels[section]}: ${message}`)
-                .join(" · ");
-        const state = document.createElement("i");
-        state.textContent = progress.state;
-        row.append(label, detail, state);
-        walletProgressRoot.append(row);
-        if (progress.state === "complete" || progress.state === "failed") completed += 1;
-      }
-      const total = walletProgress.size;
-      progressBar.style.width = total === 0 ? "0%" : `${(completed / total) * 100}%`;
-      progressText.textContent =
-        total === 0
-          ? "Preparing…"
-          : `Completed ${completed} of ${total} scan${total === 1 ? "" : "s"} · every active stage is shown below.`;
-    },
-    progressSectionLabel(section: RecoveryProgress["section"]): string {
-      return progressSectionLabels[section];
-    },
-    renderLiveFinding(
-      inputId: string,
-      section: RecoverySectionId,
-      finding: RecoveryFinding,
-      findingCount: number,
-    ): void {
-      resultsSection.hidden = false;
-      let live = resultList.querySelector<HTMLElement>("#live-recovery-findings");
-      if (live === null) {
-        live = document.createElement("section");
-        live.id = "live-recovery-findings";
-        live.className = "live-findings";
-        const label = document.createElement("p");
-        label.textContent =
-          "Found while scanning · final proof/state summary will replace this live list";
-        live.append(label);
-        resultList.prepend(live);
-      }
-      if (findingCount <= 200) {
-        live.append(
-          findingCard(
-            { ...finding, subtitle: `${inputId} · ${section} · ${finding.subtitle}` },
-            true,
-          ),
-        );
-      } else if (findingCount === 201) {
-        const note = document.createElement("p");
-        note.textContent =
-          "More than 200 live findings: further rows are retained for the final result and export without expanding the live DOM.";
-        live.append(note);
-      }
-    },
-    renderResults(
-      results: readonly RecoveryWalletResult[],
-      selectedCoinId: string | null,
-      exportFormats: ReadonlySet<RecoveryExportFormat>,
-      selectCoin: (coinId: string) => void,
-    ): void {
-      resultsView.render(results, selectedCoinId, exportFormats, selectCoin);
-    },
-    resetResults(): void {
-      resultsView.reset();
-    },
-    populateCoins(coins: ReadonlyArray<RecoveryCoinAdapter>): void {
-      if (coins.length === 0) throw new Error("Recovery coin registry is empty.");
-      defined(automaticCandidates.closest<HTMLElement>(".candidate-choice")).hidden =
-        features.seedDiscovery === false || coins.length < 2;
-      for (const coin of coins) {
-        coinAdapters.set(coin.id, coin);
-        const need = coin.providerKey;
-        if (need !== undefined)
-          providerKeyFields.set(coin.id, {
-            field: ProviderKeyField.install(document, need.fieldId, need.notice),
-            block: required<HTMLElement>(`#${need.fieldId}-block`),
-          });
-      }
-      candidatePicker.populate(coins);
-      if (coinInput === null) {
-        if (coins.length !== 1)
-          throw new Error(
-            "A profile without a coin selector must register exactly one recovery coin.",
-          );
-        profileCoinId = coins[0]?.id ?? null;
-        return;
-      }
-      appendCoinOptions(coinInput, coins);
-      const auto = document.createElement("option");
-      auto.value = "auto";
-      auto.textContent = "Auto-detect (exact formats only)";
-      auto.hidden = true;
-      auto.disabled = true;
-      coinInput.prepend(auto);
-      const defaultCoinId = coins[0]?.id ?? "";
-      seedCoinId = defaultCoinId;
-      publicCoinId = defaultCoinId;
-      coinInput.value = seedCoinId;
-    },
-    showSelfTestPassed(checks: readonly string[], durationMs: number): void {
-      passportSelfTest.className = "self-test-badge passed";
-      passportSelfTest.textContent = SELF_TEST_TEXT.badgePassed;
-      passportSelfTestSummary.passed(checks.length, durationMs);
-      announceSelfTestPassed(document, "startup", checks);
-      recoveryRuntime.textContent = features.boundaryDescription;
-    },
-    /** A failed check of the startup self-test or, with `startup` false, of the full one. */
-    showSelfTestFailed(cause: unknown, startup = true): void {
-      passportSelfTest.className = "self-test-badge failed";
-      passportSelfTest.textContent = SELF_TEST_TEXT.badgeFailed;
-      const check = passportSelfTestFailure.add(cause);
-      // The full self-test's failure shows on its own "Full:" line.
-      if (startup) passportSelfTestSummary.failed([check]);
-      recoveryRuntime.textContent = "Blocked · self-test failure";
-      candidateList?.close();
-      showError(cause instanceof Error ? cause.message : String(cause));
-    },
-    /** The passport's full self-test, which runs `plan` in this vault. */
-    installFullSelfTest(plan: FullSelfTestPlan): FullSelfTestControl {
-      return FullSelfTestControl.install(document, "recovery-", plan);
-    },
-    setBuildInfo(): void {
-      new ReleasePassport(document, "recovery-").populate(buildInfo);
-    },
-  };
-  return view;
+      startButtonLabel.textContent = "Scan Dash holdings";
+      estimate.textContent = `${this.#coverage.dashEstimate(this.#customPath.selected)} · ${lookupText}`;
+    } catch {
+      largeScanWarning.hidden = true;
+      estimate.textContent = "Enter valid scan counts";
+    }
+  }
+}
+
+/** The Discovery Scanner page's view of `document`, with the features of its build. */
+export function createDiscoveryScannerView(
+  document: Document,
+  buildInfo: typeof BUILD_INFO,
+  /** Writes a public result value to the clipboard through the shell (requestPublicCopy). */
+  writeClipboard: (text: string) => Promise<void>,
+  features: DiscoveryFeatureRuntime,
+): ScannerView {
+  return new ScannerView(document, buildInfo, writeClipboard, features);
 }
 
 export type DiscoveryScannerView = ReturnType<typeof createDiscoveryScannerView>;
