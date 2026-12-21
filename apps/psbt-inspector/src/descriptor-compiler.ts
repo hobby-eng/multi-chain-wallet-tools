@@ -104,7 +104,10 @@ function tapscriptAnalysisRows(analyses: readonly string[]): DescriptorRow[] {
   return analyses.map((value, index) => ({ label: `Tapscript analysis ${index + 1}`, value }));
 }
 
-/** The scripts of a single-key output (pk, pkh, wpkh, or a Taproot key path) of `concreteKey`. */
+/**
+ * The scripts of a single-key output of `concreteKey`: pk(), pkh() or wpkh(). The fourth direct
+ * output, rawtr(), compiles with tr().
+ */
 function singleKeyScripts(type: string, concreteKey: string): Omit<CompiledScripts, "analyses"> {
   if (type === "pk") {
     const script = Uint8Array.of(concreteKey.length / 2, ...hexToBytes(concreteKey), 0xac);
@@ -117,21 +120,11 @@ function singleKeyScripts(type: string, concreteKey: string): Omit<CompiledScrip
     const asm = `OP_DUP OP_HASH160 <${bytesToHex(digest)}> OP_EQUALVERIFY OP_CHECKSIG`;
     return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2PKH" };
   }
-  if (type === "wpkh") {
-    if (concreteKey.length !== 66) throw new Error("wpkh requires a compressed public key.");
-    const digest = hash160(hexToBytes(concreteKey));
-    const script = Uint8Array.of(0x00, 0x14, ...digest);
-    const asm = `OP_0 <${bytesToHex(digest)}>`;
-    return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2WPKH" };
-  }
-  const xOnly = concreteKey.length === 66 ? concreteKey.slice(2) : concreteKey;
-  const script = Uint8Array.of(0x51, 0x20, ...hexToBytes(xOnly));
-  return {
-    spendingScript: script,
-    scriptPubKey: script,
-    asm: `OP_1 <${xOnly}>`,
-    outputType: "P2TR",
-  };
+  if (concreteKey.length !== 66) throw new Error("wpkh requires a compressed public key.");
+  const digest = hash160(hexToBytes(concreteKey));
+  const script = Uint8Array.of(0x00, 0x14, ...digest);
+  const asm = `OP_0 <${bytesToHex(digest)}>`;
+  return { spendingScript: script, scriptPubKey: script, asm, outputType: "P2WPKH" };
 }
 
 /**
@@ -225,17 +218,16 @@ function concreteOutput(
   let analyses: readonly DescriptorRow[] = [];
 
   if (type === "tr" || type === "rawtr") {
-    const payment = compileTaprootDescriptor(payload, network, wildcardIndex, multipathChoice);
-    return {
-      asm: decodeScript(bytesToHex(payment.script), chain, network, "script-pubkey").asm,
-      rows: [
-        { label: "scriptPubKey", value: bytesToHex(payment.script) },
-        { label: "Address", value: payment.address },
-        { label: "Output type", value: "P2TR" },
-        { label: "Witness version", value: "1" },
-        ...tapscriptAnalysisRows(payment.leafAnalyses),
-      ],
-    };
+    // The same rows as every other output, from the shared classifier: the Taproot path wrote four
+    // of them by hand, so rawtr(K) lacked the size and witness program raw(5120K) shows
+    // (AUD-041-UI007).
+    const taproot = compileTaprootDescriptor(payload, network, wildcardIndex, multipathChoice);
+    spendingScript = taproot.script;
+    scriptPubKey = taproot.script;
+    asm = decodeScript(bytesToHex(taproot.script), chain, network, "script-pubkey").asm;
+    concretePayload = taproot.concrete;
+    outputType = "P2TR";
+    analyses = tapscriptAnalysisRows(taproot.leafAnalyses);
   } else if (type === "multi" || type === "sortedmulti") {
     const parsed = expression(payload);
     if (parsed === null) return null;
@@ -322,10 +314,7 @@ function concreteOutput(
     }
     concretePayload = `${type}(${concreteMiniscript})`;
   } else if (DESCRIPTOR_FRAGMENTS.has("directOutputs", type)) {
-    const concreteKey =
-      type === "rawtr" && /^[0-9a-fA-F]{64}$/u.test(argument)
-        ? argument.toLowerCase()
-        : materializeDescriptorKey(argument, network, multipathChoice, wildcardIndex);
+    const concreteKey = materializeDescriptorKey(argument, network, multipathChoice, wildcardIndex);
     ({ spendingScript, scriptPubKey, asm, outputType } = singleKeyScripts(type, concreteKey));
     concretePayload = `${type}(${concreteKey})`;
   } else if (type === "addr") {

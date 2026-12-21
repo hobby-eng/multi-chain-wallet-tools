@@ -233,6 +233,12 @@ export interface CompiledTaproot {
   readonly script: Uint8Array;
   readonly address: string;
   /**
+   * The descriptor of this one output, without checksum: each key written as the x-only key it
+   * derives at this branch and index, a musig() as its aggregate key, and a sortedmulti_a() as a
+   * multi_a() in sorted order.
+   */
+  readonly concrete: string;
+  /**
    * The Miniscript analysis of each Tapscript leaf, in the order the tree lists the leaves, made
    * from the x-only keys the leaf derives at this branch and index.
    */
@@ -284,7 +290,8 @@ export function compileTaprootDescriptor(
     const tag = sha256(new TextEncoder().encode("TapBranch"));
     return sha256(Uint8Array.of(...tag, ...tag, ...first, ...second));
   };
-  function treeHash(text: string, depth = 0): Uint8Array {
+  /** The BIP341 hash of the tree `text` and the tree written with its derived keys. */
+  function compiledTree(text: string, depth = 0): { hash: Uint8Array; text: string } {
     if (depth > CONSENSUS_LIMITS.maximumTaprootTreeDepth)
       throw new Error("Taproot tree exceeds 128 levels.");
     if (text.startsWith("{")) {
@@ -292,14 +299,14 @@ export function compileTaprootDescriptor(
       const nodes = splitTopLevel(text.slice(1, -1));
       if (nodes.length !== 2)
         throw new Error("Taproot tree branches must have exactly two children.");
-      return tapBranchHash(
-        treeHash(defined(nodes[0]), depth + 1),
-        treeHash(defined(nodes[1]), depth + 1),
-      );
+      const left = compiledTree(defined(nodes[0]), depth + 1);
+      const right = compiledTree(defined(nodes[1]), depth + 1);
+      return { hash: tapBranchHash(left.hash, right.hash), text: `{${left.text},${right.text}}` };
     }
-    const leaf = compilePolicyMiniscript(fragment(text), { tapscript: true, context: "tapscript" });
+    const concrete = fragment(text);
+    const leaf = compilePolicyMiniscript(concrete, { tapscript: true, context: "tapscript" });
     leafAnalyses.push(leaf.analysis);
-    return tapLeafHash(leaf.script);
+    return { hash: tapLeafHash(leaf.script), text: concrete };
   }
   const type = payload.startsWith("rawtr(") ? "rawtr" : "tr";
   const open = payload.indexOf("(");
@@ -308,13 +315,16 @@ export function compileTaprootDescriptor(
   const args = splitTopLevel(payload.slice(open + 1, -1));
   if (args.length < 1 || args.length > (type === "tr" ? 2 : 1))
     throw new Error("Invalid Taproot descriptor arity.");
-  const internal = hexToBytes(key(defined(args[0])));
+  const internalKey = key(defined(args[0]));
+  const internal = hexToBytes(internalKey);
+  const tree = args[1] === undefined ? null : compiledTree(args[1]);
   // rawtr() names the output key itself (BIP-394): no tweak.
   const output =
     type === "rawtr"
       ? witnessV1Output(internal, network)
-      : taprootOutput(internal, args[1] === undefined ? null : treeHash(args[1]), network);
-  return { ...output, leafAnalyses };
+      : taprootOutput(internal, tree?.hash ?? null, network);
+  const concrete = `${type}(${internalKey}${tree === null ? "" : `,${tree.text}`})`;
+  return { ...output, concrete, leafAnalyses };
 }
 
 /** The version 1 witness output of the x-only key `outputKey` and its address. */
