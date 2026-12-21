@@ -23,7 +23,7 @@ import type {
   RecoveryWatchOnlyInput,
   RecoveryWatchOnlyScanConfig,
 } from "../../types.js";
-import { validateIdentityLookup } from "./identity-scanner.js";
+import { listsIdentity, validateIdentityLookup } from "./identity-scanner.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { validatePlatformAddressBatch } from "./platform-scanner.js";
 import { scanDashShieldedWatchOnly } from "./shielded-watch-only.js";
@@ -32,7 +32,7 @@ import {
   RECOVERY_CORE_ADDRESS_BATCH,
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
-import { scanBranch } from "../../address-book.js";
+import { scanBranch, showsResource } from "../../address-book.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
 import {
   ADDRESS_DISCOVERY_GAP,
@@ -258,7 +258,8 @@ async function scanPlatformXpub(
       addressStates.set(item.address, info);
       const used = info.balance > 0n || info.nonce > 0n;
       if (used) target = gap.extend(target, item.index);
-      if (info.balance === 0n && !(config.includeUsedZeroBalance && used)) continue;
+      if (!showsResource({ holdsValue: info.balance > 0n, used }, config.includeUsedZeroBalance))
+        continue;
       const finding: RecoveryFinding = {
         id: `dash-platform-xpub:${item.index}`,
         title: item.address,
@@ -327,7 +328,10 @@ async function scanIdentityLookup(
   const identityResult = validateIdentityLookup(
     await client.identity(publicKeyHashHex, context.signal),
   );
-  const findings: RecoveryFinding[] = identityResult.identities.map((identity) => {
+  const shown = identityResult.identities.filter((identity) =>
+    listsIdentity(identity, config.includeUsedZeroBalance),
+  );
+  const findings: RecoveryFinding[] = shown.map((identity) => {
     const finding: RecoveryFinding = {
       id: `identity:${identity.identifier}`,
       title: identity.identifier,
@@ -342,7 +346,7 @@ async function scanIdentityLookup(
     context.onFinding(input.id, "identity", finding);
     return finding;
   });
-  if (identityResult.identities.length > 1) {
+  if (findings.length > 1) {
     findings.forEach((finding) => {
       finding.fields.push({
         label: "Note",

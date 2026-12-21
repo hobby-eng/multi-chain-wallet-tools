@@ -3,6 +3,7 @@ import { bytesToHex, encodeP2pkh, hash160, wipe } from "@ckd/core/crypto.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
 import { encodePlatformP2pkh } from "@ckd/coins/dash/platform.js";
 import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
+import { showsResource } from "../../address-book.js";
 import { WalletScan } from "../../wallet-result.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type {
@@ -16,7 +17,7 @@ import type {
 import { DASH_COIN } from "./coin.js";
 import type { DashPlatformClient } from "./platform-client.js";
 import { validatePlatformAddressBatch } from "./platform-scanner.js";
-import { validateIdentityLookup } from "./identity-scanner.js";
+import { listsIdentity, validateIdentityLookup } from "./identity-scanner.js";
 import { summarizeDashSections } from "./summary.js";
 import {
   fetchDashScanIndexedHeight,
@@ -142,7 +143,13 @@ export class ExactPublicKeyScan {
     const findings: RecoveryFinding[] = this.#core.flatMap((form, index) => {
       const info = infos[index];
       if (info === undefined) throw new ExactKeyScanError("batch");
-      if (info.balance === 0n && !(includeUsedZeroBalance && info.txCount > 0)) return [];
+      if (
+        !showsResource(
+          { holdsValue: info.balance > 0n, used: info.txCount > 0 },
+          includeUsedZeroBalance,
+        )
+      )
+        return [];
       return [
         {
           id: `dash-public-key:core:${form.address}`,
@@ -178,7 +185,10 @@ export class ExactPublicKeyScan {
     const findings: RecoveryFinding[] =
       info !== undefined &&
       info !== null &&
-      (info.balance > 0n || (this.#config.includeUsedZeroBalance && info.nonce > 0n))
+      showsResource(
+        { holdsValue: info.balance > 0n, used: info.nonce > 0n },
+        this.#config.includeUsedZeroBalance,
+      )
         ? [
             {
               id: `dash-public-key:platform:${this.#platformAddress}`,
@@ -207,7 +217,10 @@ export class ExactPublicKeyScan {
     const response = validateIdentityLookup(
       await this.#client.identity(this.#hash, this.#context.signal),
     );
-    const findings: RecoveryFinding[] = response.identities.map((identity) => ({
+    const shown = response.identities.filter((identity) =>
+      listsIdentity(identity, this.#config.includeUsedZeroBalance),
+    );
+    const findings: RecoveryFinding[] = shown.map((identity) => ({
       id: `dash-public-key:identity:${identity.identifier}`,
       title: identity.identifier,
       subtitle: "Identity matched by unique compressed-key HASH160",
@@ -223,7 +236,7 @@ export class ExactPublicKeyScan {
       title: "Dash Platform · exact identity lookup",
       description: "Proof-verified lookup by the compressed public key hash.",
       state: "complete",
-      metrics: [{ label: "Identities found", value: String(findings.length) }],
+      metrics: [{ label: "Identities found", value: String(response.identities.length) }],
       findings,
       scanned: 1,
       source: "Dash Platform DAPI · trusted quorum discovery",

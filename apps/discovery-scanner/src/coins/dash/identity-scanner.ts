@@ -11,6 +11,7 @@ import type {
   RecoveryProgress,
   RecoveryScanConfig,
 } from "../../types.js";
+import { showsResource } from "../../address-book.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { platformHistoryFields, validatePlatformHistory } from "./platform-history.js";
 import {
@@ -129,6 +130,18 @@ async function awaitIdentityBatch(
   } finally {
     clearInterval(heartbeat);
   }
+}
+
+/**
+ * Whether a scan lists an Identity it found. An Identity that exists was used, so the rule of every
+ * resource decides: listed when it holds credits, or when used resources with a zero balance were
+ * asked for (AUD-042-FUN012).
+ */
+export function listsIdentity(
+  identity: { readonly balance: bigint },
+  includeUsedZeroBalance: boolean,
+): boolean {
+  return showsResource({ holdsValue: identity.balance > 0n, used: true }, includeUsedZeroBalance);
 }
 
 export function validateIdentityLookup(
@@ -345,6 +358,8 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
             if (seen.has(identity.identifier)) continue;
             seen.add(identity.identifier);
             totalBalance += identity.balance;
+            // Found, it has reset the gap above; hidden, it gets no history or funding request.
+            if (!listsIdentity(identity, config.includeUsedZeroBalance)) continue;
             const details = await identityDetails(identity, client, signal, {
               root,
               network,
@@ -390,7 +405,7 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
         value: formatDashFromCredits(totalBalance),
         tone: totalBalance > 0n ? "positive" : "neutral",
       },
-      { label: "Identities found", value: String(findings.length) },
+      { label: "Identities found", value: String(seen.size) },
       { label: "Indexes checked", value: String(scanned) },
       { label: "Final empty gap", value: `${consecutiveEmpty}/${config.identityGapLimit}` },
       { label: "Proof queries", value: String(proofQueries) },

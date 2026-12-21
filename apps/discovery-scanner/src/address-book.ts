@@ -28,6 +28,19 @@ export interface AddressSource<State> {
   key?(address: string): string;
 }
 
+/**
+ * Whether a scan lists a resource it found, such as an address, an account, a stake key or an
+ * Identity: always when it holds value, and when it was used but holds nothing only if used
+ * resources with a zero balance were asked for. A scan counts every used resource for its gap
+ * before it asks, so that a hidden one still moves the gap on (AUD-042-FUN012).
+ */
+export function showsResource(
+  resource: { readonly holdsValue: boolean; readonly used: boolean },
+  includeUsedZeroBalance: boolean,
+): boolean {
+  return resource.holdsValue || (resource.used && includeUsedZeroBalance);
+}
+
 /** A derived address of a batch. */
 export interface BatchAddress {
   readonly address: string;
@@ -71,7 +84,9 @@ export class AddressBook<State> {
       if (used) {
         target = this.gap.extend(target, derived.index, options.maximum);
       }
-      if (this.#holdsValue(state) || (used && options.includeUsedZeroBalance))
+      if (
+        showsResource({ holdsValue: this.#holdsValue(state), used }, options.includeUsedZeroBalance)
+      )
         shown.push({ derived, state });
     }
     return { target, shown };

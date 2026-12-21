@@ -21,7 +21,7 @@ import type {
   RecoveryWatchOnlyInput,
   RecoveryWatchOnlyScanConfig,
 } from "../../types.js";
-import { AddressBook, scanBranches } from "../../address-book.js";
+import { AddressBook, scanBranches, showsResource } from "../../address-book.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { NO_TOKENS, type TokenScan, type WithTokens } from "../token-scan.js";
 import { heightsText } from "../height-range.js";
@@ -121,9 +121,13 @@ export function evmWatchOnlyScan(
       const entry = state.own;
       const balance = BigInt(entry.balance);
       if (
-        balance === 0n &&
-        !(holdings.holds?.(state) ?? false) &&
-        !(config.includeUsedZeroBalance && holdings.used(state))
+        !showsResource(
+          {
+            holdsValue: balance > 0n || holdings.holds?.(state) === true,
+            used: holdings.used(state),
+          },
+          config.includeUsedZeroBalance,
+        )
       )
         return;
       const finding: RecoveryFinding = {

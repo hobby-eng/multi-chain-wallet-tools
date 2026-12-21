@@ -12,7 +12,7 @@ import { CARDANO_PROFILES, type CardanoMaster } from "@ckd/coins/cardano/profile
 import type { CardanoStakeAccountDetailView } from "@ckd/network-boundary/data-types.js";
 import type { RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
 import { CARDANO_FACTS, CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
-import { AddressFindings } from "../../address-book.js";
+import { AddressFindings, showsResource } from "../../address-book.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
 import type {
@@ -277,7 +277,8 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
           const elsewhere = holdings.script.lovelace + holdings.other.lovelace;
           apart += elsewhere;
           // A used stake key that holds nothing is shown when used empty ones are asked for.
-          if (config.includeUsedZeroBalance || (finding.balanceAtomic ?? 0n) > 0n || elsewhere > 0n)
+          const holdsValue = (finding.balanceAtomic ?? 0n) > 0n || elsewhere > 0n;
+          if (showsResource({ holdsValue, used: true }, config.includeUsedZeroBalance))
             found.show(
               stakeKey.state.stakeAddress,
               CardanoSeedKeys.path(stakeKey.account, 2, stakeKey.stakeIndex),

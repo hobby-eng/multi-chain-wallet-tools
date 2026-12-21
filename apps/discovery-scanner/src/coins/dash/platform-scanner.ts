@@ -7,6 +7,7 @@ import { bytesToHex, hash160, wipe } from "@ckd/core/crypto.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
 import { encodePlatformP2pkh } from "@ckd/coins/dash/platform.js";
 import type { RecoveryFinding, RecoverySection } from "../../types.js";
+import { showsResource } from "../../address-book.js";
 import { RECOVERY_PLATFORM_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { platformHistoryFields, validatePlatformHistory } from "./platform-history.js";
@@ -223,7 +224,10 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
             target = gap.extend(target, derived.index);
             usedCount += 1;
             if (info.balance > 0n) fundedCount += 1;
-            if (info.balance === 0n && !config.includeUsedZeroBalance) continue;
+            if (
+              !showsResource({ holdsValue: info.balance > 0n, used }, config.includeUsedZeroBalance)
+            )
+              continue;
             displayed.push({ derived, info });
           }
           const histories = await Promise.all(

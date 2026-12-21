@@ -23,7 +23,7 @@ import type {
   RecoveryWatchOnlyInput,
   RecoveryWatchOnlyScanConfig,
 } from "../../types.js";
-import { AddressBook, scanBranches } from "../../address-book.js";
+import { AddressBook, scanBranches, showsResource } from "../../address-book.js";
 import {
   addressFor,
   bitcoinAddressSource,
@@ -240,7 +240,8 @@ async function scanBitcoinPublicKey(
       const entry = defined(entries[position]);
       const balance = BigInt(entry.balance);
       const used = balance > 0n || entry.transactionCount > 0;
-      if (balance === 0n && !(config.includeUsedZeroBalance && used)) continue;
+      if (!showsResource({ holdsValue: balance > 0n, used }, config.includeUsedZeroBalance))
+        continue;
       const finding: RecoveryFinding = {
         id: `bitcoin:public-key:${candidate.address}`,
         title: candidate.address,
