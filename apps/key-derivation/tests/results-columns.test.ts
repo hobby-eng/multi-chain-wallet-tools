@@ -1,10 +1,22 @@
 // The Basic results table's columns come from every row, so that a first row without an address
 // (a Zcash Sapling index without one) hides no address; such a row shows its note across them.
-// Public test data only: the phrase "abandon … about" and the Android SDK's test phrase.
+// The key tables of a row with key groups put every value under its own field's heading.
+// Public test data only: the phrases "abandon … about", "legal winner … yellow", DIP-14's
+// "birth kingdom …" and the Android SDK's test phrase.
+import { HDKey } from "@scure/bip32";
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
-import { paymentAddressField, type DerivationResult, type DerivedRow } from "@ckd/core/types.js";
+import {
+  paymentAddressField,
+  type DerivationResult,
+  type DerivedRow,
+  type ResultField,
+} from "@ckd/core/types.js";
 import { zcashDerivation } from "@ckd/coins/zcash/index.js";
+import { deriveDashIdentity } from "@ckd/coins/dash/identity.js";
+import { deriveDashIdentityFunding } from "@ckd/coins/dash/identity-funding.js";
+import { deriveDashMasternode } from "@ckd/coins/dash/masternode.js";
+import { deriveMultisigWallet } from "../src/workers/multisig-wallet.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import type { RecoveryTestElement } from "./fake-recovery-page.js";
 import { renderResults, type ResultsRenderOptions } from "../src/ui/results.js";
@@ -63,12 +75,18 @@ function otherRow(index: number): DerivedRow {
 /** The text of a missing value in the Basic table. */
 const MISSING = "—";
 
+/** How a test shows a result: its BIP38 values, its window and whether private keys are shown. */
+interface Shown {
+  encryptedBip38?: ReadonlyMap<number, string>;
+  window?: { start: number; size: number };
+  revealed?: boolean;
+}
+
 /** The rendered list of `result` in `mode`. */
 function render(
   result: DerivationResult,
   mode: "basic" | "advanced",
-  encryptedBip38: ReadonlyMap<number, string> = new Map(),
-  window = { start: 0, size: 50 },
+  { encryptedBip38 = new Map(), window = { start: 0, size: 50 }, revealed = false }: Shown = {},
 ): RecoveryTestElement {
   const page = new PassiveQrPage();
   Object.assign(page, {
@@ -83,7 +101,7 @@ function render(
   const options: ResultsRenderOptions = {
     mode,
     selected: new Set(),
-    secretsRevealed: false,
+    secretsRevealed: revealed,
     windowStart: window.start,
     windowSize: window.size,
     canSignMessage: () => false,
@@ -184,9 +202,170 @@ describe("the Basic results table's pages", () => {
   const rows = [addressRow(0), addressRow(1), otherRow(2), otherRow(3)];
 
   it("keep every page's columns when a page holds only rows without the first form", () => {
-    const first = render(synthetic(rows), "basic", new Map(), { start: 0, size: 2 });
-    const second = render(synthetic(rows), "basic", new Map(), { start: 2, size: 2 });
+    const first = render(synthetic(rows), "basic", { window: { start: 0, size: 2 } });
+    const second = render(synthetic(rows), "basic", { window: { start: 2, size: 2 } });
     expect(headers(second)).toEqual(headers(first));
     expect(headers(second)).toEqual(["Use", "Path", "Address", "Other form"]);
+  });
+});
+
+const LEGAL = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+const BIRTH = "birth kingdom trash renew flavor utility donkey gasp regular alert pave layer";
+
+/** `derive` over two indexes of `phrase`'s seed, which is wiped afterwards. */
+function fromSeed(
+  phrase: string,
+  derive: (options: Parameters<typeof deriveDashMasternode>[0]) => DerivationResult,
+): DerivationResult {
+  const seed = mnemonicToSeed(phrase, "");
+  try {
+    return derive({ seed, network: "mainnet", account: 0, branch: 0, start: 0, count: 2 });
+  } finally {
+    seed.fill(0);
+  }
+}
+
+/**
+ * A 2-of-3 P2WSH wallet whose first cosigner is the "legal winner" account xpub, so it has no
+ * private key, and whose others are recovery phrases with private keys.
+ */
+function mixedMultisig(): DerivationResult {
+  const legal = mnemonicToSeed(LEGAL, "");
+  const xpub = HDKey.fromMasterSeed(legal).derive("m/48'/0'/0'/2'").publicExtendedKey;
+  legal.fill(0);
+  return deriveMultisigWallet([mnemonicToSeed(ABANDON_ABOUT, ""), mnemonicToSeed(BIRTH, "")], {
+    schemeId: "bitcoin-p2wsh",
+    network: "mainnet",
+    required: 2,
+    order: "sorted",
+    pathId: "bip48-2",
+    account: 0,
+    branch: 0,
+    start: 0,
+    count: 2,
+    cosigners: [{ key: xpub }, { seed: 0 }, { seed: 1 }],
+  });
+}
+
+const GROUPED: Record<string, () => DerivationResult> = {
+  masternode: () => fromSeed(ABANDON_ABOUT, deriveDashMasternode),
+  identity: () => fromSeed(ABANDON_ABOUT, deriveDashIdentity),
+  "identity funding": () => fromSeed(ABANDON_ABOUT, deriveDashIdentityFunding),
+  "mixed multisig": mixedMultisig,
+};
+
+/** The field of `result`'s row `index` with `key`, wherever the row keeps it. */
+function rowField(result: DerivationResult, index: number, key: string): ResultField {
+  const row = result.rows.find((candidate) => candidate.index === index);
+  const field = [
+    ...(row?.basic ?? []),
+    ...(row?.advanced ?? []),
+    ...(row?.groups ?? []).flatMap((group) => [...group.basic, ...group.advanced]),
+  ].find((candidate) => candidate.key === key);
+  if (field === undefined) throw new Error(`Row ${index} has no field ${key}.`);
+  return field;
+}
+
+/** The element children of `node`, without its text. */
+function elements(node: RecoveryTestElement): RecoveryTestElement[] {
+  return node.children.filter((child): child is RecoveryTestElement => typeof child !== "string");
+}
+
+/** Each copy button in a table cell: its field, the heading over its cell and its disclosure. */
+function tableCells(list: RecoveryTestElement) {
+  return list.querySelectorAll("td [data-copy-field]").map((button) => {
+    const cell = button.closest("td")!;
+    const column = elements(cell.parentElement!).indexOf(cell);
+    const head = cell.closest("table")!.querySelector("thead tr")!;
+    return {
+      row: Number(button.dataset.copyRow),
+      key: button.dataset.copyField!,
+      heading: elements(head)[column]?.textContent,
+      copyDisabled: button.disabled,
+      concealed: cell.querySelector(".value")!.classList.contains("secret-value"),
+    };
+  });
+}
+
+/** The number of fields that `result`'s key groups show in Simple mode. */
+function groupFieldCount(result: DerivationResult): number {
+  return result.rows
+    .flatMap((row) => row.groups ?? [])
+    .reduce((count, group) => count + group.basic.length, 0);
+}
+
+describe("the key tables of a result with key groups", () => {
+  it.each(Object.keys(GROUPED))(
+    "put every %s value under its own field's heading, concealed until shown",
+    (name) => {
+      const result = GROUPED[name]!();
+      for (const revealed of [false, true]) {
+        const cells = tableCells(render(result, "basic", { revealed }));
+        expect(cells).toHaveLength(groupFieldCount(result));
+        for (const cell of cells) {
+          const field = rowField(result, cell.row, cell.key);
+          expect({ key: cell.key, heading: cell.heading }).toEqual({
+            key: cell.key,
+            heading: field.label,
+          });
+          expect(cell.concealed).toBe(field.secret);
+          expect(cell.copyDisabled).toBe(field.secret && !revealed);
+          if (field.secret) expect(cell.heading).toMatch(/private|secret/iu);
+          else expect(cell.heading).not.toMatch(/private|secret/iu);
+        }
+      }
+    },
+  );
+
+  it.each(Object.keys(GROUPED))("label every %s field of an Advanced card itself", (name) => {
+    const result = GROUPED[name]!();
+    const list = render(result, "advanced", { revealed: true });
+    const buttons = list.querySelectorAll(".row [data-copy-field]");
+    expect(buttons.length).toBeGreaterThan(groupFieldCount(result));
+    for (const button of buttons) {
+      const label = button.closest(".row")!.querySelector(".row-label")!.textContent;
+      const field = rowField(result, Number(button.dataset.copyRow), button.dataset.copyField!);
+      expect(label).toBe(field.label);
+    }
+  });
+
+  it("give a masternode's owner and voting keys one table, and its BLS and Ed25519 keys their own", () => {
+    const list = render(GROUPED.masternode!(), "basic", { revealed: true });
+    const card = list.querySelector(".grouped-result-card")!;
+    expect(card.querySelectorAll("table").map((table) => headers(table))).toEqual([
+      [
+        "Key",
+        "Address (protx register)",
+        "Key ID · HASH160(public key)",
+        "Compressed public key",
+        "Private key (Dash WIF)",
+      ],
+      [
+        "Key",
+        "BLS public key (basic encoding)",
+        "BLS public key (legacy encoding)",
+        "BLS secret key (32-byte hex)",
+      ],
+      [
+        "Key",
+        "Platform node ID",
+        "Ed25519 public key (32-byte hex)",
+        "Ed25519 private key (32-byte hex)",
+      ],
+    ]);
+  });
+
+  it("leave the private key cell of a cosigner given by its xpub empty", () => {
+    const list = render(mixedMultisig(), "basic");
+    const table = list.querySelector("table")!;
+    expect(headers(table)).toEqual(["Key", "Child public key", "Child private key (WIF)"]);
+    const lines = table
+      .querySelectorAll("tbody tr")
+      .map((line) => elements(line).map((cell) => cell.querySelector(".table-empty")?.textContent));
+    expect(lines).toEqual([
+      [undefined, undefined, MISSING],
+      [undefined, undefined, undefined],
+      [undefined, undefined, undefined],
+    ]);
   });
 });

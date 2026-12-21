@@ -6,9 +6,11 @@ import {
   type DerivedRow,
   type DisplayMode,
   type ResultField,
+  type ResultFieldGroup,
 } from "@ckd/core/types.js";
 import { createPaymentQrAction, paymentQrPayload } from "@ckd/ui/payment-qr.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
+import { ResultKeyTables, type KeyTable } from "./result-key-tables.js";
 import { RenderedSecrets } from "./secrets.js";
 
 /** The BIP38 value shown beside a row's address: a secret, revealed with the row's private keys. */
@@ -212,6 +214,40 @@ export class ResultRendering {
     return checkbox;
   }
 
+  /** A card's checkbox with its label: a row with key groups is selected with all of its keys. */
+  static #rowSelection(derived: DerivedRow, options: ResultsRenderOptions): HTMLLabelElement {
+    const selection = ResultRendering.#element("label", "row-selection");
+    const checkbox = ResultRendering.#selectionCheckbox(
+      derived.index,
+      options.selected.has(derived.index),
+      (checked) => options.onSelectionChange(derived.index, checked),
+      derived.groups === undefined
+        ? `Select result ${derived.index}`
+        : `Select ${derived.title} and all of its keys`,
+    );
+    selection.append(checkbox, document.createTextNode(" Select this result"));
+    return selection;
+  }
+
+  /**
+   * The badge of a row with key groups. It counts the keys and names no profile: the groups are
+   * an identity's key slots, a masternode's keys or a multisig wallet's cosigners.
+   */
+  static #groupsBadge(groups: readonly ResultFieldGroup[]): HTMLDivElement {
+    const count = `${groups.length} key${groups.length === 1 ? "" : "s"}`;
+    return ResultRendering.#element("div", "identity-profile-badge", count);
+  }
+
+  /** The heading of a column of `field`, with its description as the heading's tooltip. */
+  static #columnHeader(field: ResultField): HTMLTableCellElement {
+    const header = ResultRendering.#element("th", undefined, field.label);
+    if (field.description !== undefined) {
+      header.title = field.description;
+      header.classList.add("has-description");
+    }
+    return header;
+  }
+
   /**
    * The cells of a row's fields under the table's columns, with the BIP38 one beside an address;
    * displayedResult (derivation-result-panel.ts) gives Copy and Save the same order.
@@ -282,76 +318,58 @@ export class ResultRendering {
     return { head, identity };
   }
 
+  /** One key table of a row: each group's role, then its values under their own headings. */
+  static #keyTable(table: KeyTable, rowIndex: number, options: ResultsRenderOptions): HTMLElement {
+    const headerRow = ResultRendering.#element("tr");
+    headerRow.append(ResultRendering.#element("th", "identity-key-role-column", "Key"));
+    for (const field of table.columns) headerRow.append(ResultRendering.#columnHeader(field));
+    const tableHead = ResultRendering.#element("thead");
+    tableHead.append(headerRow);
+    const tableBody = ResultRendering.#element("tbody");
+    for (const { group, cells } of table.rows) {
+      const row = ResultRendering.#element("tr");
+      const role = ResultRendering.#element("td", "identity-key-role-column");
+      const title = ResultRendering.#element("strong", undefined, group.title);
+      if (group.description !== undefined) {
+        title.title = group.description;
+        title.classList.add("has-description");
+      }
+      role.append(title);
+      row.append(role);
+      for (const field of cells)
+        row.append(ResultRendering.#basicFieldCell(field, rowIndex, options));
+      tableBody.append(row);
+    }
+    const element = ResultRendering.#element("table", "identity-key-table");
+    element.append(tableHead, tableBody);
+    const wrapper = ResultRendering.#element("div", "identity-key-table-wrap");
+    wrapper.append(element);
+    return wrapper;
+  }
+
   static #groupedBasicCard(derived: DerivedRow, options: ResultsRenderOptions): HTMLElement {
     const card = ResultRendering.#element("article", "address-card grouped-result-card");
     const { head, identity } = ResultRendering.#cardHead(derived);
     const right = ResultRendering.#element("div", "card-right");
     right.append(
-      ResultRendering.#element(
-        "div",
-        "identity-profile-badge",
-        `${derived.groups?.length ?? 0}-key standard profile`,
-      ),
+      ResultRendering.#groupsBadge(derived.groups ?? []),
+      ResultRendering.#rowSelection(derived, options),
     );
-    const selectionLabel = ResultRendering.#element("label", "row-selection");
-    const checkbox = ResultRendering.#selectionCheckbox(
-      derived.index,
-      options.selected.has(derived.index),
-      (checked) => options.onSelectionChange(derived.index, checked),
-      `Select ${derived.title} and all of its key slots`,
-    );
-    selectionLabel.append(checkbox, document.createTextNode(" Select this Identity candidate"));
-    right.append(selectionLabel);
     head.append(identity, right);
 
     const body = ResultRendering.#element("div", "grouped-basic-body");
     for (const field of derived.basic) {
       body.append(ResultRendering.#fieldRow(field, { scope: "row", row: derived.index }, options));
     }
-
-    const groups = derived.groups ?? [];
-    if (groups.length > 0) {
-      const wrapper = ResultRendering.#element("div", "identity-key-table-wrap");
-      const table = ResultRendering.#element("table", "identity-key-table");
-      const tableHead = ResultRendering.#element("thead");
-      const headerRow = ResultRendering.#element("tr");
-      headerRow.append(
-        ResultRendering.#element(
-          "th",
-          "identity-key-role-column",
-          "Key slot · official default role",
-        ),
-      );
-      for (const field of groups[0]?.basic ?? []) {
-        const header = ResultRendering.#element("th", undefined, field.label);
-        if (field.description !== undefined) {
-          header.title = field.description;
-          header.classList.add("has-description");
-        }
-        headerRow.append(header);
-      }
-      tableHead.append(headerRow);
-
-      const tableBody = ResultRendering.#element("tbody");
-      for (const group of groups) {
-        const row = ResultRendering.#element("tr");
-        const role = ResultRendering.#element("td", "identity-key-role-column");
-        const title = ResultRendering.#element("strong", undefined, group.title);
-        if (group.description !== undefined) {
-          title.title = group.description;
-          title.classList.add("has-description");
-        }
-        role.append(title);
-        row.append(role);
-        for (const field of group.basic) {
-          row.append(ResultRendering.#basicFieldCell(field, derived.index, options));
-        }
-        tableBody.append(row);
-      }
-      table.append(tableHead, tableBody);
-      wrapper.append(table);
-      body.append(wrapper);
-    }
+    const tables = ResultKeyTables.of(derived.groups ?? []).map((table) =>
+      ResultRendering.#keyTable(table, derived.index, options),
+    );
+    if (tables.length > 1) {
+      // Tables of unrelated keys stand apart, as the groups of an Advanced card do.
+      const stack = ResultRendering.#element("div", "field-groups");
+      stack.append(...tables);
+      body.append(stack);
+    } else body.append(...tables);
 
     card.append(head, body);
     return card;
@@ -363,34 +381,12 @@ export class ResultRendering {
       `address-card${derived.groups === undefined ? "" : " grouped-result-card"}`,
     );
     const { head, identity } = ResultRendering.#cardHead(derived);
-    const selectionLabel = ResultRendering.#element("label", "row-selection");
-    const grouped = derived.groups !== undefined;
-    const checkbox = ResultRendering.#selectionCheckbox(
-      derived.index,
-      options.selected.has(derived.index),
-      (checked) => options.onSelectionChange(derived.index, checked),
-      grouped
-        ? `Select ${derived.title} and all of its key slots`
-        : `Select result ${derived.index}`,
-    );
-    selectionLabel.append(
-      checkbox,
-      document.createTextNode(grouped ? " Select this Identity candidate" : " Select this result"),
-    );
     const address = derived.basic.find((field) => field.key === "address" && !field.secret);
     const right = ResultRendering.#element("div", "card-right");
     if (address !== undefined)
       right.append(ResultRendering.#element("div", "address", address.value));
-    if (derived.groups !== undefined) {
-      right.append(
-        ResultRendering.#element(
-          "div",
-          "identity-profile-badge",
-          `${derived.groups.length}-key standard profile`,
-        ),
-      );
-    }
-    right.append(selectionLabel);
+    if (derived.groups !== undefined) right.append(ResultRendering.#groupsBadge(derived.groups));
+    right.append(ResultRendering.#rowSelection(derived, options));
     head.append(identity, right);
 
     const body = ResultRendering.#element("div", "address-body");
@@ -563,7 +559,8 @@ export class ResultRendering {
     listRoot.append(ResultRendering.#resultWindowControls(renderedRows.length, window, options));
 
     if (options.mode === "basic") {
-      if ((result.rows[0]?.groups?.length ?? 0) > 0) {
+      // Any row with key groups, so that the first row alone does not decide how rows are shown.
+      if (renderedRows.some(({ groups }) => (groups?.length ?? 0) > 0)) {
         const groupedResults = ResultRendering.#element("div", "grouped-basic-results");
         for (const derived of visibleRows)
           groupedResults.append(ResultRendering.#groupedBasicCard(derived, options));
@@ -584,12 +581,8 @@ export class ResultRendering {
         ResultRendering.#element("th", "path-column", "Path"),
       );
       for (const field of columns) {
-        const header = ResultRendering.#element("th", undefined, field.label);
+        const header = ResultRendering.#columnHeader(field);
         header.dataset.fieldKey = field.key;
-        if (field.description !== undefined) {
-          header.title = field.description;
-          header.classList.add("has-description");
-        }
         headerRow.append(header);
         if (field.key === "address" && options.encryptedBip38.size > 0) {
           headerRow.append(
