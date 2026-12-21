@@ -3183,7 +3183,7 @@ All cosigners must use the same keys, order, wrapper and derivation family, or a
 
 #### Multisig wallet settings
 
-**Coin** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys). **Key order** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
+**Coin** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys; Litecoin Core imports at most 15). **Key order** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
 
 <a id="inspector-wallet-keys"></a>
 
@@ -3207,7 +3207,7 @@ A table of addresses with their use, path and address. **Simple** shows those co
 
 #### Descriptors and import commands
 
-Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan. It runs with `bitcoin-cli` or `dash-cli`. Litecoin Core v0.21 has no descriptor wallets, so for Litecoin the command creates a blank watch-only legacy wallet and imports the same descriptors over the range with `importmulti`, each address watch-only. Bitcoin Cash Node has no descriptor wallet, so for Bitcoin Cash the page gives no import command and leaves **Import JSON** out: keep the descriptors, redeem scripts and key origins instead.
+Advanced mode shows the receive and change descriptors, an **Import command** that creates a blank watch-only descriptor wallet and runs `importdescriptors` over the chosen range (the same request as **Import JSON**), and **Derivation details** with every key origin and the index range. The command uses `timestamp "now"`; for a wallet already in use, replace it with the time of its earliest use and rescan. It runs with `bitcoin-cli` or `dash-cli`. Litecoin Core v0.21 has no descriptor wallets, so for Litecoin the command creates a blank watch-only legacy wallet and imports the same descriptors over the range with `importmulti`, each address watch-only. That wallet takes multisig scripts of at most 15 keys, so for a Litecoin P2WSH wallet of 16 to 20 keys the page gives no import command or JSON and says why; the addresses, descriptors and scripts stay the same. Bitcoin Cash Node has no descriptor wallet, so for Bitcoin Cash the page gives no import command and leaves **Import JSON** out: keep the descriptors, redeem scripts and key origins instead.
 
 <a id="inspector-release-passport"></a>
 

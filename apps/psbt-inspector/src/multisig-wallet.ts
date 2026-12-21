@@ -2,13 +2,13 @@ import { HDKey } from "@scure/bip32";
 import { bytesToHex } from "@ckd/core/crypto.js";
 import type { Bip32Versions } from "@ckd/core/networks.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
-import { buildDashCoreImport } from "./dash-import.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { buildPolicy, policyHex } from "./policy.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { MultisigInput, MultisigWalletError } from "./multisig-input.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { maximumMultisigKeys } from "./consensus-limits.js";
+import { concreteImport, rangedImport } from "./multisig-import.js";
 
 type MultisigKeyOrder = "supplied" | "bip67";
 type MultisigWrapper = "p2sh" | "p2wsh";
@@ -136,46 +136,6 @@ function assertConcreteRequest(request: ConcreteMultisigRequest): void {
   if (request.index !== undefined) MultisigInput.range(request.index, request.index);
 }
 
-/** What to keep instead of an import command, on a coin whose node has no descriptor wallet. */
-function noImport(chain: PsbtChain): { text: string; json: string } {
-  const { node } = InspectorNetworkChoice.coin(chain);
-  return {
-    text: `# ${node} has no descriptor wallet, so no import command is given.\n# Keep the descriptors, the redeem scripts and every key origin, and confirm the addresses with every cosigner before funding.`,
-    json: "",
-  };
-}
-
-function concreteImportPayload(
-  request: ConcreteMultisigRequest,
-  address: string,
-  redeemScript: string,
-  descriptor: string,
-): { text: string; json: string } {
-  const method = InspectorNetworkChoice.coin(request.chain).multisigImport;
-  if (method === null) return noImport(request.chain);
-  if (method === "dash-core") {
-    const dashImport = buildDashCoreImport(address, redeemScript, descriptor, request.network);
-    return {
-      text:
-        dashImport.fullPolicyGuiCommand === null
-          ? dashImport.legacyCommand
-          : `dash-cli${InspectorNetworkChoice.cliFlag(request.network)} ${dashImport.fullPolicyGuiCommand}`,
-      json: dashImport.rpcJson,
-    };
-  }
-  const legacy = method.kind === "legacy-watch-only";
-  const payload = [
-    legacy
-      ? { desc: descriptor, timestamp: "now", watchonly: true }
-      : { desc: descriptor, timestamp: "now", active: false, internal: false },
-  ];
-  const json = `${JSON.stringify(payload, null, 2)}\n`;
-  return {
-    json,
-    text: `${method.cli}${InspectorNetworkChoice.cliFlag(request.network)} ${legacy ? "importmulti" : "importdescriptors"} '${JSON.stringify(payload)}'`,
-  };
-}
-
 function parseConcreteKeyInput(
   value: string,
   request: ConcreteMultisigRequest,
@@ -253,7 +213,10 @@ export function buildConcreteMultisigWallet(
     request.keyOrder === "bip67"
       ? [...publicKeys].sort((left, right) => left.localeCompare(right))
       : publicKeys;
-  const importData = concreteImportPayload(request, policy.address, hex.redeemScript, descriptor);
+  const importData = concreteImport(
+    { chain: request.chain, network: request.network, keys: publicKeys.length },
+    { address: policy.address, redeemScript: hex.redeemScript, descriptor },
+  );
   return {
     address: policy.address,
     requirement: policy.spendingRequirement,
@@ -394,59 +357,6 @@ function deriveRow(
   };
 }
 
-/**
- * The import of a node without descriptor wallets that reads descriptors through importmulti: a
- * blank wallet without private keys, then every branch's range as watch-only scripts.
- */
-function legacyWatchOnlyImport(
-  request: RangedWalletRequest,
-  descriptors: readonly DescriptorRecord[],
-  cli: string,
-): { text: string; json: string } {
-  const requests = descriptors.map((descriptor) => ({
-    desc: descriptor.descriptor,
-    range: [request.startIndex, request.endIndex],
-    timestamp: "now",
-    internal: descriptor.branch === 1,
-    watchonly: true,
-  }));
-  const client = `${cli}${InspectorNetworkChoice.cliFlag(request.network)}`;
-  return {
-    json: `${JSON.stringify(requests, null, 2)}\n`,
-    text: `# Create a separate blank watch-only wallet; this node has no descriptor wallets. Choose a unique wallet name.\n${client} -named createwallet wallet_name=multisig-watch-only disable_private_keys=true blank=true load_on_startup=true\n${client} -rpcwallet=multisig-watch-only importmulti '${JSON.stringify(requests)}'\n# Verify the same receive/change addresses with every cosigner before funding.\n# For an existing wallet, replace timestamp now with its earliest possible use time and rescan.`,
-  };
-}
-
-function importPayload(
-  request: RangedWalletRequest,
-  descriptors: readonly DescriptorRecord[],
-): { text: string; json: string } {
-  const method = InspectorNetworkChoice.coin(request.chain).multisigImport;
-  if (method === null) return noImport(request.chain);
-  if (method !== "dash-core" && method.kind === "legacy-watch-only")
-    return legacyWatchOnlyImport(request, descriptors, method.cli);
-  // The importdescriptors request of every such node: one active entry per branch, change internal.
-  const payload = descriptors.map((descriptor) => ({
-    desc: descriptor.descriptor,
-    timestamp: "now",
-    active: true,
-    internal: descriptor.branch === 1,
-    range: [request.startIndex, request.endIndex],
-    next_index: request.startIndex,
-  }));
-  // Dash Core's import is shown as the JSON-RPC request its console takes; descriptor wallets of
-  // the other nodes take the plain list.
-  const json =
-    method !== "dash-core"
-      ? `${JSON.stringify(payload, null, 2)}\n`
-      : `${JSON.stringify({ jsonrpc: "1.0", id: "multisig-wallet", method: "importdescriptors", params: [payload] }, null, 2)}\n`;
-  const cli = `${method === "dash-core" ? "dash-cli" : method.cli}${InspectorNetworkChoice.cliFlag(request.network)}`;
-  return {
-    json,
-    text: `# Create a separate blank watch-only descriptor wallet; choose a unique wallet name.\n${cli} -named createwallet wallet_name=multisig-watch-only disable_private_keys=true blank=true descriptors=true load_on_startup=true\n${cli} -rpcwallet=multisig-watch-only importdescriptors '${JSON.stringify(payload)}'\n# Verify the same receive/change addresses with every cosigner before funding.\n# For an existing wallet, replace timestamp now with its earliest possible use time and rescan.`,
-  };
-}
-
 export function buildRangedWallet(request: RangedWalletRequest): RangedWallet {
   assertRequest(request);
   const accounts = request.accountXpubs.map((line, index) =>
@@ -463,7 +373,16 @@ export function buildRangedWallet(request: RangedWalletRequest): RangedWallet {
       rows.push(deriveRow(request, accounts, branch, index));
     }
   }
-  const importData = importPayload(request, descriptors);
+  const importData = rangedImport(
+    {
+      chain: request.chain,
+      network: request.network,
+      keys: accounts.length,
+      startIndex: request.startIndex,
+      endIndex: request.endIndex,
+    },
+    descriptors,
+  );
   return {
     accounts,
     descriptors,

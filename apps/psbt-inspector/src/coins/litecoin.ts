@@ -82,7 +82,8 @@ export const LITECOIN: InspectorCoin = {
   },
   policyWrappers: ["p2wsh", "p2sh"],
   // Litecoin Core v0.21.5.8 refuses descriptor wallets ("Descriptor wallets not supported"); a blank
-  // legacy wallet without private keys takes the same descriptors through importmulti.
+  // legacy wallet without private keys takes the same descriptors through importmulti, at most 15
+  // keys in one multisig script, which a P2WSH wallet can exceed (multisig-import.ts).
   multisigImport: { kind: "legacy-watch-only", cli: "litecoin-cli" },
   // Litecoin Core v0.21 reads no tr() descriptor.
   descriptorScope: "segwit-v0",

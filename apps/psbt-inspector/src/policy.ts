@@ -11,6 +11,7 @@ import { CONSENSUS_LIMITS, redeemScriptLimit } from "./consensus-limits.js";
 import { PolicyLock, type LockKind } from "./policy-lock.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+import { multisigImportRefusal } from "./multisig-import.js";
 import type { InspectorCoin, PolicyWrapper } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -597,20 +598,31 @@ function policyOutput(
   return { scriptPubKey, address, taprootDescriptor };
 }
 
-/** The compatibility note of a coin other than Bitcoin and Dash, by its node's import support. */
-function otherCoinCompatibility(coin: InspectorCoin, standardMultisig: boolean): string {
+/**
+ * The compatibility note of a coin other than Bitcoin and Dash, by its node's import support and
+ * whether the node imports a multisig script of `keys` keys (multisig-import.ts).
+ */
+function otherCoinCompatibility(
+  coin: InspectorCoin,
+  keys: number,
+  standardMultisig: boolean,
+): string {
   const node = coin.node;
-  const importable = coin.multisigImport !== null;
-  if (standardMultisig)
-    return importable
+  if (standardMultisig) {
+    if (coin.multisigImport === null)
+      return `Standard ${coin.name} multisig script. ${node} has no descriptor wallet: keep the redeem script, the public keys in their order and every key origin, and confirm each signer supports this script before funding.`;
+    const refusal = multisigImportRefusal(coin, keys);
+    return refusal === null
       ? `Standard ${coin.name} multisig script. Importing this public-key descriptor into ${node} is watch-only by itself; it signs only when the corresponding private keys are in that wallet.`
-      : `Standard ${coin.name} multisig script. ${node} has no descriptor wallet: keep the redeem script, the public keys in their order and every key origin, and confirm each signer supports this script before funding.`;
+      : `Standard ${coin.name} multisig script. ${refusal} Keep the script, the public keys in their order and every key origin, and confirm each signer supports this script before funding.`;
+  }
   return `ADVANCED CUSTOM ${coin.name.toUpperCase()} SCRIPT: the exported raw() descriptor identifies the scriptPubKey for watch-only use but does not carry the script policy, and ${node}'s wallet does not satisfy custom conditional, hashlock, CLTV or CSV branches by itself. Preserve the displayed script and do not fund this address without a tested custom signer and recovery procedure.`;
 }
 
-/** What a wallet and signer must support to use the policy, and what the export leaves out. */
+/** What a wallet and signer must support to use the policy of `keys` keys, and what the export leaves out. */
 function policyCompatibility(
   request: PolicyRequest,
+  keys: number,
   tapscript: boolean,
   standardMultisig: boolean,
 ): string {
@@ -618,7 +630,7 @@ function policyCompatibility(
   // Bitcoin's and Dash's notes name their own wallets, wrappers and import paths; every other
   // coin's note is written from its facts.
   if (coin.id !== "bitcoin" && coin.id !== "dash")
-    return otherCoinCompatibility(coin, standardMultisig);
+    return otherCoinCompatibility(coin, keys, standardMultisig);
   return request.chain === "dash"
     ? standardMultisig
       ? "Standard Dash P2SH multisig. Importing this public-key descriptor is watch-only by itself; Dash Core can sign only when the corresponding private keys are also present in that wallet."
@@ -761,7 +773,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     scriptPubKey,
     address,
     spendingRequirement: `${requirement}; key order is ${keyOrderDescription}`,
-    compatibility: policyCompatibility(request, tapscript, standardMultisig),
+    compatibility: policyCompatibility(request, keys.length, tapscript, standardMultisig),
     keyOrder,
     policyExpression,
     descriptor,
