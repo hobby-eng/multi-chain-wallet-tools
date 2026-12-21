@@ -78,7 +78,8 @@ const lovelaceOf = (amount: CardanoAmount): bigint => BigInt(amount.lovelace);
 
 /**
  * Refuses an address's whole history `transactions` that does not add up to `summary`: its count,
- * its received and spent lovelace against the totals, and received − spent against the balance.
+ * its received and spent lovelace against the totals, and received − spent against the balance,
+ * which holds no native asset either when there is no transaction (AUD-042-FUN005).
  */
 export function assertWholeHistory(
   summary: CardanoAddressSummary,
@@ -93,7 +94,8 @@ export function assertWholeHistory(
       : transactions.length === totals.transactions &&
         received === lovelaceOf(totals.received) &&
         spent === lovelaceOf(totals.sent) &&
-        received - spent === lovelaceOf(summary.balance);
+        received - spent === lovelaceOf(summary.balance) &&
+        (transactions.length > 0 || summary.balance.assets.length === 0);
   if (!consistent)
     throw CARDANO_ERRORS.response(
       "an address history that does not add up to the address's totals and balance",

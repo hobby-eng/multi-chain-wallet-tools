@@ -198,6 +198,34 @@ describe("an address's history", () => {
     });
     expect(sent).toEqual([]);
   });
+
+  // AUD-042-FUN005: an address without a transaction holds nothing, of ADA or of an asset.
+  it("refuses a count of no transaction beside a balance of ADA or only of an asset", async () => {
+    const none = { received: { lovelace: "0", assets: [] }, sent: { lovelace: "0", assets: [] } };
+    const read = { ...(await summary()), totals: { ...none, transactions: 0 } };
+    const assetsOnly = { ...read, balance: { ...read.balance, lovelace: "0" } };
+    const nothing = { ...read, balance: { lovelace: "0", assets: [] } };
+    const { sent } = serve();
+    for (const held of [read, assetsOnly])
+      await expect(reader().addressHistory(held, 20, key)).rejects.toThrow(/does not add up/u);
+    expect(await reader().addressHistory(nothing, 20, key)).toEqual({
+      transactions: [],
+      total: 0,
+      firstTime: null,
+    });
+    expect(sent).toEqual([]);
+  });
+
+  it("reads an address the chain never saw as one without transactions", async () => {
+    serve();
+    const unseen = await reader().addressSummary(ADDRESS.cip19Base, key);
+    expect(unseen).toMatchObject({ seen: false, totals: null });
+    expect(await reader().addressHistory(unseen, 20, key)).toEqual({
+      transactions: [],
+      total: 0,
+      firstTime: null,
+    });
+  });
 });
 
 describe("the pages of an address's transaction list", () => {

@@ -7,6 +7,12 @@ import { createPublicActivityExport, publicActivityRows } from "../src/export-pu
 import type { AddressResult } from "../src/external-activity.js";
 import { formatAtomic, resultCard, transactionCard } from "../src/external-result-cards.js";
 import { countedOnce, loadedBalance, summaryStats } from "../src/external-result-summary.js";
+import {
+  ADDRESS as FIXTURE_ADDRESS,
+  changed,
+  reader as blockfrostReader,
+  serve,
+} from "../../../test/support/blockfrost-fixture.js";
 import { useDefaultLocale } from "../../../test/support/default-locale.js";
 import { workbookRecords } from "./export-test-support.js";
 import type { BlockfrostReader } from "@ckd/public-data-providers/cardano/blockfrost.js";
@@ -363,6 +369,34 @@ describe("Cardano activity adapter", () => {
       complete: false,
       held: [{ unit: SPACEBUD, quantity: "1000" }],
     });
+  });
+
+  // AUD-042-FUN005, with Demeter's published totals and a count of 0. Single and Batch both run
+  // this query, once per value.
+  it("refuses lifetime sums beside a count of no transaction, and reads an unseen address as empty", async () => {
+    const lookup = createCardanoActivityAdapter(blockfrostReader()).providerKey!.open(KEY);
+    serve({
+      [`/addresses/${ADDRESS}/total`]: { body: changed("address-total.json", { tx_count: 0 }) },
+      [`/accounts/${STAKE}/addresses/total`]: {
+        body: changed("account-addresses-total.json", { tx_count: 0 }),
+      },
+    });
+    try {
+      for (const value of [ADDRESS, STAKE])
+        await expect(lookup.query(value, "mainnet", signal)).rejects.toThrow(/in no transaction/u);
+      const unseen = await lookup.query(FIXTURE_ADDRESS.cip19Base, "mainnet", signal);
+      expect(unseen.history).toMatchObject({
+        status: "complete",
+        totalReceivedAtomic: "0",
+        transactionCount: 0,
+      });
+      expect(unseen.details).toContainEqual([
+        "Transactions shown",
+        "None: the address has no transaction",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("passes its startup self-test", () => {

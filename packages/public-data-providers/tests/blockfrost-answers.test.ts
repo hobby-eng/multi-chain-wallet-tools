@@ -337,6 +337,36 @@ const REFUSED_ANSWERS: readonly (readonly [
     { [`${ADDRESS_PATH}/total`]: { body: changed("address-total.json", { tx_count: -1 }) } },
     "address",
   ],
+  // AUD-042-FUN005: whatever totals received or sent, they did in some transaction.
+  [
+    "address totals that received and sent funds in no transaction",
+    { [`${ADDRESS_PATH}/total`]: { body: changed("address-total.json", { tx_count: 0 }) } },
+    "address",
+  ],
+  [
+    "address totals that received only an asset in no transaction",
+    {
+      [`${ADDRESS_PATH}/total`]: {
+        body: {
+          ...emptyTotals("address", ADDRESS.ledgerReceive),
+          received_sum: [
+            { unit: "lovelace", quantity: "0" },
+            { unit: UNIT.a, quantity: "12" },
+          ],
+        },
+      },
+    },
+    "address",
+  ],
+  [
+    "stake totals that received and sent funds in no transaction",
+    {
+      [`${ACCOUNT}/addresses/total`]: {
+        body: changed("account-addresses-total.json", { tx_count: 0 }),
+      },
+    },
+    "summary",
+  ],
   [
     "a latest block without a height",
     { "/blocks/latest": { body: changed("blocks-latest.json", { height: null }) } },

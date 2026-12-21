@@ -340,7 +340,11 @@ export class BlockfrostReader {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > CARDANO_FACTS.historyMaximum)
       throw CARDANO_ERRORS.response("a history limit out of range");
     const total = summary.totals?.transactions ?? 0;
-    if (!summary.seen || total === 0) return { transactions: [], total: 0, firstTime: null };
+    if (!summary.seen || total === 0) {
+      // No transaction is a whole history too: the address must then hold nothing (AUD-042-FUN005).
+      assertWholeHistory(summary, []);
+      return { transactions: [], total: 0, firstTime: null };
+    }
     const entries = await this.#newestTransactions(
       address,
       Math.min(limit, total),

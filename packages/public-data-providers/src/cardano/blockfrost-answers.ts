@@ -299,6 +299,9 @@ export function totalsOf(
     transactions: count(answer.tx_count, "a malformed transaction count"),
   };
   if (sentBeyondReceived(totals)) throw malformed("totals that sent more than they received");
+  // Lovelace or an asset received or sent came in some transaction (AUD-042-FUN005).
+  if (totals.transactions === 0 && !isEmpty(totals))
+    throw malformed("totals that received or sent funds in no transaction");
   const name = answer[field];
   const unnamed = field === "stake_address" && name === "" && isEmpty(totals);
   if (name !== value && !unnamed) throw malformed("totals of another address");
