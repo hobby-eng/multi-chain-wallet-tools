@@ -1,7 +1,8 @@
 // The Dash controller's results, cancellation and exports (controller-fixture.ts): what a query left
 // on the page goes when the network changes (AUD-042-UI009), a Single Orchard scan is offered for
-// export only once it ends (AUD-042-API002), and a mixed batch opens no source after Cancel
-// (AUD-042-API004).
+// export only once it ends (AUD-042-API002), a mixed batch opens no source after Cancel
+// (AUD-042-API004), and a batch's failed lookups keep the values they were validated as
+// (AUD-042-API005).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
@@ -262,4 +263,79 @@ describe("a mixed batch's sources", () => {
       expect(view.setExportAvailable).not.toHaveBeenCalledWith(true);
     },
   );
+});
+
+/** The errors of the batch that the first export saved. */
+function exportedErrors(dependencies: ReturnType<typeof testDependencies>): unknown {
+  const [state] = vi.mocked(dependencies.createViewerExport).mock.calls[0]!;
+  return "batch" in state ? state.errors : [];
+}
+
+describe("a batch's failed lookups", () => {
+  it("keep the address a Core batch validated, for the exports to name them by", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, controls } = testView();
+    const dependencies = testDependencies(KEY, async () => ({
+      complete: true,
+      terminalPosition: 0n,
+    }));
+    // Public BIP44 addresses of the "abandon … about" test phrase: line 1 answers, line 2 fails.
+    const answered = "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5";
+    const failing = "Xsi3dfT53GpKNG7T8qe1t1ez7rxM6xiQis";
+    vi.mocked(dependencies.queryCoreAddress).mockImplementation(async (address) => {
+      if (address !== answered) throw new Error("Synthetic DashScan failure.");
+      return { ...CORE_SNAPSHOT, address };
+    });
+    vi.mocked(dependencies.createViewerExport).mockReturnValue(TEXT_FILE);
+    createController(view, dependencies).start();
+    await started(view);
+    controls.advancedDetectionMode.click();
+    controls.batchQueryMode.click();
+    await view.fields.settle();
+    controls.batchInput.value = `${answered}\n${failing}`;
+    controls.form.submit();
+    await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
+    controls.exportJsonButton.click();
+    await settle();
+    expect(exportedErrors(dependencies)).toEqual([
+      {
+        id: "query-2",
+        label: `2 · ${failing}`,
+        message: "Synthetic DashScan failure.",
+        mode: "core",
+        query: failing,
+      },
+    ]);
+  });
+
+  it("keep the value a mixed batch detected, and none for a line no type takes", async () => {
+    vi.stubGlobal("window", testWindow());
+    const { view, controls } = testView();
+    const dependencies = testDependencies(KEY, async () => ({
+      complete: true,
+      terminalPosition: 0n,
+    }));
+    vi.mocked(dependencies.queryCoreAddress).mockImplementation(async (address) => {
+      if (address === "xbad.dash") throw new Error("Synthetic DashScan failure.");
+      return { ...CORE_SNAPSHOT, address };
+    });
+    vi.mocked(dependencies.createViewerExport).mockReturnValue(TEXT_FILE);
+    createController(view, dependencies).start();
+    await started(view);
+    controls.batchQueryMode.click();
+    await view.fields.settle();
+    // Placeholders that cross the boundary as DPNS names, which the page's fake reads as Core; the
+    // boundary refuses the third line, which no type takes.
+    controls.batchInput.value = "xgood.dash\nxbad.dash\n!!!";
+    controls.form.submit();
+    await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
+    controls.exportJsonButton.click();
+    await settle();
+    const errors = exportedErrors(dependencies) as Record<string, unknown>[];
+    expect(errors).toMatchObject([
+      { id: "query-2", mode: "core", query: "xbad.dash" },
+      { id: "query-3", label: "3 · AUTO · line 3" },
+    ]);
+    expect(errors[1]).not.toHaveProperty("query");
+  });
 });

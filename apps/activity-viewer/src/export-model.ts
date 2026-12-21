@@ -51,6 +51,11 @@ export interface ViewerBatchExportError {
   label: string;
   message: string;
   mode?: ViewerSingleExportState["mode"];
+  /**
+   * The whole public value the failed lookup was validated as, which the exports name it by;
+   * absent for a line that never crossed as a validated public value (exportError).
+   */
+  query?: string;
 }
 
 /** Fixed-coin or mixed batch results; failed inputs remain separate from completed queries. */

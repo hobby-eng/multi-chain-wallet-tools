@@ -281,10 +281,12 @@ describe("viewer exports", () => {
     expect(csv.filename).toContain("-batch-");
     expect(rows).toHaveLength(3);
     expect(rows.every((row) => row.length === header!.length)).toBe(true);
+    // Each result is named by its address, as a single lookup's export names it, and the failure,
+    // whose line never crossed as a validated address, by its number (AUD-042-API005).
     expect(rows.map((row) => row[header!.indexOf("query_label")])).toEqual([
-      "1 · Xfirst",
-      "2 · Xsecond",
-      "3 · invalid",
+      "Xfirst",
+      "Xsecond",
+      "3 · CORE · invalid input",
     ]);
 
     const json = createViewerExport(state, "json", generatedAt);
@@ -293,10 +295,10 @@ describe("viewer exports", () => {
       data: {
         batch: { requested: 3, succeeded: 2, failed: 1 },
         results: [
-          { id: "query-1", label: "1 · Xfirst" },
-          { id: "query-2", label: "2 · Xsecond" },
+          { id: "query-1", label: "Xfirst" },
+          { id: "query-2", label: "Xsecond" },
         ],
-        errors: [{ id: "query-3", message: "Invalid address." }],
+        errors: [{ id: "query-3", label: "3 · CORE · invalid input", message: "Invalid address." }],
       },
     });
   });

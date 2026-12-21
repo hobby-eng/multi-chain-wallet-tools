@@ -1,7 +1,6 @@
 import { PlatformProofIndexReconciliation } from "@ckd/dash-network/platform-proof-index.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import writeExcelFile, { type Sheet, type SheetData } from "write-excel-file/universal";
-import type { ActivitySnapshot } from "@ckd/dash-network/types.js";
 import type {
   ViewerBatchExportError,
   ViewerBatchExportItem,
@@ -10,6 +9,7 @@ import type {
   ViewerWorkbookExportFile,
 } from "./export-model.js";
 import { exportError, fileStamp, isBatchExportState } from "./export-common.js";
+import { exportItemLabel, exportQueryLabel, orchardCaption } from "./export-labels.js";
 import { isCoreHashState } from "./export-model.js";
 import {
   CSV_HEADER,
@@ -19,7 +19,6 @@ import {
   type CsvValue,
 } from "./export-csv.js";
 import { CoreActivityState } from "./core-activity-state.js";
-import { CORE_HASH_PREFIXES } from "@ckd/dash-network/core-hash-lookup-input.js";
 import { IdentityHistoryCoverage } from "@ckd/dash-network/identity-history-coverage.js";
 
 type WorkbookValue = string | number | boolean | null;
@@ -29,6 +28,7 @@ function workbookCell(value: CsvValue): WorkbookValue {
   return value;
 }
 
+/** The detail rows of `state`, named `label` where a batch's export names its result. */
 function worksheetRows(
   state: ViewerSingleExportState,
   generatedAt: string,
@@ -36,13 +36,7 @@ function worksheetRows(
 ): CsvValue[][] {
   return singleRows(state, generatedAt)
     .slice(1)
-    .map((row) => {
-      if (label === undefined) return row;
-      return ViewerCsv.withQueryLabel(
-        row,
-        state.mode === "shielded" ? shieldedWorkbookLabel(label, state.snapshot.keyKind) : label,
-      );
-    });
+    .map((row) => (label === undefined ? row : ViewerCsv.withQueryLabel(row, label)));
 }
 
 function compactDetailRows(rows: CsvValue[][]): CsvValue[][] {
@@ -67,27 +61,14 @@ function requiredCell(row: readonly CsvValue[], index: number): CsvValue {
   return value;
 }
 
-function shieldedWorkbookLabel(label: string, keyKind: ActivitySnapshot["keyKind"]): string {
-  const ordinal = label.match(/^\d+/u)?.[0];
-  return `${ordinal === undefined ? "" : `${ordinal} · `}ORCHARD · ${keyKind.toUpperCase()} viewing key`;
-}
-
+/** The results of the workbook, each with the label its rows and its summary name it by. */
 function workbookItems(state: ViewerExportState): ViewerBatchExportItem[] {
-  if (isBatchExportState(state)) return state.items;
-  const label =
-    state.mode === "core"
-      ? state.snapshot.address
-      : isCoreHashState(state)
-        ? `${CORE_HASH_PREFIXES[state.snapshot.lookup]}:${state.snapshot.hash}`
-        : state.mode === "platform"
-          ? state.snapshot.address
-          : state.mode === "identity"
-            ? (state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel)
-            : "ORCHARD · viewing key";
+  if (isBatchExportState(state))
+    return state.items.map((item) => ({ ...item, label: exportItemLabel(item) }));
   return [
     {
       id: "query-1",
-      label,
+      label: state.mode === "shielded" ? "ORCHARD · viewing key" : exportQueryLabel(state),
       state,
     },
   ];
@@ -177,7 +158,7 @@ function summaryRow(item: ViewerBatchExportItem, recordCount: number): CsvValue[
   }
   return [
     item.id,
-    shieldedWorkbookLabel(item.label, state.snapshot.keyKind),
+    orchardCaption(item.label, state.snapshot.keyKind),
     state.mode,
     state.network,
     state.snapshot.complete ? "complete" : "partial",

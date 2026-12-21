@@ -33,7 +33,7 @@ Only a complete full-capability scan can establish an unspent note as `spendable
 
 JSON notes include `spendStatus`. Their `spent` value is `true` for an observed spend, `false` for an established spendable note, and `null` when unknown. A partial scan's provisional `false` ledger flag is never exported as established unspent state. The JSON summary's `balanceCredits`, CSV scan summary amount, XLSX Summary balance, and the displayed spendable balance are unavailable (`null` in JSON, blank in tabular exports) until a complete full-capability scan. Recovered note amounts remain available and exact.
 
-The scan summary remains explicitly `partial` or `complete` in CSV/XLSX and carries `complete` in JSON. Batch lookup errors remain `failed` rows or JSON `errors`, with Orchard input redacted. No viewing key is included.
+The scan summary remains explicitly `partial` or `complete` in CSV/XLSX and carries `complete` in JSON. Batch lookup errors remain `failed` rows or JSON `errors`. In a batch, `query_label` and the JSON `label` name a result as its single export does: the full address, `txid:`/`protx:` hash or Identity lookup; an Orchard result by its line number and key capability. A failed public lookup is named by the whole value it was validated as; a line that never crossed as a validated public value by its number only, such as `3 · CORE · invalid input`. Orchard and undetected input stay redacted. No viewing key is included.
 
 ## Platform state and auxiliary history
 

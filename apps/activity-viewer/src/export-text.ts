@@ -10,6 +10,7 @@ import {
   isBatchExportState,
   VIEWER_EXPORT_SCHEMA_VERSION,
 } from "./export-common.js";
+import { exportItemLabel } from "./export-labels.js";
 import { createViewerCsvText } from "./export-csv.js";
 import { viewerJsonData } from "./export-json.js";
 import { PublicReportFormat } from "@ckd/export/public-report-format.js";
@@ -36,7 +37,7 @@ export class ViewerTextExport {
             },
             results: state.items.map((item) => ({
               id: item.id,
-              label: item.label,
+              label: exportItemLabel(item),
               mode: item.state.mode,
               data: viewerJsonData(item.state),
             })),

@@ -39,8 +39,16 @@ interface DetectedLine {
   readonly identity?: ReturnType<ActivityViewerDependencies["normalizeIdentityLookupInput"]>;
 }
 
-/** Records the failure of a mixed batch's line, labelled with the type it was detected as. */
-type MixedBatchError = (input: PageBatchInput, cause: unknown, mode?: ViewerMode) => void;
+/**
+ * Records the failure of a mixed batch's line, labelled with the type it was detected as; `query`
+ * is the public value the line was validated as, where its lookup failed.
+ */
+type MixedBatchError = (
+  input: PageBatchInput,
+  cause: unknown,
+  mode?: ViewerMode,
+  query?: string,
+) => void;
 
 /** What each type's step of a one-type batch needs. */
 interface TypedBatchStep {
@@ -71,13 +79,14 @@ function mixedBatchError(results: BatchResults): MixedBatchError {
     if (mode === undefined) return `${number} · AUTO · line ${input.line}`;
     return `${number} · ${mode.toUpperCase()} · ${compactActivityLabel(input.value)}`;
   };
-  return (input, cause, mode) => {
+  return (input, cause, mode, query) => {
     const resolvedMode = mode ?? (input.kept ? "shielded" : undefined);
     results.addError({
       id: input.id,
       label: errorLabel(input, resolvedMode),
       message: errorMessage(cause),
       ...(resolvedMode === undefined ? {} : { mode: resolvedMode }),
+      ...(query === undefined ? {} : { query }),
     });
   };
 }
@@ -341,7 +350,7 @@ class MixedBatchRun {
       const line = lines[index];
       if (line === undefined) return;
       if (result.status === "fulfilled") results.addItem(line.input, result.value);
-      else addError(line.input, result.reason, line.detected.mode);
+      else addError(line.input, result.reason, line.detected.mode, line.detected.value);
     });
   }
 
@@ -481,6 +490,8 @@ class TypedBatchRun {
           label: step.errorLabel(input),
           message: errorMessage(result.reason),
           mode: viewerMode,
+          // The lookup of a value that passed the type's check failed: the exports name it in full.
+          ...(viewerMode === "shielded" ? {} : { query: input.value }),
         });
     });
     results.publish(viewerMode, network, "Batch", options.setExportState);

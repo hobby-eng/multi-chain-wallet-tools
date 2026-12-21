@@ -23,24 +23,36 @@ export function isBatchExportState(state: ViewerExportState): state is ViewerBat
   return "batch" in state && state.batch;
 }
 
+/**
+ * A batch's failure as the exports hold it: a failed public lookup named by the whole value it was
+ * validated as; a line that never crossed as one, Orchard input and undetected input by the number
+ * of the line, without its text (AUD-042-API005).
+ */
 export function exportError(
   error: ViewerBatchExportError,
   fallbackMode?: ViewerBatchExportState["mode"],
 ): ViewerBatchExportError {
   const mode = error.mode ?? (fallbackMode === "mixed" ? undefined : fallbackMode);
   const ordinal = batchInputNumber(error.id);
+  const number = Number.isFinite(ordinal) ? ordinal : "?";
   if (mode === undefined) {
     return {
       id: error.id,
-      label: `${Number.isFinite(ordinal) ? ordinal : "?"} · AUTO · invalid input`,
+      label: `${number} · AUTO · invalid input`,
       message: "Automatic input detection failed. Raw input is omitted from exports.",
     };
   }
-  if (mode !== "shielded") return error;
+  if (mode === "shielded")
+    return {
+      id: error.id,
+      label: `${number} · ORCHARD · viewing key`,
+      message: "Orchard lookup failed. Viewing-key input is omitted from exports.",
+      mode,
+    };
   return {
     id: error.id,
-    label: `${Number.isFinite(ordinal) ? ordinal : "?"} · ORCHARD · viewing key`,
-    message: "Orchard lookup failed. Viewing-key input is omitted from exports.",
+    label: error.query ?? `${number} · ${mode.toUpperCase()} · invalid input`,
+    message: error.message,
     mode,
   };
 }

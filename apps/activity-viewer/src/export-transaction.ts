@@ -2,7 +2,6 @@
 // transaction, each input and output, the masternode and the transactions of its addresses), with
 // amounts as exact integers in duffs.
 import type { CsvValue } from "@ckd/export/csv.js";
-import { CORE_HASH_PREFIXES } from "@ckd/dash-network/core-hash-lookup-input.js";
 import type { CoreTransactionDetail } from "@ckd/dash-network/core-transaction-detail.js";
 import type { MasternodeSnapshot } from "@ckd/dash-network/dashscan-masternode.js";
 import { CoreActivityState } from "./core-activity-state.js";
@@ -14,6 +13,7 @@ import {
   timestamp,
   type CsvRecord,
 } from "./export-csv-record.js";
+import { exportQueryLabel } from "./export-labels.js";
 import type { CoreHashExportState } from "./export-model.js";
 
 /** The public JSON projection of a transaction or masternode lookup; amounts stay bigints. */
@@ -144,7 +144,7 @@ function masternodeRecords(hash: string, masternode: MasternodeSnapshot): Record
 /** The CSV header and records of a transaction or masternode lookup. */
 export function transactionCsvRows(state: CoreHashExportState, generatedAt: string): CsvValue[][] {
   const { snapshot } = state;
-  const queryLabel = `${CORE_HASH_PREFIXES[snapshot.lookup]}:${snapshot.hash}`;
+  const queryLabel = exportQueryLabel(state);
   const records: RecordFields[] =
     snapshot.transaction === null
       ? [

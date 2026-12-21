@@ -8,6 +8,7 @@ import {
   type ViewerSingleExportState,
 } from "./export-model.js";
 import { exactJson, exportError, isBatchExportState } from "./export-common.js";
+import { exportItemLabel, exportQueryLabel } from "./export-labels.js";
 import {
   CSV_HEADER,
   csvRecord,
@@ -31,7 +32,7 @@ function coreRows(
 ): CsvValue[][] {
   const { snapshot } = state;
   const balance = new CoreActivityState(snapshot).balance;
-  const queryLabel = snapshot.address;
+  const queryLabel = exportQueryLabel(state);
   const records = [
     csvRecord(state.mode, state.network, generatedAt, {
       queryLabel,
@@ -94,7 +95,7 @@ function platformRows(
 ): CsvValue[][] {
   const { snapshot, history } = state;
   const reconciliation = new PlatformProofIndexReconciliation(snapshot, history);
-  const queryLabel = snapshot.address;
+  const queryLabel = exportQueryLabel(state);
   const records = [
     csvRecord(state.mode, state.network, generatedAt, {
       queryLabel,
@@ -161,7 +162,7 @@ function shieldedRows(
 ): CsvValue[][] {
   const { snapshot } = state;
   const activity = new ShieldedActivityState(snapshot);
-  const queryLabel = `${snapshot.keyKind} viewing key`;
+  const queryLabel = exportQueryLabel(state);
   const records = [
     csvRecord(state.mode, state.network, generatedAt, {
       queryLabel,
@@ -223,7 +224,7 @@ function identityRows(
   const proofHeights = [
     ...new Set(state.snapshot.proofs.map(({ height }) => height.toString())),
   ].join(" ");
-  const queryLabel = state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel;
+  const queryLabel = exportQueryLabel(state);
   const rows: CsvValue[][] = [
     csvRecord(state.mode, state.network, generatedAt, {
       queryLabel,
@@ -273,7 +274,7 @@ function identityCsvFacts(
     history: historyResult?.history ?? null,
     coverage: new IdentityHistoryCoverage(historyResult),
     identityName: identity.dpnsNames[0] ?? identity.identifier,
-    queryLabel: state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel,
+    queryLabel: exportQueryLabel(state),
   };
 }
 
@@ -626,7 +627,7 @@ export class ViewerCsv {
           ...state.items.flatMap((item) =>
             ViewerCsv.rows(item.state, generatedAt)
               .slice(1)
-              .map((row) => ViewerCsv.withQueryLabel(row, item.label)),
+              .map((row) => ViewerCsv.withQueryLabel(row, exportItemLabel(item))),
           ),
           ...state.errors.map((sourceError) => {
             const error = exportError(sourceError, state.mode);
