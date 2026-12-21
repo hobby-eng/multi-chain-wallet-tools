@@ -1795,7 +1795,7 @@ A matching coin type does not guarantee another wallet's account layout, so comp
 
 #### Show legacy mobile Core addresses
 
-Dash only, in both editions. Adds the Legacy mobile · Core tab, `m/a'/c/i`: hardened account, branch and index directly under the master key, without Dash Core's `44'/5'` levels. Old mobile wallets built on DashSync (Dash Wallet and others) used this layout, which no BIP or DIP defines. It is an ordinary P2PKH tab with change, network choice, account export and a watch-only descriptor; its `X…` addresses differ from Core's. It is hidden by default; turn it on only if an old wallet's funds are missing from the Core tab, since otherwise it shows addresses that look empty. See [Legacy mobile](#dash-legacy-mobile-core).
+Dash only, in both editions. Adds the Legacy mobile · Core tab, `m/a'/c/i`: hardened account, branch and index directly under the master key, without Dash Core's `44'/5'` levels. Old mobile wallets built on DashSync (Dash Wallet and others) used this layout, which no BIP or DIP defines. It is an ordinary P2PKH tab with change, network choice and [Account export](#account-export); its `X…` addresses differ from Core's. It is hidden by default; turn it on only if an old wallet's funds are missing from the Core tab, since otherwise it shows addresses that look empty. See [Legacy mobile](#dash-legacy-mobile-core).
 
 <a id="deriver-coinjoin"></a>
 
@@ -1898,13 +1898,13 @@ Tick rows, or use Select all, Select none and Invert selection; a counter shows 
 
 #### Account export
 
-For Bitcoin's four address types and Dash's Core, legacy mobile and CoinJoin P2PKH accounts, a dialog gives the account's output descriptors for both branches, whatever rows are selected, as a Core wallet console command or raw for the Discovery Scanner and other wallets. Public descriptors set up a watch-only wallet; private descriptors hold unencrypted keys that can spend. A descriptor is not a full seed backup. See [Output descriptor and account export](#output-descriptor-and-account-export) and [account descriptors](ACCOUNT_DESCRIPTORS.md).
+The **Account export** button beside Select all opens a dialog for Bitcoin's four address types and Dash's Core, legacy mobile and CoinJoin P2PKH accounts. A BIP85 child wallet has it for the same types except legacy mobile, which [its panel leaves out](#derived-wallet-settings). Whatever rows are selected, it holds the account's two checksummed, ranged output descriptors, `/0/*` for the receive branch and `/1/*` for change, in the Export format chosen: **Core wallet console command**, one `importdescriptors` command for Bitcoin Core or Dash Core, or **Raw descriptors · Scanner / other wallets**, the two lines alone, which the Discovery Scanner and other descriptor wallets read. **Copy public descriptors** and **Save public descriptors** give the watch-only form; **Copy private descriptors** and **Save private descriptors** give unencrypted keys that can spend, once private keys are shown. A descriptor is not a full seed backup. See [Output descriptor and account export](#output-descriptor-and-account-export) and [account descriptors](ACCOUNT_DESCRIPTORS.md).
 
 <a id="deriver-watch-only-export"></a>
 
 #### Watch-only export
 
-For Bitcoin's types, Dash legacy mobile and the Dash multisig tabs, a checksummed, ranged output descriptor of the branch shown, with Copy and Save. Its account xpub cannot spend but reveals every address of the branch and so the wallet's history; share it only with software you trust.
+A panel with **Copy** and **Save** for the watch-only export of the branch shown, kept for a result that has neither an [Account export](#account-export) nor a field of its own for that export. No tab shows it at present. Bitcoin's types and Dash's Core, legacy mobile and CoinJoin accounts export both branches through Account export. Dash's two multisig tabs show their export as the **Origin-tagged cosigner account xpub** field of the account card, with its copy button and **Save**: one cosigner's account key with its origin, such as `[fingerprint/48h/5h/0h/0h]xpub…` for Purpose48's account 0, and no descriptor. It names no script, threshold or other cosigner, so a wallet watches the shared wallet only once the other cosigners' keys and the policy are added, as the [Multisig wallet](#multisig-wallet-from-recovery-phrases) panel and the Inspector's [Multisig wallet from public keys](#multisig-wallet-from-public-keys) do. The Core pkh signer tab also shows **Dash Core public pkh descriptor · receive** and **Dash Core public pkh descriptor · change**, single-key descriptors of that signer's own addresses, not of the shared wallet. None of these exports can spend, but each reveals addresses and their history; share them only with software you trust.
 
 <a id="deriver-account-summary"></a>
 
@@ -3941,7 +3941,7 @@ A NEAR implicit account ID is the 32-byte Ed25519 public key as 64 lowercase hex
 
 ### Output descriptor and account export
 
-An output descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)) names the scripts a wallet watches. The Deriver's [account export](#account-export) gives one per branch of a Bitcoin or Dash account, such as `wpkh([fingerprint/84h/0h/0h]xpub…/0/*)#checksum`: the script pkh (BIP44), sh(wpkh) (BIP49), wpkh (BIP84) or tr (BIP86); in brackets the master [fingerprint](#key-fingerprint) and the account path, h marking hardened steps; /0/* for every receive address or /1/* for every change address; the 8-character checksum after #. The "Bitcoin Core" choice wraps both descriptors in an `importdescriptors` command with timestamp 0 (rescan from the start), active, and the change branch marked internal. For Dash the Discovery Scanner reads a labelled account xpub instead, such as `dash-core-xpub:xpub…`.
+An output descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)) names the scripts a wallet watches. The Deriver's [account export](#account-export) gives one per branch of a Bitcoin or Dash account, such as `wpkh([fingerprint/84h/0h/0h]xpub…/0/*)#checksum`: the script pkh (BIP44), sh(wpkh) (BIP49), wpkh (BIP84) or tr (BIP86); in brackets the master [fingerprint](#key-fingerprint) and the account path, h marking hardened steps; /0/* for every receive address or /1/* for every change address; the 8-character checksum after #. The "Core wallet console command" format wraps both descriptors in an `importdescriptors` command with timestamp 0 (rescan from the start), active, and the change branch marked internal. The Discovery Scanner reads the two lines for Bitcoin and Dash alike; for Dash it also takes a labelled account xpub, such as `dash-core-xpub:xpub…`.
 
 The public descriptor is watch-only data that reveals every address of the account; the private export holds the account xprv and is marked PRIVATE in its file name. **⚠ A private descriptor spends the whole account.** The Inspector's [descriptor decoder](#decode-script-or-descriptor) reads descriptors and checks their checksum.
 
@@ -4299,7 +4299,7 @@ Path `m/9'/coin_type'/5'/feature'/index`, with one Core P2PKH address per kind: 
 
 #### Dash legacy mobile Core
 
-Path `m/account'/branch/index`, account 0 by default: the historical path of the Dash Wallet app and DashSync before they moved to BIP44, defined by no standard. Addresses are Core P2PKH (`X…`, testnet `y…`), and the tab can copy a labelled public scan key (`dash-legacy-xpub:…`) for the Discovery Scanner. The tab is hidden by default ([Show legacy mobile Core addresses](#show-legacy-mobile-core-addresses)). Pick it only to recover coins from an old mobile wallet whose addresses do not appear under Core BIP44.
+Path `m/account'/branch/index`, account 0 by default: the historical path of the Dash Wallet app and DashSync before they moved to BIP44, defined by no standard. Addresses are Core P2PKH (`X…`, testnet `y…`), and the tab's [Account export](#account-export) gives the account's descriptors, which the Discovery Scanner reads. The tab is hidden by default ([Show legacy mobile Core addresses](#show-legacy-mobile-core-addresses)). Pick it only to recover coins from an old mobile wallet whose addresses do not appear under Core BIP44.
 
 <a id="coin-dash-masternode"></a>
 
@@ -4317,7 +4317,7 @@ Path `m/44'/coin_type'/account'/branch/index`: the ordinary Dash Core account as
 
 #### Dash multisig Purpose48
 
-Path `m/48'/coin_type'/account'/0'/branch/index`: purpose 48 with script type 0', the legacy P2SH convention that Trezor uses. The tab gives one cosigner's material: the origin-tagged account xpub (`[fingerprint/48'/5'/account'/0']xpub…`), the compressed child public keys for each branch and index, and private keys hidden until revealed. It shows no addresses, because one cosigner's key is not the shared wallet; the [Multisig wallet](#multisig-wallet-from-recovery-phrases) tool combines 2 to 15 cosigners into `7…` and `dash1s…` addresses. [BIP48](#bip48-multi-script-multisig-hierarchy) defines only script types 1' and 2', so confirm every signer supports 0', and use this path only if the cosigners agreed on it.
+Path `m/48'/coin_type'/account'/0'/branch/index`: purpose 48 with script type 0', the legacy P2SH convention that Trezor uses. The tab gives one cosigner's material: the origin-tagged account xpub (`[fingerprint/48h/5h/0h/0h]xpub…` for account 0), the compressed child public keys for each branch and index, and private keys hidden until revealed. It shows no addresses, because one cosigner's key is not the shared wallet; the [Multisig wallet](#multisig-wallet-from-recovery-phrases) tool combines 2 to 15 cosigners into `7…` and `dash1s…` addresses. [BIP48](#bip48-multi-script-multisig-hierarchy) defines only script types 1' and 2', so confirm every signer supports 0', and use this path only if the cosigners agreed on it.
 
 <a id="coin-dash-platform"></a>
 

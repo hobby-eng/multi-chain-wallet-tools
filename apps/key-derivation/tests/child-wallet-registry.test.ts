@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as multiChainRegistry from "@ckd/coins/registry.js";
 import * as dashCommunityRegistry from "@ckd/coins/dash-registry.js";
 import { isTokenFamily, tokenNetworks } from "@ckd/coins/registry-base.js";
+import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
+import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
 import { installBip85ChildWallet } from "../src/ui/bip85-child-wallet-feature.js";
 import { childWalletRegistry } from "../src/ui/child-wallet-registry.js";
@@ -153,4 +155,58 @@ describe("Dash's derivation types in a BIP85 child wallet", () => {
         for (const name of missing) expect(text).toContain(name);
     },
   );
+});
+
+/** Those of `ids` whose results carry the two account descriptors of the Account export dialog. */
+async function withAccountExport(ids: readonly string[]): Promise<string[]> {
+  const exporting: string[] = [];
+  for (const id of ids) {
+    // Synthetic seed bytes: only the presence of the descriptors is read.
+    const seed = new Uint8Array(64).fill(1);
+    const range = { network: "mainnet", account: 0, branch: 0, start: 0, count: 1 } as const;
+    const result = await getRuntimeCoinAdapter(id).derive({ ...range, seed });
+    if (result.accountDescriptors !== undefined) exporting.push(id);
+    clearDerivationResult(result);
+  }
+  return exporting;
+}
+
+// Which types have the Account export in each wallet, and that the help says so (AUD-044-DOC001).
+describe("Account export in the original and the child wallet", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["Multi-Chain", multiChainRegistry],
+    ["Dash Community", dashCommunityRegistry],
+  ] as const)(
+    "differs by Dash's legacy mobile alone in the %s Edition",
+    async (_name, registry) => {
+      // Neither DashPay nor Shielded has a P2PKH account: one needs identity IDs, one its module.
+      const accounts = (ids: readonly string[]) =>
+        ids.filter((id) => id !== "dash-dashpay" && id !== "dash-shielded");
+      const original = await withAccountExport(accounts(originalWalletDashTabs(registry)));
+      expect(original).toEqual(["dash-core", "dash-legacy-mobile"]);
+      const child = await withAccountExport(accounts(childWalletDashTabs(registry)));
+      expect(child).toEqual(["dash-core"]);
+      // The CoinJoin tab stands beside Dash Core in both wallets.
+      expect(await withAccountExport(["dash-core-coinjoin"])).toHaveLength(1);
+    },
+  );
+
+  it("covers Bitcoin's four types in both wallets", async () => {
+    const child = childWalletRegistry(multiChainRegistry.COIN_FAMILIES).coinFamilies;
+    for (const families of [multiChainRegistry.COIN_FAMILIES, child]) {
+      const types = families.find(({ id }) => id === "bitcoin")?.adapters.map(({ id }) => id) ?? [];
+      expect(types).toHaveLength(4);
+      expect(await withAccountExport(types)).toEqual(types);
+    }
+  });
+
+  it("is what the help says of each wallet", () => {
+    const [original, child] = helpSection("deriver-account-export").split("A BIP85 child wallet");
+    expect(original).toContain(
+      "Bitcoin's four address types and Dash's Core, legacy mobile and CoinJoin",
+    );
+    expect(child).toMatch(/^ has it for the same types except legacy mobile/u);
+  });
 });

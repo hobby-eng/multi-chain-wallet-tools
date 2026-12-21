@@ -1,14 +1,18 @@
 // The documents state what the code does (AUD-036-DOC002): the Inspector's coins, the EVM networks,
 // the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, and
-// the Deriver's path guide.
+// the Deriver's path guide and watch-only exports.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { helpSections } from "./help-document.mjs";
 import { githubSlug } from "./markdown-anchors.mjs";
 import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
+import { deriveBitcoin } from "../packages/coin-protocols/src/coins/bitcoin/index.ts";
+import { deriveDashLegacyMobile } from "../packages/coin-protocols/src/coins/dash/legacy-mobile.ts";
+import { deriveDashMultisig } from "../packages/coin-protocols/src/coins/dash/multisig.ts";
 import { DerivationInput } from "../packages/coin-protocols/src/coins/derivation-input.ts";
 import { COIN_ADAPTERS } from "../packages/coin-protocols/src/coins/registry.ts";
+import { clearDerivationResult } from "../packages/crypto-core/src/secrets.ts";
 import EVM_NETWORKS from "../packages/public-data-providers/src/evm-networks.json" with { type: "json" };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -135,5 +139,44 @@ describe("the documented capabilities", () => {
       .filter(({ rangeControl }) => rangeControl !== false)
       .map((adapter) => DerivationInput.limits(adapter).start);
     for (const max of new Set(highest)) expect(range).toContain(max.toLocaleString("en-US"));
+  });
+
+  // AUD-043-DOC003: the help gave Bitcoin, legacy mobile and the Dash multisig tabs a checksummed
+  // branch descriptor in the Watch-only export panel, which none of them shows.
+  it("name the Deriver's watch-only exports as the page shows them", () => {
+    const help = helpByAnchor();
+    const readme = read("apps/key-derivation/README.md");
+    // The Account export button and its dialog's formats and commands, as the template writes them.
+    const page = read("apps/key-derivation/src/index.html");
+    const start = page.indexOf('<div id="account-descriptor-export"');
+    const dialog = page.slice(start, page.indexOf("</dialog>", start));
+    const names = [...dialog.matchAll(/<(button|option)\b[^>]*>([^<]+)<\/\1>/gu)]
+      .map(([, , name]) => name.trim().replaceAll(/\s+/gu, " "))
+      .filter((name) => name !== "Close");
+    expect(names).toContain("Raw descriptors · Scanner / other wallets");
+    for (const name of names) expect(help.get("deriver-account-export")?.text).toContain(name);
+    // Synthetic seed bytes: only the exports' labels are read.
+    const options = { seed: new Uint8Array(64).fill(1), network: "mainnet", account: 0 };
+    const results = [
+      deriveDashMultisig({ ...options, branch: 0, start: 0, count: 1 }),
+      deriveBitcoin("legacy", { ...options, branch: 0, start: 0, count: 1 }),
+      deriveDashLegacyMobile({ ...options, branch: 0, start: 0, count: 1 }),
+    ];
+    try {
+      // The multisig tabs' export is a field of the account card, named as the card names it.
+      const [cosigner, ...accounts] = results;
+      const field = cosigner.basicSummary.find(({ key }) => key === cosigner.watchOnly?.fieldKey);
+      expect(help.get("deriver-watch-only-export")?.text).toContain(field?.label);
+      expect(readme).toContain(field?.label);
+      // An account with descriptors exports through Account export; its branch export shows nowhere.
+      for (const { accountDescriptors, watchOnly } of accounts) {
+        expect(accountDescriptors).toBeDefined();
+        for (const text of [read("docs/HELP.md"), readme])
+          expect(text).not.toContain(watchOnly?.label);
+      }
+    } finally {
+      for (const result of results) clearDerivationResult(result);
+      options.seed.fill(0);
+    }
   });
 });
