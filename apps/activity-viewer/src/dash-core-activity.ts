@@ -1,4 +1,5 @@
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
+import { CoreActivityState } from "./core-activity-state.js";
 import type { ViewerSingleExportState } from "./export.js";
 import type { ActivityViewerView } from "./view.js";
 
@@ -35,8 +36,9 @@ export async function runDashCoreActivity(
     `DashScan ${snapshot.indexStatus} · Core height ${snapshot.indexedHeight.toLocaleString()}`,
   );
   options.view.setDiagnosticRemoteTime(snapshot.indexedTimeMs);
+  const counts = new CoreActivityState(snapshot).historyCounts;
   options.view.setStatus(
-    `Address query complete. ${snapshot.transactionCount.toLocaleString()} transactions reported; ${snapshot.transactions.length.toLocaleString()} loaded.`,
+    `Address query complete. ${counts.total.toLocaleString()} transactions reported${counts.pending > 0 ? `, ${counts.pending.toLocaleString()} of them pending` : ""}; ${counts.shown.toLocaleString()} loaded.`,
   );
   options.view.finishDiagnostics(
     `DashScan reported a synchronized index at Core height ${snapshot.indexedHeight.toLocaleString()}. Loaded address totals and ${snapshot.transactions.length.toLocaleString()} newest transaction record(s) in ${snapshot.requests} request(s).`,

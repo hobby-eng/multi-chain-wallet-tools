@@ -164,6 +164,8 @@ export class ViewerJson {
         endpoint: snapshot.endpoint,
         balance: new CoreActivityState(snapshot).balance,
         transactionCount: snapshot.transactionCount,
+        pendingCount: snapshot.pendingCount,
+        omittedCount: snapshot.omittedCount,
         transactions: snapshot.transactions.map((transaction) => ({
           ...transaction,
           confirmationStatus: CoreActivityState.confirmationStatus(transaction),

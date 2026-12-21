@@ -26,7 +26,12 @@ export interface CoreAddressSnapshot {
   unconfirmedDuffs: bigint;
   totalReceivedDuffs: bigint;
   totalSentDuffs: bigint;
+  /** The confirmed transactions, as DashScan's summary counts them. */
   transactionCount: number;
+  /** The pending transactions, which `transactions` lists first. */
+  pendingCount: number;
+  /** The confirmed and pending transactions that `historyLimit` leaves out of `transactions`. */
+  omittedCount: number;
   transactions: CoreAddressTransaction[];
   historyLimit: number;
   endpoint: string;
@@ -97,6 +102,8 @@ async function queryDashScan(
       totalReceivedDuffs: 0n,
       totalSentDuffs: 0n,
       transactionCount: 0,
+      pendingCount: 0,
+      omittedCount: 0,
       transactions: [],
       historyLimit,
       endpoint,
@@ -138,6 +145,8 @@ async function queryDashScan(
     totalReceivedDuffs,
     totalSentDuffs,
     transactionCount,
+    pendingCount: history.pendingCount,
+    omittedCount: history.omittedCount,
     transactions: history.transactions,
     historyLimit,
     endpoint,

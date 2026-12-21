@@ -54,6 +54,8 @@ function coreRows(
         ["total_received_duffs", balance.totalReceivedDuffs],
         ["total_sent_duffs", balance.totalSentDuffs],
         ["transaction_count", snapshot.transactionCount],
+        ["pending_transaction_count", snapshot.pendingCount],
+        ["omitted_transaction_count", snapshot.omittedCount],
         ["history_limit", snapshot.historyLimit],
         ["requests", snapshot.requests],
       ]),

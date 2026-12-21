@@ -117,26 +117,29 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
     },
 
     renderCore(snapshot: CoreAddressSnapshot): void {
-      const balance = new CoreActivityState(snapshot).balance;
+      const state = new CoreActivityState(snapshot);
+      const { balance } = state;
+      // Pending transactions are listed and counted beside the confirmed ones (AUD-042-FUN002).
+      const counts = state.historyCounts;
       completeness.classList.remove("viewer-completeness-warning");
       results.hidden = false;
       resultsHeading.textContent = "Dash Core address activity";
       resultsDescription.textContent = snapshot.address;
       ledgerTitle.textContent = "Transaction ledger";
-      ledgerOrder.textContent = `Newest ${snapshot.transactions.length.toLocaleString()} of ${snapshot.transactionCount.toLocaleString()}`;
+      ledgerOrder.textContent = `Newest ${counts.shown.toLocaleString()} of ${counts.total.toLocaleString()}${counts.pending > 0 ? ` · ${counts.pending.toLocaleString()} pending` : ""}`;
       resultHelp.textContent =
         "Core totals come from the Dash-specific DashScan index after its synchronization status and latest indexed block are checked. “Total sent” is the sum of UTXO inputs spent from this address, while “total received” includes outputs returning as change. Each transaction therefore also shows its net effect on the queried address.";
       summary.replaceChildren(
         stat("Reported balance", formatDashDuffs(balance.reportedBalanceDuffs), "◎", true),
         stat("Total received outputs", formatDashDuffs(snapshot.totalReceivedDuffs), "↓"),
         stat("Total spent inputs", formatDashDuffs(snapshot.totalSentDuffs), "↑"),
-        stat("Transactions total", snapshot.transactionCount.toLocaleString(), "≡"),
+        stat("Transactions total", counts.total.toLocaleString(), "≡"),
         stat("Balance discrepancy", formatDashDuffs(balance.balanceDiscrepancyDuffs, true), "◌"),
         stat("Transactions loaded", snapshot.transactions.length.toLocaleString(), "◇"),
       );
       completeness.textContent =
-        snapshot.transactions.length < snapshot.transactionCount
-          ? `Totals cover the full address history. The ledger shows the newest ${snapshot.transactions.length.toLocaleString()} transactions because the display limit is ${snapshot.historyLimit.toLocaleString()}.`
+        counts.omitted > 0
+          ? `Totals cover the full address history. The ledger shows the newest ${counts.shown.toLocaleString()} of ${counts.total.toLocaleString()} transactions because the display limit is ${snapshot.historyLimit.toLocaleString()}; ${counts.omitted.toLocaleString()} ${counts.omitted === 1 ? "is" : "are"} not shown.`
           : "The complete transaction list reported for this address is displayed.";
       activityList.replaceChildren(...snapshot.transactions.map(renderCoreTransaction));
       if (snapshot.transactions.length === 0) {

@@ -27,6 +27,20 @@ export class CoreActivityState {
     };
   }
 
+  /**
+   * The address's transactions as the ledger counts them: confirmed and pending together, the
+   * pending ones, those it shows and those the display limit leaves out (AUD-042-FUN002).
+   */
+  get historyCounts(): { total: number; pending: number; shown: number; omitted: number } {
+    const { transactionCount, pendingCount, omittedCount, transactions } = this.#snapshot;
+    return {
+      total: transactionCount + pendingCount,
+      pending: pendingCount,
+      shown: transactions.length,
+      omitted: omittedCount,
+    };
+  }
+
   static confirmationStatus(
     transaction: ReportedConfirmation,
   ): "confirmed" | "unconfirmed" | "pending" {

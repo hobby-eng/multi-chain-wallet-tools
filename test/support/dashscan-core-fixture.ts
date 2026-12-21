@@ -55,4 +55,59 @@ export class DashScanCoreFixture {
             : this.summary;
     return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
   };
+
+  /** The hash of the `index`-th newest confirmed transaction of pendingHistory. */
+  static confirmedHash(index: number): string {
+    return index.toString(16).padStart(64, "0");
+  }
+
+  /** The hash of the pending transaction of pendingHistory. */
+  static readonly pendingHash = "ee".repeat(32);
+
+  /**
+   * DashScan's answers for an address with `confirmed` confirmed transactions, newest first, and
+   * one pending transaction that the first page lists before them. The summary counts only the
+   * confirmed ones; the page total counts the pending one too. Synthetic, like the rest.
+   */
+  static pendingHistory(confirmed: number): FetchLike {
+    const timestamp = "2026-09-01T00:00:00.000Z";
+    const row = (hash: string, pending: boolean) => ({
+      hash,
+      timestamp: pending ? null : timestamp,
+      type: "CLASSIC",
+      blockHeight: pending ? null : 100,
+      blockHash: pending ? null : "88".repeat(32),
+      confirmations: pending ? 0 : 1,
+      vIn: [],
+      vOut: [],
+    });
+    const rows = Array.from({ length: confirmed }, (_, index) =>
+      row(DashScanCoreFixture.confirmedHash(index), false),
+    );
+    return async (input) => {
+      const { pathname, searchParams } = new URL(input);
+      const page = Number(searchParams.get("page"));
+      const size = Number(searchParams.get("limit"));
+      const body = pathname.endsWith("/status")
+        ? { status: "ok" }
+        : pathname.endsWith("/blocks")
+          ? { resultSet: [{ height: 100, timestamp }] }
+          : pathname.endsWith("/transactions")
+            ? {
+                resultSet: [
+                  ...(page === 1 ? [row(DashScanCoreFixture.pendingHash, true)] : []),
+                  ...rows.slice((page - 1) * size, page * size),
+                ],
+                pagination: { total: confirmed + 1 },
+              }
+            : {
+                address: DashScanCoreFixture.address,
+                txCount: confirmed,
+                balance: "0",
+                received: "0",
+                sent: "0",
+              };
+      return new Response(JSON.stringify(body));
+    };
+  }
 }

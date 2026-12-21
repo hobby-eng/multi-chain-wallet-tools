@@ -50,10 +50,18 @@ export class CoreAddressHistory {
     this.#fetcher = fetcher;
   }
 
-  /** Fetches bounded history or fails; partial or malformed pages never become complete history. */
-  async read(
-    transactionCount: number,
-  ): Promise<{ transactions: CoreAddressTransaction[]; requests: number }> {
+  /**
+   * Fetches bounded history or fails; partial or malformed pages never become complete history.
+   * The pending transactions, which the first page lists and `transactionCount` leaves out, come
+   * first and share the display limit with the confirmed ones; `omittedCount` is how many of both
+   * the limit leaves out (AUD-042-FUN002).
+   */
+  async read(transactionCount: number): Promise<{
+    transactions: CoreAddressTransaction[];
+    pendingCount: number;
+    omittedCount: number;
+    requests: number;
+  }> {
     transactionCount = requiredInteger(transactionCount, "transaction count");
     let requests = 0;
     const transactions: CoreAddressTransaction[] = [];
@@ -119,7 +127,13 @@ export class CoreAddressHistory {
         throw new CoreHistoryError("core.history.short");
       }
     }
-    return { transactions: [...pending, ...transactions].slice(0, this.#historyLimit), requests };
+    const shown = [...pending, ...transactions].slice(0, this.#historyLimit);
+    return {
+      transactions: shown,
+      pendingCount: pending.length,
+      omittedCount: transactionCount + pending.length - shown.length,
+      requests,
+    };
   }
 
   static #isPending(item: unknown): boolean {

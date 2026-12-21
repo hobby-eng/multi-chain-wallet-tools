@@ -35,6 +35,8 @@ const CORE_SNAPSHOT = {
   totalReceivedDuffs: 1n,
   totalSentDuffs: 0n,
   transactionCount: 0,
+  pendingCount: 0,
+  omittedCount: 0,
   transactions: [],
   historyLimit: 10,
   endpoint: "https://example.invalid",

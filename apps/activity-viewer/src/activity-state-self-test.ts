@@ -96,6 +96,8 @@ export class ActivityStateSelfTest {
       totalReceivedDuffs: 10n,
       totalSentDuffs: 7n,
       transactionCount: 0,
+      pendingCount: 0,
+      omittedCount: 0,
       transactions: [],
       historyLimit: 1,
       endpoint: "https://example.invalid",

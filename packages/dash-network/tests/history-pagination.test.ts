@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { queryCoreAddress } from "../src/public-address.js";
 import { queryPlatformAddressHistory } from "../src/platform-address-history.js";
 import { queryPlatformIdentityHistory } from "../src/platform-identity-history.js";
+import { DashScanCoreFixture } from "@ckd/test-support/dashscan-core-fixture.js";
 
 const core = "XoJA8qE3N2Y3jMLEtZ3vcN42qseZ8LvFf5";
 const platform = "dash1krma5z3ttj75la4m93xcndna9ullamq9y5e9n5rs";
@@ -170,6 +171,36 @@ describe("Audit regressions: complete Dash explorer pages", () => {
     expect(result.transactionCount).toBe(0);
     expect(result.transactions.map(({ txid }) => txid)).toEqual([pendingHash]);
   });
+
+  // Pending rows come first and share the display limit, so the reader counts them and the rows
+  // the limit leaves out before it cuts the list (AUD-042-FUN002).
+  it.each([
+    [150, 150, 150, 1],
+    [150, 200, 151, 0],
+    [149, 150, 150, 0],
+    [0, 20, 1, 0],
+  ] as const)(
+    "shows %i confirmed and one pending transaction at a %i-row limit as %i rows, leaving %i out",
+    async (confirmed, limit, shown, omitted) => {
+      const result = await queryCoreAddress(
+        core,
+        "mainnet",
+        limit,
+        undefined,
+        DashScanCoreFixture.pendingHistory(confirmed),
+      );
+      const ids = result.transactions.map(({ txid }) => txid);
+      expect([result.transactionCount, result.pendingCount, result.omittedCount]).toEqual([
+        confirmed,
+        1,
+        omitted,
+      ]);
+      expect(ids).toHaveLength(shown);
+      expect(ids[0]).toBe(DashScanCoreFixture.pendingHash);
+      if (confirmed > 0)
+        expect(ids.includes(DashScanCoreFixture.confirmedHash(confirmed - 1))).toBe(omitted === 0);
+    },
+  );
 
   it.each(["resource", "missing-total", "oversized", "malformed-tail", "pending"])(
     "%s response boundary",
