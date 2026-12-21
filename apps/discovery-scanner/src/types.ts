@@ -1,4 +1,4 @@
-import type { SeedLookupSettings, StandardEstimateOptions } from "./scan-estimate.js";
+import type { SeedLookupSettings, StandardEstimateSettings } from "./scan-estimate.js";
 import type { NetworkName } from "@ckd/core/types.js";
 import type { RecoveryTaskLimiter } from "./concurrency.js";
 import type { RecoveryNetworkApi, RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
@@ -164,8 +164,8 @@ export interface RecoveryStandardScan {
   readonly note: string;
   /** The label of the start button. */
   readonly startLabel: string;
-  /** The estimate line of a scan with these settings; throws on an invalid count. */
-  estimate(receiveCount: string, changeCount: string, options: StandardEstimateOptions): string;
+  /** The estimate line of a scan with the parsed `settings`, `requests` network requests at once. */
+  estimate(settings: StandardEstimateSettings, requests: string): string;
 }
 
 /**
@@ -233,10 +233,10 @@ export interface RecoveryCoinAdapter {
     context: RecoveryScanContext,
   ): Promise<RecoveryWalletResult>;
   /**
-   * The fewest provider lookups that a seed scan of one phrase makes with `settings`, before
-   * post-use gaps extend a branch: for the time estimate and the large-scan confirmation. Where
-   * that number depends on the phrase itself, which the settings do not carry, this is the largest
-   * of them, so the confirmation is never skipped.
+   * The fewest provider lookups that a seed scan of one phrase makes with `settings`, the scan's
+   * parsed config, before post-use gaps extend a branch: for the time estimate and the large-scan
+   * confirmation. Where that number depends on the phrase itself, which the settings do not carry,
+   * this is the largest of them, so the confirmation is never skipped.
    */
   minimumSeedLookups?(settings: SeedLookupSettings): number;
   /**

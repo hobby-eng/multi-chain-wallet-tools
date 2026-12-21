@@ -153,7 +153,7 @@ describe("tokens in an account coin's seed scan", () => {
   });
 
   it("counts each token's reads in the scan's minimum lookups", () => {
-    const settings = { coreReceiveCount: "20" } as Parameters<
+    const settings = { network: "mainnet", coreReceiveCount: 20 } as Parameters<
       NonNullable<ReturnType<typeof tron>["minimumSeedLookups"]>
     >[0];
     // Two layouts; Tron's provider and its token reader each read one address a request.

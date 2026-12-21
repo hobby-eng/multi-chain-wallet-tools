@@ -86,13 +86,18 @@ interface CustomScanPath extends ParsedCustomPath {
   readonly minimum: number;
 }
 
+/**
+ * The custom paths of a scan with `config`: their count `length` and the addresses each is scanned
+ * through at least, `minimum` (the address count, with a range's margin), both known without
+ * listing a range's paths; none while the custom path is not scanned.
+ */
 export function customScanPaths(config: {
   scanCustomPath?: boolean;
   customPathTemplate?: string;
   customPathRangeEnd?: string;
   customPathCount?: number;
-}): Iterable<CustomScanPath> & { readonly length: number } {
-  if (config.scanCustomPath !== true) return { length: 0, *[Symbol.iterator]() {} };
+}): Iterable<CustomScanPath> & { readonly length: number; readonly minimum: number } {
+  if (config.scanCustomPath !== true) return { length: 0, minimum: 0, *[Symbol.iterator]() {} };
   const parsed = parseCustomPathTemplate(config.customPathTemplate ?? "");
   const range =
     config.customPathRangeEnd === undefined
@@ -110,6 +115,7 @@ export function customScanPaths(config: {
   }
   return {
     length: range === undefined ? 1 : range.last - range.first + 1,
+    minimum,
     *[Symbol.iterator]() {
       if (range === undefined) {
         yield { ...parsed, id: "custom", label: "Custom path", minimum };

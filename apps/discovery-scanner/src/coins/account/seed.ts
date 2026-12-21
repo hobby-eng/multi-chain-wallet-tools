@@ -233,7 +233,7 @@ export function createAccountSeedRecoveryAdapter(
     minimumSeedLookups: (settings) => {
       const lookups = (perRequest: number): number =>
         addresses.layouts.length * lookupBatches(settings.coreReceiveCount, perRequest);
-      return lookups(facts.addressesPerRequest) + tokens.lookups(lookups);
+      return lookups(facts.addressesPerRequest) + tokens.lookups(lookups, settings.network);
     },
     scan: accountSeedScan(facts, addresses, tokens, coin),
   };

@@ -116,8 +116,7 @@ export function evmCoinFacts(
       receiveLabel: `${label} EOA address minimum`,
       note: `${label} discovery checks ${layouts.map((layout) => layout.label).join("; ")} by default, extending each through a ${ADDRESS_DISCOVERY_GAP}-address post-use gap.${ownNote === undefined ? "" : ` In these paths, a is the Account setting, and account indexes i' start at it; a path without a or i' ignores the Account setting. ${ownNote}`} Duplicate addresses are queried and counted once.${options.tokens === undefined ? "" : ` Each address's ${options.tokens.symbols} balances are read too, and an address that holds one counts as used.`} ${EVM_DERIVER_NOTE} ${options.tokens?.outside ?? "Tokens"} and contract wallets are outside this scan. ${privacy.note}`,
       startLabel: `Scan ${label} holdings`,
-      estimate: (receiveCount, _changeCount, estimate) =>
-        evmScanEstimate(label, layouts.length, receiveCount, estimate),
+      estimate: (settings, requests) => evmScanEstimate(label, layouts.length, settings, requests),
     },
   };
 }

@@ -146,7 +146,7 @@ requireText(
 assertDashPlatformRecords({ reference: dashReport, notices });
 requireText(
   scannerEstimate,
-  "about ${identities.toLocaleString()} identity proof calls per seed phrase",
+  "${identities} identity proof calls per seed phrase",
   "Identity request estimate",
 );
 

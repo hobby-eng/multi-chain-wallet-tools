@@ -29,6 +29,14 @@ import { amountFormatter } from "../wallet-result.js";
 /** The only network with tokens. */
 const TOKEN_NETWORK: NetworkName = "mainnet";
 
+/** The tokens of `tokens` that a scan on `network` reads: none on a testnet, which has none here. */
+function tokensOn(
+  tokens: readonly TokenNetworkFacts[],
+  network: NetworkName,
+): readonly TokenNetworkFacts[] {
+  return network === TOKEN_NETWORK ? tokens : [];
+}
+
 /**
  * How a scan reads token balances through its network API: the vault's client asks the Network
  * Worker through its request invoker; a development service or a test may serve them itself.
@@ -87,7 +95,7 @@ class TokenHoldings<State> implements TokenSource<State> {
     signal: AbortSignal,
   ) {
     this.#source = source;
-    this.#tokens = network === TOKEN_NETWORK ? tokens : [];
+    this.#tokens = tokensOn(tokens, network);
     this.#gateway = gateway;
     this.#signal = signal;
     this.#reader = this.#tokens.length === 0 ? null : tokenBalancesReader(gateway.networkApi);
@@ -228,7 +236,10 @@ export function tokenScan(tokens: readonly TokenNetworkFacts[]): TokenScan {
     symbols,
     holdings: (source, gateway, network, signal) =>
       new TokenHoldings(source, tokens, gateway, network, signal),
-    lookups: (lookups) =>
-      tokens.reduce((sum, { balance }) => sum + lookups(balance.addressesPerRequest), 0),
+    lookups: (lookups, network) =>
+      tokensOn(tokens, network).reduce(
+        (sum, { balance }) => sum + lookups(balance.addressesPerRequest),
+        0,
+      ),
   };
 }

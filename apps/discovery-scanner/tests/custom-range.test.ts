@@ -8,6 +8,7 @@ import { BITCOIN_RECOVERY_ADAPTER } from "../src/coins/bitcoin/index.js";
 import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
 import { scanDashCore } from "../src/coins/dash/core-scanner.js";
 import { RecoveryNetworkGateway } from "../src/network-gateway.js";
+import { seedLookupsPerPhrase } from "../src/scan-estimate.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
 import type { RecoveryScanConfig } from "../src/types.js";
@@ -155,6 +156,38 @@ describe("custom account range and free-form editor", () => {
       expect(queried).toHaveLength(4 + 42);
       expect(new Set(queried).size).toBe(46);
       expect(result.overview).toContainEqual({ label: "Path profiles", value: "6" });
+    });
+    it(`makes as many provider calls for an account range as the estimate counts (${network})`, async () => {
+      // AUD-042-FUN006: one receive and one change address a family, and accounts 7' to 26'.
+      const coin = network === "mainnet" ? 0 : 1;
+      const settings = {
+        ...range,
+        network,
+        coreReceiveCount: 1,
+        coreChangeCount: 1,
+        customPathTemplate: `m/44'/${coin}'/7'/0/{index}`,
+        customPathRangeEnd: `m/44'/${coin}'/26'/0/{index}`,
+        customPathFormat: "legacy",
+      };
+      let calls = 0;
+      await BITCOIN_RECOVERY_ADAPTER.scan(
+        { id: "fixture", label: "Fixture", mnemonic: MNEMONIC, passphrase: "" },
+        settings,
+        {
+          signal: new AbortController().signal,
+          onProgress: () => {},
+          onFinding: () => {},
+          networkApi: api({
+            utxoAddresses: async (_network, addresses) => {
+              calls += 1;
+              return addresses.map((address) => ({ address, balance: "0", transactionCount: 0 }));
+            },
+          }),
+        },
+      );
+      // Eight standard branches and twenty accounts, each in a batch of its own.
+      expect(calls).toBe(8 + 20);
+      expect(seedLookupsPerPhrase([BITCOIN_RECOVERY_ADAPTER], settings)).toBe(calls);
     });
     it(`runs standard Ethereum profiles once without changing their accounts (${network})`, async () => {
       const queried: string[] = [];

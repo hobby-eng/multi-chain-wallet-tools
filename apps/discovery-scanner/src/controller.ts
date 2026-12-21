@@ -14,8 +14,10 @@ import { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { SELF_TEST_TEXT } from "@ckd/ui/passport-self-test.js";
 import type { DiscoveryScannerView, RecoveryInputSnapshot } from "./view.js";
 import type {
+  RecoveryCoinAdapter,
   RecoveryFinding,
   RecoveryInputMode,
+  RecoveryScanConfig,
   RecoveryScanContext,
   RecoverySectionId,
   RecoverySeedInput,
@@ -323,7 +325,7 @@ export function createDiscoveryScannerController(
       wipeInputSnapshot(snapshot);
       throw new Error("Select at least one coin for candidate scanning.");
     }
-    assertLargeScanConfirmed(snapshot, adapters, inputMode);
+    assertLargeScanConfirmed(snapshot, config, adapters, inputMode);
     const inputs =
       inputMode === "batch" && snapshot.candidateList !== undefined
         ? snapshot.candidateList.inputs()
@@ -442,29 +444,29 @@ export function createDiscoveryScannerController(
         }
         return;
       }
+      let adapter: RecoveryCoinAdapter;
+      let settings: RecoveryScanConfig;
       let providerKeys: Map<string, RevealedOnRequest>;
       try {
-        assertLargeScanConfirmed(
-          snapshot,
-          [dependencies.getRecoveryCoin(snapshot.coinId)],
-          inputMode,
-        );
-        providerKeys = openProviderKeys(snapshot, [dependencies.getRecoveryCoin(snapshot.coinId)]);
+        adapter = dependencies.getRecoveryCoin(snapshot.coinId);
+        if (dependencies.recoveryScanConfig === undefined)
+          throw new Error("Seed discovery is not included in this build.");
+        // The confirmation counts the lookups of the settings the scan parses (AUD-042-FUN006).
+        settings = dependencies.recoveryScanConfig(snapshot);
+        assertLargeScanConfirmed(snapshot, settings, [adapter], inputMode);
+        providerKeys = openProviderKeys(snapshot, [adapter]);
         inputs = recoveryInputs(snapshot);
       } finally {
         // The controller retains only the individually wipeable input objects;
         // the raw form snapshot must not survive into the asynchronous scan.
         wipeInputSnapshot(snapshot);
       }
-      if (dependencies.recoveryScanConfig === undefined)
-        throw new Error("Seed discovery is not included in this build.");
-      const config = { ...dependencies.recoveryScanConfig(snapshot), providerKeys };
+      const config = { ...settings, providerKeys };
       if (config.scanCustomPath && dependencies.customScanPaths === undefined)
         throw new Error("Custom paths are not included in this build.");
       dependencies.customScanPaths?.(config); // Validate both endpoints before starting scan queries.
       const seedConcurrency = seedScanConcurrency(snapshot);
       const requestConcurrency = networkConcurrency(snapshot);
-      const adapter = dependencies.getRecoveryCoin(snapshot.coinId);
       if (!adapter.networks.includes(config.network))
         throw new Error(`${adapter.label} does not support ${config.network}.`);
       const { runController, networkLimiter, owns, secretGuard } = openRun(

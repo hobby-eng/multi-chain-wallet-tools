@@ -2496,7 +2496,7 @@ The bar counts finished scans ("Completed 1 of 3 scans"), and a row per phrase o
 
 ### Scan coverage
 
-The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise, and an optional custom derivation path with its range. Each part or profile has its own box and its own help, and a part left unticked is not scanned. Its estimate counts the minimum address batches, the 20-address gaps after used addresses, the identity proof calls and the parallel requests, and changes with every box and with the custom path's range.
+The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise, and an optional custom derivation path with its range. Each part or profile has its own box and its own help, and a part left unticked is not scanned. Its estimate counts the minimum address batches, each custom path's own batches, the 20-address gaps after used addresses, the identity proof calls (from the empty-gap limit, where a scan that finds none stops, to the maximum attempts) and the parallel requests, and changes with every box and with the custom path's range.
 
 <a id="scanner-dash-core"></a>
 

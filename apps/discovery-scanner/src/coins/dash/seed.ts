@@ -82,11 +82,13 @@ function validateConfig(config: RecoveryScanConfig): void {
   if (config.scanPlatformAddresses && config.platformAddressCount < 1) {
     throw new Error("At least one Dash Platform address must be scanned.");
   }
-  assertIndex(config.identityStartIndex, "Identity start index");
-  assertAddressCount(config.identityGapLimit, "Identity gap limit");
-  assertAddressCount(config.identityScanLimit, "Identity scan limit");
-  if (config.identityStartIndex + config.identityScanLimit - 1 > MAX_BIP32_INDEX) {
-    throw new Error("The requested identity scan range exceeds the BIP32 index space.");
+  // A scan without identities reads none of their settings (AUD-042-UI001).
+  if (config.scanPlatformIdentities) {
+    assertIndex(config.identityStartIndex, "Identity start index");
+    assertAddressCount(config.identityGapLimit, "Identity gap limit");
+    assertAddressCount(config.identityScanLimit, "Identity scan limit");
+    if (config.identityStartIndex + config.identityScanLimit - 1 > MAX_BIP32_INDEX)
+      throw new Error("The requested identity scan range exceeds the BIP32 index space.");
   }
   const componentFlags = [
     config.scanCore || config.scanCustomPath === true,

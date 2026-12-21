@@ -16,6 +16,7 @@ import type {
   RecoveryFinding,
   RecoveryCoinAdapter,
   RecoveryInputMode,
+  RecoveryScanConfig,
   RecoverySourceMode,
   RecoveryProgress,
   RecoverySectionId,
@@ -35,11 +36,11 @@ import {
 import {
   coinJoinPathPattern,
   countCandidateLines,
+  dashScanEstimate,
   formatLookupEstimate,
   lookupCountText,
   needsLargeScanConfirmation,
   seedScanLookupEstimate,
-  type SeedLookupSettings,
 } from "./scan-estimate.js";
 import { defined } from "@ckd/core/defined.js";
 import {
@@ -54,8 +55,12 @@ import {
   type SeedFields,
   type SourceFields,
 } from "./scanner-fields.js";
-import { CustomPathControls } from "./custom-path-controls.js";
-import { ScanCoverageControls } from "./scan-coverage-controls.js";
+import {
+  CustomPathControls,
+  type CustomPathInputs,
+  type CustomPathSupport,
+} from "./custom-path-controls.js";
+import { ScanCoverageControls, type CoverageInputs } from "./scan-coverage-controls.js";
 import { describeWatchOnlyInput } from "./watch-only-description.js";
 import {
   progressSectionLabel,
@@ -71,15 +76,22 @@ const DASH_SCAN_NOTE =
 export { groupRecoveryResultsByCoin } from "./discovery-results-view.js";
 export type { WalletProgressView } from "./scanner-progress-view.js";
 
-export interface RecoveryInputSnapshot {
+/**
+ * The settings of a seed scan as typed, which recoveryScanConfig parses for the estimate and the
+ * scan alike: the network, the account, the custom path and the Scan coverage controls'.
+ */
+export interface RecoveryScanSettings extends CustomPathInputs, CoverageInputs {
+  network: string;
+  account: string;
+}
+
+export interface RecoveryInputSnapshot extends RecoveryScanSettings {
   coinId: string;
   automaticCandidates?: boolean;
   candidateCoinIds?: string[];
   sourceMode: RecoverySourceMode;
   watchOnlyKeys: string;
   watchOnlyMinimumCount: string;
-  network: string;
-  account: string;
   singleMnemonic: string;
   singlePassphrase: string;
   batchMnemonics: string;
@@ -89,32 +101,6 @@ export interface RecoveryInputSnapshot {
   batchConcurrency: string;
   requestConcurrency: string;
   clearInputOnStart: boolean;
-  scanCore: boolean;
-  coreReceiveCount: string;
-  coreChangeCount: string;
-  scanCustomPath: boolean;
-  customPathTemplate: string;
-  scanCustomRange: boolean;
-  customPathRangeEnd: string;
-  customPathFormat: string;
-  customPathCount: string;
-  scanLegacyCore: boolean;
-  legacyCoreCount: string;
-  scanCoinJoin: boolean;
-  coinJoinExternalCount: string;
-  coinJoinInternalCount: string;
-  scanIdentityFunding: boolean;
-  identityFundingCount: string;
-  scanProviderCollateral: boolean;
-  providerCollateralCount: string;
-  scanPlatformAddresses: boolean;
-  platformAddressCount: string;
-  scanPlatformIdentities: boolean;
-  identityStartIndex: string;
-  identityGapLimit: string;
-  identityScanLimit: string;
-  includeUsedZeroBalance: boolean;
-  scanShieldedPool: boolean;
   /** The person confirmed a scan above the large-scan lookup limit. */
   largeScanConfirmed?: boolean;
   /**
@@ -238,7 +224,7 @@ class ScannerView {
   }
 
   readInputs(): RecoveryInputSnapshot {
-    const { coinInput, watchOnlyKeys, watchOnlyMinimum, networkInput, accountInput } = this.#source;
+    const { coinInput, watchOnlyKeys, watchOnlyMinimum } = this.#source;
     const seed = this.#seed;
     const coinId = coinInput?.value ?? this.#profileCoinId;
     if (coinId === null || coinId.length === 0) throw new Error("Recovery coin registry is empty.");
@@ -250,18 +236,15 @@ class ScannerView {
       sourceMode: this.#sourceMode,
       watchOnlyKeys: watchOnlyKeys.value,
       watchOnlyMinimumCount: watchOnlyMinimum.value,
-      network: networkInput.value,
-      account: accountInput.value,
       singleMnemonic: seed.singleMnemonic.value,
       singlePassphrase: seed.singlePassphrase.value,
       batchMnemonics: seed.batchMnemonics.value,
       batchPassphrases: seed.batchPassphrases.value,
       ...(list === undefined ? {} : { candidateList: list }),
       batchConcurrency: seed.batchConcurrencyInput.value,
+      requestConcurrency: this.#coverage.fields.requestConcurrencyInput.value,
       clearInputOnStart: seed.clearInputOnStart.checked,
-      ...this.#customPath.read(this.#candidateMode()),
-      ...this.#coverage.identityCounts(),
-      ...this.#lookupSettings(coinId),
+      ...this.#scanSettings(),
       largeScanConfirmed: this.#run.largeScanConfirm.checked,
       providerKeyTexts: Object.fromEntries(
         [...this.#providerKeyFields].map(([coinId, { field }]) => [
@@ -514,9 +497,36 @@ class ScannerView {
     return this.#seedMode === "batch" ? this.#candidateList?.source : undefined;
   }
 
-  /** The settings that decide how many provider lookups a seed scan needs; readInputs uses them too. */
-  #lookupSettings(coinId: string): SeedLookupSettings {
-    return this.#coverage.lookupSettings(coinId === "dash" || this.#candidateMode());
+  /**
+   * The seed scan's settings as typed, for the snapshot and the estimate alike: Dash's components
+   * where Dash is scanned, and the custom path where the chosen coin offers it.
+   */
+  #scanSettings(): RecoveryScanSettings {
+    const { networkInput, accountInput } = this.#source;
+    return {
+      network: networkInput.value,
+      account: accountInput.value,
+      ...this.#customPath.read(this.#customPathSupport()),
+      ...this.#coverage.settings(this.#chosenCoinId() === "dash" || this.#candidateMode()),
+    };
+  }
+
+  /** The seed scan's settings as its scan parses them; throws on a setting the scan refuses. */
+  #parsedSettings(): RecoveryScanConfig {
+    const parse = this.#features.recoveryScanConfig;
+    if (parse === undefined) throw new Error("Seed discovery is not included in this build.");
+    return parse(this.#scanSettings());
+  }
+
+  /** What the chosen coin offers for custom paths in this build; none across several coins. */
+  #customPathSupport(): CustomPathSupport | undefined {
+    const features = this.#features;
+    return this.#candidateMode() ||
+      !features.customPaths ||
+      features.parseCustomAccountRange === undefined ||
+      features.describeCustomPath === undefined
+      ? undefined
+      : this.#coinAdapters.get(this.#chosenCoinId())?.customPath;
   }
 
   #adapterOf(id: string): RecoveryCoinAdapter {
@@ -533,7 +543,6 @@ class ScannerView {
   /** Shows the settings of the coin chosen for a seed scan: custom paths, components, labels. */
   #setComponentSettings(): void {
     const { coinScanHelp, genericCoinScanNote, networkInput } = this.#source;
-    const features = this.#features;
     const coinId =
       this.#candidateMode() && this.#candidatePicker.selectedIds().includes("dash")
         ? "dash"
@@ -544,15 +553,8 @@ class ScannerView {
     coinScanHelp.hidden = this.#candidateMode() || this.#sourceMode === "public";
     if (dash) genericCoinScanNote.textContent = DASH_SCAN_NOTE;
     if (this.#sourceMode === "public") return;
-    const customPath =
-      this.#candidateMode() ||
-      !features.customPaths ||
-      features.parseCustomAccountRange === undefined ||
-      features.describeCustomPath === undefined
-        ? undefined
-        : this.#coinAdapters.get(coinId)?.customPath;
     for (const element of this.#coverage.fields.dashCoverage) element.hidden = !dash;
-    this.#customPath.present(customPath, networkInput.value);
+    this.#customPath.present(this.#customPathSupport(), networkInput.value);
     // A coin with a standard scan form (every coin but Dash) states its own labels and notes.
     const standardScan = dash ? undefined : this.#coinAdapters.get(coinId)?.standardScan;
     if (standardScan !== undefined) {
@@ -597,8 +599,11 @@ class ScannerView {
       block.hidden = !chosen.includes(coinId);
   }
 
-  /** Shows the minimum lookups and time of a seed scan, and the confirmation above the limit. */
-  #showLookupEstimate(coinIds: readonly string[], coinId: string): string {
+  /**
+   * Shows the minimum lookups and time of a seed scan of `coinIds` with the parsed `settings`, and
+   * the confirmation above the limit.
+   */
+  #showLookupEstimate(coinIds: readonly string[], settings: RecoveryScanConfig): string {
     const { largeScanWarning, largeScanLookups, largeScanConfirm } = this.#run;
     const phrases =
       this.#seedMode === "single"
@@ -608,7 +613,7 @@ class ScannerView {
     const lookupEstimate = seedScanLookupEstimate(
       phrases,
       coinIds.map((id) => this.#adapterOf(id)),
-      this.#lookupSettings(coinId),
+      settings,
       this.#coverage.fields.requestConcurrencyInput.value,
     );
     const large = needsLargeScanConfirmation(lookupEstimate);
@@ -722,7 +727,7 @@ class ScannerView {
     const selected = this.#candidatePicker.selectedIds();
     let lookupText: string;
     try {
-      lookupText = this.#showLookupEstimate(selected, this.#chosenCoinId());
+      lookupText = this.#showLookupEstimate(selected, this.#parsedSettings());
     } catch {
       largeScanWarning.hidden = true;
       lookupText = "enter valid scan counts";
@@ -737,24 +742,17 @@ class ScannerView {
     coverage.coinJoinPathPreview.textContent = coinJoinPathPattern(this.#source.networkInput.value);
     try {
       const coinId = this.#chosenCoinId();
-      const lookupText = this.#showLookupEstimate([coinId], coinId);
+      const settings = this.#parsedSettings();
+      const lookupText = this.#showLookupEstimate([coinId], settings);
+      const requests = coverage.requestConcurrencyInput.value;
       const standardScan = this.#coinAdapters.get(coinId)?.standardScan;
       if (standardScan !== undefined) {
-        estimate.textContent = `${standardScan.estimate(
-          coverage.coreReceiveInput.value,
-          coverage.coreChangeInput.value,
-          {
-            customPath: this.#customPath.selected,
-            customRange: this.#customPath.rangeSelected,
-            requests: coverage.requestConcurrencyInput.value,
-            includeUsedZero: coverage.includeUsedZeroInput.checked,
-          },
-        )} · ${lookupText}`;
+        estimate.textContent = `${standardScan.estimate(settings, requests)} · ${lookupText}`;
         startButtonLabel.textContent = standardScan.startLabel;
         return;
       }
       startButtonLabel.textContent = "Scan Dash holdings";
-      estimate.textContent = `${this.#coverage.dashEstimate(this.#customPath.selected)} · ${lookupText}`;
+      estimate.textContent = `${dashScanEstimate(settings, requests)} · ${lookupText}`;
     } catch {
       largeScanWarning.hidden = true;
       estimate.textContent = "Enter valid scan counts";

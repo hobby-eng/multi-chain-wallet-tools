@@ -419,3 +419,57 @@ describe("custom account range controller", () => {
     expect(h.scanSeed.mock.calls[0]![1].customPathRangeEnd).toBeUndefined();
   });
 });
+
+// AUD-042-UI001: a setting the chosen scan leaves out keeps its value and takes no part.
+describe("settings the chosen scan leaves out", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  it("starts a scan over an invalid count left in the unticked custom path, and names it once ticked", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const h = publicHarness();
+    const dormant = { ...snapshot(), scanCustomPath: false, customPathCount: "" };
+    vi.mocked(h.view.readInputs).mockImplementation(() => ({ ...dormant }));
+    h.controller.start();
+    await settle();
+    const ended = h.runEnd();
+    h.controls.startButton.click();
+    await ended;
+    expect(h.scanSeed).toHaveBeenCalledTimes(1);
+    expect(h.scanSeed.mock.calls[0]![1]).toMatchObject({ scanCustomPath: false });
+    expect(h.view.showError).not.toHaveBeenCalled();
+    vi.mocked(h.view.readInputs).mockImplementation(() => ({
+      ...dormant,
+      scanCustomPath: true,
+      customPathTemplate: "m/44'/5'/0'/0/{index}",
+      customPathFormat: "p2pkh",
+    }));
+    h.controls.startButton.click();
+    expect(h.view.showError).toHaveBeenCalledWith(
+      "Custom path address count must be a whole number of at least 1.",
+    );
+    expect(h.scanSeed).toHaveBeenCalledTimes(1);
+  });
+  it("starts a Bitcoin scan over cleared counts of Dash components it does not scan", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const h = publicHarness();
+    vi.mocked(h.view.readInputs).mockImplementation(() => ({
+      ...snapshot(),
+      coinId: "bitcoin",
+      legacyCoreCount: "",
+      coinJoinExternalCount: "",
+      platformAddressCount: "",
+      identityStartIndex: "",
+      identityGapLimit: "",
+      identityScanLimit: "",
+    }));
+    h.controller.start();
+    await settle();
+    const ended = h.runEnd();
+    h.controls.startButton.click();
+    await ended;
+    expect(h.view.showError).not.toHaveBeenCalled();
+    expect(h.scanSeed).toHaveBeenCalledTimes(1);
+  });
+});

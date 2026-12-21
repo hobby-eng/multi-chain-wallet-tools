@@ -1,6 +1,6 @@
 import { parseInteger } from "@ckd/core/validation.js";
 import { typedSeeds, type TypedSeedFields } from "./typed-candidates.js";
-import type { RecoveryInputSnapshot } from "./view.js";
+import type { RecoveryInputSnapshot, RecoveryScanSettings } from "./view.js";
 import type { RecoveryInputMode, RecoveryScanConfig, RecoverySeedInput } from "./types.js";
 
 /**
@@ -28,53 +28,89 @@ export function createRecoverySeedInputs(
   return inputs;
 }
 
-export function recoveryScanConfig(snapshot: RecoveryInputSnapshot): RecoveryScanConfig {
+/**
+ * A count that its part of the scan reads (`scanned`), parsed; 0 for a part the scan leaves out,
+ * whose field keeps its value and takes no part (AUD-042-UI001).
+ */
+function countWhen(scanned: boolean, text: string, label: string, minimum = 0): number {
+  return scanned ? parseInteger(text, label, minimum) : 0;
+}
+
+/** The custom path's settings, read only while it is scanned; a stale range end is ignored too. */
+function customPathConfig(
+  settings: RecoveryScanSettings,
+): Pick<
+  RecoveryScanConfig,
+  | "scanCustomPath"
+  | "customPathTemplate"
+  | "customPathRangeEnd"
+  | "customPathFormat"
+  | "customPathCount"
+> {
+  if (!settings.scanCustomPath) return { scanCustomPath: false };
   return {
-    network: snapshot.network === "testnet" ? "testnet" : "mainnet",
-    account: parseInteger(snapshot.account, "Account", 0),
-    scanCore: snapshot.scanCore,
-    coreReceiveCount: parseInteger(snapshot.coreReceiveCount, "Core receive count", 0),
-    coreChangeCount: parseInteger(snapshot.coreChangeCount, "Core change count", 0),
-    scanCustomPath: snapshot.scanCustomPath,
-    customPathTemplate: snapshot.customPathTemplate.trim(),
-    ...(snapshot.scanCustomPath && snapshot.scanCustomRange
-      ? { customPathRangeEnd: snapshot.customPathRangeEnd.trim() }
-      : {}),
-    customPathFormat: snapshot.customPathFormat,
-    customPathCount: parseInteger(snapshot.customPathCount, "Custom path address count", 1),
-    scanLegacyCore: snapshot.scanLegacyCore,
-    legacyCoreCount: parseInteger(snapshot.legacyCoreCount, "Legacy Core address count", 0),
-    scanCoinJoin: snapshot.scanCoinJoin,
-    coinJoinExternalCount: parseInteger(
-      snapshot.coinJoinExternalCount,
+    scanCustomPath: true,
+    customPathTemplate: settings.customPathTemplate.trim(),
+    ...(settings.scanCustomRange ? { customPathRangeEnd: settings.customPathRangeEnd.trim() } : {}),
+    customPathFormat: settings.customPathFormat,
+    customPathCount: parseInteger(settings.customPathCount, "Custom path address count", 1),
+  };
+}
+
+/**
+ * The config of a seed scan with the page's `settings`: the one parse that the estimate and the
+ * scan share. Each optional part's settings are read only while that part is scanned.
+ */
+export function recoveryScanConfig(settings: RecoveryScanSettings): RecoveryScanConfig {
+  const identities = settings.scanPlatformIdentities;
+  return {
+    network: settings.network === "testnet" ? "testnet" : "mainnet",
+    account: parseInteger(settings.account, "Account", 0),
+    scanCore: settings.scanCore,
+    coreReceiveCount: parseInteger(settings.coreReceiveCount, "Core receive count", 0),
+    coreChangeCount: parseInteger(settings.coreChangeCount, "Core change count", 0),
+    ...customPathConfig(settings),
+    scanLegacyCore: settings.scanLegacyCore,
+    legacyCoreCount: countWhen(
+      settings.scanLegacyCore,
+      settings.legacyCoreCount,
+      "Legacy Core address count",
+    ),
+    scanCoinJoin: settings.scanCoinJoin,
+    coinJoinExternalCount: countWhen(
+      settings.scanCoinJoin,
+      settings.coinJoinExternalCount,
       "Dash Mobile CoinJoin · DIP9 external address count",
-      0,
     ),
-    coinJoinInternalCount: parseInteger(
-      snapshot.coinJoinInternalCount,
+    coinJoinInternalCount: countWhen(
+      settings.scanCoinJoin,
+      settings.coinJoinInternalCount,
       "Dash Mobile CoinJoin · DIP9 internal address count",
-      0,
     ),
-    scanIdentityFunding: snapshot.scanIdentityFunding,
-    identityFundingCount: parseInteger(
-      snapshot.identityFundingCount,
+    scanIdentityFunding: settings.scanIdentityFunding,
+    identityFundingCount: countWhen(
+      settings.scanIdentityFunding,
+      settings.identityFundingCount,
       "Registration funding keys to compare",
-      0,
     ),
-    scanProviderCollateral: snapshot.scanProviderCollateral,
-    providerCollateralCount: parseInteger(
-      snapshot.providerCollateralCount,
+    scanProviderCollateral: settings.scanProviderCollateral,
+    providerCollateralCount: countWhen(
+      settings.scanProviderCollateral,
+      settings.providerCollateralCount,
       "Provider collateral/holdings address count",
-      0,
     ),
-    scanPlatformAddresses: snapshot.scanPlatformAddresses,
-    platformAddressCount: parseInteger(snapshot.platformAddressCount, "Platform address count", 0),
-    scanPlatformIdentities: snapshot.scanPlatformIdentities,
-    identityStartIndex: parseInteger(snapshot.identityStartIndex, "Identity start index", 0),
-    identityGapLimit: parseInteger(snapshot.identityGapLimit, "Identity gap limit", 1),
-    identityScanLimit: parseInteger(snapshot.identityScanLimit, "Identity scan limit", 1),
-    includeUsedZeroBalance: snapshot.includeUsedZeroBalance,
-    scanShieldedPool: snapshot.scanShieldedPool,
+    scanPlatformAddresses: settings.scanPlatformAddresses,
+    platformAddressCount: countWhen(
+      settings.scanPlatformAddresses,
+      settings.platformAddressCount,
+      "Platform address count",
+    ),
+    scanPlatformIdentities: identities,
+    identityStartIndex: countWhen(identities, settings.identityStartIndex, "Identity start index"),
+    identityGapLimit: countWhen(identities, settings.identityGapLimit, "Identity gap limit", 1),
+    identityScanLimit: countWhen(identities, settings.identityScanLimit, "Identity scan limit", 1),
+    includeUsedZeroBalance: settings.includeUsedZeroBalance,
+    scanShieldedPool: settings.scanShieldedPool,
   };
 }
 

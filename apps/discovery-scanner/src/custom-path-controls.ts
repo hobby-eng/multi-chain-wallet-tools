@@ -7,7 +7,7 @@ import type { RequiredElement } from "./scanner-fields.js";
 import type { RecoveryCoinAdapter } from "./types.js";
 
 /** What a coin offers for custom paths. */
-type CustomPathSupport = NonNullable<RecoveryCoinAdapter["customPath"]>;
+export type CustomPathSupport = NonNullable<RecoveryCoinAdapter["customPath"]>;
 
 /** The custom path fields of a seed scan, as the view's snapshot carries them. */
 export interface CustomPathInputs {
@@ -80,21 +80,14 @@ export class CustomPathControls {
     ];
   }
 
-  /** Whether the custom path is ticked. */
-  get selected(): boolean {
-    return this.#fields.scanCustomPathInput.checked;
-  }
-
-  /** Whether the range of accounts is ticked. */
-  get rangeSelected(): boolean {
-    return this.#fields.customRangeInput.checked;
-  }
-
-  /** What was typed; a scan across several coins (`candidateMode`) has no custom path. */
-  read(candidateMode: boolean): CustomPathInputs {
+  /**
+   * What was typed. The custom path is scanned only while it is ticked and the chosen scan offers
+   * it (`support`): a box left ticked for another coin takes no part (AUD-042-UI001).
+   */
+  read(support: CustomPathSupport | undefined): CustomPathInputs {
     const fields = this.#fields;
     return {
-      scanCustomPath: !candidateMode && fields.scanCustomPathInput.checked,
+      scanCustomPath: support !== undefined && fields.scanCustomPathInput.checked,
       customPathTemplate: fields.customPathTemplateInput.value,
       scanCustomRange: fields.customRangeInput.checked,
       customPathRangeEnd: fields.customRangeEndInput.value,

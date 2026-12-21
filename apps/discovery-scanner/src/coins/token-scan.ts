@@ -47,8 +47,11 @@ export interface TokenScan {
     network: NetworkName,
     signal: AbortSignal,
   ): TokenSource<State>;
-  /** The token reads of a scan, `lookups(perRequest)` for each token's batches. */
-  lookups(lookups: (perRequest: number) => number): number;
+  /**
+   * The token reads of a scan on `network`, `lookups(perRequest)` for each token's batches; none on
+   * a network without the tokens.
+   */
+  lookups(lookups: (perRequest: number) => number, network: NetworkName): number;
 }
 
 /** The scan of a network without tokens: its own source alone. */

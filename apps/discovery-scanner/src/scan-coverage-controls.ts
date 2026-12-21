@@ -1,10 +1,44 @@
 // The Scan coverage controls of the Discovery Scanner page: Dash's components with their minimums,
-// the request concurrency, the zero-balance history and the Orchard pool. They say which provider
-// lookups a seed scan needs and what the Dash estimate counts.
+// the request concurrency, the zero-balance history and the Orchard pool. They give a seed scan its
+// coverage settings, which its estimate and its scan parse alike.
 import { defined } from "@ckd/core/defined.js";
 import { SCANNER_NETWORK_CONCURRENCY } from "./concurrency-parameters.js";
-import { dashScanEstimate, type SeedLookupSettings } from "./scan-estimate.js";
 import type { RequiredElement } from "./scanner-fields.js";
+
+/** The Scan coverage settings of a seed scan as typed, as the view's snapshot carries them. */
+export interface CoverageInputs {
+  scanCore: boolean;
+  coreReceiveCount: string;
+  coreChangeCount: string;
+  scanLegacyCore: boolean;
+  legacyCoreCount: string;
+  scanCoinJoin: boolean;
+  coinJoinExternalCount: string;
+  coinJoinInternalCount: string;
+  scanIdentityFunding: boolean;
+  identityFundingCount: string;
+  scanProviderCollateral: boolean;
+  providerCollateralCount: string;
+  scanPlatformAddresses: boolean;
+  platformAddressCount: string;
+  scanPlatformIdentities: boolean;
+  identityStartIndex: string;
+  identityGapLimit: string;
+  identityScanLimit: string;
+  includeUsedZeroBalance: boolean;
+  scanShieldedPool: boolean;
+}
+
+/** The count of a minimum that the chosen scan's form hides: none of its addresses. */
+const HIDDEN_MINIMUM = "0";
+
+/**
+ * The value of a minimum's field, or none while the chosen scan's form hides the field (an EVM
+ * network's change minimum, Cardano's both): a value left there takes no part (AUD-042-UI001).
+ */
+function shownMinimum(input: HTMLInputElement): string {
+  return input.parentElement?.hidden === true ? HIDDEN_MINIMUM : input.value;
+}
 
 /** A Dash component whose settings show only while it is ticked. */
 type DashComponent =
@@ -101,65 +135,35 @@ export class ScanCoverageControls {
   }
 
   /**
-   * The settings that decide how many provider lookups a seed scan needs, which its snapshot
-   * carries too; Dash's components count only where Dash is scanned (`dashSelected`).
+   * The coverage settings of a seed scan as typed, which its estimate and its scan parse alike:
+   * Dash's components only where Dash is scanned (`dashSelected`), and none of a minimum whose
+   * field the chosen scan's form hides.
    */
-  lookupSettings(dashSelected: boolean): SeedLookupSettings {
-    const {
-      requestConcurrencyInput,
-      scanCoreInput,
-      coreReceiveInput,
-      coreChangeInput,
-      scanLegacyCoreInput,
-      legacyCoreCountInput,
-      scanCoinJoinInput,
-      coinJoinExternalCountInput,
-      coinJoinInternalCountInput,
-      scanPlatformIdentitiesInput,
-      scanIdentityFundingInput,
-      scanProviderCollateralInput,
-      providerCollateralCountInput,
-      scanPlatformAddressesInput,
-      platformCountInput,
-      identityLimitInput,
-      includeUsedZeroInput,
-      scanShieldedInput,
-    } = this.fields;
+  settings(dashSelected: boolean): CoverageInputs {
+    const fields = this.fields;
+    const core = dashSelected ? fields.scanCoreInput.checked : true;
+    const identities = dashSelected && fields.scanPlatformIdentitiesInput.checked;
     return {
-      requestConcurrency: requestConcurrencyInput.value,
-      scanCore: dashSelected ? scanCoreInput.checked : true,
-      coreReceiveCount: coreReceiveInput.value,
-      coreChangeCount: coreChangeInput.value,
-      scanLegacyCore: dashSelected && scanCoreInput.checked && scanLegacyCoreInput.checked,
-      legacyCoreCount: legacyCoreCountInput.value,
-      scanCoinJoin: dashSelected && scanCoreInput.checked && scanCoinJoinInput.checked,
-      coinJoinExternalCount: coinJoinExternalCountInput.value,
-      coinJoinInternalCount: coinJoinInternalCountInput.value,
-      scanIdentityFunding:
-        dashSelected && scanPlatformIdentitiesInput.checked && scanIdentityFundingInput.checked,
-      scanProviderCollateral:
-        dashSelected && scanCoreInput.checked && scanProviderCollateralInput.checked,
-      providerCollateralCount: providerCollateralCountInput.value,
-      scanPlatformAddresses: dashSelected && scanPlatformAddressesInput.checked,
-      platformAddressCount: platformCountInput.value,
-      scanPlatformIdentities: dashSelected && scanPlatformIdentitiesInput.checked,
-      identityScanLimit: identityLimitInput.value,
-      includeUsedZeroBalance: includeUsedZeroInput.checked,
-      scanShieldedPool: dashSelected && scanShieldedInput.checked,
-    };
-  }
-
-  /** The Identity counts of a seed scan's snapshot. */
-  identityCounts(): {
-    identityFundingCount: string;
-    identityStartIndex: string;
-    identityGapLimit: string;
-  } {
-    const { identityFundingCountInput, identityStartInput, identityGapInput } = this.fields;
-    return {
-      identityFundingCount: identityFundingCountInput.value,
-      identityStartIndex: identityStartInput.value,
-      identityGapLimit: identityGapInput.value,
+      scanCore: core,
+      coreReceiveCount: shownMinimum(fields.coreReceiveInput),
+      coreChangeCount: shownMinimum(fields.coreChangeInput),
+      scanLegacyCore: dashSelected && core && fields.scanLegacyCoreInput.checked,
+      legacyCoreCount: fields.legacyCoreCountInput.value,
+      scanCoinJoin: dashSelected && core && fields.scanCoinJoinInput.checked,
+      coinJoinExternalCount: fields.coinJoinExternalCountInput.value,
+      coinJoinInternalCount: fields.coinJoinInternalCountInput.value,
+      scanIdentityFunding: identities && fields.scanIdentityFundingInput.checked,
+      identityFundingCount: fields.identityFundingCountInput.value,
+      scanProviderCollateral: dashSelected && core && fields.scanProviderCollateralInput.checked,
+      providerCollateralCount: fields.providerCollateralCountInput.value,
+      scanPlatformAddresses: dashSelected && fields.scanPlatformAddressesInput.checked,
+      platformAddressCount: fields.platformCountInput.value,
+      scanPlatformIdentities: identities,
+      identityStartIndex: fields.identityStartInput.value,
+      identityGapLimit: fields.identityGapInput.value,
+      identityScanLimit: fields.identityLimitInput.value,
+      includeUsedZeroBalance: fields.includeUsedZeroInput.checked,
+      scanShieldedPool: dashSelected && fields.scanShieldedInput.checked,
     };
   }
 
@@ -201,31 +205,5 @@ export class ScanCoverageControls {
     defined(requestConcurrencyInput.parentElement).hidden = false;
     includeUsedZeroInput.disabled = false;
     defined(includeUsedZeroInput.parentElement).hidden = false;
-  }
-
-  /** The Dash scan's estimate, with the custom path ticked or not (`customPath`). */
-  dashEstimate(customPath: boolean): string {
-    const fields = this.fields;
-    return dashScanEstimate({
-      scanCore: fields.scanCoreInput.checked,
-      receiveCount: fields.coreReceiveInput.value,
-      changeCount: fields.coreChangeInput.value,
-      customPath,
-      scanLegacyCore: fields.scanLegacyCoreInput.checked,
-      legacyCoreCount: fields.legacyCoreCountInput.value,
-      scanCoinJoin: fields.scanCoinJoinInput.checked,
-      coinJoinExternalCount: fields.coinJoinExternalCountInput.value,
-      coinJoinInternalCount: fields.coinJoinInternalCountInput.value,
-      scanIdentityFunding: fields.scanIdentityFundingInput.checked,
-      scanProviderCollateral: fields.scanProviderCollateralInput.checked,
-      providerCollateralCount: fields.providerCollateralCountInput.value,
-      scanPlatformAddresses: fields.scanPlatformAddressesInput.checked,
-      platformCount: fields.platformCountInput.value,
-      scanPlatformIdentities: fields.scanPlatformIdentitiesInput.checked,
-      identityLimit: fields.identityLimitInput.value,
-      requestConcurrency: fields.requestConcurrencyInput.value,
-      includeUsedZero: fields.includeUsedZeroInput.checked,
-      scanShielded: fields.scanShieldedInput.checked,
-    });
   }
 }

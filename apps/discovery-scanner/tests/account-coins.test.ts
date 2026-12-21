@@ -312,7 +312,9 @@ describe("account coins of the Discovery Scanner", () => {
   });
 
   it("counts one lookup per provider request in the estimate", () => {
-    const settings = { coreReceiveCount: "20" } as Parameters<typeof seedLookupsPerPhrase>[1];
+    const settings = { network: "mainnet", coreReceiveCount: 20 } as Parameters<
+      typeof seedLookupsPerPhrase
+    >[1];
     // XRP: two layouts, one request per address; Solana: two layouts, ten addresses per request.
     expect(seedLookupsPerPhrase([adapter("xrp")], settings)).toBe(40);
     expect(seedLookupsPerPhrase([adapter("solana")], settings)).toBe(4);

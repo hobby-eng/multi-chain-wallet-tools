@@ -16,7 +16,7 @@ import type {
 import { appendCustomPaths, customScanPaths } from "../custom-path.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { AddressBook, AddressFindings, scanBranches } from "../../address-book.js";
-import { lookupBatches } from "../../scan-estimate.js";
+import { customPathLookups, lookupBatches } from "../../scan-estimate.js";
 import {
   addressFor,
   bitcoinAddressSource,
@@ -175,10 +175,11 @@ async function scanBitcoin(
 
 export const BITCOIN_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = {
   ...BITCOIN_COIN,
-  // Every standard address family, on its receive and its change branch.
+  // Every standard address family, on its receive and its change branch, and each custom path.
   minimumSeedLookups: (settings) =>
     MODES.length *
-    (lookupBatches(settings.coreReceiveCount, RECOVERY_UTXO_ADDRESS_BATCH) +
-      lookupBatches(settings.coreChangeCount, RECOVERY_UTXO_ADDRESS_BATCH)),
+      (lookupBatches(settings.coreReceiveCount, RECOVERY_UTXO_ADDRESS_BATCH) +
+        lookupBatches(settings.coreChangeCount, RECOVERY_UTXO_ADDRESS_BATCH)) +
+    customPathLookups(settings, RECOVERY_UTXO_ADDRESS_BATCH),
   scan: scanBitcoin,
 };

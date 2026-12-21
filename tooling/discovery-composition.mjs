@@ -617,7 +617,7 @@ export function createDiscoveryCompositionPlugin(root, options) {
       build.onLoad({ filter: /.*/, namespace: "ckd-discovery-selection" }, ({ path }) => ({
         contents:
           path === "ckd:disabled-custom-paths"
-            ? `export function customScanPaths() { return { length: 0, *[Symbol.iterator]() {} }; }
+            ? `export function customScanPaths() { return { length: 0, minimum: 0, *[Symbol.iterator]() {} }; }
 export function appendCustomPaths(standard) { return { length: standard.length, *[Symbol.iterator]() { yield* standard; } }; }
 export function parseCustomAccountRange() { throw new Error('Custom paths are not included in this build.'); }
 export function parseCustomPathTemplate() { throw new Error('Custom paths are not included in this build.'); }`

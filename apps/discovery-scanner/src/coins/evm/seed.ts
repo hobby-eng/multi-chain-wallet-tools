@@ -19,7 +19,7 @@ import type {
 import { appendCustomPaths, customScanPaths } from "../custom-path.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
 import { AddressBook, AddressFindings, scanBranches } from "../../address-book.js";
-import { lookupBatches } from "../../scan-estimate.js";
+import { customPathLookups, lookupBatches } from "../../scan-estimate.js";
 import type { AddressLayout, CoinAddressScheme, SeedAddresses } from "@ckd/coins/address-scheme.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { heightsText } from "../height-range.js";
@@ -208,11 +208,14 @@ export function createEvmSeedRecoveryAdapter(
   const tokens = options.tokens ?? NO_TOKENS;
   return {
     ...coin,
-    // Every standard wallet profile, receive addresses only, and each token's reads on top.
+    // Every standard wallet profile, receive addresses only, and each custom path; each token's
+    // reads of the same batches come on top.
     minimumSeedLookups: (settings) => {
       const lookups = (perRequest: number): number =>
-        evmLayouts(options.addresses).length * lookupBatches(settings.coreReceiveCount, perRequest);
-      return lookups(RECOVERY_EVM_ACCOUNT_BATCH) + tokens.lookups(lookups);
+        evmLayouts(options.addresses).length *
+          lookupBatches(settings.coreReceiveCount, perRequest) +
+        customPathLookups(settings, perRequest);
+      return lookups(RECOVERY_EVM_ACCOUNT_BATCH) + tokens.lookups(lookups, settings.network);
     },
     scan: evmSeedScan(facts, coin, options.addresses, tokens),
   };
