@@ -58,20 +58,16 @@ const FIXTURE_COINS = Object.freeze({
     family === "other" ? FIXTURE_OTHER_ADAPTER : FIXTURE_ADAPTER,
 });
 
-/** The actual controller and feature are installed; its view is a small explicit contract stub. */
-export function installControllerFixture(
-  page: RecoveryTestPage,
-  fixture: {
-    otherPhrase: string;
-    seedBytes: number;
-    seedMarker: number;
-    otherSeedMarker: number;
-  },
-  pendingDerivations: Deferred<SilentPaymentResult>[] = [],
-  withSilentPayments = false,
-  chosenWords?: ChosenWordsFeature,
-  offerRecoverySource?: Parameters<typeof createKeyDerivationController>[1]["offerRecoverySource"],
-) {
+/** The values of a fixture's phrases and seeds. */
+export interface ControllerFixtureValues {
+  otherPhrase: string;
+  seedBytes: number;
+  seedMarker: number;
+  otherSeedMarker: number;
+}
+
+/** The controls a derivation reads, on `page`, with the fixture's network, account and range. */
+function fixtureControls(page: RecoveryTestPage) {
   const controls = Object.fromEntries(
     [
       "coin",
@@ -94,6 +90,11 @@ export function installControllerFixture(
   controls.network!.value = "mainnet";
   controls.account!.value = controls.start!.value = "0";
   controls.count!.value = "1";
+  return controls;
+}
+
+/** The view by the names the controller uses: elements on `page`, mocked methods, `controls`. */
+function fixtureView(page: RecoveryTestPage, controls: ReturnType<typeof fixtureControls>) {
   const viewElements = Object.fromEntries(
     [
       "form",
@@ -174,39 +175,48 @@ export function installControllerFixture(
       viewElements.mnemonic!.value = viewElements.passphrase!.value = "";
     },
   } as unknown as KeyDerivationView;
-  if (withSilentPayments) {
-    const label = page.createElement("label");
-    page.add("include-silent-payment", "input", label).checked = true;
-    page.body.append(label);
-    for (const id of ["silent-payment-tab", "derive-silent-payment"]) page.add(id, "button");
-    for (const id of ["silent-payment-network", "silent-payment-account", "silent-payment-labels"])
-      page.add(id, "input");
-    page.require("silent-payment-network").value = "mainnet";
-    page.require("silent-payment-account").value = "0";
-    for (const id of [
-      "silent-payment-panel",
-      "silent-payment-result",
-      "silent-payment-error",
-      "silent-payment-labeled-list",
-      "silent-payment-address",
-      "silent-payment-change-address",
-      "silent-payment-scan-path",
-      "silent-payment-scan-key",
-      "silent-payment-spend-path",
-      "silent-payment-spend-key",
-    ])
-      page.add(id);
-    page.require("silent-payment-result").hidden = true;
-  }
+  return { view, viewElements };
+}
+
+/** The Silent Payments panel's elements, which its feature finds on `page`. */
+function addSilentPaymentElements(page: RecoveryTestPage): void {
+  const label = page.createElement("label");
+  page.add("include-silent-payment", "input", label).checked = true;
+  page.body.append(label);
+  for (const id of ["silent-payment-tab", "derive-silent-payment"]) page.add(id, "button");
+  for (const id of ["silent-payment-network", "silent-payment-account", "silent-payment-labels"])
+    page.add(id, "input");
+  page.require("silent-payment-network").value = "mainnet";
+  page.require("silent-payment-account").value = "0";
+  for (const id of [
+    "silent-payment-panel",
+    "silent-payment-result",
+    "silent-payment-error",
+    "silent-payment-labeled-list",
+    "silent-payment-address",
+    "silent-payment-change-address",
+    "silent-payment-scan-path",
+    "silent-payment-scan-key",
+    "silent-payment-spend-path",
+    "silent-payment-spend-key",
+  ])
+    page.add(id);
+  page.require("silent-payment-result").hidden = true;
+}
+
+/**
+ * The controller's dependencies: the fixture's coins, a seed of byte markers for each phrase, a
+ * passing startup verdict, and a worker whose Silent Payments derivation is `deriveSilentPayment`.
+ */
+function fixtureDependencies(
+  fixture: ControllerFixtureValues,
+  deriveSilentPayment: unknown,
+  withSilentPayments: boolean,
+  chosenWords: ChosenWordsFeature | undefined,
+  offerRecoverySource: Parameters<typeof createKeyDerivationController>[1]["offerRecoverySource"],
+) {
   const selfTest = { passed: true, checks: ["Synthetic startup verdict"], durationMs: 0 };
-  const deriveSilentPayment = vi.fn(
-    (_seed: Uint8Array, _network: string, _account: number, _labels: readonly number[]) => {
-      const pending = deferred<SilentPaymentResult>();
-      pendingDerivations.push(pending);
-      return pending.promise;
-    },
-  );
-  const dependencies = {
+  return {
     ...FIXTURE_COINS,
     buildInfo: {},
     generateMnemonic: () => fixture.otherPhrase,
@@ -238,6 +248,33 @@ export function installControllerFixture(
     ...(chosenWords === undefined ? {} : { chosenWords }),
     ...(offerRecoverySource === undefined ? {} : { offerRecoverySource }),
   } as unknown as Parameters<typeof createKeyDerivationController>[1];
+}
+
+/** The actual controller and feature are installed; its view is a small explicit contract stub. */
+export function installControllerFixture(
+  page: RecoveryTestPage,
+  fixture: ControllerFixtureValues,
+  pendingDerivations: Deferred<SilentPaymentResult>[] = [],
+  withSilentPayments = false,
+  chosenWords?: ChosenWordsFeature,
+  offerRecoverySource?: Parameters<typeof createKeyDerivationController>[1]["offerRecoverySource"],
+) {
+  const { view, viewElements } = fixtureView(page, fixtureControls(page));
+  if (withSilentPayments) addSilentPaymentElements(page);
+  const deriveSilentPayment = vi.fn(
+    (_seed: Uint8Array, _network: string, _account: number, _labels: readonly number[]) => {
+      const pending = deferred<SilentPaymentResult>();
+      pendingDerivations.push(pending);
+      return pending.promise;
+    },
+  );
+  const dependencies = fixtureDependencies(
+    fixture,
+    deriveSilentPayment,
+    withSilentPayments,
+    chosenWords,
+    offerRecoverySource,
+  );
   createKeyDerivationController(view, dependencies).start();
   return { page, view, viewElements, dependencies, deriveSilentPayment };
 }

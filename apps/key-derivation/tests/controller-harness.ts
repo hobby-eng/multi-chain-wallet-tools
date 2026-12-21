@@ -30,21 +30,9 @@ export function installNativeWindow(): void {
   });
 }
 
-/**
- * A started controller with fake view controls; `extra` adds or replaces dependencies, and
- * `elements` are the page's optional controls by selector, such as a workspace's tab.
- */
-export function controllerHarness(
-  extra: Record<string, unknown> = {},
-  elements: Record<string, TestControl> = {},
-) {
-  installNativeWindow();
-  const document = new TestControl();
-  // Without elements the document keeps no lookup of its own, as before.
-  if (Object.keys(elements).length > 0)
-    Object.assign(document, { querySelector: (selector: string) => elements[selector] ?? null });
-  const form = new TestForm();
-  const controls = {
+/** The page's controls that a derivation reads, each a passive native control. */
+function derivationControls() {
+  return {
     coin: new TestControl(),
     protocolTabs: new TestControl(),
     network: new TestControl(),
@@ -57,12 +45,10 @@ export function controllerHarness(
     start: new TestControl(),
     count: new TestControl(),
   };
-  // The page's Basic/Advanced switches reach the results through view.onModeChange.
-  const modeListeners: ((mode: "basic" | "advanced") => void)[] = [];
-  const chooseMode = (mode: "basic" | "advanced"): void => {
-    for (const listener of modeListeners) listener(mode);
-  };
-  const views = generationViews();
+}
+
+/** A worker whose startup self-test answers when the test resolves it. */
+function startupWorkerFixture() {
   let resolveWorkerSelfTest!: (value: {
     passed: boolean;
     checks: string[];
@@ -77,7 +63,18 @@ export function controllerHarness(
     selfTest: vi.fn(() => workerSelfTest),
     terminate: vi.fn(),
   };
-  const view = {
+  return { startupWorker, resolveWorkerSelfTest };
+}
+
+/** The fake view: passive native controls, mocked output, and the listeners of its mode switch. */
+function harnessView(
+  document: TestControl,
+  form: TestForm,
+  controls: ReturnType<typeof derivationControls>,
+  views: ReturnType<typeof generationViews>,
+  modeListeners: ((mode: "basic" | "advanced") => void)[],
+): KeyDerivationView {
+  return {
     document,
     controls,
     form,
@@ -150,6 +147,30 @@ export function controllerHarness(
     renderCurrent: vi.fn(),
     scrollResultsIntoView: vi.fn(),
   } as unknown as KeyDerivationView;
+}
+
+/**
+ * A started controller with fake view controls; `extra` adds or replaces dependencies, and
+ * `elements` are the page's optional controls by selector, such as a workspace's tab.
+ */
+export function controllerHarness(
+  extra: Record<string, unknown> = {},
+  elements: Record<string, TestControl> = {},
+) {
+  installNativeWindow();
+  const document = new TestControl();
+  // Without elements the document keeps no lookup of its own, as before.
+  if (Object.keys(elements).length > 0)
+    Object.assign(document, { querySelector: (selector: string) => elements[selector] ?? null });
+  const form = new TestForm();
+  // The page's Basic/Advanced switches reach the results through view.onModeChange.
+  const modeListeners: ((mode: "basic" | "advanced") => void)[] = [];
+  const chooseMode = (mode: "basic" | "advanced"): void => {
+    for (const listener of modeListeners) listener(mode);
+  };
+  const views = generationViews();
+  const { startupWorker, resolveWorkerSelfTest } = startupWorkerFixture();
+  const view = harnessView(document, form, derivationControls(), views, modeListeners);
   const adapter = {
     id: "bitcoin-bip44",
     label: "Bitcoin",

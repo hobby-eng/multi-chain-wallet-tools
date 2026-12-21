@@ -107,17 +107,6 @@
       }
     },
     {
-      // Open: controllerHarness (154 lines of code) and installControllerFixture (181) are over
-      // the function limit; the entry goes when they are split.
-      "files": [
-        "apps/key-derivation/tests/controller-harness.ts",
-        "apps/key-derivation/tests/fake-deriver-controller.ts"
-      ],
-      "rules": {
-        "max-lines-per-function": "off"
-      }
-    },
-    {
       "files": [
         "vitest.config.ts",
         "test/support/*-wasm.ts",
