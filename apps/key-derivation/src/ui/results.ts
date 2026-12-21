@@ -35,6 +35,11 @@ export interface ResultsRenderOptions {
   /** Whether the address field `addressKey` of the result's rows has a signing action. */
   canSignMessage(addressKey: string): boolean;
   onSignMessage(index: number, address: string, addressKey: string): void;
+  /**
+   * Saves the watch-only export of `rendered`, the result that drew the Save button; its owner
+   * checks that it still shows that result (AUD-040-API001). A host without it offers no Save.
+   */
+  onSaveWatchOnly?(rendered: DerivationResult): void;
   encryptedBip38: ReadonlyMap<number, string>;
   rowLimit?: number;
 }
@@ -94,12 +99,13 @@ export class ResultRendering {
     return element;
   }
 
-  /** Saves the result's watch-only export, the text of `field`, as a file. */
-  static #saveButton(field: ResultField): HTMLButtonElement {
+  /** Saves the result's watch-only export, the text of `field`, as a file through `onSave`. */
+  static #saveButton(field: ResultField, onSave: () => void): HTMLButtonElement {
     const save = ResultRendering.#element("button", "secondary compact", "Save");
     save.type = "button";
     save.dataset.saveWatchOnly = "";
     save.setAttribute("aria-label", `Save ${field.label} as a file`);
+    save.addEventListener("click", onSave);
     return save;
   }
 
@@ -534,11 +540,15 @@ export class ResultRendering {
                 : "No private keys. Anyone who has these keys can see this account's addresses and balance; Advanced shows the private ones.",
             ),
       );
+      // The field that the watch-only export repeats takes its Save beside its Copy, bound to
+      // this result, so that no other panel's Save handler reads its own result instead.
+      const save = options.onSaveWatchOnly?.bind(options);
       for (const field of accountFields) {
         const row = ResultRendering.#fieldRow(field, { scope: "summary" }, options);
-        // The field that the watch-only export repeats takes its Save beside its Copy.
-        if (field.key === result.watchOnly?.fieldKey)
-          row.querySelector(".field-actions")?.append(ResultRendering.#saveButton(field));
+        if (field.key === result.watchOnly?.fieldKey && save !== undefined)
+          row
+            .querySelector(".field-actions")
+            ?.append(ResultRendering.#saveButton(field, () => save(result)));
         card.append(row);
       }
       summaryRoot.append(card);

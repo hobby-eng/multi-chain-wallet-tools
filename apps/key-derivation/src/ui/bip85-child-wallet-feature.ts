@@ -29,6 +29,7 @@ import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
 import { ResultWindow } from "@ckd/ui/result-window.js";
 import { clearRenderedSecrets } from "./secrets.js";
 import { FieldEdits } from "./field-edits.js";
+import { WatchOnlySave } from "./watch-only-save.js";
 
 /**
  * Element ID prefix of the child workspace. A deliberate copy of CHILD_WALLET_ID_PREFIX in
@@ -370,6 +371,13 @@ export class Bip85ChildWallet {
           addressKey,
         );
       },
+      // The child's own export, never the main result's, and only while this branch is shown.
+      onSaveWatchOnly: (rendered) =>
+        WatchOnlySave.save(rendered, this.#branchResults.get(this.#activeBranch) ?? null, {
+          downloadText: (...args) => this.#options.downloadText(...args),
+          showStatus: (message) => this.#options.showStatus(message),
+          showError: (message) => this.#options.showError(message),
+        }),
       encryptedBip38: new Map(),
     });
     updateSecretVisibility(this.#results, this.#options.secretsRevealed());

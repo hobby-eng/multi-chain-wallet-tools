@@ -14,6 +14,7 @@ import { ResultTabNavigation } from "./result-tab-navigation.js";
 import { bip38EncryptedField } from "./results.js";
 import type { SilentPaymentFeature } from "./silent-payment-feature.js";
 import type { KeyDerivationView } from "./view.js";
+import { RESULT_FIELD_GONE, WatchOnlySave } from "./watch-only-save.js";
 
 /**
  * `result` as its rows are shown in `mode`: each row that has a BIP38 value with it where the page
@@ -199,6 +200,13 @@ export class DerivationResultPanel {
         if (results.current !== null)
           signing?.open(results.current, results.active, "main", index, address, addressKey);
       },
+      // Saved from the account field that shows the same public text, so no reveal is needed.
+      onSaveWatchOnly: (rendered: DerivationResult) =>
+        WatchOnlySave.save(rendered, results.current, {
+          downloadText: this.#options.downloadText,
+          showStatus: (message) => view.showStatus(message),
+          showError: (message) => view.showError(message),
+        }),
       encryptedBip38: bip38?.encryptedKeys(results.active) ?? new Map<number, string>(),
       ...(rowLimit === undefined ? {} : { rowLimit }),
     };
@@ -302,29 +310,20 @@ export class DerivationResultPanel {
         return;
       }
       this.#options.downloadText(watchOnly.text, watchOnly.fileName, watchOnly.mimeType);
-      view.showStatus(
-        `Created ${watchOnly.fileName}. Treat it as private wallet metadata even though it cannot spend.`,
-      );
+      view.showStatus(WatchOnlySave.created(watchOnly.fileName));
     });
     view.document.addEventListener("click", (event) => {
       const action = view.documentActionFrom(event.target);
-      if (action === null) return;
-      if (action.kind === "save-watch-only") {
-        // Saved from the account field that shows the same public text, so no reveal is needed.
-        const watchOnly = results.current?.watchOnly;
-        if (watchOnly === undefined) return;
-        this.#options.downloadText(watchOnly.text, watchOnly.fileName, watchOnly.mimeType);
-        view.showStatus(
-          `Created ${watchOnly.fileName}. Treat it as private wallet metadata even though it cannot spend.`,
-        );
-        return;
-      }
+      // Only the buttons of the main results read the main result: the BIP85 child wallet and
+      // the Multisig wallet draw the same buttons for results of their own (AUD-040-API001).
+      // Save is not among them: it carries its result from rendering (onSaveWatchOnly).
+      if (action === null || !view.resultsRoot.contains(action.button)) return;
       if (action.kind === "bulk" || action.kind === "download") {
         this.#export(action.button, action.action, action.kind === "download");
         return;
       }
       const field = this.#field(action.scope, action.fieldKey, action.rowIndex);
-      if (field === undefined) view.showError("The requested field is no longer available.");
+      if (field === undefined) view.showError(RESULT_FIELD_GONE);
       else void this.#exports.copyText(action.button, () => field.value, field.secret);
     });
   }

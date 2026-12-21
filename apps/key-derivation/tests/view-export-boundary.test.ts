@@ -104,3 +104,10 @@ it("keeps rendering methods bound when a host borrows a callback", () => {
   expect(view.statusRoot.hidden).toBe(true);
   expect(view.errorRoot.textContent).toBe("Synthetic native refusal");
 });
+
+it("decodes no page action from a Save button, which its result binds when drawn (AUD-040-API001)", () => {
+  const setup = fixture();
+  const save = setup.page.add("fixture-save", "button");
+  save.dataset.saveWatchOnly = "";
+  expect(setup.view.documentActionFrom(save)).toBeNull();
+});

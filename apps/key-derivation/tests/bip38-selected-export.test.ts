@@ -88,11 +88,14 @@ function panel() {
   });
   results.accept("receive", result());
   results.activate("receive");
-  /** Presses the page's export button with `attribute` (data-bulk or data-download) `action`. */
+  /**
+   * Presses the page's export button with `attribute` (data-bulk or data-download) `action`, in
+   * the results area where the page has it: the panel answers no button outside it.
+   */
   const press = (attribute: "bulk" | "download", action: string) => {
     const button = native.page.createElement("button");
     button.dataset[attribute] = action;
-    native.page.body.append(button);
+    native.page.require("results").append(button);
     button.click();
   };
   return { owner, results, copied, saved, press, view };
