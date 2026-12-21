@@ -201,16 +201,6 @@ export class StoppedScanSection {
   }
 }
 
-/** Compatibility entry for callers that record an operational section failure. */
-export function failedSection(
-  id: RecoverySectionId,
-  title: string,
-  description: string,
-  cause: unknown,
-): RecoverySection {
-  return new StoppedScanSection(id, title, description).failed(cause);
-}
-
 /** The first-seen and last-seen fields of a finding's history, each only when the index knows it. */
 export function seenFields(history: {
   readonly firstSeen: string | null;

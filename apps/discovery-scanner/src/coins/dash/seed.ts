@@ -22,7 +22,7 @@ import { scanDashLegacyCore } from "./legacy-core-scanner.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { scanDashPlatformAddresses } from "./platform-scanner.js";
 import { scanDashShielded, scanDashShieldedBatch } from "./shielded-scanner.js";
-import { failedSection } from "./util.js";
+import { StoppedScanSection } from "./util.js";
 import { summarizeDashSections } from "./summary.js";
 import { dashSeedLookups } from "../../scan-estimate.js";
 
@@ -105,6 +105,11 @@ function validateConfig(config: RecoveryScanConfig): void {
   }
 }
 
+/**
+ * The section `run` scans, or its stopped form: partial when a person's Cancel stopped it, failed
+ * otherwise. A cancelled section ends alone, so that the sections that finished keep their
+ * findings in the wallet's report (AUD-042-API001).
+ */
 async function guardedSection(
   id: RecoverySectionId,
   run: () => Promise<RecoverySection>,
@@ -112,9 +117,8 @@ async function guardedSection(
   try {
     return await run();
   } catch (cause) {
-    if (isAbortError(cause)) throw cause;
-    const [title, description] = TITLES[id];
-    return failedSection(id, title, description, cause);
+    const stopped = new StoppedScanSection(id, ...TITLES[id]);
+    return isAbortError(cause) ? stopped.cancelled() : stopped.failed(cause);
   }
 }
 

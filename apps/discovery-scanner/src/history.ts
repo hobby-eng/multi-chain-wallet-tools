@@ -8,6 +8,7 @@ import type {
   RecoverySectionId,
   RecoveryWalletResult,
 } from "./types.js";
+import { findingUnit } from "./wallet-result.js";
 
 export { emptyHistory, validateHistory, historyAmount, historyFields } from "./history-model.js";
 import { emptyHistory, validateHistory } from "./history-model.js";
@@ -61,9 +62,9 @@ export class RecoveryHistoryEnrichment {
     this.#context = context;
   }
 
+  /** An empty history in the unit of `finding`'s balance, which the scan gave it (WalletScan). */
   #empty(finding: RecoveryFinding, section: RecoverySectionId): RecoveryHistory {
-    const unit = this.#adapter.amountUnit?.(section);
-    if (unit !== undefined) finding.balanceUnit = unit;
+    const unit = findingUnit(finding, this.#adapter, section);
     return emptyHistory(unit?.asset, unit?.atomicUnit, unit?.decimals);
   }
 
@@ -115,7 +116,7 @@ export class RecoveryHistoryEnrichment {
                     this.#context,
                   ),
                 );
-          const unit = finding.balanceUnit;
+          const unit = findingUnit(finding, this.#adapter, section.id);
           if (
             unit !== undefined &&
             (h.asset !== unit.asset ||

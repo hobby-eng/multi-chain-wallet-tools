@@ -1,6 +1,14 @@
 // The parts every coin's wallet result is made of, so that each adapter states only what is its own.
 import { groupedAmount } from "@ckd/export/amount-text.js";
-import type { RecoveryMetric, RecoveryNetwork, RecoveryWalletResult } from "./types.js";
+import type {
+  RecoveryAmountUnit,
+  RecoveryCoinAdapter,
+  RecoveryFinding,
+  RecoveryMetric,
+  RecoveryNetwork,
+  RecoverySectionId,
+  RecoveryWalletResult,
+} from "./types.js";
 
 /** An amount in a native asset's atomic units, written in whole units with its ticker. */
 export function amountFormatter(unit: { readonly asset: string; readonly decimals: number }) {
@@ -29,16 +37,31 @@ export function verifyFundsWarning(coinLabel: string): string {
   return `Independently verify every funded address in a standard ${coinLabel} wallet before treating a balance as spendable.`;
 }
 
+/** What a wallet's scan needs of its coin: its name, and the units of its balances. */
+type ScannedCoin = Pick<RecoveryCoinAdapter, "id" | "label" | "amountUnit">;
+
+/**
+ * The unit of `finding`'s balance in a section `section` of `coin`: the unit the scan stated, or
+ * else the coin's unit of the section; undefined for a coin that states none.
+ */
+export function findingUnit(
+  finding: Pick<RecoveryFinding, "balanceUnit">,
+  coin: Pick<RecoveryCoinAdapter, "amountUnit">,
+  section: RecoverySectionId,
+): RecoveryAmountUnit | undefined {
+  return finding.balanceUnit ?? coin.amountUnit?.(section);
+}
+
 /** One wallet's scan, from its start: the result it ends with carries both times. */
 export class WalletScan {
   readonly #input: { readonly id: string; readonly label: string };
-  readonly #coin: { readonly id: string; readonly label: string };
+  readonly #coin: ScannedCoin;
   readonly #network: RecoveryNetwork;
   readonly #startedAt = new Date().toISOString();
 
   constructor(
     input: { readonly id: string; readonly label: string },
-    coin: { readonly id: string; readonly label: string },
+    coin: ScannedCoin,
     network: RecoveryNetwork,
   ) {
     this.#input = input;
@@ -46,10 +69,19 @@ export class WalletScan {
     this.#network = network;
   }
 
-  /** The result of the scan, completed now. */
+  /**
+   * The result of the scan, completed now. Each finding takes the unit of its balance here, before
+   * any history is read, so that the unit stays when its history is cancelled or fails
+   * (AUD-042-API003).
+   */
   result(
     parts: Pick<RecoveryWalletResult, "overview" | "sections" | "warnings">,
   ): RecoveryWalletResult {
+    for (const section of parts.sections)
+      for (const finding of section.findings) {
+        const unit = findingUnit(finding, this.#coin, section.id);
+        if (unit !== undefined) finding.balanceUnit = unit;
+      }
     return {
       inputId: this.#input.id,
       label: this.#input.label,
