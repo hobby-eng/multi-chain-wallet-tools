@@ -31,6 +31,7 @@ import { installSecretToggle, PHRASE_FILE_IMPORT, required } from "./recovery-wo
 import { oneLinePassphrase } from "./deriver-passphrase.js";
 import { clearWithPage } from "./recovery-mnemocode-section-run.js";
 import { defined } from "@ckd/core/defined.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 
 /** The network named with a master fingerprint, which is the same on every network. */
 const MASTER_FINGERPRINT_NETWORK: BitcoinNetworkName = "mainnet";
@@ -39,11 +40,6 @@ type EvidenceChoice = "fingerprint" | "address" | "key" | "none";
 /** How many coins the note of "Address" names, as MnemoCode's menu does. */
 const NAMED_COINS = 3;
 type KeyKind = "master-xpub" | "account-xpub" | "compressed-public-key" | "wif";
-
-/** A typed whole number, or NaN for other text, which MnemoCode refuses in its own words. */
-function wholeNumber(text: string): number {
-  return /^\d+$/u.test(text) ? Number(text) : Number.NaN;
-}
 
 export class WalletEvidenceField {
   readonly #prefix: string;
@@ -291,16 +287,21 @@ export class WalletEvidenceField {
    */
   #addresses(): number {
     const typed = this.#value("addresses");
-    return typed === "" ? defaultAddressCount(this.#number("index")) : wholeNumber(typed);
+    return typed === ""
+      ? defaultAddressCount(this.#number("index"))
+      : IntegerInput.wholeNumber(typed);
   }
 
   #location(network: BitcoinNetworkName): DerivationLocation {
     return { network, ...this.#place() };
   }
 
-  /** An account, branch or index; MnemoCode refuses one that is no whole number in its range. */
+  /**
+   * An account, branch or index, read by the one rule for typed whole numbers (IntegerInput); NaN
+   * or a number out of range is refused by MnemoCode in its own words.
+   */
   #number(name: string): number {
-    return wholeNumber(this.#value(name));
+    return IntegerInput.wholeNumber(this.#value(name));
   }
 
   /** The network chosen; MnemoCode refuses one it does not compare on (assertWalletEvidence). */
