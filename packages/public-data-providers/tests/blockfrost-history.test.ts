@@ -171,6 +171,32 @@ describe("an address's history", () => {
     await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/another height/u);
   });
 
+  // AUD-042-FUN016: the first date comes from the list and the newest from a transaction's
+  // content, so both must agree, and a list's times must never rise from newest to oldest.
+  it("refuses a first activity after the newest, whether the list alone or both answers say so", async () => {
+    const read = await summary();
+    const later = fixture("address-transactions.json") as Record<string, unknown>[];
+    later[2] = { ...later[2], block_time: 1_760_000_000 };
+    serve({ [LIST]: { body: later } });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/out of order/u);
+    serve({
+      [LIST]: { body: later },
+      [`/txs/${TX.received}`]: { body: changed("tx-received.json", { block_time: 1_760_000_000 }) },
+    });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/out of order/u);
+  });
+
+  it("refuses a transaction whose content names another block time than its list entry", async () => {
+    const read = await summary();
+    // The newest transaction's content, earlier than the oldest entry of a well-ordered list.
+    serve({
+      [`/txs/${TX.reference}`]: {
+        body: changed("tx-reference.json", { block_time: 1_720_000_000 }),
+      },
+    });
+    await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/another block time/u);
+  });
+
   it("refuses a block time that no date can hold", async () => {
     const read = await summary();
     serve({
@@ -291,5 +317,15 @@ describe("the pages of an address's transaction list", () => {
     const sameBlock = [entry(2, 50, 1), entry(1, 50, 3)];
     const { result: inBlock } = await readList(2, 2, [sameBlock]);
     await expect(inBlock).rejects.toThrow(/out of order/u);
+  });
+
+  it("refuses an older entry on the next page with a later block time, and admits one block's equal times", async () => {
+    // AUD-042-FUN016: heights in order, times not.
+    const later = { ...entry(1, 300), block_time: 1_700_000_402 };
+    const { result } = await readList(150, 120, [fullPage(500), [later]]);
+    await expect(result).rejects.toThrow(/out of order/u);
+    // The list reads through; the fake has no transaction content, so the read then fails there.
+    const { result: oneBlock } = await readList(2, 2, [[entry(2, 50, 3), entry(1, 50, 1)]]);
+    await expect(oneBlock).rejects.toThrow(/HTTP 404/u);
   });
 });

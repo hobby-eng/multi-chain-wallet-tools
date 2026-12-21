@@ -327,7 +327,8 @@ export class BlockfrostReader {
    * first, each as the address saw it (blockfrost-history.ts); when they are all of them, they must
    * add up to its totals and balance. The list is read in pages of the newest first; a repeated
    * transaction, a page that ends before the address's transaction count, or entries out of
-   * descending order fail the read, as does a transaction whose content names another height.
+   * descending order of height or block time fail the read, as does a transaction whose content
+   * names another height or block time than its entry.
    */
   async addressHistory(
     summary: CardanoAddressSummary,
@@ -353,10 +354,13 @@ export class BlockfrostReader {
       signal,
     );
     const transactions = [];
-    for (const { hash, height } of entries) {
+    for (const { hash, height, time } of entries) {
       const content = transactionOf(await this.#get(`/txs/${hash}`, key, signal), hash);
       if (content.height !== height)
         throw CARDANO_ERRORS.response("a transaction at another height");
+      // The first date comes from the list and the newest from the content (AUD-042-FUN016).
+      if (content.time !== time)
+        throw CARDANO_ERRORS.response("a transaction at another block time");
       const io = transactionUtxosOf(await this.#get(`/txs/${hash}/utxos`, key, signal), hash);
       transactions.push(addressTransaction(address, hash, content, io));
     }
@@ -412,9 +416,12 @@ export class BlockfrostReader {
       for (const entry of found) {
         const last = entries.at(-1);
         if (hashes.has(entry.hash)) throw repeatedEntry();
+        // A block's time is never below an older block's, and its transactions share it: down the
+        // list, times never rise (AUD-042-FUN016).
         if (
           last !== undefined &&
           (entry.height > last.height ||
+            entry.time > last.time ||
             (entry.height === last.height && entry.index >= last.index))
         )
           throw CARDANO_ERRORS.response("a transaction list out of order");
