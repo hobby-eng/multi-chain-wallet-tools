@@ -100,10 +100,14 @@ export async function runDashOrchardActivity(
           );
           ledger.applyPage(visit.position, page, matches);
           options.view.addLocalDuration(performance.now() - scanStarted);
-        } else if (visit.emptyConfirmation < options.emptyConfirmations) {
-          options.view.setStatus(
-            `Confirming empty Orchard terminal page ${visit.emptyConfirmation + 1}/${options.emptyConfirmations} at aligned position ${visit.position}…`,
-          );
+        } else {
+          // An empty page has nothing to decrypt, but its proof height and protocol are the ones
+          // that show the pool complete, so the ledger takes it too (AUD-042-FUN013).
+          ledger.applyPage(visit.position, page, []);
+          if (visit.emptyConfirmation < options.emptyConfirmations)
+            options.view.setStatus(
+              `Confirming empty Orchard terminal page ${visit.emptyConfirmation + 1}/${options.emptyConfirmations} at aligned position ${visit.position}…`,
+            );
         }
         renderProgress(ledger, false, false);
         options.view.updateTiming();

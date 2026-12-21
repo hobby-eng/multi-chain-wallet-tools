@@ -277,31 +277,37 @@ export class OrchardBoundaryRuntime {
           view.setDiagnosticProof(`${page.proofHeight} · protocol ${page.protocolVersion}`);
           view.setDiagnosticRemoteTime(page.timeMs);
         }
-        // One key's trial decryption of the page per turn: the frame runs on the page's thread,
-        // and Cancel and Clear reach it as messages, which wait for the key being checked, not for
-        // all of a batch's up to 100 keys (R67 M-1).
-        const active =
-          page.notes.length === 0 ? [] : prepared.filter(({ input }) => !failed.has(input));
-        await checkPageKeyByKey(active, turns, (item) => {
-          const scanStarted = performance.now();
-          try {
-            const matches = this.#dependencies.scanEncryptedPage(
-              item.key.normalized,
-              visit.position,
-              page.notes,
-              network,
-            );
-            item.ledger.applyPage(visit.position, page, matches);
-          } catch (cause) {
-            failed.add(item.input);
-            firstScanFailure ??= cause;
-            failedKey({ input: item.input, message: boundedMessage(cause) });
-          } finally {
-            view.addLocalDuration(performance.now() - scanStarted);
-          }
-        });
-        if (failed.size === prepared.length && firstScanFailure !== undefined)
-          throw firstScanFailure;
+        const active = prepared.filter(({ input }) => !failed.has(input));
+        if (page.notes.length === 0) {
+          // An empty page has nothing to decrypt, but its proof height and protocol are the ones
+          // that show the pool complete, so every active key's ledger takes it too
+          // (AUD-042-FUN013).
+          for (const item of active) item.ledger.applyPage(visit.position, page, []);
+        } else {
+          // One key's trial decryption of the page per turn: the frame runs on the page's thread,
+          // and Cancel and Clear reach it as messages, which wait for the key being checked, not
+          // for all of a batch's up to 100 keys (R67 M-1).
+          await checkPageKeyByKey(active, turns, (item) => {
+            const scanStarted = performance.now();
+            try {
+              const matches = this.#dependencies.scanEncryptedPage(
+                item.key.normalized,
+                visit.position,
+                page.notes,
+                network,
+              );
+              item.ledger.applyPage(visit.position, page, matches);
+            } catch (cause) {
+              failed.add(item.input);
+              firstScanFailure ??= cause;
+              failedKey({ input: item.input, message: boundedMessage(cause) });
+            } finally {
+              view.addLocalDuration(performance.now() - scanStarted);
+            }
+          });
+          if (failed.size === prepared.length && firstScanFailure !== undefined)
+            throw firstScanFailure;
+        }
         view.updateTiming();
       },
       ...turns,

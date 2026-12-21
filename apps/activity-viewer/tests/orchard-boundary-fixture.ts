@@ -76,12 +76,16 @@ export const opened: NormalizedViewingKey[] = [];
 /**
  * The boundary over `text` with `forms` composed in; a scan yields its turn between pages, and
  * between two batch keys' checks of a page, with `yieldTurn`: the frame's BrowserTurn, unless a test
- * holds it to keep a scan there. `checked` holds the page position of each key's check, in order.
+ * holds it to keep a scan there. `pageAt` serves the pool: unless a test gives its own pages, the
+ * fixture's action at position 0 and empty pages after it. `checked` holds the page position of
+ * each key's check, in order.
  */
 export function boundary(
   text = { single: "", batch: "" },
   forms: readonly LookupForm[] = [],
   yieldTurn: () => Promise<void> = () => BrowserTurn.yield(),
+  pageAt: (position: bigint) => ShieldedPage = (position) =>
+    page(position === 0n ? [fixtureNote()] : []),
 ) {
   const fetched: bigint[] = [];
   const checked: bigint[] = [];
@@ -109,7 +113,7 @@ export function boundary(
       connect: async () => {},
       fetchPage: async (position) => {
         fetched.push(position);
-        return page(position === 0n ? [fixtureNote()] : []);
+        return pageAt(position);
       },
     }),
     forms,

@@ -111,6 +111,9 @@ export async function streamShieldedPool(
         });
       } else {
         for (const participant of participants) {
+          // An empty page has nothing to decrypt, but its proof height and protocol are the ones
+          // that show the pool complete, so every ledger takes it too (AUD-042-FUN013).
+          participant.ledger.applyPage(visit.position, page, []);
           onProgress({
             inputId: participant.inputId,
             section: "shielded",
