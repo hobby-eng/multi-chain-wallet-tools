@@ -14891,6 +14891,2620 @@
         "4302adbd": "4302adbd5580fe7cd1be782a31902bd6d878edc1",
         "0a7fcec8": "0a7fcec874a2be77cc798989705ff60524717cd4"
       }
+    },
+    {
+      "schemaVersion": 1,
+      "auditId": "AUD-041",
+      "auditNumber": 41,
+      "date": "2026-12-21",
+      "title": "PSBT and Multisig Inspector in both editions",
+      "reviewer": {
+        "name": "Codex and four independent scope reviewers",
+        "model": null,
+        "reasoningEffort": null
+      },
+      "reviewerPhases": [
+        {
+          "phase": 1,
+          "reviewer": "Coordinator",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Scope, byte identity, executable comparisons, Core and Playwright replays, adjudication"
+        },
+        {
+          "phase": 2,
+          "reviewer": "Scope reviewer 1",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "PSBT decoding, commitment rows and profile semantics"
+        },
+        {
+          "phase": 3,
+          "reviewer": "Scope reviewer 2",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Interface, copy, selection and state lifecycle"
+        },
+        {
+          "phase": 4,
+          "reviewer": "Scope reviewer 3",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Script, descriptors, policy computation, import and documentation"
+        },
+        {
+          "phase": 5,
+          "reviewer": "Scope reviewer 4",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Independent challenge and completeness review of static sources and local results"
+        }
+      ],
+      "snapshot": {
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+        "tree": "8e85adeb85b5a9b296a820555abe2e1c5e70d470",
+        "commitComplete": true,
+        "workingTree": "Clean at build lock. Main advanced during the run. Later checks used the same Inspector tree and fixed HTML files. The inventory reads the audited Git objects.",
+        "sourceFingerprint": "6d2214cfabc8b48b6473605596c959f3c22db33255e8ec0b7d881a4ac200a460"
+      },
+      "scope": "PSBT & Multisig Inspector. Complete app tree and both standalone HTML editions, one selective composition, dependencies, tests, output contracts, build inputs and corresponding guidance. Other tools excluded.",
+      "procedureHashes": {
+        "../.github/audits/FULL_AUDIT_GUIDE_V2.md": "5b91daaecf1ff57904fa4660b7a92a0284ee582e638f6e54f815ebd3f8bf876c",
+        "../.github/audits/AUDIT_STANDARD.md": "398ea1d96a2cf87bba54c5c5baf47f5ef38a4e4bbd7f6367417acb654f71d4ba",
+        "../.github/audits/AUDIT_TEMPLATE.md": "138f95882e06a90355186a5e96b737d66f6639030232ce0df16cf9e3620d3fe0",
+        "../.github/audits/audit-report.schema.json": "49360df3a7e8e39657e10270f76f47bee5a1801f8e76941536415f35c0376fe5",
+        "../.github/audits/audit-report-rust.schema.json": "9a3c9114d1d4a2aa0eedb874b73186e583de898d712dcdb009b328287f7c3600",
+        "../.github/audits/audit-version.schema.json": "da21b88a7fba5e9fb51343eda61b2c33c42a123166d4a72f857f07cfe5212290",
+        "../.github/instructions/code-core.instructions.md": "f8bbac7611bc715ee5c1611b8c150c99c767b03f756f305404d527a9f622078d",
+        "../.github/instructions/code-browser.instructions.md": "954f96b4c2c11ffd23ad6b85113e80eedfb049e2689dd5a134e45de84f130f10",
+        "../.github/instructions/code-rust.instructions.md": "11668e760d02353bf4b31211cdaefc210e0954602826f67a23dba3514d23fe74",
+        "../.github/instructions/code-typescript.instructions.md": "113009a39d88fd1ecddd19b6168b900f97e8e2dcde2912f04a5c68af600036fe",
+        "../.github/instructions/code-tooling.instructions.md": "abefa3feb6f521165fe7d50935824724a6edb08696937788cac59389e7b1fc41",
+        "../.github/instructions/audits.instructions.md": "ef60edb80b3234d04e0c91a27ba40aa9c5284360714b6fa8ad18662a6556e9ac",
+        "../.github/instructions/docs.instructions.md": "ade56c01ff91beaf129e7a1ae3433d317f7c78fc806718d1fcefe4861efa1f27",
+        "../.github/instructions/bip-tools.instructions.md": "1e8458a45992732fecdb838466517a4880c75b65a1b11e8abb4404fccf16e0fc",
+        "../.github/instructions/ci.instructions.md": "c7d6a12c1a43ff2d884c0bbf9db6eb71fe1a53a950ec654e8cb4e9f937bc858b",
+        "AGENTS.md": "aea90aa4e66c62f21e1ad6231fc75b7c1625dbc903d96c95da67641a553d5767",
+        "docs/audits/TARGETS.md": "9db72f6727cb0307f6401d63b2e457373e901240c1b37bb82cc680a9d2d3a88b"
+      },
+      "checks": [
+        {
+          "checkId": "CHECK-SEC-001",
+          "group": "SEC",
+          "subject": "Threat model and secret ownership",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Mapped public PSBT, script, policy, wallet, message and private BIP38 inputs through parsing, UI, copies and local file output. Public fixtures only.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Threat model and secret ownership",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log",
+            "tabs-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-002",
+          "group": "SEC",
+          "subject": "Secret Vault, CSP, sandbox, and transport",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Both inline digests checked on both editions and both retained manual files. Inspector has no Deriver Vault or separate HTTP launcher.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Secret Vault, CSP, sandbox, and transport",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-003",
+          "group": "SEC",
+          "subject": "Network egress and secret guards",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "No HTTP(S) request or uncaught error observed in the monitored decision and field sweeps. No live wallet or RPC connection from the page.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Network egress and secret guards",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "psbt.log",
+            "fields-chromium.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-004",
+          "group": "SEC",
+          "subject": "Randomness, encryption, and authentication",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "BIP38 published and independently encoded controls, wrong password paths and message verification. No statistical RNG claim.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Randomness, encryption, and authentication",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "tabs-firefox.log",
+            "extra-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-005",
+          "group": "SEC",
+          "subject": "Secret lifecycle and exceptional paths",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Clear, switching modes, pending result invalidation, BIP38 reveal and subsequent edits. No assertion about erasing browser memory.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Secret lifecycle and exceptional paths",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "tabs-chromium.log",
+            "tabs-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-006",
+          "group": "SEC",
+          "subject": "Browser injection, persistence, and sensitive APIs",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Ordinary UI rendering, clipboard and save paths reviewed. Browser persistence and all OS clipboard states were not independently measured.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Browser injection, persistence, and sensitive APIs",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "saves-chromium.log",
+            "replay-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-007",
+          "group": "SEC",
+          "subject": "Read-only guarantees and availability bounds",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Read-only decoding and bounded requests worked. FUN002 and UI003 show limits of the verification language on valid data.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Read-only guarantees and availability bounds",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "fields-chromium.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-008",
+          "group": "SEC",
+          "subject": "Grants and mechanisms",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Reviewed CSP, embedded code, local clipboard and downloads. The Core comparison harness has separate loopback-only grants.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Grants and mechanisms",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log",
+            "reference-bitcoin.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-001",
+          "group": "FUN",
+          "subject": "BIP39, entropy, and seed interpretation",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No seed input or generation in this component.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "BIP39, entropy, and seed interpretation",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-002",
+          "group": "FUN",
+          "subject": "HD derivation and every coin/profile",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Both child branches and two accounts matched in the three Core comparators. FUN001 and UI006 affect derived-key review.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "HD derivation and every coin/profile",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "reference-bitcoin.log",
+            "reference-dash.log",
+            "reference-litecoin.log",
+            "fields-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-003",
+          "group": "FUN",
+          "subject": "BIP85, BIP38, messages, and Silent Payments",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "BIP38 and supported message checks only. BIP85 and Silent Payments have no Inspector operation.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "BIP85, BIP38, messages, and Silent Payments",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "tabs-chromium.log",
+            "tabs-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-004",
+          "group": "FUN",
+          "subject": "Scripts, descriptors, Miniscript, and multisig",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Mature spends passed for the three nodes. Duplicate analysis, valid leaf handling, summaries and Litecoin import remain inconsistent.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "Scripts, descriptors, Miniscript, and multisig",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "mature-bitcoin.log",
+            "mature-litecoin.log",
+            "mature-dash.log",
+            "boundary-bitcoin.log",
+            "boundary-litecoin.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-005",
+          "group": "FUN",
+          "subject": "Transactions, PSBT version context, and commitments",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Version and acceptance results matched tested vectors. BCH commitment wording, final-input commentary and flags help need correction.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "Transactions, PSBT version context, and commitments",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "psbt.log",
+            "fields-chromium.log",
+            "fields-firefox.log",
+            "scripts.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-006",
+          "group": "FUN",
+          "subject": "Recovery and backup formats",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No mnemonic backup or recovery interface. Key encryption reviewed in FUN003.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "Recovery and backup formats",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-007",
+          "group": "FUN",
+          "subject": "Discovery, providers, proofs, and accounting",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No discovery provider or live chain accounting. Offline PSBT accounting reviewed separately.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "FUN",
+          "logicalGroup": "Discovery, providers, proofs, and accounting",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-001",
+          "group": "API",
+          "subject": "Actual dependency call contracts",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "The Tapscript leaf reaches a stricter payment wrapper. The Litecoin importer has a lower limit than the wallet constructor.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "API",
+          "logicalGroup": "Actual dependency call contracts",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "boundary-bitcoin.log",
+            "boundary-litecoin.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-002",
+          "group": "API",
+          "subject": "Async state, cancellation, and revisions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Message edits, cancellation and Clear passed targeted tests. Script index changes leave visible stale results before blur.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "API",
+          "logicalGroup": "Async state, cancellation, and revisions",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "tabs-firefox.log",
+            "fields-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-003",
+          "group": "API",
+          "subject": "Public export schema and monetary fidelity",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Public file downloads and fee strings checked. Change-only mode retains an action for an empty panel.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "API",
+          "logicalGroup": "Public export schema and monetary fidelity",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "saves-chromium.log",
+            "replay-firefox.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-004",
+          "group": "API",
+          "subject": "Encoding and import/export interoperability",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Exact watch-only imports worked in Bitcoin and Dash. Six initial Litecoin imports and twenty boundary requests failed.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "API",
+          "logicalGroup": "Encoding and import/export interoperability",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "imports-bitcoin.log",
+            "imports-dash.log",
+            "imports-litecoin.log",
+            "boundary-litecoin.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "BLD",
+          "subject": "Manifest, flags, and feature composition",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Feature composition tests passed. The descriptor-only custom build exposes an unusable Dogecoin choice.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Manifest, flags, and feature composition",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "composition.log",
+            "selective.log",
+            "fields-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "BLD",
+          "subject": "Matrix depth and runtime sampling",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Two standard Inspector profiles and one specific selective profile tested. BLD001 reproduced. No claim for all feature subsets.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Matrix depth and runtime sampling",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-multi-chain.log",
+            "build-dash-community.log",
+            "selective.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-003",
+          "group": "BLD",
+          "subject": "Lockfiles, source provenance, and licenses",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Inventory binds the lockfile, pinned modules and scripts. No fresh dependency installation, full license survey or source rebuild of external libraries.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Lockfiles, source provenance, and licenses",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-004",
+          "group": "BLD",
+          "subject": "Canonical WASM and Docker bytes",
+          "owner": "Coordinator",
+          "outcome": "not-run",
+          "note": "Inspected the embedded Bitcoin verifier and executed its packaged bytes. No Docker reproducibility or WASM regeneration.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Canonical WASM and Docker bytes",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "scripts.log",
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-005",
+          "group": "BLD",
+          "subject": "Artifacts, CI, and release workflows",
+          "owner": "Coordinator",
+          "outcome": "not-run",
+          "note": "Local HTML digests recorded. No release workflow, package attestation or external CI run.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Artifacts, CI, and release workflows",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "UI",
+          "subject": "Real files and representative viewports",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Real file navigation in both browsers, default panels at 390 px and field sweeps at 1280 px. See the accessibility limitations.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "UI",
+          "logicalGroup": "Real files and representative viewports",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "tabs-chromium.log",
+            "tabs-firefox.log",
+            "extra-chromium.log",
+            "replay-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-002",
+          "group": "UI",
+          "subject": "Navigation, inputs, and state preservation",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "All six main tabs exercised. Branch selection, numeric input, labels and stale state have reproducible discrepancies.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "UI",
+          "logicalGroup": "Navigation, inputs, and state preservation",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "fields-chromium.log",
+            "fields-firefox.log",
+            "saves-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-003",
+          "group": "UI",
+          "subject": "Secret visibility, help, QR, and accessibility",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "BIP38 and default-panel automated accessibility checks performed. No assistive-device, screen-reader or complete zoom run.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "UI",
+          "logicalGroup": "Secret visibility, help, QR, and accessibility",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "extra-chromium.log",
+            "replay-firefox.log",
+            "tabs-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-001",
+          "group": "ARC",
+          "subject": "Ownership, imports, and composition seams",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "App and supporting modules parsed, imports mapped, no unresolved relative or aliased module in this inventory. No full proof of reachable code.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "ARC",
+          "logicalGroup": "Ownership, imports, and composition seams",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-002",
+          "group": "ARC",
+          "subject": "Dead code, duplication, and false positives",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Compared overlapping fields, descriptor and policy paths. No repository-wide dead code or duplication pass.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "ARC",
+          "logicalGroup": "Dead code, duplication, and false positives",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log",
+            "composition.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "ARC",
+          "subject": "Comments, tests, and production-path fidelity",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Application tests passed but missed several browser-only discrepancies and the real importer limit. Named positive controls in each finding.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "ARC",
+          "logicalGroup": "Comments, tests, and production-path fidelity",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "boundary-litecoin.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-004",
+          "group": "ARC",
+          "subject": "Workspace coding rules on the whole snapshot",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Reviewed the complete app inventory and checked source size and contract boundaries. No independent line-by-line certification of every manual CORE and language rule.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "ARC",
+          "logicalGroup": "Workspace coding rules on the whole snapshot",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log",
+            "unit.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-001",
+          "group": "DOC",
+          "subject": "User-facing capability and safety descriptions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "DOC001–005 plus runtime inconsistencies. Reviewed README, help and the app-specific contract against actual fields.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "DOC",
+          "logicalGroup": "User-facing capability and safety descriptions",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "matrix.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-002",
+          "group": "DOC",
+          "subject": "Commands, metadata, links, and legal materials",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Validated report consistency locally. Full legal and external link review outside the HTML component was not repeated.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "DOC",
+          "logicalGroup": "Commands, metadata, links, and legal materials",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "DOC",
+          "subject": "Audit records and evidence consistency",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Snapshot manifest, exact command logs, procedure digests, report schema and register checked separately from runtime outcomes.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "DOC",
+          "logicalGroup": "Audit records and evidence consistency",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-004",
+          "group": "DOC",
+          "subject": "Claims per target",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Dash policy support, Litecoin import and network-specific rows conflict with user-facing claims.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "DOC",
+          "logicalGroup": "Claims per target",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "imports-dash.log",
+            "imports-litecoin.log",
+            "fields-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-009",
+          "group": "SEC",
+          "subject": "Rust soundness on every target",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No first-party Rust crate built by this HTML component. Other applications and their native launchers are excluded.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Rust soundness on every target",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-010",
+          "group": "SEC",
+          "subject": "Processes, IPC and the same-user attacker",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "The HTML has no local service or IPC endpoint. Each reference node ran separately from the browser in its own network namespace.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "SEC",
+          "logicalGroup": "Processes, IPC and the same-user attacker",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "reference-bitcoin.log",
+            "reference-litecoin.log",
+            "reference-dash.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-005",
+          "group": "API",
+          "subject": "Platform fallbacks and boundary inputs",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Cross-browser input rounding and actual wallet RPC limitations reproduced independently of other applications.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "API",
+          "logicalGroup": "Platform fallbacks and boundary inputs",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "boundary-litecoin.log",
+            "fields-chromium.log",
+            "fields-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "BLD",
+          "subject": "Every target linked and run",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No in-scope first-party Rust executable or crate link targets. HTML runtime matrix below.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Every target linked and run",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-007",
+          "group": "BLD",
+          "subject": "Dynamic analysis minimum",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No in-scope Rust fuzz or native dynamic analysis target. No test coverage measurement.",
+          "scope": "PSBT and Multisig Inspector, both editions and relevant dependencies",
+          "snapshot": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "category": "BLD",
+          "logicalGroup": "Dynamic analysis minimum",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        }
+      ],
+      "commandRecords": [
+        {
+          "label": "build-multi-chain",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/build-multi-chain.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 node tooling/build-html-profiles.mjs --profile multi-chain --tool psbt-inspector --output dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T15:55:59Z",
+          "endedUtc": "2026-12-21T15:56:01.678Z",
+          "exitCode": 0,
+          "logSha256": "1f80e49fcbacde180ead8e3f60d007d6f56c19c7490da787d3caa8503279c7cb",
+          "budget": {
+            "total": 15448224,
+            "avail": 10197920,
+            "temp": 62000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "build-dash-community",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/build-dash-community.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 node tooling/build-html-profiles.mjs --profile dash-community --tool psbt-inspector --output dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T15:56:03Z",
+          "endedUtc": "2026-12-21T15:56:04.747Z",
+          "exitCode": 0,
+          "logSha256": "62ab6df05ff5908c67718d7678dbb5dd85cc7686662d0776a2b8185c77ecba48",
+          "budget": {
+            "total": 15448224,
+            "avail": 10085644,
+            "temp": 65000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "unit",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/unit.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=verbose apps/psbt-inspector/tests/",
+          "startedUtc": "2026-12-21T15:56:07Z",
+          "endedUtc": "2026-12-21T15:57:01.959Z",
+          "exitCode": 0,
+          "logSha256": "ae9b822b9c7637b889553398204dff8e485f046759be7582d2b0b1a84f376495",
+          "budget": {
+            "total": 15448224,
+            "avail": 10080716,
+            "temp": 67000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "composition",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/composition.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=verbose tooling/psbt-inspector",
+          "startedUtc": "2026-12-21T15:57:04Z",
+          "endedUtc": "2026-12-21T15:57:14.724Z",
+          "exitCode": 0,
+          "logSha256": "4001860d523a962ff5b9b09f7941d592f913a5f79d0b78582836baf2dc4e8746",
+          "budget": {
+            "total": 15448224,
+            "avail": 10175024,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "interop",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/interop.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --config docs/audits/AUD-041-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-041-evidence/interop.test.mjs",
+          "startedUtc": "2026-12-21T15:57:28Z",
+          "endedUtc": "2026-12-21T15:57:33.260Z",
+          "exitCode": 0,
+          "logSha256": "b78da1cf10c34876baec34fd21c602e71e80b8975e5ae121580912abe6af5ad5",
+          "budget": {
+            "total": 15448224,
+            "avail": 10212220,
+            "temp": 71000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "scripts",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/scripts.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --config docs/audits/AUD-041-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-041-evidence/scripts.test.mjs",
+          "startedUtc": "2026-12-21T15:57:35Z",
+          "endedUtc": "2026-12-21T15:57:42.685Z",
+          "exitCode": 0,
+          "logSha256": "cbff96e864c29dacfd53f802df351bd1b6a9c407d5a7926097b3939d22a72f0f",
+          "budget": {
+            "total": 15448224,
+            "avail": 10119912,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "tabs-chromium",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/tabs-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/dist/custom-builds/aud041-4cfaef87 BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-041-evidence/tabs-chromium BROWSER_ENGINES=chromium BROWSER_CASES=descriptor-followup,verifier-revision,inspector-result-lifecycle,inspector-coins,inspector-clear,bip38-lifecycle node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:57:45Z",
+          "endedUtc": "2026-12-21T15:58:50.566Z",
+          "exitCode": 0,
+          "logSha256": "2d75bc24df6ee7714a34252768b1d2bd87b2004e3ea927a4f68db8aaea204934",
+          "budget": {
+            "total": 15448224,
+            "avail": 10091328,
+            "temp": 73000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "reference-bitcoin",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/reference-bitcoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/reference.py bitcoin'",
+          "startedUtc": "2026-12-21T15:57:55Z",
+          "endedUtc": "2026-12-21T15:57:56.328Z",
+          "exitCode": 0,
+          "logSha256": "0c67c112c53192299aac8925e8815f05440cf9a4e53578eea8d35ba9244f0bc7",
+          "budget": {
+            "total": 15448224,
+            "avail": 9860900,
+            "temp": 81000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "reference-dash",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/reference-dash.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/reference.py dash'",
+          "startedUtc": "2026-12-21T15:57:59Z",
+          "endedUtc": "2026-12-21T15:58:00.953Z",
+          "exitCode": 0,
+          "logSha256": "3ecca4f93de0e0bad604f534276ff9ac9e050ece095810e9978b378a6d763664",
+          "budget": {
+            "total": 15448224,
+            "avail": 9773616,
+            "temp": 80000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "reference-litecoin",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/reference-litecoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/reference.py litecoin'",
+          "startedUtc": "2026-12-21T15:58:03Z",
+          "endedUtc": "2026-12-21T15:58:30.299Z",
+          "exitCode": 0,
+          "logSha256": "ac49346937b44b332e8e6ac69d6473b2a74262870596afd7a321692367aa15d8",
+          "budget": {
+            "total": 15448224,
+            "avail": 9761292,
+            "temp": 73000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "tabs-firefox",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/tabs-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/dist/custom-builds/aud041-4cfaef87 BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-041-evidence/tabs-firefox BROWSER_ENGINES=firefox BROWSER_CASES=descriptor-followup,verifier-revision,inspector-result-lifecycle,inspector-coins,inspector-clear,bip38-lifecycle node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:58:53Z",
+          "endedUtc": "2026-12-21T16:01:32.892Z",
+          "exitCode": 0,
+          "logSha256": "c063e9dc3f76b6830b5a860743ae12699b61eb1016b04b3c54742ec0ec7e00e2",
+          "budget": {
+            "total": 15448224,
+            "avail": 10173252,
+            "temp": 78000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "psbt",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/psbt.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/psbt.mjs dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:01:35Z",
+          "endedUtc": "2026-12-21T16:01:47.767Z",
+          "exitCode": 0,
+          "logSha256": "52d2f6d7d103a38c0cd3a1169eee7acdc53063e9d7838a1968d3ec3413129135",
+          "budget": {
+            "total": 15448224,
+            "avail": 10160936,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "policies",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/policies.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --config docs/audits/AUD-041-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-041-evidence/policies.test.mjs",
+          "startedUtc": "2026-12-21T16:02:39Z",
+          "endedUtc": "2026-12-21T16:02:40.962Z",
+          "exitCode": 0,
+          "logSha256": "7b6e1c34298d162a089e29eea4fd3fdffd1dff8da946a8a7d061db757dd1a28c",
+          "budget": {
+            "total": 15448224,
+            "avail": 10197888,
+            "temp": 68000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "selective",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/selective.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node tooling/build-html-profiles.mjs --profile multi-chain --tool psbt-inspector --coins bitcoin,dogecoin --features descriptor-decoder --output dist/custom-builds/aud041-4cfaef87/selective/inspect.html",
+          "startedUtc": "2026-12-21T16:02:45Z",
+          "endedUtc": "2026-12-21T16:02:46.330Z",
+          "exitCode": 0,
+          "logSha256": "22537bfbe0f25673bc35a19d7e89b4cc2718ee384df1f5176a0b28016bfe55e2",
+          "budget": {
+            "total": 15448224,
+            "avail": 10041704,
+            "temp": 70000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "regtest-bitcoin",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/regtest-bitcoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/regtest.py bitcoin'",
+          "startedUtc": "2026-12-21T16:04:19Z",
+          "endedUtc": "2026-12-21T16:04:21.664Z",
+          "exitCode": 1,
+          "logSha256": "5573c87b34cf290ba0c93ba51da54b3a9c3a5255929be586ce92e4043000835e",
+          "budget": {
+            "total": 15448224,
+            "avail": 10242460,
+            "temp": 65000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "regtest-dash",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/regtest-dash.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/regtest.py dash'",
+          "startedUtc": "2026-12-21T16:04:25Z",
+          "endedUtc": "2026-12-21T16:04:27.244Z",
+          "exitCode": 1,
+          "logSha256": "e170071e69c43d2f50567f6f1a50c84abf8184b433cb0ad1579aea788be011d0",
+          "budget": {
+            "total": 15448224,
+            "avail": 10093452,
+            "temp": 66000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "regtest-litecoin",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-041-evidence/regtest-litecoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/regtest.py litecoin'",
+          "startedUtc": "2026-12-21T16:04:30Z",
+          "endedUtc": "2026-12-21T16:04:32.087Z",
+          "exitCode": 1,
+          "logSha256": "7497d63db87abd1acf86489a98c070d167b688894b099014c9ed3b656625c5b8",
+          "budget": {
+            "total": 15448224,
+            "avail": 10102948,
+            "temp": 66000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "matrix",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/matrix.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --config docs/audits/AUD-041-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-041-evidence/matrix.test.mjs",
+          "startedUtc": "2026-12-21T16:05:01Z",
+          "endedUtc": "2026-12-21T16:05:03.490Z",
+          "exitCode": 0,
+          "logSha256": "ec12c68c53d4a461981a0d470ef35e4fb5cf319e8335ec9e5ab9ad6a14304cc1",
+          "budget": {
+            "total": 15448224,
+            "avail": 10147588,
+            "temp": 69000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "mature-litecoin",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/mature-litecoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/mature.py litecoin'",
+          "startedUtc": "2026-12-21T16:05:05Z",
+          "endedUtc": "2026-12-21T16:05:12.506Z",
+          "exitCode": 1,
+          "logSha256": "ac07a2045ba1168bc43ec37bfb81396c7398389092128d5403e2974a8973c6e1",
+          "budget": {
+            "total": 15448224,
+            "avail": 10042380,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "mature-dash",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/mature-dash.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/mature.py dash'",
+          "startedUtc": "2026-12-21T16:05:15Z",
+          "endedUtc": "2026-12-21T16:05:17.003Z",
+          "exitCode": 0,
+          "logSha256": "c8ee08f61c3f82927920451bf2722f37c4da9dce89ce36f7f576bd2304701586",
+          "budget": {
+            "total": 15448224,
+            "avail": 10011288,
+            "temp": 81000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "mature-bitcoin",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/mature-bitcoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/mature.py bitcoin'",
+          "startedUtc": "2026-12-21T16:05:19Z",
+          "endedUtc": "2026-12-21T16:05:25.223Z",
+          "exitCode": 0,
+          "logSha256": "0de0ba971eb8d98e84a7757d8f63873dd71ed35d571f7d1f5716a18065fb9d43",
+          "budget": {
+            "total": 15448224,
+            "avail": 10036540,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "imports-litecoin",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/imports-litecoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/imports.py litecoin'",
+          "startedUtc": "2026-12-21T16:05:50Z",
+          "endedUtc": "2026-12-21T16:05:51.895Z",
+          "exitCode": 1,
+          "logSha256": "7b4db548f4995714c843dc6b1f4379b15ca48720e60ed46ab8ecd226f37924a1",
+          "budget": {
+            "total": 15448224,
+            "avail": 9987300,
+            "temp": 67000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "imports-bitcoin",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/imports-bitcoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/imports.py bitcoin'",
+          "startedUtc": "2026-12-21T16:05:54Z",
+          "endedUtc": "2026-12-21T16:05:59.273Z",
+          "exitCode": 0,
+          "logSha256": "6427be34f3f297026686a6025fdab1f7eb2f28bc815218e7b2cdb971d4526c8f",
+          "budget": {
+            "total": 15448224,
+            "avail": 9979768,
+            "temp": 68000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "imports-dash",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/imports-dash.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/imports.py dash'",
+          "startedUtc": "2026-12-21T16:06:01Z",
+          "endedUtc": "2026-12-21T16:06:03.971Z",
+          "exitCode": 0,
+          "logSha256": "d455d0c8f07bea6536dbb44e9758d4ee5413fe2f63b34a84204c889cf7038538",
+          "budget": {
+            "total": 15448224,
+            "avail": 10066604,
+            "temp": 69000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "visible-chromium",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-041-evidence/visible-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/visible.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/selective/inspect.html",
+          "startedUtc": "2026-12-21T16:07:43Z",
+          "endedUtc": "2026-12-21T16:07:52.081Z",
+          "exitCode": 1,
+          "logSha256": "6eb06131dc85c4c7507b729f2dc7d8482d358131794190da05786e266c4ea3f1",
+          "budget": {
+            "total": 15448224,
+            "avail": 10020448,
+            "temp": 71000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "fields-chromium",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/fields-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/fields.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/selective/inspect.html",
+          "startedUtc": "2026-12-21T16:08:12Z",
+          "endedUtc": "2026-12-21T16:08:21.534Z",
+          "exitCode": 1,
+          "logSha256": "4c2252175c6644d06f528e4e2074dff8404d262de72e5a938382e3b752159a17",
+          "budget": {
+            "total": 15448224,
+            "avail": 10007164,
+            "temp": 73000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "fields-firefox",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/fields-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/fields.mjs firefox dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/selective/inspect.html",
+          "startedUtc": "2026-12-21T16:08:24Z",
+          "endedUtc": "2026-12-21T16:08:39.292Z",
+          "exitCode": 1,
+          "logSha256": "8b22acfc3ad739475fa38752ded77b4f337cd5bca60060fbd3c9f860860db3a1",
+          "budget": {
+            "total": 15448224,
+            "avail": 9949436,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "limit",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/limit.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --config docs/audits/AUD-041-evidence/vitest.config.mjs --reporter=verbose docs/audits/AUD-041-evidence/boundary.test.mjs",
+          "startedUtc": "2026-12-21T16:11:40Z",
+          "endedUtc": "2026-12-21T16:11:57.415Z",
+          "exitCode": 0,
+          "logSha256": "e2def804f8cde2819d6cb5b6dbdcfe6fe741fa674f16e33b32d5f64c9f2b82ff",
+          "budget": {
+            "total": 15448224,
+            "avail": 6305464,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 47084,
+            "ok": true
+          }
+        },
+        {
+          "label": "boundary-litecoin",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-041-evidence/boundary-litecoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/boundary.py litecoin'",
+          "startedUtc": "2026-12-21T16:12:15Z",
+          "endedUtc": "2026-12-21T16:12:17.390Z",
+          "exitCode": 1,
+          "logSha256": "12eeb70c2dc1585594f622e1ba5e119c55a6edbabaff5c1e3b142e4768f9bed8",
+          "budget": {
+            "total": 15448224,
+            "avail": 6205484,
+            "temp": 84000,
+            "psi": "avg10=0.00",
+            "swap": 83216,
+            "ok": true
+          }
+        },
+        {
+          "label": "inventory",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/inventory.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node docs/audits/AUD-041-evidence/inventory.mjs dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:12:18Z",
+          "endedUtc": "2026-12-21T16:12:25.450Z",
+          "exitCode": 0,
+          "logSha256": "4a09035994b360a2ff04cbf6e5a1c1bb835a19c398c66f884897f8e9801e0f86",
+          "budget": {
+            "total": 15448224,
+            "avail": 6172996,
+            "temp": 78000,
+            "psi": "avg10=0.00",
+            "swap": 83216,
+            "ok": true
+          }
+        },
+        {
+          "label": "boundary-bitcoin",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/boundary-bitcoin.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 13 unshare --user --map-root-user --net sh -ec 'ip link set lo up; ip -br address; ip route; exec python3 -B docs/audits/AUD-041-evidence/boundary.py bitcoin'",
+          "startedUtc": "2026-12-21T16:12:22Z",
+          "endedUtc": "2026-12-21T16:12:27.970Z",
+          "exitCode": 0,
+          "logSha256": "2c50cd2e70a5f0e15b854003036f32da8f06501be4956d157bea4ba96734e554",
+          "budget": {
+            "total": 15448224,
+            "avail": 6153484,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 83216,
+            "ok": true
+          }
+        },
+        {
+          "label": "extra-chromium",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-041-evidence/extra-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/extra.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:12:41Z",
+          "endedUtc": "2026-12-21T16:14:47.233Z",
+          "exitCode": 1,
+          "logSha256": "f1948d3b534bb85eb9015f4863e6a1ce252b3af891f4210d681f95e0e2cc4f14",
+          "budget": {
+            "total": 15448224,
+            "avail": 6312208,
+            "temp": 77000,
+            "psi": "avg10=0.00",
+            "swap": 83216,
+            "ok": true
+          }
+        },
+        {
+          "label": "extra-firefox",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-041-evidence/extra-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/extra.mjs firefox dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:14:51Z",
+          "endedUtc": "2026-12-21T16:19:01.208Z",
+          "exitCode": 1,
+          "logSha256": "ef86f3f52d0420ef6438615118aa9553519cff014826ffbf519f862abfd0eca9",
+          "budget": {
+            "total": 15448224,
+            "avail": 6574212,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 120550,
+            "ok": true
+          }
+        },
+        {
+          "label": "display-chromium",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-041-evidence/display-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/display.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:15:09Z",
+          "endedUtc": "2026-12-21T16:22:22.587Z",
+          "exitCode": 1,
+          "logSha256": "cfd3146c96a1f4a545737f3443ebcc46a13a9e2eeac63e7b47011836fdfdc681",
+          "budget": {
+            "total": 15448224,
+            "avail": 6413384,
+            "temp": 84000,
+            "psi": "avg10=0.00",
+            "swap": 120641,
+            "ok": true
+          }
+        },
+        {
+          "label": "saves-chromium",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/saves-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/saves.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:17:55Z",
+          "endedUtc": "2026-12-21T16:17:59.363Z",
+          "exitCode": 0,
+          "logSha256": "db9f0c860f34022cbe9f79d610c431b51b1c13aa0ee0bb3a02970f7459fecd47",
+          "budget": {
+            "total": 15448224,
+            "avail": 6179808,
+            "temp": 81000,
+            "psi": "avg10=0.00",
+            "swap": 143966,
+            "ok": true
+          }
+        },
+        {
+          "label": "replay-firefox",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/replay-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/replay.mjs firefox dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:18:07Z",
+          "endedUtc": "2026-12-21T16:18:52.132Z",
+          "exitCode": 0,
+          "logSha256": "f068f752c7e9ddf7794a0100c35131a4a62ae43119c2d12073ba3735bfee5490",
+          "budget": {
+            "total": 15448224,
+            "avail": 6223920,
+            "temp": 86000,
+            "psi": "avg10=0.00",
+            "swap": 143966,
+            "ok": true
+          }
+        },
+        {
+          "label": "confirm-chromium",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/confirm-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/confirm.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:19:34Z",
+          "endedUtc": "2026-12-21T16:19:43.628Z",
+          "exitCode": 0,
+          "logSha256": "a153534f15f30aa9c8dc802972d374e7112cd3ed5e3aebf648a666d32cd3bec5",
+          "budget": {
+            "total": 15448224,
+            "avail": 6797772,
+            "temp": 81000,
+            "psi": "avg10=0.00",
+            "swap": 144759,
+            "ok": true
+          }
+        },
+        {
+          "label": "confirm-firefox",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/confirm-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/confirm.mjs firefox dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:19:53Z",
+          "endedUtc": "2026-12-21T16:22:19.213Z",
+          "exitCode": 0,
+          "logSha256": "bec32813f42c8b5a4a5bdb0098628393b0ac3ce8235d1d030efe3eaa6bf422b7",
+          "budget": {
+            "total": 15448224,
+            "avail": 6775460,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 144759,
+            "ok": true
+          }
+        },
+        {
+          "label": "numeric-chromium",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/numeric-chromium.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/numeric.mjs chromium dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:23:15Z",
+          "endedUtc": "2026-12-21T16:23:49.713Z",
+          "exitCode": 0,
+          "logSha256": "26dd21d46797979183b4dbba37ca2d3fd2975685de19c035d944aeb6aa8549a2",
+          "budget": {
+            "total": 15448224,
+            "avail": 6698680,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 153035,
+            "ok": true
+          }
+        },
+        {
+          "label": "numeric-firefox",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-041-evidence/numeric-firefox.log",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "command": "export TZ=UTC CPU_HOT=89 CPU_COOL=85 ACPI_HOT=89 ACPI_COOL=85 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-041-evidence/numeric.mjs firefox dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "startedUtc": "2026-12-21T16:23:56Z",
+          "endedUtc": "2026-12-21T16:24:06.214Z",
+          "exitCode": 0,
+          "logSha256": "8fe183cbd339c57ac368f96e693dd8470befeef22eca9bb5d1fb753264aeb5f2",
+          "budget": {
+            "total": 15448224,
+            "avail": 6661604,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 153043,
+            "ok": true
+          }
+        }
+      ],
+      "findings": [
+        {
+          "id": "AUD-041-FUN001",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "A multipath multisig reports distinct keys on a branch with the same child twice",
+          "severity": "high",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "The displayed review can lead someone to treat a repeated signing key as two distinct keys before funding. This breaks an explicit integrity check. It occurs in the descriptor reader. The standard wallet builder was not shown to emit this case.",
+          "affected": "apps/psbt-inspector/src/descriptor.ts 308–319 and 610–627, descriptor-policy.ts 63–75, descriptor-compiler.ts 62–82 and 276–287",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor.ts 308–319 and 610–627, descriptor-policy.ts 63–75, descriptor-compiler.ts 62–82 and 276–287",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "In Decode script take the public account X from the fields harness. Decode wsh(multi(2,X/<0;1>/*,X/0/*)) on branch 0 at index 5, then branch 1. Compare with two explicit /0/* suffixes.",
+          "expected": "Assess the concrete key bytes of the selected branch before giving a positive uniqueness result.",
+          "observed": "On branch 0 the ASM contains the same derived child twice and matches the explicit duplicate. Only the explicit duplicate gets a warning. The multipath result says “no duplicate keys” on both branches. Branch 1 produces different bytes.",
+          "impact": "The displayed review can lead someone to treat a repeated signing key as two distinct keys before funding. This breaks an explicit integrity check. It occurs in the descriptor reader. The standard wallet builder was not shown to emit this case.",
+          "recommendedFix": "Compare the resolved keys for each compiled instance, retain a separate symbolic assessment and do not assert independence of signers from key syntax.",
+          "requiredVerification": "Repeat both branches, both key orders, equal and unequal origins and the explicit duplicate. Compare the summary, detailed rows and compiled bytes."
+        },
+        {
+          "id": "AUD-041-API001",
+          "category": "API",
+          "kind": "finding",
+          "title": "Litecoin Core refuses the advertised P2WSH wallet imports with 16–20 keys",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "A user relying on this export cannot set up the expected watch-only wallet in Litecoin Core 0.21.5.8. The signed spending tests still passed. This affects a supported recovery workflow.",
+          "affected": "apps/psbt-inspector/src/multisig-wallet.ts 148–176 and 401–430, coins/litecoin.ts, docs/HELP.md 3186 and 3210",
+          "evidence": [
+            "apps/psbt-inspector/src/multisig-wallet.ts 148–176 and 401–430, coins/litecoin.ts, docs/HELP.md 3186 and 3210",
+            "imports-litecoin.log, boundary-litecoin.log, mature-litecoin.log"
+          ],
+          "reproduction": "Build 2-of-N P2WSH for N from 15 to 20 in Litecoin regtest. Submit the unedited request to importmulti in a blank watch-only wallet. Check getaddressinfo for the selected outputs. Repeat with both orders, fixed keys and ranged accounts.",
+          "expected": "Only offer an import procedure that works on the named target or identify its limit before export.",
+          "observed": "All four 15-key controls worked. At 16 keys deriveaddresses succeeded for the fixed sorted case but importmulti returned “Error adding script to wallet”. At 17–20 keys the descriptor parser allows at most 16 keys. All 20 boundary requests above 15 failed. The initial 20-of-20 failed too.",
+          "impact": "A user relying on this export cannot set up the expected watch-only wallet in Litecoin Core 0.21.5.8. The signed spending tests still passed. This affects a supported recovery workflow.",
+          "recommendedFix": "Separate construction limits from importer limits. Suppress unsupported commands or offer a verified alternative and document the version boundary.",
+          "requiredVerification": "Replay all 24 requests and 20-of-20. Check response objects and wallet recognition separately from consensus and relay checks."
+        },
+        {
+          "id": "AUD-041-FUN002",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Bitcoin Cash input verification describes a nested SegWit spend",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "The user gets the wrong spending model in a verification result. Amounts and the outer script hash are separate checks.",
+          "affected": "apps/psbt-inspector/src/psbt-utxo.ts 109–121, psbt-verification.ts 142–144, coins/bitcoin-cash.ts 92–104",
+          "evidence": [
+            "apps/psbt-inspector/src/psbt-utxo.ts 109–121, psbt-verification.ts 142–144, coins/bitcoin-cash.ts 92–104",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Inspect Bitcoin Cash Node valid[3] and valid[4] in Bitcoin Cash mode. Compare Bitcoin Core valid[3] in Bitcoin mode. Expand the commitment rows.",
+          "expected": "Explain the commitment under the chosen chain rules. Separate byte shape from spending semantics.",
+          "observed": "Bitcoin Cash shows nested P2WPKH or a missing P2WSH witnessScript when describing the committed redeemScript. The Bitcoin control correctly identifies the witness shape.",
+          "impact": "The user gets the wrong spending model in a verification result. Amounts and the outer script hash are separate checks.",
+          "recommendedFix": "Pass the selected chain capabilities to the nested-program explanation and restrict witness claims to supporting chains.",
+          "requiredVerification": "Run both examples against both profiles and assert the visible text, commitment outcome and amount independently."
+        },
+        {
+          "id": "AUD-041-FUN003",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Custom Tapscript refuses a valid pkh leaf",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. A valid policy is unavailable through this form. The refusal produces no incorrect address.",
+          "affected": "apps/psbt-inspector/src/custom-miniscript.ts 39–41 and 62–68, musig-descriptor.ts 262–291, @scure/btc-signer/src/payment.ts 870–893",
+          "evidence": [
+            "apps/psbt-inspector/src/custom-miniscript.ts 39–41 and 62–68, musig-descriptor.ts 262–291, @scure/btc-signer/src/payment.ts 870–893",
+            "fields-chromium.log, fields-firefox.log, boundary-bitcoin.log"
+          ],
+          "reproduction": "Choose Custom Miniscript and Tapscript. Use pk(K) then pkh(K) with the public x-only generator K. Compare tr(NUMS,pkh(K)) in Bitcoin Core 32.1.",
+          "expected": "Keep documented support consistent across policy validation, output construction and descriptor decoding.",
+          "observed": "The builder accepts pk but returns “P2TR: invalid leaf script=pkh” for pkh. Core derives addresses for both. The error follows compilation at the payment library boundary.",
+          "impact": "A valid policy is unavailable through this form. The refusal produces no incorrect address.",
+          "recommendedFix": "Use the existing validated leaf path consistently, or explicitly document a narrower builder grammar and give a precise early refusal.",
+          "requiredVerification": "Compare script bytes, output key, regtest address and acceptability for pk and pkh, preserving all existing invalid-leaf checks."
+        },
+        {
+          "id": "AUD-041-BLD001",
+          "category": "BLD",
+          "kind": "finding",
+          "title": "A descriptor-only build offers Dogecoin without a usable decoding operation",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The advertised selection has no usable input. Both standard editions avoid this composition.",
+          "affected": "apps/psbt-inspector/src/index.html 276–278, tooling/profile-template.mjs 548, tooling/psbt-inspector-coins.mjs 39–46 and 73–77, tooling/tool-build-policy.mjs 228–233",
+          "evidence": [
+            "apps/psbt-inspector/src/index.html 276–278, tooling/profile-template.mjs 548, tooling/psbt-inspector-coins.mjs 39–46 and 73–77, tooling/tool-build-policy.mjs 228–233",
+            "selective.log and fields logs in both browsers"
+          ],
+          "reproduction": "Build Inspector with bitcoin,dogecoin and only descriptor-decoder. Select Dogecoin and try raw(51) and 51. Repeat raw(51) with Bitcoin.",
+          "expected": "Every enabled coin in a feature panel should have a supported operation in the selected build.",
+          "observed": "The selected Dogecoin option sends the user to raw scripts. The same build says raw decoding is absent. Bitcoin succeeds.",
+          "impact": "The advertised selection has no usable input. Both standard editions avoid this composition.",
+          "recommendedFix": "Filter the decoder coin list by enabled decoding capabilities or reject the combination with an actionable explanation.",
+          "requiredVerification": "Check BTC-only, BTC+DOGE, raw-only and combined builds, including one successful input per available coin."
+        },
+        {
+          "id": "AUD-041-UI001",
+          "category": "UI",
+          "kind": "finding",
+          "title": "The spending summary loses the grouping of AND and OR",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Someone reading only the summary can infer the wrong earliest spending time. More detailed alternatives remain available.",
+          "affected": "apps/psbt-inspector/src/descriptor-policy.ts 229–230, 305–308 and 343–353",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor-policy.ts 229–230, 305–308 and 343–353",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Compare wsh(and_v(v:older(144),or_i(pk(A),pk(B)))) and wsh(or_i(and_v(v:older(144),pk(A)),pk(B))) with distinct public keys.",
+          "expected": "Make scope and grouping clear in each standalone spending summary.",
+          "observed": "Both summaries read as the same sequence of clauses. In the first policy the delay is common. In the second the B alternative is immediate. The cards differ.",
+          "impact": "Someone reading only the summary can infer the wrong earliest spending time. More detailed alternatives remain available.",
+          "recommendedFix": "Parenthesize nested logical clauses and preserve depth in the tree.",
+          "requiredVerification": "Compare rendered text and cards for the two policies and for the same pair with reversed alternatives."
+        },
+        {
+          "id": "AUD-041-UI002",
+          "category": "UI",
+          "kind": "finding",
+          "title": "A changed wildcard index leaves the previous decoded result visible until blur",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The input and visible result can refer to different children while editing. No incorrect derivation after recomputation was observed.",
+          "affected": "apps/psbt-inspector/src/script-decoder-feature.ts 66–73",
+          "evidence": [
+            "apps/psbt-inspector/src/script-decoder-feature.ts 66–73",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Decode the two-account sh(multi(...)) fixture at index 5. Type 6 and leave focus in the numeric field, then move focus away.",
+          "expected": "Retire the old address and script as soon as the input differs.",
+          "observed": "The old result stays visible during editing. It disappears on change after blur in both editions.",
+          "impact": "The input and visible result can refer to different children while editing. No incorrect derivation after recomputation was observed.",
+          "recommendedFix": "Invalidate on input as well as change for branch and index controls.",
+          "requiredVerification": "Check keyboard entry, clearing, pasting and spinners, before blur and after recomputing."
+        },
+        {
+          "id": "AUD-041-UI003",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Finalized inputs still say the signer will choose a sighash",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The state summary is right but the commentary suggests a signing decision is still pending.",
+          "affected": "apps/psbt-inspector/src/signing-commitments.ts 163, 281–299 and 379–395",
+          "evidence": [
+            "apps/psbt-inspector/src/signing-commitments.ts 163, 281–299 and 379–395",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Compare Bitcoin Core finalizer[0].finalize with finalizer[0].result. Expand each input.",
+          "expected": "Distinguish an unsigned input without a requested type from an already finalized input lacking a separate type field.",
+          "observed": "The earlier input has an explicit SIGHASH_ALL. In the final PSBT both final scripts are present but the help still says “signer decides”.",
+          "impact": "The state summary is right but the commentary suggests a signing decision is still pending.",
+          "recommendedFix": "Use a state-specific “no separate sighash field” label. Avoid inferring a type from arbitrary final scripts.",
+          "requiredVerification": "Check unsigned, partially signed, mixed and finalized inputs with and without explicit types."
+        },
+        {
+          "id": "AUD-041-UI004",
+          "category": "UI",
+          "kind": "finding",
+          "title": "A relative lock appears as after in the policy expression",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The generic expression can be mistaken for an absolute condition. The compiled relative locks worked after maturity.",
+          "affected": "apps/psbt-inspector/src/policy.ts 484–492, policy-lock.ts 62–80",
+          "evidence": [
+            "apps/psbt-inspector/src/policy.ts 484–492, policy-lock.ts 62–80",
+            "fields logs and policies-bitcoin.json, mature-bitcoin.log"
+          ],
+          "reproduction": "Build 2-of-3 with a two-block relative delay and repeat with 513 seconds. Compare the expression, requirement and Miniscript.",
+          "expected": "Keep absolute height, absolute time and relative delays distinct in the summary.",
+          "observed": "The summary uses after(2,...) while the fragment has older(2). For the time case the fragment uses older(4194306), two units of 512 seconds.",
+          "impact": "The generic expression can be mistaken for an absolute condition. The compiled relative locks worked after maturity.",
+          "recommendedFix": "Render the lock kind and effective units explicitly in the human expression.",
+          "requiredVerification": "Check both relative kinds against absolute controls and the 511, 512 and 513 second boundaries."
+        },
+        {
+          "id": "AUD-041-UI005",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Decaying Taproot says multi_a for a thresh policy",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The script description contradicts the shown fragment. Both tested spending paths work.",
+          "affected": "apps/psbt-inspector/src/policy.ts 309–318 and 752–763",
+          "evidence": [
+            "apps/psbt-inspector/src/policy.ts 309–318 and 752–763",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Build Bitcoin Taproot decaying 2-of-3 with one signature after height 25.",
+          "expected": "Describe the actual compiled template.",
+          "observed": "The requirement claims keys are committed to multi_a(). The displayed Miniscript uses thresh with one timelock.",
+          "impact": "The script description contradicts the shown fragment. Both tested spending paths work.",
+          "recommendedFix": "Generate the key order wording from the compiled policy family.",
+          "requiredVerification": "Compare plain, decaying and expanding Taproot requirements to their actual fragments."
+        },
+        {
+          "id": "AUD-041-UI006",
+          "category": "UI",
+          "kind": "finding",
+          "title": "The MuSig2 aggregate derivation label leaves both branches in a resolved path",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Someone manually comparing a receiving and change path cannot see the selected branch in that row.",
+          "affected": "apps/psbt-inspector/src/musig-descriptor.ts 130–148, descriptor.ts 381–394",
+          "evidence": [
+            "apps/psbt-inspector/src/musig-descriptor.ts 130–148, descriptor.ts 381–394",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Compare tr(musig(X,Y)/<0;1>/*) on branch 1 at index 7 with tr(musig(X,Y)/1/7).",
+          "expected": "The actual derivation row should name /1/7. The template can remain in a separate row.",
+          "observed": "Both compile to the same output. The first describes the aggregate as derived at /<0;1>/7.",
+          "impact": "Someone manually comparing a receiving and change path cannot see the selected branch in that row.",
+          "recommendedFix": "Format the resolved suffix from the derivation actually used.",
+          "requiredVerification": "Check both branches at two indices and retain the original template for comparison."
+        },
+        {
+          "id": "AUD-041-UI007",
+          "category": "UI",
+          "kind": "finding",
+          "title": "rawtr omits output details shown for the same raw witness script",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. The abbreviated view hides useful review fields. No differing script was observed.",
+          "affected": "apps/psbt-inspector/src/descriptor-compiler.ts 210–220, apps/psbt-inspector/README.md 27",
+          "evidence": [
+            "apps/psbt-inspector/src/descriptor-compiler.ts 210–220, apps/psbt-inspector/README.md 27",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Compare rawtr(K) with raw(5120K) for a public 32-byte x-only key.",
+          "expected": "Show the promised output classification consistently when the concrete bytes are known.",
+          "observed": "The two forms yield identical ASM but only the latter shows script size and witness program details.",
+          "impact": "The abbreviated view hides useful review fields. No differing script was observed.",
+          "recommendedFix": "Apply the shared output classifier to the resolved rawtr result.",
+          "requiredVerification": "Assert matching size, version, program and script in both representations."
+        },
+        {
+          "id": "AUD-041-UI008",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Malformed Script loses the specific decoding error",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Users are directed to a rendering problem for a truncated input.",
+          "affected": "apps/psbt-inspector/src/script-decoder-feature.ts 197–206, script-decoder.ts 84–93",
+          "evidence": [
+            "apps/psbt-inspector/src/script-decoder-feature.ts 197–206, script-decoder.ts 84–93",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Decode Script hex 51 and then 514c in the spending-script view.",
+          "expected": "Give the parser’s bounded reason for this input error.",
+          "observed": "The control decodes. The second input reports a display failure instead of the known missing OP_PUSHDATA1 length at byte 1.",
+          "impact": "Users are directed to a rendering problem for a truncated input.",
+          "recommendedFix": "Handle the existing typed malformed-script error while retaining the generic fallback for unknown exceptions.",
+          "requiredVerification": "Check truncated pushes of all widths, a valid control and a genuinely unexpected exception."
+        },
+        {
+          "id": "AUD-041-UI009",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Change-only wallets allow an empty Receive panel and an enabled copy action",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. A user can request an empty export instead of the visible change set. Selection across existing branches is a separate feature.",
+          "affected": "apps/psbt-inspector/src/multisig-wallet-feature.ts 214–217, 234–240, 338–346 and 439–440",
+          "evidence": [
+            "apps/psbt-inspector/src/multisig-wallet-feature.ts 214–217, 234–240, 338–346 and 439–440",
+            "display-chromium.log, fields logs and the selection code"
+          ],
+          "reproduction": "Build two ranged accounts at indices 0 and 1 with only Change checked. Inspect the initial tab, then click Receive and return to Change.",
+          "expected": "Hide unsupported branch choices and disable actions with no displayed data.",
+          "observed": "Change initially has two rows. Receive remains selectable, shows zero rows and enables Copy all displayed. With Receive only the selector is hidden.",
+          "impact": "A user can request an empty export instead of the visible change set. Selection across existing branches is a separate feature.",
+          "recommendedFix": "Show the tab strip only if both branches exist. Derive displayed-copy availability from the active rows.",
+          "requiredVerification": "Use ordinary clicks and check the initial branch, row count and displayed-copy state in both modes."
+        },
+        {
+          "id": "AUD-041-FUN004",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Wallet range parsing rounds fractional text to a valid index",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. An unintended child range is accepted with no validation feedback. Only a very precise fraction demonstrates the rounding case.",
+          "affected": "apps/psbt-inspector/src/multisig-wallet-feature.ts 121 and 143–149, index.html 1265–1270",
+          "evidence": [
+            "apps/psbt-inspector/src/multisig-wallet-feature.ts 121 and 143–149, index.html 1265–1270",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Use two public accounts with End 1. Enter 1.0000000000000000001 as Start, then 1, then 2, then a blank.",
+          "expected": "Check the supplied text for exact integer value before converting. Define blank behavior separately.",
+          "observed": "The long fractional input produces the same range as 1. An empty value becomes zero. The reversed range is correctly refused.",
+          "impact": "An unintended child range is accepted with no validation feedback. Only a very precise fraction demonstrates the rounding case.",
+          "recommendedFix": "Apply the shared exact integer reader to range and threshold controls before passing values to the wallet builder.",
+          "requiredVerification": "Exercise fractions, exponents, blanks, bounds and reversed ranges, preserving the accepted exact forms.",
+          "relatedFindings": [
+            "AUD-038-FUN002"
+          ]
+        },
+        {
+          "id": "AUD-041-UI010",
+          "category": "UI",
+          "kind": "finding",
+          "title": "MuSig2 offers Copy for an empty script field",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. A user can request a copy with no usable value. Address and output key are present.",
+          "affected": "apps/psbt-inspector/src/index.html 1114–1117, policy-builder-feature.ts 518 and 609, panel-copy-buttons.ts 21–29, ui-common.ts 38–39",
+          "evidence": [
+            "apps/psbt-inspector/src/index.html 1114–1117, policy-builder-feature.ts 518 and 609, panel-copy-buttons.ts 21–29, ui-common.ts 38–39",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Build the Bitcoin 3-of-3 MuSig2 control. Inspect the policy script row. Compare with a script-path policy.",
+          "expected": "Hide or disable a copy action when the selected output has no such script.",
+          "observed": "The script value is empty for the key-path result while the button stays enabled.",
+          "impact": "A user can request a copy with no usable value. Address and output key are present.",
+          "recommendedFix": "Derive row and action availability together.",
+          "requiredVerification": "Switch between MuSig2 and script-path twice. Verify action visibility and the payload of the positive control."
+        },
+        {
+          "id": "AUD-041-DOC001",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "BIP370 help promises individual explanations for modifiable bits",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Readers must interpret the bytes themselves. No loss of the value was found.",
+          "affected": "docs/HELP.md 3446, apps/psbt-inspector/src/psbt.ts 134–152 and psbt-presentation.ts 79–113",
+          "evidence": [
+            "docs/HELP.md 3446, apps/psbt-inspector/src/psbt.ts 134–152 and psbt-presentation.ts 79–113",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Compare Bitcoin Core valid[38] through valid[41], opening the global map and flags check.",
+          "expected": "Distinguish validating the known mask from explaining its component flags.",
+          "observed": "Values 01, 02 and 04 get the same general validation statement and distinct raw values. The help says each flag is explained. Unknown bits are handled separately.",
+          "impact": "Readers must interpret the bytes themselves. No loss of the value was found.",
+          "recommendedFix": "Explain input and output mutability and the SINGLE pairing flag individually or narrow the documentation.",
+          "requiredVerification": "Check the three individual flags, combinations, zero and unknown bits against the help."
+        },
+        {
+          "id": "AUD-041-DOC002",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Help describes timing and size rows absent on non-witness profiles",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Readers can look for absent rows or compare incompatible rate labels. The program uses the intended units.",
+          "affected": "docs/HELP.md 3144, 3158 and 3166, apps/psbt-inspector/src/psbt-decoder-feature.ts 84–95 and 162–169",
+          "evidence": [
+            "docs/HELP.md 3144, 3158 and 3166, apps/psbt-inspector/src/psbt-decoder-feature.ts 84–95 and 162–169",
+            "fields-chromium.log and fields-firefox.log"
+          ],
+          "reproduction": "Inspect the Dogecoin self-test PSBT and compare the fee units and lock rows with the Bitcoin control.",
+          "expected": "Document the selected network’s displayed fields and rate units.",
+          "observed": "Dogecoin shows a byte rate, hides weight and virtual size, and omits the relative locktime row. Help refers to a visible row and generalizes the size fields. Dash and BCH also use byte units.",
+          "impact": "Readers can look for absent rows or compare incompatible rate labels. The program uses the intended units.",
+          "recommendedFix": "Separate the byte-rate and virtual-size descriptions. Explain which locks are omitted.",
+          "requiredVerification": "Compare the user guide and rendered rows on all five profiles."
+        },
+        {
+          "id": "AUD-041-DOC003",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "The overview restricts lock and recovery presets to Bitcoin",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Users can miss supported features of a standard edition.",
+          "affected": "README.md 129, apps/psbt-inspector/README.md 23 and 33, src/coins/dash.ts 79–84 and 109–111",
+          "evidence": [
+            "README.md 129, apps/psbt-inspector/README.md 23 and 33, src/coins/dash.ts 79–84 and 109–111",
+            "matrix.log and mature-dash.log"
+          ],
+          "reproduction": "Compare the root feature list with Dash P2SH, including HTLC and staged recovery.",
+          "expected": "Distinguish shared P2SH presets from Bitcoin Taproot and MuSig2 support.",
+          "observed": "The overview groups timelock, hashlock and staged recovery with Bitcoin-only features. Dash builds them and the corresponding signed examples pass.",
+          "impact": "Users can miss supported features of a standard edition.",
+          "recommendedFix": "Name the available wrappers per network or point to the detailed capability table.",
+          "requiredVerification": "Compare each listed preset against the manifest and one successful example per supported wrapper."
+        },
+        {
+          "id": "AUD-041-DOC004",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "Dash policy import guidance generalizes descriptor support and omits rescan settings",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Someone trying to discover earlier transactions can misinterpret an empty imported history. The watch address and full policy also serve different purposes.",
+          "affected": "docs/HELP.md 3034, apps/psbt-inspector/src/dash-import.ts 35–80",
+          "evidence": [
+            "docs/HELP.md 3034, apps/psbt-inspector/src/dash-import.ts 35–80",
+            "Static comparison, multisig-wallets.test.ts 17–52 and policy-presets.test.ts 384–405 in unit.log"
+          ],
+          "reproduction": "Compare a Dash sh(sortedmulti(...)) with an advanced raw policy and inspect both RPC payloads and legacy options.",
+          "expected": "Describe the available method for each policy family and the actual rescan option.",
+          "observed": "Only simple supported policies get the full descriptor command. Legacy import uses rescan false. Changing the timestamp alone does not start a historical scan in that request.",
+          "impact": "Someone trying to discover earlier transactions can misinterpret an empty imported history. The watch address and full policy also serve different purposes.",
+          "recommendedFix": "Document full descriptor, raw-policy and address-only behavior separately. Explain any required scan operation in the applicable Core version.",
+          "requiredVerification": "Compare generated requests with the guide for simple and advanced policies and test historical discovery separately."
+        },
+        {
+          "id": "AUD-041-DOC005",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "The Taproot example puts one leaf inside branch braces",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Tracked for correction. Following the displayed syntax gives an invalid example.",
+          "affected": "docs/HELP.md 3068 and apps/psbt-inspector/src/descriptor.ts",
+          "evidence": [
+            "docs/HELP.md 3068 and apps/psbt-inspector/src/descriptor.ts",
+            "Static syntax comparison and descriptor-policy.test.ts in unit.log"
+          ],
+          "reproduction": "Substitute valid public keys for the placeholders in the single-leaf tr example, retaining its braces. Compare a bare leaf and a pair.",
+          "expected": "Use the single-leaf shape or give a two-child example.",
+          "observed": "The single-leaf example uses a branch wrapper, which requires a second subtree.",
+          "impact": "Following the displayed syntax gives an invalid example.",
+          "recommendedFix": "Drop the braces or provide a second child. Use one executable public example.",
+          "requiredVerification": "Decode the published example and confirm the address against Core."
+        }
+      ],
+      "observations": [],
+      "remediation": [
+        {
+          "id": "AUD-039-FUN001",
+          "status": "verified",
+          "fixCommit": "79a470a7550b9b840294f0ad54152bb55bba40cc",
+          "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "evidence": "All 24 width cases plus nesting passed. Core agreed on the eight correct addresses. Editing a valid policy to either wrong width retired the output and the next build refused it in both browsers. See unit, reference-bitcoin and confirm logs."
+        },
+        {
+          "id": "AUD-039-FUN005",
+          "status": "verified",
+          "fixCommit": "acbc61a68870931b7b9f63c36b9b12c669b5af6e",
+          "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "evidence": "Versions 0, 1, 2, 16 and ordinary scripts passed output-classification.test.ts. The browser confirmed the non-program and versions 2 and 16. See unit and confirm logs."
+        },
+        {
+          "id": "AUD-039-UI001",
+          "status": "verified",
+          "fixCommit": "899193fb3c95ba71c912a1224d3eb8ebc9fd157a",
+          "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "evidence": "Unequal paths, checksum and address passed descriptor-normalized-forms.test.ts and a browser replay at index 1. See unit and confirm logs."
+        },
+        {
+          "id": "AUD-039-UI002",
+          "status": "verified",
+          "fixCommit": "899193fb3c95ba71c912a1224d3eb8ebc9fd157a",
+          "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "evidence": "Braced and nested leaf keys passed descriptor-policy.test.ts. Three leaf nodes appeared in the nested browser control. See unit and confirm logs."
+        },
+        {
+          "id": "AUD-039-DOC001",
+          "status": "verified",
+          "fixCommit": "7bfcb6f4a6ec62a3d6fab8cd34ca022da024c978",
+          "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "evidence": "Compared the Inspector README and HELP lines 2944–2945. The distinct-key preset and documentation checks passed in policy-presets-distinct-keys.test.ts. See unit.log."
+        },
+        {
+          "id": "AUD-041-FUN001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-API001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "imports-litecoin.log, boundary-litecoin.log, mature-litecoin.log"
+        },
+        {
+          "id": "AUD-041-FUN002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-FUN003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log, fields-firefox.log, boundary-bitcoin.log"
+        },
+        {
+          "id": "AUD-041-BLD001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "selective.log and fields logs in both browsers"
+        },
+        {
+          "id": "AUD-041-UI001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields logs and policies-bitcoin.json, mature-bitcoin.log"
+        },
+        {
+          "id": "AUD-041-UI005",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI006",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI007",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI008",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI009",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "display-chromium.log, fields logs and the selection code"
+        },
+        {
+          "id": "AUD-041-FUN004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-UI010",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-DOC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-DOC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "fields-chromium.log and fields-firefox.log"
+        },
+        {
+          "id": "AUD-041-DOC003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "matrix.log and mature-dash.log"
+        },
+        {
+          "id": "AUD-041-DOC004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static comparison, multisig-wallets.test.ts 17–52 and policy-presets.test.ts 384–405 in unit.log"
+        },
+        {
+          "id": "AUD-041-DOC005",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static syntax comparison and descriptor-policy.test.ts in unit.log"
+        }
+      ],
+      "grants": [
+        {
+          "location": "src/index.html 6–10",
+          "grant": "Default, connections, frames, objects, workers and forms denied",
+          "purpose": "Local file operation",
+          "admits": "The loaded document can process local text. Browser extensions remain outside its control.",
+          "narrowestForm": "Keep the deny list and no remote dependencies.",
+          "whyNoNarrower": "No page RPC is needed.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "Both standard builds",
+          "grant": "Inline SHA-256 script and style",
+          "purpose": "Single-file delivery",
+          "admits": "The bundled script can handle all supplied fields.",
+          "narrowestForm": "Pin both elements to their exact hashes.",
+          "whyNoNarrower": "The standalone page needs a script and a stylesheet.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "Multi-Chain build",
+          "grant": "wasm-unsafe-eval",
+          "purpose": "BIP-322 verification",
+          "admits": "Allows bytecode compilation in the document.",
+          "narrowestForm": "Omit this capability when the embedded verifier is absent, as in Dash.",
+          "whyNoNarrower": "The packaged verifier needs WebAssembly.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "BIP38 keys",
+          "grant": "Local key reveal and clipboard",
+          "purpose": "Inspect public test results or copy a selected key",
+          "admits": "The clipboard and a revealed key can outlive the tab.",
+          "narrowestForm": "Keep active selections explicit and conceal on clear.",
+          "whyNoNarrower": "Visible output and manual transfer are supported operations.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "Wallet output",
+          "grant": "Selected data download",
+          "purpose": "Save derived public data",
+          "admits": "Local files persist after page close.",
+          "narrowestForm": "Restrict exports to requested public columns and rows.",
+          "whyNoNarrower": "A browser download is necessary for an offline file.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "Reference harness",
+          "grant": "Isolated local Core RPC",
+          "purpose": "Check addresses, PSBT processing, imports and signed spends",
+          "admits": "Temporary local wallets and synthetic regtest outputs only.",
+          "narrowestForm": "Only loopback in a new network namespace, no relaying, blank temporary directories.",
+          "whyNoNarrower": "The reference checks require communication with the local daemon.",
+          "order": null,
+          "findingId": null
+        }
+      ],
+      "limitations": [
+        "The static inventory covers the full component. A parsed export can be a type, re-export or internal helper. Controls include hidden and mutually exclusive elements. Parsing is separate from manual review. No per-line manual attestation, exhaustive control-state proof or test coverage measurement.",
+        "No native BCH or Dogecoin spend run. Dogecoin has a self-test and targeted unit and page checks, outside the bulk upstream RPC sweep. Other limits include external signers, hardware devices, every branch of arbitrary user Miniscript, import compatibility with other node versions, historical wallet rescans and wallet key availability.",
+        "Linux x86_64 Playwright builds only. No native Windows or macOS, Safari, physical phone, assistive technology session, extension environment or real clipboard persistence test. The mobile check used a CSS viewport. Default-state axe checks do not establish full accessibility.",
+        "No external blockchain, public wallet balances, independent production UTXO lookup or broadcast. A supplied input value is not a network confirmation. Each candidate used the local test state separately. No claim that alternative transactions spending the same output could all settle.",
+        "No clean-room build, full selective matrix, remote CI, signature or distribution attestation, fuzzing, or first-party Rust rebuild. The external Go-based verifier ran as packaged. Other wallet tools and their Rust targets are outside this component.",
+        "Functional and interoperability checks using public data. No claim of independent human certification, resistance to attack, guaranteed erasure, or absence of undiscovered defects."
+      ],
+      "verdict": "FAIL",
+      "auditKind": "ordinary",
+      "releasePhase": null,
+      "targetMatrix": [
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/chromium",
+          "profile": "multi-chain",
+          "features": "edition defaults",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-chromium.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        },
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/firefox",
+          "profile": "multi-chain",
+          "features": "edition defaults",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-firefox.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        },
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/chromium",
+          "profile": "dash-community",
+          "features": "edition defaults",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-chromium.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        },
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/firefox",
+          "profile": "dash-community",
+          "features": "edition defaults",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-firefox.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        },
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/chromium",
+          "profile": "selective",
+          "features": "descriptor-decoder",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-chromium.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        },
+        {
+          "package": "psbt-inspector",
+          "target": "linux-x86_64/firefox",
+          "profile": "selective",
+          "features": "descriptor-decoder",
+          "environment": "Linux x86_64 offline file",
+          "required": true,
+          "clippy": "not-applicable",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "fields-firefox.log, functional discrepancies after successful build and load",
+          "revision": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "multi-chain/psbt-inspector",
+          "path": "dist/custom-builds/aud041-4cfaef87/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html",
+          "sha": "acf8362bee388a87cc440575991699c10a355cef0bb3f03b9aee126ee4a10c6e",
+          "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "bytes": 13543992
+        },
+        {
+          "name": "dash-community/psbt-inspector",
+          "path": "dist/custom-builds/aud041-4cfaef87/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html",
+          "sha": "c69fdcfe9d14378b19c325c41bbbf55088399e6cfcf7053b5e9ddbc15dacb90f",
+          "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "bytes": 609111
+        },
+        {
+          "name": "selective/psbt-inspector",
+          "path": "dist/custom-builds/aud041-4cfaef87/selective/inspect.html",
+          "sha": "daa1c7514af7c91aba01156109b3cb04218263ff7f1f2fd8a75e3fde79d56574",
+          "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+          "bytes": 392779
+        }
+      ],
+      "toolManifest": {
+        "psbt-inspector": {
+          "coins": [
+            "bitcoin",
+            "bitcoin-cash",
+            "dash",
+            "dogecoin",
+            "litecoin"
+          ],
+          "features": [
+            "psbt-decoder",
+            "script-decoder",
+            "descriptor-decoder",
+            "policy-builder",
+            "multisig-wallet",
+            "message-verification",
+            "bip38-decrypt"
+          ]
+        }
+      },
+      "references": [
+        {
+          "label": "BIP 174",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki"
+        },
+        {
+          "label": "BIP 370",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0370.mediawiki"
+        },
+        {
+          "label": "BIP 371",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0371.mediawiki"
+        },
+        {
+          "label": "BIP 373",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0373.mediawiki"
+        },
+        {
+          "label": "BIP 383",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0383.mediawiki"
+        },
+        {
+          "label": "BIP 322",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki"
+        },
+        {
+          "label": "BIP 379",
+          "url": "https://bips.dev/379/"
+        },
+        {
+          "label": "testmempoolaccept",
+          "url": "https://bitcoincore.org/en/doc/30.0.0/rpc/rawtransactions/testmempoolaccept/"
+        },
+        {
+          "label": "BIP 322 vectors",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0322/generated-test-vectors.json"
+        }
+      ],
+      "harnessHashes": {
+        "README.md": "cccbc3b34f697a74656b2f44dc7c377e204f53583820ec7ae51ca59b9beb640d",
+        "boundary.py": "165d3de0747cbeab1d47a265a3909b41a20e6cd322073956859bd07e34a9215d",
+        "boundary.test.mjs": "3a76ecdac39c0ae7c5a9054f768d5c3d300bc1ec130443698e7f7e314a2d98f2",
+        "confirm.mjs": "5f19634bbc96aae867de1d36335b8bf192e7d2eaadc380a5d96db934e0a131cb",
+        "imports.py": "bec2b5c58f14f9adeccd0595636601004774eadacfcff6199fdf2b9ab06e8259",
+        "interop.test.mjs": "a070f4195e7917a3d20c80e6468cc14f9e26dee9d047257c8b3342ae1ebfd5ff",
+        "inventory.mjs": "99edce26ab8b864de9223b1b3e0a7283207b5421a41cb3468f51cab9abee8310",
+        "matrix.test.mjs": "9653da77c531cc202418d41e6230dd0b0f84da9f71c02f316d67341359c245c0",
+        "mature.py": "d786d41f8dd73fa6b5aedbc38f06fc39746072852084c136d7e1fea66350f785",
+        "numeric.mjs": "807f476b9d375ad734e335381003be4df8a8d67bda6acdd356d38e614eba66a9",
+        "psbt.mjs": "014edfe8bf7851e2de3d9ec4418054a80bcdd41b31b70f98daae0ef9a32f8024",
+        "reference.py": "bea7814c87e800c2a0cf14e708ba4f5536c7bd7b62843705e9150cb252e0abfd",
+        "replay.mjs": "afaa1e2fa0155b890b123dfedf1bcb7f9906e546616db23ca648a6556bcfba88",
+        "scripts.test.mjs": "8260a4d3ff4786abbeb79dbebe554926d997abc5b8da21bb379e3e061e589722",
+        "visible.mjs": "2dd60690f66abeede8342c9d6610ee9c42637e3ba5831fb951f6c2f65149bed2",
+        "vitest.config.mjs": "d612e850ecd5e6efb1023414d4e1701ee36c453b71ab4ebf6c021a8f04d18fd1",
+        "witnesses.mjs": "b7f179406d645f1d7acc38c9c6a65f80522fb3bb9bcfbd1204fbf557ca2443e6"
+      },
+      "environment": "Linux 7.0.0-48-generic x86_64, Node 26.15.0, pnpm 12.29.0, Vitest 5.1.2, Python 3.14.4, Playwright 1.66.0, Chromium 160.0.8195.19, Firefox 162.0 and axe-core 4.14.1. UTC, local capped jobs.",
+      "inventory": {
+        "workspace": 2963,
+        "app": 175,
+        "inventoried": 362,
+        "parsed": 329,
+        "exportNames": 1057,
+        "controls": 125,
+        "coins": 5,
+        "features": 7
+      },
+      "localEvidenceHashes": {
+        "bitcoin.json": "6b300da308fb0d52c87e59bddd49ffd9e01e68128d2e96b91faad50bb11245a9",
+        "boundary-bitcoin.command.json": "6fe0fa735380697db26c9c9cb24cd62ea8568f4691abbd0701d82b7012c645b6",
+        "boundary-bitcoin.log": "2c50cd2e70a5f0e15b854003036f32da8f06501be4956d157bea4ba96734e554",
+        "boundary-litecoin.command.json": "90808378de3c1988372f996519ed03f8eee96c9eea87b7367918afa75d97af73",
+        "boundary-litecoin.json": "c38a606e1a60fd4c4e3b9ce1ae39e41abafbc909203e9a9bef6a924f7227f2c0",
+        "boundary-litecoin.log": "12eeb70c2dc1585594f622e1ba5e119c55a6edbabaff5c1e3b142e4768f9bed8",
+        "boundary.py": "165d3de0747cbeab1d47a265a3909b41a20e6cd322073956859bd07e34a9215d",
+        "boundary.test.mjs": "72dc9ee5d9539a57c51f377a05579628af5e1adcd3f3a7d66884567b6085fef0",
+        "build-dash-community.command.json": "3dac123911041e088e2674e478eb6cd51580baa04f3d1a46b9d7c17a86afb7ba",
+        "build-dash-community.log": "62ab6df05ff5908c67718d7678dbb5dd85cc7686662d0776a2b8185c77ecba48",
+        "build-multi-chain.command.json": "9a5b166e90e1cca51996540f65d6d15149acc91e21969e557ce75b28cf5e8f2a",
+        "build-multi-chain.log": "1f80e49fcbacde180ead8e3f60d007d6f56c19c7490da787d3caa8503279c7cb",
+        "composition.command.json": "0acff28067a6f16a3f8dde4896fa57ec114bcbf1f90120976c44eef9c66d9470",
+        "composition.log": "4001860d523a962ff5b9b09f7941d592f913a5f79d0b78582836baf2dc4e8746",
+        "confirm-chromium.command.json": "fa9f8c4007e3d17c73e34e052d9bd94db7064a4c61c937e0ed8fd9f9b99fb509",
+        "confirm-chromium.log": "a153534f15f30aa9c8dc802972d374e7112cd3ed5e3aebf648a666d32cd3bec5",
+        "confirm-firefox.command.json": "5fe48335dcf480ef07e8ce92774cf8d4b2dde414033f10cbba17eab28b062ab9",
+        "confirm-firefox.log": "bec32813f42c8b5a4a5bdb0098628393b0ac3ce8235d1d030efe3eaa6bf422b7",
+        "confirm.mjs": "041ff802600b058f4f0fe8b466b71bf54ac25a12d0eec3badc1fe2fd9f0737bf",
+        "dash.json": "cdb5b7bcf223712f328944eea78dfba8ba835c2eb3c714b21506176f36a614be",
+        "display-chromium.command.json": "37fd454f7363017d48e46090fdf54890bceda58537bb4a364a07892f89448232",
+        "display-chromium.log": "cfd3146c96a1f4a545737f3443ebcc46a13a9e2eeac63e7b47011836fdfdc681",
+        "display.mjs": "aa5e640b815b6b3278ee88460a53286e51127761115aef5dbf39dc3b93c93ac3",
+        "environment.log": "c2f83fc493f929af87b08d68840e4b5d9d471c6d05582cfc5f2ba0b8a0b48538",
+        "extra-chromium.command.json": "c8139a2f169a19f3a764e92f9f021efc4d856008da8913b726b9af832580c737",
+        "extra-chromium.log": "f1948d3b534bb85eb9015f4863e6a1ce252b3af891f4210d681f95e0e2cc4f14",
+        "extra-firefox.command.json": "94102a289a01945a5c3b10131d6c841b0ffe546dcd20dcbd9e885ca92c8f4f83",
+        "extra-firefox.log": "ef86f3f52d0420ef6438615118aa9553519cff014826ffbf519f862abfd0eca9",
+        "extra.mjs": "8cddd7cbe32b94574ae4c96af3516c2645b79cb8d224ae024bb06b64822e3831",
+        "fields-chromium.command.json": "6dbb55db88692f1a74ab30108bca1f5e9e7b31d189246ee13a3fe273aa50b4f5",
+        "fields-chromium.log": "4c2252175c6644d06f528e4e2074dff8404d262de72e5a938382e3b752159a17",
+        "fields-firefox.command.json": "91bf282b5fb642313b578f96e62a48d7a54812523771e6a60c533d4a9afafa5b",
+        "fields-firefox.log": "8b22acfc3ad739475fa38752ded77b4f337cd5bca60060fbd3c9f860860db3a1",
+        "fields.mjs": "c9d84745bc562a548ad1bec2da482f55dbb460da766c06a97751870f1c411422",
+        "findings.py": "fa32f56e5299182b79a4f63bba13eff89a377f1ae8d5728c882c44bba29a14ca",
+        "imports-bitcoin-cash.json": "4f3e8231b2de479f04fd9e8690229e1754d3e53ec04e855a58f18e43e384b1de",
+        "imports-bitcoin.command.json": "56a8e00df1f02a8fd3d4522588d86788d2ee2cfcc667b7b5845b5fc7cc1aaad2",
+        "imports-bitcoin.json": "66bcba18f9c8a8679cf06b51dd75b59cbc204c3a6bb92fbbc9f1425763728048",
+        "imports-bitcoin.log": "6427be34f3f297026686a6025fdab1f7eb2f28bc815218e7b2cdb971d4526c8f",
+        "imports-dash.command.json": "1095428454f73a311b7276b8aed38be6c9ad55d15dad3dc16af74838ef039597",
+        "imports-dash.json": "ead13ef12521e8e6ae9d77b8f88b1e54101220dcaead7a438e7ac7b8cb7d3d87",
+        "imports-dash.log": "d455d0c8f07bea6536dbb44e9758d4ee5413fe2f63b34a84204c889cf7038538",
+        "imports-dogecoin.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "imports-litecoin.command.json": "55d5a3430e5ab1b6f5f5c6d39584d9827bde6528902c341c68c209e461928a40",
+        "imports-litecoin.json": "bdbe127486559a0c404c5694e2e635a580ddd68a67a85fea73604fdddc86d73f",
+        "imports-litecoin.log": "7b4db548f4995714c843dc6b1f4379b15ca48720e60ed46ab8ecd226f37924a1",
+        "imports.py": "bec2b5c58f14f9adeccd0595636601004774eadacfcff6199fdf2b9ab06e8259",
+        "interop.command.json": "63ec88fb34cb6080b0cf210c1a360b22d6e86fd89e477f9916bbc0ca12982551",
+        "interop.log": "b78da1cf10c34876baec34fd21c602e71e80b8975e5ae121580912abe6af5ad5",
+        "interop.test.mjs": "8669f3915dadcd3ac606d6d09f055515f80eb250e2e60e5efd91f4aabafc9a5b",
+        "inventory.command.json": "f69d1907232d346b52a4fceb7c39eda42b640d90db3d0e16257326b1e7d6639b",
+        "inventory.json": "04ea84a441015b67e44282ef5b7eb8ba90d9ef08fdf5eef67efa4857d3ad8df7",
+        "inventory.log": "4a09035994b360a2ff04cbf6e5a1c1bb835a19c398c66f884897f8e9801e0f86",
+        "inventory.mjs": "d9abad190bd266d85b84b252d790a9b6e51b8bc5f34e1e0f984eb02f11d0d850",
+        "ledger.txt": "3e56d1a090f8a9e57c8265b5b86c00cd56dac2dd2bbc718cc7740d2b00c4df17",
+        "limit.command.json": "20c97c227ef2e044b61523ff9870c13eeca207f294807092ab062d76616dea9f",
+        "limit.log": "e2def804f8cde2819d6cb5b6dbdcfe6fe741fa674f16e33b32d5f64c9f2b82ff",
+        "litecoin.json": "9543b47d207b859692a598537170a749d28dce8512a71bfce47784a5aa840a3b",
+        "locked.sha256": "6d2214cfabc8b48b6473605596c959f3c22db33255e8ec0b7d881a4ac200a460",
+        "matrix.command.json": "c0e9ea61fda240e70fa8820d67557968a2f3618765f4364e6992ae074f5ebcbe",
+        "matrix.log": "ec12c68c53d4a461981a0d470ef35e4fb5cf319e8335ec9e5ab9ad6a14304cc1",
+        "matrix.test.mjs": "aa2b5f26f3de8eefd3c2b0d65c1ba31b7703abab61660001206d37b05ca04b42",
+        "mature-bitcoin.command.json": "b7d9cc3cc6335f70d111a91a2d4b44a86f32f58f6d8767f8bbb77eddb7eb5b52",
+        "mature-bitcoin.log": "0de0ba971eb8d98e84a7757d8f63873dd71ed35d571f7d1f5716a18065fb9d43",
+        "mature-dash.command.json": "146d475b33da9d93bfde3ecc719a38084982b7929520d089145ac17061871d91",
+        "mature-dash.log": "c8ee08f61c3f82927920451bf2722f37c4da9dce89ce36f7f576bd2304701586",
+        "mature-litecoin.command.json": "29465d10e085b65b6c52e8d48a8e0caea510651f2e3c054f1996d213a4b869b9",
+        "mature-litecoin.log": "ac07a2045ba1168bc43ec37bfb81396c7398389092128d5403e2974a8973c6e1",
+        "mature.py": "d786d41f8dd73fa6b5aedbc38f06fc39746072852084c136d7e1fea66350f785",
+        "numeric-chromium.command.json": "925af3804d459e558739d0d18affda92fd61b974c848b022f7eb4983e8448851",
+        "numeric-chromium.log": "26dd21d46797979183b4dbba37ca2d3fd2975685de19c035d944aeb6aa8549a2",
+        "numeric-firefox.command.json": "7fd79ddc30e8b78d76524c4f5f5e06f32dccc717bbcefcbc310b47285b700868",
+        "numeric-firefox.log": "8fe183cbd339c57ac368f96e693dd8470befeef22eca9bb5d1fb753264aeb5f2",
+        "numeric.mjs": "3dc637c377cfb16162bce72f9250b8704b29bf8e3ae7407132b0936232786db3",
+        "plan": "f2e049dc11a3bbc37f2ac694814efa9800671f3a47fd54939ed22d8946d86c04",
+        "policies-bitcoin-cash.json": "3d5af358770fc708f86caac8a0bd31c21e342266da3b0c5ce4ac382cfa1cec16",
+        "policies-bitcoin.json": "38cfbcaf46d2d01916499d5f9355f7d9f45d9877b5ca0ee44c34afd446f4671b",
+        "policies-dash.json": "18a8ffbd7b6d3aa931718d31f89537e79e6f44b9d46361d233e573191823796f",
+        "policies-dogecoin.json": "c31071b3a6d3b932c04f3675c7afc2982047a9446dc44fa6ca41f96b78a00b49",
+        "policies-litecoin.json": "c71153db727a67d451090b424cbbe9112ced56f509755adaff9937e4efcd19b1",
+        "policies.command.json": "582c337bff4e70e64e692bb797cd81bc9588a44a67929b38ae6f8fa5e6abc864",
+        "policies.log": "7b6e1c34298d162a089e29eea4fd3fdffd1dff8da946a8a7d061db757dd1a28c",
+        "policies.test.mjs": "f5d5f0a0458983955f510246a68a3ea7d029ce26d8b3e73f755583cd3a799191",
+        "prepare.py": "0e877876b121c16c8f1302a00f41e9d8d87ed95024c789923730d4c8fee7d3f0",
+        "procedure-hashes.json": "b7a8769a5d24b3266c4b1ef40305e3228cf1e9d80b3878e40d4f558d48221342",
+        "procedures": "76d992b94e2d57f53a5a706cdfdaeff7377786c516d4fabd89d3f37f80e28e01",
+        "proofs.json": "3ff28b5acc8e2fe3aee07bd97dbcc2f59feefa4698e1b0901ecba1caafb74f4e",
+        "psbt.command.json": "59c513719f16f444c951b6268955b6e42eb5cbc3b22b48da34f8f4955a4f931e",
+        "psbt.log": "52d2f6d7d103a38c0cd3a1169eee7acdc53063e9d7838a1968d3ec3413129135",
+        "psbt.mjs": "1586de7240c5ca50d65434fc5d11c0ca3a981d2c0ba9b372d6c01e2cfd3a3eda",
+        "reference-bitcoin.command.json": "8f3370ac2544539af9845421559410922d9f140ed8f280e8f5c994e24562e9bc",
+        "reference-bitcoin.log": "0c67c112c53192299aac8925e8815f05440cf9a4e53578eea8d35ba9244f0bc7",
+        "reference-dash.command.json": "7ca3862d4b44f9c5f5037e2112fc0ab37cd1d8cb5127e7e423d08b9ddd5f3690",
+        "reference-dash.log": "3ecca4f93de0e0bad604f534276ff9ac9e050ece095810e9978b378a6d763664",
+        "reference-litecoin.command.json": "e17e5e0d815e31fc6fb881eedbb8b773a046401d5857c69f3e72b4bc2d4c51cc",
+        "reference-litecoin.log": "ac49346937b44b332e8e6ac69d6473b2a74262870596afd7a321692367aa15d8",
+        "reference.py": "bea7814c87e800c2a0cf14e708ba4f5536c7bd7b62843705e9150cb252e0abfd",
+        "regtest-bitcoin.command.json": "f821f14fc9cf3f7cb5ae00fd336d3f5ea3f79ffcfd5df5aa3efefecea6bd350c",
+        "regtest-bitcoin.log": "5573c87b34cf290ba0c93ba51da54b3a9c3a5255929be586ce92e4043000835e",
+        "regtest-dash.command.json": "5fa3ed6f556c086d959cacb27a62f872e23c16647c8a00176c30719fa9979e6b",
+        "regtest-dash.log": "e170071e69c43d2f50567f6f1a50c84abf8184b433cb0ad1579aea788be011d0",
+        "regtest-litecoin.command.json": "411f81f932408c58a69a124e944b86085a21178eebb8e348885a52ae9590f11a",
+        "regtest-litecoin.log": "7497d63db87abd1acf86489a98c070d167b688894b099014c9ed3b656625c5b8",
+        "regtest.py": "1290d1188a691e3954bca0b464f28bac116732b3a22ae4d0e5b09064b4361a57",
+        "replay-firefox.command.json": "7811c588d48eafcf3de2899b7effc385249c2b251bfcb90102fa96755fa00f9a",
+        "replay-firefox.log": "f068f752c7e9ddf7794a0100c35131a4a62ae43119c2d12073ba3735bfee5490",
+        "replay.mjs": "bf569fb6b1912668a345dbded398b552e08a4b8c44063f5bf7cd84590d02688f",
+        "report.py": "6f691ee49bc96e4dc5ab2bc4795c4bc7f7bdeeed92c2672e105b561f7a3c41fd",
+        "round_data.py": "f0cf3b684ed5a892a82975ade7dd90f91ec297800c4381218bb09aa1449f6668",
+        "saves-chromium.command.json": "4881bba29a9dde2a74628dbdc02d2c21228c1ab925d8aaa2ac9f585cc9a74816",
+        "saves-chromium.log": "db9f0c860f34022cbe9f79d610c431b51b1c13aa0ee0bb3a02970f7459fecd47",
+        "saves.mjs": "2b189ef9648109c7d12075624294a62d6005d1af34c2981cb88a1284694d8ac5",
+        "scripts.command.json": "e29322553fce38662b013068cdc291415bc8073496f9e9cc149e86ef6ac6fdc6",
+        "scripts.log": "cbff96e864c29dacfd53f802df351bd1b6a9c407d5a7926097b3939d22a72f0f",
+        "scripts.test.mjs": "8260a4d3ff4786abbeb79dbebe554926d997abc5b8da21bb379e3e061e589722",
+        "selective.command.json": "5ff5a93efb5b2bb141f7d42bb60905564acfb103138089c360035fae97941311",
+        "selective.log": "22537bfbe0f25673bc35a19d7e89b4cc2718ee384df1f5176a0b28016bfe55e2",
+        "snapshot.json": "4148b76cb04c213b59a3fd947112d2d1ca04629f33bccf77ec3492501e4daf22",
+        "source.sha256": "6d2214cfabc8b48b6473605596c959f3c22db33255e8ec0b7d881a4ac200a460",
+        "tabs-chromium.command.json": "0a936ab3c58f42ebbd9d570507ffde060333f64ae978526e497c7dce31dd3b32",
+        "tabs-chromium.log": "2d75bc24df6ee7714a34252768b1d2bd87b2004e3ea927a4f68db8aaea204934",
+        "tabs-firefox.command.json": "25ccefad2f319627570c97fa665712e1954f348b0898ba15e1efa0a6ee7d61eb",
+        "tabs-firefox.log": "c063e9dc3f76b6830b5a860743ae12699b61eb1016b04b3c54742ec0ec7e00e2",
+        "tap.json": "5a20e1bba68b69c631dfc68f5a02509810f3b005bbb6b8b9cafff07a5203cf0d",
+        "tracked-diff.sha256": "1f5aac8971129f149c265e827c378d781b24386de6881e21fba96fdf1bd600ea",
+        "unit.command.json": "45fc70cd6132b3c3b8113e02ae4e8ef64f0a72f886f26257a0a1297f7f9d11e8",
+        "unit.log": "ae9b822b9c7637b889553398204dff8e485f046759be7582d2b0b1a84f376495",
+        "visible-chromium.command.json": "1ef64acff39731af75fad642972dae6ed29764d2290e7039d3623b97c6a1d2e2",
+        "visible-chromium.log": "6eb06131dc85c4c7507b729f2dc7d8482d358131794190da05786e266c4ea3f1",
+        "visible.mjs": "ea09606af59526c05cd38973546bdcc12c9db1fb495ac37bface1d7bd99ca787",
+        "vitest.config.mjs": "d612e850ecd5e6efb1023414d4e1701ee36c453b71ab4ebf6c021a8f04d18fd1",
+        "witnesses.mjs": "a9ef456297d525366bacc693f302caa2153a32083e5d2ea636aebb4441127453"
+      },
+      "summary": {
+        "outcomes": {
+          "passed": 10,
+          "blocked": 6,
+          "failed": 15,
+          "not-applicable": 7,
+          "not-run": 2
+        },
+        "newBySeverity": {
+          "high": 1,
+          "medium": 5,
+          "low": 15
+        },
+        "releaseBlockers": [
+          "AUD-041-FUN001",
+          "AUD-041-API001",
+          "AUD-041-FUN002"
+        ],
+        "verified": [
+          "AUD-039-FUN001",
+          "AUD-039-FUN005",
+          "AUD-039-UI001",
+          "AUD-039-UI002",
+          "AUD-039-DOC001"
+        ],
+        "commands": 40
+      },
+      "reviewNotes": [
+        "The source identity came from a frozen tracked-file list and a second identical list after the earlier report was committed. The early environment log records c42c3f41. The tests began on 4cfaef87. The two have the same Inspector subtree bf79c76435c93b2cd80a45d800b1e5dbc0ef10cf. Later local edits elsewhere included unrelated HELP paragraphs and WASM tooling. The reviewed edition bytes remained fixed. The final inventory reads historical Git blobs and all 175 Inspector file hashes were rechecked.",
+        "The two manual-test copies differed from these two builds only by the embedded fingerprint and the dependent inline script hash. Script and style hashes matched all four files. The test counts refer to the named fresh artifacts only.",
+        "The initial timing run found non-BIP68-final results before the relative delay elapsed. Litecoin stopped during additional block generation. The mature run advances mock time, adds twelve local blocks and checks the empty mempool. Its Litecoin process exits nonzero only at the final descriptor assertion. The prior failure did not demonstrate a permanently locked output.",
+        "An early form probe set an invalid hidden second-lock value. The corrected fields run supersedes visible-chromium. A checkbox count in Advanced does not measure the initial Simple table. Direct clicks in Simple show the correct initial Change rows and the separate empty Receive issue. The short mobile timeouts were superseded by the saves and replay logs.",
+        "The Bitcoin valid[37] PSBT has output-only BIP32 origins. Both output maps keep them. HELP line 3138 describes the signer counter as input-only, so the broad “No BIP32 key origins supplied” line is an optional wording improvement. It did not lose the output origins. The flag issue is a help mismatch, not a failure to retain bits."
+      ],
+      "execution": "Ordinary V2 component audit with a failed release decision and explicit execution gaps",
+      "skills": [
+        "wallet-full-audit",
+        "javascript-testing-expert",
+        "accessibility-engineering",
+        "humanizer"
+      ],
+      "results": [
+        "Vitest passed 1,565 tests in 63 Inspector files and 64 tests in five composition files. Both editions ran their startup checks. Playwright passed all 24 repository regression groups, six per edition per engine.",
+        "The bulk browser sweep made 537 decisions per engine. It checked acceptance or refusal, nonempty feedback and retirement of the old result. All 1,074 decisions matched. Separately, all 136 BIP vector decisions per engine matched. These populations overlap and include repeated Dash cases.",
+        "For each engine the two-input fee controls matched 123 Multi-Chain and 13 Dash Community renderings. Each used two inputs of 0.00100000 and outputs of 0.00120000 and 0.00079000, giving a supplied fee of 0.00001000. These are field-presence checks on synthetic cases.",
+        "On each engine 168 Multi-Chain and 20 Dash policy rows matched the builder on seven fields. That proves UI propagation only. Independent Core runs below address template semantics. Wallet addresses and import JSON matched their source models on 52 Multi-Chain and seven Dash examples.",
+        "Original nodes matched the 273 upstream accept/refuse cases. Both account numbers, both child branches, both orders, two indices and four thresholds matched 320 derived addresses. The node and the Inspector agreed on the address and the explicit child keys reproduced it.",
+        "All 33 complete PSBT combinations returned the expected final bytes. Removing the last contribution kept each incomplete. Independent checks verified 126 ECDSA signatures and rejected the corresponding changed digests. The packaged Go implementation ran 34 Bitcoin input pairs with changed-output controls.",
+        "Core admitted 2,007 signed candidates across 133 funded configurations after maturity. Bitcoin admitted 1,003 for 68 configurations, Dash 78 for 20 and Litecoin 926 for 45. Import compatibility differed from spendability.",
+        "At 390 by 844 CSS pixels the six main tab states and both BIP38 subtab states per engine and edition had no page overflow and no reported violations in the chosen axe WCAG 2.0/2.1 A and AA checks. Each of 24 Simple and Advanced downloads contained the four expected public addresses across plain, structured and TSV formats.",
+        "The published Bitcoin BIP38 encryption pair and the independent Dash encoding matched the key and address in both engines. The lifecycle cases covered the reverse direction. Three BIP-322 proof-of-funds messages verified and three altered messages failed on each engine. This checks the signature claim, not present-day funds."
+      ]
     }
   ],
   "register": [
@@ -16210,7 +18824,7 @@
     {
       "id": "AUD-039-FUN001",
       "severity": "high",
-      "status": "fixed",
+      "status": "verified",
       "title": "Custom Miniscript shows a funding address for an impossible mandatory hashlock",
       "foundIn": {
         "auditId": "AUD-039",
@@ -16221,8 +18835,8 @@
         "529348d36f808d033ae31ed10d29b942f4d40e59",
         "79a470a7550b9b840294f0ad54152bb55bba40cc"
       ],
-      "verificationCommit": null,
-      "evidence": "One fragment validator before any output; 24 width cases match Bitcoin Core 32.1; the variant check also refuses what Core's IsValidTopLevel, IsSane and resource limits refuse"
+      "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+      "evidence": "All 24 width cases plus nesting passed. Core agreed on the eight correct addresses. Editing a valid policy to either wrong width retired the output and the next build refused it in both browsers. See unit, reference-bitcoin and confirm logs."
     },
     {
       "id": "AUD-039-API001",
@@ -16320,7 +18934,7 @@
     {
       "id": "AUD-039-FUN005",
       "severity": "low",
-      "status": "fixed",
+      "status": "verified",
       "title": "Descriptor witness metadata is inferred from one opcode",
       "foundIn": {
         "auditId": "AUD-039",
@@ -16329,13 +18943,13 @@
       "fixCommits": [
         "acbc61a68870931b7b9f63c36b9b12c669b5af6e"
       ],
-      "verificationCommit": null,
-      "evidence": "Witness rows come from the output classifier: raw(51) has none, v2 and v16 show their version"
+      "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+      "evidence": "Versions 0, 1, 2, 16 and ordinary scripts passed output-classification.test.ts. The browser confirmed the non-program and versions 2 and 16. See unit and confirm logs."
     },
     {
       "id": "AUD-039-UI001",
       "severity": "low",
-      "status": "fixed",
+      "status": "verified",
       "title": "Multisig spending text drops part of a key suffix",
       "foundIn": {
         "auditId": "AUD-039",
@@ -16344,13 +18958,13 @@
       "fixCommits": [
         "899193fb3c95ba71c912a1224d3eb8ebc9fd157a"
       ],
-      "verificationCommit": null,
-      "evidence": "keySteps renders the whole suffix"
+      "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+      "evidence": "Unequal paths, checksum and address passed descriptor-normalized-forms.test.ts and a browser replay at index 1. See unit and confirm logs."
     },
     {
       "id": "AUD-039-UI002",
       "severity": "low",
-      "status": "fixed",
+      "status": "verified",
       "title": "Braced Taproot trees omit leaf keys from the detailed view",
       "foundIn": {
         "auditId": "AUD-039",
@@ -16359,8 +18973,8 @@
       "fixCommits": [
         "899193fb3c95ba71c912a1224d3eb8ebc9fd157a"
       ],
-      "verificationCommit": null,
-      "evidence": "Braced and nested tr() trees reach every leaf in the tree and key rows"
+      "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+      "evidence": "Braced and nested leaf keys passed descriptor-policy.test.ts. Three leaf nodes appeared in the nested browser control. See unit and confirm logs."
     },
     {
       "id": "AUD-039-UI003",
@@ -16507,7 +19121,7 @@
     {
       "id": "AUD-039-DOC001",
       "severity": "low",
-      "status": "fixed",
+      "status": "verified",
       "title": "Inspector README contradicts available distinct-key presets",
       "foundIn": {
         "auditId": "AUD-039",
@@ -16516,8 +19130,8 @@
       "fixCommits": [
         "7bfcb6f4a6ec62a3d6fab8cd34ca022da024c978"
       ],
-      "verificationCommit": null,
-      "evidence": "README matches HELP and the presets; a test ties them"
+      "verificationCommit": "4cfaef8785c0a54e2487c741a9085d230517ae21",
+      "evidence": "Compared the Inspector README and HELP lines 2944–2945. The distinct-key preset and documentation checks passed in policy-presets-distinct-keys.test.ts. See unit.log."
     },
     {
       "id": "AUD-039-DOC002",
@@ -16758,6 +19372,279 @@
       "fixCommits": [],
       "verificationCommit": null,
       "evidence": "Static comparison of accepted thresholds and group processing"
+    },
+    {
+      "id": "AUD-041-FUN001",
+      "severity": "high",
+      "status": "open",
+      "title": "A multipath multisig reports distinct keys on a branch with the same child twice",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-API001",
+      "severity": "medium",
+      "status": "open",
+      "title": "Litecoin Core refuses the advertised P2WSH wallet imports with 16–20 keys",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "imports-litecoin.log, boundary-litecoin.log, mature-litecoin.log"
+    },
+    {
+      "id": "AUD-041-FUN002",
+      "severity": "medium",
+      "status": "open",
+      "title": "Bitcoin Cash input verification describes a nested SegWit spend",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-FUN003",
+      "severity": "medium",
+      "status": "open",
+      "title": "Custom Tapscript refuses a valid pkh leaf",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log, fields-firefox.log, boundary-bitcoin.log"
+    },
+    {
+      "id": "AUD-041-BLD001",
+      "severity": "medium",
+      "status": "open",
+      "title": "A descriptor-only build offers Dogecoin without a usable decoding operation",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "selective.log and fields logs in both browsers"
+    },
+    {
+      "id": "AUD-041-UI001",
+      "severity": "medium",
+      "status": "open",
+      "title": "The spending summary loses the grouping of AND and OR",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI002",
+      "severity": "low",
+      "status": "open",
+      "title": "A changed wildcard index leaves the previous decoded result visible until blur",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI003",
+      "severity": "low",
+      "status": "open",
+      "title": "Finalized inputs still say the signer will choose a sighash",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI004",
+      "severity": "low",
+      "status": "open",
+      "title": "A relative lock appears as after in the policy expression",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields logs and policies-bitcoin.json, mature-bitcoin.log"
+    },
+    {
+      "id": "AUD-041-UI005",
+      "severity": "low",
+      "status": "open",
+      "title": "Decaying Taproot says multi_a for a thresh policy",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI006",
+      "severity": "low",
+      "status": "open",
+      "title": "The MuSig2 aggregate derivation label leaves both branches in a resolved path",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI007",
+      "severity": "low",
+      "status": "open",
+      "title": "rawtr omits output details shown for the same raw witness script",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI008",
+      "severity": "low",
+      "status": "open",
+      "title": "Malformed Script loses the specific decoding error",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI009",
+      "severity": "low",
+      "status": "open",
+      "title": "Change-only wallets allow an empty Receive panel and an enabled copy action",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "display-chromium.log, fields logs and the selection code"
+    },
+    {
+      "id": "AUD-041-FUN004",
+      "severity": "low",
+      "status": "open",
+      "title": "Wallet range parsing rounds fractional text to a valid index",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-UI010",
+      "severity": "low",
+      "status": "open",
+      "title": "MuSig2 offers Copy for an empty script field",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-DOC001",
+      "severity": "low",
+      "status": "open",
+      "title": "BIP370 help promises individual explanations for modifiable bits",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-DOC002",
+      "severity": "low",
+      "status": "open",
+      "title": "Help describes timing and size rows absent on non-witness profiles",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "fields-chromium.log and fields-firefox.log"
+    },
+    {
+      "id": "AUD-041-DOC003",
+      "severity": "low",
+      "status": "open",
+      "title": "The overview restricts lock and recovery presets to Bitcoin",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "matrix.log and mature-dash.log"
+    },
+    {
+      "id": "AUD-041-DOC004",
+      "severity": "low",
+      "status": "open",
+      "title": "Dash policy import guidance generalizes descriptor support and omits rescan settings",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static comparison, multisig-wallets.test.ts 17–52 and policy-presets.test.ts 384–405 in unit.log"
+    },
+    {
+      "id": "AUD-041-DOC005",
+      "severity": "low",
+      "status": "open",
+      "title": "The Taproot example puts one leaf inside branch braces",
+      "foundIn": {
+        "auditId": "AUD-041",
+        "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static syntax comparison and descriptor-policy.test.ts in unit.log"
     }
   ]
 }
