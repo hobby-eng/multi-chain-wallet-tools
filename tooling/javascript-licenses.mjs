@@ -35,8 +35,8 @@ export const JAVASCRIPT_LICENSES = "notices/JavaScript-LICENSES.txt";
 export const DASH_PLATFORM_LICENSE = Object.freeze({
   license: "MIT",
   repository: "github.com/dashpay/platform",
-  commit: "e7af551dec01c30683dfd231822d5c350628a95f",
-  folder: "dashpay-platform-e7af551",
+  commit: "e3e594cec3c711c499b503353fe64d1d5d130ed6",
+  folder: "dashpay-platform-e3e594c",
   files: ["LICENSE.md"],
 });
 
@@ -59,8 +59,8 @@ const PUBLISHED_WITHOUT_LICENSE = Object.freeze({
       files: ["text/MIT.txt"],
     },
   },
-  "@dashevo/evo-sdk 5.1.1": { kept: DASH_PLATFORM_LICENSE },
-  "@dashevo/wasm-sdk 5.1.1": { kept: DASH_PLATFORM_LICENSE },
+  "@dashevo/evo-sdk 5.1.2": { kept: DASH_PLATFORM_LICENSE },
+  "@dashevo/wasm-sdk 5.1.2": { kept: DASH_PLATFORM_LICENSE },
 });
 
 /** The folder of the package `name` that code in `from` imports, as Node and esbuild find it. */

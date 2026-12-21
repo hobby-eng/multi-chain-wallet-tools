@@ -1,20 +1,20 @@
-Licenses of the crates linked into the Dash WASM SDK's WebAssembly (@dashevo/wasm-sdk 5.1.1)
+Licenses of the crates linked into the Dash WASM SDK's WebAssembly (@dashevo/wasm-sdk 5.1.2)
 
 Written by tooling/dash-wasm-sdk-licenses.mjs from the crates' own sources; do not edit it.
-WebAssembly SHA-256: 87a3973dd04f46fe3d1f4faa7374de956c9333d21b597f469ecf410703c52348
-Contents SHA-256: 51656b06a61aa5050c62fa7ce26c1a7cae946985f75a88d79e1fbddede9892ba
+WebAssembly SHA-256: 09ae20b012dc3df890a48f529aba7c6f35cb58e1b438e64e1eea39152a341f99
+Contents SHA-256: 21e9515cdd73b03eb9c223cb719f591b2a3b850c9918a9621c11de00cc200559
 The crates are those whose source paths the WebAssembly's panic messages name, and the
 dependencies that the Cargo.toml of each crates.io crate here names, followed to the end:
 the normal ones of every target, of wasm32-unknown-unknown and of a cfg that only the
 build's flags could set, the optional ones where the features that the crates.io crates here
 ask of each other turn them on; a proc-macro crate runs in the build and is not linked.
 Where no path names the version of such a dependency, it is the newest that matches
-the requirement, of those that crates.io had published when @dashevo/wasm-sdk 5.1.1 was
-(2026-11-27T15:37:38.308Z), yanked since or not, whose own dependencies take the versions that
+the requirement, of those that crates.io had published when @dashevo/wasm-sdk 5.1.2 was
+(2026-12-18T14:24:55.696Z), yanked since or not, whose own dependencies take the versions that
 the paths name; the list marks it as resolved, not read from the lock.
 Not followed here are the dependencies of the git checkouts and of the dashpay/platform
-packages, and the features they ask for. The Cargo.lock of dashpay/platform v5.1.1 (commit
-e7af551dec01c30683dfd231822d5c350628a95f) holds those and the exact versions of the resolved
+packages, and the features they ask for. The Cargo.lock of dashpay/platform v5.1.2 (commit
+e3e594cec3c711c499b503353fe64d1d5d130ed6) holds those and the exact versions of the resolved
 ones; it was read only for the crates and commits of the git checkouts.
 A license file that a package or git checkout lacks is taken from its repository at the
 commit named beside it, or from the SPDX License List where the repository holds none.
@@ -29,7 +29,7 @@ aho-corasick 1.1.4: MIT
 anyhow 1.0.104: MIT
 arc-swap 1.9.1: MIT
 arrayref 0.3.9: BSD-2-Clause (resolved from blake3 1.8.5's requirement "0.3.5", not read from the lock)
-arrayvec 0.7.8: MIT (resolved from blake3 1.8.5's requirement "0.7.4", not read from the lock)
+arrayvec 0.7.9: MIT (resolved from blake3 1.8.5's requirement "0.7.4", not read from the lock)
 base58ck 0.5.0: CC0-1.0 (git checkout rust-bitcoin-6f6753463a966952/7ba35c7/base58)
 base64 0.22.1: MIT
 bech32 0.11.1: MIT
@@ -133,7 +133,7 @@ parking_lot 0.12.5: MIT
 parking_lot_core 0.9.12: MIT
 percent-encoding 2.3.2: MIT
 pin-project 1.2.0: MIT (resolved from tonic 0.14.6's requirement "1.0.11", not read from the lock)
-pin-project-lite 0.2.18: MIT (resolved from futures-util 0.3.32's requirement "0.2.6", not read from the lock)
+pin-project-lite 0.2.19: MIT (resolved from futures-util 0.3.32's requirement "0.2.6", not read from the lock)
 poly1305 0.8.0: MIT (resolved from chacha20poly1305 0.10.1's requirement "0.8", not read from the lock)
 potential_utf 0.1.6: Unicode-3.0 (resolved from icu_collections 2.2.0's requirement "0.1.3", not read from the lock)
 ppv-lite86 0.2.21: MIT
@@ -165,7 +165,7 @@ smallvec 1.15.2: MIT
 stable_deref_trait 1.2.1: MIT (resolved from yoke 0.8.4's requirement "1.2.0", not read from the lock)
 subtle 2.6.1: BSD-3-Clause (resolved from curve25519-dalek 4.1.3's requirement "2.3.0", not read from the lock)
 subtle-encoding 0.5.1: MIT
-sync_wrapper 1.0.2: Apache-2.0 (resolved from reqwest 0.12.28's requirement "1.0", not read from the lock)
+sync_wrapper 1.0.3: Apache-2.0 (resolved from reqwest 0.12.28's requirement "1.0", not read from the lock)
 tenderdash-abci 2.0.0-dev.2: Apache-2.0 (git checkout rs-tenderdash-abci-095393027ed5b7c8/80b946e/abci)
 thiserror 2.0.21: MIT (resolved from tonic-web-wasm-client 0.9.1's requirement "2", not read from the lock)
 thread_local 1.1.10: MIT (resolved from tracing-subscriber 0.3.23's requirement "1.1.4", not read from the lock)
@@ -180,7 +180,7 @@ tonic-prost 0.14.6: MIT
 tonic-web-wasm-client 0.9.1: MIT
 tower-layer 0.3.3: MIT (resolved from tonic 0.14.6's requirement "0.3", not read from the lock)
 tower-service 0.3.3: MIT (resolved from tonic 0.14.6's requirement "0.3", not read from the lock)
-tracing 0.1.44: MIT (resolved from tonic 0.14.6's requirement "0.1", not read from the lock)
+tracing 0.1.45: MIT (resolved from tonic 0.14.6's requirement "0.1", not read from the lock)
 tracing-core 0.1.36: MIT
 tracing-subscriber 0.3.23: MIT
 tracing-wasm 0.2.1: MIT
@@ -447,7 +447,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-arrayvec 0.7.8: MIT
+arrayvec 0.7.9: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -5226,7 +5226,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-pin-project-lite 0.2.18: MIT
+pin-project-lite 0.2.19: MIT
 ==============================================================================
 
 --- LICENSE-MIT
@@ -6566,7 +6566,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-sync_wrapper 1.0.2: Apache-2.0
+sync_wrapper 1.0.3: Apache-2.0
 ==============================================================================
 
 --- LICENSE
@@ -7216,7 +7216,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-tracing 0.1.44: MIT
+tracing 0.1.45: MIT
 ==============================================================================
 
 --- LICENSE
@@ -8181,10 +8181,10 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-dashpay/platform 5.1.1 (packages/dapi-grpc, packages/dash-platform-queries, packages/rs-core-proof, packages/rs-dapi-client, packages/rs-dpp, packages/rs-drive, packages/rs-drive-proof-verifier, packages/rs-platform-encryption, packages/rs-platform-value, packages/rs-sdk, packages/rs-sdk-trusted-context-provider, packages/wasm-dpp2, packages/wasm-sdk): MIT
+dashpay/platform 5.1.2 (packages/dapi-grpc, packages/dash-platform-queries, packages/rs-core-proof, packages/rs-dapi-client, packages/rs-dpp, packages/rs-drive, packages/rs-drive-proof-verifier, packages/rs-platform-encryption, packages/rs-platform-value, packages/rs-sdk, packages/rs-sdk-trusted-context-provider, packages/wasm-dpp2, packages/wasm-sdk): MIT
 ==============================================================================
 
---- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)
+--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)
 
 The MIT License (MIT)
 

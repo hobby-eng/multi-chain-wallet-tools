@@ -53,7 +53,7 @@ describe("the sources of the Evo SDK read-only check", () => {
     [
       "a path into node_modules",
       "packages/shared/src/deep.ts",
-      'export * from "../../../node_modules/.pnpm/@dashevo+evo-sdk@5.1.1/sdk.js";\n',
+      'export * from "../../../node_modules/.pnpm/@dashevo+evo-sdk@5.1.2/sdk.js";\n',
     ],
   ])("refuses an SDK importer in %s", (_label, path, text) => {
     const at = repository({

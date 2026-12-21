@@ -37,8 +37,8 @@ describe("the committed JavaScript license texts", () => {
     const list = committed.split("\n\n")[2].split("\n");
     expect(list).toEqual([
       "@bitcoinerlab/miniscript 2.0.1: MIT",
-      "@dashevo/evo-sdk 5.1.1: MIT",
-      "@dashevo/wasm-sdk 5.1.1: MIT",
+      "@dashevo/evo-sdk 5.1.2: MIT",
+      "@dashevo/wasm-sdk 5.1.2: MIT",
       "@noble/ciphers 2.5.0: MIT",
       "@noble/curves 2.5.0: MIT",
       "@noble/hashes 2.5.0: MIT",
@@ -75,9 +75,9 @@ describe("the committed JavaScript license texts", () => {
   it("hold the texts that the packages lack, from GitHub at the commits named (R68 build-text M-1)", () => {
     expect(committed).not.toContain("Not reproduced");
     const platform =
-      "--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n";
+      "--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n";
     for (const name of ["@dashevo/evo-sdk", "@dashevo/wasm-sdk"])
-      expect(committed).toContain(`${name} 5.1.1: MIT\n${"=".repeat(78)}\n\n${platform}`);
+      expect(committed).toContain(`${name} 5.1.2: MIT\n${"=".repeat(78)}\n\n${platform}`);
     // bitcoinerlab/miniscript holds no license file: the MIT License of the SPDX list follows the
     // package's own notice.
     expect(committed).toContain(

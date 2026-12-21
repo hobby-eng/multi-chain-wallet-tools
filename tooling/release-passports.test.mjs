@@ -38,7 +38,7 @@ function page(tool, ...args) {
 const CLOSING = "Full notices and the complete locked closure are in the source distribution.";
 // The Evo SDK's WebAssembly is compiled Rust: its crates keep their own licences (R68 build-text M-2).
 const EVO_SDK =
-  "Dash Evo SDK/WASM SDK 5.1.1 — MIT; its WebAssembly links Rust crates under their own licences, listed with their texts in dash-wasm-sdk-LINKED_LICENSES.txt, and the Rust standard library.";
+  "Dash Evo SDK/WASM SDK 5.1.2 — MIT; its WebAssembly links Rust crates under their own licences, listed with their texts in dash-wasm-sdk-LINKED_LICENSES.txt, and the Rust standard library.";
 const DASH_ORCHARD =
   "Dash Orchard 0.14.0, official dashified-0.14.1 commit 38ac9c19a2df7bf3eeadc22ab23053e8fd538828; wasm-bindgen 0.2.130; ZIP32 0.2.1 — MIT or Apache-2.0.";
 

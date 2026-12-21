@@ -8,8 +8,8 @@ A license file that a package lacks is taken from its repository at the commit n
 it, or from the SPDX License List where the repository holds none.
 
 @bitcoinerlab/miniscript 2.0.1: MIT
-@dashevo/evo-sdk 5.1.1: MIT
-@dashevo/wasm-sdk 5.1.1: MIT
+@dashevo/evo-sdk 5.1.2: MIT
+@dashevo/wasm-sdk 5.1.2: MIT
 @noble/ciphers 2.5.0: MIT
 @noble/curves 2.5.0: MIT
 @noble/hashes 2.5.0: MIT
@@ -56,10 +56,10 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTI
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-@dashevo/evo-sdk 5.1.1: MIT
+@dashevo/evo-sdk 5.1.2: MIT
 ==============================================================================
 
---- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)
+--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)
 
 The MIT License (MIT)
 
@@ -83,10 +83,10 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-@dashevo/wasm-sdk 5.1.1: MIT
+@dashevo/wasm-sdk 5.1.2: MIT
 ==============================================================================
 
---- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)
+--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)
 
 The MIT License (MIT)
 

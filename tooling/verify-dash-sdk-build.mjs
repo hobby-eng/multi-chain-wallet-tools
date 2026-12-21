@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-export const DASH_SDK_VERSION = "5.1.1";
+export const DASH_SDK_VERSION = "5.1.2";
 /** The pnpm integrities of @dashevo/evo-sdk and @dashevo/wasm-sdk, in that order. */
 export const DASH_SDK_INTEGRITIES = [
-  "sha512-bRGvEIhJ/e8fPBWY06Jmudf+FwXfxJNJ32FKKuemq5URh4jlmJSLMYtzY/Mt6ZPsm6TeIxhhBZC1E3VawWL/vg==",
-  "sha512-g9uAAy1kZ0QnB39VlOIVyPq8Lzb3ENqoMBnIf3z0CPb8sWJzGTKQsgJhMUbaI55OKATfUrZK/KC2jr2yjPBSEA==",
+  "sha512-5IPP4QOJzdOyXEZXjac7iln3ie1yGNll3HqX8Ij+vz3k3apqfQ6O8mnXaL4Ze/HQ7WA+fZojI7w9hYaWIh02Ow==",
+  "sha512-M7fCefKHDOb/EwTJrYxOeQEB+pGAvlaHUgcKapLFodZ5HU9vgIDM3jBVH3dx3EHkNy2TREZ4EXlVfbRYGG3GNg==",
 ];
 
 function readJson(path) {

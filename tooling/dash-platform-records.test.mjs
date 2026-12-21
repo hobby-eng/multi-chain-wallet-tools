@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DASH_PLATFORM_REVIEWED_RELEASE } from "../packages/coin-protocols/src/coins/dash/platform-release.ts";
 import { assertDashPlatformRecords } from "./dash-platform-records.mjs";
-import { DASH_SDK_INTEGRITIES } from "./verify-dash-sdk-build.mjs";
+import { DASH_PLATFORM_LICENSE } from "./javascript-licenses.mjs";
+import { DASH_SDK_INTEGRITIES, DASH_SDK_VERSION } from "./verify-dash-sdk-build.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const records = {
@@ -11,6 +12,9 @@ const records = {
   notices: readFileSync(resolve(root, "THIRD_PARTY_NOTICES.md"), "utf8"),
 };
 const { tag, commit } = DASH_PLATFORM_REVIEWED_RELEASE;
+// The notices' provenance of the pinned SDK, whose release may be later than the reviewed one.
+const sdkTag = `v${DASH_SDK_VERSION}`;
+const sdkProvenance = `\`dashpay/platform\` ${sdkTag} at commit \`${DASH_PLATFORM_LICENSE.commit}\``;
 // Synthetic values for the mutations: a later tag and a commit of no real release.
 const NEXT_TAG = "v9.9.9";
 const OTHER_COMMIT = "0".repeat(40);
@@ -51,7 +55,7 @@ describe("Dash Platform and SDK records", () => {
     const sdkFollowed = {
       ...moved,
       notices: moved.notices.replace(
-        `\`dashpay/platform\` ${tag} at commit \`${commit}\``,
+        sdkProvenance,
         `\`dashpay/platform\` ${NEXT_TAG} at commit \`${OTHER_COMMIT}\``,
       ),
     };
@@ -70,7 +74,7 @@ describe("Dash Platform and SDK records", () => {
     ).toThrow(/integrity pins/u);
     expect(() =>
       assertDashPlatformRecords(
-        changed("notices", `\`dashpay/platform\` ${tag}`, `\`dashpay/platform\` ${NEXT_TAG}`),
+        changed("notices", `\`dashpay/platform\` ${sdkTag}`, `\`dashpay/platform\` ${NEXT_TAG}`),
       ),
     ).toThrow(/must name dashpay\/platform/u);
   });

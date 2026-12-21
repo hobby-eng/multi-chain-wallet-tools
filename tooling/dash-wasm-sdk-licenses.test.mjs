@@ -210,10 +210,10 @@ describe("the committed Dash WASM SDK license texts", () => {
     expect(() => assertDashWasmSdkLicenses()).not.toThrow();
     const wasm = dashWasmSdkBytes();
     expect(createHash("sha256").update(wasm).digest("hex")).toBe(
-      "87a3973dd04f46fe3d1f4faa7374de956c9333d21b597f469ecf410703c52348",
+      "09ae20b012dc3df890a48f529aba7c6f35cb58e1b438e64e1eea39152a341f99",
     );
     expect(committed).toContain(
-      "\nWebAssembly SHA-256: 87a3973dd04f46fe3d1f4faa7374de956c9333d21b597f469ecf410703c52348\n",
+      "\nWebAssembly SHA-256: 09ae20b012dc3df890a48f529aba7c6f35cb58e1b438e64e1eea39152a341f99\n",
     );
     const paths = dashWasmSdkPaths(wasm);
     expect(paths.registry).toHaveLength(101);
@@ -284,7 +284,7 @@ describe("the committed Dash WASM SDK license texts", () => {
       "text/Apache-2.0.txt (github.com/spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48)",
     );
     expect(committed).toContain(
-      "\n--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n",
+      "\n--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n",
     );
     expect(committed).toContain(
       "\nRust standard library: Rust 1.98.1 (rustc 48a229ceaefd4985c50990b14116b6d856af0985); its notices are Rust-1.98.1-library-NOTICE.html.\n",
@@ -424,7 +424,7 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     for (const name of ["evo-sdk", "wasm-sdk"])
       writeFileSync(
         join(sdk, name, "package.json"),
-        JSON.stringify({ name: `@dashevo/${name}`, version: "5.1.1" }),
+        JSON.stringify({ name: `@dashevo/${name}`, version: "5.1.2" }),
       );
     const packed = gzipSync(wasmOf(...paths)).toString("base64");
     writeFileSync(
@@ -477,7 +477,7 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     );
     expect(text).not.toContain("Synthetic Apache license text");
     expect(text).toContain(
-      `\n${rule}\ndashpay/platform 5.1.1 (packages/rs-dpp): MIT\n${rule}\n\n--- LICENSE.md (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n`,
+      `\n${rule}\ndashpay/platform 5.1.2 (packages/rs-dpp): MIT\n${rule}\n\n--- LICENSE.md (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6)\n\nThe MIT License (MIT)\n\nCopyright (c) 2017-2021 Dash Core Group, Inc.\n`,
     );
     expect(() => assertDashWasmSdkLicenses({ root })).not.toThrow();
   });
@@ -603,11 +603,11 @@ describe("the writer and the check of the Dash WASM SDK license texts", () => {
     });
     const mit = (text) => ({ "LICENSE-MIT": `${text}\n` });
     crate("synthetic-bindgen", "0.2.5", { files: mit("Bindgen MIT text") });
-    // 1.5.0 came after the SDK's publication (2026-11-27), so the lock could not hold it.
+    // 1.5.0 came after the SDK's publication (2026-12-18), so the lock could not hold it.
     index("dep-plain", [
       ["1.0.0", "2025-01-01T00:00:00Z"],
       ["1.4.0", "2026-11-01T00:00:00Z"],
-      ["1.5.0", "2026-12-01T00:00:00Z"],
+      ["1.5.0", "2026-12-19T00:00:00Z"],
     ]);
     crate("dep-plain", "1.4.0", {
       manifest: '[dependencies.dep-deep]\nversion = "0.2"\n',

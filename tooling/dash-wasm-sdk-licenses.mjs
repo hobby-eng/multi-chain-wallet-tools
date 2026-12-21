@@ -28,7 +28,7 @@ import { isMainScript } from "./run-script.mjs";
  * to the end with the features they ask of each other (R70 build-text L-1), with versions resolved
  * from their requirements where no path names one (R68 build-text M-2 (d)). The crates of the git
  * checkouts and the license files that their repositories hold are named here (GIT_CRATES), from
- * the Cargo.lock of dashpay/platform v5.1.1; the exact versions it gives the resolved crates, and
+ * the Cargo.lock of dashpay/platform v5.1.2; the exact versions it gives the resolved crates, and
  * the dependencies of the platform's packages and git checkouts, are not read from it. The
  * WebAssembly links the standard library of another Rust than this project's, whose notice ships
  * beside it.
@@ -50,13 +50,13 @@ const defaultRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const DASH_WASM_SDK_LICENSES = "notices/dash-wasm-sdk-LINKED_LICENSES.txt";
 
 /** The release of dashpay/platform whose packages the texts below were looked at for. */
-const PLATFORM_RELEASE = "5.1.1";
+const PLATFORM_RELEASE = "5.1.2";
 
 /**
- * When @dashevo/wasm-sdk 5.1.1 was published (registry.npmjs.org/@dashevo/wasm-sdk, its `time`):
+ * When @dashevo/wasm-sdk 5.1.2 was published (registry.npmjs.org/@dashevo/wasm-sdk, its `time`):
  * a dependency whose version no path names takes the newest version that crates.io had by then.
  */
-const SDK_PUBLISHED = "2026-11-27T15:37:38.308Z";
+const SDK_PUBLISHED = "2026-12-18T14:24:55.696Z";
 
 /**
  * The configuration of the WebAssembly's target, wasm32-unknown-unknown, that a dependency's
@@ -123,8 +123,8 @@ const RUST_DASHCORE = [
 /**
  * The git checkouts' crate folders, by checkout, revision and folder as the paths name them: the
  * crates.io package published from the same commit and folder, whose sources stand for it, or the
- * crate the folder holds at the commit that the Cargo.lock of dashpay/platform v5.1.1 pins
- * (github.com/dashpay/platform at e7af551dec01c30683dfd231822d5c350628a95f), with its license and
+ * crate the folder holds at the commit that the Cargo.lock of dashpay/platform v5.1.2 pins
+ * (github.com/dashpay/platform at e3e594cec3c711c499b503353fe64d1d5d130ed6), with its license and
  * the license files of its repository at that commit, kept in tooling/linked-license-texts/. A
  * crate under CC0-1.0 needs none. A checkout not listed here is refused until it is looked at.
  */
@@ -470,8 +470,8 @@ export function dashWasmSdkLicensesText({ root = defaultRoot, registry }) {
     `(${SDK_PUBLISHED}), yanked since or not, whose own dependencies take the versions that`,
     "the paths name; the list marks it as resolved, not read from the lock.",
     "Not followed here are the dependencies of the git checkouts and of the dashpay/platform",
-    "packages, and the features they ask for. The Cargo.lock of dashpay/platform v5.1.1 (commit",
-    "e7af551dec01c30683dfd231822d5c350628a95f) holds those and the exact versions of the resolved",
+    `packages, and the features they ask for. The Cargo.lock of dashpay/platform v${PLATFORM_RELEASE} (commit`,
+    `${DASH_PLATFORM_LICENSE.commit}) holds those and the exact versions of the resolved`,
     "ones; it was read only for the crates and commits of the git checkouts.",
     "A license file that a package or git checkout lacks is taken from its repository at the",
     "commit named beside it, or from the SPDX License List where the repository holds none.",
