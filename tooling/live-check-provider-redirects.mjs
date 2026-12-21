@@ -41,7 +41,7 @@ import { parseToolFeatureOptions, selectedProviderOrigins } from "./tool-feature
 // account-coin-readers.test.ts).
 const BITCOIN_ADDRESS = "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA";
 const EVM_ADDRESS = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94";
-// Each account coin's first address of the public test phrase (account-coin-readers.test.ts), and
+// Each account coin's first address of the public test phrase (account-coin-readers*.test.ts), and
 // for Hedera the account the network gives its first key.
 const ACCOUNT_FIXTURES = Object.freeze({
   solana: "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk",
