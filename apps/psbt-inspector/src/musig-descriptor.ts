@@ -12,6 +12,7 @@ import { bytesToHex, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
 import type { PsbtNetwork } from "./psbt.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { defined } from "@ckd/core/defined.js";
+import { keySteps, resolvedSteps } from "./descriptor-policy.js";
 
 interface MusigKeyAnalysis {
   readonly participantCount: number;
@@ -19,7 +20,10 @@ interface MusigKeyAnalysis {
   readonly aggregateCompressedKey: string;
   readonly aggregateXOnlyKey: string;
   readonly syntheticXpub: string | null;
+  /** How the aggregate key was made, with the steps resolved at the branch and index used. */
   readonly derivation: string;
+  /** The aggregate's own steps as written (`/<0;1>/*`); null where the participants derive. */
+  readonly derivationTemplate: string | null;
 }
 
 export interface MusigDescriptorAnalysis {
@@ -27,6 +31,9 @@ export interface MusigDescriptorAnalysis {
   readonly outputScript: string | null;
   readonly address: string | null;
 }
+
+/** Joins the paths of a derivation row: "/0/7 and /1/7". */
+const LIST = new Intl.ListFormat("en");
 
 const SYNTHETIC_CHAIN_CODE = hexToBytes(
   "868087ca02a6f974c4598924c36b57762d32cb45717167e300622c7167e38965",
@@ -141,11 +148,31 @@ function parseMusigExpression(
     aggregateCompressedKey: bytesToHex(aggregateKey.compressed),
     aggregateXOnlyKey: bytesToHex(aggregateKey.xOnly),
     syntheticXpub,
+    // The steps as this output took them: /<0;1>/* read as /<0;1>/7 left the branch open
+    // (AUD-041-UI006).
     derivation:
       suffix.length === 0
-        ? `participant keys derived at wildcard index ${wildcardIndex}, then KeySort + KeyAgg`
-        : `BIP-328 synthetic aggregate xpub derived at ${suffix.replace("*", String(wildcardIndex))}`,
+        ? participantDerivation(participantExpressions, branch, wildcardIndex)
+        : `BIP-328 synthetic aggregate xpub derived at ${resolvedSteps(suffix, branch, wildcardIndex)}`,
+    derivationTemplate: suffix.length === 0 ? null : suffix,
   };
+}
+
+/** How participants that derive their own keys were derived, each distinct path named once. */
+function participantDerivation(
+  participants: readonly string[],
+  branch: 0 | 1,
+  index: number,
+): string {
+  const paths = new Set(
+    participants.map((participant) => resolvedSteps(keySteps(participant), branch, index)),
+  );
+  const derived = [...paths].filter((path) => path.length > 0);
+  const forms = [
+    ...(derived.length === 0 ? [] : [`derived at ${LIST.format(derived)}`]),
+    ...(paths.has("") ? ["as written"] : []),
+  ];
+  return `participant keys ${LIST.format(forms)}, then KeySort + KeyAgg`;
 }
 
 function musigExpressions(text: string): string[] {

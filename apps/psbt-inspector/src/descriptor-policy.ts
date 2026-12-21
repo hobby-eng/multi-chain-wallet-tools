@@ -71,6 +71,19 @@ export function keySteps(key: string): string {
 }
 
 /**
+ * Derivation steps as one output takes them: `branch` of the multipath step and `index` for the
+ * wildcard, so `/<0;1>/*` on branch 1 at index 7 reads `/1/7`. For display only: the key itself
+ * is derived by materializeDescriptorKey, which also admits the steps.
+ */
+export function resolvedSteps(steps: string, branch: 0 | 1, index: number): string {
+  return steps
+    .replace(/<(\d+);(\d+)>/u, (_, first: string, second: string) =>
+      branch === 0 ? first : second,
+    )
+    .replace("*", String(index));
+}
+
+/**
  * Display-only summary of a key expression: its origin fingerprint where it has one, the key cut to
  * its first and last characters so that two keys stay apart, and its derivation suffix. No key
  * derivation or key validation is performed.

@@ -403,6 +403,9 @@ export class DescriptorDecoder {
           value: `${key.participantCount} participant keys${distinct < key.participantCount ? `, ${distinct} distinct` : ""} · ${key.aggregateCompressedKey}`,
         },
         { label: `MuSig2 derivation ${index + 1}`, value: key.derivation },
+        ...(key.derivationTemplate === null
+          ? []
+          : [{ label: `MuSig2 derivation template ${index + 1}`, value: key.derivationTemplate }]),
         {
           label: `MuSig2 sorted participants ${index + 1}`,
           value: key.sortedParticipantKeys.join(" · "),
