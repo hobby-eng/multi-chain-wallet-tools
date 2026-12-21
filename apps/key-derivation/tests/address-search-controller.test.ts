@@ -187,6 +187,48 @@ describe("known-address search lifecycle", () => {
     expect(f.method("showError")).toHaveBeenCalledWith(expect.stringContaining("5000"));
   });
 
+  const COUNT_REFUSAL = "Search count must be an integer from 1 to 5000.";
+  const START_REFUSAL = "Search start must be a non-negative integer.";
+  // A fraction that a double rounds to a whole number is no whole number (AUD-040-FUN006), as the
+  // main integer parser holds (AUD-038-FUN002).
+  it.each([
+    ["searchCount", "", COUNT_REFUSAL],
+    ["searchCount", "1.0000000000000000001", COUNT_REFUSAL],
+    ["searchCount", "4999.99999999999999999", COUNT_REFUSAL],
+    ["searchCount", "0", COUNT_REFUSAL],
+    ["searchCount", "5001", COUNT_REFUSAL],
+    ["searchStart", "", START_REFUSAL],
+    ["searchStart", "2.0000000000000000001", START_REFUSAL],
+  ])("refuses %s %j before any seed is made", async (name, text, refusal) => {
+    const f = fixture();
+    await settlePromises();
+    f.fields[name]!.value = text;
+    f.fields.searchAddressButton!.click();
+    await settlePromises();
+    expect(f.mnemonicToSeed).not.toHaveBeenCalled();
+    expect(f.worker.searchMany).not.toHaveBeenCalled();
+    expect(f.method("showError")).toHaveBeenCalledWith(refusal);
+  });
+
+  it.each([
+    ["1", "0", 0, 1],
+    ["2.0", "0", 0, 2],
+    ["5000", "2e0", 2, 200],
+  ])("searches count %j from start %j exactly", async (count, start, first, size) => {
+    const f = fixture();
+    await settlePromises();
+    f.fields.searchCount!.value = count;
+    f.fields.searchStart!.value = start;
+    f.fields.searchAddressButton!.click();
+    expect(f.worker.searchMany).toHaveBeenCalledWith(
+      "bitcoin-bip44",
+      expect.anything(),
+      expect.anything(),
+      first,
+      size,
+    );
+  });
+
   it("wipes an active search seed and completes Clear despite native teardown failure", async () => {
     const f = fixture();
     await settlePromises();

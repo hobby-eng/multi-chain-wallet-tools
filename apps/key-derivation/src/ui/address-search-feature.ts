@@ -8,6 +8,7 @@ import { DerivationRequest } from "@ckd/coins/derivation-request.js";
 import type { ResultBranchPlan } from "@ckd/coins/derivation-branches.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import {
   addressSearchRefusal,
   searchedAddress,
@@ -106,11 +107,6 @@ function foundKey({ path, role }: AddressSearchResult): string {
   return role === undefined ? path : `${role} at ${path}`;
 }
 
-/** A whole number from a field; an empty field is no number, which the admission refuses. */
-function integerField(input: HTMLInputElement): number {
-  return input.value.trim() === "" ? Number.NaN : Number(input.value);
-}
-
 /** Owns the active search, mutable seed, queued jobs and revocable page publication together. */
 export class AddressSearch implements AddressSearchRunner, Disposable {
   readonly #detect: WalletMatcherTargetDetector;
@@ -188,8 +184,10 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
       const refusal = addressSearchRefusal(adapter);
       if (refusal !== undefined) throw new AddressSearchInputError("address-search.type", refusal);
       const values = params.readControls(adapter, params.controls);
-      const start = integerField(fields.searchStart);
-      const count = integerField(fields.searchCount);
+      // The one reading of a typed whole number: an empty field or a fraction that a double would
+      // round, such as "1.0000000000000000001", is NaN, which the admission refuses.
+      const start = IntegerInput.wholeNumber(fields.searchStart.value);
+      const count = IntegerInput.wholeNumber(fields.searchCount.value);
       LocalSearchAdmission.range(start, count, adapter.limits?.startMax);
       const address = searchedAddress(
         this.#detect,
