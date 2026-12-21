@@ -3031,7 +3031,7 @@ Type a phrase (kept in this page, masked until **Show**) and press **Calculate**
 
 #### Dash Core import commands
 
-For Dash policies the page writes **Full policy descriptor · Dash Core v21+**, an `importdescriptors` command for the GUI console; **Legacy wallet only · importmulti**, a `dash-cli importmulti` command; **Fallback · descriptor wallet watch address only**, which imports only the address; and **RPC request JSON** for the chosen method, saved with **Save RPC JSON**. They use `timestamp:"now"`, so Dash Core scans only from the current time; for an address that has already received funds, use an early timestamp or `0`.
+For Dash policies the page writes **Full policy descriptor · Dash Core v21+**, an `importdescriptors` command for the GUI console, only for a plain multisig, `sh(multi(…))` or `sh(sortedmulti(…))`; **Legacy wallet only · importmulti**, a `dash-cli importmulti` command with the redeemScript, for every policy; **Fallback · descriptor wallet watch address only**, which imports only the address, so the wallet sees payments to it but cannot solve the policy; and **RPC request JSON**, `importdescriptors` for a plain multisig and `importmulti` for any other policy, saved with **Save RPC JSON**. All of them use `timestamp:"now"`. A descriptor import scans the chain from its timestamp, so for an address that has already received funds give an early timestamp or `0`. The importmulti command also sets `rescan:false` and scans nothing, whatever the timestamp: run `rescanblockchain` after it to find earlier payments.
 
 <a id="feature-script-decoder"></a>
 
