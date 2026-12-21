@@ -61,13 +61,13 @@ Future optional modules are tracked in `ROADMAP.md`: watch-only activity, transa
 
 ## Discovery Scanner
 
-Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`, `usdt`, `usdc`. The stablecoins `usdt` and `usdc` need one of their networks ([above](#coin-bundles-and-application-modules)). Cardano and the account coins (`solana` to `ton`) need `seed-discovery`; without it and without `--coins`, the default coins leave them out, and a selection that then holds no coin is refused with that reason.
+Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`, `usdt`, `usdc`. The stablecoins `usdt` and `usdc` need one of their networks ([above](#coin-bundles-and-application-modules)). Cardano and the account coins (`solana` to `ton`) need `seed-discovery`; without it and without `--coins`, the default coins leave them out, and a selection that then holds no coin is refused with that reason. `custom-paths` needs `seed-discovery` and Bitcoin, Dash or an EVM network, the coins whose seed scans take custom paths: the default features leave it out of a build without them, and `--features` naming it there is refused.
 
-| Feature                | Purpose                                                                           | Secret Vault                              |
-| ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------- |
-| `seed-discovery`       | Discover used wallet structures from one or many mnemonics.                       | Required                                  |
-| `watch-only-discovery` | Discover activity from xpubs, descriptors and other non-spending public material. | Public Input Boundary; no seed/Vault code |
-| `custom-paths`         | Add explicit derivation templates to selected source modes.                       | Inherits its host mode                    |
+| Feature                | Purpose                                                                                   | Secret Vault                              |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `seed-discovery`       | Discover used wallet structures from one or many mnemonics.                               | Required                                  |
+| `watch-only-discovery` | Discover activity from xpubs, descriptors and other non-spending public material.         | Public Input Boundary; no seed/Vault code |
+| `custom-paths`         | Add explicit derivation templates to the seed scan of Bitcoin, Dash and the EVM networks. | Required, through `seed-discovery`        |
 
 Batch processing, progress, cancellation and base export are always included.
 
@@ -133,27 +133,27 @@ The executable Deriver, `<page name>_Desktop-<platform>` next to the page (such 
 
 Selective artifacts are written below `dist/custom-builds/` unless `--output path/to/file.html` is supplied. `--output` rejects every path inside either canonical edition directory; canonical release artifacts can only be written by complete profile builds. Invalid combinations fail before bundling; for example, a Discovery Scanner build requires `seed-discovery`, `watch-only-discovery` or both, and an Inspector build requires at least one workflow.
 
-## Exhaustive build matrix
+## Full build matrix
 
-The matrix uses the same builders and validation rules as ordinary standalone HTML generation:
+The matrix uses the same builders and validation rules as ordinary standalone HTML generation. Its full plan is representative, since every subset of every tool's coins would be millions of coin sets: for each tool it takes every subset of the coins with code of their own, each coin of the single-key, EVM network and stablecoin tables alone, each of those subsets with all the table coins, and in the Activity Viewer and the Discovery Scanner each stablecoin with each of its networks alone, every coin set with each valid subset of the tool's optional features (`tooling/build-matrix-plan.mjs`).
 
 ```sh
-# Print the exact number of valid variants without building them
+# Print the number of planned variants without building them
 pnpm build:matrix:plan
 
 # Print or compile the bounded representative smoke matrix
 pnpm build:matrix:smoke:plan
 pnpm build:matrix:smoke
 
-# Compile every valid variant into a temporary directory, then delete it
+# Compile every planned variant into a temporary directory, then delete it
 pnpm build:matrix:check
 
-# Keep every variant and a JSON index
+# Keep every planned variant and a JSON index
 pnpm build:matrix
 ```
 
 The smoke matrix covers every canonical full build, every supported coin alone and every optional feature in a minimal valid composition. A stablecoin needs one of its networks, so it is never built alone: the full build covers it. It is a fast regression gate, not proof of every feature interaction. The reproducible Docker build runs this bounded matrix after the canonical verification cycle, without retaining its temporary artifacts.
 
-Saved variants use `dist/build-matrix/<profile>/<tool>/<coins>/<features>.html`. The generated `matrix-index.json` records each composition, path, byte size and SHA-256 digest. `--profile` and `--tool` may constrain any matrix command. Exhaustive mode is intentionally expensive because all optional-feature subsets are distinct builds.
+Saved variants use `dist/build-matrix/<profile>/<tool>/<coins>/<features>.html`. The generated `matrix-index.json` records each composition, path, byte size and SHA-256 digest. `--profile` and `--tool` may constrain any matrix command. The full matrix is intentionally expensive because each optional-feature subset of a coin set is a distinct build.
 
 The `mnemocode` and `mnemocode-cards` features run MnemoCode's own WebAssembly, one file for each page, vendored from its canonical release archive; see [MnemoCode source](MNEMOCODE_SOURCE.md).

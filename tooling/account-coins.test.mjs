@@ -191,7 +191,8 @@ describe("account coin tooling", () => {
 
   it("scans account coins from seed phrases only and offers public keys only beside another coin", () => {
     const parse = (args) => parseToolFeatureOptions("discovery-scanner", MULTI_CHAIN, args);
-    expect(parse(["--coins", "solana"]).selected).toEqual(["seed-discovery", "custom-paths"]);
+    // An account coin's scan takes no custom path either (AUD-042-BLD003).
+    expect(parse(["--coins", "solana"]).selected).toEqual(["seed-discovery"]);
     expect(() => parse(["--coins", "solana", "--features", "watch-only-discovery"])).toThrow(
       /seed phrases only/u,
     );
@@ -209,7 +210,6 @@ describe("account coin tooling", () => {
     const watchCoins = ["bitcoin", "dash", "ethereum", ...EVM_NETWORK_IDS];
     for (const args of [
       ["--features", "watch-only-discovery"],
-      ["--features", "watch-only-discovery,custom-paths"],
       ["--exclude", "seed-discovery"],
     ])
       expect(parse(args).coins).toEqual([...watchCoins, "usdt", "usdc"]);

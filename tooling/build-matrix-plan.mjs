@@ -24,13 +24,15 @@ const TABLE_COIN_IDS = Object.freeze([
 ]);
 
 /**
- * The coin sets of a tool: every subset of the coins with protocols of their own, each table coin
- * alone, and each of those subsets with all the table coins. The table coins share their code (the
- * single-key coins their derivations, tooling/single-key-coins.mjs; the EVM networks their scans,
+ * The coin sets of a tool's `coins`: every subset of the coins with protocols of their own, each
+ * table coin alone, each of those subsets with all the table coins, and the tool's `pairs` of a
+ * stablecoin with one of its networks. The table coins share their code (the single-key coins their
+ * derivations, tooling/single-key-coins.mjs; the EVM networks their scans,
  * tooling/evm-networks.mjs), so among themselves they combine like one coin; every subset of all the
- * coins would be thousands of sets, each with every feature set.
+ * coins would be millions of sets, each with every feature set. The plan is therefore
+ * representative, not exhaustive (AUD-042-BLD001).
  */
-function coinSets(coins) {
+function coinSets(coins, pairs) {
   const own = coins.filter((coin) => !TABLE_COIN_IDS.includes(coin));
   const tableCoins = coins.filter((coin) => TABLE_COIN_IDS.includes(coin));
   if (tableCoins.length === 0) return nonemptySubsets(own);
@@ -39,6 +41,7 @@ function coinSets(coins) {
     ...nonemptySubsets(own),
     ...tableCoins.map((coin) => [coin]),
     ...[[], ...nonemptySubsets(own)].map((subset) => ordered([...subset, ...tableCoins])),
+    ...pairs.map(ordered),
   ];
 }
 
@@ -63,7 +66,8 @@ export function createBuildMatrixPlan(profileIds = Object.keys(BUILD_PROFILES), 
       if (requestedTool !== undefined && requestedTool !== toolId) return [];
       const policy = new ToolBuildPolicy(toolId, profile);
       const jobs = new Map();
-      for (const set of coinSets(policy.profileCoins()))
+      const profileCoins = policy.profileCoins();
+      for (const set of coinSets(profileCoins, policy.stablecoinPairs(profileCoins)))
         for (const { coins, features } of builds(policy, set)) {
           const featureSlug = features.length === 0 ? "base" : features.join("_");
           const relativePath = `dist/build-matrix/${profileId}/${toolId}/${coins.join("-")}/${featureSlug}.html`;
@@ -82,14 +86,14 @@ function sameValues(left, right) {
 /**
  * A bounded composition smoke set: every canonical full build, every coin by
  * itself, and every optional feature in at least one minimal valid build.
- * This detects builder/registry/graph regressions without claiming exhaustive
- * coverage of every feature interaction.
+ * This detects builder/registry/graph regressions without claiming coverage
+ * of every feature interaction.
  */
 export function createBuildMatrixSmokePlan(
   profileIds = Object.keys(BUILD_PROFILES),
   requestedTool,
 ) {
-  const exhaustive = createBuildMatrixPlan(profileIds, requestedTool);
+  const full = createBuildMatrixPlan(profileIds, requestedTool);
   const selected = new Map();
   const add = (job) =>
     selected.set(
@@ -97,7 +101,7 @@ export function createBuildMatrixSmokePlan(
       job,
     );
   const groups = new Map();
-  for (const job of exhaustive) {
+  for (const job of full) {
     const key = `${job.profileId}|${job.toolId}`;
     const group = groups.get(key) ?? [];
     group.push(job);
@@ -140,15 +144,6 @@ export function createBuildMatrixSmokePlan(
             left.features.length - right.features.length || left.coins.length - right.coins.length,
         );
       if (candidates[0] !== undefined) add(candidates[0]);
-    }
-    if (sample.toolId === "discovery-scanner") {
-      const watchWithCustom = jobs.find(
-        (job) =>
-          job.features.includes("watch-only-discovery") &&
-          job.features.includes("custom-paths") &&
-          !job.features.includes("seed-discovery"),
-      );
-      if (watchWithCustom !== undefined) add(watchWithCustom);
     }
   }
   return [...selected.values()];

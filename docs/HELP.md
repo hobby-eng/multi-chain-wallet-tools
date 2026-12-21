@@ -2326,7 +2326,7 @@ One row per match: Seed (the phrase's line), Known target (the address, or the r
 
 ## Discovery Scanner
 
-The Wallet Discovery Scanner derives a wallet's addresses from a BIP39 phrase, a batch of phrases or public keys and asks public blockchain services which hold a balance or were used. It never signs or sends a transaction; it reports addresses, paths and balances for you to recover with a standard wallet. The Multi-Chain Edition scans Bitcoin, Dash, the EVM networks, Cardano and the account networks under [Coins and networks](#coins-and-networks), the Dash Community Edition Dash only. A build may omit the phrase search, the public-key search or custom paths. Unlike the Key Derivation tool, the Scanner uses the network ([what it sends](#what-stays-local-and-what-the-scanner-sends)).
+The Wallet Discovery Scanner derives a wallet's addresses from a BIP39 phrase, a batch of phrases or public keys and asks public blockchain services which hold a balance or were used. It never signs or sends a transaction; it reports addresses, paths and balances for you to recover with a standard wallet. The Multi-Chain Edition scans Bitcoin, Dash, the EVM networks, Cardano and the account networks under [Coins and networks](#coins-and-networks), the Dash Community Edition Dash only. A build may omit the phrase search, the public-key search or custom paths, which come only with the phrase search. Unlike the Key Derivation tool, the Scanner uses the network ([what it sends](#what-stays-local-and-what-the-scanner-sends)).
 
 **⚠ Use a trusted computer. A recovery phrase controls the funds. Verify every address and path the Scanner finds, then move the funds with a trusted standard wallet.**
 

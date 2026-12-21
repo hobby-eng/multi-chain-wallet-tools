@@ -1,4 +1,5 @@
 import { isAccountCoin } from "./account-coins.mjs";
+import { isEvmCoin } from "./evm-networks.mjs";
 
 /**
  * Whether the Discovery Scanner scans `coin` from seed phrases only: an account coin, or Cardano,
@@ -8,9 +9,46 @@ export function scannedFromSeedOnly(coin) {
   return isAccountCoin(coin) || coin === "cardano";
 }
 
+/**
+ * Whether the Discovery Scanner's seed scan of `coin` takes custom paths: Bitcoin's, Dash's and every
+ * EVM network's adapter has them (their `customPath`), the account coins' and Cardano's none.
+ */
+export function offersCustomPaths(coin) {
+  return coin === "bitcoin" || coin === "dash" || isEvmCoin(coin);
+}
+
+/**
+ * What a feature needs, by tool: the features it builds on, and where it serves some coins only,
+ * those coins with their names. The profile's defaults leave out a feature whose needs a build
+ * lacks; a named one is refused (AUD-042-BLD003).
+ */
+const FEATURE_NEEDS = Object.freeze({
+  "key-derivation": {
+    // MnemoCode makes the cards and the SSKR panel's shares.
+    "mnemocode-cards": { features: ["mnemocode"] },
+    sskr: { features: ["mnemocode"] },
+  },
+  "discovery-scanner": {
+    // Custom paths are templates of a seed scan, of a coin whose scan takes them.
+    "custom-paths": {
+      features: ["seed-discovery"],
+      coins: { serves: offersCustomPaths, names: "Bitcoin, Dash or an EVM network" },
+    },
+  },
+});
+
 /** The coins of `coins` that the Scanner scans: all but the stablecoins, read within their networks. */
 function scanTargets(coins) {
   return coins.filter((coin) => !isStablecoin(coin));
+}
+
+/**
+ * Whether `toolId` is a connected tool (the Activity Viewer, the Discovery Scanner), which reads a
+ * stablecoin on the endpoints of its networks; the Deriver's stablecoins stand on their hosts'
+ * entries instead.
+ */
+function readsTokensOnNetworks(toolId) {
+  return toolId === "activity-viewer" || toolId === "discovery-scanner";
 }
 import { messageSigningCoinsOf } from "./message-signing-coins.mjs";
 import {
@@ -131,6 +169,19 @@ export class ToolBuildPolicy {
   }
 
   /**
+   * Each stablecoin of `coins` with each of its networks among them, the smallest builds that read
+   * a token: in a connected tool only, the Deriver's stablecoins needing a host coin instead.
+   */
+  stablecoinPairs(coins) {
+    if (!readsTokensOnNetworks(this.#toolId)) return [];
+    return STABLECOIN_IDS.filter((token) => coins.includes(token)).flatMap((token) =>
+      stablecoinNetworks(token)
+        .filter((network) => coins.includes(network))
+        .map((network) => [network, token]),
+    );
+  }
+
+  /**
    * The coins and features of a build's options: coins left to the profile's defaults drop those
    * the features cannot scan, while named coins are kept, so that a request the features cannot
    * serve is refused rather than shrunk.
@@ -153,18 +204,31 @@ export class ToolBuildPolicy {
     return ordered;
   }
 
-  /** The features `included` names, else the profile's defaults, without those `excluded` names. */
+  /**
+   * The features `included` names, else the profile's defaults, without those `excluded` names,
+   * and without a feature not named whose needs the build lacks; admission refuses a named one.
+   */
   #chosenFeatures(coins, included, excluded) {
     included = this.normalize(included, "--features");
     excluded = this.normalize(excluded, "--exclude");
     const selected = new Set(included.length > 0 ? included : this.defaultFeatures(coins));
     for (const feature of excluded) selected.delete(feature);
-    // Implicit card export and SSKR shares follow MnemoCode, which makes them; an explicit
-    // unsupported request is refused.
-    if (this.#toolId === "key-derivation" && !selected.has("mnemocode"))
-      for (const feature of ["mnemocode-cards", "sskr"])
-        if (!included.includes(feature)) selected.delete(feature);
+    // Deleting the entry being visited leaves the iteration over the rest intact.
+    for (const feature of selected)
+      if (!included.includes(feature) && this.#unmetNeed(feature, selected, coins) !== undefined)
+        selected.delete(feature);
     return this.#definition.features.filter((feature) => selected.has(feature));
+  }
+
+  /** Why `feature` cannot be built with the features `selected` and `coins`; none when it can. */
+  #unmetNeed(feature, selected, coins) {
+    const needs = FEATURE_NEEDS[this.#toolId]?.[feature];
+    if (needs === undefined) return undefined;
+    const missing = needs.features.find((need) => !selected.has(need));
+    if (missing !== undefined) return `The "${feature}" feature requires the "${missing}" feature.`;
+    if (needs.coins !== undefined && !coins.some(needs.coins.serves))
+      return `The "${feature}" feature needs ${needs.coins.names}.`;
+    return undefined;
   }
 
   admit(coins, features) {
@@ -174,6 +238,10 @@ export class ToolBuildPolicy {
     const refuse = (message) => {
       throw new InvalidBuildSelection(message);
     };
+    for (const feature of features) {
+      const unmet = this.#unmetNeed(feature, selected, coins);
+      if (unmet !== undefined) refuse(unmet);
+    }
     if (this.#toolId === "key-derivation") {
       // A stablecoin's entries stand on its networks' coins: it needs one of them.
       for (const token of STABLECOIN_IDS.filter((coin) => coins.includes(coin))) {
@@ -185,9 +253,6 @@ export class ToolBuildPolicy {
         refuse(
           'The base "derive" feature is required by the Key Derivation Tool and cannot be excluded.',
         );
-      for (const feature of ["mnemocode-cards", "sskr"])
-        if (selected.has(feature) && !selected.has("mnemocode"))
-          refuse(`The "${feature}" feature requires the "mnemocode" feature.`);
       if (
         selected.has("silent-payments") &&
         (!this.#profile.capabilities.bitcoinSilentPayments || !coins.includes("bitcoin"))
@@ -205,7 +270,7 @@ export class ToolBuildPolicy {
       if (selected.has("multisig") && !coins.includes("bitcoin") && !coins.includes("dash"))
         refuse('The "multisig" feature requires Bitcoin or Dash.');
     }
-    if (this.#toolId === "activity-viewer" || this.#toolId === "discovery-scanner")
+    if (readsTokensOnNetworks(this.#toolId))
       // A stablecoin is read on its networks: it needs one of them.
       for (const token of STABLECOIN_IDS.filter((coin) => coins.includes(coin))) {
         const networks = stablecoinNetworks(token);
