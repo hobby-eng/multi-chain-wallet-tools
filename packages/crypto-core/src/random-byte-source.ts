@@ -1,3 +1,4 @@
+/** A source of `length` random bytes, such as the browser's CSPRNG or a test's fixed draws. */
 export type RandomBytes = (length: number) => Uint8Array;
 
 /** Owns admission of injected draws; the caller owns and wipes each accepted buffer. */

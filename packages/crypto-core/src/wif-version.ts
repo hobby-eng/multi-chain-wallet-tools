@@ -4,9 +4,13 @@
  * minifier renames: the Dash Community artifacts hold no other coin's name.
  */
 const TESTNET_VERSION = 0xef;
+/** The WIF version byte of Bitcoin mainnet. */
 export const BITCOIN_MAINNET_WIF = 0x80;
+/** The WIF version byte of Bitcoin testnet. */
 export const BITCOIN_TESTNET_WIF = TESTNET_VERSION;
+/** The WIF version byte of Dash mainnet. */
 export const DASH_MAINNET_WIF = 0xcc;
+/** The WIF version byte of Dash testnet, the same as Bitcoin's. */
 export const DASH_TESTNET_WIF = TESTNET_VERSION;
 
 const MAX_VERSION = 0xff;

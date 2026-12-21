@@ -48,6 +48,9 @@ function addressHash(address: string): Uint8Array {
 }
 
 /**
+ * Encrypts `privateKey` with `passphrase` as a BIP38 key without EC multiplication, salted by its
+ * P2PKH address on `network`, and returns the 6P key with that address. Throws on a key that is not
+ * a valid secp256k1 scalar or an empty passphrase. Runs scrypt, which takes seconds.
  * @help format-bip38
  * @help standard-bip38
  */
@@ -79,6 +82,11 @@ export async function encryptBip38(
   }
 }
 
+/**
+ * Decrypts a BIP38 key without EC multiplication with `passphrase`. Throws a Bip38FormatError for
+ * text that is not such a key, and an Error when the passphrase or `network` does not give the
+ * address that the key's salt names. The caller wipes the returned private key.
+ */
 export async function decryptBip38(
   encryptedKey: string,
   passphrase: string,

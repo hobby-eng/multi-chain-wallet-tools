@@ -1,9 +1,14 @@
+/** The networks a coin can derive for. */
 export type NetworkName = "mainnet" | "testnet";
 /** Result presentation modes shared by rendering and export admission. */
 export const DISPLAY_MODES = ["basic", "advanced"] as const;
 /** One admitted result presentation mode. */
 export type DisplayMode = (typeof DISPLAY_MODES)[number];
 
+/**
+ * One labelled value of a derivation result. A `secret` field holds private material: the page
+ * conceals it until revealed and marks an export that contains it.
+ */
 export interface ResultField {
   key: string;
   label: string;
@@ -15,6 +20,7 @@ export interface ResultField {
   description?: string;
 }
 
+/** Fields of one row shown together under a title, in Basic and in Advanced mode. */
 export interface ResultFieldGroup {
   key: string;
   title: string;
@@ -23,6 +29,7 @@ export interface ResultFieldGroup {
   advanced: ResultField[];
 }
 
+/** One derived index: its path and the fields shown in Basic and in Advanced mode. */
 export interface DerivedRow {
   index: number;
   path: string;
@@ -57,6 +64,10 @@ export interface AccountDescriptorExport {
   fileStem: string;
 }
 
+/**
+ * What one coin's derivation gives the page: account fields, one row per index, optional watch-only
+ * and descriptor exports, and notices for the page to show.
+ */
 export interface DerivationResult {
   id: string;
   title: string;
@@ -72,6 +83,10 @@ export interface DerivationResult {
   notices: string[];
 }
 
+/**
+ * A batch of BIP32 indexes from one seed: account, branch (BIP44's change level) and `count`
+ * indexes from `start`.
+ */
 export interface Bip32BatchOptions {
   seed: Uint8Array;
   network: NetworkName;
@@ -81,6 +96,7 @@ export interface Bip32BatchOptions {
   count: number;
 }
 
+/** A batch of shielded address indexes from one seed: `count` indexes from `start` in `account`. */
 export interface ShieldedBatchOptions {
   seed: Uint8Array;
   network: NetworkName;
@@ -89,6 +105,10 @@ export interface ShieldedBatchOptions {
   count: number;
 }
 
+/**
+ * A result field; the optional `description` is left out of the object when not given, as
+ * exactOptionalPropertyTypes requires.
+ */
 export function field(
   key: string,
   label: string,
@@ -162,6 +182,10 @@ export function isSigningAddressField(field: ResultField): boolean {
   return (field.key === "address" || field.role === "paymentAddress") && !field.secret;
 }
 
+/**
+ * A public field that holds a payment address, with the URI scheme of its payment QR code when the
+ * coin has one.
+ */
 export function paymentAddressField(
   key: string,
   label: string,

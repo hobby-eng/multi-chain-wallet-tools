@@ -59,6 +59,11 @@ export function p2pkhCompactParameters(
   };
 }
 
+/**
+ * The double SHA-256 that a compact signature signs: `magicText` and `message`, each after its
+ * CompactSize length. The message may be empty; a SigningMessageError refuses an oversized one. The
+ * caller wipes the digest.
+ */
 export function compactMessageDigest(message: string, magicText: string): Uint8Array {
   SigningMessage.require(message, true);
   const encoder = new TextEncoder();
@@ -82,6 +87,10 @@ function base64Encode(value: Uint8Array): string {
   return btoa(binary);
 }
 
+/**
+ * The bytes of a Base64 compact signature, white space ignored. Throws a CompactMessageError for
+ * text that is not Base64; the length and header are checked later, by recovery.
+ */
 export function decodeCompactSignature(value: string): Uint8Array {
   try {
     const binary = atob(value.replaceAll(/\s+/gu, ""));
@@ -149,6 +158,11 @@ function provesAddress(
   return types.some((type) => parameters.addresses(publicKey, type).includes(address));
 }
 
+/**
+ * The compact signature of `message` by `privateKey` in the format of `parameters`, as Base64.
+ * Throws a CompactMessageError when the key is not a valid 32-byte secp256k1 key or the signature
+ * does not prove `address`, and a SigningMessageError for an empty or oversized message.
+ */
 export function signCompactMessage(
   privateKey: Uint8Array,
   address: string,
@@ -181,6 +195,11 @@ export function signCompactMessage(
   }
 }
 
+/**
+ * Whether `signature` signs `message` by a key whose address under `parameters` is `address`. A
+ * false result means another key signed; a malformed signature throws a CompactMessageError
+ * instead.
+ */
 export function verifyCompactMessage(
   address: string,
   message: string,

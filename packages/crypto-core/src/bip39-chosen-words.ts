@@ -33,19 +33,24 @@ export interface ChosenWord {
   readonly position: number | "anywhere";
 }
 
+/**
+ * What a new phrase must hold: its word count, the words it must contain and the words it must not
+ * use. MOST_CHOSEN_WORDS and MOST_NEVER_USE_WORDS bound the lists.
+ */
 export interface ChosenWordsRequest {
   readonly wordCount: ChosenWordCount;
   readonly chosen: readonly ChosenWord[];
   readonly neverUse: readonly string[];
 }
 
-/*
- * The most chosen words and words never to use a new phrase takes, at every length: one each
- * as in MHFE. From MHFE 0.8.0 the Deriver is the one generator of phrases, so
+/**
+ * The most chosen words a new phrase takes at every length: one, as in MHFE, and as many words never
+ * to use (MOST_NEVER_USE_WORDS). From MHFE 0.8.0 the Deriver is the one generator of phrases, so
  * these limits are its own. With them a 12-word phrase keeps at least about 117 random bits and
  * needs at most about 256 draws on average, so no wish needs a floor of bits or of draws.
  */
 export const MOST_CHOSEN_WORDS = 1;
+/** The most words never to use that one request may name; MOST_CHOSEN_WORDS says why. */
 export const MOST_NEVER_USE_WORDS = 1;
 
 const WORDLIST_SIZE = 2 ** BIP39_WORD_BITS;

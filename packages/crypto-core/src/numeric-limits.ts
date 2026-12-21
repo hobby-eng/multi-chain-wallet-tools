@@ -1,5 +1,6 @@
 /** Bounds apply before parsing or formatting untrusted provider amounts. */
 const MAX_PROVIDER_DECIMAL_DIGITS = 100;
+/** A provider's unsigned decimal integer: no sign, no leading zero, at most 100 digits. */
 export const PROVIDER_UNSIGNED_DECIMAL = new RegExp(
   `^(?:0|[1-9][0-9]{0,${MAX_PROVIDER_DECIMAL_DIGITS - 1}})$`,
   "u",
@@ -9,10 +10,15 @@ export const PROVIDER_SIGNED_DECIMAL = new RegExp(
   "u",
 );
 export const MAX_PROVIDER_INTEGER = 10n ** BigInt(MAX_PROVIDER_DECIMAL_DIGITS) - 1n;
+/** An Ethereum JSON-RPC quantity: `0x` and 1 to 64 lowercase hexadecimal digits. */
 export const EVM_RPC_QUANTITY = /^0x[0-9a-f]{1,64}$/u;
 /** The largest provider amount read as an unsigned integer: 2^256 − 1. */
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
+/**
+ * Whether `value` is a decimal string of an integer from 0 to 2^256 - 1, written without a sign or
+ * leading zeros.
+ */
 export function isUint256Decimal(value: unknown): value is string {
   return (
     typeof value === "string" &&

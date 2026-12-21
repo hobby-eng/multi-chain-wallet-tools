@@ -20,7 +20,11 @@ function polymod(checksum: bigint, value: number): bigint {
   return next;
 }
 
-/** @help standard-bip380 */
+/**
+ * The 8-character BIP380 checksum of an output descriptor. Throws when `descriptor` already has a
+ * `#` checksum or holds a character outside the descriptor character set.
+ * @help standard-bip380
+ */
 export function descriptorChecksum(descriptor: string): string {
   if (descriptor.includes("#"))
     throw new Error("Descriptor input must not already contain a checksum.");
@@ -50,6 +54,7 @@ export function descriptorChecksum(descriptor: string): string {
   return output;
 }
 
+/** `descriptor` followed by `#` and its BIP380 checksum, with the errors of descriptorChecksum. */
 export function addDescriptorChecksum(descriptor: string): string {
   return `${descriptor}#${descriptorChecksum(descriptor)}`;
 }

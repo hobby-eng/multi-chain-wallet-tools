@@ -13,6 +13,7 @@ export const BIP39_WORD_BITS = 11;
 
 /** BIP39's seed: PBKDF2-HMAC-SHA512 of the phrase, 2048 rounds, 512 bits. */
 export const BIP39_SEED_ITERATIONS = 2048;
+/** The length of a BIP39 seed in bytes: 512 bits of PBKDF2 output. */
 export const BIP39_SEED_BYTES = 64;
 
 const COUNT_LIST = orList(BIP39_WORD_COUNTS);

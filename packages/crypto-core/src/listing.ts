@@ -1,5 +1,9 @@
 // Shared English list punctuation for both runtime and tooling messages.
 
+/**
+ * `values` as an English list: `a`, `a and b`, `a, b, and c`, with `or` when `conjunction` says so;
+ * an empty string for none.
+ */
 export function englishList(
   values: readonly (string | number)[],
   conjunction: "and" | "or" = "and",

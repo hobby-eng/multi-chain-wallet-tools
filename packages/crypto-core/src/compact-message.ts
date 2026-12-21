@@ -24,6 +24,10 @@ function parameters(chain: CompactMessageChain, network: NetworkName): CompactMe
   return DashCompactMessageProfile.parameters(network);
 }
 
+/**
+ * The compact P2PKH signature of `message` by `privateKey` for Bitcoin (BIP137) or Dash, as
+ * signCompactMessage gives it, with the same errors.
+ */
 export function signCompactP2pkhMessage(
   privateKey: Uint8Array,
   address: string,
@@ -34,6 +38,10 @@ export function signCompactP2pkhMessage(
   return signCompactMessage(privateKey, address, message, parameters(chain, network));
 }
 
+/**
+ * Whether `signature` is a compact P2PKH signature of `message` for `address` on Bitcoin (BIP137)
+ * or Dash. A malformed signature throws a CompactMessageError instead of returning false.
+ */
 export function verifyCompactP2pkhMessage(
   address: string,
   message: string,

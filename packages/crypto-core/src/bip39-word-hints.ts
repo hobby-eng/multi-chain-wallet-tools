@@ -27,6 +27,11 @@ function startingWith(letters: string): readonly string[] {
   return letters === "" ? [] : wordlist.filter((word) => word.startsWith(letters));
 }
 
+/**
+ * The hint shown below the BIP39 word being typed at the end of `line`: the number of words that
+ * begin with its first letter, the words that begin with two or more letters, or a warning when
+ * none does. Nothing when no word is being typed or the word is complete and begins no other.
+ */
 export function bip39WordHint(line: string): Bip39WordHint {
   const typed = lastWord(line);
   if (typed === undefined) return { kind: "nothing" };

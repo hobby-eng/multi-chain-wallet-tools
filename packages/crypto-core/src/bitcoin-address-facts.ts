@@ -16,6 +16,10 @@ export const BITCOIN_ADDRESS_FACTS = /* @__PURE__ */ Object.freeze({
   testnet: /* @__PURE__ */ Object.freeze({ p2pkh: 0x6f, p2sh: 0xc4, bech32Hrp: "tb" }),
 });
 
+/**
+ * Bitcoin's P2PKH and P2SH version bytes and Bech32 prefix on `network`. Throws for a network other
+ * than mainnet and testnet.
+ */
 export function getBitcoinAddressFacts(network: NetworkName): BitcoinAddressFacts {
   if (network !== "mainnet" && network !== "testnet")
     throw new Error(`Unsupported Bitcoin network: ${String(network)}.`);

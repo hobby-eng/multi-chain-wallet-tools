@@ -5,10 +5,19 @@ import { defined } from "./defined.js";
 
 type DescriptorNetwork = "mainnet" | "testnet" | "regtest";
 
+/**
+ * Whether a descriptor key is an xpub or tpub, with or without an origin, and so can stand for many
+ * keys; a plain public key gives false. Shape only: validateDescriptorPublicKey checks it.
+ */
 export function isRangedDescriptorKey(value: string): boolean {
   return /(?:^|\])[xt]pub[1-9A-HJ-NP-Za-km-z]+/u.test(value.trim());
 }
 
+/**
+ * Refuses a descriptor key unless it is a valid secp256k1 public key (or, with `allowXOnly`, an
+ * x-only one) or an xpub or tpub of `network` whose steps derive; a key origin, when present, must
+ * be valid too. Throws an Error that says which part failed.
+ */
 export function validateDescriptorPublicKey(
   value: string,
   network: DescriptorNetwork,
@@ -51,6 +60,12 @@ export function validateDescriptorPublicKey(
   );
 }
 
+/**
+ * The hex public key that a descriptor key stands for: a plain key as given, in lower case; an xpub
+ * or tpub derived along its steps, taking branch `multipathChoice` of a `<a;b>` step and
+ * `wildcardIndex` for `*`. Throws on a malformed key or origin, an xpub of another network, or a
+ * step outside the non-hardened range.
+ */
 export function materializeDescriptorKey(
   value: string,
   network: DescriptorNetwork,

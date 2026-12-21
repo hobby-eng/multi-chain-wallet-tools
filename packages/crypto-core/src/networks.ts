@@ -8,11 +8,16 @@ import {
   DASH_TESTNET_WIF,
 } from "./wif-version.js";
 
+/** The 4-byte version numbers that start a serialized extended private and public key. */
 export interface Bip32Versions {
   private: number;
   public: number;
 }
 
+/**
+ * The constants of one Bitcoin network: its SLIP-44 coin type, address and WIF version bytes,
+ * Bech32 prefix and extended-key versions.
+ */
 export interface BitcoinNetwork {
   name: NetworkName;
   label: string;
@@ -40,6 +45,7 @@ export interface DashNetwork {
  * @help concept-extended-keys
  */
 export const BIP32_MAINNET_VERSIONS = { private: 0x0488ade4, public: 0x0488b21e } as const;
+/** The tprv and tpub versions, which testnet and regtest share. */
 export const BIP32_TESTNET_VERSIONS = { private: 0x04358394, public: 0x043587cf } as const;
 
 /** The versions of a network's extended keys; testnet and regtest share tprv/tpub. */
@@ -93,13 +99,20 @@ const DASH_NETWORKS = /* @__PURE__ */ ((): Record<NetworkName, DashNetwork> => (
   },
 }))();
 
-/** @help standard-slip44 */
+/**
+ * The constants of the Bitcoin network `name`. Throws for a network other than mainnet and testnet.
+ * @help standard-slip44
+ */
 export function getBitcoinNetwork(name: NetworkName): BitcoinNetwork {
   const network = (BITCOIN_NETWORKS as Partial<Record<string, BitcoinNetwork>>)[name];
   if (network === undefined) throw new Error(`Unsupported Bitcoin network: ${String(name)}.`);
   return network;
 }
 
+/**
+ * The constants of the Dash network `name`, as Dash Core's chainparams set them. Throws for a
+ * network other than mainnet and testnet.
+ */
 export function getDashNetwork(name: NetworkName): DashNetwork {
   const network = (DASH_NETWORKS as Partial<Record<string, DashNetwork>>)[name];
   if (network === undefined) throw new Error(`Unsupported Dash network: ${String(name)}.`);

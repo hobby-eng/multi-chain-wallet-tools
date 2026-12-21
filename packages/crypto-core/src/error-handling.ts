@@ -17,6 +17,11 @@ export function networkCancelledError(): DOMException {
   return new DOMException("Recovery network operation cancelled.", "AbortError");
 }
 
+/**
+ * A message for a thrown value of any kind, for display: an Error's message, a primitive's text, or
+ * the readable fields of an object such as a WebAssembly error, joined and cut to 600 characters.
+ * `fallback` when none is readable; a cancellation gives `Operation cancelled.`.
+ */
 export function describeUnknownError(cause: unknown, fallback = "Unknown error"): string {
   // WASM-bindgen failures may be freeable plain objects rather than Error
   // instances; inspect public fields before the owner disposes the object.
@@ -38,6 +43,10 @@ export function describeUnknownError(cause: unknown, fallback = "Unknown error")
   return (parts.join(" · ") || fallback).slice(0, MAX_ERROR_MESSAGE);
 }
 
+/**
+ * Calls `free()` on a thrown WebAssembly object that has one, after its message is read; any other
+ * value is left alone, and an error from `free` is swallowed so the original failure stays.
+ */
 export function freeThrownValue(cause: unknown): void {
   if (typeof cause !== "object" || cause === null) return;
   try {

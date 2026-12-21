@@ -13,11 +13,15 @@ const base58check = createBase58check(sha256);
 
 export { bytesToHex, concatBytes, hexToBytes, secp256k1, sha256 };
 
+/** RIPEMD-160 of SHA-256 of `bytes`: the 20-byte hash in P2PKH and P2SH addresses. */
 export function hash160(bytes: Uint8Array): Uint8Array {
   return ripemd160(sha256(bytes));
 }
 
-/** @help format-base58check */
+/**
+ * `payload` in Base58Check: Base58 with a 4-byte double SHA-256 checksum appended.
+ * @help format-base58check
+ */
 export function encodeBase58Check(payload: Uint8Array): string {
   return base58check.encode(payload);
 }
@@ -44,6 +48,10 @@ export function base58Hash(value: string, version: readonly number[]): Uint8Arra
     : null;
 }
 
+/**
+ * The Base58Check P2PKH address of a 20-byte public key hash under the one-byte version `prefix`.
+ * Throws on a prefix outside 0 to 255 or a hash of another length.
+ */
 export function encodeP2pkh(hash: Uint8Array, prefix: number): string {
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 0xff)
     throw new Error("A P2PKH version must be one byte.");
@@ -59,6 +67,10 @@ export function p2pkhScriptHex(hash: Uint8Array): string {
   return `76a914${bytesToHex(hash)}88ac`;
 }
 
+/**
+ * The Base58Check P2SH address of a 20-byte script hash under the one-byte version `prefix`. Throws
+ * on a prefix outside 0 to 255 or a hash of another length.
+ */
 export function encodeP2sh(hash: Uint8Array, prefix: number): string {
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 0xff)
     throw new Error("A P2SH version must be one byte.");
@@ -67,7 +79,11 @@ export function encodeP2sh(hash: Uint8Array, prefix: number): string {
   return encodeBase58Check(concatBytes(Uint8Array.of(prefix), hash));
 }
 
-/** @help format-wif */
+/**
+ * The WIF of a 32-byte private key for a compressed public key, with the version byte `prefix`.
+ * Throws on a key of another length, and a WifVersionError on a prefix that is not one byte.
+ * @help format-wif
+ */
 export function encodeWif(privateKey: Uint8Array, prefix: number): string {
   if (privateKey.length !== 32) throw new Error("Private key must be 32 bytes.");
   const version = new WifVersion(prefix);
@@ -79,15 +95,21 @@ export function encodeWif(privateKey: Uint8Array, prefix: number): string {
   }
 }
 
+/** `value` as 32 big-endian bytes. Throws when it is negative or not below 2^256. */
 export function numberTo32Bytes(value: bigint): Uint8Array {
   if (value < 0n || value >= 1n << 256n) throw new Error("Value is outside uint256.");
   return hexToBytes(value.toString(16).padStart(64, "0"));
 }
 
+/** The unsigned big-endian integer of `bytes`; 0 for no bytes. */
 export function bytesToNumber(bytes: Uint8Array): bigint {
   return bytes.length === 0 ? 0n : BigInt(`0x${bytesToHex(bytes)}`);
 }
 
+/**
+ * Fills each array with zeros, so that key material does not wait for garbage collection; null and
+ * undefined are skipped.
+ */
 export function wipe(...arrays: Array<Uint8Array | null | undefined>): void {
   for (const array of arrays) array?.fill(0);
 }

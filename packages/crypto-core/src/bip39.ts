@@ -24,7 +24,12 @@ function normalizeMnemonic(value: string): string {
   return Bip39Input.normalize(value);
 }
 
-/** @help concept-recovery-phrase */
+/**
+ * The English BIP39 phrase in `value`, normalized: NFKD, lower case, single spaces. Throws when the
+ * word count is not one BIP39 allows, when a word is not in the list (naming its position, never
+ * the word) or when the checksum fails.
+ * @help concept-recovery-phrase
+ */
 export function assertValidMnemonic(value: string): string {
   const mnemonic = normalizeMnemonic(value);
   const words = mnemonic.length === 0 ? [] : mnemonic.split(" ");
@@ -61,7 +66,11 @@ export function mnemonicToSeed(mnemonic: string, passphrase = ""): Uint8Array {
   }
 }
 
-/** @help concept-recovery-phrase-what */
+/**
+ * A new English BIP39 phrase of `wordCount` words from the browser's CSPRNG. Throws when
+ * `wordCount` is not 12, 15, 18, 21 or 24.
+ * @help concept-recovery-phrase-what
+ */
 export function generateMnemonic(wordCount: Bip39WordCount): string {
   assertBip39WordCount(wordCount);
   const entropy = secureRandomBytes(bip39EntropyBytes(wordCount));
@@ -72,10 +81,18 @@ export function generateMnemonic(wordCount: Bip39WordCount): string {
   }
 }
 
+/**
+ * The English BIP39 phrase that encodes `entropy`. Throws when the entropy is not 16, 20, 24, 28 or
+ * 32 bytes.
+ */
 export function entropyToEnglishMnemonic(entropy: Uint8Array): string {
   return entropyToMnemonic(entropy, wordlist);
 }
 
+/**
+ * The entropy that the English BIP39 phrase `value` encodes, which the caller wipes. Throws as
+ * assertValidMnemonic does.
+ */
 export function englishMnemonicToEntropy(value: string): Uint8Array {
   return mnemonicToEntropy(assertValidMnemonic(value), wordlist);
 }
