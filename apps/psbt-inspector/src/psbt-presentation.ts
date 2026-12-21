@@ -189,6 +189,9 @@ const PUBLIC_KEY_LENGTH: Readonly<Record<number, number>> = {
 const MIN_WITNESS_PROGRAM = 2;
 const MAX_WITNESS_PROGRAM = 40;
 const PAY_TO_ANCHOR = "51024e73";
+/** BIP141's two version 0 programs: P2WPKH's 20-byte key hash, P2WSH's 32-byte script hash. */
+export const P2WPKH_PROGRAM_BYTES = 20;
+export const P2WSH_PROGRAM_BYTES = 32;
 
 /** The value of OP_1 to OP_16; null for any other opcode. */
 function smallNumber(opcode: number | undefined): number | null {
@@ -326,6 +329,15 @@ export function witnessProgram(script: Uint8Array): WitnessProgram | null {
     : null;
 }
 
+/** Whether `program` is one of BIP141's two version 0 programs, P2WPKH's or P2WSH's. */
+export function isVersion0Program(program: WitnessProgram | null): boolean {
+  return (
+    program?.version === 0 &&
+    (program.program.length === P2WPKH_PROGRAM_BYTES ||
+      program.program.length === P2WSH_PROGRAM_BYTES)
+  );
+}
+
 function lockingDescription(
   script: Uint8Array,
   coin: InspectorCoin,
@@ -359,11 +371,11 @@ function lockingDescription(
     otherForm: null,
     witness: program,
   });
-  if (
-    witness?.version === 0 &&
-    (/^0014[0-9a-f]{40}$/u.test(hex) || /^0020[0-9a-f]{64}$/u.test(hex))
-  )
-    return witnessOutput(script.length === 22 ? "P2WPKH" : "P2WSH", witness);
+  if (witness !== null && isVersion0Program(witness))
+    return witnessOutput(
+      witness.program.length === P2WPKH_PROGRAM_BYTES ? "P2WPKH" : "P2WSH",
+      witness,
+    );
   if (coin.witness === "taproot" && witness !== null && /^5120[0-9a-f]{64}$/u.test(hex))
     return witnessOutput("P2TR", witness);
   if (coin.payToAnchor === true && witness !== null && hex === PAY_TO_ANCHOR)

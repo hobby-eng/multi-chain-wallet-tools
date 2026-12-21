@@ -6,7 +6,7 @@ import {
 } from "./script-number.js";
 import { bytesToHex, hash160, hexToBytes, sha256 } from "@ckd/core/crypto.js";
 import { describeScript, type PsbtChain, type PsbtNetwork } from "./psbt.js";
-import { witnessProgram } from "./psbt-presentation.js";
+import { isVersion0Program, witnessProgram } from "./psbt-presentation.js";
 import { CONSENSUS_LIMITS, RelativeSequence, redeemScriptLimit } from "./consensus-limits.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import type { InspectorCoin } from "./inspector-coin.js";
@@ -72,8 +72,6 @@ const X_ONLY_KEY_BYTES = 32;
 
 /** A P2SH output script: OP_HASH160 <20 bytes> OP_EQUAL. */
 const P2SH_FORM = /^a914[0-9a-f]{40}87$/u;
-/** The program lengths BIP141 defines for version 0: a key hash and a script hash. */
-const VERSION_0_PROGRAM_BYTES: ReadonlySet<number> = new Set([20, 32]);
 /** A pushed uncompressed or hybrid public key. */
 const UNCOMPRESSED_KEY = /^0[467][0-9a-f]{128}$/u;
 
@@ -494,14 +492,15 @@ export function decodeScript(
     const scriptHashForm =
       P2SH_FORM.test(bytesToHex(bytes)) || (own?.hashOf(bytes) ?? null) !== null;
     const ownForm = (coin.ownOutputType?.(bytes) ?? null) !== null;
-    const version = coin.witness === "none" ? null : (witnessProgram(bytes)?.version ?? null);
+    const program = coin.witness === "none" ? null : witnessProgram(bytes);
+    const version = program?.version ?? null;
     const itself =
       scriptHashForm || ownForm
         ? `it is itself a ${direct.type} output script`
         : version === null
           ? null
           : `it is itself a version ${version} witness program of ${bytes.length - 2} bytes`;
-    const nestable = version === 0 && VERSION_0_PROGRAM_BYTES.has(bytes.length - 2);
+    const nestable = isVersion0Program(program);
     const redeemLimit = redeemScriptLimit(coin);
     const scriptHashRefusal =
       unspendable ??

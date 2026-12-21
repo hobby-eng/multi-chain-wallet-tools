@@ -10,6 +10,7 @@ import {
 } from "./transaction.js";
 import type { PsbtChain, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { P2WPKH_PROGRAM_BYTES, P2WSH_PROGRAM_BYTES, witnessProgram } from "./psbt-presentation.js";
 
 export function inputUtxo(
   rawMap: readonly PsbtPair[],
@@ -85,16 +86,13 @@ function p2wshCommitment(script: Uint8Array): Uint8Array {
   return Uint8Array.of(0x00, 0x20, ...sha256(script));
 }
 
-/** Whether `script` is a version 0 witness program of `bytes` bytes (P2WPKH 20, P2WSH 32). */
-function isV0Program(script: Uint8Array, bytes: number): boolean {
-  return script.length === bytes + 2 && script[0] === 0x00 && script[1] === bytes;
-}
-
 /**
  * What a passed script commitment check compared, and only that: a legacy redeemScript's hash, a
  * nested P2WPKH program, a nested or native P2WSH witnessScript. A redeemScript that holds a P2WSH
- * program without its witnessScript is said to be unchecked there (AUD-037-FUN001). Called for an
- * input whose metadata passed scriptCommitmentFailure against `utxo`.
+ * program without its witnessScript is said to be unchecked there (AUD-037-FUN001). A witness
+ * program exists only on a coin with SegWit: elsewhere a redeemScript of its form is ordinary
+ * Script (AUD-041-FUN002). Called for an input whose metadata passed scriptCommitmentFailure
+ * against `utxo`.
  */
 export function scriptCommitmentDetail(
   rawMap: readonly PsbtPair[],
@@ -103,7 +101,7 @@ export function scriptCommitmentDetail(
 ): string {
   const map = new PsbtFieldRegistry(chain).interpreted(rawMap, "input");
   const redeem = pair(map, 0x04)?.value;
-  const witness = pair(map, 0x05)?.value;
+  // Only a coin with SegWit interprets a witnessScript (0x05), so this is a native P2WSH input.
   if (redeem === undefined)
     return "The witnessScript's SHA256 matched the supplied UTXO's P2WSH witness program (native P2WSH).";
   const coin = InspectorNetworkChoice.coin(chain);
@@ -111,14 +109,41 @@ export function scriptCommitmentDetail(
   const hash = equalBytes(locking, p2shCommitment(redeem))
     ? "HASH160"
     : `${coin.ownScriptHash?.name ?? "script"} hash`;
-  const matched = `The redeemScript's ${hash} matched the supplied UTXO.`;
-  if (witness !== undefined)
-    return `${matched} The witnessScript's SHA256 matched the P2WSH witness program the redeemScript holds (nested P2WSH).`;
-  if (isV0Program(redeem, 20))
-    return `${matched} The redeemScript is a P2WPKH witness program (nested P2WPKH); no script commits further.`;
-  if (isV0Program(redeem, 32))
-    return `${matched} The redeemScript is a P2WSH witness program, but no witnessScript was supplied: its SHA256 commitment was not checked.`;
-  return `${matched} It is a legacy redeemScript; no witness program is involved.`;
+  const program = witnessProgram(redeem);
+  const held =
+    coin.witness === "none"
+      ? redeemScriptWithoutSegwit(program, coin.name)
+      : nestedProgram(program, pair(map, 0x05) !== undefined);
+  return `The redeemScript's ${hash} matched the supplied UTXO. ${held}`;
+}
+
+/** A redeemScript on `coin`, which has no SegWit: whatever its bytes, it runs as Script. */
+function redeemScriptWithoutSegwit(
+  program: ReturnType<typeof witnessProgram>,
+  coin: string,
+): string {
+  return program === null
+    ? `${coin} has no SegWit: the redeemScript runs as ordinary Script.`
+    : `The redeemScript has the form of a version ${program.version} witness program, but ${coin} has no SegWit: it runs as ordinary Script.`;
+}
+
+/**
+ * What a redeemScript holds on a coin with SegWit (BIP141), and what of it was checked: a
+ * witnessScript was checked against a P2WSH program only where `witnessScript` was supplied.
+ */
+function nestedProgram(program: ReturnType<typeof witnessProgram>, witnessScript: boolean): string {
+  if (program === null) return "It is a legacy redeemScript; no witness program is involved.";
+  // Inside P2SH, a version 1 program is no Taproot output either (BIP341 defines native ones only).
+  if (program.version > 0)
+    return `The redeemScript is a version ${program.version} witness program, for which no signature hash is defined; no script commits further.`;
+  const bytes = program.program.length;
+  if (bytes === P2WPKH_PROGRAM_BYTES)
+    return "The redeemScript is a P2WPKH witness program (nested P2WPKH); no script commits further.";
+  if (bytes !== P2WSH_PROGRAM_BYTES)
+    return `The redeemScript is a version 0 witness program of ${bytes} bytes, which no spend can satisfy: BIP141 defines only ${P2WPKH_PROGRAM_BYTES}- and ${P2WSH_PROGRAM_BYTES}-byte programs.`;
+  return witnessScript
+    ? "The witnessScript's SHA256 matched the P2WSH witness program the redeemScript holds (nested P2WSH)."
+    : "The redeemScript is a P2WSH witness program, but no witnessScript was supplied: its SHA256 commitment was not checked.";
 }
 
 export function scriptCommitmentFailure(
